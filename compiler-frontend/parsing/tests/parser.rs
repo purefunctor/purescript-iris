@@ -13,6 +13,18 @@ fn nested_expression_prefixes() {
 }
 
 #[test]
+fn nested_binders() {
+    let open = "(Just z@[{a: ".repeat(2048);
+    let close = ", y}])".repeat(2048);
+    let source = format!("module Deep where\n\nx {open}a{close} = a\n");
+    let lexed = lexing::lex(&source);
+    let tokens = lexing::layout(&lexed);
+    let (parsed, errors) = parsing::parse(&lexed, &tokens);
+    assert!(errors.is_empty(), "{:?}", errors.first());
+    assert_eq!(parsed.syntax_node().text(&source), source);
+}
+
+#[test]
 fn nested_type_chains() {
     use syntax::SyntaxKind::{TypeArrow, TypeConstrained, TypeForall, TypeKinded};
 

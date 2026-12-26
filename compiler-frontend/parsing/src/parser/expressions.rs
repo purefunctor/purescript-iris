@@ -543,40 +543,21 @@ fn array_separator(p: &mut Parser) {
 }
 
 fn expression_array(p: &mut Parser, mut m: NodeMarker) {
-    while !p.at(SyntaxKind::RIGHT_SQUARE) && !p.at_eof() {
-        if p.at_in(EXPRESSION_START) {
-            expression(p);
-            array_separator(p);
-        } else {
-            if p.at_in(EXPRESSION_ATOM_RECOVERY) {
-                break;
-            }
-            p.error_recover("Unexpected token in array");
-        }
+    while generic::next_element(p, EXPRESSION_START, EXPRESSION_ATOM_RECOVERY) {
+        expression(p);
+        array_separator(p);
     }
-    p.expect(SyntaxKind::RIGHT_SQUARE);
     m.end(p, SyntaxKind::ExpressionArray);
 }
 
 fn expression_record(p: &mut Parser) {
     let mut m = p.start();
     p.consume();
-    while !p.at(SyntaxKind::RIGHT_CURLY) && !p.at_eof() {
-        if p.at_in(names::RECORD_LABEL) {
-            generic::record_item(p, expression);
-            if p.at(SyntaxKind::COMMA) && p.at_next(SyntaxKind::RIGHT_CURLY) {
-                p.error_recover("Unexpected trailing comma");
-            } else if !p.at(SyntaxKind::RIGHT_CURLY) {
-                p.expect(SyntaxKind::COMMA);
-            }
-        } else {
-            if p.at_in(EXPRESSION_ATOM_RECOVERY) {
-                break;
-            }
-            p.error_recover("Unexpected token in record");
-        }
+    while generic::next_field(p, EXPRESSION_ATOM_RECOVERY) {
+        expression(p);
+        p.close(1);
+        generic::separator(p, SyntaxKind::RIGHT_CURLY);
     }
-    p.expect(SyntaxKind::RIGHT_CURLY);
     m.end(p, SyntaxKind::ExpressionRecord);
 }
 

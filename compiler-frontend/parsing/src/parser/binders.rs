@@ -1,83 +1,211 @@
+use smallvec::SmallVec;
 use syntax::{SyntaxKind, TokenSet};
 
-use super::{NodeMarker, Parser, generic, names, types};
+use super::{Checkpoint, NodeMarker, Parser, generic, names, types};
 
 /// Parses the `binder <-` prefix of binds in do statements and pattern guards.
 pub(super) fn binder_left_arrow(p: &mut Parser) {
-    binder(p);
+    binder(p, Step::Typed);
     p.expect(SyntaxKind::LEFT_ARROW);
 }
 
-pub(super) fn binder(p: &mut Parser) {
-    let mut m = p.start();
+pub(super) fn binder_1(p: &mut Parser) {
+    binder(p, Step::Operators);
+}
 
-    binder_1(p);
-    if p.eat(SyntaxKind::DOUBLE_COLON) {
-        types::type_(p);
-        m.end(p, SyntaxKind::BinderTyped);
+pub(super) fn binder_atom(p: &mut Parser, kind: SyntaxKind) {
+    if names::LOWER.contains(kind) && !p.at_next(SyntaxKind::AT) {
+        p.open(SyntaxKind::BinderVariable);
+        p.consume();
+        p.close(1);
     } else {
-        m.cancel(p);
+        binder(p, Step::Atom);
     }
 }
 
-pub(super) fn binder_1(p: &mut Parser) {
-    let mut m = p.start();
+enum Step {
+    Typed,
+    Annotation(NodeMarker),
+    Operators,
+    Operator(NodeMarker),
+    Pair(Checkpoint),
+    Operand,
+    Constructor,
+    Atom,
+    Parenthesis,
+    Named,
+    Array,
+    Record,
+    Element,
+    Field,
+}
 
-    let left_operand = p.checkpoint();
-    binder_2(p);
-    if p.at_in(names::OPERATOR) {
-        left_operand.expect(p, "Expected a pattern");
-        loop {
-            let mut n = p.start();
-            let mut o = p.start();
-            names::operator(p);
-            o.end(p, SyntaxKind::TermOperator);
-            let right_operand = p.checkpoint();
-            binder_2(p);
-            right_operand.expect(p, "Expected a pattern");
-            n.end(p, SyntaxKind::BinderOperatorPair);
-            if !p.at_in(names::OPERATOR) {
-                break;
+fn binder(p: &mut Parser, mut step: Step) {
+    let mut stack = SmallVec::<[Step; 32]>::new();
+    loop {
+        match step {
+            Step::Typed | Step::Operators => {
+                if matches!(step, Step::Typed) {
+                    stack.push(Step::Annotation(p.start()));
+                }
+                stack.push(Step::Operator(p.start()));
+                step = Step::Operand;
+                continue;
+            }
+            Step::Annotation(mut m) => {
+                if p.eat(SyntaxKind::DOUBLE_COLON) {
+                    types::type_(p);
+                    m.end(p, SyntaxKind::BinderTyped);
+                } else {
+                    m.cancel(p);
+                }
+            }
+            Step::Operator(mut m) => {
+                if p.at_in(names::OPERATOR) {
+                    if p.index == m.token_index {
+                        p.error("Expected a pattern");
+                    }
+                    m.set_kind(p, SyntaxKind::BinderOperatorChain);
+                    stack.push(operator_pair(p));
+                    step = Step::Operand;
+                    continue;
+                }
+                m.cancel(p);
+            }
+            Step::Pair(operand) => {
+                operand.expect(p, "Expected a pattern");
+                p.close(1);
+                if p.at_in(names::OPERATOR) {
+                    stack.push(operator_pair(p));
+                    step = Step::Operand;
+                    continue;
+                }
+                p.close(1);
+            }
+            Step::Operand => match p.nth(0) {
+                SyntaxKind::MINUS => {
+                    let mut m = p.start();
+                    p.consume();
+                    if p.eat(SyntaxKind::NUMBER) {
+                        m.end(p, SyntaxKind::BinderNumber);
+                    } else {
+                        if !p.eat(SyntaxKind::INTEGER) {
+                            p.error("Expected a number literal");
+                        }
+                        m.end(p, SyntaxKind::BinderInteger);
+                    }
+                }
+                SyntaxKind::UPPER => {
+                    p.open(SyntaxKind::BinderConstructor);
+                    names::upper(p);
+                    step = Step::Constructor;
+                    continue;
+                }
+                _ => {
+                    step = Step::Atom;
+                    continue;
+                }
+            },
+            Step::Constructor => {
+                if p.at_in(BINDER_ATOM_START) {
+                    stack.push(Step::Constructor);
+                    step = Step::Atom;
+                    continue;
+                }
+                p.close(1);
+            }
+            Step::Atom => match p.nth(0) {
+                SyntaxKind::LEFT_PARENTHESIS => {
+                    p.open(SyntaxKind::BinderParenthesized);
+                    p.consume();
+                    stack.push(Step::Parenthesis);
+                    step = Step::Typed;
+                    continue;
+                }
+                SyntaxKind::LEFT_SQUARE => {
+                    p.open(SyntaxKind::BinderArray);
+                    p.consume();
+                    step = Step::Array;
+                    continue;
+                }
+                SyntaxKind::LEFT_CURLY => {
+                    p.open(SyntaxKind::BinderRecord);
+                    p.consume();
+                    step = Step::Record;
+                    continue;
+                }
+                kind if names::LOWER.contains(kind) && p.at_next(SyntaxKind::AT) => {
+                    p.open(SyntaxKind::BinderNamed);
+                    p.consume();
+                    p.consume();
+                    stack.push(Step::Named);
+                    step = Step::Atom;
+                    continue;
+                }
+                kind => leaf(p, kind),
+            },
+            Step::Parenthesis => {
+                p.expect(SyntaxKind::RIGHT_PARENTHESIS);
+                p.close(1);
+            }
+            Step::Named => p.close(1),
+            Step::Array | Step::Element => {
+                if matches!(step, Step::Element) {
+                    generic::separator(p, SyntaxKind::RIGHT_SQUARE);
+                }
+                if generic::next_element(p, BINDER_START, BINDER_ATOM_RECOVERY) {
+                    stack.push(Step::Element);
+                    step = Step::Typed;
+                    continue;
+                }
+                p.close(1);
+            }
+            Step::Record | Step::Field => {
+                if matches!(step, Step::Field) {
+                    p.close(1);
+                    generic::separator(p, SyntaxKind::RIGHT_CURLY);
+                }
+                if generic::next_field(p, BINDER_ATOM_RECOVERY) {
+                    stack.push(Step::Field);
+                    step = Step::Typed;
+                    continue;
+                }
+                p.close(1);
             }
         }
-        m.end(p, SyntaxKind::BinderOperatorChain);
-    } else {
-        left_operand.cancel();
-        m.cancel(p);
+        let Some(next) = stack.pop() else { return };
+        step = next;
     }
 }
 
-fn binder_2(p: &mut Parser) {
-    let mut m = p.start();
+fn operator_pair(p: &mut Parser) -> Step {
+    p.open(SyntaxKind::BinderOperatorPair);
+    p.open(SyntaxKind::TermOperator);
+    names::operator(p);
+    p.close(1);
+    Step::Pair(p.checkpoint())
+}
 
-    if p.at(SyntaxKind::MINUS) {
+fn leaf(p: &mut Parser, kind: SyntaxKind) {
+    let node = match kind {
+        kind if names::LOWER.contains(kind) => SyntaxKind::BinderVariable,
+        SyntaxKind::UPPER => SyntaxKind::BinderConstructor,
+        SyntaxKind::UNDERSCORE => SyntaxKind::BinderWildcard,
+        SyntaxKind::STRING | SyntaxKind::RAW_STRING => SyntaxKind::BinderString,
+        SyntaxKind::CHAR => SyntaxKind::BinderChar,
+        SyntaxKind::TRUE => SyntaxKind::BinderTrue,
+        SyntaxKind::FALSE => SyntaxKind::BinderFalse,
+        SyntaxKind::INTEGER => SyntaxKind::BinderInteger,
+        SyntaxKind::NUMBER => SyntaxKind::BinderNumber,
+        _ => return,
+    };
+    p.open(node);
+    if kind == SyntaxKind::UPPER {
+        names::upper(p);
+    } else {
         p.consume();
-        if p.at(SyntaxKind::INTEGER) {
-            p.consume();
-            m.end(p, SyntaxKind::BinderInteger);
-        } else if p.at(SyntaxKind::NUMBER) {
-            p.consume();
-            m.end(p, SyntaxKind::BinderNumber);
-        } else {
-            p.error("Expected a number literal");
-            m.end(p, SyntaxKind::BinderInteger);
-        }
-    } else if p.at(SyntaxKind::UPPER) {
-        binder_constructor(p, m);
-    } else if p.at_in(BINDER_ATOM_START) {
-        binder_atom(p);
-        m.cancel(p);
-    } else {
-        m.cancel(p);
     }
-}
-
-fn binder_constructor(p: &mut Parser, mut m: NodeMarker) {
-    names::upper(p);
-    while p.at_in(BINDER_ATOM_START) {
-        binder_atom(p);
-    }
-    m.end(p, SyntaxKind::BinderConstructor);
+    p.close(1);
 }
 
 pub(super) const BINDER_ATOM_START: TokenSet = TokenSet::new(&[
@@ -99,40 +227,6 @@ pub(super) const BINDER_ATOM_START: TokenSet = TokenSet::new(&[
 pub(super) const BINDER_START: TokenSet =
     BINDER_ATOM_START.union(TokenSet::new(&[SyntaxKind::MINUS]));
 
-pub(super) fn binder_atom(p: &mut Parser) {
-    let mut m = p.start();
-    if p.at_in(names::LOWER) {
-        binder_named_or_variable(p, &mut m);
-    } else if p.at(SyntaxKind::UPPER) {
-        names::upper(p);
-        m.end(p, SyntaxKind::BinderConstructor);
-    } else if p.eat(SyntaxKind::UNDERSCORE) {
-        m.end(p, SyntaxKind::BinderWildcard);
-    } else if p.eat(SyntaxKind::STRING) || p.eat(SyntaxKind::RAW_STRING) {
-        m.end(p, SyntaxKind::BinderString);
-    } else if p.eat(SyntaxKind::CHAR) {
-        m.end(p, SyntaxKind::BinderChar);
-    } else if p.eat(SyntaxKind::TRUE) {
-        m.end(p, SyntaxKind::BinderTrue);
-    } else if p.eat(SyntaxKind::FALSE) {
-        m.end(p, SyntaxKind::BinderFalse);
-    } else if p.eat(SyntaxKind::INTEGER) {
-        m.end(p, SyntaxKind::BinderInteger);
-    } else if p.eat(SyntaxKind::NUMBER) {
-        m.end(p, SyntaxKind::BinderNumber);
-    } else if p.eat(SyntaxKind::LEFT_SQUARE) {
-        binder_array(p, m);
-    } else if p.eat(SyntaxKind::LEFT_CURLY) {
-        binder_record(p, m);
-    } else if p.eat(SyntaxKind::LEFT_PARENTHESIS) {
-        binder(p);
-        p.expect(SyntaxKind::RIGHT_PARENTHESIS);
-        m.end(p, SyntaxKind::BinderParenthesized);
-    } else {
-        m.cancel(p);
-    }
-}
-
 const BINDER_ATOM_RECOVERY: TokenSet = TokenSet::new(&[
     SyntaxKind::EQUAL,
     SyntaxKind::PIPE,
@@ -140,53 +234,3 @@ const BINDER_ATOM_RECOVERY: TokenSet = TokenSet::new(&[
     SyntaxKind::LAYOUT_SEPARATOR,
     SyntaxKind::LAYOUT_END,
 ]);
-
-fn binder_named_or_variable(p: &mut Parser, m: &mut NodeMarker) {
-    p.consume();
-    if p.eat(SyntaxKind::AT) {
-        binder_atom(p);
-        m.end(p, SyntaxKind::BinderNamed);
-    } else {
-        m.end(p, SyntaxKind::BinderVariable);
-    }
-}
-
-fn binder_array(p: &mut Parser, mut m: NodeMarker) {
-    while !p.at(SyntaxKind::RIGHT_SQUARE) && !p.at_eof() {
-        if p.at_in(BINDER_START) {
-            binder(p);
-            if p.at(SyntaxKind::COMMA) && p.at_next(SyntaxKind::RIGHT_SQUARE) {
-                p.error_recover("Unexpected trailing comma");
-            } else if !p.at(SyntaxKind::RIGHT_SQUARE) {
-                p.expect(SyntaxKind::COMMA);
-            }
-        } else {
-            if p.at_in(BINDER_ATOM_RECOVERY) {
-                break;
-            }
-            p.error_recover("Unexpected token in array");
-        }
-    }
-    p.expect(SyntaxKind::RIGHT_SQUARE);
-    m.end(p, SyntaxKind::BinderArray);
-}
-
-fn binder_record(p: &mut Parser, mut m: NodeMarker) {
-    while !p.at(SyntaxKind::RIGHT_CURLY) && !p.at_eof() {
-        if p.at_in(names::RECORD_LABEL) {
-            generic::record_item(p, binder);
-            if p.at(SyntaxKind::COMMA) && p.at_next(SyntaxKind::RIGHT_CURLY) {
-                p.error_recover("Unexpected trailing comma");
-            } else if !p.at(SyntaxKind::RIGHT_CURLY) {
-                p.expect(SyntaxKind::COMMA);
-            }
-        } else {
-            if p.at_in(BINDER_ATOM_RECOVERY) {
-                break;
-            }
-            p.error_recover("Unexpected token in record");
-        }
-    }
-    p.expect(SyntaxKind::RIGHT_CURLY);
-    m.end(p, SyntaxKind::BinderRecord);
-}
