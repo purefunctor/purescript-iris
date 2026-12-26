@@ -3,6 +3,9 @@ name: Installer Tests
 on:
   workflow_call:
     inputs:
+      linux-runner:
+        type: string
+        default: ubuntu-latest
       version:
         description: Release tag to install
         required: true
@@ -37,7 +40,7 @@ jobs:
       matrix:
         os:
           - macos-latest
-          - ubuntu-latest
+          - ${{ inputs.linux-runner || 'ubuntu-latest' }}
           - windows-latest
     steps:
       - name: Checkout repository
