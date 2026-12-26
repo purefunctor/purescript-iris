@@ -1084,36 +1084,9 @@ where
     if let Some(constructor_type) = constructor_type {
         toolkit::instantiate_constructor_fields(state, context, constructor_type, arguments)
     } else {
-        let arity = get_constructor_arity(context, file_id, term_id)?;
+        let arity = toolkit::constructor_arity(context, file_id, term_id)?.unwrap_or(0);
         let unknown = context.unknown("missing constructor field");
         Ok(iter::repeat_n(unknown, arity).collect())
-    }
-}
-
-/// Gets the arity (number of fields) of a constructor.
-fn get_constructor_arity<Q>(
-    context: &CheckContext<Q>,
-    file_id: FileId,
-    term_id: TermItemId,
-) -> QueryResult<usize>
-where
-    Q: ExternalQueries,
-{
-    let on_lowered = |lowered: &lowering::LoweredModule| {
-        if let Some(lowering::TermItemKind::Constructor { arguments }) =
-            lowered.tree.get_term_item_kind(term_id)
-        {
-            arguments.len()
-        } else {
-            0
-        }
-    };
-    if file_id == context.id {
-        let lowered = &context.lowered;
-        Ok(on_lowered(lowered))
-    } else {
-        let lowered = context.queries.lowered(file_id)?;
-        Ok(on_lowered(&lowered))
     }
 }
 

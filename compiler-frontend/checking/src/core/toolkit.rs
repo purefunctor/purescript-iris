@@ -150,6 +150,31 @@ where
     Ok(arguments)
 }
 
+pub fn constructor_arity<Q>(
+    context: &CheckContext<Q>,
+    file_id: FileId,
+    term_id: TermItemId,
+) -> QueryResult<Option<usize>>
+where
+    Q: ExternalQueries,
+{
+    let on_lowered = |lowered: &lowering::LoweredModule| {
+        if let Some(TermItemKind::Constructor { arguments }) =
+            lowered.tree.get_term_item_kind(term_id)
+        {
+            Some(arguments.len())
+        } else {
+            None
+        }
+    };
+    if file_id == context.id {
+        Ok(on_lowered(&context.lowered))
+    } else {
+        let lowered = context.queries.lowered(file_id)?;
+        Ok(on_lowered(&lowered))
+    }
+}
+
 pub fn lookup_file_type<Q>(
     state: &CheckState,
     context: &CheckContext<Q>,
