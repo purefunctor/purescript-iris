@@ -11,10 +11,10 @@ Z :: Main.Z
 Pair :: forall @a @b. a -> b -> Main.Pair a b
 /\ :: forall @a @b. a -> b -> Main.Pair a b
 f :: (Prim.Int -> Main.T) -> Prim.Int
-g :: (Prim.Int -> Main.T) -> Prim.Int
+g :: Main.T -> Prim.Int
 h :: Main.T -> Prim.Int
-i :: ?[invalid operator kind] -> ?[unresolved binder]
-j :: ?[invalid operator kind] -> ?[unresolved binder]
+i :: Main.U -> Prim.Int
+j :: forall t0. Main.Z -> t0
 k :: Main.Pair Prim.Int (Prim.Int -> Main.T) -> Prim.Int
 
 Types

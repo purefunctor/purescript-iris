@@ -224,22 +224,28 @@ where
         }
 
         lowering::BinderKind::OperatorChain { .. } => {
-            let (elaborated, inferred_type) =
-                operator::infer_operator_chain(state, context, binder_id)?;
-
-            if let BinderMode::Check { expected_type, elaborating } = mode {
-                subtype_for_mode(state, context, inferred_type, expected_type, elaborating)?;
-            }
+            let (elaborated, binder_type) = match mode {
+                BinderMode::Infer => operator::infer_operator_chain(state, context, binder_id)?,
+                BinderMode::Check { expected_type, elaborating } => {
+                    operator::check_binder_operator_chain(
+                        state,
+                        context,
+                        binder_id,
+                        expected_type,
+                        elaborating,
+                    )?
+                }
+            };
 
             let Some(elaborated) = elaborated else {
                 return Ok(allocate_checked_binder(
                     state,
                     binder_id,
-                    inferred_type,
+                    binder_type,
                     tree::BinderKind::Error,
                 ));
             };
-            state.checked.node_types.binders.insert(binder_id, inferred_type);
+            state.checked.node_types.binders.insert(binder_id, binder_type);
             return Ok(elaborated);
         }
 
@@ -445,7 +451,7 @@ fn allocate_checked_binder(
     ElaboratedBinder { type_id, binder }
 }
 
-fn subtype_for_mode<Q>(
+pub(super) fn subtype_for_mode<Q>(
     state: &mut CheckState,
     context: &CheckContext<Q>,
     t1: TypeId,
