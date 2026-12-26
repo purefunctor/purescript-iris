@@ -18,7 +18,7 @@ def instrument(src):
             return match[0] + f'\n    let _rule = crate::trace::enter({len(rules) - 1});'
 
         text = path.read_text()
-        pattern = r'\bfn (\w+)\(p: &(?:mut )?Parser\b[^{};]*\{'
+        pattern = r'\bfn (\w+)\(\s*p: &(?:mut )?Parser\b[^{};]*\{'
         text = re.sub(pattern, enter, text)
         if path.stem == 'parser':
             for anchor, hook in [

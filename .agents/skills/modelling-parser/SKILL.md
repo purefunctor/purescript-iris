@@ -5,7 +5,7 @@ description: Models Iris parser rule costs and checks type precedence. Use when 
 
 # Modelling parser rules
 
-Run `python3 .agents/skills/modelling-parser/scripts/run.py` from the workspace root with Python 3.11+ and the repository Rust toolchain. It checks type chains, measures six nesting patterns at depths 16 and 128, then profiles the parser fixtures. Pass a directory to replace the fixtures with all `.purs` files beneath it. Use identical inputs for comparisons.
+Run `python3 .agents/skills/modelling-parser/scripts/run.py` from the workspace root with Python 3.11+ and the repository Rust toolchain. It checks type chains, measures 14 nesting patterns at depths 16 and 128, then profiles the parser fixtures. Pass a directory to replace the fixtures with all `.purs` files beneath it. Use identical inputs for comparisons.
 
 For an experiment, keep the checkout as the reference. Pass `--candidate` pointing at a trusted copy of `compiler-frontend/parsing/src` with the experimental changes. The runner compiles and executes that copy with the checkout's dependencies. It compares node IDs, kinds and ranges, token kinds and ranges, and ordered diagnostic offsets, positions and messages against the checkout on the nesting probes and corpus. With no candidate this checks the instrumentation itself. Run the parser tests separately for incomplete input coverage.
 
@@ -21,4 +21,4 @@ The table ranks rules by adjacent `nth` calls with the same position and offset,
 
 ## Keep the probes aligned
 
-Last checked at `91265193989b25257bc3d8a6e69d046b8a198e9c` with Rust 1.99.1. After changes to `compiler-frontend/parsing/src`, check `scripts/run.py` against free rules taking `p: &Parser` or `p: &mut Parser` first, `Parser::{nth,advance,start,rewind}` and `NodeMarker::cancel` in `parser.rs`. Check the oracle against `parser/types.rs` (`type_`, `type_chain`) and the tree projection against `builder.rs`. To test sensitivity in a scratch candidate, replace the `RIGHT_ARROW` arm in `type_chain` with `{ p.consume(); type_(p); m.end(p, SyntaxKind::TypeArrow); break; }`. Expect `A -> A :: A` to fail. Rerun on the original and advance the sync commit only after checking the correspondence.
+Last checked at `61b0f19fbfecbfae78e3b592df8827552115bc0c` with Rust 1.99.1. After changes to `compiler-frontend/parsing/src`, check `scripts/run.py` against free rules taking `p: &Parser` or `p: &mut Parser` first, `Parser::{nth,advance,start,rewind}` and `NodeMarker::cancel` in `parser.rs`. Check the oracle against `parser/types.rs` (`type_`, `type_chain`, `finish_arrow`) and the tree projection against `builder.rs`. To test sensitivity in a scratch candidate, replace the `RIGHT_ARROW` arm body in `finish_arrow` with `{ p.consume(); type_(p); m.end(p, SyntaxKind::TypeArrow); return false; }`. Expect `A -> A :: A` to fail. Rerun on the original and advance the sync commit only after checking the correspondence.

@@ -202,6 +202,14 @@ fn main() {
             ("records", "x = ", "{ a: ", "1", " }"),
             ("operators", "x = ", "(1 + ", "1", ")"),
             ("cases", "x = ", "case a of b -> ", "1", ""),
+            ("types", "x :: ", "F (", "A", ")"),
+            ("rows", "x :: ", "{ a :: (b :: ", "A", " | r) }"),
+            ("ticks", "x = ", "(a `f` ", "b", ")"),
+            ("updates", "x = ", "r { a = ", "b", " }"),
+            ("guards", "x = ", "case a of b | c -> ", "d", ""),
+            ("bindings", "x = ", "let b = ", "a", " in b"),
+            ("where", "x = ", "a where b = ", "c", ""),
+            ("do", "x = ", "do ", "a", ""),
         ] {
             let end = if name == "binders" { " = a" } else { "" };
             let source = format!(
