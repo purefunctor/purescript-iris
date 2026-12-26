@@ -1,6 +1,5 @@
 use super::*;
 use itertools::Itertools;
-use ratatui::backend::Backend;
 
 fn model_with_packages(packages: &[(&str, Duration)], package_count: usize) -> ProgressModel {
     let mut model = ProgressModel::default();
@@ -244,11 +243,9 @@ fn render_true_color_with_palette(
         ProgressAppearance::TrueColor { foreground, background, theme_mode },
         Duration::from_millis(2_340),
     );
-    let previous = Buffer::empty(buffer.area);
-    let changes = previous.diff(&buffer);
     let mut output = Vec::new();
     ratatui::crossterm::style::force_color_output(true);
-    CrosstermBackend::new(&mut output).draw(changes.into_iter()).unwrap();
+    draw(&mut output, &mut Buffer::default(), &buffer).unwrap();
     String::from_utf8(output).unwrap()
 }
 
