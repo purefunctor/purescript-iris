@@ -1,5 +1,7 @@
 mod annotation;
 
+pub use annotation::{data_constructor_annotation, extract_annotation};
+
 use std::sync::Arc;
 
 use rustc_hash::FxHashMap;

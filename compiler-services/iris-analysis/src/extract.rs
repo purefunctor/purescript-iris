@@ -32,27 +32,7 @@ impl AnnotationSyntaxRange {
 
 pub fn extract_annotation(source: &str, range: TextRange) -> String {
     let text = &source[usize::from(range.start())..usize::from(range.end())];
-
-    let mut annotation = String::default();
-
-    {
-        let lines = text.lines().filter_map(|line| {
-            let trimmed = line.trim_start_matches("-- |");
-            if line != trimmed { Some(trimmed.trim_matches(' ')) } else { None }
-        });
-
-        let mut lines = lines.peekable();
-        if let Some(line) = lines.next() {
-            annotation.push_str(line);
-        }
-
-        lines.for_each(|line| {
-            annotation.push('\n');
-            annotation.push_str(line);
-        });
-    }
-
-    annotation
+    documenting::extract_annotation(text).unwrap_or_default()
 }
 
 pub fn extract_syntax(source: &str, range: TextRange) -> String {
@@ -110,7 +90,15 @@ impl AnnotationSyntaxRange {
                 signature_equation_range(&stabilized, &root, &Some(*id), &Some(*id))
             }
             IndexedTermItemKind::Constructor { id, .. } => {
-                signature_equation_range(&stabilized, &root, &Some(*id), &Some(*id))
+                let node = stabilized
+                    .syntax_ptr(*id)
+                    .and_then(|ptr| ptr.try_to_node(&root))
+                    .ok_or(AnalyzerError::NonFatal)?;
+                let content = engine.content(file_id)?;
+                let annotation = documenting::data_constructor_annotation(&content, &node)
+                    .map(|annotation| annotation.text_range());
+                let (_, syntax) = node.split_leading_annotation();
+                Some(AnnotationSyntaxRange { annotation, syntax })
             }
             IndexedTermItemKind::Foreign { id } => {
                 signature_equation_range(&stabilized, &root, &Some(*id), &Some(*id))

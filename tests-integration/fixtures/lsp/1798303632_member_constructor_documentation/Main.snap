@@ -14,6 +14,13 @@ Range: "foo"
 foo :: forall @a. Foo a => a -> a
 ```
 
+---
+
+Apply foo.
+
+    foo x
+      y
+
 
 Hover at Position { line: 19, character: 15 }
 
@@ -27,6 +34,10 @@ Range: "First"
 ```purescript
 First :: T
 ```
+
+---
+
+First.
 
 
 Hover at Position { line: 19, character: 22 }
@@ -42,6 +53,10 @@ Range: "Second"
 Second :: T
 ```
 
+---
+
+Second.
+
 
 Hover at Position { line: 19, character: 30 }
 
@@ -55,6 +70,10 @@ Range: "Third"
 ```purescript
 Third :: T
 ```
+
+---
+
+Third.
 
 
 Hover at Position { line: 19, character: 37 }
@@ -78,10 +97,10 @@ choices = [ ]
 --         +
 ```
 
-First: {"kind":"markdown","value":""}
+First: {"kind":"markdown","value":"First."}
 Fourth: {"kind":"markdown","value":""}
-Second: {"kind":"markdown","value":""}
-Third: {"kind":"markdown","value":""}
+Second: {"kind":"markdown","value":"Second."}
+Third: {"kind":"markdown","value":"Third."}
 choices: {"kind":"markdown","value":""}
 example: {"kind":"markdown","value":""}
-foo: {"kind":"markdown","value":""}
+foo: {"kind":"markdown","value":"Apply foo.\n\n    foo x\n      y"}

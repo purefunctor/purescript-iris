@@ -27,7 +27,8 @@ impl<'a> Annotations<'a> {
 
     fn data_constructor_documentation(&self, ptr: SyntaxNodePtr) -> Option<String> {
         let node = ptr.try_to_node(self.root)?;
-        data_constructor_documentation(self.source, &node)
+        let annotation = data_constructor_annotation(self.source, &node)?;
+        extract_annotation(annotation.text(self.source))
     }
 }
 
@@ -146,9 +147,12 @@ fn data_constructor_item_documentation(
         .unwrap_or_default()
 }
 
-fn data_constructor_documentation(source: &str, node: &SyntaxNode) -> Option<String> {
-    if let Some(documentation) = first_child_documentation(source, node) {
-        return Some(documentation);
+pub fn data_constructor_annotation(source: &str, node: &SyntaxNode) -> Option<SyntaxNode> {
+    if let Some(SyntaxElement::Node(annotation)) = node.first_child_or_token()
+        && annotation.kind() == SyntaxKind::Annotation
+        && annotation.text(source).lines().any(|line| documentation_line_content(line).is_some())
+    {
+        return Some(annotation);
     }
 
     let separator = node.prev_sibling_or_token()?;
@@ -160,10 +164,7 @@ fn data_constructor_documentation(source: &str, node: &SyntaxNode) -> Option<Str
         SyntaxElement::Node(node) => node.prev_sibling_or_token()?,
         SyntaxElement::Token(token) => token.prev_sibling_or_token()?,
     };
-    match annotation {
-        SyntaxElement::Node(node) => annotation_documentation(source, &node),
-        SyntaxElement::Token(_) => None,
-    }
+    annotation.into_node().filter(|node| node.kind() == SyntaxKind::Annotation)
 }
 
 fn first_child_documentation(source: &str, node: &SyntaxNode) -> Option<String> {
@@ -193,7 +194,7 @@ fn documentation_line_content(line: &str) -> Option<&str> {
     Some(line)
 }
 
-fn extract_annotation(text: &str) -> Option<String> {
+pub fn extract_annotation(text: &str) -> Option<String> {
     let mut annotation = String::default();
 
     let lines = text.lines().filter_map(documentation_line_content);

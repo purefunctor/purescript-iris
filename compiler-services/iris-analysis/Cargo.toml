@@ -7,6 +7,7 @@ license.workspace = true
 [dependencies]
 building-types = { version = "0.1.0", path = "../../compiler-core/building-types" }
 checking = { version = "0.1.0", path = "../../compiler-frontend/checking" }
+documenting = { version = "0.1.0", path = "../../compiler-frontend/documenting" }
 files = { version = "0.1.0", path = "../../compiler-core/files" }
 foreign-javascript = { version = "0.1.0", path = "../../compiler-backend/foreign-javascript" }
 formatting = { version = "0.1.0", path = "../../compiler-frontend/formatting" }
