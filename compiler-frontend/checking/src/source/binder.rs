@@ -60,35 +60,6 @@ where
     })
 }
 
-pub fn check_scrutinee_binder<Q>(
-    state: &mut CheckState,
-    context: &CheckContext<Q>,
-    binder_id: lowering::BinderId,
-    expected_type: TypeId,
-) -> QueryResult<ElaboratedBinder>
-where
-    Q: ExternalQueries,
-{
-    let head = normalise::normalise(state, context, expected_type);
-    if matches!(context.lookup_type(head), Type::Unification(_)) {
-        let mut pattern = binder_id;
-        while let Some(kind) = context.lowered.tree.get_binder_kind(pattern) {
-            match kind {
-                lowering::BinderKind::Parenthesized { parenthesized: Some(inner) }
-                | lowering::BinderKind::Named { binder: Some(inner), .. } => pattern = *inner,
-                lowering::BinderKind::Constructor { resolution: Some(_), .. }
-                | lowering::BinderKind::OperatorChain { .. } => {
-                    let inferred = infer_binder(state, context, binder_id)?;
-                    unification::subtype(state, context, inferred.type_id, expected_type)?;
-                    return Ok(inferred);
-                }
-                _ => break,
-            }
-        }
-    }
-    check_binder(state, context, binder_id, expected_type)
-}
-
 pub fn check_argument_binder<Q>(
     state: &mut CheckState,
     context: &CheckContext<Q>,
@@ -197,6 +168,44 @@ where
 }
 
 fn binder_core<Q>(
+    state: &mut CheckState,
+    context: &CheckContext<Q>,
+    binder_id: lowering::BinderId,
+    mode: BinderMode,
+) -> QueryResult<ElaboratedBinder>
+where
+    Q: ExternalQueries,
+{
+    if state.binder_recoveries.is_some() {
+        return elaborate_binder(state, context, binder_id, mode);
+    }
+
+    state.binder_recoveries = Some(Vec::new());
+    let result = elaborate_binder(state, context, binder_id, mode);
+    let recoveries = state.binder_recoveries.take().unwrap_or_default();
+    let binder = result?;
+    for (expected, inferred) in recoveries.into_iter().rev() {
+        let head = normalise::normalise(state, context, expected);
+        if matches!(context.lookup_type(head), Type::Unification(_)) {
+            unification::unify(state, context, head, inferred)?;
+        }
+    }
+    Ok(binder)
+}
+
+pub(super) fn defer_constructor_recovery(
+    state: &mut CheckState,
+    expected: TypeId,
+    inferred: TypeId,
+) {
+    state
+        .binder_recoveries
+        .as_mut()
+        .expect("invariant violated: constructor recovery outside a binder")
+        .push((expected, inferred));
+}
+
+fn elaborate_binder<Q>(
     state: &mut CheckState,
     context: &CheckContext<Q>,
     binder_id: lowering::BinderId,
@@ -549,6 +558,8 @@ where
     let binder_type = if let BinderMode::Check { expected_type, elaborating } = mode {
         if arity_matches {
             subtype_for_mode(state, context, inferred_type, expected_type, elaborating)?;
+        } else {
+            defer_constructor_recovery(state, expected_type, inferred_type);
         }
         expected_type
     } else {

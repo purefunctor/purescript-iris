@@ -239,6 +239,7 @@ where
                         if arity_matches {
                             E::check_result(state, context, branch, expected_type, elaborating)?
                         } else {
+                            binder::defer_constructor_recovery(state, expected_type, result_type);
                             branch.result_type = expected_type;
                             E::build(state, context, branch)?
                         }

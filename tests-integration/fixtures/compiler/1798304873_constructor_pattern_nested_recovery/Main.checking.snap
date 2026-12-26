@@ -5,11 +5,11 @@ Terms
 Box :: forall @a. a -> Main.Box a
 Triple :: forall @a @b @c. a -> b -> c -> Main.Triple a b c
 :& :: forall @a @b @c. a -> b -> c -> Main.Triple a b c
-nestedLambda :: forall a a1. Main.Box a -> a1
-nestedCase :: forall a b. Main.Box a -> b
-nestedEquation :: forall a b. Main.Box a -> b
-typedPrefix :: forall t0 a. t0 -> a
-typedOperator :: forall t0 b. t0 -> b
+nestedLambda :: forall a b c. Main.Box (Main.Triple a b c) -> a
+nestedCase :: forall a b c. Main.Box (Main.Triple a b c) -> b
+nestedEquation :: forall a b c. Main.Box (Main.Triple a b c) -> b
+typedPrefix :: forall a b c. Main.Triple a b c -> a
+typedOperator :: forall a b c. Main.Triple a b c -> b
 annotated :: Main.Box (Prim.Int -> Main.Triple Prim.Int Prim.Int Prim.Int) -> Prim.Int
 
 Types
