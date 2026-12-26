@@ -1,0 +1,105 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Warning! · [RedundantPattern] · Main.purs:8:12
+  •
+  │
+  • Pattern match contains unreachable patterns
+  │
+  │   repeated = case _ of
+  │              ╰────────
+  │
+  • Redundant patterns:
+  │   Circle Red
+  │   Square Green
+  •
+
+Warning! · [MissingPatterns] · Main.purs:8:12
+  •
+  │
+  • Pattern match is not exhaustive
+  │
+  │   repeated = case _ of
+  │              ╰────────
+  │
+  • Missing pattern:
+  │   Hexagon
+  •
+
+Error! · [NoInstanceFound] · Main.purs:8:12
+  •
+  │
+  • No type class instance found for 'Partial'
+  │
+  │   repeated = case _ of
+  │              ╰────────
+  •
+
+Warning! · [RedundantPattern] · Main.purs:17:29
+  •
+  │
+  • Pattern match contains unreachable patterns
+  │
+  │   afterWildcard shape color = case shape, color of
+  │                               ╰───────────────────
+  │
+  • Redundant patterns:
+  │   Circle _, Red
+  │   Square Blue, Red
+  •
+
+Warning! · [MissingPatterns] · Main.purs:17:29
+  •
+  │
+  • Pattern match is not exhaustive
+  │
+  │   afterWildcard shape color = case shape, color of
+  │                               ╰───────────────────
+  │
+  • Missing pattern:
+  │   Square _, Green
+  •
+
+Error! · [NoInstanceFound] · Main.purs:17:29
+  •
+  │
+  • No type class instance found for 'Partial'
+  │
+  │   afterWildcard shape color = case shape, color of
+  │                               ╰───────────────────
+  •
+
+Warning! · [RedundantPattern] · Main.purs:27:27
+  •
+  │
+  • Pattern match contains unreachable patterns
+  │
+  │   interleaved shape color = case shape, color of
+  │                             ╰───────────────────
+  │
+  • Redundant patterns:
+  │   _, Green
+  │   Circle Red, Red
+  •
+
+Warning! · [MissingPatterns] · Main.purs:27:27
+  •
+  │
+  • Pattern match is not exhaustive
+  │
+  │   interleaved shape color = case shape, color of
+  │                             ╰───────────────────
+  │
+  • Missing patterns:
+  │   Triangle, Red
+  │   Square Green, Red
+  •
+
+Error! · [NoInstanceFound] · Main.purs:27:27
+  •
+  │
+  • No type class instance found for 'Partial'
+  │
+  │   interleaved shape color = case shape, color of
+  │                             ╰───────────────────
+  •
