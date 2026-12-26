@@ -1,0 +1,51 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+PrepareRename at Position { line: 0, character: 14 }
+
+```
+module Main ((<?>), type (<?>)) where
+--            ?/          ?/
+```
+
+<empty>
+
+
+Rename at Position { line: 0, character: 15 }
+
+```
+module Main ((<?>), type (<?>)) where
+--            ?/          ?/
+```
+
+<empty>
+
+
+PrepareRename at Position { line: 0, character: 26 }
+
+```
+module Main ((<?>), type (<?>)) where
+--            ?/          ?/
+```
+
+<empty>
+
+
+Rename at Position { line: 0, character: 27 }
+
+```
+module Main ((<?>), type (<?>)) where
+--            ?/          ?/
+```
+
+<empty>
+
+
+PrepareRename at Position { line: 5, character: 17 }
+
+```
+infix 5 first as <?>
+--               ?
+```
+
+5:17..5:20 <?>
