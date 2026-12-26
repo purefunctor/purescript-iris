@@ -363,6 +363,63 @@ fromFreshClone = 42
     server.shutdown();
 }
 
+#[test]
+fn skips_spago_when_nothing_changed_since_the_last_fetch() {
+    let workspace = fetched_registry_workspace();
+    let mut server = LanguageServer::start(&workspace, "", &["lsp"], workspace.path());
+
+    let symbols = server.request("workspace/symbol", json!({"query": "fromRegistry"}));
+
+    snapshot_workspace_json("fetched_workspace_symbol", &symbols, workspace.path());
+    insta::assert_snapshot!(workspace.spago_calls(), @r#".: spago "fetch" "-p" "application""#);
+    server.shutdown();
+}
+
+#[test]
+fn fetches_again_when_an_installed_package_is_deleted() {
+    let workspace = fetched_registry_workspace();
+    let packages = workspace.path().join(".spago/p");
+    for package in std::fs::read_dir(&packages).unwrap() {
+        std::fs::remove_dir_all(package.unwrap().path()).unwrap();
+    }
+    let mut server = LanguageServer::start(&workspace, "", &["lsp"], workspace.path());
+
+    let symbols = server.request("workspace/symbol", json!({"query": "fromRegistry"}));
+
+    snapshot_workspace_json("fetched_workspace_symbol", &symbols, workspace.path());
+    insta::assert_snapshot!(workspace.spago_calls(), @r#"
+    .: spago "fetch" "-p" "application"
+    .: spago "fetch" "-p" "application"
+    "#);
+    assert!(std::fs::read_dir(&packages).unwrap().next().is_some());
+    server.shutdown();
+}
+
+fn fetched_registry_workspace() -> TestWorkspace {
+    let workspace = TestWorkspace::empty();
+    workspace.write(
+        "spago.yaml",
+        r#"workspace:
+  packageSet:
+    registry: 64.10.0
+package:
+  name: application
+  dependencies: [prelude]
+"#,
+    );
+    workspace.write(
+        "src/Main.purs",
+        r#"module Main where
+
+import Prelude
+
+fromRegistry = unit
+"#,
+    );
+    support::assert_success(&workspace.command(&["build", "--quiet"]));
+    workspace
+}
+
 fn gated_workspace() -> (TestWorkspace, SpagoControl) {
     let workspace = TestWorkspace::empty();
     workspace

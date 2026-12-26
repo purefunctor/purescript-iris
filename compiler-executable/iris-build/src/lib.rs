@@ -17,6 +17,7 @@ mod walk;
 mod workspace;
 
 pub use compile::{Backend, Teardown};
+pub use fetch::FetchStamp;
 pub use packages::{DiscoveredPackage, DiscoveredPackages, PackagesError, discover_packages};
 pub use workspace::{Workspace, WorkspaceError};
 
