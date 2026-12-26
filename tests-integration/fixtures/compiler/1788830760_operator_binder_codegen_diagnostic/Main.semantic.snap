@@ -5,5 +5,5 @@ newtype N :: Prim.Type
 newtype N
   | N :: Prim.Int -> Main.N
 
-test :: ?[invalid operator kind] -> Prim.Int
-test = \<error> -> 1
+test :: Main.N -> Prim.Int
+test = \(N a b) -> 1

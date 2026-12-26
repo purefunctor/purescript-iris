@@ -1,0 +1,30 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+data T :: Prim.Type
+data T
+  | T :: Prim.Int -> Prim.Int -> Main.T
+
+newtype N :: Prim.Type
+newtype N
+  | N :: Prim.Int -> Main.N
+
+f :: (Prim.Int -> Main.T) -> Prim.Int
+f = \(T a) -> a
+
+g :: Main.T -> Prim.Int
+g = \(T a) -> a
+
+h :: (Prim.Int -> Main.N) -> Prim.Int
+h = \N -> 1
+
+i :: Main.T -> Prim.Int
+i = \(T a) -> a
+
+j :: (Prim.Int -> Main.T) -> Prim.Int
+j = \x ->
+  case x of
+    (T a) -> a
+
+k :: { x :: Prim.Int -> Main.T } -> Prim.Int
+k = \{ x: (T a) } -> a

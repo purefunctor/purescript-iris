@@ -1,0 +1,20 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Error! · [IncorrectConstructorArity] · Main.purs:6:3
+  •
+  │
+  • Constructor 'T' expects 2 arguments, but was given 1
+  │
+  │   f (T a) = a
+  │     ╰────
+  •
+
+Error! · [IncorrectConstructorArity] · Main.purs:9:3
+  •
+  │
+  • Constructor 'T' expects 2 arguments, but was given 3
+  │
+  │   g (T a b c) = a
+  │     ╰────────
+  •

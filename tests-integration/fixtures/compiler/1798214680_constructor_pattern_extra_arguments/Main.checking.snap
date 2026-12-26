@@ -1,0 +1,21 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Terms
+Z :: Main.Z
+T :: Prim.Int -> Main.T
+F :: (Prim.Int -> Prim.Int) -> Main.F
+a :: forall t0. Main.Z -> t0
+b :: Main.T -> Prim.Int
+c :: Main.F -> Prim.Int -> Prim.Int
+d :: Main.T -> Prim.Int
+
+Types
+Z :: Prim.Type
+T :: Prim.Type
+F :: Prim.Type
+
+Roles
+Z = []
+T = []
+F = []

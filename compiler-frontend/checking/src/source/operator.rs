@@ -23,7 +23,7 @@ use crate::{ExternalQueries, OperatorBranchTypes, tree};
 #[derive(Copy, Clone, Debug)]
 enum OperatorKindMode {
     Infer,
-    Check { expected_type: TypeId },
+    Check { expected_type: TypeId, elaborating: bool },
 }
 
 pub struct OperatorApplication<Elaborated> {
@@ -37,6 +37,32 @@ pub struct OperatorBranch<OperatorId, Item, Elaborated> {
     operator: ((FileId, Item), TypeId),
     left: OperatorApplication<Elaborated>,
     right: OperatorApplication<Elaborated>,
+    result_type: TypeId,
+}
+
+pub struct OperatorBranchPlan {
+    left: UnanchoredApplication,
+    right: UnanchoredApplication,
+    result_type: TypeId,
+    arity_matches: bool,
+}
+
+fn binary_branch_plan<Q>(
+    state: &mut CheckState,
+    context: &CheckContext<Q>,
+    operator_type: TypeId,
+) -> QueryResult<Option<OperatorBranchPlan>>
+where
+    Q: ExternalQueries,
+{
+    let Some(left) = check_unanchored_application(state, context, operator_type)? else {
+        return Ok(None);
+    };
+    let Some(right) = check_unanchored_application(state, context, left.result)? else {
+        return Ok(None);
+    };
+    let result_type = right.result;
+    Ok(Some(OperatorBranchPlan { left, right, result_type, arity_matches: true }))
 }
 
 pub fn infer_operator_chain<Q, E>(
@@ -61,6 +87,34 @@ where
     traverse_operator_tree(state, context, operator_tree, OperatorKindMode::Infer)
 }
 
+pub(super) fn check_binder_operator_chain<Q>(
+    state: &mut CheckState,
+    context: &CheckContext<Q>,
+    id: lowering::BinderId,
+    expected_type: TypeId,
+    elaborating: bool,
+) -> QueryResult<(Option<binder::ElaboratedBinder>, TypeId)>
+where
+    Q: ExternalQueries,
+{
+    let unknown = || (None, expected_type);
+
+    let Some(operator_tree) = lowering::BinderId::lookup_tree(context, id) else {
+        return Ok(unknown());
+    };
+
+    let Ok(operator_tree) = operator_tree else {
+        return Ok(unknown());
+    };
+
+    traverse_operator_tree(
+        state,
+        context,
+        operator_tree,
+        OperatorKindMode::Check { expected_type, elaborating },
+    )
+}
+
 pub fn check_operator_chain<Q, E>(
     state: &mut CheckState,
     context: &CheckContext<Q>,
@@ -81,7 +135,12 @@ where
         return Ok(unknown());
     };
 
-    traverse_operator_tree(state, context, operator_tree, OperatorKindMode::Check { expected_type })
+    traverse_operator_tree(
+        state,
+        context,
+        operator_tree,
+        OperatorKindMode::Check { expected_type, elaborating: true },
+    )
 }
 
 fn traverse_operator_tree<Q, E>(
@@ -121,6 +180,8 @@ where
             operator: ((FileId, Item), TypeId),
             left: UnanchoredApplication,
             right: UnanchoredApplication,
+            result_type: TypeId,
+            arity_matches: bool,
             mode: OperatorKindMode,
             defer_expansion: bool,
         },
@@ -142,13 +203,22 @@ where
                 results.push((value, expected));
                 continue;
             }
-            Step::Apply { operator_id, operator, left, right, mode, defer_expansion } => {
+            Step::Apply {
+                operator_id,
+                operator,
+                left,
+                right,
+                result_type,
+                arity_matches,
+                mode,
+                defer_expansion,
+            } => {
                 state.defer_expansion = defer_expansion;
                 let (right_value, _) =
                     results.pop().expect("invariant violated: missing right operator argument");
                 let (left_value, _) =
                     results.pop().expect("invariant violated: missing left operator argument");
-                let branch = OperatorBranch {
+                let mut branch = OperatorBranch {
                     operator_id,
                     operator,
                     left: OperatorApplication {
@@ -161,12 +231,17 @@ where
                         argument: (right_value, right.argument),
                         result_type: right.result,
                     },
+                    result_type,
                 };
                 let result = match mode {
                     OperatorKindMode::Infer => E::build(state, context, branch)?,
-                    OperatorKindMode::Check { expected_type } => {
-                        let expected = toolkit::collect_givens(state, context, expected_type)?;
-                        E::check_result(state, context, branch, expected)?
+                    OperatorKindMode::Check { expected_type, elaborating } => {
+                        if arity_matches {
+                            E::check_result(state, context, branch, expected_type, elaborating)?
+                        } else {
+                            branch.result_type = expected_type;
+                            E::build(state, context, branch)?
+                        }
                     }
                 };
                 results.push(result);
@@ -175,18 +250,18 @@ where
         };
         let mode = match mode {
             OperatorKindMode::Infer => OperatorKindMode::Infer,
-            OperatorKindMode::Check { expected_type } => {
+            OperatorKindMode::Check { expected_type, elaborating } => {
                 let expected_type =
                     E::enter_expected(state, context, expected_type, |id, binder, expected| {
                         pending.push(Step::Abstract(id, binder, expected));
                     })?;
-                OperatorKindMode::Check { expected_type }
+                OperatorKindMode::Check { expected_type, elaborating }
             }
         };
         let unknown = |reason| {
             let type_id = match mode {
                 OperatorKindMode::Infer => context.unknown(reason),
-                OperatorKindMode::Check { expected_type } => expected_type,
+                OperatorKindMode::Check { expected_type, .. } => expected_type,
             };
             (E::unknown_elaborated(context), type_id)
         };
@@ -195,9 +270,8 @@ where
             OperatorTree::Leaf(Some(id)) => {
                 let result = match mode {
                     OperatorKindMode::Infer => E::infer_surface(state, context, *id)?,
-                    OperatorKindMode::Check { expected_type } => {
-                        let expected = toolkit::collect_givens(state, context, expected_type)?;
-                        E::check_surface(state, context, *id, expected)?
+                    OperatorKindMode::Check { expected_type, .. } => {
+                        E::check_surface(state, context, *id, expected_type)?
                     }
                 };
                 results.push(result);
@@ -208,12 +282,9 @@ where
                     continue;
                 };
                 let operator_type = E::lookup_item(state, context, operator.0, operator.1)?;
-                let Some(left) = check_unanchored_application(state, context, operator_type)?
+                let Some(OperatorBranchPlan { left, right, result_type, arity_matches }) =
+                    E::plan_branch(state, context, operator, operator_type)?
                 else {
-                    results.push(unknown("invalid operator kind"));
-                    continue;
-                };
-                let Some(right) = check_unanchored_application(state, context, left.result)? else {
                     results.push(unknown("invalid operator kind"));
                     continue;
                 };
@@ -222,15 +293,19 @@ where
                     *operator_id,
                     left.argument,
                     right.argument,
-                    right.result,
+                    result_type,
                 );
-                let left_mode = OperatorKindMode::Check { expected_type: left.argument };
-                let right_mode = OperatorKindMode::Check { expected_type: right.argument };
+                let left_mode =
+                    OperatorKindMode::Check { expected_type: left.argument, elaborating: true };
+                let right_mode =
+                    OperatorKindMode::Check { expected_type: right.argument, elaborating: true };
                 pending.push(Step::Apply {
                     operator_id: *operator_id,
                     operator: (operator, operator_type),
                     left,
                     right,
+                    result_type,
+                    arity_matches,
                     mode,
                     defer_expansion: state.defer_expansion,
                 });
@@ -284,8 +359,9 @@ pub trait IsOperator<Q: ExternalQueries>: IsElement {
         context: &CheckContext<Q>,
         branch: OperatorBranch<Self::OperatorId, Self::ItemId, Self::Elaborated>,
         expected: TypeId,
+        _elaborating: bool,
     ) -> QueryResult<(Self::Elaborated, TypeId)> {
-        unification::subtype(state, context, branch.right.result_type, expected)?;
+        unification::subtype(state, context, branch.result_type, expected)?;
         Self::build(state, context, branch)
     }
 
@@ -313,6 +389,15 @@ pub trait IsOperator<Q: ExternalQueries>: IsElement {
         _operator: (FileId, Self::ItemId),
     ) -> QueryResult<bool> {
         Ok(false)
+    }
+
+    fn plan_branch(
+        state: &mut CheckState,
+        context: &CheckContext<Q>,
+        _operator: (FileId, Self::ItemId),
+        operator_type: TypeId,
+    ) -> QueryResult<Option<OperatorBranchPlan>> {
+        binary_branch_plan(state, context, operator_type)
     }
 
     fn build(
@@ -376,6 +461,7 @@ impl<Q: ExternalQueries> IsOperator<Q> for lowering::ExpressionId {
         id: Self,
         expected: TypeId,
     ) -> QueryResult<(Self::Elaborated, TypeId)> {
+        let expected = toolkit::collect_givens(state, context, expected)?;
         let checked = terms::check_expression(state, context, id, expected)?;
         Ok((Some(checked), checked.type_id))
     }
@@ -385,7 +471,9 @@ impl<Q: ExternalQueries> IsOperator<Q> for lowering::ExpressionId {
         context: &CheckContext<Q>,
         branch: OperatorBranch<Self::OperatorId, Self::ItemId, Self::Elaborated>,
         expected: TypeId,
+        _elaborating: bool,
     ) -> QueryResult<(Self::Elaborated, TypeId)> {
+        let expected = toolkit::collect_givens(state, context, expected)?;
         let (elaborated, inferred) = Self::build(state, context, branch)?;
         let Some(expression) = elaborated else {
             unification::subtype(state, context, inferred, expected)?;
@@ -553,7 +641,7 @@ impl<Q: ExternalQueries> IsOperator<Q> for lowering::TypeId {
     fn build(
         state: &mut CheckState,
         context: &CheckContext<Q>,
-        OperatorBranch { operator: (operator, _), left, right, .. }: OperatorBranch<
+        OperatorBranch { operator: (operator, _), left, right, result_type, .. }: OperatorBranch<
             Self::OperatorId,
             Self::ItemId,
             Self::Elaborated,
@@ -599,7 +687,7 @@ impl<Q: ExternalQueries> IsOperator<Q> for lowering::TypeId {
             application::Options::OPERATOR,
         )?;
 
-        let result_kind = normalise::normalise(state, context, right.result_type);
+        let result_kind = normalise::normalise(state, context, result_type);
         Ok((elaborated_type, result_kind))
     }
 
@@ -668,32 +756,118 @@ impl<Q: ExternalQueries> IsOperator<Q> for lowering::BinderId {
         Ok((Some(checked), checked.type_id))
     }
 
+    fn check_result(
+        state: &mut CheckState,
+        context: &CheckContext<Q>,
+        branch: OperatorBranch<Self::OperatorId, Self::ItemId, Self::Elaborated>,
+        expected: TypeId,
+        elaborating: bool,
+    ) -> QueryResult<(Self::Elaborated, TypeId)> {
+        binder::subtype_for_mode(state, context, branch.result_type, expected, elaborating)?;
+        Self::build(state, context, branch)
+    }
+
+    fn plan_branch(
+        state: &mut CheckState,
+        context: &CheckContext<Q>,
+        operator: (FileId, Self::ItemId),
+        operator_type: TypeId,
+    ) -> QueryResult<Option<OperatorBranchPlan>> {
+        let Some(resolution) =
+            toolkit::resolve_term_operator_target(context, operator.0, operator.1)?
+        else {
+            return Ok(None);
+        };
+        let Some(expected) =
+            binder::check_constructor_arity(state, context, resolution.0, resolution.1, 2)?
+        else {
+            return binary_branch_plan(state, context, operator_type);
+        };
+
+        match expected {
+            2 => binary_branch_plan(state, context, operator_type),
+            0 => {
+                let instantiated =
+                    toolkit::instantiate_unifications(state, context, operator_type)?;
+                let result = toolkit::without_constraints(state, context, instantiated)?;
+                let left = UnanchoredApplication {
+                    implicit: Vec::new(),
+                    argument: state.fresh_unification(context.queries, context.prim.t),
+                    result,
+                };
+                let right = UnanchoredApplication {
+                    implicit: Vec::new(),
+                    argument: state.fresh_unification(context.queries, context.prim.t),
+                    result,
+                };
+                Ok(Some(OperatorBranchPlan {
+                    left,
+                    right,
+                    result_type: result,
+                    arity_matches: false,
+                }))
+            }
+            1 => {
+                let Some(left) = check_unanchored_application(state, context, operator_type)?
+                else {
+                    return Ok(None);
+                };
+                let right = UnanchoredApplication {
+                    implicit: Vec::new(),
+                    argument: state.fresh_unification(context.queries, context.prim.t),
+                    result: left.result,
+                };
+                let result_type = left.result;
+                Ok(Some(OperatorBranchPlan { left, right, result_type, arity_matches: false }))
+            }
+            expected => {
+                let Some(left) = check_unanchored_application(state, context, operator_type)?
+                else {
+                    return Ok(None);
+                };
+                let Some(right) = check_unanchored_application(state, context, left.result)? else {
+                    return Ok(None);
+                };
+                let result_type = binder::peel_remaining_constructor_arguments(
+                    state,
+                    context,
+                    right.result,
+                    2,
+                    expected,
+                )?;
+                Ok(Some(OperatorBranchPlan { left, right, result_type, arity_matches: false }))
+            }
+        }
+    }
+
     fn build(
         state: &mut CheckState,
         context: &CheckContext<Q>,
-        OperatorBranch { operator_id, operator: (operator, _), left, right }: OperatorBranch<
-            Self::OperatorId,
-            Self::ItemId,
-            Self::Elaborated,
-        >,
+        OperatorBranch {
+            operator_id,
+            operator: (operator, _),
+            left,
+            right,
+            result_type,
+        }: OperatorBranch<Self::OperatorId, Self::ItemId, Self::Elaborated>,
     ) -> QueryResult<(Self::Elaborated, TypeId)> {
         let (file_id, item_id) = operator;
         let (Some(left), _) = left.argument else {
-            return Ok((None, right.result_type));
+            return Ok((None, result_type));
         };
         let (Some(right_argument), _) = right.argument else {
-            return Ok((None, right.result_type));
+            return Ok((None, result_type));
         };
         let Some(resolution) = toolkit::resolve_term_operator_target(context, file_id, item_id)?
         else {
-            return Ok((None, right.result_type));
+            return Ok((None, result_type));
         };
 
         let arguments = [left.binder, right_argument.binder];
         let kind = tree::BinderKind::Constructor { resolution, arguments: Arc::from(arguments) };
-        let binder = state.allocate_operator_binder(operator_id, right.result_type, kind);
-        let elaborated = binder::ElaboratedBinder { type_id: right.result_type, binder };
-        Ok((Some(elaborated), right.result_type))
+        let binder = state.allocate_operator_binder(operator_id, result_type, kind);
+        let elaborated = binder::ElaboratedBinder { type_id: result_type, binder };
+        Ok((Some(elaborated), result_type))
     }
 
     fn record_branch_types(

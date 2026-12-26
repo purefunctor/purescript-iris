@@ -4,7 +4,7 @@ source: tests-integration/src/fixtures.rs
 Terms
 N :: Prim.Int -> Main.N
 :+ :: Prim.Int -> Main.N
-test :: ?[invalid operator kind] -> Prim.Int
+test :: Main.N -> Prim.Int
 
 Types
 N :: Prim.Type

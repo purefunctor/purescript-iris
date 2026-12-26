@@ -1,0 +1,20 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Terms
+T :: Prim.Int -> Prim.Int -> Main.T
+N :: Prim.Int -> Main.N
+f :: (Prim.Int -> Main.T) -> Prim.Int
+g :: Main.T -> Prim.Int
+h :: (Prim.Int -> Main.N) -> Prim.Int
+i :: Main.T -> Prim.Int
+j :: (Prim.Int -> Main.T) -> Prim.Int
+k :: { x :: Prim.Int -> Main.T } -> Prim.Int
+
+Types
+T :: Prim.Type
+N :: Prim.Type
+
+Roles
+T = []
+N = []

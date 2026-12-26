@@ -1,0 +1,20 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Terms
+Pair :: forall @a @b. a -> b -> Main.Pair a b
+/\ :: forall @a @b. a -> b -> Main.Pair a b
+c :: forall @a. Main.C a => a -> Prim.Int
+f :: (Main.C Prim.Int => Main.Pair Prim.Int Prim.Int) -> Prim.Int
+g :: (Main.C Prim.Int => Main.Pair Prim.Int Prim.Int) -> Prim.Int
+
+Types
+Pair :: Prim.Type -> Prim.Type -> Prim.Type
+C :: Prim.Type -> Prim.Constraint
+
+Classes
+class forall (a :: Prim.Type). Main.C a
+  c :: forall @a. Main.C a => a -> Prim.Int
+
+Roles
+Pair = [Representational, Representational]
