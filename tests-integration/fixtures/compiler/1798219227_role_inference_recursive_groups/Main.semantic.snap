@@ -1,0 +1,146 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+newtype Age :: Prim.Type
+newtype Age
+  | Age :: Prim.Int -> Main.Age
+
+data N :: Prim.Type -> Prim.Type
+data N @a
+  | N :: a -> Main.N a
+
+data P :: forall k0. k0 -> Prim.Type
+data P @a
+  | P :: Main.P a
+
+data List :: Prim.Type -> Prim.Type
+data List @a
+  | Nil :: Main.List a
+  | Cons :: a -> Main.List a -> Main.List a
+
+data Loop :: forall k0. k0 -> Prim.Type
+data Loop @a
+  | Loop :: Main.Loop @k0 a -> Main.Loop a
+
+data Swap :: Prim.Type -> Prim.Type -> Prim.Type
+data Swap @a @b
+  | Swap :: Main.Swap b a -> Main.Swap a b
+  | Leaf :: a -> Main.Swap a b
+
+data Nested :: Prim.Type -> Prim.Type
+data Nested @a
+  | Nested :: Main.Nested (Main.N a) -> Main.Nested a
+
+data NestedP :: Prim.Type -> Prim.Type
+data NestedP @a
+  | NestedP :: Main.NestedP (Main.P @Prim.Type a) -> Main.NestedP a
+
+data MutA :: Prim.Type -> Prim.Type
+data MutA @a
+  | MutA :: Main.MutB a -> Main.MutA a
+
+data MutB :: Prim.Type -> Prim.Type
+data MutB @a
+  | MutB :: Main.N a -> Main.MutB a
+  | MutBLoop :: Main.MutA a -> Main.MutB a
+
+data MutP :: forall k0. k0 -> Prim.Type
+data MutP @a
+  | MutP :: Main.MutQ a -> Main.MutP a
+
+data MutQ :: forall k0. k0 -> Prim.Type
+data MutQ @a
+  | MutQ :: Main.MutQ a
+  | MutQLoop :: Main.MutP a -> Main.MutQ a
+
+data MutR :: Prim.Type -> Prim.Type
+data MutR @a
+  | MutR :: Main.MutS a -> Main.MutR a
+
+data MutS :: Prim.Type -> Prim.Type
+data MutS @a
+  | MutS :: a -> Main.MutS a
+  | MutSLoop :: Main.MutR a -> Main.MutS a
+
+data DeclMutA :: forall k0. k0 -> Prim.Type
+data DeclMutA @a
+  | DeclMutA :: Main.DeclMutB a -> Main.DeclMutA a
+
+data DeclMutB :: forall k0. k0 -> Prim.Type
+data DeclMutB @a
+  | DeclMutB :: Main.DeclMutA a -> Main.DeclMutB a
+
+data DeclMutC :: forall k0. k0 -> Prim.Type
+data DeclMutC @a
+  | DeclMutC :: Main.DeclMutD a -> Main.DeclMutC a
+
+data DeclMutD :: forall k0. k0 -> Prim.Type
+data DeclMutD @a
+  | DeclMutD :: Main.DeclMutC a -> Main.DeclMutD a
+
+data DSynN :: Prim.Type -> Prim.Type
+data DSynN @a
+  | DSynN :: Main.SynN a -> Main.DSynN a
+
+data DSynP :: forall k0. k0 -> Prim.Type
+data DSynP @a
+  | DSynP :: Main.SynP @k0 a -> Main.DSynP a
+
+data DSynVar :: forall k0 k1. (k0 -> k1 -> Prim.Type) -> k0 -> k1 -> Prim.Type
+data DSynVar @f @a @b
+  | DSynVar :: Main.SynVar @k0 @k1 @Prim.Type f a b -> Main.DSynVar f a b
+
+data DSynCycleN :: Prim.Type -> Prim.Type
+data DSynCycleN @a
+  | DSynCycleN :: Main.SynCycleN a -> Main.DSynCycleN a
+
+data DSynCycleP :: Prim.Type -> Prim.Type
+data DSynCycleP @a
+  | DSynCycleP :: Main.SynCycleP a -> Main.DSynCycleP a
+
+data DSynCycleR :: Prim.Type -> Prim.Type
+data DSynCycleR @a
+  | DSynCycleR :: a -> Main.DSynCycleR a
+  | DSynCycleRNext :: Main.SynCycleR a -> Main.DSynCycleR a
+
+acceptList :: Main.List Main.Age -> Main.List Prim.Int
+acceptList = coerce {trivial}
+
+acceptLoop :: Main.Loop @Prim.Type Prim.Int -> Main.Loop @Prim.Type Prim.String
+acceptLoop = coerce {trivial}
+
+acceptSwap :: Main.Swap Main.Age Prim.Int -> Main.Swap Prim.Int Main.Age
+acceptSwap = coerce {trivial}
+
+acceptNested :: Main.Nested Prim.Int -> Main.Nested Prim.String
+acceptNested = coerce {trivial}
+
+rejectMutA :: Main.MutA Main.Age -> Main.MutA Prim.Int
+rejectMutA = coerce {error}
+
+acceptMutP :: Main.MutP @Prim.Type Prim.Int -> Main.MutP @Prim.Type Prim.String
+acceptMutP = coerce {trivial}
+
+acceptMutR :: Main.MutR Main.Age -> Main.MutR Prim.Int
+acceptMutR = coerce {trivial}
+
+rejectDeclMutA :: Main.DeclMutA @Prim.Type Main.Age -> Main.DeclMutA @Prim.Type Prim.Int
+rejectDeclMutA = coerce {error}
+
+rejectDeclMutD :: Main.DeclMutD @Prim.Type Main.Age -> Main.DeclMutD @Prim.Type Prim.Int
+rejectDeclMutD = coerce {error}
+
+rejectDSynN :: Main.DSynN Main.Age -> Main.DSynN Prim.Int
+rejectDSynN = coerce {error}
+
+acceptDSynP :: Main.DSynP @Prim.Type Prim.Int -> Main.DSynP @Prim.Type Prim.String
+acceptDSynP = coerce {trivial}
+
+rejectDSynCycleN :: Main.DSynCycleN Main.Age -> Main.DSynCycleN Prim.Int
+rejectDSynCycleN = coerce {error}
+
+acceptDSynCycleP :: Main.DSynCycleP Prim.Int -> Main.DSynCycleP Prim.String
+acceptDSynCycleP = coerce {trivial}
+
+acceptDSynCycleR :: Main.DSynCycleR Main.Age -> Main.DSynCycleR Prim.Int
+acceptDSynCycleR = coerce {trivial}

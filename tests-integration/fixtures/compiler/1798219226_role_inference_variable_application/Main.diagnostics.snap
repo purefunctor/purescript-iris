@@ -1,0 +1,32 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Error! · [NoInstanceFound] · Main.purs:25:12
+  •
+  │
+  • No type class instance found for 'Coercible @Type (F @Type @Type G Int Age) (F @Type @Type G
+  │ Int Int)'
+  │
+  │   rejectFG = coerce
+  │              ╰─────
+  •
+
+Error! · [NoInstanceFound] · Main.purs:28:19
+  •
+  │
+  • No type class instance found for 'Coercible @Type (AppConst2 @Type Array Age) (AppConst2 @Type
+  │ Array Int)'
+  │
+  │   rejectAppConst2 = coerce
+  │                     ╰─────
+  •
+
+Error! · [NoInstanceFound] · Main.purs:31:22
+  •
+  │
+  • No type class instance found for 'Coercible @Type (ConstrainedP @Type Age) (ConstrainedP @Type
+  │ Int)'
+  │
+  │   rejectConstrainedP = coerce
+  │                        ╰─────
+  •

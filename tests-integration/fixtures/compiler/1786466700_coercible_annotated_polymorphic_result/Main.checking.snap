@@ -14,4 +14,4 @@ Set :: Prim.Type -> Prim.Type
 
 Roles
 Map = [Phantom, Phantom]
-Set = [Representational]
+Set = [Phantom]

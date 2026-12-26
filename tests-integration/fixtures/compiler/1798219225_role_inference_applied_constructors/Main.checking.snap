@@ -1,0 +1,98 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Terms
+Age :: Prim.Int -> Main.Age
+N :: forall @a. a -> Main.N a
+P :: forall t0 (@a :: t0). Main.P @t0 (a :: t0)
+R :: forall @a. a -> Main.R a
+D :: forall @a. Main.N a -> Main.D a
+E :: forall t0 (@a :: t0). Main.P @t0 (a :: t0) -> Main.E @t0 (a :: t0)
+DR :: forall @a. Main.R a -> Main.DR a
+NP :: forall t0 (@a :: t0). Main.N (Main.P @t0 (a :: t0)) -> Main.NP @t0 (a :: t0)
+PN :: forall @a. Main.P @Prim.Type (Main.N a) -> Main.PN a
+RP :: forall t0 (@a :: t0). Main.R (Main.P @t0 (a :: t0)) -> Main.RP @t0 (a :: t0)
+NR :: forall @a. Main.N (Main.R a) -> Main.NR a
+RecN :: forall @a. { x :: Main.N a } -> Main.RecN a
+RecP :: forall t0 (@a :: t0). { x :: Main.P @t0 (a :: t0) } -> Main.RecP @t0 (a :: t0)
+ArrN :: forall @a. Prim.Array (Main.N a) -> Main.ArrN a
+ArrP :: forall t0 (@a :: t0). Prim.Array (Main.P @t0 (a :: t0)) -> Main.ArrP @t0 (a :: t0)
+FnNP :: forall t0 @a (@b :: t0). (Main.N a -> Main.P @t0 (b :: t0)) -> Main.FnNP @t0 a (b :: t0)
+RowInN ::
+  forall (@r :: Prim.Row Prim.Type).
+    Main.N {| (r :: Prim.Row Prim.Type) } -> Main.RowInN (r :: Prim.Row Prim.Type)
+RowInP ::
+  forall (@r :: Prim.Row Prim.Type).
+    Main.P @Prim.Type {| (r :: Prim.Row Prim.Type) } -> Main.RowInP (r :: Prim.Row Prim.Type)
+DFN :: forall @a. Main.FN a -> Main.DFN a
+DFR :: forall @a. Main.FR a -> Main.DFR a
+DFP :: forall @a. Main.FP a -> Main.DFP a
+DFU :: forall @a. Main.FU a -> Main.DFU a
+Excess :: forall @a. Main.Id @(Prim.Type -> Prim.Type) Prim.Array a -> Main.Excess a
+rejectD :: Main.D Main.Age -> Main.D Prim.Int
+acceptE :: Main.E @Prim.Type Prim.Int -> Main.E @Prim.Type Prim.String
+rejectNP :: Main.NP @Prim.Type Main.Age -> Main.NP @Prim.Type Prim.Int
+acceptPN :: Main.PN Prim.Int -> Main.PN Prim.String
+acceptRP :: Main.RP @Prim.Type Prim.Int -> Main.RP @Prim.Type Prim.String
+rejectNR :: Main.NR Main.Age -> Main.NR Prim.Int
+rejectExcess :: Main.Excess Prim.Int -> Main.Excess Main.Age
+
+Types
+Age :: Prim.Type
+N :: Prim.Type -> Prim.Type
+P :: forall t0. t0 -> Prim.Type
+R :: Prim.Type -> Prim.Type
+D :: Prim.Type -> Prim.Type
+E :: forall t0. t0 -> Prim.Type
+DR :: Prim.Type -> Prim.Type
+NP :: forall t0. t0 -> Prim.Type
+PN :: Prim.Type -> Prim.Type
+RP :: forall t0. t0 -> Prim.Type
+NR :: Prim.Type -> Prim.Type
+RecN :: Prim.Type -> Prim.Type
+RecP :: forall t0. t0 -> Prim.Type
+ArrN :: Prim.Type -> Prim.Type
+ArrP :: forall t0. t0 -> Prim.Type
+FnNP :: forall t0. Prim.Type -> t0 -> Prim.Type
+RowInN :: Prim.Row Prim.Type -> Prim.Type
+RowInP :: Prim.Row Prim.Type -> Prim.Type
+FN :: Prim.Type -> Prim.Type
+FR :: Prim.Type -> Prim.Type
+FP :: Prim.Type -> Prim.Type
+FU :: Prim.Type -> Prim.Type
+DFN :: Prim.Type -> Prim.Type
+DFR :: Prim.Type -> Prim.Type
+DFP :: Prim.Type -> Prim.Type
+DFU :: Prim.Type -> Prim.Type
+Id :: forall k. k -> k
+Excess :: Prim.Type -> Prim.Type
+
+Roles
+Age = []
+N = [Nominal]
+P = [Phantom]
+R = [Representational]
+D = [Nominal]
+E = [Phantom]
+DR = [Representational]
+NP = [Nominal]
+PN = [Phantom]
+RP = [Phantom]
+NR = [Nominal]
+RecN = [Nominal]
+RecP = [Phantom]
+ArrN = [Nominal]
+ArrP = [Phantom]
+FnNP = [Nominal, Phantom]
+RowInN = [Nominal]
+RowInP = [Phantom]
+FN = [Nominal]
+FR = [Representational]
+FP = [Phantom]
+FU = [Nominal]
+DFN = [Nominal]
+DFR = [Representational]
+DFP = [Phantom]
+DFU = [Nominal]
+Id = [Phantom]
+Excess = [Nominal]

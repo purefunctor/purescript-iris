@@ -1,0 +1,66 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+newtype Age :: Prim.Type
+newtype Age
+  | Age :: Prim.Int -> Main.Age
+
+data P :: forall k0. k0 -> Prim.Type
+data P @a
+  | P :: Main.P a
+
+data F :: forall k0 k1. (k0 -> k1 -> Prim.Type) -> k0 -> k1 -> Prim.Type
+data F @f @a @b
+  | F :: f a b -> Main.F f a b
+
+data G :: Prim.Type -> Prim.Type -> Prim.Type
+data G @a @b
+  | G :: a -> b -> Main.G a b
+
+data AppConst2 :: forall k0. (Prim.Type -> Prim.Type) -> k0 -> Prim.Type
+data AppConst2 @f @a
+  | AppConst2 :: f (Main.P @k0 a) -> Main.AppConst2 f a
+
+interface Cls :: forall k0. k0 -> Prim.Constraint
+interface Cls a where
+
+data ConstrainedVar :: forall k0 k1. (k0 -> k1) -> k0 -> Prim.Type
+data ConstrainedVar @f @a
+  | ConstrainedVar :: (Main.Cls @k1 (f a) => Prim.Int) -> Main.ConstrainedVar f a
+
+data ConstrainedP :: forall k0. k0 -> Prim.Type
+data ConstrainedP @a
+  | ConstrainedP :: (Main.Cls @Prim.Type (Main.P @k0 a) => Prim.Int) -> Main.ConstrainedP a
+
+data ConstrainedInP :: forall k0. k0 -> Prim.Type
+data ConstrainedInP @a
+  | ConstrainedInP :: Main.P @Prim.Type (Main.Cls @k0 a => Prim.Int) -> Main.ConstrainedInP a
+
+data ConstrainedInner :: forall k0 k1. k0 -> k1 -> Prim.Type
+data ConstrainedInner @a @b
+  | ConstrainedInner :: (Main.Cls @k0 a => Main.P @k1 b) -> Main.ConstrainedInner a b
+
+data ConstrainedInnerRepr :: forall k0 k1. k0 -> k1 -> Prim.Type
+data ConstrainedInnerRepr @a @b
+  | ConstrainedInnerRepr :: (Main.Cls @k0 a => b) -> Main.ConstrainedInnerRepr a b
+
+rejectFG :: Main.F @Prim.Type @Prim.Type Main.G Prim.Int Main.Age ->
+Main.F @Prim.Type @Prim.Type Main.G Prim.Int Prim.Int
+rejectFG = coerce {error}
+
+rejectAppConst2 :: Main.AppConst2 @Prim.Type Prim.Array Main.Age -> Main.AppConst2 @Prim.Type Prim.Array Prim.Int
+rejectAppConst2 = coerce {error}
+
+rejectConstrainedP :: Main.ConstrainedP @Prim.Type Main.Age -> Main.ConstrainedP @Prim.Type Prim.Int
+rejectConstrainedP = coerce {error}
+
+acceptConstrainedInP :: Main.ConstrainedInP @Prim.Type Prim.Int -> Main.ConstrainedInP @Prim.Type Prim.String
+acceptConstrainedInP = coerce {trivial}
+
+acceptConstrainedInner :: Main.ConstrainedInner @Prim.Type @Prim.Type Prim.Int Prim.Int ->
+Main.ConstrainedInner @Prim.Type @Prim.Type Prim.Int Prim.String
+acceptConstrainedInner = coerce {trivial}
+
+acceptConstrainedInnerRepr :: Main.ConstrainedInnerRepr @Prim.Type @Prim.Type Prim.Int Main.Age ->
+Main.ConstrainedInnerRepr @Prim.Type @Prim.Type Prim.Int Prim.Int
+acceptConstrainedInnerRepr = coerce {trivial}

@@ -1,0 +1,115 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+newtype Age :: Prim.Type
+newtype Age
+  | Age :: Prim.Int -> Main.Age
+
+data N :: Prim.Type -> Prim.Type
+data N @a
+  | N :: a -> Main.N a
+
+data P :: forall k0. k0 -> Prim.Type
+data P @a
+  | P :: Main.P a
+
+data R :: Prim.Type -> Prim.Type
+data R @a
+  | R :: a -> Main.R a
+
+data D :: Prim.Type -> Prim.Type
+data D @a
+  | D :: Main.N a -> Main.D a
+
+data E :: forall k0. k0 -> Prim.Type
+data E @a
+  | E :: Main.P @k0 a -> Main.E a
+
+data DR :: Prim.Type -> Prim.Type
+data DR @a
+  | DR :: Main.R a -> Main.DR a
+
+data NP :: forall k0. k0 -> Prim.Type
+data NP @a
+  | NP :: Main.N (Main.P @k0 a) -> Main.NP a
+
+data PN :: Prim.Type -> Prim.Type
+data PN @a
+  | PN :: Main.P @Prim.Type (Main.N a) -> Main.PN a
+
+data RP :: forall k0. k0 -> Prim.Type
+data RP @a
+  | RP :: Main.R (Main.P @k0 a) -> Main.RP a
+
+data NR :: Prim.Type -> Prim.Type
+data NR @a
+  | NR :: Main.N (Main.R a) -> Main.NR a
+
+data RecN :: Prim.Type -> Prim.Type
+data RecN @a
+  | RecN :: { x :: Main.N a } -> Main.RecN a
+
+data RecP :: forall k0. k0 -> Prim.Type
+data RecP @a
+  | RecP :: { x :: Main.P @k0 a } -> Main.RecP a
+
+data ArrN :: Prim.Type -> Prim.Type
+data ArrN @a
+  | ArrN :: Prim.Array (Main.N a) -> Main.ArrN a
+
+data ArrP :: forall k0. k0 -> Prim.Type
+data ArrP @a
+  | ArrP :: Prim.Array (Main.P @k0 a) -> Main.ArrP a
+
+data FnNP :: forall k0. Prim.Type -> k0 -> Prim.Type
+data FnNP @a @b
+  | FnNP :: (Main.N a -> Main.P @k0 b) -> Main.FnNP a b
+
+data RowInN :: Prim.Row Prim.Type -> Prim.Type
+data RowInN @r
+  | RowInN :: Main.N {| r } -> Main.RowInN r
+
+data RowInP :: Prim.Row Prim.Type -> Prim.Type
+data RowInP @r
+  | RowInP :: Main.P @Prim.Type {| r } -> Main.RowInP r
+
+data DFN :: Prim.Type -> Prim.Type
+data DFN @a
+  | DFN :: Main.FN a -> Main.DFN a
+
+data DFR :: Prim.Type -> Prim.Type
+data DFR @a
+  | DFR :: Main.FR a -> Main.DFR a
+
+data DFP :: Prim.Type -> Prim.Type
+data DFP @a
+  | DFP :: Main.FP a -> Main.DFP a
+
+data DFU :: Prim.Type -> Prim.Type
+data DFU @a
+  | DFU :: Main.FU a -> Main.DFU a
+
+data Excess :: Prim.Type -> Prim.Type
+data Excess @a
+  | Excess :: Main.Id @(Prim.Type -> Prim.Type) Prim.Array a -> Main.Excess a
+
+rejectD :: Main.D Main.Age -> Main.D Prim.Int
+rejectD = coerce {error}
+
+acceptE :: Main.E @Prim.Type Prim.Int -> Main.E @Prim.Type Prim.String
+acceptE = coerce {trivial}
+
+rejectNP :: Main.NP @Prim.Type Main.Age -> Main.NP @Prim.Type Prim.Int
+rejectNP = coerce {error}
+
+acceptPN :: Main.PN Prim.Int -> Main.PN Prim.String
+acceptPN = coerce {trivial}
+
+acceptRP :: Main.RP @Prim.Type Prim.Int -> Main.RP @Prim.Type Prim.String
+acceptRP = coerce {trivial}
+
+rejectNR :: Main.NR Main.Age -> Main.NR Prim.Int
+rejectNR = coerce {error}
+
+rejectExcess :: Main.Excess Prim.Int -> Main.Excess Main.Age
+rejectExcess = coerce {error}

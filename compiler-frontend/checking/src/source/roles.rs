@@ -1,14 +1,14 @@
 //! Implements role checking for source type declarations.
 
-use std::sync::Arc;
-
 use building_types::QueryResult;
 use indexing::{TermItemId, TypeItemId};
 use rustc_hash::FxHashMap;
 
 use crate::ExternalQueries;
 use crate::context::CheckContext;
-use crate::core::{ForallBinder, Name, Role, Type, TypeId, normalise, signature};
+use crate::core::{
+    ApplicationArgument, ForallBinder, Name, Role, Type, TypeId, normalise, signature, toolkit,
+};
 use crate::error::{ErrorCrumb, TypeErrorKind};
 use crate::state::CheckState;
 
@@ -21,11 +21,15 @@ pub fn infer_data_roles<Q>(
 where
     Q: ExternalQueries,
 {
+    if parameters.is_empty() {
+        return Ok(Vec::new());
+    }
+
     let mut inference = RoleInference::new(state, context, parameters);
 
     for (_, arguments) in constructors {
         for &argument in arguments {
-            infer_roles(&mut inference, argument, RoleInferencePosition::ROOT)?;
+            infer_roles(&mut inference, argument, Role::Representational)?;
         }
     }
 
@@ -49,24 +53,37 @@ where
     Ok(signature.arguments().count())
 }
 
+pub fn declared_roles(
+    parameter_count: usize,
+    declared: &[lowering::Role],
+    undeclared: Role,
+) -> Vec<Role> {
+    (0..parameter_count)
+        .map(|index| declared.get(index).and_then(lower_role).unwrap_or(undeclared))
+        .collect()
+}
+
+pub fn apply_declared_roles(roles: &mut [Role], declared: &[lowering::Role]) {
+    for (role, declared_role) in roles.iter_mut().zip(declared.iter()) {
+        if let Some(declared_role) = lower_role(declared_role) {
+            *role = (*role).max(declared_role);
+        }
+    }
+}
+
 pub fn check_declared_roles(
     state: &mut CheckState,
     item_id: TypeItemId,
     inferred: &[Role],
     declared: &[lowering::Role],
-    is_foreign: bool,
-) -> Arc<[Role]> {
-    let mut validated = inferred.to_vec();
-
+) {
     for (index, (&inferred_role, declared_role)) in inferred.iter().zip(declared.iter()).enumerate()
     {
         let Some(declared_role) = lower_role(declared_role) else {
             continue;
         };
 
-        if is_foreign || declared_role >= inferred_role {
-            validated[index] = declared_role;
-        } else {
+        if declared_role < inferred_role {
             state.with_error_crumb(ErrorCrumb::TypeDeclaration(item_id), |state| {
                 state.insert_error(TypeErrorKind::InvalidRoleDeclaration {
                     index,
@@ -76,8 +93,6 @@ pub fn check_declared_roles(
             });
         }
     }
-
-    Arc::from(validated)
 }
 
 fn lower_role(role: &lowering::Role) -> Option<Role> {
@@ -86,36 +101,6 @@ fn lower_role(role: &lowering::Role) -> Option<Role> {
         lowering::Role::Representational => Some(Role::Representational),
         lowering::Role::Phantom => Some(Role::Phantom),
         lowering::Role::Unknown => None,
-    }
-}
-
-#[derive(Copy, Clone, Debug)]
-struct RoleInferencePosition {
-    under_constraint: bool,
-    variable_argument: bool,
-}
-
-impl RoleInferencePosition {
-    const ROOT: RoleInferencePosition =
-        RoleInferencePosition { under_constraint: false, variable_argument: false };
-
-    fn child(self) -> RoleInferencePosition {
-        RoleInferencePosition { under_constraint: self.under_constraint, variable_argument: false }
-    }
-
-    fn constrained_child(self) -> RoleInferencePosition {
-        RoleInferencePosition { under_constraint: true, variable_argument: false }
-    }
-
-    fn argument_child(self, is_variable_argument: bool) -> RoleInferencePosition {
-        RoleInferencePosition {
-            under_constraint: self.under_constraint,
-            variable_argument: is_variable_argument,
-        }
-    }
-
-    fn requires_nominal_role(self) -> bool {
-        self.under_constraint || self.variable_argument
     }
 }
 
@@ -153,76 +138,72 @@ where
     }
 }
 
-fn infer_roles<'a, 'q, Q>(
-    inference: &mut RoleInference<'a, 'q, Q>,
+fn compose_role(outer: Role, inner: Role) -> Role {
+    match outer {
+        Role::Phantom => Role::Phantom,
+        Role::Representational => inner,
+        Role::Nominal => Role::Nominal,
+    }
+}
+
+fn infer_roles<Q>(
+    inference: &mut RoleInference<Q>,
     type_id: TypeId,
-    mode: RoleInferencePosition,
+    position: Role,
 ) -> QueryResult<()>
 where
     Q: ExternalQueries,
 {
+    if position == Role::Phantom {
+        return Ok(());
+    }
+
+    let kind_position = compose_role(position, Role::Phantom);
     let type_id = normalise::expand(inference.state, inference.context, type_id)?;
 
     match *inference.context.lookup_type(type_id) {
         Type::Rigid(name, _, kind) => {
-            if let Some(index) = inference.parameters.get(&name) {
-                let role = if mode.requires_nominal_role() {
-                    Role::Nominal
-                } else {
-                    Role::Representational
-                };
-                inference.roles[*index] = inference.roles[*index].max(role);
+            if let Some(&index) = inference.parameters.get(&name) {
+                inference.roles[index] = inference.roles[index].max(position);
             }
 
-            infer_roles(inference, kind, mode.child())?;
+            infer_roles(inference, kind, kind_position)?;
         }
 
-        Type::Application(function, argument) => {
-            let function_id = normalise::expand(inference.state, inference.context, function)?;
-
-            let is_type_variable =
-                matches!(*inference.context.lookup_type(function_id), Type::Rigid(_, _, _));
-
-            infer_roles(inference, function, mode.child())?;
-            infer_roles(inference, argument, mode.argument_child(is_type_variable))?;
+        Type::Application(_, _) | Type::KindApplication(_, _) => {
+            infer_application_roles(inference, type_id, position)?;
         }
 
         Type::Constrained(constraint, inner) => {
-            let mode = mode.constrained_child();
-            infer_roles(inference, constraint, mode)?;
-            infer_roles(inference, inner, mode)?;
+            infer_roles(inference, constraint, Role::Nominal)?;
+            infer_roles(inference, inner, position)?;
         }
 
         Type::ConstraintOrigin(constraint, _) => {
-            infer_roles(inference, constraint, mode)?;
+            infer_roles(inference, constraint, position)?;
         }
 
         Type::Forall(binder_id, inner) => {
             let binder = inference.context.lookup_forall_binder(binder_id);
 
-            infer_roles(inference, binder.kind, mode.child())?;
-            infer_roles(inference, inner, mode.child())?;
+            infer_roles(inference, binder.kind, kind_position)?;
+            infer_roles(inference, inner, position)?;
         }
 
         Type::Function(argument, result) => {
-            infer_roles(inference, argument, mode.child())?;
-            infer_roles(inference, result, mode.child())?;
-        }
-
-        Type::KindApplication(function, argument) => {
-            infer_roles(inference, function, mode.child())?;
-            infer_roles(inference, argument, mode.child())?;
+            infer_roles(inference, argument, position)?;
+            infer_roles(inference, result, position)?;
         }
 
         Type::Row(row_id) => {
             let row = inference.context.lookup_row_type(row_id);
 
             for field in row.fields.iter() {
-                infer_roles(inference, field.id, mode.child())?;
+                infer_roles(inference, field.id, position)?;
             }
 
             if let Some(tail) = row.tail {
-                infer_roles(inference, tail, mode.child())?;
+                infer_roles(inference, tail, position)?;
             }
         }
 
@@ -230,11 +211,11 @@ where
             let set = inference.context.lookup_service_set(set_id);
 
             for member in set.members.iter() {
-                infer_roles(inference, member.service, mode.child())?;
+                infer_roles(inference, member.service, position)?;
             }
 
             if let Some(tail) = set.tail {
-                infer_roles(inference, tail, mode.child())?;
+                infer_roles(inference, tail, position)?;
             }
         }
 
@@ -245,6 +226,42 @@ where
         | Type::Unification(_)
         | Type::Free(_)
         | Type::Unknown(_) => {}
+    }
+
+    Ok(())
+}
+
+fn infer_application_roles<Q>(
+    inference: &mut RoleInference<Q>,
+    type_id: TypeId,
+    position: Role,
+) -> QueryResult<()>
+where
+    Q: ExternalQueries,
+{
+    let (head, arguments) =
+        toolkit::extract_all_applications(inference.state, inference.context, type_id)?;
+
+    infer_roles(inference, head, position)?;
+
+    let roles = if let Type::Constructor(file_id, item_id) = *inference.context.lookup_type(head) {
+        toolkit::lookup_file_roles(inference.state, inference.context, file_id, item_id)?
+    } else {
+        None
+    };
+
+    let mut roles = roles.as_deref().unwrap_or_default().iter().copied();
+
+    for argument in arguments {
+        let (argument, role) = match argument {
+            ApplicationArgument::Kind(argument) => (argument, Role::Phantom),
+            ApplicationArgument::Type(argument) => {
+                (argument, roles.next().unwrap_or(Role::Nominal))
+            }
+        };
+
+        let child_position = compose_role(position, role);
+        infer_roles(inference, argument, child_position)?;
     }
 
     Ok(())

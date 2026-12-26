@@ -20,4 +20,4 @@ derive forall a. Data.Eq.Eq a => Data.Eq.Eq (Main.List @Prim.Type a)
 
 Roles
 Maybe = [Representational]
-List = [Representational]
+List = [Phantom]

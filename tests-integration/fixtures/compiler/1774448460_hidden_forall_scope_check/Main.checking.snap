@@ -41,4 +41,4 @@ class forall (m :: Prim.Type -> Prim.Type). Main.Monad (m :: Prim.Type -> Prim.T
 
 Roles
 Unit = []
-Proxy = [Representational, Representational, Representational, Representational, Representational, Representational]
+Proxy = [Phantom, Phantom, Representational, Representational, Phantom, Representational]

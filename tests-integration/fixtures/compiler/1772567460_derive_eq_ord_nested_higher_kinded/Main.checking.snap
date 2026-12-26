@@ -43,7 +43,7 @@ derive forall (f :: Prim.Type -> Prim.Type) (g :: Prim.Int -> Prim.Type).
   Data.Ord.Ord (Main.V @Prim.Type (f :: Prim.Type -> Prim.Type) (g :: Prim.Int -> Prim.Type))
 
 Roles
-T = [Representational, Representational]
+T = [Representational, Nominal]
 Maybe = [Representational]
 U = [Representational]
-V = [Representational, Representational]
+V = [Representational, Nominal]

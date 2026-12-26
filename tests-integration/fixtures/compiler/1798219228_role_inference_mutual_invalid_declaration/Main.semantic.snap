@@ -1,0 +1,21 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+newtype Age :: Prim.Type
+newtype Age
+  | Age :: Prim.Int -> Main.Age
+
+data InvalidA :: Prim.Type -> Prim.Type
+data InvalidA @a
+  | InvalidA :: Main.InvalidB a -> Main.InvalidA a
+
+data InvalidB :: Prim.Type -> Prim.Type
+data InvalidB @a
+  | InvalidB :: a -> Main.InvalidB a
+  | InvalidBLoop :: Main.InvalidA a -> Main.InvalidB a
+
+acceptInvalidA :: Main.InvalidA Main.Age -> Main.InvalidA Prim.Int
+acceptInvalidA = coerce {trivial}
+
+rejectInvalidA :: Main.InvalidA Prim.Int -> Main.InvalidA Prim.String
+rejectInvalidA = coerce {trivial}

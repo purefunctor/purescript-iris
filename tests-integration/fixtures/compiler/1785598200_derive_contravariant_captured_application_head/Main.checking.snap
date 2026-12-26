@@ -19,4 +19,4 @@ derive Data.Functor.Contravariant.Contravariant (Main.Captured @Prim.Type)
 
 Roles
 Triple = [Phantom, Phantom, Phantom]
-Captured = [Representational]
+Captured = [Phantom]

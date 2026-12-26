@@ -1,0 +1,20 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Terms
+Age :: Prim.Int -> Main.Age
+InvalidA :: forall @a. Main.InvalidB a -> Main.InvalidA a
+InvalidB :: forall @a. a -> Main.InvalidB a
+InvalidBLoop :: forall @a. Main.InvalidA a -> Main.InvalidB a
+acceptInvalidA :: Main.InvalidA Main.Age -> Main.InvalidA Prim.Int
+rejectInvalidA :: Main.InvalidA Prim.Int -> Main.InvalidA Prim.String
+
+Types
+Age :: Prim.Type
+InvalidA :: Prim.Type -> Prim.Type
+InvalidB :: Prim.Type -> Prim.Type
+
+Roles
+Age = []
+InvalidA = [Representational]
+InvalidB = [Representational]
