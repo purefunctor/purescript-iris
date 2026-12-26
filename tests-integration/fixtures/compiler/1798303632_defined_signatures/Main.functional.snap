@@ -1,0 +1,10 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+@export def = \dictionary%0:Heap -> dictionary%0:Heap.def
+
+@export instance defaultInt = { def: 0 }
+
+@export value = let
+  local%1:Unboxed(Int) = def defaultInt
+in local%1:Unboxed(Int)

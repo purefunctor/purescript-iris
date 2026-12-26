@@ -1,0 +1,8 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Terms
+used :: Prim.Int
+unused :: Prim.Int
+
+Types

@@ -1,0 +1,15 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Terms
+def :: forall @a. Main.Default a => a
+
+Types
+Default :: Prim.Type -> Prim.Constraint
+
+Classes
+class forall (a :: Prim.Type). Main.Default a
+  def :: forall @a. Main.Default a => a
+
+Instances
+instance Main.Default Prim.Int
