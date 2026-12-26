@@ -1,0 +1,52 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+foreign import mark :: forall value. Prim.String -> value -> value
+
+fresh :: Effect.Effect (Effect.Ref.Ref Prim.Int)
+fresh = new 0
+
+forConstruction :: Effect.Ref.Ref Prim.Int -> Prim.Array Prim.Int -> Effect.Effect Data.Unit.Unit
+forConstruction = \counter -> \elements ->
+  for_ {applicativeEffect} {foldableArray} (mark "elements" elements) \element ->
+    mark (append {semigroupString} "element " (show {showInt} element))
+      (modify_ (\v124 -> add {semiringInt} v124 element) counter)
+
+traverseArgumentOrder :: (Prim.Int -> Effect.Effect Data.Unit.Unit) -> Prim.Array Prim.Int -> Effect.Effect Data.Unit.Unit
+traverseArgumentOrder = \function -> \elements ->
+  traverse_ {applicativeEffect} {foldableArray} (mark "function" function)
+    (mark "elements" elements)
+
+traverseResults :: Effect.Ref.Ref Prim.Int -> Prim.Array Prim.Int -> Effect.Effect Data.Unit.Unit
+traverseResults = \counter -> \elements ->
+  traverse_ {applicativeEffect} {foldableArray}
+    (\element -> modify (\v200 -> add {semiringInt} v200 element) counter)
+    elements
+
+traversePartial :: Effect.Ref.Ref Prim.Int -> Prim.Array Prim.Int -> Effect.Effect Data.Unit.Unit
+traversePartial = \counter ->
+  traverse_ {applicativeEffect} {foldableArray} \element ->
+    modify_ (\v237 -> add {semiringInt} v237 element) counter
+
+sequenceSaturated :: Prim.Array (Effect.Effect Data.Unit.Unit) -> Effect.Effect Data.Unit.Unit
+sequenceSaturated = \actions -> sequence_ {applicativeEffect} {foldableArray} actions
+
+forThrows :: Effect.Ref.Ref Prim.Int -> Effect.Effect Data.Unit.Unit
+forThrows = \counter ->
+  for_ {applicativeEffect} {foldableArray} [1, 2, 3] \element ->
+    discard {discardUnit} {bindEffect}
+      (when {applicativeEffect} (eq {eqInt} element 2) (throw "two")) \_ ->
+      modify_ (\v312 -> add {semiringInt} v312 element) counter
+
+forRange :: Effect.Ref.Ref Prim.Int -> Prim.Int -> Effect.Effect Data.Unit.Unit
+forRange = \counter -> \count ->
+  for_ {applicativeEffect} {foldableArray} (range 1 count) \element ->
+    modify_ (\v355 -> add {semiringInt} v355 element) counter
+
+stSum :: Prim.Array Prim.Int -> Prim.Int
+stSum = \elements ->
+  run
+    (bind {bindST} (new 0) \total ->
+      discard {discardUnit} {bindST}
+        (for_ {applicativeST} {foldableArray} elements \element ->
+          modify (\v400 -> add {semiringInt} v400 element) total) \_ -> read total)

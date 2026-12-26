@@ -1281,6 +1281,80 @@ impl<'l, 'm> FunctionLowering<'l, 'm> {
                     Ok(())
                 })
             }
+            EffectStatement::Loop(EffectLoop::Traverse { array, function }) => {
+                let array = self.value(at(*array), environment)?;
+                let array = self.materialize(&array, Type::Heap);
+                let length = Instruction_Value::Primitive {
+                    operator: Primitive::ArrayLength,
+                    arguments: vec![array],
+                };
+                let length = self.builder.emit(length, Type::Int);
+                let start = self.builder.emit(Instruction_Value::Integer(0), Type::Int);
+                let Some(function) = function else {
+                    return self.counted_loop(start, length, |lowering, index| {
+                        let action = Instruction_Value::ArrayIndex { array, index };
+                        let action = lowering.builder.emit(action, Type::Uniform);
+                        lowering
+                            .run(&Value::Dynamic(action, Type::Uniform), Destination::Continue)?;
+                        Ok(())
+                    });
+                };
+                let function = self.value(at(*function), environment)?;
+                let empty = self.builder.emit(Instruction_Value::Unit, Type::Uniform);
+                let actions = Instruction_Value::ReferenceNew { value: empty };
+                let actions = self.builder.emit(actions, Type::Uniform);
+                let actions = self.builder.convert(actions, Type::Heap);
+                let one = self.builder.emit(Instruction_Value::Integer(1), Type::Int);
+                let last = Instruction_Value::Primitive {
+                    operator: Primitive::IntegerSubtract,
+                    arguments: vec![length, one],
+                };
+                let last = self.builder.emit(last, Type::Int);
+                self.counted_loop(start, length, |lowering, index| {
+                    let position = Instruction_Value::Primitive {
+                        operator: Primitive::IntegerSubtract,
+                        arguments: vec![last, index],
+                    };
+                    let position = lowering.builder.emit(position, Type::Int);
+                    let element = Instruction_Value::ArrayIndex { array, index: position };
+                    let element = lowering.builder.emit(element, Type::Uniform);
+                    let element = Value::Dynamic(element, Type::Uniform);
+                    let action = lowering.apply(
+                        &function,
+                        vec![element],
+                        Mode::Value,
+                        Destination::Continue,
+                    )?;
+                    let action = action.unwrap_or_else(|| Value::from_static(Static::Unit));
+                    let action = lowering.materialize(&action, Type::Uniform);
+                    let rest = Instruction_Value::ReferenceRead { reference: actions };
+                    let rest = lowering.builder.emit(rest, Type::Uniform);
+                    let cell = Instruction_Value::Construct {
+                        tag: 0,
+                        fields: vec![action, rest],
+                        token: None,
+                    };
+                    let cell = lowering.builder.emit(cell, Type::Heap);
+                    let cell = lowering.builder.convert(cell, Type::Uniform);
+                    let write = Instruction::ReferenceWrite { reference: actions, value: cell };
+                    lowering.builder.instruction(write);
+                    Ok(())
+                })?;
+                let start = self.builder.emit(Instruction_Value::Integer(0), Type::Int);
+                self.counted_loop(start, length, |lowering, _| {
+                    let cell = Instruction_Value::ReferenceRead { reference: actions };
+                    let cell = lowering.builder.emit(cell, Type::Uniform);
+                    let cell = lowering.builder.convert(cell, Type::Heap);
+                    let action = Instruction_Value::Field { object: cell, index: 0, fields: 2 };
+                    let action = lowering.builder.emit(action, Type::Uniform);
+                    let rest = Instruction_Value::Field { object: cell, index: 1, fields: 2 };
+                    let rest = lowering.builder.emit(rest, Type::Uniform);
+                    let write = Instruction::ReferenceWrite { reference: actions, value: rest };
+                    lowering.builder.instruction(write);
+                    lowering.run(&Value::Dynamic(action, Type::Uniform), Destination::Continue)?;
+                    Ok(())
+                })
+            }
             EffectStatement::Loop(EffectLoop::While { condition, body }) => {
                 let (header, _) = self.builder.block(&[]);
                 self.jump(header, Vec::new());

@@ -1,0 +1,17 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Terms
+mark :: forall value. Prim.String -> value -> value
+fresh :: Effect.Effect (Effect.Ref.Ref Prim.Int)
+forConstruction :: Effect.Ref.Ref Prim.Int -> Prim.Array Prim.Int -> Effect.Effect Data.Unit.Unit
+traverseArgumentOrder ::
+  (Prim.Int -> Effect.Effect Data.Unit.Unit) -> Prim.Array Prim.Int -> Effect.Effect Data.Unit.Unit
+traverseResults :: Effect.Ref.Ref Prim.Int -> Prim.Array Prim.Int -> Effect.Effect Data.Unit.Unit
+traversePartial :: Effect.Ref.Ref Prim.Int -> Prim.Array Prim.Int -> Effect.Effect Data.Unit.Unit
+sequenceSaturated :: Prim.Array (Effect.Effect Data.Unit.Unit) -> Effect.Effect Data.Unit.Unit
+forThrows :: Effect.Ref.Ref Prim.Int -> Effect.Effect Data.Unit.Unit
+forRange :: Effect.Ref.Ref Prim.Int -> Prim.Int -> Effect.Effect Data.Unit.Unit
+stSum :: Prim.Array Prim.Int -> Prim.Int
+
+Types

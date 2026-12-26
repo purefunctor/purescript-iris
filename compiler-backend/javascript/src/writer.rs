@@ -651,6 +651,30 @@ impl<'a> Writer<'a> {
         end: ExpressionId,
         render: impl FnOnce(&mut Tree<'a>, &mut Writer<'a>) -> R,
     ) -> R {
+        let comparison = (BinaryOperator::LessThan, end);
+        self.counted_loop(tree, index, start, comparison, UpdateOperator::Increment, render)
+    }
+
+    pub(crate) fn descending_for_loop<R>(
+        &mut self,
+        tree: &mut Tree<'a>,
+        index: &str,
+        start: ExpressionId,
+        render: impl FnOnce(&mut Tree<'a>, &mut Writer<'a>) -> R,
+    ) -> R {
+        let comparison = (BinaryOperator::GreaterEqualThan, tree.number("0"));
+        self.counted_loop(tree, index, start, comparison, UpdateOperator::Decrement, render)
+    }
+
+    fn counted_loop<R>(
+        &mut self,
+        tree: &mut Tree<'a>,
+        index: &str,
+        start: ExpressionId,
+        (comparison, bound): (BinaryOperator, ExpressionId),
+        update: UpdateOperator,
+        render: impl FnOnce(&mut Tree<'a>, &mut Writer<'a>) -> R,
+    ) -> R {
         let mut body = self.child();
         let result = render(tree, &mut body);
         body.remove_trailing_continue();
@@ -677,8 +701,8 @@ impl<'a> Writer<'a> {
         let test = Expression::new_binary_expression(
             self.span(),
             index_reference,
-            BinaryOperator::LessThan,
-            tree.expression(end),
+            comparison,
+            tree.expression(bound),
             &self.builder,
         );
         let target = SimpleAssignmentTarget::new_assignment_target_identifier(
@@ -686,13 +710,8 @@ impl<'a> Writer<'a> {
             self.text(index),
             &self.builder,
         );
-        let update = Expression::new_update_expression(
-            self.span(),
-            UpdateOperator::Increment,
-            false,
-            target,
-            &self.builder,
-        );
+        let update =
+            Expression::new_update_expression(self.span(), update, false, target, &self.builder);
         let statement = Statement::new_for_statement(
             self.span(),
             Some(initializer),
