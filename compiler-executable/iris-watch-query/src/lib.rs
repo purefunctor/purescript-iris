@@ -15,6 +15,7 @@ use std::sync::Arc;
 use building::{QueryEngine, QueryError};
 use files::FileId;
 use iris_analysis::AnalyzerError;
+use iris_analysis::nominal::SearchCache;
 use iris_analysis::references::ResolvedImportersCache;
 use iris_build::{InputChanges, SourceFile};
 use iris_watch_server::protocol::Query;
@@ -43,6 +44,7 @@ pub enum BuildState {
 #[derive(Default)]
 pub struct QueryCaches {
     importers: Mutex<ResolvedImportersCache>,
+    symbols: Mutex<SearchCache>,
 }
 
 impl QueryCaches {
@@ -52,8 +54,10 @@ impl QueryCaches {
             *importers = ResolvedImportersCache::default();
         }
 
+        let mut symbols = self.symbols.lock();
         for file_id in changes.inputs.iter().filter_map(|input| input.changed_source) {
             importers.invalidate(file_id);
+            symbols.invalidate(file_id);
         }
     }
 }

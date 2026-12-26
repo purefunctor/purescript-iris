@@ -1,14 +1,17 @@
 //! Analysis of items addressed by module and name rather than by a position in a file.
 
 use std::collections::VecDeque;
+use std::sync::Arc;
 
 use building_types::QueryProxy;
 use checking::core::pretty::{Pretty, PrettyConfig};
 use files::FileId;
 use indexing::{IndexedTypeItemKind, InstanceSourceItemId, TermItemId, TypeItemId};
+use iris_analysis_cache::{QuerySymbols, SymbolsCache};
 use lowering::{DeriveItemKind, LoweredModule, TypeId, TypeKind};
 use lsp_types::Location;
 use rustc_hash::FxHashSet;
+use smol_str::SmolStr;
 
 use crate::extract::AnnotationSyntaxRange;
 use crate::hover::{PRETTY_CONFIG, render_annotation};
@@ -349,51 +352,75 @@ pub fn dependents(
 pub struct SearchMatch {
     /// How well the name matches, lower being better; see [`search`].
     pub rank: u8,
-    pub module: String,
-    pub name: String,
+    pub module: Arc<str>,
+    pub name: SmolStr,
     pub item: NamedItem,
 }
 
-/// The declarations in `files` whose names match `pattern`, ignoring case, best first: the whole
-/// name, then a prefix, then a substring, then the pattern's characters in order anywhere in the
-/// name. Ties go to the shorter qualified name, then alphabetical order.
-pub fn search(
-    engine: &impl AnalyzerQueries,
-    files: impl Iterator<Item = FileId>,
+pub type SearchCache = SymbolsCache<SearchMatch, { 16 * 1024 * 1024 }>;
+
+/// The declarations in `context` whose names match `pattern`, ignoring case.
+pub fn search<Host>(
+    context: &AnalyzerContext<Host>,
+    cache: &mut SearchCache,
     pattern: &str,
-) -> Result<Vec<SearchMatch>, AnalyzerError> {
+) -> Result<Arc<QuerySymbols<SearchMatch>>, AnalyzerError>
+where
+    Host: crate::AnalyzerHost,
+{
+    let engine = context.queries();
     let pattern = pattern.to_lowercase();
-    let mut matches = Vec::new();
-    for file_id in files {
+
+    let build = |file_id| {
         let resolved = engine.resolved(file_id)?;
         let locals = &resolved.locals;
+
         let terms = locals
             .iter_terms()
             .map(|(name, file_id, term_id)| (name, NamedItem::Term(file_id, term_id)));
         let types = locals.iter_types().chain(locals.iter_classes());
         let types = types.map(|(name, file_id, type_id)| (name, NamedItem::Type(file_id, type_id)));
+
         let found = terms
             .chain(types)
             .filter_map(|(name, item)| search_rank(name, &pattern).map(|rank| (rank, name, item)));
         let found = found.collect::<Vec<_>>();
         if found.is_empty() {
-            continue;
+            return Ok(Vec::new());
         }
-        let module = module_name(engine, file_id)?.unwrap_or_default();
+
+        let module: Arc<str> = module_name(engine, file_id)?.unwrap_or_default().into();
         let found = found.into_iter().map(|(rank, name, item)| SearchMatch {
             rank,
-            module: String::clone(&module),
-            name: name.to_string(),
+            module: Arc::clone(&module),
+            name: SmolStr::clone(name),
             item,
         });
-        matches.extend(found);
-    }
+        Ok(found.collect())
+    };
+
+    let refine = |symbols: &Arc<[SearchMatch]>| {
+        let found = symbols.iter().filter_map(|symbol| {
+            let rank = search_rank(&symbol.name, &pattern)?;
+            Some(SearchMatch { rank, ..symbol.clone() })
+        });
+        found.collect()
+    };
+
+    cache.query(|| context.source_files(), &pattern, build, refine)
+}
+
+/// Best first: the whole name, then a prefix, then a substring, then the pattern's characters
+/// in order anywhere in the name. Ties go to the shorter qualified name, then alphabetical order.
+pub fn ranked(symbols: &QuerySymbols<SearchMatch>) -> Vec<&SearchMatch> {
+    let mut matches = symbols.iter().collect::<Vec<_>>();
     matches.sort_by(|left, right| {
         let length = |search: &SearchMatch| search.module.len() + search.name.len();
         let left_key = (left.rank, length(left), &left.module, &left.name);
         left_key.cmp(&(right.rank, length(right), &right.module, &right.name))
     });
-    Ok(matches)
+
+    matches
 }
 
 fn search_rank(name: &str, pattern: &str) -> Option<u8> {

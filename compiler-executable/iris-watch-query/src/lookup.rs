@@ -166,8 +166,14 @@ pub(crate) fn instances(
 const SEARCH_RESULTS: usize = 50;
 
 pub(crate) fn search(context: &QueryContext, pattern: &str) -> Result<SearchAnswer, QueryFailure> {
-    let found = nominal::search(&context.engine, context.files.keys().copied(), pattern)?;
+    let host = WatchHost { context };
+    let analyzer =
+        AnalyzerContext::new(&host, PositionEncoding::Utf32, AnalyzerCapabilities::default());
+
+    let symbols = nominal::search(&analyzer, &mut context.caches.symbols.lock(), pattern)?;
+    let found = nominal::ranked(&symbols);
     let matches = found.len();
+
     let results = found.into_iter().take(SEARCH_RESULTS).map(|found| {
         let name = format!("{}.{}", found.module, found.name);
         search_result(context, found.item, name)

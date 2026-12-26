@@ -3,7 +3,7 @@
 
 use building::QueryEngine;
 use files::Files;
-use iris_analysis::nominal::{self, InstanceSearch, NamedItem};
+use iris_analysis::nominal::{self, InstanceSearch, NamedItem, SearchCache};
 use iris_analysis::position::PositionEncoding;
 use iris_analysis::references::ResolvedImportersCache;
 use iris_analysis::{AnalyzerCapabilities, AnalyzerContext};
@@ -27,7 +27,7 @@ pub(super) fn dispatch(result: &mut String, engine: &QueryEngine, files: &Files,
         ["instances", "class", name] => instances(&context, name, InstanceSearch::OfClass),
         ["instances", "type", name] => instances(&context, name, InstanceSearch::MentioningType),
         ["dependents", module] => dependents(&context, module),
-        ["search", pattern] => search(&context, files, pattern),
+        ["search", pattern] => search(&context, pattern),
         _ => Err(format!("unknown nominal query {query:?}")),
     };
     let text = match lines {
@@ -121,11 +121,13 @@ fn dependents(context: &Context<'_>, module: &str) -> Result<Vec<String>, String
     lines.collect()
 }
 
-fn search(context: &Context<'_>, files: &Files, pattern: &str) -> Result<Vec<String>, String> {
+fn search(context: &Context<'_>, pattern: &str) -> Result<Vec<String>, String> {
     let engine = context.queries();
-    let found = nominal::search(engine, files.iter_id(), pattern);
-    let found = found.map_err(|error| error.to_string())?;
-    let lines = found.into_iter().map(|found| {
+    let mut cache = SearchCache::default();
+    let symbols =
+        nominal::search(context, &mut cache, pattern).map_err(|error| error.to_string())?;
+
+    let lines = nominal::ranked(&symbols).into_iter().map(|found| {
         let name = format!("{}.{}", found.module, found.name);
         let signature = nominal::signature_on_one_line(engine, found.item, &name);
         let signature = signature.map_err(|error| error.to_string())?;
