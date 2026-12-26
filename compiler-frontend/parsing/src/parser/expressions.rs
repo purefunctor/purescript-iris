@@ -414,33 +414,18 @@ fn do_statements(p: &mut Parser) {
 }
 
 fn do_statement(p: &mut Parser) {
-    if p.at(SyntaxKind::LET) {
-        do_statement_let(p);
-    } else if p.speculate(binders::binder_left_arrow) {
-        do_statement_bind(p);
-    } else {
-        do_statement_discard(p);
+    let mut m = p.start();
+    if p.eat(SyntaxKind::LET) {
+        binding::let_binding_statements(p);
+        return m.end(p, SyntaxKind::DoStatementLet);
     }
-}
-
-fn do_statement_let(p: &mut Parser) {
-    let mut m = p.start();
-    p.expect(SyntaxKind::LET);
-    binding::let_binding_statements(p);
-    m.end(p, SyntaxKind::DoStatementLet);
-}
-
-fn do_statement_bind(p: &mut Parser) {
-    let mut m = p.start();
-    binders::binder_left_arrow(p);
+    let kind = if p.optional(binders::binder_left_arrow).is_some() {
+        SyntaxKind::DoStatementBind
+    } else {
+        SyntaxKind::DoStatementDiscard
+    };
     expression(p);
-    m.end(p, SyntaxKind::DoStatementBind);
-}
-
-fn do_statement_discard(p: &mut Parser) {
-    let mut m = p.start();
-    expression(p);
-    m.end(p, SyntaxKind::DoStatementDiscard);
+    m.end(p, kind);
 }
 
 fn expression_ado(p: &mut Parser) {

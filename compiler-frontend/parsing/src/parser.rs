@@ -23,8 +23,6 @@ pub(crate) struct Parser<'t> {
     expressions: SmallVec<[expressions::NestedExpression; 8]>,
 }
 
-type Rule = fn(&mut Parser);
-
 const EVENTS_PER_TOKEN: usize = 5;
 
 struct Snapshot {
@@ -97,28 +95,19 @@ impl<'t> Parser<'t> {
         Checkpoint::new(self.index)
     }
 
-    fn optional(&mut self, rule: Rule) {
+    fn optional<T>(&mut self, rule: fn(&mut Parser) -> T) -> Option<T> {
         let snapshot = self.snapshot();
-        rule(self);
-        if !self.succeeded_since(&snapshot) {
+        let result = rule(self);
+        if self.errors.len() == snapshot.errors {
+            Some(result)
+        } else {
             self.rewind(&snapshot);
+            None
         }
-    }
-
-    fn speculate(&mut self, rule: Rule) -> bool {
-        let snapshot = self.snapshot();
-        rule(self);
-        let succeeded = self.succeeded_since(&snapshot);
-        self.rewind(&snapshot);
-        succeeded
     }
 
     fn snapshot(&self) -> Snapshot {
         Snapshot { index: self.index, output: self.output.len(), errors: self.errors.len() }
-    }
-
-    fn succeeded_since(&self, snapshot: &Snapshot) -> bool {
-        self.errors.len() == snapshot.errors
     }
 
     fn rewind(&mut self, snapshot: &Snapshot) {

@@ -127,22 +127,12 @@ const PATTERN_GUARD_RECOVERY: TokenSet =
     TokenSet::new(&[SyntaxKind::LAYOUT_SEPARATOR, SyntaxKind::LAYOUT_END]);
 
 fn pattern_guard(p: &mut Parser) {
-    if p.speculate(binders::binder_left_arrow) {
-        pattern_guard_binder(p);
+    let mut m = p.start();
+    let kind = if p.optional(binders::binder_left_arrow).is_some() {
+        SyntaxKind::PatternGuardBinder
     } else {
-        pattern_guard_expression(p);
-    }
-}
-
-fn pattern_guard_binder(p: &mut Parser) {
-    let mut m = p.start();
-    binders::binder_left_arrow(p);
+        SyntaxKind::PatternGuardExpression
+    };
     expressions::expression(p);
-    m.end(p, SyntaxKind::PatternGuardBinder);
-}
-
-fn pattern_guard_expression(p: &mut Parser) {
-    let mut m = p.start();
-    expressions::expression(p);
-    m.end(p, SyntaxKind::PatternGuardExpression);
+    m.end(p, kind);
 }
