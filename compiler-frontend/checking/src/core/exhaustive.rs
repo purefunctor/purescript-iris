@@ -1388,13 +1388,36 @@ where
     let mut redundant = Vec::new();
     let mut matrix = PatternMatrix::new(branch_rows.rows.columns);
     let mut covered = false;
+
+    let mut heads = FxHashSet::default();
+    let mut wildcard_head = false;
+
     for (vector, unconditional) in branch_rows.iter() {
-        let useful = !covered && algorithm_u(state, context, &matrix, vector)?;
+        let head = vector.first().and_then(|&pattern| head_key(state, pattern));
+
+        let useful = if covered {
+            false
+        } else if let Some(head) = &head
+            && !wildcard_head
+            && !heads.contains(head)
+        {
+            debug_assert!(algorithm_u(state, context, &matrix, vector)?);
+            true
+        } else {
+            algorithm_u(state, context, &matrix, vector)?
+        };
+
         if !useful {
             redundant.push(pretty::pretty_witness(context, state, vector)?);
         } else if unconditional {
             matrix.push(vector);
             covered = is_irrefutable_vector(state, vector);
+
+            if let Some(head) = head {
+                heads.insert(head);
+            } else {
+                wildcard_head = true;
+            }
         }
     }
 
@@ -1412,6 +1435,16 @@ where
     let missing = missing.transpose()?;
 
     Ok(ExhaustivenessReport { missing, redundant })
+}
+
+fn head_key(state: &CheckState, pattern: PatternId) -> Option<ConstructorKey> {
+    if let PatternKind::Constructor { constructor } = &state.patterns[pattern].kind
+        && !matches!(constructor, PatternConstructor::Record { .. })
+    {
+        Some(ConstructorKey::from_pattern_constructor(constructor))
+    } else {
+        None
+    }
 }
 
 fn is_irrefutable_vector(state: &CheckState, vector: &[PatternId]) -> bool {
