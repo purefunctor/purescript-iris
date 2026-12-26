@@ -48,8 +48,7 @@ function Main.main$init() -> Uniform initializer
     v34: Uniform = convert v23
     v35: Uniform = convert v26
     v36: Heap = closure Main.lambda$closure/1 [v27, v28, v29, v30, v31, v32, v33, v34, v35]
-    v37: Uniform = foreign Data_Function_Uncurried__mkFn0(v36) unwind [v36]
-    drop v36
+    v37: Uniform = foreign Data_Function_Uncurried__mkFn0(owned v36)
     tail call Effect.Console.logShow(v37)
 
 function Main.lambda$closure(v0: Heap, v1: Uniform) -> Uniform closure/1
@@ -139,4 +138,4 @@ function Main.collect(v0: Heap, v1: Heap, v2: Heap, v3: Heap, v4: Heap, v5: Heap
 [1,2,3,4,5,6,7,8,9,10]
 
 -- statistics
-allocations=25 reuses=0 peak_bytes=520 immortal_bytes=88 live_bytes=0 live_objects=0
+allocations=25 reuses=0 peak_bytes=432 immortal_bytes=88 live_bytes=0 live_objects=0

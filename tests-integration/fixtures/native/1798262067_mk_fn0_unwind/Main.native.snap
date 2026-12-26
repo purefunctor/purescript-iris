@@ -98,8 +98,7 @@ function Data.Function.Uncurried.mkFn0$closure(v0: Heap) -> Uniform closure/0
     v3: Uniform = convert v2
     dup v3
     v4: Heap = closure Main.lambda$closure$2/1 [v3]
-    v5: Uniform = foreign Data_Function_Uncurried__mkFn0(v4) unwind [v0, v4]
-    drop v4
+    v5: Uniform = foreign Data_Function_Uncurried__mkFn0(owned v4) unwind [v0]
     drop v0
     return v5
 

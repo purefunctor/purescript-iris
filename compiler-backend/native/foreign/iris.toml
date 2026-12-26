@@ -82,6 +82,9 @@ sources = ["Data.Foldable.c"]
 [foreign."Data.Function.Uncurried"]
 sources = ["Data.Function.Uncurried.c"]
 
+[foreign."Data.Function.Uncurried".consumes]
+mkFn0 = [1]
+
 [foreign."Data.Functor"]
 sources = ["Data.Functor.c"]
 
