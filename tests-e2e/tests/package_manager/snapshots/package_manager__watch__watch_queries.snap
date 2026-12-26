@@ -95,6 +95,82 @@ Shapes.Size :: Type
 Shapes.size :: Shape -> Int
 
 $ iris watch query wait
+[0] Build succeeded.
+
+$ iris watch query references Shapes.size
+[0] src/Empty.purs:3:11
+src/Extra.purs:3:10
+src/Main.purs:6:8
+src/Main.purs:9:10
+src/Main.purs:12:10
+src/Shapes.purs:17:16
+
+$ iris watch query dependents Shapes
+[0] src/Empty.purs: Empty
+src/Main.purs: Main
+src/App.purs: App (through Main)
+src/Extra.purs: Extra (through Empty)
+
+$ iris watch query search siz
+[0] Shapes.Size :: Int -> Size
+Shapes.Size :: Type
+Shapes.size :: Shape -> Int
+Empty.sizable :: Shape -> Int
+Extra.resize :: Shape -> Int
+
+$ iris watch query search SIZE
+[0] Shapes.Size :: Int -> Size
+Shapes.Size :: Type
+Shapes.size :: Shape -> Int
+Extra.resize :: Shape -> Int
+Empty.sizable :: Shape -> Int
+
+$ iris watch query wait
+[0] Build has diagnostics; see `iris watch query diagnostics`.
+
+$ iris watch query dependents Shapes
+[0] src/Main.purs: Main
+src/Empty.purs: Renamed
+src/App.purs: App (through Main)
+
+$ iris watch query dependents Renamed
+[0] No dependents.
+
+$ iris watch query wait
+[0] Build succeeded.
+
+$ iris watch query dependents Shapes
+[0] src/Main.purs: Main
+src/Empty.purs: Renamed
+src/App.purs: App (through Main)
+src/Extra.purs: Extra (through Renamed)
+
+$ iris watch query search size
+[0] Shapes.Size :: Int -> Size
+Shapes.Size :: Type
+Shapes.size :: Shape -> Int
+Extra.sizeOf :: Shape -> Int
+Renamed.sizable :: Shape -> Int
+
+$ iris watch query wait
+[0] Build succeeded.
+
+$ iris watch query references Shapes.size
+[0] src/Main.purs:6:8
+src/Main.purs:9:10
+src/Main.purs:12:10
+src/Shapes.purs:17:16
+
+$ iris watch query dependents Shapes
+[0] src/Main.purs: Main
+src/App.purs: App (through Main)
+
+$ iris watch query search size
+[0] Shapes.Size :: Int -> Size
+Shapes.Size :: Type
+Shapes.size :: Shape -> Int
+
+$ iris watch query wait
 [0] Build has diagnostics; see `iris watch query diagnostics`.
 
 $ iris watch query diagnostics Main

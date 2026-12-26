@@ -1,0 +1,10 @@
+[package]
+name = "iris-analysis-cache"
+version = "0.1.0"
+edition = "2024"
+license.workspace = true
+
+[dependencies]
+files = { version = "0.1.0", path = "../../compiler-core/files" }
+radix_trie = "0.3.0"
+rustc-hash = "2.1.3"

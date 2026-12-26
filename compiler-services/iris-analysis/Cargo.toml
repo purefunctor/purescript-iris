@@ -12,6 +12,7 @@ foreign-javascript = { version = "0.1.0", path = "../../compiler-backend/foreign
 formatting = { version = "0.1.0", path = "../../compiler-frontend/formatting" }
 indexing = { version = "0.1.0", path = "../../compiler-frontend/indexing" }
 itertools = "0.15.0"
+iris-analysis-cache = { version = "0.1.0", path = "../iris-analysis-cache" }
 iris-diagnostics = { version = "0.1.0", path = "../iris-diagnostics" }
 javascript = { version = "0.1.0", path = "../../compiler-backend/javascript" }
 la-arena = "0.3.1"

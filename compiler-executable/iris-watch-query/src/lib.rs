@@ -15,8 +15,11 @@ use std::sync::Arc;
 use building::{QueryEngine, QueryError};
 use files::FileId;
 use iris_analysis::AnalyzerError;
-use iris_build::SourceFile;
+use iris_analysis::nominal::SearchCache;
+use iris_analysis::references::ResolvedImportersCache;
+use iris_build::{InputChanges, SourceFile};
 use iris_watch_server::protocol::Query;
+use parking_lot::Mutex;
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
@@ -38,10 +41,32 @@ pub enum BuildState {
     Failed { message: String },
 }
 
+#[derive(Default)]
+pub struct QueryCaches {
+    importers: Mutex<ResolvedImportersCache>,
+    symbols: Mutex<SearchCache>,
+}
+
+impl QueryCaches {
+    pub fn invalidate(&self, changes: &InputChanges) {
+        let mut importers = self.importers.lock();
+        if changes.modules_changed {
+            *importers = ResolvedImportersCache::default();
+        }
+
+        let mut symbols = self.symbols.lock();
+        for file_id in changes.inputs.iter().filter_map(|input| input.changed_source) {
+            importers.invalidate(file_id);
+            symbols.invalidate(file_id);
+        }
+    }
+}
+
 /// A snapshot of the build that one query reads.
 pub struct QueryContext {
     pub engine: QueryEngine,
     pub files: Arc<BTreeMap<FileId, SourceFile>>,
+    pub caches: Arc<QueryCaches>,
     pub build: BuildState,
     pub root: PathBuf,
 }

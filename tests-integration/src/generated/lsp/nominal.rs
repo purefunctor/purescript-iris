@@ -3,8 +3,9 @@
 
 use building::QueryEngine;
 use files::Files;
-use iris_analysis::nominal::{self, InstanceSearch, NamedItem};
+use iris_analysis::nominal::{self, InstanceSearch, NamedItem, SearchCache};
 use iris_analysis::position::PositionEncoding;
+use iris_analysis::references::ResolvedImportersCache;
 use iris_analysis::{AnalyzerCapabilities, AnalyzerContext};
 use itertools::Itertools;
 use lsp_types::Location;
@@ -25,8 +26,8 @@ pub(super) fn dispatch(result: &mut String, engine: &QueryEngine, files: &Files,
         ["references", name] => references(&context, name),
         ["instances", "class", name] => instances(&context, name, InstanceSearch::OfClass),
         ["instances", "type", name] => instances(&context, name, InstanceSearch::MentioningType),
-        ["dependents", module] => dependents(&context, files, module),
-        ["search", pattern] => search(&context, files, pattern),
+        ["dependents", module] => dependents(&context, module),
+        ["search", pattern] => search(&context, pattern),
         _ => Err(format!("unknown nominal query {query:?}")),
     };
     let text = match lines {
@@ -63,10 +64,13 @@ fn signature(context: &Context<'_>, name: &str) -> Result<Vec<String>, String> {
 
 fn references(context: &Context<'_>, name: &str) -> Result<Vec<String>, String> {
     let mut locations = Vec::new();
+    let mut cache = ResolvedImportersCache::default();
     for item in items(context, name)? {
-        let references = nominal::references(context, item).map_err(|error| error.to_string())?;
+        let references =
+            nominal::references(context, &mut cache, item).map_err(|error| error.to_string())?;
         locations.extend(references);
     }
+
     locations.sort_by_key(location_order);
     Ok(locations.into_iter().map(render_location).collect())
 }
@@ -96,7 +100,7 @@ fn instances(
     Ok(lines.collect())
 }
 
-fn dependents(context: &Context<'_>, files: &Files, module: &str) -> Result<Vec<String>, String> {
+fn dependents(context: &Context<'_>, module: &str) -> Result<Vec<String>, String> {
     let engine = context.queries();
     let target =
         engine.module_file(module).ok_or_else(|| format!("no module is named {module}"))?;
@@ -104,7 +108,8 @@ fn dependents(context: &Context<'_>, files: &Files, module: &str) -> Result<Vec<
         let name = nominal::module_name(engine, file_id).map_err(|error| error.to_string())?;
         Ok::<_, String>(name.unwrap_or_else(|| "<unnamed>".to_string()))
     };
-    let dependents = nominal::dependents(engine, files.iter_id(), target);
+    let mut cache = ResolvedImportersCache::default();
+    let dependents = nominal::dependents(context, &mut cache, target);
     let dependents = dependents.map_err(|error| error.to_string())?;
     let lines = dependents.into_iter().map(|dependent| {
         let name = module_name(dependent.file_id)?;
@@ -116,11 +121,14 @@ fn dependents(context: &Context<'_>, files: &Files, module: &str) -> Result<Vec<
     lines.collect()
 }
 
-fn search(context: &Context<'_>, files: &Files, pattern: &str) -> Result<Vec<String>, String> {
+fn search(context: &Context<'_>, pattern: &str) -> Result<Vec<String>, String> {
     let engine = context.queries();
-    let found = nominal::search(engine, files.iter_id(), pattern);
-    let found = found.map_err(|error| error.to_string())?;
-    let lines = found.into_iter().map(|found| {
+    let mut cache = SearchCache::default();
+    let symbols =
+        nominal::search(context, &mut cache, pattern).map_err(|error| error.to_string())?;
+
+    let (_, ranked) = nominal::ranked(&symbols, usize::MAX);
+    let lines = ranked.map(|found| {
         let name = format!("{}.{}", found.module, found.name);
         let signature = nominal::signature_on_one_line(engine, found.item, &name);
         let signature = signature.map_err(|error| error.to_string())?;

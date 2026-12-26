@@ -1,17 +1,23 @@
 //! Analysis of items addressed by module and name rather than by a position in a file.
 
-use std::collections::{BTreeMap, BTreeSet, VecDeque};
+use std::collections::VecDeque;
+use std::sync::Arc;
 
 use building_types::QueryProxy;
 use checking::core::pretty::{Pretty, PrettyConfig};
 use files::FileId;
 use indexing::{IndexedTypeItemKind, InstanceSourceItemId, TermItemId, TypeItemId};
+use iris_analysis_cache::{QuerySymbols, SymbolsCache};
+use itertools::Itertools;
 use lowering::{DeriveItemKind, LoweredModule, TypeId, TypeKind};
 use lsp_types::Location;
+use rustc_hash::FxHashSet;
+use smol_str::SmolStr;
 
 use crate::extract::AnnotationSyntaxRange;
 use crate::hover::{PRETTY_CONFIG, render_annotation};
 use crate::position::PositionConverter;
+use crate::references::{Importers, ResolvedImportersCache};
 use crate::{AnalyzerContext, AnalyzerError, AnalyzerQueries, common, references};
 
 /// A declaration addressed by name: a value, or a type or class.
@@ -162,9 +168,9 @@ pub fn definition(
 /// Every use of the item in the context's source files, excluding its declaration.
 pub fn references(
     context: &AnalyzerContext<impl crate::AnalyzerHost>,
+    cache: &mut impl Importers,
     item: NamedItem,
 ) -> Result<Vec<Location>, AnalyzerError> {
-    let cache = &mut references::ImportersCache::default();
     let locations = match item {
         NamedItem::Term(file_id, term_id) => {
             references::references_file_term(context, cache, file_id, file_id, term_id)?
@@ -315,30 +321,24 @@ pub struct Dependent {
     pub through: Option<FileId>,
 }
 
-/// The modules in `files` that import `target`, directly or through other modules, closest first.
+/// The modules in `context` that import `target`, directly or through other modules, closest first.
 /// A module that imports `target` through others is reported through a module it imports itself,
 /// so the report can be checked against its import list.
 pub fn dependents(
-    engine: &impl AnalyzerQueries,
-    files: impl Iterator<Item = FileId>,
+    context: &AnalyzerContext<impl crate::AnalyzerHost>,
+    cache: &mut ResolvedImportersCache,
     target: FileId,
 ) -> Result<Vec<Dependent>, AnalyzerError> {
-    let mut importers = BTreeMap::<FileId, Vec<FileId>>::new();
-    for file_id in files {
-        let resolved = engine.resolved(file_id)?;
-        let imports = resolved.unqualified.values().chain(resolved.qualified.values());
-        let imported = imports.flatten().map(|import| import.file).collect::<BTreeSet<_>>();
-        for imported in imported {
-            importers.entry(imported).or_default().push(file_id);
-        }
-    }
+    cache.update(context)?;
 
     let mut dependents = Vec::new();
-    let mut visited = BTreeSet::from([target]);
+    let mut visited = FxHashSet::default();
+    visited.insert(target);
+
     let mut pending = VecDeque::from([target]);
     while let Some(file_id) = pending.pop_front() {
         let through = (file_id != target).then_some(file_id);
-        for &importer in importers.get(&file_id).into_iter().flatten() {
+        for &importer in cache.importers(&file_id) {
             if visited.insert(importer) {
                 dependents.push(Dependent { file_id: importer, through });
                 pending.push_back(importer);
@@ -353,51 +353,78 @@ pub fn dependents(
 pub struct SearchMatch {
     /// How well the name matches, lower being better; see [`search`].
     pub rank: u8,
-    pub module: String,
-    pub name: String,
+    pub module: Arc<str>,
+    pub name: SmolStr,
     pub item: NamedItem,
 }
 
-/// The declarations in `files` whose names match `pattern`, ignoring case, best first: the whole
-/// name, then a prefix, then a substring, then the pattern's characters in order anywhere in the
-/// name. Ties go to the shorter qualified name, then alphabetical order.
-pub fn search(
-    engine: &impl AnalyzerQueries,
-    files: impl Iterator<Item = FileId>,
+pub type SearchCache = SymbolsCache<SearchMatch, { 16 * 1024 * 1024 }>;
+
+/// The declarations in `context` whose names match `pattern`, ignoring case.
+pub fn search<Host>(
+    context: &AnalyzerContext<Host>,
+    cache: &mut SearchCache,
     pattern: &str,
-) -> Result<Vec<SearchMatch>, AnalyzerError> {
+) -> Result<Arc<QuerySymbols<SearchMatch>>, AnalyzerError>
+where
+    Host: crate::AnalyzerHost,
+{
+    let engine = context.queries();
     let pattern = pattern.to_lowercase();
-    let mut matches = Vec::new();
-    for file_id in files {
+
+    let build = |file_id| {
         let resolved = engine.resolved(file_id)?;
         let locals = &resolved.locals;
+
         let terms = locals
             .iter_terms()
             .map(|(name, file_id, term_id)| (name, NamedItem::Term(file_id, term_id)));
         let types = locals.iter_types().chain(locals.iter_classes());
         let types = types.map(|(name, file_id, type_id)| (name, NamedItem::Type(file_id, type_id)));
+
         let found = terms
             .chain(types)
             .filter_map(|(name, item)| search_rank(name, &pattern).map(|rank| (rank, name, item)));
         let found = found.collect::<Vec<_>>();
         if found.is_empty() {
-            continue;
+            return Ok(Vec::new());
         }
-        let module = module_name(engine, file_id)?.unwrap_or_default();
+
+        let module: Arc<str> = module_name(engine, file_id)?.unwrap_or_default().into();
         let found = found.into_iter().map(|(rank, name, item)| SearchMatch {
             rank,
-            module: String::clone(&module),
-            name: name.to_string(),
+            module: Arc::clone(&module),
+            name: SmolStr::clone(name),
             item,
         });
-        matches.extend(found);
-    }
-    matches.sort_by(|left, right| {
-        let length = |search: &SearchMatch| search.module.len() + search.name.len();
-        let left_key = (left.rank, length(left), &left.module, &left.name);
-        left_key.cmp(&(right.rank, length(right), &right.module, &right.name))
+        Ok(found.collect())
+    };
+
+    let refine = |symbols: &Arc<[SearchMatch]>| {
+        let found = symbols.iter().filter_map(|symbol| {
+            let rank = search_rank(&symbol.name, &pattern)?;
+            Some(SearchMatch { rank, ..symbol.clone() })
+        });
+        found.collect()
+    };
+
+    cache.query(|| context.source_files(), &pattern, build, refine)
+}
+
+/// Best first: the whole name, then a prefix, then a substring, then the pattern's characters
+/// in order anywhere in the name. Ties go to the shorter qualified name, then alphabetical order.
+pub fn ranked(
+    symbols: &QuerySymbols<SearchMatch>,
+    limit: usize,
+) -> (usize, impl Iterator<Item = &SearchMatch>) {
+    let mut matches = 0;
+    let candidates = symbols.iter().inspect(|_| matches += 1).enumerate();
+    let best = candidates.k_smallest_by_key(limit, |&(index, found)| {
+        let length = found.module.len() + found.name.len();
+        (found.rank, length, &found.module, &found.name, index)
     });
-    Ok(matches)
+
+    (matches, best.map(|(_, found)| found))
 }
 
 fn search_rank(name: &str, pattern: &str) -> Option<u8> {

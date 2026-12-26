@@ -10,6 +10,7 @@
 
 use std::panic;
 use std::path::PathBuf;
+use std::sync::Arc;
 use std::time::Duration;
 
 use iris_build::{
@@ -17,7 +18,7 @@ use iris_build::{
     initialize_project,
 };
 use iris_progress::WatchOutcome;
-use iris_watch_query::{BuildState, QueryContext, QueryFailure, WaitAnswer};
+use iris_watch_query::{BuildState, QueryCaches, QueryContext, QueryFailure, WaitAnswer};
 use iris_watch_server::QueryRequest;
 use iris_watch_server::protocol::{Query, Response};
 use notify::{Event, RecommendedWatcher, Watcher};
@@ -35,6 +36,7 @@ pub(crate) struct BuildActor {
     root: PathBuf,
     /// `None` only while a blocking task owns the session.
     session: Option<BuildSession>,
+    caches: Arc<QueryCaches>,
     build: BuildState,
     /// Filesystem events that have not been applied yet.
     batch: Option<Batch>,
@@ -85,6 +87,7 @@ impl BuildActor {
             config,
             root,
             session: Some(session),
+            caches: Arc::default(),
             build: BuildState::NoInputs,
             batch: None,
             needs_rescan: false,
@@ -171,19 +174,24 @@ impl BuildActor {
                 if rescan { session.rescan() } else { session.synchronize_paths(&paths) }
             })
             .await;
+
         match changes {
             Ok(changes) => {
                 self.needs_rescan = false;
                 report::warnings(&changes);
+
                 if !changes.is_empty() {
+                    self.caches.invalidate(&changes);
                     self.changed_inputs = changes.inputs;
                     self.needs_rebuild = true;
                 }
             }
             Err(error) => {
+                self.caches = Arc::default();
                 self.needs_rescan = true;
                 self.needs_rebuild = true;
                 self.build = BuildState::Failed { message: error.to_string() };
+
                 report::operational_failure(
                     &self.config,
                     &self.root,
@@ -195,6 +203,7 @@ impl BuildActor {
                 return Ok(());
             }
         }
+
         if self.needs_rebuild {
             self.rebuild(false, started).await;
         }
@@ -233,13 +242,19 @@ impl BuildActor {
             .session
             .as_ref()
             .expect("invariant violated: the session is owned by a blocking task");
+
         let snapshot = session.snapshot();
         let context = QueryContext {
             engine: snapshot.engine,
             files: snapshot.files,
+            caches: match self.build {
+                BuildState::Failed { .. } => Arc::default(),
+                _ => Arc::clone(&self.caches),
+            },
             build: BuildState::clone(&self.build),
             root: PathBuf::clone(&self.root),
         };
+
         task::spawn_blocking(move || {
             let answer = iris_watch_query::answer(&query, &context);
             // The snapshot must be dropped before answering, so that a change the client makes
