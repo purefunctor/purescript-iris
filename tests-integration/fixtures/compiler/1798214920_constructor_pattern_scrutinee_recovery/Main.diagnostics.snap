@@ -1,0 +1,38 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Error! · [IncorrectConstructorArity] · Main.purs:7:17
+  •
+  │
+  • Constructor 'Triple' expects 3 arguments, but was given 2
+  │
+  │   prefixLambda = \(Triple a b) -> a
+  │                   ╰───────────
+  •
+
+Error! · [IncorrectConstructorArity] · Main.purs:8:19
+  •
+  │
+  • Constructor 'Triple' expects 3 arguments, but was given 2
+  │
+  │   operatorLambda = \(a :& b) -> a
+  │                     ╰───────
+  •
+
+Error! · [IncorrectConstructorArity] · Main.purs:10:26
+  •
+  │
+  • Constructor 'Triple' expects 3 arguments, but was given 2
+  │
+  │   prefixCase x = case x of Triple a b -> a
+  │                            ╰─────────
+  •
+
+Error! · [IncorrectConstructorArity] · Main.purs:11:28
+  •
+  │
+  • Constructor 'Triple' expects 3 arguments, but was given 2
+  │
+  │   operatorCase x = case x of a :& b -> a
+  │                              ╰─────
+  •

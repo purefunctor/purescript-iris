@@ -1,0 +1,8 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Terms
+f :: (Prim.Int -> Lib.T) -> Prim.Int
+g :: Lib.T -> Prim.Int
+
+Types

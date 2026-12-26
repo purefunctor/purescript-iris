@@ -1,0 +1,36 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+data T :: Prim.Type
+data T
+  | T :: Prim.Int -> Prim.Int -> Prim.Int -> Main.T
+
+data U :: Prim.Type
+data U
+  | U :: Prim.Int -> Main.U
+
+data Z :: Prim.Type
+data Z
+  | Z :: Main.Z
+
+data Pair :: Prim.Type -> Prim.Type -> Prim.Type
+data Pair @a @b
+  | Pair :: a -> b -> Main.Pair a b
+
+f :: (Prim.Int -> Main.T) -> Prim.Int
+f = \(T a b) -> a
+
+g :: Main.T -> Prim.Int
+g = \(T a b) -> a
+
+h :: Main.T -> Prim.Int
+h = \(T a b) -> a
+
+i :: Main.U -> Prim.Int
+i = \(U a b) -> a
+
+j :: forall t0. Main.Z -> t0
+j = \(Z a b) -> a
+
+k :: Main.Pair Prim.Int (Prim.Int -> Main.T) -> Prim.Int
+k = \(Pair _ (T a b)) -> a

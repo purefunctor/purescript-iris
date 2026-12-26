@@ -222,6 +222,7 @@ pub struct CheckState {
     pub names: Names,
     pub bindings: Bindings,
     pub patterns: PatternInterner,
+    pub(crate) binder_recoveries: Option<Vec<(TypeId, TypeId)>>,
 
     zonk_cache: Option<FxHashMap<TypeId, TypeId>>,
     pub(crate) judgments: FxHashSet<tree::ExpressionId>,
@@ -251,6 +252,7 @@ impl CheckState {
             names: Names::new(file_id),
             bindings: Default::default(),
             patterns: Default::default(),
+            binder_recoveries: None,
             zonk_cache: None,
             judgments: Default::default(),
             unifications: Default::default(),

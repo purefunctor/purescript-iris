@@ -14,7 +14,7 @@ use functional::{
 };
 use indexing::{
     ExistingKind, IndexedTypeItemKind, IndexingError, InstanceSourceItemId, InvalidExportHint,
-    ItemKind, OrderedTermItemId, TypeItemId, TypeRoleId,
+    ItemKind, OrderedTermItemId, TermItemId, TypeItemId, TypeRoleId,
 };
 use itertools::Itertools;
 use javascript::{
@@ -1218,6 +1218,18 @@ impl ToDiagnostics for IndexingError {
     }
 }
 
+fn term_item_name<Q>(
+    context: &DiagnosticsContext<'_, Q>,
+    file_id: FileId,
+    item_id: TermItemId,
+) -> QueryResult<Option<SmolStr>>
+where
+    Q: ExternalQueries,
+{
+    let indexed = context.queries.indexed(file_id)?;
+    Ok(indexed.items[item_id].name.clone())
+}
+
 fn type_item_name<Q>(
     context: &DiagnosticsContext<'_, Q>,
     file_id: FileId,
@@ -1799,6 +1811,21 @@ where
         TermErrorKind::InvalidFinalLet => {
             let message = "A 'do' block cannot end with a 'let' statement";
             checking_diagnostic(context, error, span, "InvalidFinalLet", message)
+        }
+        TermErrorKind::IncorrectConstructorArity {
+            constructor_file,
+            constructor_item,
+            expected,
+            actual,
+        } => {
+            let noun = if *expected == 1 { "argument" } else { "arguments" };
+            let message = match term_item_name(context, *constructor_file, *constructor_item)? {
+                Some(name) => format!(
+                    "Constructor '{name}' expects {expected} {noun}, but was given {actual}"
+                ),
+                None => format!("Constructor expects {expected} {noun}, but was given {actual}"),
+            };
+            checking_diagnostic(context, error, span, "IncorrectConstructorArity", message)
         }
         TermErrorKind::TooManyBinders { expected, actual, .. } => {
             let noun = if *expected == 1 { "pattern" } else { "patterns" };

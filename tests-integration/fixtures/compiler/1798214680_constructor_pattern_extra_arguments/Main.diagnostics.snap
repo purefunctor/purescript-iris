@@ -1,0 +1,38 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Error! · [IncorrectConstructorArity] · Main.purs:9:3
+  •
+  │
+  • Constructor 'Z' expects 0 arguments, but was given 1
+  │
+  │   a (Z x) = x
+  │     ╰────
+  •
+
+Error! · [IncorrectConstructorArity] · Main.purs:11:3
+  •
+  │
+  • Constructor 'T' expects 1 argument, but was given 2
+  │
+  │   b (T x y) = x
+  │     ╰──────
+  •
+
+Error! · [IncorrectConstructorArity] · Main.purs:13:3
+  •
+  │
+  • Constructor 'F' expects 1 argument, but was given 2
+  │
+  │   c (F x y) = x
+  │     ╰──────
+  •
+
+Error! · [IncorrectConstructorArity] · Main.purs:16:3
+  •
+  │
+  • Constructor 'T' expects 1 argument, but was given 2
+  │
+  │   d (T x y) = x
+  │     ╰──────
+  •

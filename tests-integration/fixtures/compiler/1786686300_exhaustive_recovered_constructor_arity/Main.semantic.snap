@@ -10,6 +10,6 @@ test :: forall a. Prim.Partial => Main.Box a -> Prim.Int
 test = \{partialDict} -> \(Box _) -> 0
 test = \{partialDict} -> \Box -> 1
 
-test2 :: forall a. Prim.Partial => (a -> Main.Box a) -> Prim.Int
+test2 :: forall a. Prim.Partial => Main.Box a -> Prim.Int
 test2 = \{partialDict} -> \Box -> 0
 test2 = \{partialDict} -> \(Box _) -> 1

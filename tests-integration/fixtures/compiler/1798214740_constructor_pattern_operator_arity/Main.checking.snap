@@ -1,0 +1,30 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Terms
+T :: Prim.Int -> Prim.Int -> Prim.Int -> Main.T
+:> :: Prim.Int -> Prim.Int -> Prim.Int -> Main.T
+U :: Prim.Int -> Main.U
+:< :: Prim.Int -> Main.U
+Z :: Main.Z
+:! :: Main.Z
+Pair :: forall @a @b. a -> b -> Main.Pair a b
+/\ :: forall @a @b. a -> b -> Main.Pair a b
+f :: (Prim.Int -> Main.T) -> Prim.Int
+g :: Main.T -> Prim.Int
+h :: Main.T -> Prim.Int
+i :: Main.U -> Prim.Int
+j :: forall t0. Main.Z -> t0
+k :: Main.Pair Prim.Int (Prim.Int -> Main.T) -> Prim.Int
+
+Types
+T :: Prim.Type
+U :: Prim.Type
+Z :: Prim.Type
+Pair :: Prim.Type -> Prim.Type -> Prim.Type
+
+Roles
+T = []
+U = []
+Z = []
+Pair = [Representational, Representational]
