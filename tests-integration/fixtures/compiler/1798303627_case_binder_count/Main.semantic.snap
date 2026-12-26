@@ -1,0 +1,19 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+short :: Prim.Int -> Prim.Int -> Prim.Int
+short = \x -> \y ->
+  case x, y of
+    a -> a
+
+long :: Prim.Int -> Prim.Int
+long = \x ->
+  case x of
+    a -> a
+
+mixed :: Prim.Boolean -> Prim.Int -> Prim.Int
+mixed = \x -> \y ->
+  case x, y of
+    true -> 1
+    false, a -> b
+    _, a -> a

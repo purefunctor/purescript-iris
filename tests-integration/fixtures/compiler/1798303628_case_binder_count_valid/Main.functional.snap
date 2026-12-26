@@ -1,0 +1,11 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+@export constructor Pair/2
+
+@export select = \pair%0:Heap flag%1:Unboxed(Boolean) ->
+  case pair%0:Heap, flag%1:Unboxed(Boolean) of
+    Pair _ text%2:Heap, true ->
+      text%2:Heap
+    _, false ->
+      ""

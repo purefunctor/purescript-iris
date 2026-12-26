@@ -1,0 +1,25 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Warning! · [RedundantPattern] · Main.purs:11:13
+  •
+  │
+  • Pattern match contains an unreachable pattern
+  │
+  │   mixed x y = case x, y of
+  │               ╰───────────
+  │
+  • Redundant pattern:
+  │   _, _
+  •
+
+Error! · [UnreportedUnknownType] · Main.purs:13:18
+  •
+  │
+  • Unknown type '?[unresolved binder]' remained unresolved without a reported error
+  │
+  │     false, a, b -> b
+  │                    ╰
+  │
+  • This is an internal compiler error.
+  •
