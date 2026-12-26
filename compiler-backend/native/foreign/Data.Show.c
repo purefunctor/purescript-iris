@@ -70,10 +70,11 @@ iris_string *Data_Show__showCharImpl(uint32_t character) {
 }
 
 iris_string *Data_Show__showStringImpl(iris_string *string) {
+  const uint16_t *units = iris_string_units(string);
   iris_text text = {0};
   iris_text_push_unit(&text, '"');
   for (uint64_t index = 0; index < string->length; index++) {
-    uint16_t unit = string->units[index];
+    uint16_t unit = units[index];
     if (unit == '"' || unit == '\\') {
       iris_text_push_unit(&text, '\\');
       iris_text_push_unit(&text, unit);
@@ -92,7 +93,7 @@ iris_string *Data_Show__showStringImpl(iris_string *string) {
     }
     iris_push_decimal(&text, unit);
     uint64_t next = index + 1;
-    if (next < string->length && string->units[next] >= '0' && string->units[next] <= '9') {
+    if (next < string->length && units[next] >= '0' && units[next] <= '9') {
       iris_text_push_ascii(&text, "\\&");
     }
   }

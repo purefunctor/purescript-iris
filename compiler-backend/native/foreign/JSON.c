@@ -269,23 +269,24 @@ fail:
 }
 
 static void push_quoted(iris_text *text, const iris_string *string) {
+  const uint16_t *units = iris_string_units(string);
   static const char hex[] = "0123456789abcdef";
   iris_text_push_unit(text, '"');
   for (uint64_t index = 0; index < string->length; index++) {
-    uint64_t run = plain_run(string->units, index, string->length, true);
-    push_units(text, string->units + index, run - index);
+    uint64_t run = plain_run(units, index, string->length, true);
+    push_units(text, units + index, run - index);
     index = run;
     if (index == string->length) break;
-    uint16_t unit = string->units[index];
+    uint16_t unit = units[index];
     const char *escape = unit == '"' ? "\\\"" : unit == '\\' ? "\\\\" : unit == '\b' ? "\\b" : unit == '\f' ? "\\f"
                        : unit == '\n' ? "\\n" : unit == '\r' ? "\\r" : unit == '\t' ? "\\t" : NULL;
     bool high = unit >= 0xD800 && unit < 0xDC00;
-    bool paired = high && index + 1 < string->length && string->units[index + 1] >= 0xDC00 && string->units[index + 1] < 0xE000;
+    bool paired = high && index + 1 < string->length && units[index + 1] >= 0xDC00 && units[index + 1] < 0xE000;
     if (escape != NULL) {
       iris_text_push_ascii(text, escape);
     } else if (paired) {
       iris_text_push_unit(text, unit);
-      iris_text_push_unit(text, string->units[++index]);
+      iris_text_push_unit(text, units[++index]);
     } else {
       iris_text_push_ascii(text, "\\u");
       for (int shift = 12; shift >= 0; shift -= 4) iris_text_push_unit(text, (uint16_t)hex[(unit >> shift) & 15]);
@@ -365,7 +366,7 @@ iris_string *JSON__print(iris_value value) { return print_json(value, false); }
 iris_string *JSON__printIndented(iris_value value) { return print_json(value, true); }
 
 iris_value JSON_Internal___parse(iris_value left, iris_value right, iris_string *source) {
-  json_reader reader = {source->units, source->length, 0};
+  json_reader reader = {iris_string_units(source), source->length, 0};
   iris_value value;
   if (read_document(&reader, &value)) return iris_call_1(iris_dup(right), value);
   char message[64];

@@ -36,6 +36,7 @@ typedef struct matcher {
   uint8_t **captures;
   int count;
   iris_string *subject;
+  const uint16_t *units;
   bool unicode;
 } matcher;
 
@@ -52,6 +53,7 @@ static matcher matcher_new(const regex *self, iris_string *subject) {
     .captures = malloc(sizeof(uint8_t *) * slots),
     .count = lre_get_capture_count(self->code),
     .subject = subject,
+    .units = iris_string_units(subject),
     .unicode = self->flags & LRE_FLAG_UNICODE,
   };
   if (result.captures == NULL) iris_fail("out of memory");
@@ -61,14 +63,14 @@ static matcher matcher_new(const regex *self, iris_string *subject) {
 static bool run(matcher *matcher, uint64_t index) {
   iris_string *subject = matcher->subject;
   if (index > subject->length) return false;
-  int result = lre_exec(matcher->captures, matcher->code, (const uint8_t *)subject->units,
+  int result = lre_exec(matcher->captures, matcher->code, (const uint8_t *)matcher->units,
                         (int)index, (int)subject->length, 1, __builtin_frame_address(0));
   if (result < 0) iris_fail("regular expression execution failed");
   return result == 1;
 }
 
 static uint64_t bound(const matcher *matcher, int slot) {
-  return (uint64_t)((const uint16_t *)matcher->captures[slot] - matcher->subject->units);
+  return (uint64_t)((const uint16_t *)matcher->captures[slot] - matcher->units);
 }
 
 static uint64_t start_of(const matcher *matcher) { return bound(matcher, 0); }
@@ -81,7 +83,7 @@ static bool captured(const matcher *matcher, int group) {
 
 static iris_string *slice(const iris_string *string, uint64_t from, uint64_t to) {
   iris_string *result = iris_string_new(to - from);
-  memcpy(result->units, string->units + from, 2 * (to - from));
+  memcpy(result->units, iris_string_units(string) + from, 2 * (to - from));
   return result;
 }
 
@@ -95,8 +97,9 @@ static iris_value group_maybe(const matcher *matcher, int group, iris_value just
 
 static uint64_t advance(const matcher *matcher, uint64_t index) {
   const iris_string *subject = matcher->subject;
-  bool pair = matcher->unicode && index + 1 < subject->length && is_hi_surrogate(subject->units[index]) &&
-              is_lo_surrogate(subject->units[index + 1]);
+  const uint16_t *units = matcher->units;
+  bool pair = matcher->unicode && index + 1 < subject->length && is_hi_surrogate(units[index]) &&
+              is_lo_surrogate(units[index + 1]);
   return index + (pair ? 2 : 1);
 }
 
@@ -107,11 +110,12 @@ static bool run_once(regex *regex, matcher *matcher) {
   return matched;
 }
 
-static void push_range(iris_text *text, const iris_string *string, uint64_t from, uint64_t to) {
-  for (; from < to; from++) iris_text_push_unit(text, string->units[from]);
+static void push_range(iris_text *text, const uint16_t *units, uint64_t from, uint64_t to) {
+  for (; from < to; from++) iris_text_push_unit(text, units[from]);
 }
 
 static uint8_t *compile(const iris_string *pattern, int flags, char message[64]) {
+  const uint16_t *units = iris_string_units(pattern);
   if (pattern->length > INT_MAX / 4) {
     strcpy(message, "Pattern too long");
     return NULL;
@@ -120,10 +124,10 @@ static uint8_t *compile(const iris_string *pattern, int flags, char message[64])
   if (bytes == NULL) iris_fail("out of memory");
   size_t size = 0;
   for (uint64_t index = 0; index < pattern->length; index++) {
-    uint32_t code = pattern->units[index];
+    uint32_t code = units[index];
     if ((flags & LRE_FLAG_UNICODE) && is_hi_surrogate(code) && index + 1 < pattern->length &&
-        is_lo_surrogate(pattern->units[index + 1])) {
-      code = from_surrogate(code, pattern->units[++index]);
+        is_lo_surrogate(units[index + 1])) {
+      code = from_surrogate(code, units[++index]);
     }
     size += utf8_encode((uint8_t *)bytes + size, code);
   }
@@ -143,7 +147,7 @@ static void regex_release(iris_foreign *foreign, iris_release_context *context) 
 iris_object *Data_String_Regex__regexImpl(iris_object *left, iris_object *right, iris_string *pattern, iris_string *letters) {
   int flags = 0;
   for (uint64_t index = 0; index < letters->length; index++) {
-    const char *found = strchr(flag_letters, (char)letters->units[index]);
+    const char *found = strchr(flag_letters, (char)iris_string_units(letters)[index]);
     if (found != NULL && *found) flags |= flag_bits[found - flag_letters];
   }
   char message[64];
@@ -169,11 +173,12 @@ iris_object *Data_String_Regex__regexImpl(iris_object *left, iris_object *right,
 
 iris_string *Data_String_Regex__source(iris_value value) {
   const iris_string *pattern = regex_of(value)->source;
+  const uint16_t *units = iris_string_units(pattern);
   iris_text text = {0};
   if (pattern->length == 0) iris_text_push_ascii(&text, "(?:)");
   bool class = false, escaped = false;
   for (uint64_t index = 0; index < pattern->length; index++) {
-    uint16_t unit = pattern->units[index];
+    uint16_t unit = units[index];
     const char *line = unit == '\n' ? "n" : unit == '\r' ? "r" : unit == 0x2028 ? "u2028" : unit == 0x2029 ? "u2029" : NULL;
     if (line != NULL) {
       if (!escaped) iris_text_push_unit(&text, '\\');
@@ -249,14 +254,14 @@ static iris_string *replace_with(iris_value value, iris_string *subject, expand 
   for (uint64_t index = 0; global ? run(&matcher, index) : run_once(self, &matcher);) {
     uint64_t start = start_of(&matcher), end = end_of(&matcher);
     if (start >= copied) {
-      push_range(&text, subject, copied, start);
+      push_range(&text, matcher.units, copied, start);
       expand(&text, &matcher, context);
       copied = end;
     }
     if (!global) break;
     index = end == start ? advance(&matcher, end) : end;
   }
-  push_range(&text, subject, copied, subject->length);
+  push_range(&text, matcher.units, copied, subject->length);
   return iris_text_finish(&text);
 }
 
@@ -265,7 +270,8 @@ static int named_group(const matcher *matcher, const iris_string *template, uint
   for (int group = 1; group < matcher->count; group++, name += strlen(name) + LRE_GROUP_NAME_TRAILER_LEN) {
     if (*name == '\0' || !captured(matcher, group)) continue;
     iris_string *decoded = iris_string_from_utf8(name, strlen(name));
-    bool equal = decoded->length == to - from && memcmp(decoded->units, template->units + from, 2 * decoded->length) == 0;
+    const uint16_t *units = iris_string_units(template) + from;
+    bool equal = decoded->length == to - from && memcmp(decoded->units, units, 2 * decoded->length) == 0;
     iris_drop_object(&decoded->header);
     if (equal) return group;
   }
@@ -273,12 +279,12 @@ static int named_group(const matcher *matcher, const iris_string *template, uint
 }
 
 static void push_group(iris_text *text, const matcher *matcher, int group) {
-  if (captured(matcher, group)) push_range(text, matcher->subject, bound(matcher, 2 * group), bound(matcher, 2 * group + 1));
+  if (captured(matcher, group)) push_range(text, matcher->units, bound(matcher, 2 * group), bound(matcher, 2 * group + 1));
 }
 
 static void expand_template(iris_text *text, const matcher *matcher, void *context) {
   const iris_string *template = context;
-  const uint16_t *units = template->units;
+  const uint16_t *units = iris_string_units(template);
   uint64_t length = template->length;
   for (uint64_t index = 0; index < length; index++) {
     uint16_t next = index + 1 < length ? units[index + 1] : 0;
@@ -291,10 +297,10 @@ static void expand_template(iris_text *text, const matcher *matcher, void *conte
       push_group(text, matcher, 0);
       index++;
     } else if (next == '`') {
-      push_range(text, matcher->subject, 0, start_of(matcher));
+      push_range(text, matcher->units, 0, start_of(matcher));
       index++;
     } else if (next == '\'') {
-      push_range(text, matcher->subject, end_of(matcher), matcher->subject->length);
+      push_range(text, matcher->units, end_of(matcher), matcher->subject->length);
       index++;
     } else if (next >= '0' && next <= '9') {
       int one = next - '0';
