@@ -3141,6 +3141,7 @@ dependencies = [
  "drop_bomb",
  "insta",
  "lexing",
+ "smallvec",
  "smol_str",
  "syntax",
  "test_each_file",

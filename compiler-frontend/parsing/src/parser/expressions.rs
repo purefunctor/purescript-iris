@@ -156,11 +156,11 @@ fn expression_prefix(p: &mut Parser) -> Option<Prefix> {
             p.expect(SyntaxKind::RIGHT_ARROW);
             Some(Prefix::Lambda(marker))
         }
-        SyntaxKind::LEFT_SQUARE | SyntaxKind::LEFT_PARENTHESIS => {
+        kind @ (SyntaxKind::LEFT_SQUARE | SyntaxKind::LEFT_PARENTHESIS) => {
             let update = p.start();
             let access = p.start();
             let atom = p.start();
-            let array = p.at(SyntaxKind::LEFT_SQUARE);
+            let array = kind == SyntaxKind::LEFT_SQUARE;
             p.consume();
             if array && !p.at_in(EXPRESSION_START) {
                 expression_array(p, atom);
@@ -176,7 +176,19 @@ fn expression_prefix(p: &mut Parser) -> Option<Prefix> {
                 SyntaxKind::CASE => expression_case(p),
                 SyntaxKind::DO => expression_do(p),
                 SyntaxKind::ADO => expression_ado(p),
-                kind if EXPRESSION_ATOM_START.contains(kind) => expression_6(p),
+                kind if EXPRESSION_ATOM_START.contains(kind) => {
+                    if kind == SyntaxKind::LEFT_CURLY
+                        || matches!(p.nth(1), SyntaxKind::PERIOD | SyntaxKind::LEFT_CURLY)
+                    {
+                        let update = p.start();
+                        let access = p.start();
+                        expression_atom(p);
+                        finish_access(p, access);
+                        finish_update(p, update);
+                    } else {
+                        expression_atom(p);
+                    }
+                }
                 _ => (),
             }
             None
@@ -438,12 +450,6 @@ fn expression_ado(p: &mut Parser) {
     m.end(p, SyntaxKind::ExpressionAdo);
 }
 
-fn expression_6(p: &mut Parser) {
-    let m = p.start();
-    expression_7(p);
-    finish_update(p, m);
-}
-
 fn finish_update(p: &mut Parser, mut m: NodeMarker) {
     if is_record_update(p) {
         record_updates(p);
@@ -493,12 +499,6 @@ fn record_update(p: &mut Parser) {
     } else {
         m.cancel(p);
     }
-}
-
-fn expression_7(p: &mut Parser) {
-    let m = p.start();
-    expression_atom(p);
-    finish_access(p, m);
 }
 
 fn finish_access(p: &mut Parser, mut m: NodeMarker) {

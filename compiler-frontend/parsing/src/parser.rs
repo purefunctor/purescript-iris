@@ -9,6 +9,7 @@ use std::cell::Cell;
 
 #[cfg(debug_assertions)]
 use drop_bomb::DropBomb;
+use smallvec::SmallVec;
 use syntax::{SyntaxKind, TokenSet};
 
 use crate::builder::{Event, Output, ParserError};
@@ -19,7 +20,7 @@ pub(crate) struct Parser<'t> {
     output: Vec<Event>,
     errors: Vec<ParserError>,
     fuel: Cell<u16>,
-    expressions: Vec<expressions::NestedExpression>,
+    expressions: SmallVec<[expressions::NestedExpression; 8]>,
 }
 
 type Rule = fn(&mut Parser);
@@ -38,7 +39,7 @@ impl<'t> Parser<'t> {
         let output = Vec::with_capacity(tokens.len() * EVENTS_PER_TOKEN);
         let errors = Vec::new();
         let fuel = Cell::new(u16::MAX);
-        Parser { index, tokens, output, errors, fuel, expressions: Vec::new() }
+        Parser { index, tokens, output, errors, fuel, expressions: SmallVec::new() }
     }
 
     pub(crate) fn finish(self) -> Output {

@@ -8,6 +8,7 @@ license.workspace = true
 building-types = { version = "0.1.0", path = "../../compiler-core/building-types" }
 drop_bomb = "0.1.5"
 lexing = { version = "0.1.0", path = "../lexing" }
+smallvec = "1.16.1"
 smol_str = "0.3.6"
 syntax = { version = "0.1.0", path = "../syntax" }
 
