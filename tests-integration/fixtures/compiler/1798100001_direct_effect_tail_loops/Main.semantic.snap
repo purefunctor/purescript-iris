@@ -1,0 +1,61 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+foreign import mark :: forall value. Prim.String -> value -> value
+
+fresh :: Effect.Effect (Effect.Ref.Ref Prim.Int)
+fresh = new 0
+
+closures :: Effect.Effect (Effect.Ref.Ref (Prim.Array (Data.Unit.Unit -> Prim.Int)))
+closures = new []
+
+countdown :: Effect.Ref.Ref Prim.Int -> Prim.Int -> Effect.Effect Prim.Int
+countdown = \counter -> \n ->
+  case mark (append {semigroupString} "pure " (show {showInt} n)) n of
+    0 -> read counter
+    k -> discard {discardUnit} {bindEffect}
+      (modify_ (\v134 -> add {semiringInt} v134 k) counter) \_ ->
+      countdown counter (sub {ringInt} k 1)
+
+capture :: Effect.Ref.Ref (Prim.Array (Data.Unit.Unit -> Prim.Int)) -> Prim.Int -> Effect.Effect Data.Unit.Unit
+capture = \store -> \n ->
+  if lessThanOrEq {ordInt} n 0 then
+    pure {applicativeEffect} unit
+  else
+    discard {discardUnit} {bindEffect}
+      (modify_ (\v196 -> append {semigroupArray} v196 [\_ -> n]) store) \_ ->
+      capture store (sub {ringInt} n 1)
+
+swap :: Effect.Ref.Ref Prim.Int -> Prim.Int -> Prim.Int -> Prim.Int -> Effect.Effect Prim.Int
+swap = \counter -> \a -> \b -> \n ->
+  if lessThanOrEq {ordInt} n 0 then
+    pure {applicativeEffect} (add {semiringInt} (mul {semiringInt} a 10) b)
+  else
+    discard {discardUnit} {bindEffect} (modify_ (\v270 -> add {semiringInt} v270 1) counter) \_ ->
+      swap counter b a (sub {ringInt} n 1)
+
+branches :: Effect.Ref.Ref Prim.Int -> Prim.Int -> Effect.Effect Prim.Int
+branches = \counter -> \n ->
+  discard {discardUnit} {bindEffect}
+    (when {applicativeEffect} (eq {eqInt} n 5) (throw "five")) \_ ->
+    discard {discardUnit} {bindEffect} (modify_ (\v333 -> add {semiringInt} v333 1) counter) \_ ->
+      case mod {euclideanRingInt} n 3 of
+        0 ->
+          if eq {eqInt} n 0 then read counter else branches counter (sub {ringInt} n 1)
+        1 -> let
+          next :: Effect.Effect Prim.Int
+          next = branches counter (sub {ringInt} n 1)
+        in
+          next
+        _ -> branches counter (sub {ringInt} n 1)
+
+optional :: Effect.Ref.Ref Prim.Int -> Data.Maybe.Maybe Prim.Int -> Effect.Effect Prim.Int
+optional = \counter -> \m ->
+  case m of
+    Nothing -> read counter
+    (Just n) -> discard {discardUnit} {bindEffect}
+      (modify_ (\v467 -> add {semiringInt} v467 n) counter) \_ ->
+      optional counter if lessThanOrEq {ordInt} n 1 then Nothing else Just (sub {ringInt} n 1)
+
+optionalFrom :: Effect.Ref.Ref Prim.Int -> Prim.Int -> Effect.Effect Prim.Int
+optionalFrom = \counter -> \n -> optional counter (Just n)
