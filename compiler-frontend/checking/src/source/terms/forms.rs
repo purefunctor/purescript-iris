@@ -98,7 +98,8 @@ where
 
     for &binder_id in binders.iter() {
         let argument_type = state.fresh_unification(context.queries, context.prim.t);
-        let checked_binder = binder::check_binder(state, context, binder_id, argument_type)?;
+        let checked_binder =
+            binder::check_scrutinee_binder(state, context, binder_id, argument_type)?;
         argument_types.push(argument_type);
         checked_binders.push(checked_binder.binder);
     }
@@ -180,7 +181,7 @@ where
             remaining = result;
             argument
         };
-        let checked_binder = binder::check_binder(state, context, binder_id, argument)?;
+        let checked_binder = binder::check_scrutinee_binder(state, context, binder_id, argument)?;
         arguments.push(argument);
         checked_binders.push(checked_binder.binder);
     }
@@ -275,7 +276,8 @@ where
     for branch in branches.iter() {
         let mut binders = Vec::new();
         for (&binder_id, &trunk_type) in branch.binders.iter().zip(&trunk_types) {
-            let checked_binder = binder::check_binder(state, context, binder_id, trunk_type)?;
+            let checked_binder =
+                binder::check_scrutinee_binder(state, context, binder_id, trunk_type)?;
             binders.push(checked_binder.binder);
         }
 

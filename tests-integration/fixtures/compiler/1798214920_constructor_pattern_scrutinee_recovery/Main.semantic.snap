@@ -5,18 +5,18 @@ data Triple :: Prim.Type -> Prim.Type -> Prim.Type -> Prim.Type
 data Triple @a @b @c
   | Triple :: a -> b -> c -> Main.Triple a b c
 
-prefixLambda :: forall t0 a. t0 -> a
+prefixLambda :: forall a b c. Main.Triple a b c -> a
 prefixLambda = \(Triple a b) -> a
 
-operatorLambda :: forall t0 a. t0 -> a
+operatorLambda :: forall a b c. Main.Triple a b c -> a
 operatorLambda = \(Triple a b) -> a
 
-prefixCase :: forall t0 a. t0 -> a
+prefixCase :: forall a b c. Main.Triple a b c -> a
 prefixCase = \x ->
   case x of
     (Triple a b) -> a
 
-operatorCase :: forall t0 a. t0 -> a
+operatorCase :: forall a b c. Main.Triple a b c -> a
 operatorCase = \x ->
   case x of
     (Triple a b) -> a

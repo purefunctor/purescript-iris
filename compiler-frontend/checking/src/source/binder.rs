@@ -60,6 +60,35 @@ where
     })
 }
 
+pub fn check_scrutinee_binder<Q>(
+    state: &mut CheckState,
+    context: &CheckContext<Q>,
+    binder_id: lowering::BinderId,
+    expected_type: TypeId,
+) -> QueryResult<ElaboratedBinder>
+where
+    Q: ExternalQueries,
+{
+    let head = normalise::normalise(state, context, expected_type);
+    if matches!(context.lookup_type(head), Type::Unification(_)) {
+        let mut pattern = binder_id;
+        while let Some(kind) = context.lowered.tree.get_binder_kind(pattern) {
+            match kind {
+                lowering::BinderKind::Parenthesized { parenthesized: Some(inner) }
+                | lowering::BinderKind::Named { binder: Some(inner), .. } => pattern = *inner,
+                lowering::BinderKind::Constructor { resolution: Some(_), .. }
+                | lowering::BinderKind::OperatorChain { .. } => {
+                    let inferred = infer_binder(state, context, binder_id)?;
+                    unification::subtype(state, context, inferred.type_id, expected_type)?;
+                    return Ok(inferred);
+                }
+                _ => break,
+            }
+        }
+    }
+    check_binder(state, context, binder_id, expected_type)
+}
+
 pub fn check_argument_binder<Q>(
     state: &mut CheckState,
     context: &CheckContext<Q>,
