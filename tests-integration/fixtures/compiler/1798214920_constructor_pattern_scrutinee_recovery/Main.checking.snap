@@ -1,0 +1,16 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Terms
+Triple :: forall @a @b @c. a -> b -> c -> Main.Triple a b c
+:& :: forall @a @b @c. a -> b -> c -> Main.Triple a b c
+prefixLambda :: forall t0 a. t0 -> a
+operatorLambda :: forall t0 a. t0 -> a
+prefixCase :: forall t0 a. t0 -> a
+operatorCase :: forall t0 a. t0 -> a
+
+Types
+Triple :: Prim.Type -> Prim.Type -> Prim.Type -> Prim.Type
+
+Roles
+Triple = [Representational, Representational, Representational]
