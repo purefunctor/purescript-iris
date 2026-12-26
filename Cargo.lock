@@ -4306,6 +4306,7 @@ dependencies = [
  "criterion",
  "files",
  "flate2",
+ "formatting",
  "git2",
  "globset",
  "indicatif",

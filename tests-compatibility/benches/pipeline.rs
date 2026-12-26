@@ -415,6 +415,32 @@ mod core_incremental {
     }
 }
 
+mod formatter {
+    use std::path::Path;
+
+    use formatting::{Config, format_with_config};
+
+    use super::{black_box, core_sources};
+
+    #[divan::bench(sample_count = 5)]
+    fn data_array(bencher: divan::Bencher) {
+        let (_, source) = core_sources()
+            .iter()
+            .find(|(path, _)| Path::new(path).ends_with("src/Data/Array.purs"))
+            .expect("pinned core includes Data.Array");
+        let config = Config::default();
+        bencher.bench_local(|| format_with_config(black_box(source), &config).unwrap());
+    }
+
+    #[divan::bench(sample_count = 5)]
+    fn nested_calls(bencher: divan::Bencher) {
+        let source =
+            format!("module Bench where\n\nvalue = {}1{}\n", "f (".repeat(256), ")".repeat(256));
+        let config = Config::default();
+        bencher.bench_local(|| format_with_config(black_box(&source), &config).unwrap());
+    }
+}
+
 mod stress {
     use super::{Query, Workspace, nested_synonyms_sources, row_unions_sources};
 
