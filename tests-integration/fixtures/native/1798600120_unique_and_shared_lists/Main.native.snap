@@ -12,7 +12,7 @@ function iris.entry() -> Uniform entry
 function Main.main$init() -> Uniform initializer
   b0():
     v0: Int = 1
-    v1: Int = 1000
+    v1: Int = 3000
     v2: Uniform = call Main.range(v0, v1)
     v3: Heap = convert v2
     v4: Uniform = call Main.mapList(v3)
@@ -24,20 +24,7 @@ function Main.main$init() -> Uniform initializer
 
 function Main.range(v0: Int, v1: Int) -> Uniform
   b0():
-    v2: Boolean = integer.greater_than v0, v1
-    branch v2 b1 b2
-  b1():
-    v3: Heap = constant 0
-    v4: Uniform = convert v3
-    return v4
-  b2():
-    v5: Int = 1
-    v6: Int = integer.add v0, v5
-    v7: Uniform = call Main.range(v6, v1)
-    v8: Uniform = convert v0
-    v9: Heap = construct 1 [v8, v7]
-    v10: Uniform = convert v9
-    return v10
+    tail call Main.go(v1, v0, v0)
 
 function Main.mapList(v0: Heap) -> Uniform
   b0():
@@ -85,7 +72,7 @@ function Main.lambda$closure(v0: Heap) -> Uniform closure/0
     drop v6
     drop v7
     v8: Int = 1
-    v9: Int = 100
+    v9: Int = 3000
     v10: Uniform = call Main.range(v8, v9) unwind [v0]
     v11: Heap = convert v10
     dup v11
@@ -224,10 +211,42 @@ function Main.lambda$4(v0: Int) -> Int
     v2: Int = integer.multiply v0, v1
     return v2
 
+function Main.go(v0: Int, v1: Int, v2: Int) -> Uniform
+  b0():
+    v3: Boolean = integer.less_than v0, v2
+    branch v3 b1 b2
+  b1():
+    v4: Heap = constant 0
+    v5: Uniform = convert v4
+    return v5
+  b2():
+    v6: Int = 1
+    v7: Int = integer.subtract v0, v6
+    v8: Uniform = convert v0
+    v9: Heap = constant 0
+    v10: Uniform = convert v9
+    v11: Heap = construct 1 [v8, v10]
+    tail call Main.go$2(v7, v11, v1, v1)
+
+function Main.go$2(v0: Int, v1: Heap, v2: Int, v3: Int) -> Uniform
+  b0():
+    v4: Boolean = integer.less_than v0, v3
+    branch v4 b1 b2
+  b1():
+    v5: Uniform = convert v1
+    return v5
+  b2():
+    v6: Int = 1
+    v7: Int = integer.subtract v0, v6
+    v8: Uniform = convert v0
+    v9: Uniform = convert v1
+    v10: Heap = construct 1 [v8, v9]
+    tail call Main.go$2(v7, v10, v2, v2)
+
 
 -- stdout
-1001000
-30300
+9003000
+27009000
 
 -- statistics
-allocations=1303 reuses=1000 peak_bytes=24024 immortal_bytes=24024 live_bytes=0 live_objects=0
+allocations=12003 reuses=3000 peak_bytes=216000 immortal_bytes=72024 live_bytes=0 live_objects=0
