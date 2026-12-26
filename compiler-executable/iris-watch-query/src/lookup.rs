@@ -6,6 +6,7 @@ use files::FileId;
 use iris_analysis::nominal::{self, NamedItem, QualifiedName};
 use iris_analysis::position::PositionEncoding;
 use iris_analysis::refactor::{let_signatures, stylex_class_name};
+use iris_analysis::references::ImportersCache;
 use iris_analysis::{
     AnalyzerCapabilities, AnalyzerContext, AnalyzerError, AnalyzerHost, type_search,
 };
@@ -83,11 +84,17 @@ pub(crate) fn references(
     let host = WatchHost { context };
     let analyzer =
         AnalyzerContext::new(&host, PositionEncoding::Utf32, AnalyzerCapabilities::default());
+
     let mut locations = Vec::new();
+    let mut fallback = ImportersCache::default();
     for item in items {
-        let references = nominal::references(&analyzer, item)?;
+        let references = match context.build {
+            BuildState::Failed { .. } => nominal::references(&analyzer, &mut fallback, item)?,
+            _ => nominal::references(&analyzer, &mut *context.caches.importers.lock(), item)?,
+        };
         locations.extend(references.iter().map(|location| source_location(context, location)));
     }
+
     locations.sort();
     locations.dedup();
     Ok(LocationsAnswer { locations })
@@ -98,7 +105,11 @@ pub(crate) fn dependents(
     name: &str,
 ) -> Result<DependentsAnswer, QueryFailure> {
     let target = module_file(context, name)?;
-    let found = nominal::dependents(&context.engine, context.files.keys().copied(), target)?;
+    let host = WatchHost { context };
+    let analyzer =
+        AnalyzerContext::new(&host, PositionEncoding::Utf32, AnalyzerCapabilities::default());
+
+    let found = nominal::dependents(&analyzer, &mut context.caches.importers.lock(), target)?;
     let dependents = found.into_iter().map(|dependent| {
         let through = dependent.through.map(|through| module_name(context, through)).transpose()?;
         let module = module_name(context, dependent.file_id)?;

@@ -1,6 +1,6 @@
 //! Analysis of items addressed by module and name rather than by a position in a file.
 
-use std::collections::{BTreeMap, BTreeSet, VecDeque};
+use std::collections::VecDeque;
 
 use building_types::QueryProxy;
 use checking::core::pretty::{Pretty, PrettyConfig};
@@ -8,10 +8,12 @@ use files::FileId;
 use indexing::{IndexedTypeItemKind, InstanceSourceItemId, TermItemId, TypeItemId};
 use lowering::{DeriveItemKind, LoweredModule, TypeId, TypeKind};
 use lsp_types::Location;
+use rustc_hash::FxHashSet;
 
 use crate::extract::AnnotationSyntaxRange;
 use crate::hover::{PRETTY_CONFIG, render_annotation};
 use crate::position::PositionConverter;
+use crate::references::{Importers, ResolvedImportersCache};
 use crate::{AnalyzerContext, AnalyzerError, AnalyzerQueries, common, references};
 
 /// A declaration addressed by name: a value, or a type or class.
@@ -162,9 +164,9 @@ pub fn definition(
 /// Every use of the item in the context's source files, excluding its declaration.
 pub fn references(
     context: &AnalyzerContext<impl crate::AnalyzerHost>,
+    cache: &mut impl Importers,
     item: NamedItem,
 ) -> Result<Vec<Location>, AnalyzerError> {
-    let cache = &mut references::ImportersCache::default();
     let locations = match item {
         NamedItem::Term(file_id, term_id) => {
             references::references_file_term(context, cache, file_id, file_id, term_id)?
@@ -315,30 +317,24 @@ pub struct Dependent {
     pub through: Option<FileId>,
 }
 
-/// The modules in `files` that import `target`, directly or through other modules, closest first.
+/// The modules in `context` that import `target`, directly or through other modules, closest first.
 /// A module that imports `target` through others is reported through a module it imports itself,
 /// so the report can be checked against its import list.
 pub fn dependents(
-    engine: &impl AnalyzerQueries,
-    files: impl Iterator<Item = FileId>,
+    context: &AnalyzerContext<impl crate::AnalyzerHost>,
+    cache: &mut ResolvedImportersCache,
     target: FileId,
 ) -> Result<Vec<Dependent>, AnalyzerError> {
-    let mut importers = BTreeMap::<FileId, Vec<FileId>>::new();
-    for file_id in files {
-        let resolved = engine.resolved(file_id)?;
-        let imports = resolved.unqualified.values().chain(resolved.qualified.values());
-        let imported = imports.flatten().map(|import| import.file).collect::<BTreeSet<_>>();
-        for imported in imported {
-            importers.entry(imported).or_default().push(file_id);
-        }
-    }
+    cache.update(context)?;
 
     let mut dependents = Vec::new();
-    let mut visited = BTreeSet::from([target]);
+    let mut visited = FxHashSet::default();
+    visited.insert(target);
+
     let mut pending = VecDeque::from([target]);
     while let Some(file_id) = pending.pop_front() {
         let through = (file_id != target).then_some(file_id);
-        for &importer in importers.get(&file_id).into_iter().flatten() {
+        for &importer in cache.importers(&file_id) {
             if visited.insert(importer) {
                 dependents.push(Dependent { file_id: importer, through });
                 pending.push_back(importer);

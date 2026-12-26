@@ -2036,6 +2036,7 @@ dependencies = [
  "iris-diagnostics",
  "iris-watch-server",
  "javascript",
+ "parking_lot",
  "schemars",
  "serde",
  "serde_json",
