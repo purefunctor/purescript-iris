@@ -1,6 +1,6 @@
 use syntax::{SyntaxKind, TokenSet};
 
-use super::{Checkpoint, NodeMarker, Parser, binders, binding, generic, names, types};
+use super::{Checkpoint, Event, NodeMarker, Parser, binders, binding, generic, names, types};
 
 pub fn expression(p: &mut Parser) {
     let kind = p.nth(0);
@@ -63,7 +63,9 @@ enum Prefix {
     Then,
     Else,
     Scrutinee,
-    Branch(NodeMarker),
+    Branch(binding::Pending),
+    Let(binding::Pending),
+    DoLet { pending: binding::Pending, ado: bool },
     Statement { ado: bool },
     Update { depth: usize },
     Delimited { update: NodeMarker, access: NodeMarker, kind: SyntaxKind },
@@ -89,7 +91,9 @@ fn expression_prefix(p: &mut Parser, kind: SyntaxKind) -> Option<Prefix> {
         SyntaxKind::LET => {
             p.open(SyntaxKind::ExpressionLetIn);
             p.consume();
-            binding::let_binding_statements(p);
+            if let Some(pending) = binding::let_binding_statements(p) {
+                return Some(Prefix::Let(pending));
+            }
             p.expect(SyntaxKind::IN);
             Some(Prefix::Body)
         }
@@ -182,15 +186,32 @@ fn finish_prefix(p: &mut Parser, prefix: Prefix) -> Option<Prefix> {
             generic::separator(p, SyntaxKind::OF);
             return case_trunk(p);
         }
-        Prefix::Branch(m) => {
-            generic::finish_where(p, m);
-            p.close(2);
-            finish_statement(p, "Unexpected tokens in case branch");
+        Prefix::Branch(pending) => {
+            if let Some(next) = binding::resume(p, pending) {
+                return Some(Prefix::Branch(next));
+            }
+            p.close(1);
+            generic::finish_statement(p, "Unexpected tokens in case branch");
             return case_branches(p);
+        }
+        Prefix::Let(pending) => {
+            if let Some(next) = binding::resume(p, pending) {
+                return Some(Prefix::Let(next));
+            }
+            p.expect(SyntaxKind::IN);
+            return Some(Prefix::Body);
+        }
+        Prefix::DoLet { pending, ado } => {
+            if let Some(next) = binding::resume(p, pending) {
+                return Some(Prefix::DoLet { pending: next, ado });
+            }
+            p.close(1);
+            generic::finish_statement(p, "Unexpected tokens in do statement");
+            return do_statements(p, ado);
         }
         Prefix::Statement { ado } => {
             p.close(1);
-            finish_statement(p, "Unexpected tokens in do statement");
+            generic::finish_statement(p, "Unexpected tokens in do statement");
             return do_statements(p, ado);
         }
         Prefix::Update { depth } => {
@@ -219,8 +240,8 @@ fn finish_prefix(p: &mut Parser, prefix: Prefix) -> Option<Prefix> {
     None
 }
 
+#[inline(never)]
 fn expression_chain(p: &mut Parser) {
-    let start = p.expressions.len();
     let mut expression = start_expression(p);
     'operand: loop {
         let mut negations = 0;
@@ -321,10 +342,7 @@ fn expression_chain(p: &mut Parser) {
             } else {
                 expression.typed.cancel(p);
             }
-            if p.expressions.len() == start {
-                return;
-            }
-            let parent = p.expressions.pop().unwrap();
+            let Some(parent) = p.expressions.pop() else { return };
             expression = parent.expression;
             application = parent.application;
             argument = parent.argument;
@@ -352,35 +370,14 @@ fn case_trunk(p: &mut Parser) -> Option<Prefix> {
 }
 
 fn case_branches(p: &mut Parser) -> Option<Prefix> {
-    while !p.at(SyntaxKind::LAYOUT_END) && !p.at_eof() {
+    if !p.at(SyntaxKind::LAYOUT_END) && !p.at_eof() {
         p.open(SyntaxKind::CaseBranch);
         case_branch_binders(p);
-        if !p.at(SyntaxKind::PIPE) {
-            p.open(SyntaxKind::Unconditional);
-            p.expect(SyntaxKind::RIGHT_ARROW);
-            return Some(Prefix::Branch(p.start()));
-        }
-        generic::unconditional_or_conditionals(p, SyntaxKind::RIGHT_ARROW);
-        p.close(1);
-        finish_statement(p, "Unexpected tokens in case branch");
+        return Some(Prefix::Branch(binding::equation(p, SyntaxKind::RIGHT_ARROW)));
     }
     p.expect(SyntaxKind::LAYOUT_END);
     p.close(2);
     None
-}
-
-fn finish_statement(p: &mut Parser, message: &'static str) {
-    if !p.at_in(BINDERS_LIST_RECOVERY) && !p.at_eof() {
-        p.open(SyntaxKind::ERROR);
-        p.error(message);
-        while !p.at_in(BINDERS_LIST_RECOVERY) && !p.at_eof() {
-            p.consume();
-        }
-        p.close(1);
-    }
-    if !p.at(SyntaxKind::LAYOUT_END) {
-        p.expect(SyntaxKind::LAYOUT_SEPARATOR);
-    }
 }
 
 const BINDERS_LIST_RECOVERY: TokenSet =
@@ -415,7 +412,7 @@ fn do_statements(p: &mut Parser, ado: bool) -> Option<Prefix> {
     while p.at_in(DO_STATEMENT_START) {
         let mut m = p.start();
         if !p.eat(SyntaxKind::LET) {
-            let kind = if p.optional(binders::binder_left_arrow).is_some() {
+            let kind = if binders::binder_left_arrow(p) {
                 SyntaxKind::DoStatementBind
             } else {
                 SyntaxKind::DoStatementDiscard
@@ -423,9 +420,12 @@ fn do_statements(p: &mut Parser, ado: bool) -> Option<Prefix> {
             m.set_kind(p, kind);
             return Some(Prefix::Statement { ado });
         }
-        binding::let_binding_statements(p);
-        m.end(p, SyntaxKind::DoStatementLet);
-        finish_statement(p, "Unexpected tokens in do statement");
+        m.set_kind(p, SyntaxKind::DoStatementLet);
+        if let Some(pending) = binding::let_binding_statements(p) {
+            return Some(Prefix::DoLet { pending, ado });
+        }
+        p.close(1);
+        generic::finish_statement(p, "Unexpected tokens in do statement");
     }
     p.expect(SyntaxKind::LAYOUT_END);
     p.close(1);
@@ -508,13 +508,14 @@ fn finish_access(p: &mut Parser, mut m: NodeMarker) {
     }
 }
 
+#[inline(always)]
 fn expression_atom(p: &mut Parser, kind: SyntaxKind) {
     if names::LOWER.contains(kind) {
         p.open(SyntaxKind::ExpressionVariable);
-        names::lower(p);
+        p.advance(Event::QualifiedName { kind: SyntaxKind::LOWER });
     } else if kind == SyntaxKind::UPPER {
         p.open(SyntaxKind::ExpressionConstructor);
-        names::upper(p);
+        p.advance(Event::QualifiedName { kind: SyntaxKind::UPPER });
     } else if names::OPERATOR_NAME.contains(kind) {
         p.open(SyntaxKind::ExpressionOperatorName);
         names::operator_name(p);

@@ -21,6 +21,7 @@ pub(crate) struct Parser<'t> {
     errors: Vec<ParserError>,
     fuel: Cell<u16>,
     expressions: SmallVec<[expressions::NestedExpression; 8]>,
+    wheres: SmallVec<[binding::Where; 4]>,
 }
 
 const EVENTS_PER_TOKEN: usize = 5;
@@ -37,7 +38,9 @@ impl<'t> Parser<'t> {
         let output = Vec::with_capacity(tokens.len() * EVENTS_PER_TOKEN);
         let errors = Vec::new();
         let fuel = Cell::new(u16::MAX);
-        Parser { index, tokens, output, errors, fuel, expressions: SmallVec::new() }
+        let expressions = SmallVec::new();
+        let wheres = SmallVec::new();
+        Parser { index, tokens, output, errors, fuel, expressions, wheres }
     }
 
     pub(crate) fn finish(self) -> Output {

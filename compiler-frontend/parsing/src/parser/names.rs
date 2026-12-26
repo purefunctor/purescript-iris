@@ -10,14 +10,6 @@ pub(super) fn module_name(p: &mut Parser) {
     p.output.push(Event::Finish);
 }
 
-pub(super) fn lower(p: &mut Parser) {
-    p.expect_name(
-        LOWER,
-        SyntaxKind::LOWER,
-        ParserError::Message("Expected a lowercase identifier"),
-    );
-}
-
 pub(super) fn upper(p: &mut Parser) {
     p.expect_name(
         TokenSet::new(&[SyntaxKind::UPPER]),

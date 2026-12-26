@@ -4,9 +4,26 @@ use syntax::{SyntaxKind, TokenSet};
 use super::{Checkpoint, NodeMarker, Parser, generic, names, types};
 
 /// Parses the `binder <-` prefix of binds in do statements and pattern guards.
-pub(super) fn binder_left_arrow(p: &mut Parser) {
-    binder(p, Step::Typed);
-    p.expect(SyntaxKind::LEFT_ARROW);
+pub(super) fn binder_left_arrow(p: &mut Parser) -> bool {
+    let kind = p.nth(0);
+    if names::LOWER.contains(kind) {
+        let next = p.nth(1);
+        if next == SyntaxKind::LEFT_ARROW {
+            binder_atom(p, kind);
+            p.consume();
+            return true;
+        }
+        if !matches!(next, SyntaxKind::AT | SyntaxKind::DOUBLE_COLON)
+            && !names::OPERATOR.contains(next)
+        {
+            return false;
+        }
+    }
+    p.optional(|p| {
+        binder(p, Step::Typed);
+        p.expect(SyntaxKind::LEFT_ARROW);
+    })
+    .is_some()
 }
 
 pub(super) fn binder_1(p: &mut Parser) {

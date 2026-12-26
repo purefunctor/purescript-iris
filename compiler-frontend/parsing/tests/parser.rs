@@ -33,6 +33,18 @@ fn nested_expression_operands() {
 }
 
 #[test]
+fn nested_guarded_bindings() {
+    let open = "let a | b = c where c = ".repeat(1024);
+    let close = " in a".repeat(1024);
+    let source = format!("module Deep where\n\nx = {open}b{close}\n");
+    let lexed = lexing::lex(&source);
+    let tokens = lexing::layout(&lexed);
+    let (parsed, errors) = parsing::parse(&lexed, &tokens);
+    assert!(errors.is_empty(), "{:?}", errors.first());
+    assert_eq!(parsed.syntax_node().text(&source), source);
+}
+
+#[test]
 fn nested_binders() {
     let open = "(Just z@[{a: ".repeat(2048);
     let close = ", y}])".repeat(2048);
