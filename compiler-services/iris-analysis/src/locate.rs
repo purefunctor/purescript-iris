@@ -11,7 +11,7 @@ use lowering::{
 };
 use stabilizing::{AstId, StabilizedModule};
 use syntax::ast::{AstNode, AstPtr};
-use syntax::{SyntaxNode, SyntaxNodePtr, SyntaxToken, TextRange, TokenAtOffset, cst};
+use syntax::{SyntaxKind, SyntaxNode, SyntaxNodePtr, SyntaxToken, TextRange, TokenAtOffset, cst};
 
 use crate::extract::AnnotationSyntaxRange;
 use crate::position::{PositionConverter, Utf8Position, Utf8Range};
@@ -233,6 +233,20 @@ fn locate_node(
         let ptr = ptr.cast()?;
         let id = stabilized.lookup_ptr(&ptr)?;
         Some(Located::ImportItem(id))
+    } else if cst::ExportItem::can_cast(kind) {
+        let ptr = ptr.cast::<cst::ExportItem>()?;
+        let id = stabilized.lookup_ptr(&ptr)?;
+        match kind {
+            SyntaxKind::ExportOperator => {
+                let export = indexed.exports.terms.iter().find(|export| export.id == id)?;
+                export.item.map(Located::TermItem)
+            }
+            SyntaxKind::ExportTypeOperator => {
+                let export = indexed.exports.types.iter().find(|export| export.id == id)?;
+                export.item.map(Located::TypeItem)
+            }
+            _ => None,
+        }
     } else if cst::Binder::can_cast(kind) {
         let ptr = ptr.cast()?;
         let id = stabilized.lookup_ptr(&ptr)?;
