@@ -1,0 +1,87 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Hover at Position { line: 19, character: 11 }
+
+```
+example = [foo First, Second, Third, Fourth]
+--         $   $      $       $      $
+```
+
+Range: "foo"
+
+```purescript
+foo :: forall @a. Foo a => a -> a
+```
+
+
+Hover at Position { line: 19, character: 15 }
+
+```
+example = [foo First, Second, Third, Fourth]
+--         $   $      $       $      $
+```
+
+Range: "First"
+
+```purescript
+First :: T
+```
+
+
+Hover at Position { line: 19, character: 22 }
+
+```
+example = [foo First, Second, Third, Fourth]
+--         $   $      $       $      $
+```
+
+Range: "Second"
+
+```purescript
+Second :: T
+```
+
+
+Hover at Position { line: 19, character: 30 }
+
+```
+example = [foo First, Second, Third, Fourth]
+--         $   $      $       $      $
+```
+
+Range: "Third"
+
+```purescript
+Third :: T
+```
+
+
+Hover at Position { line: 19, character: 37 }
+
+```
+example = [foo First, Second, Third, Fourth]
+--         $   $      $       $      $
+```
+
+Range: "Fourth"
+
+```purescript
+Fourth :: T
+```
+
+
+CompletionDocumentation at Position { line: 22, character: 11 }
+
+```
+choices = [ ]
+--         +
+```
+
+First: {"kind":"markdown","value":""}
+Fourth: {"kind":"markdown","value":""}
+Second: {"kind":"markdown","value":""}
+Third: {"kind":"markdown","value":""}
+choices: {"kind":"markdown","value":""}
+example: {"kind":"markdown","value":""}
+foo: {"kind":"markdown","value":""}
