@@ -1,9 +1,11 @@
 use std::sync::Arc;
 
 use building_types::QueryProxy;
+use files::FileId;
 use indexing::{IndexedTermItemKind, IndexedTypeItemKind};
 use lsp_types::*;
 use radix_trie::Trie;
+use rustc_hash::FxHashMap;
 
 use crate::position::PositionConverter;
 use crate::{AnalyzerContext, AnalyzerError, common, nominal, type_search};
@@ -112,32 +114,59 @@ pub fn workspace(
 
     let query = query.to_lowercase();
 
-    if let Some(exact_symbols) = cache.get(&query) {
+    if let Some(exact) = cache.queries.get(&query)
+        && exact.revision == cache.revision
+    {
         tracing::debug!("Found exact match for '{query}'");
-        let flat = Vec::clone(exact_symbols);
+        let flat = exact.files.iter().flat_map(|(_, symbols)| symbols.iter().cloned()).collect();
         return Ok(Some(WorkspaceSymbolResponse::SymbolInformationList(flat)));
     }
 
-    let symbols = if let Some(prefix_symbols) = cache.get_ancestor_value(&query) {
-        tracing::debug!("Found prefix match for '{query}'");
-        let all_match = prefix_symbols.iter().all(|symbol| symbol_matches(symbol, &query));
-        if all_match {
-            Arc::clone(prefix_symbols)
-        } else {
-            Arc::new(filter_symbols(prefix_symbols, &query))
-        }
-    } else {
-        tracing::debug!("Initialising cache for '{query}'");
-        let filtered_symbols = build_symbol_list(context, &query)?;
-        Arc::new(filtered_symbols)
+    let previous = cache.queries.get(&query).or_else(|| cache.queries.get_ancestor_value(&query));
+    let previous = previous.map(Arc::clone);
+    let previous_files: FxHashMap<_, _> = previous
+        .iter()
+        .flat_map(|previous| previous.files.iter().map(|(file_id, symbols)| (*file_id, symbols)))
+        .collect();
+    let is_current = |previous: &QuerySymbols, file_id: FileId| {
+        cache.invalidated.get(&file_id).is_none_or(|&revision| revision <= previous.revision)
     };
 
-    let key = String::clone(&query);
-    let value = Arc::clone(&symbols);
-    cache.insert(key, value);
+    let mut files = Vec::new();
+    let mut symbols = Vec::new();
+    for file_id in context.source_files() {
+        let file_symbols: Arc<[SymbolInformation]> = match &previous {
+            Some(previous) if is_current(previous, file_id) => {
+                let Some(file_symbols) = previous_files.get(&file_id) else { continue };
+                if file_symbols.iter().all(|symbol| symbol_matches(symbol, &query)) {
+                    Arc::clone(file_symbols)
+                } else {
+                    filter_symbols(file_symbols, &query).into()
+                }
+            }
+            _ => build_symbol_list(context, file_id, &query)?.into(),
+        };
+        if file_symbols.is_empty() {
+            continue;
+        }
+        symbols.extend(file_symbols.iter().cloned());
+        files.push((file_id, file_symbols));
+    }
 
-    let flat = Vec::clone(&*symbols);
-    Ok(Some(WorkspaceSymbolResponse::SymbolInformationList(flat)))
+    #[cfg(debug_assertions)]
+    {
+        let mut expected = Vec::new();
+        for file_id in context.source_files() {
+            expected.extend(build_symbol_list(context, file_id, &query)?);
+        }
+        assert_eq!(symbols, expected, "invariant violated: stale workspace symbols cache");
+    }
+
+    let revision = cache.revision;
+    let entry = QuerySymbols { revision, files };
+    cache.queries.insert(query, Arc::new(entry));
+
+    Ok(Some(WorkspaceSymbolResponse::SymbolInformationList(symbols)))
 }
 
 fn name_starts_with_folded(name: &str, folded_query: &str) -> bool {
@@ -172,60 +201,76 @@ fn filter_symbols(cached: &[SymbolInformation], query: &str) -> Vec<SymbolInform
 
 fn build_symbol_list(
     context: &AnalyzerContext<impl crate::AnalyzerHost>,
+    file_id: FileId,
     query: &str,
 ) -> Result<Vec<SymbolInformation>, AnalyzerError> {
+    let resolved = context.queries().resolved(file_id)?;
+
+    let matches = |name: &str| name_starts_with_folded(name, query);
+    let has_matches = resolved.locals.iter_terms().any(|(name, _, _)| matches(name))
+        || resolved.locals.iter_types().any(|(name, _, _)| matches(name))
+        || resolved.locals.iter_classes().any(|(name, _, _)| matches(name));
+    if !has_matches {
+        return Ok(Vec::new());
+    }
+
     let mut symbols = Vec::new();
 
-    for file_id in context.source_files() {
-        let resolved = context.queries().resolved(file_id)?;
+    let indexed = context.queries().indexed(file_id)?;
+    let content = context.queries().content(file_id)?;
+    let positions = PositionConverter::new(&content, context.position_encoding());
+    let uri = common::file_uri(context, file_id)?;
 
-        let matches = |name: &str| name_starts_with_folded(name, query);
-        let has_matches = resolved.locals.iter_terms().any(|(name, _, _)| matches(name))
-            || resolved.locals.iter_types().any(|(name, _, _)| matches(name))
-            || resolved.locals.iter_classes().any(|(name, _, _)| matches(name));
-        if !has_matches {
+    for (name, _, term_id) in resolved.locals.iter_terms() {
+        if !matches(name) {
             continue;
         }
+        let kind = term_symbol_kind(&indexed.items[term_id].kind);
+        let uri = Uri::clone(&uri);
+        let location = common::file_term_location(context, uri, file_id, &positions, term_id)?;
+        symbols.push(symbol_information(name, kind, location));
+    }
 
-        let indexed = context.queries().indexed(file_id)?;
-        let content = context.queries().content(file_id)?;
-        let positions = PositionConverter::new(&content, context.position_encoding());
-        let uri = common::file_uri(context, file_id)?;
-
-        for (name, _, term_id) in resolved.locals.iter_terms() {
-            if !matches(name) {
-                continue;
-            }
-            let kind = term_symbol_kind(&indexed.items[term_id].kind);
-            let uri = Uri::clone(&uri);
-            let location = common::file_term_location(context, uri, file_id, &positions, term_id)?;
-            symbols.push(symbol_information(name, kind, location));
+    for (name, _, type_id) in resolved.locals.iter_types() {
+        if !matches(name) {
+            continue;
         }
+        let kind = type_symbol_kind(&indexed.items[type_id].kind);
+        let uri = Uri::clone(&uri);
+        let location = common::file_type_location(context, uri, file_id, &positions, type_id)?;
+        symbols.push(symbol_information(name, kind, location));
+    }
 
-        for (name, _, type_id) in resolved.locals.iter_types() {
-            if !matches(name) {
-                continue;
-            }
-            let kind = type_symbol_kind(&indexed.items[type_id].kind);
-            let uri = Uri::clone(&uri);
-            let location = common::file_type_location(context, uri, file_id, &positions, type_id)?;
-            symbols.push(symbol_information(name, kind, location));
+    for (name, _, type_id) in resolved.locals.iter_classes() {
+        if !matches(name) {
+            continue;
         }
-
-        for (name, _, type_id) in resolved.locals.iter_classes() {
-            if !matches(name) {
-                continue;
-            }
-            let uri = Uri::clone(&uri);
-            let location = common::file_type_location(context, uri, file_id, &positions, type_id)?;
-            symbols.push(symbol_information(name, SymbolKind::Interface, location));
-        }
+        let uri = Uri::clone(&uri);
+        let location = common::file_type_location(context, uri, file_id, &positions, type_id)?;
+        symbols.push(symbol_information(name, SymbolKind::Interface, location));
     }
 
     Ok(symbols)
 }
 
-pub type WorkspaceSymbolsCache = Trie<String, Arc<Vec<SymbolInformation>>>;
+#[derive(Default)]
+pub struct WorkspaceSymbolsCache {
+    queries: Trie<String, Arc<QuerySymbols>>,
+    invalidated: FxHashMap<FileId, u64>,
+    revision: u64,
+}
+
+impl WorkspaceSymbolsCache {
+    pub fn invalidate(&mut self, file_id: FileId) {
+        self.revision += 1;
+        self.invalidated.insert(file_id, self.revision);
+    }
+}
+
+struct QuerySymbols {
+    revision: u64,
+    files: Vec<(FileId, Arc<[SymbolInformation]>)>,
+}
 
 fn symbol_information(name: &str, kind: SymbolKind, location: Location) -> SymbolInformation {
     let name = name.to_string();

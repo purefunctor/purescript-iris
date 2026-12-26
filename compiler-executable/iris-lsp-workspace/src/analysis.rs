@@ -19,6 +19,7 @@ use building::lifecycle::{
 use files::FileId;
 use iris_analysis::completion::SuggestionsCache;
 use iris_analysis::position::PositionEncoding;
+use iris_analysis::references::ImportersCache;
 use iris_analysis::symbols::WorkspaceSymbolsCache;
 use iris_analysis::{AnalyzerCapabilities, AnalyzerContext, AnalyzerHost};
 use iris_lsp_server::{Answer, Rejection};
@@ -41,6 +42,7 @@ pub(crate) struct Analysis {
     pub(crate) files: Arc<RwLock<FileLifecycle<i32, SourceMetadata>>>,
     pub(crate) workspace_symbols_cache: Arc<RwLock<WorkspaceSymbolsCache>>,
     pub(crate) suggestions_cache: Arc<RwLock<SuggestionsCache>>,
+    pub(crate) importers_cache: Arc<RwLock<ImportersCache>>,
 }
 
 /// A read-only view of [`Analysis`] for one analysis request or diagnostic collection.
@@ -52,6 +54,7 @@ pub(crate) struct Snapshot {
     files: Arc<RwLock<FileLifecycle<i32, SourceMetadata>>>,
     pub(crate) workspace_symbols_cache: Arc<RwLock<WorkspaceSymbolsCache>>,
     pub(crate) suggestions_cache: Arc<RwLock<SuggestionsCache>>,
+    pub(crate) importers_cache: Arc<RwLock<ImportersCache>>,
     position_encoding: PositionEncoding,
     analyzer_capabilities: AnalyzerCapabilities,
 }
@@ -63,6 +66,7 @@ impl Analysis {
             files: Arc::new(RwLock::new(files)),
             workspace_symbols_cache: Arc::new(RwLock::new(WorkspaceSymbolsCache::default())),
             suggestions_cache: Arc::new(RwLock::new(SuggestionsCache::default())),
+            importers_cache: Arc::new(RwLock::new(ImportersCache::default())),
         }
     }
 
@@ -76,6 +80,7 @@ impl Analysis {
             files: Arc::clone(&self.files),
             workspace_symbols_cache: Arc::clone(&self.workspace_symbols_cache),
             suggestions_cache: Arc::clone(&self.suggestions_cache),
+            importers_cache: Arc::clone(&self.importers_cache),
             position_encoding,
             analyzer_capabilities,
         }
@@ -103,11 +108,16 @@ impl Analysis {
             let files = self.files.read();
             diagnostics.invalidate(&change, &files);
         }
-        if !matches!(change.analysis(), AnalysisInvalidation::None) {
-            {
-                let mut symbols = self.workspace_symbols_cache.write();
-                mem::take(&mut *symbols);
+        {
+            let mut importers = self.importers_cache.write();
+            let mut symbols = self.workspace_symbols_cache.write();
+            let removed = change.removed_sources().iter().map(|removed| removed.file_id);
+            for file_id in change.changed_sources().chain(removed) {
+                importers.invalidate(file_id);
+                symbols.invalidate(file_id);
             }
+        }
+        if !matches!(change.analysis(), AnalysisInvalidation::None) {
             self.invalidate_suggestions_cache();
         }
         change

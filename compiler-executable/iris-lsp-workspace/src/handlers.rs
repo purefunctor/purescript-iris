@@ -518,8 +518,9 @@ fn references(
     let _span = tracing::info_span!("references").entered();
     let uri = parameters.text_document_position_params.text_document.uri;
     let position = parameters.text_document_position_params.position;
+    let mut cache = snapshot.importers_cache.write();
     let result = snapshot.with_analyzer_context(|context| {
-        iris_analysis::references::implementation(context, uri, position)
+        iris_analysis::references::implementation(context, &mut cache, uri, position)
     });
     on_non_fatal(result, None)
 }
@@ -544,8 +545,9 @@ fn rename(
     let uri = parameters.text_document_position_params.text_document.uri;
     let position = parameters.text_document_position_params.position;
     let new_name = parameters.new_name;
+    let mut cache = snapshot.importers_cache.write();
     let result = snapshot.with_analyzer_context(|context| {
-        iris_analysis::rename::implementation(context, uri, position, new_name)
+        iris_analysis::rename::implementation(context, &mut cache, uri, position, new_name)
     });
     on_non_fatal(result, None)
 }
