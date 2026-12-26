@@ -6,13 +6,16 @@ use std::time::{Duration, Instant};
 
 use console::{measure_text_width, truncate_str};
 use itertools::Itertools;
-use ratatui::backend::CrosstermBackend;
-use ratatui::buffer::Buffer;
+use ratatui::backend::IntoCrossterm;
+use ratatui::buffer::{Buffer, Cell};
+use ratatui::crossterm::cursor::{Hide, MoveDown, MoveToColumn, MoveUp, Show};
+use ratatui::crossterm::style::{Attribute, SetAttribute, SetStyle};
+use ratatui::crossterm::terminal::{Clear, ClearType};
+use ratatui::crossterm::{execute, queue};
 use ratatui::layout::Rect;
 use ratatui::style::{Color, Modifier, Style};
 use ratatui::text::{Line, Span};
 use ratatui::widgets::{Paragraph, Widget};
-use ratatui::{Terminal, TerminalOptions, Viewport};
 use smol_str::SmolStr;
 use terminal_colorsaurus::{QueryOptions, ThemeMode};
 
@@ -29,8 +32,6 @@ const fn package_history_height(package_count: usize) -> usize {
 const fn progress_region_height(package_count: usize) -> u16 {
     package_history_height(package_count) as u16 + 3
 }
-
-type ProgressTerminal = Terminal<CrosstermBackend<io::Stderr>>;
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum WatchOutcome {
@@ -332,89 +333,108 @@ impl Drop for ProgressRuntime {
 
 fn run(receiver: Receiver<RuntimeMessage>, color: bool) {
     let appearance = detect_appearance(color);
-    let backend = CrosstermBackend::new(io::stderr());
-    let options = TerminalOptions { viewport: Viewport::Inline(1) };
-    let Ok(mut terminal) = Terminal::with_options(backend, options) else { return };
+    let terminal = console::Term::stderr();
+    let mut previous = Buffer::default();
+    let mut frame = Buffer::default();
+    let mut output = Vec::new();
     let started = Instant::now();
     let mut model = ProgressModel::default();
-    let _ = draw(&mut terminal, &model, appearance, started.elapsed());
+    let mut finished: Option<Sender<()>> = None;
 
     loop {
-        match receiver.recv_timeout(ANIMATION_INTERVAL) {
-            Ok(RuntimeMessage::Event(event)) => {
-                let expand = matches!(event, ProgressEvent::PlanReady { .. });
-                model.apply(event);
-                if expand {
-                    let _ = clear_terminal(&mut terminal);
-                    let backend = CrosstermBackend::new(io::stderr());
-                    let height = progress_region_height(model.package_count);
-                    let options = TerminalOptions { viewport: Viewport::Inline(height) };
-                    if let Ok(expanded) = Terminal::with_options(backend, options) {
-                        terminal = expanded;
-                    }
-                }
-                let _ = draw(&mut terminal, &model, appearance, started.elapsed());
+        let (rows, columns) = terminal.size();
+        let height = match model.phase {
+            ProgressPhase::Preparing => 1,
+            _ => progress_region_height(model.package_count).min(rows),
+        };
+        let area = Rect::new(0, 0, columns.min(PROGRESS_REGION_WIDTH as u16), height);
+        frame.resize(area);
+        frame.reset();
+        ProgressView { model: &model, appearance, elapsed: started.elapsed() }
+            .render(area, &mut frame);
+        output.clear();
+        if draw(&mut output, &mut previous, &frame).is_err()
+            || io::stderr().write_all(&output).is_err()
+        {
+            break;
+        }
+        std::mem::swap(&mut previous, &mut frame);
+        if let Some(acknowledged) = finished {
+            let mut stderr = io::stderr().lock();
+            if height > 1 {
+                let _ = queue!(stderr, MoveDown(height - 1));
             }
+            let _ = execute!(stderr, Show);
+            let _ = stderr.write_all(b"\r\n");
+            let _ = acknowledged.send(());
+            return;
+        }
+        match receiver.recv_timeout(ANIMATION_INTERVAL) {
+            Ok(RuntimeMessage::Event(event)) => model.apply(event),
             Ok(RuntimeMessage::Finish { duration, acknowledged }) => {
                 model.apply(ProgressEvent::Finished { duration });
-                let _ = draw(&mut terminal, &model, appearance, started.elapsed());
-                let _ = finish_terminal(&mut terminal);
-                drop(terminal);
-                let _ = acknowledged.send(());
-                return;
+                finished = Some(acknowledged);
             }
-            Ok(RuntimeMessage::Stop) | Err(mpsc::RecvTimeoutError::Disconnected) => {
-                let _ = clear_terminal(&mut terminal);
-                return;
-            }
-            Err(mpsc::RecvTimeoutError::Timeout) => {
-                let _ = draw(&mut terminal, &model, appearance, started.elapsed());
-            }
+            Ok(RuntimeMessage::Stop) | Err(mpsc::RecvTimeoutError::Disconnected) => break,
+            Err(mpsc::RecvTimeoutError::Timeout) => {}
         }
     }
+    let mut stderr = io::stderr().lock();
+    let _ = clear_rows(&mut stderr, previous.area.height);
+    let _ = execute!(stderr, Show);
 }
 
 fn animation_frame(elapsed: Duration) -> usize {
     (elapsed.as_millis() / ANIMATION_INTERVAL.as_millis()) as usize
 }
 
-fn draw(
-    terminal: &mut ProgressTerminal,
-    model: &ProgressModel,
-    appearance: ProgressAppearance,
-    elapsed: Duration,
-) -> io::Result<Rect> {
-    let mut viewport = Rect::ZERO;
-    terminal.draw(|frame| {
-        viewport = frame.area();
-        frame.render_widget(ProgressView { model, appearance, elapsed }, viewport);
-    })?;
-    Ok(viewport)
-}
-
-fn clear_terminal(terminal: &mut ProgressTerminal) -> io::Result<()> {
-    let origin = terminal.get_frame().area().as_position();
-    terminal.clear()?;
-    terminal.set_cursor_position(origin)?;
-    terminal.show_cursor()?;
-    Write::flush(terminal.backend_mut())
-}
-
-fn finish_terminal(terminal: &mut ProgressTerminal) -> io::Result<()> {
-    let area = terminal.get_frame().area();
-    let screen_height = terminal.size()?.height;
-    if area.bottom() < screen_height {
-        terminal.set_cursor_position((0, area.bottom()))?;
-        terminal.show_cursor()?;
-        Write::flush(terminal.backend_mut())
-    } else if screen_height > 0 {
-        terminal.set_cursor_position((0, screen_height - 1))?;
-        terminal.show_cursor()?;
-        terminal.backend_mut().write_all(b"\r\n")?;
-        Write::flush(terminal.backend_mut())
-    } else {
-        Ok(())
+fn clear_rows(output: &mut impl Write, height: u16) -> io::Result<()> {
+    for row in 0..height {
+        if row > 0 {
+            output.write_all(b"\r\n")?;
+        }
+        queue!(output, Clear(ClearType::CurrentLine))?;
     }
+    if height > 1 {
+        queue!(output, MoveUp(height - 1))?;
+    }
+    Ok(())
+}
+
+fn draw(output: &mut impl Write, previous: &mut Buffer, frame: &Buffer) -> io::Result<()> {
+    if previous.area != frame.area {
+        queue!(output, Hide, MoveToColumn(0))?;
+        clear_rows(output, frame.area.height)?;
+        *previous = Buffer::empty(frame.area);
+    }
+    let mut row = 0;
+    let mut column = 0;
+    let mut style = Cell::EMPTY.style();
+    for (x, y, cell) in previous.diff_iter(frame) {
+        if row < y {
+            queue!(output, MoveDown(y - row))?;
+            row = y;
+        }
+        if column != x {
+            queue!(output, MoveToColumn(x))?;
+        }
+        if style != cell.style() {
+            if !style.add_modifier.is_empty() {
+                queue!(output, SetAttribute(Attribute::Reset))?;
+            }
+            style = cell.style();
+            queue!(output, SetStyle(style.into_crossterm()))?;
+        }
+        output.write_all(cell.symbol().as_bytes())?;
+        column = x + measure_text_width(cell.symbol()) as u16;
+    }
+    if style != Cell::EMPTY.style() {
+        queue!(output, SetAttribute(Attribute::Reset))?;
+    }
+    if row > 0 {
+        queue!(output, MoveUp(row))?;
+    }
+    output.write_all(b"\r")
 }
 
 fn detect_appearance(color: bool) -> ProgressAppearance {
