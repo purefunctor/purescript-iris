@@ -8,6 +8,7 @@ use checking::core::pretty::{Pretty, PrettyConfig};
 use files::FileId;
 use indexing::{IndexedTypeItemKind, InstanceSourceItemId, TermItemId, TypeItemId};
 use iris_analysis_cache::{QuerySymbols, SymbolsCache};
+use itertools::Itertools;
 use lowering::{DeriveItemKind, LoweredModule, TypeId, TypeKind};
 use lsp_types::Location;
 use rustc_hash::FxHashSet;
@@ -412,15 +413,18 @@ where
 
 /// Best first: the whole name, then a prefix, then a substring, then the pattern's characters
 /// in order anywhere in the name. Ties go to the shorter qualified name, then alphabetical order.
-pub fn ranked(symbols: &QuerySymbols<SearchMatch>) -> Vec<&SearchMatch> {
-    let mut matches = symbols.iter().collect::<Vec<_>>();
-    matches.sort_by(|left, right| {
-        let length = |search: &SearchMatch| search.module.len() + search.name.len();
-        let left_key = (left.rank, length(left), &left.module, &left.name);
-        left_key.cmp(&(right.rank, length(right), &right.module, &right.name))
+pub fn ranked(
+    symbols: &QuerySymbols<SearchMatch>,
+    limit: usize,
+) -> (usize, impl Iterator<Item = &SearchMatch>) {
+    let mut matches = 0;
+    let candidates = symbols.iter().inspect(|_| matches += 1).enumerate();
+    let best = candidates.k_smallest_by_key(limit, |&(index, found)| {
+        let length = found.module.len() + found.name.len();
+        (found.rank, length, &found.module, &found.name, index)
     });
 
-    matches
+    (matches, best.map(|(_, found)| found))
 }
 
 fn search_rank(name: &str, pattern: &str) -> Option<u8> {

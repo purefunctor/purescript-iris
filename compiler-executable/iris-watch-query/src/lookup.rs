@@ -171,10 +171,9 @@ pub(crate) fn search(context: &QueryContext, pattern: &str) -> Result<SearchAnsw
         AnalyzerContext::new(&host, PositionEncoding::Utf32, AnalyzerCapabilities::default());
 
     let symbols = nominal::search(&analyzer, &mut context.caches.symbols.lock(), pattern)?;
-    let found = nominal::ranked(&symbols);
-    let matches = found.len();
+    let (matches, found) = nominal::ranked(&symbols, SEARCH_RESULTS);
 
-    let results = found.into_iter().take(SEARCH_RESULTS).map(|found| {
+    let results = found.map(|found| {
         let name = format!("{}.{}", found.module, found.name);
         search_result(context, found.item, name)
     });

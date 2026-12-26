@@ -127,7 +127,8 @@ fn search(context: &Context<'_>, pattern: &str) -> Result<Vec<String>, String> {
     let symbols =
         nominal::search(context, &mut cache, pattern).map_err(|error| error.to_string())?;
 
-    let lines = nominal::ranked(&symbols).into_iter().map(|found| {
+    let (_, ranked) = nominal::ranked(&symbols, usize::MAX);
+    let lines = ranked.map(|found| {
         let name = format!("{}.{}", found.module, found.name);
         let signature = nominal::signature_on_one_line(engine, found.item, &name);
         let signature = signature.map_err(|error| error.to_string())?;
