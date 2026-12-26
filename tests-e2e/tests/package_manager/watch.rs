@@ -825,6 +825,37 @@ app = main
     let path = location.trim_end().rsplitn(3, ':').nth(2).unwrap();
     assert!(std::fs::read_to_string(path).unwrap().contains("Int"), "{location}");
 
+    workspace.write(
+        "src/Empty.purs",
+        "module Empty (module Shapes, sizable) where\nimport Shapes (size)\nsizable = size\n",
+    );
+    workspace.write("src/Extra.purs", "module Extra where\nimport Empty (size)\nresize = size\n");
+    for query in
+        ["wait", "references Shapes.size", "dependents Shapes", "search siz", "search SIZE"]
+    {
+        transcript.push_str(&run_query(&workspace, query));
+    }
+
+    workspace
+        .write("src/Empty.purs", "module Renamed where\nimport Shapes as S\nsizable = S.size\n");
+    for query in ["wait", "dependents Shapes", "dependents Renamed"] {
+        transcript.push_str(&run_query(&workspace, query));
+    }
+
+    workspace.write(
+        "src/Extra.purs",
+        "module Extra where\nimport Renamed (sizable)\nsizeOf = sizable\n",
+    );
+    for query in ["wait", "dependents Shapes", "search size"] {
+        transcript.push_str(&run_query(&workspace, query));
+    }
+
+    std::fs::remove_file(workspace.path().join("src/Extra.purs")).unwrap();
+    workspace.write("src/Empty.purs", "module Empty where\n");
+    for query in ["wait", "references Shapes.size", "dependents Shapes", "search size"] {
+        transcript.push_str(&run_query(&workspace, query));
+    }
+
     // A query sent right after an edit must not answer from the build before it.
     workspace.write(
         "src/Main.purs",
