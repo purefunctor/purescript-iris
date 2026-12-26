@@ -1,0 +1,117 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Terms
+Age :: Prim.Int -> Main.Age
+N :: forall @a. a -> Main.N a
+P :: forall t0 (@a :: t0). Main.P @t0 (a :: t0)
+Nil :: forall @a. Main.List a
+Cons :: forall @a. a -> Main.List a -> Main.List a
+Loop :: forall t0 (@a :: t0). Main.Loop @t0 (a :: t0) -> Main.Loop @t0 (a :: t0)
+Swap :: forall @a @b. Main.Swap b a -> Main.Swap a b
+Leaf :: forall @a @b. a -> Main.Swap a b
+Nested :: forall @a. Main.Nested (Main.N a) -> Main.Nested a
+NestedP :: forall @a. Main.NestedP (Main.P @Prim.Type a) -> Main.NestedP a
+MutA :: forall @a. Main.MutB a -> Main.MutA a
+MutB :: forall @a. Main.N a -> Main.MutB a
+MutBLoop :: forall @a. Main.MutA a -> Main.MutB a
+MutP :: forall t0 (@a :: t0). Main.MutQ (a :: t0) -> Main.MutP @t0 (a :: t0)
+MutQ :: forall t0 (@a :: t0). Main.MutQ @t0 (a :: t0)
+MutQLoop :: forall t0 (@a :: t0). Main.MutP (a :: t0) -> Main.MutQ @t0 (a :: t0)
+MutR :: forall @a. Main.MutS a -> Main.MutR a
+MutS :: forall @a. a -> Main.MutS a
+MutSLoop :: forall @a. Main.MutR a -> Main.MutS a
+DeclMutA :: forall t0 (@a :: t0). Main.DeclMutB (a :: t0) -> Main.DeclMutA @t0 (a :: t0)
+DeclMutB :: forall t0 (@a :: t0). Main.DeclMutA (a :: t0) -> Main.DeclMutB @t0 (a :: t0)
+DeclMutC :: forall t0 (@a :: t0). Main.DeclMutD (a :: t0) -> Main.DeclMutC @t0 (a :: t0)
+DeclMutD :: forall t0 (@a :: t0). Main.DeclMutC (a :: t0) -> Main.DeclMutD @t0 (a :: t0)
+DSynN :: forall @a. Main.SynN a -> Main.DSynN a
+DSynP :: forall t0 (@a :: t0). Main.SynP @t0 (a :: t0) -> Main.DSynP @t0 (a :: t0)
+DSynVar ::
+  forall t0 t1 (@f :: t0 -> t1 -> Prim.Type) (@a :: t0) (@b :: t1).
+    Main.SynVar @t0 @t1 @Prim.Type (f :: t0 -> t1 -> Prim.Type) (a :: t0) (b :: t1) ->
+    Main.DSynVar @t0 @t1 (f :: t0 -> t1 -> Prim.Type) (a :: t0) (b :: t1)
+DSynCycleN :: forall @a. Main.SynCycleN a -> Main.DSynCycleN a
+DSynCycleP :: forall @a. Main.SynCycleP a -> Main.DSynCycleP a
+DSynCycleR :: forall @a. a -> Main.DSynCycleR a
+DSynCycleRNext :: forall @a. Main.SynCycleR a -> Main.DSynCycleR a
+acceptList :: Main.List Main.Age -> Main.List Prim.Int
+acceptLoop :: Main.Loop @Prim.Type Prim.Int -> Main.Loop @Prim.Type Prim.String
+acceptSwap :: Main.Swap Main.Age Prim.Int -> Main.Swap Prim.Int Main.Age
+acceptNested :: Main.Nested Prim.Int -> Main.Nested Prim.String
+rejectMutA :: Main.MutA Main.Age -> Main.MutA Prim.Int
+acceptMutP :: Main.MutP @Prim.Type Prim.Int -> Main.MutP @Prim.Type Prim.String
+acceptMutR :: Main.MutR Main.Age -> Main.MutR Prim.Int
+rejectDeclMutA :: Main.DeclMutA @Prim.Type Main.Age -> Main.DeclMutA @Prim.Type Prim.Int
+rejectDeclMutD :: Main.DeclMutD @Prim.Type Main.Age -> Main.DeclMutD @Prim.Type Prim.Int
+rejectDSynN :: Main.DSynN Main.Age -> Main.DSynN Prim.Int
+acceptDSynP :: Main.DSynP @Prim.Type Prim.Int -> Main.DSynP @Prim.Type Prim.String
+rejectDSynCycleN :: Main.DSynCycleN Main.Age -> Main.DSynCycleN Prim.Int
+acceptDSynCycleP :: Main.DSynCycleP Prim.Int -> Main.DSynCycleP Prim.String
+acceptDSynCycleR :: Main.DSynCycleR Main.Age -> Main.DSynCycleR Prim.Int
+
+Types
+Age :: Prim.Type
+N :: Prim.Type -> Prim.Type
+P :: forall t0. t0 -> Prim.Type
+List :: Prim.Type -> Prim.Type
+Loop :: forall t0. t0 -> Prim.Type
+Swap :: Prim.Type -> Prim.Type -> Prim.Type
+Nested :: Prim.Type -> Prim.Type
+NestedP :: Prim.Type -> Prim.Type
+MutA :: Prim.Type -> Prim.Type
+MutB :: Prim.Type -> Prim.Type
+MutP :: forall t0. t0 -> Prim.Type
+MutQ :: forall t0. t0 -> Prim.Type
+MutR :: Prim.Type -> Prim.Type
+MutS :: Prim.Type -> Prim.Type
+DeclMutA :: forall t0. t0 -> Prim.Type
+DeclMutB :: forall t0. t0 -> Prim.Type
+DeclMutC :: forall t0. t0 -> Prim.Type
+DeclMutD :: forall t0. t0 -> Prim.Type
+DSynN :: Prim.Type -> Prim.Type
+SynN :: Prim.Type -> Prim.Type
+DSynP :: forall t0. t0 -> Prim.Type
+SynP :: forall t0. t0 -> Prim.Type
+DSynVar :: forall t0 t1. (t0 -> t1 -> Prim.Type) -> t0 -> t1 -> Prim.Type
+SynVar :: forall t0 t1 t2. (t0 -> t1 -> t2) -> t0 -> t1 -> t2
+DSynCycleN :: Prim.Type -> Prim.Type
+SynCycleN :: Prim.Type -> Prim.Type
+DSynCycleP :: Prim.Type -> Prim.Type
+SynCycleP :: Prim.Type -> Prim.Type
+DSynCycleR :: Prim.Type -> Prim.Type
+SynCycleR :: Prim.Type -> Prim.Type
+
+Synonyms
+type SynN a = Main.N a
+type SynP a = Main.P @t0 (a :: t0)
+type SynVar f a b = (f :: t0 -> t1 -> t2) (a :: t0) (b :: t1)
+type SynCycleN a = Main.N (Main.DSynCycleN a)
+type SynCycleP a = Main.P @Prim.Type (Main.DSynCycleP a)
+type SynCycleR a = Main.DSynCycleR a
+
+Roles
+Age = []
+N = [Nominal]
+P = [Phantom]
+List = [Representational]
+Loop = [Phantom]
+Swap = [Representational, Representational]
+Nested = [Phantom]
+NestedP = [Phantom]
+MutA = [Nominal]
+MutB = [Nominal]
+MutP = [Phantom]
+MutQ = [Phantom]
+MutR = [Representational]
+MutS = [Representational]
+DeclMutA = [Nominal]
+DeclMutB = [Nominal]
+DeclMutC = [Nominal]
+DeclMutD = [Nominal]
+DSynN = [Nominal]
+DSynP = [Phantom]
+DSynVar = [Representational, Nominal, Nominal]
+DSynCycleN = [Nominal]
+DSynCycleP = [Phantom]
+DSynCycleR = [Representational]

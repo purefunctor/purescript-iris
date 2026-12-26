@@ -1,0 +1,38 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Error! · [NoInstanceFound] · Main.purs:49:11
+  •
+  │
+  • No type class instance found for 'Coercible @Type (D Age) (D Int)'
+  │
+  │   rejectD = coerce
+  │             ╰─────
+  •
+
+Error! · [NoInstanceFound] · Main.purs:55:12
+  •
+  │
+  • No type class instance found for 'Coercible @Type (NP @Type Age) (NP @Type Int)'
+  │
+  │   rejectNP = coerce
+  │              ╰─────
+  •
+
+Error! · [NoInstanceFound] · Main.purs:64:12
+  •
+  │
+  • No type class instance found for 'Coercible @Type (NR Age) (NR Int)'
+  │
+  │   rejectNR = coerce
+  │              ╰─────
+  •
+
+Error! · [NoInstanceFound] · Main.purs:67:16
+  •
+  │
+  • No type class instance found for 'Coercible @Type (Excess Int) (Excess Age)'
+  │
+  │   rejectExcess = coerce
+  │                  ╰─────
+  •

@@ -1,0 +1,20 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Error! · [InvalidRoleDeclaration] · Main.purs:8:1
+  •
+  │
+  • Role for parameter 1 cannot be 'phantom' because it was inferred as 'representational'
+  │
+  │   data InvalidB a = InvalidB a | InvalidBLoop (InvalidA a)
+  │   ╰───────────────────────────────────────────────────────
+  •
+
+Error! · [NoInstanceFound] · Main.purs:15:18
+  •
+  │
+  • No type class instance found for 'Coercible @Type Int String'
+  │
+  │   rejectInvalidA = coerce
+  │                    ╰─────
+  •

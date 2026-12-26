@@ -1,0 +1,47 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Error! · [NoInstanceFound] · Main.purs:68:14
+  •
+  │
+  • No type class instance found for 'Coercible @Type (MutA Age) (MutA Int)'
+  │
+  │   rejectMutA = coerce
+  │                ╰─────
+  •
+
+Error! · [NoInstanceFound] · Main.purs:77:18
+  •
+  │
+  • No type class instance found for 'Coercible @Type (DeclMutA @Type Age) (DeclMutA @Type Int)'
+  │
+  │   rejectDeclMutA = coerce
+  │                    ╰─────
+  •
+
+Error! · [NoInstanceFound] · Main.purs:80:18
+  •
+  │
+  • No type class instance found for 'Coercible @Type (DeclMutD @Type Age) (DeclMutD @Type Int)'
+  │
+  │   rejectDeclMutD = coerce
+  │                    ╰─────
+  •
+
+Error! · [NoInstanceFound] · Main.purs:83:15
+  •
+  │
+  • No type class instance found for 'Coercible @Type (DSynN Age) (DSynN Int)'
+  │
+  │   rejectDSynN = coerce
+  │                 ╰─────
+  •
+
+Error! · [NoInstanceFound] · Main.purs:89:20
+  •
+  │
+  • No type class instance found for 'Coercible @Type (DSynCycleN Age) (DSynCycleN Int)'
+  │
+  │   rejectDSynCycleN = coerce
+  │                      ╰─────
+  •
