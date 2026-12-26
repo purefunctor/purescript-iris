@@ -22,7 +22,7 @@ function Main.main() -> Uniform
     v8: Heap = constant 1
     v9: Uniform = convert v8
     v10: Uniform = global Main.history
-    v11: Uniform = foreign Control_Monad_ST_Uncurried__runSTFn3(v5, v7, v9, v10)
+    v11: Uniform = foreign Control_Monad_ST_Uncurried__runSTFn3(v5, owned v7, owned v9, owned v10)
     drop v11
     v12: Heap = constant 2
     v13: Uniform = convert v12
@@ -31,26 +31,26 @@ function Main.main() -> Uniform
     v16: Heap = constant 4
     v17: Uniform = convert v16
     v18: Uniform = global Main.history
-    v19: Uniform = foreign Control_Monad_ST_Uncurried__runSTFn3(v13, v15, v17, v18)
+    v19: Uniform = foreign Control_Monad_ST_Uncurried__runSTFn3(v13, owned v15, owned v17, owned v18)
     v20: Heap = convert v19
     drop v19
     v21: Heap = constant 5
     v22: Uniform = convert v21
     v23: Uniform = global Main.history
-    v24: Uniform = foreign Control_Monad_ST_Uncurried__runSTFn1(v22, v23)
+    v24: Uniform = foreign Control_Monad_ST_Uncurried__runSTFn1(v22, owned v23)
     v25: Heap = convert v24
     v26: Heap = constant 6
     v27: Uniform = convert v26
     v28: Heap = constant 7
     v29: Uniform = convert v28
     v30: Uniform = global Main.history
-    v31: Uniform = foreign Control_Monad_ST_Uncurried__runSTFn2(v27, v29, v30) unwind [v25]
+    v31: Uniform = foreign Control_Monad_ST_Uncurried__runSTFn2(v27, owned v29, owned v30) unwind [v25]
     v32: Int = convert v31
     drop v31
     v33: Heap = constant 8
     v34: Uniform = convert v33
     v35: Uniform = global Main.history
-    v36: Uniform = foreign Control_Monad_ST_Uncurried__runSTFn1(v34, v35) unwind [v25]
+    v36: Uniform = foreign Control_Monad_ST_Uncurried__runSTFn1(v34, owned v35) unwind [v25]
     v37: Heap = convert v36
     v38: Heap = constant 9
     v39: Heap = foreign Data_Show__showArrayImpl(v38, v25) unwind [v25, v37]
@@ -385,7 +385,9 @@ function closure$9(v0: Heap) -> Uniform closure/0
     v4: Heap = constant 6
     v5: Uniform = convert v4
     v6: Uniform = convert v2
-    v7: Uniform = foreign Control_Monad_ST_Uncurried__runSTFn2(v5, v6, v3) unwind [v0]
+    dup v6
+    dup v3
+    v7: Uniform = foreign Control_Monad_ST_Uncurried__runSTFn2(v5, owned v6, owned v3) unwind [v0]
     v8: Uniform = call Data.Function.const$2(v7) unwind [v0, v7]
     drop v7
     drop v0

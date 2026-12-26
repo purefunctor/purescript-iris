@@ -73,9 +73,7 @@ iris_array *Data_Array_ST__unsafeFreezeImpl(iris_value array) {
   return buffer;
 }
 
-iris_value Data_Array_ST__thawImpl(iris_array *array) {
-  return st_wrap(st_copy_elements(st_allocate(array->length, array->length), array));
-}
+iris_value Data_Array_ST__thawImpl(iris_array *array) { return st_wrap(array); }
 
 iris_array *Data_Array_ST__freezeImpl(iris_value array) {
   iris_array *buffer = st_buffer(array);
