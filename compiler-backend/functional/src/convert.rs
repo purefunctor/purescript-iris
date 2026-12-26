@@ -6,6 +6,8 @@ mod eff;
 mod eff_operands;
 mod evidence;
 mod expression;
+#[cfg(feature = "experimental-inline")]
+pub(crate) mod inline;
 mod known;
 mod representation;
 mod stylex;
@@ -64,7 +66,9 @@ struct Dependency {
 }
 
 pub fn convert_module(
-    queries: &impl checking::ExternalQueries<FunctionalCore = Arc<FunctionalCore>>,
+    queries: &(
+         impl checking::ExternalQueries<FunctionalCore = Arc<FunctionalCore>> + crate::ExternalQueries
+     ),
     file_id: FileId,
 ) -> QueryResult<ModuleResult<Module>> {
     if checking::has_frontend_errors(queries, file_id)? {
@@ -78,7 +82,9 @@ pub fn convert_module(
 }
 
 fn convert_module_inner(
-    queries: &impl checking::ExternalQueries<FunctionalCore = Arc<FunctionalCore>>,
+    queries: &(
+         impl checking::ExternalQueries<FunctionalCore = Arc<FunctionalCore>> + crate::ExternalQueries
+     ),
     file_id: FileId,
 ) -> ConversionResult<Module> {
     let functional_core = queries.functional_core()?;
@@ -189,7 +195,9 @@ where
     }
 }
 
-fn convert(mut context: Context<'_, impl checking::ExternalQueries>) -> ConversionResult<Module> {
+fn convert(
+    mut context: Context<'_, impl checking::ExternalQueries + crate::ExternalQueries>,
+) -> ConversionResult<Module> {
     let exported = context.queries.exported(context.file_id)?;
     let RuntimeExports { local, surface } = runtime_exports(&mut context, &exported)?;
     let ordered_terms = context.indexed.items.ordered_terms().iter().copied();
@@ -210,6 +218,9 @@ fn convert(mut context: Context<'_, impl checking::ExternalQueries>) -> Conversi
         declarations.extend(declaration);
     }
     validate_runtime_exports(&context, &declarations, &surface)?;
+    #[cfg(feature = "experimental-inline")]
+    inline::inline_imports(&mut context, &mut declarations)?;
+    #[cfg(not(feature = "experimental-inline"))]
     context.hoist_closed_evidence(&mut declarations)?;
     context.lower_eff_programs(&declarations)?;
 
@@ -243,16 +254,25 @@ fn convert(mut context: Context<'_, impl checking::ExternalQueries>) -> Conversi
         left.module_name.cmp(&right.module_name).then_with(|| left.file_id.cmp(&right.file_id))
     });
 
-    Ok(Module {
+    let module = Module {
         file_id: context.file_id,
         name: context.module_name,
         dependencies: dependencies.into(),
         surface,
         declarations: declarations.into(),
+        #[cfg(feature = "experimental-inline")]
+        inline: FxHashMap::default(),
         stylex_theme_imports,
         stylex_import,
         storage: context.storage,
-    })
+    };
+    #[cfg(feature = "experimental-inline")]
+    let module = inline::summarize_exports(
+        module,
+        &context.queries.content(context.file_id)?,
+        &context.functional_core,
+    );
+    Ok(module)
 }
 
 fn import_statements(

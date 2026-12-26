@@ -27,6 +27,8 @@ pub struct Module {
     pub dependencies: Arc<[ModuleDependency]>,
     pub surface: ModuleSurface,
     pub declarations: Arc<[Declaration]>,
+    #[cfg(feature = "experimental-inline")]
+    pub(crate) inline: rustc_hash::FxHashMap<GlobalId, crate::convert::inline::Summary>,
     /// Imported `defineVars`, `defineConsts`, and `defineMarker` values that StyleX evaluates
     /// statically, which it resolves only through imports of the defining module's theme file.
     pub stylex_theme_imports: FxHashSet<GlobalId>,

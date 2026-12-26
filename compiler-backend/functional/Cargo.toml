@@ -4,6 +4,9 @@ version = "0.1.0"
 edition = "2024"
 license.workspace = true
 
+[features]
+experimental-inline = []
+
 [dependencies]
 building-types = { version = "0.1.0", path = "../../compiler-core/building-types" }
 checking = { version = "0.1.0", path = "../../compiler-frontend/checking" }
