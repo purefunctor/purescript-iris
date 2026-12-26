@@ -9,11 +9,11 @@ short = \x -> \y ->
 long :: Prim.Int -> Prim.Int
 long = \x ->
   case x of
-    a -> a
+    a, b -> a
 
 mixed :: Prim.Boolean -> Prim.Int -> Prim.Int
 mixed = \x -> \y ->
   case x, y of
     true -> 1
-    false, a -> b
+    false, a, b -> b
     _, a -> a

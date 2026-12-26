@@ -1822,6 +1822,27 @@ where
             let message = format!("Expected at most {expected} {noun}, but found {actual}");
             checking_diagnostic(context, error, span, "TooManyBinders", message)
         }
+        TermErrorKind::CaseBinderLengthDiffers { branch, expected, actual } => {
+            if *expected == 0 {
+                let message = "Expected an expression between 'case' and 'of'";
+                return checking_diagnostic(
+                    context,
+                    error,
+                    span,
+                    "CaseBinderLengthDiffers",
+                    message,
+                );
+            }
+            let span = context
+                .stabilized
+                .ast_ptr(*branch)
+                .and_then(|ptr| context.span_from_ast_ptr_child(&ptr, cst::CaseBranch::binders))
+                .unwrap_or(span);
+            let noun = if *expected == 1 { "pattern" } else { "patterns" };
+            let message =
+                format!("Expected {expected} {noun} in this case branch, but found {actual}");
+            checking_diagnostic(context, error, span, "CaseBinderLengthDiffers", message)
+        }
         TermErrorKind::RedundantPatterns { patterns } => {
             let (message, heading) = if patterns.len() == 1 {
                 ("Pattern match contains an unreachable pattern", "Redundant pattern:")

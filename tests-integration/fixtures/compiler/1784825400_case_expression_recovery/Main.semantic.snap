@@ -4,7 +4,7 @@ source: tests-integration/src/fixtures.rs
 missingScrutinee :: Prim.Boolean
 missingScrutinee =
   case <error> of
-    <error> -> true
+    _ -> true
 
 mismatchedBinders :: forall t0 t1. t0 -> t1 -> Prim.Boolean
 mismatchedBinders = \first -> \second ->

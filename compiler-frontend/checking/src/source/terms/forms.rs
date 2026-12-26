@@ -2,6 +2,7 @@ use building_types::QueryResult;
 
 use crate::context::CheckContext;
 use crate::core::{Type, TypeId, exhaustive, normalise, toolkit, unification};
+use crate::error::TermErrorKind;
 use crate::source::binder;
 use crate::source::terms::{ElaboratedExpression, application, guarded};
 use crate::state::CheckState;
@@ -272,10 +273,23 @@ where
     binder::instantiate_pattern_column_types(state, context, &mut trunk_types, patterns)?;
 
     let mut alternatives = Vec::new();
+    let mut counts_match = true;
     for branch in branches.iter() {
+        if branch.binders.len() != trunk_types.len() {
+            counts_match = false;
+            state.insert_error(TermErrorKind::CaseBinderLengthDiffers {
+                branch: branch.source,
+                expected: trunk_types.len() as u32,
+                actual: branch.binders.len() as u32,
+            });
+        }
+
         let mut binders = Vec::new();
-        for (&binder_id, &trunk_type) in branch.binders.iter().zip(&trunk_types) {
-            let checked_binder = binder::check_binder(state, context, binder_id, trunk_type)?;
+        for (column, &binder_id) in branch.binders.iter().enumerate() {
+            let checked_binder = match trunk_types.get(column) {
+                Some(&trunk_type) => binder::check_binder(state, context, binder_id, trunk_type)?,
+                None => binder::infer_binder(state, context, binder_id)?,
+            };
             binders.push(checked_binder.binder);
         }
 
@@ -302,15 +316,18 @@ where
         });
     }
 
-    let exhaustiveness = exhaustive::check_case_patterns(state, context, &trunk_types, branches)?;
-
-    let has_missing = exhaustiveness.missing.is_some();
-    state.report_exhaustiveness(exhaustiveness);
-
     let kind = tree::ExpressionKind::Case {
         scrutinees: scrutinees.into(),
         alternatives: alternatives.into(),
     };
+
+    if !counts_match {
+        return Ok(super::allocate_expression(state, expected, kind));
+    }
+
+    let exhaustiveness = exhaustive::check_case_patterns(state, context, &trunk_types, branches)?;
+    let has_missing = exhaustiveness.missing.is_some();
+    state.report_exhaustiveness(exhaustiveness);
 
     if has_missing {
         if let CaseOfMode::Infer = mode {

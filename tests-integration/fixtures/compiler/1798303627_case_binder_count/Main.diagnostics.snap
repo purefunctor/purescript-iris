@@ -1,25 +1,38 @@
 ---
 source: tests-integration/src/fixtures.rs
 ---
-Warning! · [RedundantPattern] · Main.purs:11:13
+Error! · [CaseBinderLengthDiffers] · Main.purs:5:3
   •
   │
-  • Pattern match contains an unreachable pattern
+  • Expected 2 patterns in this case branch, but found 1
   │
-  │   mixed x y = case x, y of
-  │               ╰───────────
-  │
-  • Redundant pattern:
-  │   _, _
+  │     a -> a
+  │     ╰
   •
 
-Error! · [UnreportedUnknownType] · Main.purs:13:18
+Error! · [CaseBinderLengthDiffers] · Main.purs:9:3
   •
   │
-  • Unknown type '?[unresolved binder]' remained unresolved without a reported error
+  • Expected 1 pattern in this case branch, but found 2
+  │
+  │     a, b -> a
+  │     ╰───
+  •
+
+Error! · [CaseBinderLengthDiffers] · Main.purs:12:3
+  •
+  │
+  • Expected 2 patterns in this case branch, but found 1
+  │
+  │     true -> 1
+  │     ╰───
+  •
+
+Error! · [CaseBinderLengthDiffers] · Main.purs:13:3
+  •
+  │
+  • Expected 2 patterns in this case branch, but found 3
   │
   │     false, a, b -> b
-  │                    ╰
-  │
-  • This is an internal compiler error.
+  │     ╰──────────
   •
