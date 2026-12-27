@@ -28,7 +28,7 @@ use super::declaration::{
 };
 use super::references::GlobalTraversal;
 use super::structure::{
-    ReachableExpressions, collect_module_references, cyclic_instance_initializers,
+    ReachableExpressions, collect_module_references, cyclic_instance_initializers, delayed_instance,
     has_local_lazy_initializers, has_runtime_operators,
 };
 use super::stylex::{collect_stylex_references, collect_stylex_theme};
@@ -415,7 +415,9 @@ fn sorted_value_declarations<'m>(generator: &'m Generator<'_>) -> Vec<(&'m Decla
     // references establish group membership, not proof of an eager initializer cycle.
     let mut components = initializer_components(&lexical_dependencies);
     for component in &mut components {
-        component.sort_unstable_by_key(|&position| strict_positions[position]);
+        component.sort_unstable_by_key(|&position| {
+            (!delayed_instance(generator.module, values[position]), strict_positions[position])
+        });
     }
     components
         .into_iter()

@@ -9,32 +9,6 @@ export const Pair = ($value0) => ($value1) => ($value2) => ({
   _2: $value1,
   _3: $value2
 });
-const $lazy_bitraversablePair = $runtime.binding("bitraversablePair", () => {
-  return {
-    Bifunctor0: () => bifunctorPair,
-    Bifoldable1: () => bifoldablePair,
-    bitraverse: (applicativeFDict) => {
-      return (firstFunction) => {
-        return (secondFunction) => {
-          return (value) => {
-            const Apply0Dict = /* @__PURE__ */ applicativeFDict.Apply0();
-            if (value.tag === "Pair") {
-              const { _1: field0, _2: field1, _3: field2 } = value;
-              return /* @__PURE__ */ Control_Apply.apply(Apply0Dict)(/* @__PURE__ */ Data_Functor.map(/* @__PURE__ */ Apply0Dict.Functor0())((field0Result) => (field2Result) => ({
-                tag: "Pair",
-                _1: field0Result,
-                _2: field1,
-                _3: field2Result
-              }))(firstFunction(field0)))(secondFunction(field2));
-            }
-            $runtime.fail();
-          };
-        };
-      };
-    },
-    bisequence: (applicativeFDict$1) => (value$1) => /* @__PURE__ */ Data_Bitraversable.bitraverse($lazy_bitraversablePair())(applicativeFDict$1)((effect0) => effect0)((effect1) => effect1)(value$1)
-  };
-});
 export const bifunctorPair = /* @__PURE__ */ (() => {
   return { bimap: (firstFunction) => {
     return (secondFunction) => {
@@ -96,4 +70,29 @@ export const bifoldablePair = /* @__PURE__ */ (() => {
     }
   };
 })();
-export const bitraversablePair = $lazy_bitraversablePair();
+export const bitraversablePair = /* @__PURE__ */ (() => {
+  return {
+    Bifunctor0: () => bifunctorPair,
+    Bifoldable1: () => bifoldablePair,
+    bitraverse: (applicativeFDict) => {
+      return (firstFunction) => {
+        return (secondFunction) => {
+          return (value) => {
+            const Apply0Dict = /* @__PURE__ */ applicativeFDict.Apply0();
+            if (value.tag === "Pair") {
+              const { _1: field0, _2: field1, _3: field2 } = value;
+              return /* @__PURE__ */ Control_Apply.apply(Apply0Dict)(/* @__PURE__ */ Data_Functor.map(/* @__PURE__ */ Apply0Dict.Functor0())((field0Result) => (field2Result) => ({
+                tag: "Pair",
+                _1: field0Result,
+                _2: field1,
+                _3: field2Result
+              }))(firstFunction(field0)))(secondFunction(field2));
+            }
+            $runtime.fail();
+          };
+        };
+      };
+    },
+    bisequence: (applicativeFDict$1) => (value$1) => /* @__PURE__ */ Data_Bitraversable.bitraverse(bitraversablePair)(applicativeFDict$1)((effect0) => effect0)((effect1) => effect1)(value$1)
+  };
+})();

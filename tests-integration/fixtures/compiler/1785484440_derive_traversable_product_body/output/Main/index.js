@@ -9,30 +9,6 @@ export const Product = ($value0) => ($value1) => ($value2) => ({
   _2: $value1,
   _3: $value2
 });
-const $lazy_traversableProduct = $runtime.binding("traversableProduct", () => {
-  return {
-    Functor0: () => functorProduct,
-    Foldable1: () => foldableProduct,
-    traverse: (applicativeMDict) => {
-      return ($function) => {
-        return (value) => {
-          const Apply0Dict = /* @__PURE__ */ applicativeMDict.Apply0();
-          if (value.tag === "Product") {
-            const { _1: field0, _2: field1, _3: field2 } = value;
-            return /* @__PURE__ */ Control_Apply.apply(Apply0Dict)(/* @__PURE__ */ Data_Functor.map(/* @__PURE__ */ Apply0Dict.Functor0())((field0Result) => (field2Result) => ({
-              tag: "Product",
-              _1: field0Result,
-              _2: field1,
-              _3: field2Result
-            }))($function(field0)))($function(field2));
-          }
-          $runtime.fail();
-        };
-      };
-    },
-    sequence: (applicativeMDict$1) => (value$1) => /* @__PURE__ */ Data_Traversable.traverse($lazy_traversableProduct())(applicativeMDict$1)((effect0) => effect0)(value$1)
-  };
-});
 export const functorProduct = /* @__PURE__ */ (() => {
   return { map: ($function) => {
     return (value) => {
@@ -86,4 +62,27 @@ export const foldableProduct = /* @__PURE__ */ (() => {
     }
   };
 })();
-export const traversableProduct = $lazy_traversableProduct();
+export const traversableProduct = /* @__PURE__ */ (() => {
+  return {
+    Functor0: () => functorProduct,
+    Foldable1: () => foldableProduct,
+    traverse: (applicativeMDict) => {
+      return ($function) => {
+        return (value) => {
+          const Apply0Dict = /* @__PURE__ */ applicativeMDict.Apply0();
+          if (value.tag === "Product") {
+            const { _1: field0, _2: field1, _3: field2 } = value;
+            return /* @__PURE__ */ Control_Apply.apply(Apply0Dict)(/* @__PURE__ */ Data_Functor.map(/* @__PURE__ */ Apply0Dict.Functor0())((field0Result) => (field2Result) => ({
+              tag: "Product",
+              _1: field0Result,
+              _2: field1,
+              _3: field2Result
+            }))($function(field0)))($function(field2));
+          }
+          $runtime.fail();
+        };
+      };
+    },
+    sequence: (applicativeMDict$1) => (value$1) => /* @__PURE__ */ Data_Traversable.traverse(traversableProduct)(applicativeMDict$1)((effect0) => effect0)(value$1)
+  };
+})();

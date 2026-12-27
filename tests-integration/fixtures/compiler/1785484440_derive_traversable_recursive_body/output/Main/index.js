@@ -13,7 +13,7 @@ export const Branch = ($value0) => ($value1) => ({
   _1: $value0,
   _2: $value1
 });
-const $lazy_functorTree = $runtime.binding("functorTree", () => {
+export const functorTree = /* @__PURE__ */ (() => {
   return { map: ($function) => {
     return (value) => {
       if (value.tag === "Leaf") {
@@ -27,15 +27,15 @@ const $lazy_functorTree = $runtime.binding("functorTree", () => {
         const { _1: field0$1, _2: field1 } = value;
         return {
           tag: "Branch",
-          _1: /* @__PURE__ */ Data_Functor.map($lazy_functorTree())((element) => $function(element))(field0$1),
-          _2: /* @__PURE__ */ Data_Functor.map($lazy_functorTree())((element$1) => $function(element$1))(field1)
+          _1: /* @__PURE__ */ Data_Functor.map(functorTree)((element) => $function(element))(field0$1),
+          _2: /* @__PURE__ */ Data_Functor.map(functorTree)((element$1) => $function(element$1))(field1)
         };
       }
       $runtime.fail();
     };
   } };
-});
-const $lazy_foldableTree = $runtime.binding("foldableTree", () => {
+})();
+export const foldableTree = /* @__PURE__ */ (() => {
   return {
     foldr: ($function) => {
       return (accumulator) => {
@@ -46,7 +46,7 @@ const $lazy_foldableTree = $runtime.binding("foldableTree", () => {
           }
           if (value.tag === "Branch") {
             const { _1: field0$1, _2: field1 } = value;
-            return /* @__PURE__ */ Data_Foldable.foldr($lazy_foldableTree())((element) => (accumulator$1) => $function(element)(accumulator$1))(/* @__PURE__ */ Data_Foldable.foldr($lazy_foldableTree())((element$1) => (accumulator$2) => $function(element$1)(accumulator$2))(accumulator)(field1))(field0$1);
+            return /* @__PURE__ */ Data_Foldable.foldr(foldableTree)((element) => (accumulator$1) => $function(element)(accumulator$1))(/* @__PURE__ */ Data_Foldable.foldr(foldableTree)((element$1) => (accumulator$2) => $function(element$1)(accumulator$2))(accumulator)(field1))(field0$1);
           }
           $runtime.fail();
         };
@@ -61,7 +61,7 @@ const $lazy_foldableTree = $runtime.binding("foldableTree", () => {
           }
           if (value$1.tag === "Branch") {
             const { _1: field0$3, _2: field1$1 } = value$1;
-            return /* @__PURE__ */ Data_Foldable.foldl($lazy_foldableTree())((accumulator$4) => (element$2) => $function$1(accumulator$4)(element$2))(/* @__PURE__ */ Data_Foldable.foldl($lazy_foldableTree())((accumulator$5) => (element$3) => $function$1(accumulator$5)(element$3))(accumulator$3)(field0$3))(field1$1);
+            return /* @__PURE__ */ Data_Foldable.foldl(foldableTree)((accumulator$4) => (element$2) => $function$1(accumulator$4)(element$2))(/* @__PURE__ */ Data_Foldable.foldl(foldableTree)((accumulator$5) => (element$3) => $function$1(accumulator$5)(element$3))(accumulator$3)(field0$3))(field1$1);
           }
           $runtime.fail();
         };
@@ -76,18 +76,18 @@ const $lazy_foldableTree = $runtime.binding("foldableTree", () => {
           }
           if (value$2.tag === "Branch") {
             const { _1: field0$5, _2: field1$2 } = value$2;
-            return /* @__PURE__ */ Data_Semigroup.append(/* @__PURE__ */ monoidMDict.Semigroup0())(/* @__PURE__ */ Data_Foldable.foldMap($lazy_foldableTree())(monoidMDict)((element$4) => $function$2(element$4))(field0$5))(/* @__PURE__ */ Data_Foldable.foldMap($lazy_foldableTree())(monoidMDict)((element$5) => $function$2(element$5))(field1$2));
+            return /* @__PURE__ */ Data_Semigroup.append(/* @__PURE__ */ monoidMDict.Semigroup0())(/* @__PURE__ */ Data_Foldable.foldMap(foldableTree)(monoidMDict)((element$4) => $function$2(element$4))(field0$5))(/* @__PURE__ */ Data_Foldable.foldMap(foldableTree)(monoidMDict)((element$5) => $function$2(element$5))(field1$2));
           }
           $runtime.fail();
         };
       };
     }
   };
-});
-const $lazy_traversableTree = $runtime.binding("traversableTree", () => {
+})();
+export const traversableTree = /* @__PURE__ */ (() => {
   return {
-    Functor0: () => $lazy_functorTree(),
-    Foldable1: () => $lazy_foldableTree(),
+    Functor0: () => functorTree,
+    Foldable1: () => foldableTree,
     traverse: (applicativeMDict) => {
       return ($function) => {
         return (value) => {
@@ -106,15 +106,12 @@ const $lazy_traversableTree = $runtime.binding("traversableTree", () => {
               tag: "Branch",
               _1: field0Result$1,
               _2: field1Result
-            }))(/* @__PURE__ */ Data_Traversable.traverse($lazy_traversableTree())(applicativeMDict)((element) => $function(element))(field0$1)))(/* @__PURE__ */ Data_Traversable.traverse($lazy_traversableTree())(applicativeMDict)((element$1) => $function(element$1))(field1));
+            }))(/* @__PURE__ */ Data_Traversable.traverse(traversableTree)(applicativeMDict)((element) => $function(element))(field0$1)))(/* @__PURE__ */ Data_Traversable.traverse(traversableTree)(applicativeMDict)((element$1) => $function(element$1))(field1));
           }
           $runtime.fail();
         };
       };
     },
-    sequence: (applicativeMDict$1) => (value$1) => /* @__PURE__ */ Data_Traversable.traverse($lazy_traversableTree())(applicativeMDict$1)((effect0) => effect0)(value$1)
+    sequence: (applicativeMDict$1) => (value$1) => /* @__PURE__ */ Data_Traversable.traverse(traversableTree)(applicativeMDict$1)((effect0) => effect0)(value$1)
   };
-});
-export const functorTree = $lazy_functorTree();
-export const foldableTree = $lazy_foldableTree();
-export const traversableTree = $lazy_traversableTree();
+})();

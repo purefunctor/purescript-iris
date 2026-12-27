@@ -13,12 +13,6 @@ export const Pair = ($value0) => ($value1) => ({
 export function roundTrip(value) {
   return /* @__PURE__ */ Data_Generic_Rep.to(genericChoiceSumConstructorNoArgumentsSumConstructorArgumentIntConstructorProductArgumentIntArgumentInt)(/* @__PURE__ */ Data_Generic_Rep.from(genericChoiceSumConstructorNoArgumentsSumConstructorArgumentIntConstructorProductArgumentIntArgumentInt)(value));
 }
-const $lazy_genericVoidNoConstructors = $runtime.binding("genericVoidNoConstructors", () => {
-  return {
-    to: (value) => /* @__PURE__ */ Data_Generic_Rep.to($lazy_genericVoidNoConstructors())(value),
-    from: (value$1) => /* @__PURE__ */ Data_Generic_Rep.from($lazy_genericVoidNoConstructors())(value$1)
-  };
-});
 export const newtypeIdentifierInt = { Coercible0: () => ({}) };
 export const wrapped = 42 | 0;
 export const unwrapped = wrapped;
@@ -90,4 +84,7 @@ export const pairRoundTrip = {
   _1: 7 | 0,
   _2: 8 | 0
 };
-export const genericVoidNoConstructors = $lazy_genericVoidNoConstructors();
+export const genericVoidNoConstructors = {
+  to: (value) => /* @__PURE__ */ Data_Generic_Rep.to(genericVoidNoConstructors)(value),
+  from: (value$1) => /* @__PURE__ */ Data_Generic_Rep.from(genericVoidNoConstructors)(value$1)
+};

@@ -7,39 +7,6 @@ export const RecordPair = ($value0) => ({
   tag: "RecordPair",
   _1: $value0
 });
-const $lazy_bitraversableRecordPair = $runtime.binding("bitraversableRecordPair", () => {
-  return {
-    Bifunctor0: () => bifunctorRecordPair,
-    Bifoldable1: () => bifoldableRecordPair,
-    bitraverse: (applicativeFDict) => {
-      return (firstFunction) => {
-        return (secondFunction) => {
-          return (value) => {
-            const Apply0Dict = /* @__PURE__ */ applicativeFDict.Apply0();
-            const Functor0Dict = /* @__PURE__ */ Apply0Dict.Functor0();
-            if (value.tag === "RecordPair") {
-              const { _1: field0 } = value;
-              return /* @__PURE__ */ Data_Functor.map(Functor0Dict)((field0Result) => ({
-                tag: "RecordPair",
-                _1: field0Result
-              }))(/* @__PURE__ */ Control_Apply.apply(Apply0Dict)(/* @__PURE__ */ Data_Functor.map(Functor0Dict)((recordField0) => {
-                return (recordField1) => {
-                  return {
-                    ...field0,
-                    alpha: recordField0,
-                    zeta: recordField1
-                  };
-                };
-              })(firstFunction(field0.alpha)))(secondFunction(field0.zeta)));
-            }
-            $runtime.fail();
-          };
-        };
-      };
-    },
-    bisequence: (applicativeFDict$1) => (value$1) => /* @__PURE__ */ Data_Bitraversable.bitraverse($lazy_bitraversableRecordPair())(applicativeFDict$1)((effect0) => effect0)((effect1) => effect1)(value$1)
-  };
-});
 export const bifunctorRecordPair = /* @__PURE__ */ (() => {
   return { bimap: (firstFunction) => {
     return (secondFunction) => {
@@ -103,4 +70,36 @@ export const bifoldableRecordPair = /* @__PURE__ */ (() => {
     }
   };
 })();
-export const bitraversableRecordPair = $lazy_bitraversableRecordPair();
+export const bitraversableRecordPair = /* @__PURE__ */ (() => {
+  return {
+    Bifunctor0: () => bifunctorRecordPair,
+    Bifoldable1: () => bifoldableRecordPair,
+    bitraverse: (applicativeFDict) => {
+      return (firstFunction) => {
+        return (secondFunction) => {
+          return (value) => {
+            const Apply0Dict = /* @__PURE__ */ applicativeFDict.Apply0();
+            const Functor0Dict = /* @__PURE__ */ Apply0Dict.Functor0();
+            if (value.tag === "RecordPair") {
+              const { _1: field0 } = value;
+              return /* @__PURE__ */ Data_Functor.map(Functor0Dict)((field0Result) => ({
+                tag: "RecordPair",
+                _1: field0Result
+              }))(/* @__PURE__ */ Control_Apply.apply(Apply0Dict)(/* @__PURE__ */ Data_Functor.map(Functor0Dict)((recordField0) => {
+                return (recordField1) => {
+                  return {
+                    ...field0,
+                    alpha: recordField0,
+                    zeta: recordField1
+                  };
+                };
+              })(firstFunction(field0.alpha)))(secondFunction(field0.zeta)));
+            }
+            $runtime.fail();
+          };
+        };
+      };
+    },
+    bisequence: (applicativeFDict$1) => (value$1) => /* @__PURE__ */ Data_Bitraversable.bitraverse(bitraversableRecordPair)(applicativeFDict$1)((effect0) => effect0)((effect1) => effect1)(value$1)
+  };
+})();

@@ -10,27 +10,6 @@ export const Phantom = ($value0) => ({
   tag: "Phantom",
   _1: $value0
 });
-const $lazy_traversablePhantomType = $runtime.binding("traversablePhantomType", () => {
-  return {
-    Functor0: () => functorPhantomType,
-    Foldable1: () => foldablePhantomType,
-    traverse: (applicativeMDict) => {
-      return ($function) => {
-        return (value) => {
-          if (value.tag === "Phantom") {
-            const { _1: field0 } = value;
-            return /* @__PURE__ */ Control_Applicative.pure(applicativeMDict)({
-              tag: "Phantom",
-              _1: field0
-            });
-          }
-          $runtime.fail();
-        };
-      };
-    },
-    sequence: (applicativeMDict$1) => (value$1) => /* @__PURE__ */ Data_Traversable.traverse($lazy_traversablePhantomType())(applicativeMDict$1)((effect0) => effect0)(value$1)
-  };
-});
 export const eqPhantom = /* @__PURE__ */ (() => {
   return { eq: (left) => {
     return (right) => {
@@ -119,7 +98,27 @@ export const foldablePhantomType = /* @__PURE__ */ (() => {
     }
   };
 })();
-export const traversablePhantomType = $lazy_traversablePhantomType();
+export const traversablePhantomType = /* @__PURE__ */ (() => {
+  return {
+    Functor0: () => functorPhantomType,
+    Foldable1: () => foldablePhantomType,
+    traverse: (applicativeMDict) => {
+      return ($function) => {
+        return (value) => {
+          if (value.tag === "Phantom") {
+            const { _1: field0 } = value;
+            return /* @__PURE__ */ Control_Applicative.pure(applicativeMDict)({
+              tag: "Phantom",
+              _1: field0
+            });
+          }
+          $runtime.fail();
+        };
+      };
+    },
+    sequence: (applicativeMDict$1) => (value$1) => /* @__PURE__ */ Data_Traversable.traverse(traversablePhantomType)(applicativeMDict$1)((effect0) => effect0)(value$1)
+  };
+})();
 export const contravariantPhantomType = /* @__PURE__ */ (() => {
   return { cmap: ($function) => {
     return (value) => {

@@ -18,13 +18,10 @@ export const Right = ($value0) => ({
   tag: "Right",
   _1: $value0
 });
-const $lazy_genericVoidNoConstructors = $runtime.binding("genericVoidNoConstructors", () => {
-  return {
-    to: (value) => /* @__PURE__ */ Data_Generic_Rep.to($lazy_genericVoidNoConstructors())(value),
-    from: (value$1) => /* @__PURE__ */ Data_Generic_Rep.from($lazy_genericVoidNoConstructors())(value$1)
-  };
-});
-export const genericVoidNoConstructors = $lazy_genericVoidNoConstructors();
+export const genericVoidNoConstructors = {
+  to: (value) => /* @__PURE__ */ Data_Generic_Rep.to(genericVoidNoConstructors)(value),
+  from: (value$1) => /* @__PURE__ */ Data_Generic_Rep.from(genericVoidNoConstructors)(value$1)
+};
 export const genericUnitConstructorNoArguments = /* @__PURE__ */ (() => {
   return {
     to: (representation) => {

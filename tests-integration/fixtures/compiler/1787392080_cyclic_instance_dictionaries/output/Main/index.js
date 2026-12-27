@@ -19,7 +19,7 @@ const $lazy_functorBox = $runtime.binding("functorBox", () => {
 const $lazy_applyBox = $runtime.binding("applyBox", () => {
   return {
     Functor0: () => $lazy_functorBox(),
-    apply: /* @__PURE__ */ applyMonad($lazy_monadBox())
+    apply: /* @__PURE__ */ applyMonad(monadBox)
   };
 });
 const $lazy_applicativeBox = $runtime.binding("applicativeBox", () => {
@@ -28,7 +28,11 @@ const $lazy_applicativeBox = $runtime.binding("applicativeBox", () => {
     pure: Box
   };
 });
-const $lazy_bindBox = $runtime.binding("bindBox", () => {
+export const monadBox = {
+  Applicative0: () => $lazy_applicativeBox(),
+  Bind1: () => bindBox
+};
+export const bindBox = /* @__PURE__ */ (() => {
   return {
     Apply0: () => $lazy_applyBox(),
     bind: ($box) => {
@@ -42,18 +46,10 @@ const $lazy_bindBox = $runtime.binding("bindBox", () => {
       }
     }
   };
-});
-const $lazy_monadBox = $runtime.binding("monadBox", () => {
-  return {
-    Applicative0: () => $lazy_applicativeBox(),
-    Bind1: () => $lazy_bindBox()
-  };
-});
+})();
 export const functorBox = $lazy_functorBox();
 export const applyBox = $lazy_applyBox();
 export const applicativeBox = $lazy_applicativeBox();
-export const bindBox = $lazy_bindBox();
-export const monadBox = $lazy_monadBox();
 export const result = (() => {
   const $scrutinee = /* @__PURE__ */ Data_Functor.map($lazy_functorBox())((value) => value)({
     tag: "Box",

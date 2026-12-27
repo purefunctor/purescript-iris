@@ -17,33 +17,6 @@ export const ProfunctorRecord = ($value0) => ({
   tag: "ProfunctorRecord",
   _1: $value0
 });
-const $lazy_traversableCovariantRecord = $runtime.binding("traversableCovariantRecord", () => {
-  return {
-    Functor0: () => functorCovariantRecord,
-    Foldable1: () => foldableCovariantRecord,
-    traverse: (applicativeMDict) => {
-      return ($function) => {
-        return (value) => {
-          const Functor0Dict = /* @__PURE__ */ (/* @__PURE__ */ applicativeMDict.Apply0()).Functor0();
-          if (value.tag === "CovariantRecord") {
-            const { _1: field0 } = value;
-            return /* @__PURE__ */ Data_Functor.map(Functor0Dict)((field0Result) => ({
-              tag: "CovariantRecord",
-              _1: field0Result
-            }))(/* @__PURE__ */ Data_Functor.map(Functor0Dict)((recordField0) => {
-              return {
-                ...field0,
-                value: recordField0
-              };
-            })($function(field0.value)));
-          }
-          $runtime.fail();
-        };
-      };
-    },
-    sequence: (applicativeMDict$1) => (value$1) => /* @__PURE__ */ Data_Traversable.traverse($lazy_traversableCovariantRecord())(applicativeMDict$1)((effect0) => effect0)(value$1)
-  };
-});
 export const functorCovariantRecord = /* @__PURE__ */ (() => {
   return { map: ($function) => {
     return (value) => {
@@ -98,7 +71,33 @@ export const foldableCovariantRecord = /* @__PURE__ */ (() => {
     }
   };
 })();
-export const traversableCovariantRecord = $lazy_traversableCovariantRecord();
+export const traversableCovariantRecord = /* @__PURE__ */ (() => {
+  return {
+    Functor0: () => functorCovariantRecord,
+    Foldable1: () => foldableCovariantRecord,
+    traverse: (applicativeMDict) => {
+      return ($function) => {
+        return (value) => {
+          const Functor0Dict = /* @__PURE__ */ (/* @__PURE__ */ applicativeMDict.Apply0()).Functor0();
+          if (value.tag === "CovariantRecord") {
+            const { _1: field0 } = value;
+            return /* @__PURE__ */ Data_Functor.map(Functor0Dict)((field0Result) => ({
+              tag: "CovariantRecord",
+              _1: field0Result
+            }))(/* @__PURE__ */ Data_Functor.map(Functor0Dict)((recordField0) => {
+              return {
+                ...field0,
+                value: recordField0
+              };
+            })($function(field0.value)));
+          }
+          $runtime.fail();
+        };
+      };
+    },
+    sequence: (applicativeMDict$1) => (value$1) => /* @__PURE__ */ Data_Traversable.traverse(traversableCovariantRecord)(applicativeMDict$1)((effect0) => effect0)(value$1)
+  };
+})();
 export const bifunctorBivariantRecord = /* @__PURE__ */ (() => {
   return { bimap: (firstFunction) => {
     return (secondFunction) => {

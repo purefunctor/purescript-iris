@@ -16,62 +16,6 @@ export const Pair = ($value0) => ($value1) => ({
   _1: $value0,
   _2: $value1
 });
-const $lazy_bitraversableEither = $runtime.binding("bitraversableEither", () => {
-  return {
-    Bifunctor0: () => bifunctorEither,
-    Bifoldable1: () => bifoldableEither,
-    bitraverse: (applicativeFDict) => {
-      return (firstFunction) => {
-        return (secondFunction) => {
-          return (value) => {
-            const Functor0Dict = /* @__PURE__ */ (/* @__PURE__ */ applicativeFDict.Apply0()).Functor0();
-            if (value.tag === "Left") {
-              const { _1: field0 } = value;
-              return /* @__PURE__ */ Data_Functor.map(Functor0Dict)((field0Result) => ({
-                tag: "Left",
-                _1: field0Result
-              }))(firstFunction(field0));
-            }
-            if (value.tag === "Right") {
-              const { _1: field0$1 } = value;
-              return /* @__PURE__ */ Data_Functor.map(Functor0Dict)((field0Result$1) => ({
-                tag: "Right",
-                _1: field0Result$1
-              }))(secondFunction(field0$1));
-            }
-            $runtime.fail();
-          };
-        };
-      };
-    },
-    bisequence: (applicativeFDict$1) => (value$1) => /* @__PURE__ */ Data_Bitraversable.bitraverse($lazy_bitraversableEither())(applicativeFDict$1)((effect0) => effect0)((effect1) => effect1)(value$1)
-  };
-});
-const $lazy_bitraversablePair = $runtime.binding("bitraversablePair", () => {
-  return {
-    Bifunctor0: () => bifunctorPair,
-    Bifoldable1: () => bifoldablePair,
-    bitraverse: (applicativeFDict) => {
-      return (firstFunction) => {
-        return (secondFunction) => {
-          return (value) => {
-            const Apply0Dict = /* @__PURE__ */ applicativeFDict.Apply0();
-            if (value.tag === "Pair") {
-              const { _1: field0, _2: field1 } = value;
-              return /* @__PURE__ */ Control_Apply.apply(Apply0Dict)(/* @__PURE__ */ Data_Functor.map(/* @__PURE__ */ Apply0Dict.Functor0())((field0Result) => (field1Result) => ({
-                tag: "Pair",
-                _1: field0Result,
-                _2: field1Result
-              }))(firstFunction(field0)))(secondFunction(field1));
-            }
-            $runtime.fail();
-          };
-        };
-      };
-    },
-    bisequence: (applicativeFDict$1) => (value$1) => /* @__PURE__ */ Data_Bitraversable.bitraverse($lazy_bitraversablePair())(applicativeFDict$1)((effect0) => effect0)((effect1) => effect1)(value$1)
-  };
-});
 export const bifunctorEither = /* @__PURE__ */ (() => {
   return { bimap: (firstFunction) => {
     return (secondFunction) => {
@@ -150,7 +94,37 @@ export const bifoldableEither = /* @__PURE__ */ (() => {
     }
   };
 })();
-export const bitraversableEither = $lazy_bitraversableEither();
+export const bitraversableEither = /* @__PURE__ */ (() => {
+  return {
+    Bifunctor0: () => bifunctorEither,
+    Bifoldable1: () => bifoldableEither,
+    bitraverse: (applicativeFDict) => {
+      return (firstFunction) => {
+        return (secondFunction) => {
+          return (value) => {
+            const Functor0Dict = /* @__PURE__ */ (/* @__PURE__ */ applicativeFDict.Apply0()).Functor0();
+            if (value.tag === "Left") {
+              const { _1: field0 } = value;
+              return /* @__PURE__ */ Data_Functor.map(Functor0Dict)((field0Result) => ({
+                tag: "Left",
+                _1: field0Result
+              }))(firstFunction(field0));
+            }
+            if (value.tag === "Right") {
+              const { _1: field0$1 } = value;
+              return /* @__PURE__ */ Data_Functor.map(Functor0Dict)((field0Result$1) => ({
+                tag: "Right",
+                _1: field0Result$1
+              }))(secondFunction(field0$1));
+            }
+            $runtime.fail();
+          };
+        };
+      };
+    },
+    bisequence: (applicativeFDict$1) => (value$1) => /* @__PURE__ */ Data_Bitraversable.bitraverse(bitraversableEither)(applicativeFDict$1)((effect0) => effect0)((effect1) => effect1)(value$1)
+  };
+})();
 export const bifunctorPair = /* @__PURE__ */ (() => {
   return { bimap: (firstFunction) => {
     return (secondFunction) => {
@@ -211,4 +185,28 @@ export const bifoldablePair = /* @__PURE__ */ (() => {
     }
   };
 })();
-export const bitraversablePair = $lazy_bitraversablePair();
+export const bitraversablePair = /* @__PURE__ */ (() => {
+  return {
+    Bifunctor0: () => bifunctorPair,
+    Bifoldable1: () => bifoldablePair,
+    bitraverse: (applicativeFDict) => {
+      return (firstFunction) => {
+        return (secondFunction) => {
+          return (value) => {
+            const Apply0Dict = /* @__PURE__ */ applicativeFDict.Apply0();
+            if (value.tag === "Pair") {
+              const { _1: field0, _2: field1 } = value;
+              return /* @__PURE__ */ Control_Apply.apply(Apply0Dict)(/* @__PURE__ */ Data_Functor.map(/* @__PURE__ */ Apply0Dict.Functor0())((field0Result) => (field1Result) => ({
+                tag: "Pair",
+                _1: field0Result,
+                _2: field1Result
+              }))(firstFunction(field0)))(secondFunction(field1));
+            }
+            $runtime.fail();
+          };
+        };
+      };
+    },
+    bisequence: (applicativeFDict$1) => (value$1) => /* @__PURE__ */ Data_Bitraversable.bitraverse(bitraversablePair)(applicativeFDict$1)((effect0) => effect0)((effect1) => effect1)(value$1)
+  };
+})();

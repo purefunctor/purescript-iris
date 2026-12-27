@@ -5,7 +5,8 @@ use std::cell::OnceCell;
 use functional::initializers::cyclic_initializers;
 use functional::optimize::for_each_expression_child;
 use functional::tree::{
-    BinaryOperator, DeclarationKind, ExpressionId, ExpressionKind, Global, GlobalId, Module,
+    BinaryOperator, Declaration, DeclarationKind, ExpressionId, ExpressionKind, Global, GlobalId,
+    Module,
 };
 use itertools::Itertools;
 use rustc_hash::{FxHashMap, FxHashSet};
@@ -31,13 +32,27 @@ pub(super) fn collect_module_references(module: &Module) -> Vec<Global> {
     globals
 }
 
+pub(super) fn delayed_instance(module: &Module, declaration: &Declaration) -> bool {
+    if !matches!(declaration.global.id, GlobalId::Instance(_)) {
+        return false;
+    }
+
+    let DeclarationKind::Value(root) = declaration.kind else { return false };
+    let ExpressionKind::Record { fields } = &module.storage[root].kind else { return false };
+
+    fields.iter().all(|field| {
+        let kind = &module.storage[field.expression].kind;
+        is_abstraction(kind) || matches!(kind, ExpressionKind::Literal { .. })
+    })
+}
+
 pub(super) fn cyclic_instance_initializers(module: &Module) -> FxHashSet<GlobalId> {
     let initializers =
         module.declarations.iter().filter_map(|declaration| match declaration.kind {
             DeclarationKind::Value(expression)
                 if !is_abstraction(&module.storage[expression].kind) =>
             {
-                Some((declaration.global.id, expression))
+                Some((declaration, expression))
             }
             DeclarationKind::Value(_)
             | DeclarationKind::Constructor { .. }
@@ -45,8 +60,10 @@ pub(super) fn cyclic_instance_initializers(module: &Module) -> FxHashSet<GlobalI
         });
     let initializers = initializers.collect_vec();
 
-    let initializer_positions =
-        initializers.iter().enumerate().map(|(position, (global_id, _))| (*global_id, position));
+    let initializer_positions = initializers
+        .iter()
+        .enumerate()
+        .map(|(position, (declaration, _))| (declaration.global.id, position));
     let initializer_positions = initializer_positions.collect::<FxHashMap<_, _>>();
 
     let mut initializer_dependencies = vec![Vec::new(); initializers.len()];
@@ -62,16 +79,17 @@ pub(super) fn cyclic_instance_initializers(module: &Module) -> FxHashSet<GlobalI
     }
 
     let cyclic_positions = cyclic_initializers(&initializer_dependencies);
-    let cyclic_initializers = initializers
-        .iter()
-        .zip(cyclic_positions)
-        .filter_map(|((global_id, _), cyclic)| cyclic.then_some(*global_id))
-        .collect::<FxHashSet<_>>();
-
-    let mut global_ids = cyclic_initializers.iter();
-    let all_initializers_are_instances =
-        global_ids.all(|global_id| matches!(global_id, GlobalId::Instance(_)));
-    if all_initializers_are_instances { cyclic_initializers } else { FxHashSet::default() }
+    let mut lazy = FxHashSet::default();
+    for ((declaration, _), cyclic) in initializers.into_iter().zip(cyclic_positions) {
+        if !cyclic || delayed_instance(module, declaration) {
+            continue;
+        }
+        if !matches!(declaration.global.id, GlobalId::Instance(_)) {
+            return FxHashSet::default();
+        }
+        lazy.insert(declaration.global.id);
+    }
+    lazy
 }
 
 pub(super) struct ReachableExpressions<'m> {
