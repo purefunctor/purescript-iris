@@ -1,6 +1,9 @@
 ---
 source: tests-integration/src/fixtures.rs
 ---
+indirect :: Prim.Int -> Prim.Int
+indirect = \x -> call x
+
 direct :: Main.Operation -> Prim.Int -> Prim.Int -> Prim.Int
 direct = \f -> \x -> \y -> forward f (observe x) (observe y)
 

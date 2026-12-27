@@ -1,9 +1,12 @@
 module Main where
 
 import Data.Function.Uncurried (Fn2)
-import Library (forward, observe)
+import Library (call, forward, observe)
 
 type Operation = Fn2 Int Int Int
+
+indirect :: Int -> Int
+indirect x = call x
 
 direct :: Operation -> Int -> Int -> Int
 direct f x y = forward f (observe x) (observe y)

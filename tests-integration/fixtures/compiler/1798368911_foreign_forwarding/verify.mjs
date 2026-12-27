@@ -1,6 +1,12 @@
 import assert from "node:assert/strict";
-import { calls } from "./output/Library/foreign.js";
-import { direct, member, partial } from "./output/Main/index.js";
+import { calls, replace } from "./output/Library/foreign.js";
+import { call } from "./output/Library/index.js";
+import { direct, indirect, member, partial } from "./output/Main/index.js";
+
+assert.equal(indirect(1), 2);
+replace();
+assert.equal(call(1), 2);
+assert.equal(indirect(1), 2);
 
 function subtract(x, y) {
   assert.equal(this, undefined);

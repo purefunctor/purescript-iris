@@ -2,6 +2,7 @@
 source: tests-integration/src/fixtures.rs
 ---
 Terms
+indirect :: Prim.Int -> Prim.Int
 direct :: Main.Operation -> Prim.Int -> Prim.Int -> Prim.Int
 member :: { op :: Main.Operation } -> Prim.Int -> Prim.Int -> Prim.Int
 partial :: Main.Operation -> Prim.Int -> Prim.Int -> Prim.Int

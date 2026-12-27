@@ -1,4 +1,7 @@
 import * as Library from "../Library/index.js";
+export function indirect(x) {
+  return Library.call(x);
+}
 export function direct(f) {
   return (x) => {
     return (y) => {
