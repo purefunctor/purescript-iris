@@ -26,3 +26,13 @@ ignored :: String -> Effect Unit
 ignored name =
   let action = record name
   in Library.ignore action
+
+repeated :: String -> Effect Unit
+repeated name =
+  let action = record name
+  in do
+    Library.ignore action
+    Library.ignore action
+
+direct :: String -> Effect Unit
+direct name = Library.ignoreResult (record name)

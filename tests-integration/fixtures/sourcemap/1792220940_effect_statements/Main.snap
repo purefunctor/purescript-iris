@@ -3,9 +3,9 @@ source: tests-integration/src/fixtures.rs
 ---
  1 | import * as Control_Apply from "../Control.Apply/index.js";
    | ^ 3:1 import Prelude
- 2 | import "../Effect/index.js";
+ 2 | import * as Effect from "../Effect/index.js";
    | ^ 5:1 import Effect (Effect)
- 3 | import "../Library/index.js";
+ 3 | import * as Library from "../Library/index.js";
    | ^ 6:1 import Library as Library
  4 | import * as Data_Unit from "../Data.Unit/index.js";
    | ^ 3:1 import Prelude
@@ -50,38 +50,82 @@ source: tests-integration/src/fixtures.rs
 18 |   const action = record(name);
    |   ^ 27:7 action = record name
    |                  ^ 27:16 record name
-19 |   return () => {
-   |   ^ (ignored) 28:6 Library.ignore action
-   |                ^ 28:6 Library.ignore action
-20 |     action();
-   |     ^ 28:6 Library.ignore action
-21 |     return Data_Unit.unit;
-   |     ^ 28:6 Library.ignore action
-22 |   };
+   |                         ^ 27:23 name
+   |                             ^ 27:16 record name
+19 |   return /* @__PURE__ */ $specialized0(action);
    |   ^ 28:6 Library.ignore action
-23 | }
+   |                                        ^ 28:21 action
+   |                                              ^ 28:6 Library.ignore action
+20 | }
    | ^ 26:1 ignored name =
-24 | export const record = $foreign["record"];
+21 | export function repeated(name) {
+   | ^ 31:1 repeated name =
+   |        ^ (repeated) 31:1 repeated name =
+   |                                ^ 31:1 repeated name =
+22 |   const action = record(name);
+   |   ^ 32:7 action = record name
+   |                  ^ 32:16 record name
+   |                         ^ 32:23 name
+   |                             ^ 32:16 record name
+23 |   const $action = /* @__PURE__ */ $specialized0(action);
+   |   ^ 34:5 Library.ignore action
+   |                                                 ^ 34:20 action
+   |                                                       ^ 34:5 Library.ignore action
+24 |   return () => {
+   |   ^ (repeated) 34:5 Library.ignore action
+   |                ^ 34:5 Library.ignore action
+25 |     $action();
+   |     ^ 34:5 Library.ignore action
+26 |     return (/* @__PURE__ */ $specialized0(action))();
+   |     ^ 35:5 Library.ignore action
+   |                                           ^ 35:20 action
+   |                                                 ^ 35:5 Library.ignore action
+27 |   };
+   |   ^ 34:5 Library.ignore action
+28 | }
+   | ^ 31:1 repeated name =
+29 | export function direct(name) {
+   | ^ 38:1 direct name = Library.ignoreResult (record name)
+   |        ^ (direct) 38:1 direct name = Library.ignoreResult (record name)
+   |                              ^ 38:1 direct name = Library.ignoreResult (record name)
+30 |   const $action = record(name);
+   |   ^ 38:37 record name)
+   |                          ^ 38:44 name)
+   |                              ^ 38:37 record name)
+31 |   return () => {
+   |   ^ (direct) 38:15 Library.ignoreResult (record name)
+   |                ^ 38:15 Library.ignoreResult (record name)
+32 |     $action();
+   |     ^ 38:37 record name)
+33 |     return Data_Unit.unit;
+   |     ^ 38:15 Library.ignoreResult (record name)
+34 |   };
+   |   ^ 38:15 Library.ignoreResult (record name)
+35 | }
+   | ^ 38:1 direct name = Library.ignoreResult (record name)
+36 | export const record = $foreign["record"];
    | ^ 8:1 foreign import record :: String -> Effect Unit
-25 | export const main = /* @__PURE__ */ (() => {
+37 | const $specialized0 = /* @__PURE__ */ Library.ignore(Effect.functorEffect);
+   | ^ 28:6 Library.ignore action
+38 | export const main = /* @__PURE__ */ (() => {
    | ^ 11:1 main = do
    |              ^ (main) 11:1 main = do
    |                                            ^ 11:1 main = do
-26 |   const $action = record("start");
+39 |   const $action = record("start");
    |   ^ 12:3 record "start"
    |                          ^ 12:10 "start"
    |                                 ^ 12:3 record "start"
-27 |   return () => {
+40 |   return () => {
    |   ^ (main) 12:3 record "start"
    |                ^ 12:3 record "start"
-28 |     $action();
+41 |     $action();
    |     ^ 12:3 record "start"
-29 |     return record("Iris")();
+42 |     return record("Iris")();
    |     ^ 14:3 record name
    |                   ^ 13:16 "Iris"
    |                         ^ 14:3 record name
-30 |   };
+43 |   };
    |   ^ 12:3 record "start"
-31 | })();
+44 | })();
    | ^ 11:1 main = do
    |   ^ (main) 11:1 main = do
