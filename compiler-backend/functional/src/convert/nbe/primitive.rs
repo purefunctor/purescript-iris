@@ -107,10 +107,10 @@ where
         let (value, used) = match f.as_ref() {
             Value::Saved(_, v) => {
                 let result = self.apply_inner(v, args, uncurried, synthetic)?;
-                if let Value::Closure(_, params, ..) = v.as_ref()
-                    && args.len() >= params.len()
+                if let Value::Closure(_, patterns, offset, ..) = v.as_ref()
+                    && args.len() >= patterns.len() - offset
                 {
-                    self.callbacks.set(self.callbacks.get() + params.len());
+                    self.callbacks.set(self.callbacks.get() + (patterns.len() - offset));
                 }
                 return Some(result);
             }
@@ -159,7 +159,8 @@ where
                     _ => return None,
                 }
             }
-            Value::Closure(env, params, body, kind) => {
+            Value::Closure(env, patterns, offset, body, kind) => {
+                let params = &patterns[*offset..];
                 if (*kind == Lambda::Uncurried) != uncurried
                     || (uncurried && params.len() != args.len())
                 {
@@ -204,7 +205,7 @@ where
 
                 if args.len() < params.len() {
                     let partial =
-                        Value::Closure(inner, params[args.len()..].to_vec(), *body, *kind);
+                        Value::Closure(inner, patterns.clone(), offset + args.len(), *body, *kind);
                     return Some(self.reduce(self.wrap(lets, Rc::new(partial))));
                 }
 

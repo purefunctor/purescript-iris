@@ -34,7 +34,7 @@ enum Value {
     Literal(Literal),
     Evidence(SynthesizedEvidence),
     Trivial,
-    Closure(Env, Vec<PatternId>, ExpressionId, Lambda),
+    Closure(Env, Arc<[PatternId]>, usize, ExpressionId, Lambda),
     Lambda(Vec<Parameter>, V, Lambda),
     Let(Parameter, V, V),
     Recursive(Parameter, V, V),
@@ -321,26 +321,28 @@ where
             )));
         }
 
-        if !matches!(
-            storage[root].kind,
+        let result = match storage[root].kind {
             ExpressionKind::Abstraction { .. }
-                | ExpressionKind::UncurriedAbstraction { .. }
-                | ExpressionKind::Record { .. }
-                | ExpressionKind::Construct { .. }
-                | ExpressionKind::Literal { .. }
-                | ExpressionKind::Global { .. }
-        ) && !matches!(global.id, GlobalId::Generated(..))
-        {
-            return None;
-        }
+            | ExpressionKind::UncurriedAbstraction { .. }
+            | ExpressionKind::Literal { .. }
+            | ExpressionKind::Global { .. } => self.eval(&env, root)?,
+            ref kind
+                if matches!(global.id, GlobalId::Generated(..))
+                    || matches!(
+                        kind,
+                        ExpressionKind::Record { .. } | ExpressionKind::Construct { .. }
+                    ) =>
+            {
+                if !self.active.borrow_mut().insert(global.id) {
+                    return None;
+                }
+                let result = self.eval(&env, root);
+                self.active.borrow_mut().remove(&global.id);
+                result?
+            }
+            _ => return None,
+        };
 
-        if !self.active.borrow_mut().insert(global.id) {
-            return None;
-        }
-        let result = self.eval(&env, root);
-        self.active.borrow_mut().remove(&global.id);
-
-        let result = result?;
         if !self.stable(&result) {
             return None;
         }
@@ -495,28 +497,32 @@ where
             E::SynthesizedEvidence { evidence } => Value::Evidence(evidence.clone()),
             E::Abstraction { parameters, body, implicit } => Value::Closure(
                 env.clone(),
-                parameters.to_vec(),
+                parameters.clone(),
+                0,
                 *body,
                 if *implicit { Lambda::Implicit } else { Lambda::Curried },
             ),
             E::UncurriedAbstraction { parameters, body } => {
-                Value::Closure(env.clone(), parameters.to_vec(), *body, Lambda::Uncurried)
+                Value::Closure(env.clone(), parameters.clone(), 0, *body, Lambda::Uncurried)
             }
             E::Application { synthetic, .. } | E::UncurriedApplication { synthetic, .. } => {
                 let mut head = id;
-                let mut args = Vec::new();
+                let mut args = [id; 16];
+                let mut start = args.len();
                 let uncurried = matches!(expression, E::UncurriedApplication { .. });
                 while let E::Application { function, arguments, .. }
                 | E::UncurriedApplication { function, arguments, .. } = &storage[head].kind
                 {
-                    if args.len() + arguments.len() > 16
+                    if arguments.len() > start
                         || matches!(storage[head].kind, E::UncurriedApplication { .. }) != uncurried
                     {
                         break;
                     }
 
                     self.tick()?;
-                    args.extend(arguments.iter().rev().copied());
+                    let end = start;
+                    start -= arguments.len();
+                    args[start..end].copy_from_slice(arguments);
                     head = *function;
                     if uncurried {
                         break;
@@ -527,8 +533,8 @@ where
                 }
 
                 let f = self.eval(env, head)?;
-                let mut values = Vec::new();
-                for a in args.into_iter().rev() {
+                let mut values = Vec::with_capacity(args.len() - start);
+                for &a in &args[start..] {
                     let arg = if input { self.argument(env, a)? } else { self.eval(env, a)? };
                     values.push(arg);
                 }

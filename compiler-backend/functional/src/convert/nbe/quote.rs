@@ -77,7 +77,7 @@ where
         let initial = cost(storage, id);
         let mut score = 0;
         if let Some(global) = generated
-            && let Value::Closure(env, _, body, _) = value.as_ref()
+            && let Value::Closure(env, _, _, body, _) = value.as_ref()
             && env.module.is_some()
             && env.bindings.is_empty()
             && matches!(self.storage(env)[*body].kind, ExpressionKind::Let { recursive: true, .. })
@@ -270,9 +270,10 @@ where
                 *score += 1;
                 return Some(v.clone());
             }
-            Value::Closure(env, patterns, body, kind) => {
+            Value::Closure(env, patterns, offset, body, kind) => {
+                let patterns = &patterns[*offset..];
                 let mut inner = env.clone();
-                let mut parameters = Vec::new();
+                let mut parameters = Vec::with_capacity(patterns.len());
                 for pat in patterns {
                     let param = match &self.storage(env)[*pat].kind {
                         PatternKind::Variable(p) => self.fresh(p.name.clone(), p.representation)?,
