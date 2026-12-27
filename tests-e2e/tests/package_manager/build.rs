@@ -521,17 +521,27 @@ data Input = Valid Int | Invalid
 
 partial :: Input -> Int
 partial (Valid n) = n
+
+callback :: Boolean -> Int
+callback flag = (\b ->
+  if b then
+    if flag then
+      fail 33
+    else
+      fail 44
+  else 0) (choose true false)
 "#,
     );
     workspace.write("src/Main.js", "export const fail = n => { throw new Error(String(n)); };\n");
     workspace.write(
         "main.mjs",
         r#"import { strictEqual, throws } from "node:assert/strict";
-import { entry, Invalid, partial } from "./output/Main/index.js";
+import { callback, entry, Invalid, partial } from "./output/Main/index.js";
 
 strictEqual(globalThis.startup, 71);
-for (const [flag, line] of [[true, 11], [false, 13]]) {
+for (const [flag, line, inner] of [[true, 11, 25], [false, 13, 27]]) {
   throws(() => entry(flag), error => error.stack.includes(`Main.purs:${line}:7`));
+  throws(() => callback(flag), error => error.stack.includes(`Main.purs:${inner}:7`));
 }
 throws(() => partial(Invalid), error => error.stack.split("\n")[1].includes("Main.purs:19:1"));
 "#,
