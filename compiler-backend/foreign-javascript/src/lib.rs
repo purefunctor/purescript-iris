@@ -19,6 +19,7 @@ use smol_str::SmolStr;
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ForeignModule {
     pub exports: BTreeSet<SmolStr>,
+    pub constants: BTreeSet<SmolStr>,
     pub pure_prefixes: BTreeMap<SmolStr, usize>,
     pub forwarders: BTreeMap<SmolStr, usize>,
     pub errors: Arc<[Arc<str>]>,
@@ -65,6 +66,7 @@ pub fn parse_module(kind: ForeignSourceKind, content: &str) -> ForeignModule {
     if !errors.is_empty() {
         return ForeignModule {
             exports: BTreeSet::new(),
+            constants: BTreeSet::new(),
             pure_prefixes: BTreeMap::new(),
             forwarders: BTreeMap::new(),
             errors,
@@ -80,6 +82,7 @@ pub fn parse_module(kind: ForeignSourceKind, content: &str) -> ForeignModule {
     let mut functions = BTreeMap::new();
     let mut aliases = BTreeMap::new();
     let mut variables = BTreeSet::new();
+    let mut constants = BTreeSet::new();
     let mut pure_prefixes = BTreeMap::new();
     let mut forwarders = BTreeMap::new();
 
@@ -133,8 +136,12 @@ pub fn parse_module(kind: ForeignSourceKind, content: &str) -> ForeignModule {
 
             let exported = matches!(statement, Statement::ExportDeclaration(_))
                 && declaration.kind == VariableDeclarationKind::Const;
-            if exported && let Some(arity) = forwarding_arity(value) {
-                forwarders.insert(SmolStr::new(id.name.as_str()), arity);
+            if exported {
+                let name = SmolStr::new(id.name.as_str());
+                if let Some(arity) = forwarding_arity(value) {
+                    forwarders.insert(name.clone(), arity);
+                }
+                constants.insert(name);
             }
 
             let prefix = match value.without_parentheses() {
@@ -161,7 +168,7 @@ pub fn parse_module(kind: ForeignSourceKind, content: &str) -> ForeignModule {
         pure_prefixes.extend(functions);
     }
 
-    ForeignModule { exports, pure_prefixes, forwarders, errors }
+    ForeignModule { exports, constants, pure_prefixes, forwarders, errors }
 }
 
 struct StableFunctions<'a>(&'a mut BTreeMap<SmolStr, usize>);

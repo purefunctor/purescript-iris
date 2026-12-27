@@ -1751,6 +1751,13 @@ impl functional::ExternalQueries for QueryEngine {
     ) -> QueryResult<functional::ModuleResult<Arc<functional::tree::Module>>> {
         QueryEngine::functional(self, file_id)
     }
+
+    fn foreign_constant(&self, file_id: FileId, name: &str) -> QueryResult<bool> {
+        let Some(id) = self.foreign_file(file_id) else { return Ok(false) };
+        let Some(module) = self.foreign_module(id)? else { return Ok(false) };
+
+        Ok(module.constants.contains(name))
+    }
 }
 
 impl javascript::ExternalQueries for QueryEngine {

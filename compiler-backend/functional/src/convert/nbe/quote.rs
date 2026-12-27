@@ -228,12 +228,21 @@ where
             return Some(());
         }
 
-        if matches!(decl.kind, DeclarationKind::Foreign { .. }) {
-            self.defs.foreign.borrow_mut().insert(g.id);
-            return Some(());
+        if !matches!(decl.kind, DeclarationKind::Foreign { .. }) {
+            return None;
         }
 
-        None
+        match self.context.queries.foreign_constant(id, &decl.global.item_name) {
+            Ok(true) => {
+                self.defs.foreign.borrow_mut().insert(g.id);
+                Some(())
+            }
+            Ok(false) => None,
+            Err(error) => {
+                self.defs.error.replace(Some(error));
+                None
+            }
+        }
     }
 
     fn quote(&self, v: &V, score: &mut usize, depth: usize) -> Option<V> {
