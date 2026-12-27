@@ -24,5 +24,6 @@ source: tests-integration/src/fixtures.rs
   |   ^ 11:7 0 -> "none"
 8 |   return "count " + /* @__PURE__ */ Data_Show_showIntImpl(doubled);
   |   ^ 12:12 label doubled
+  |                     ^ 14:29 show value
 9 | }
   | ^ 6:1 describe count =
