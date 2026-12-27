@@ -9,3 +9,19 @@ partial = \a -> pair {markTypeInt} a
 
 escaped :: Prim.Int -> Prim.Int -> Prim.Array Prim.Int
 escaped = pair {markTypeInt}
+
+wrap :: forall r.
+  Prim.Row.Lacks @Prim.Type "x" r =>
+  Prim.Row.Lacks @Prim.Type "y" r =>
+  (Prim.Int -> Prim.Int) -> Prim.Int -> {| r } -> { n :: Prim.Int, r :: {| r } }
+wrap = \{lacksDict} -> \{lacksDict1} -> \f -> \n -> \r -> { n: f n, r }
+
+records :: (Prim.Int -> Prim.Int) -> Prim.Array { n :: Prim.Int, r :: { z :: Prim.Int } }
+records = \f ->
+  [wrap {trivial} {trivial} f (f 2) { z: f 7 }, wrap {trivial} {trivial} f (f 3) { z: f 8 }]
+
+keep :: forall r. Prim.Row.Lacks @Prim.Type "x" r => Prim.Int -> {| r } -> { n :: Prim.Int, r :: {| r } }
+keep = \{lacksDict} -> \n -> \r -> { n, r }
+
+capture :: Prim.Int -> { y :: Prim.Int } -> { n :: Prim.Int, r :: { y :: Prim.Int } }
+capture = \n -> keep {trivial} n

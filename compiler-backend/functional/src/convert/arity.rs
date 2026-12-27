@@ -2,7 +2,7 @@ use std::sync::Arc;
 
 use rustc_hash::{FxHashMap, FxHashSet};
 
-use crate::optimize::for_each_expression_child;
+use crate::optimize::{for_each_expression_child, local_uses};
 use crate::tree::{Declaration, DeclarationKind, ExpressionKind, GlobalId, PatternKind, Storage};
 
 use super::inline::call;
@@ -40,14 +40,22 @@ pub(super) fn optimize(
             continue;
         }
 
-        let ExpressionKind::Abstraction { parameters, implicit: false, .. } = &storage[root].kind
+        let (function, evidence) = match &storage[root].kind {
+            ExpressionKind::Abstraction { parameters, body, implicit: true } => {
+                (*body, parameters.len())
+            }
+            _ => (root, 0),
+        };
+        let ExpressionKind::Abstraction { parameters, implicit: false, .. } =
+            &storage[function].kind
         else {
             continue;
         };
+
         if !parameters.is_empty()
             && parameters.iter().all(|&p| matches!(storage[p].kind, PatternKind::Variable(_)))
         {
-            functions.insert(id, (parameters.len(), Vec::new()));
+            functions.insert(id, (evidence + parameters.len(), evidence, Vec::new()));
         }
     }
     if functions.is_empty() && aliases.is_empty() {
@@ -65,11 +73,14 @@ pub(super) fn optimize(
         let kind = &storage[id].kind;
         if let Some((function, arguments, _)) = call(storage, id)
             && let ExpressionKind::Global { global } = &storage[function].kind
-            && let Some((arity, calls)) = functions.get_mut(&global.id)
+            && let Some((arity, evidence, calls)) = functions.get_mut(&global.id)
             && arguments.len() == *arity
+            && arguments[..*evidence]
+                .iter()
+                .all(|&arg| matches!(storage[arg].kind, ExpressionKind::TrivialEvidence))
         {
             calls.push(id);
-            pending.extend(arguments.iter().copied());
+            pending.extend(arguments[*evidence..].iter().copied());
             continue;
         }
 
@@ -89,14 +100,32 @@ pub(super) fn optimize(
             return false;
         }
 
-        let Some((arity, calls)) = functions.get(&declaration.global.id) else { return true };
+        let Some(&(arity, evidence, ref calls)) = functions.get(&declaration.global.id) else {
+            return true;
+        };
+
         let single = calls.len() == 1;
-        if (*arity < 2 && !single) || calls.is_empty() {
+        if (arity < 2 && !single) || calls.is_empty() {
             return true;
         }
 
         let DeclarationKind::Value(root) = declaration.kind else { unreachable!() };
-        let ExpressionKind::Abstraction { parameters, body, .. } = &storage[root].kind else {
+        let function = match &storage[root].kind {
+            ExpressionKind::Abstraction { parameters, body, implicit: true } => {
+                for &pattern in parameters.iter() {
+                    let PatternKind::Variable(parameter) = &storage[pattern].kind else {
+                        return true;
+                    };
+                    if local_uses(storage, *body, parameter.id) != 0 {
+                        return true;
+                    }
+                }
+                *body
+            }
+            _ => root,
+        };
+
+        let ExpressionKind::Abstraction { parameters, body, .. } = &storage[function].kind else {
             unreachable!()
         };
         let parameters = Arc::clone(parameters);
@@ -106,11 +135,12 @@ pub(super) fn optimize(
             root,
             ExpressionKind::UncurriedAbstraction { parameters, body },
         );
+
         for &site in calls {
             let Some((function, arguments, synthetic)) = call(storage, site) else { continue };
             let kind = ExpressionKind::UncurriedApplication {
                 function: if single { root } else { function },
-                arguments: arguments.into_owned().into(),
+                arguments: Arc::from(&arguments[evidence..]),
                 synthetic,
             };
             storage.replace_expression_kind(site, kind);

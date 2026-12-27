@@ -5,5 +5,21 @@ Terms
 direct :: Prim.Int -> Prim.Int -> Prim.Array Prim.Int
 partial :: Prim.Int -> Prim.Int -> Prim.Array Prim.Int
 escaped :: Prim.Int -> Prim.Int -> Prim.Array Prim.Int
+wrap ::
+  forall (r :: Prim.Row Prim.Type).
+    Prim.Row.Lacks @Prim.Type "x" (r :: Prim.Row Prim.Type) =>
+    Prim.Row.Lacks @Prim.Type "y" (r :: Prim.Row Prim.Type) =>
+    (Prim.Int -> Prim.Int) ->
+    Prim.Int ->
+    {| (r :: Prim.Row Prim.Type) } ->
+    { n :: Prim.Int, r :: {| (r :: Prim.Row Prim.Type) } }
+records :: (Prim.Int -> Prim.Int) -> Prim.Array { n :: Prim.Int, r :: { z :: Prim.Int } }
+keep ::
+  forall (r :: Prim.Row Prim.Type).
+    Prim.Row.Lacks @Prim.Type "x" (r :: Prim.Row Prim.Type) =>
+    Prim.Int ->
+    {| (r :: Prim.Row Prim.Type) } ->
+    { n :: Prim.Int, r :: {| (r :: Prim.Row Prim.Type) } }
+capture :: Prim.Int -> { y :: Prim.Int } -> { n :: Prim.Int, r :: { y :: Prim.Int } }
 
 Types
