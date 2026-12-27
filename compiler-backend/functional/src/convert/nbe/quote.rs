@@ -555,7 +555,9 @@ where
             let action = emit(context, action)?;
             let unit = context.unit_value()?.expect("void requires a known unit term");
 
-            if context.storage[action].origin != context.origin {
+            if context.storage[action].origin != context.origin
+                && !matches!(context.storage[action].kind, E::Effect { .. })
+            {
                 let mut bindings = Vec::new();
                 let local = context.let_bound_local(
                     action,

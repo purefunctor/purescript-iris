@@ -12,7 +12,7 @@ use crate::tree::{ExpressionId, ObjectProperty, Tree};
 use crate::writer::Writer;
 
 use super::effect_loop::{CapturedLoop, capture_loop, execute_loop};
-use super::expression::rendered_expression_is_reusable;
+use super::expression::{render_let, rendered_expression_is_reusable};
 use super::{Destination, FunctionContext, FunctionRenderer, Generator, LocalBinding};
 
 pub(super) enum CapturedEffectAction {
@@ -377,6 +377,14 @@ pub(super) fn capture_effect_action(
     preferred_name: &str,
 ) -> ModuleResult<CapturedEffectAction> {
     let generator = renderer.generator;
+    if let ExpressionKind::Let { recursive: false, bindings, body } =
+        &generator.module.storage[expression].kind
+        && matches!(generator.module.storage[*body].kind, ExpressionKind::Effect { .. })
+    {
+        render_let(renderer, false, bindings)?;
+        return capture_effect_action(renderer, *body, preferred_name);
+    }
+
     if let ExpressionKind::Effect { effect } = &generator.module.storage[expression].kind {
         let effect = capture_effect(renderer, effect)?;
         return Ok(CapturedEffectAction::Effect(Box::new(effect)));

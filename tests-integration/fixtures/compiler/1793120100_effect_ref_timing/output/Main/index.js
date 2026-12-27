@@ -5,12 +5,9 @@ export function writeArgument(reference) {
   return () => {
     reference.value = $value;
     const modifyFunction = mark("modify function")((section94) => section94 + (1 | 0) | 0);
-    const $result = () => {
-      const value = reference.value;
-      const $value$1 = modifyFunction(value);
-      return reference.value = $value$1;
-    };
-    $result();
+    const value = reference.value;
+    const $value$1 = modifyFunction(value);
+    reference.value = $value$1;
     return reference.value;
   };
 }

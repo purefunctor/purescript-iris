@@ -21,6 +21,17 @@ paired make =
 ignored :: (Int -> Effect Int) -> Effect Unit
 ignored make = ignore (make 3)
 
+sequenced :: (Int -> Effect Int) -> Effect Unit
+sequenced make = do
+  ignore (make 4)
+  ignore (make 5)
+
+accumulate :: Int -> Int
+accumulate n = ST.run do
+  ref <- Ref.new 0
+  ST.for 0 n \i -> ignore (Ref.modify (_ + i) ref)
+  Ref.read ref
+
 twice :: Int -> Int
 twice n = ST.run do
   ref <- Ref.new n

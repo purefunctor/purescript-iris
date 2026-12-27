@@ -4,11 +4,9 @@ export function nestedBind(left) {
   return (right) => {
     const total = left + right | 0;
     const $value = Data_Unit.unit;
-    const $result = () => {
-      return total;
-    };
     return () => {
-      const value = $result();
+      let value;
+      value = total;
       return value;
     };
   };
@@ -17,11 +15,10 @@ export function nestedMap(left) {
   return (right) => {
     const total = left + right | 0;
     const $value = Data_Unit.unit;
-    const $result = () => {
-      return total;
-    };
     return () => {
-      return categoryFunctionDictIdentity($result());
+      let $value$1;
+      $value$1 = total;
+      return categoryFunctionDictIdentity($value$1);
     };
   };
 }
@@ -29,13 +26,11 @@ export function nestedApply(left) {
   return (right) => {
     const total = left + right | 0;
     const $value = Data_Unit.unit;
-    const $result = () => {
-      return total;
-    };
     return () => {
-      let $function;
-      $function = categoryFunctionDictIdentity;
-      return $function($result());
+      const $function = categoryFunctionDictIdentity;
+      let $argument;
+      $argument = total;
+      return $function($argument);
     };
   };
 }

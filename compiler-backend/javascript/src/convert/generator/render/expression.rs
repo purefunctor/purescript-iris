@@ -979,7 +979,7 @@ impl Generator<'_> {
     }
 }
 
-fn render_let(
+pub(super) fn render_let(
     renderer: &mut FunctionRenderer<'_, '_, '_>,
     recursive: bool,
     bindings: &[Binding],
