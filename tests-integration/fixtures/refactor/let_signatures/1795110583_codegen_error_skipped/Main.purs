@@ -1,9 +1,10 @@
 module Main where
 
-broken :: Int -> Int
-broken n =
+broken r = r { "\q" = 1 }
+
+clean :: Int
+clean =
   let
     two = 2
-    m = if then n else n
   in
     two
