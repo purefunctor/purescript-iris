@@ -12,6 +12,7 @@ pub(super) fn optimize(
     declarations: &mut Vec<Declaration>,
     directives: &FxHashMap<GlobalId, usize>,
     foreign_references: &FxHashSet<GlobalId>,
+    mut unused_closures: FxHashSet<GlobalId>,
 ) {
     let mut functions = FxHashMap::default();
     let mut aliases = FxHashMap::default();
@@ -58,7 +59,8 @@ pub(super) fn optimize(
             functions.insert(id, (evidence + parameters.len(), evidence, Vec::new()));
         }
     }
-    if functions.is_empty() && aliases.is_empty() {
+
+    if functions.is_empty() && aliases.is_empty() && unused_closures.is_empty() {
         return;
     }
 
@@ -91,16 +93,18 @@ pub(super) fn optimize(
                 continue;
             }
             functions.remove(&global.id);
+            unused_closures.remove(&global.id);
         }
         for_each_expression_child(kind, |child| pending.push(child));
     }
 
     declarations.retain(|declaration| {
-        if aliases.contains_key(&declaration.global.id) {
+        let id = declaration.global.id;
+        if aliases.contains_key(&id) || unused_closures.contains(&id) {
             return false;
         }
 
-        let Some(&(arity, evidence, ref calls)) = functions.get(&declaration.global.id) else {
+        let Some(&(arity, evidence, ref calls)) = functions.get(&id) else {
             return true;
         };
 

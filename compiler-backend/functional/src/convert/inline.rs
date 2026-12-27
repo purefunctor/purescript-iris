@@ -405,7 +405,7 @@ pub(super) fn call(
 pub(super) fn inline_imports<Q>(
     context: &mut Context<'_, Q>,
     declarations: &mut Vec<Declaration>,
-) -> ConversionResult<()>
+) -> ConversionResult<FxHashSet<GlobalId>>
 where
     Q: checking::ExternalQueries + crate::ExternalQueries,
 {
@@ -597,28 +597,34 @@ where
         }
     }
 
-    let groups = groups.into_iter().map(|((global, _), mut group)| {
+    let groups = groups.into_iter().map(|((global, arguments), mut group)| {
         let summary = imported(global, context.file_id)
             .and_then(|file| imports[&file].as_ref())
-            .and_then(|module| module.inline.get(&global));
+            .and_then(|module| module.inline.get(&global))
+            .map(|s| &s.body);
 
-        if matches!(summary.map(|s| &s.body), Some(Body::Delayed | Body::Constant(..))) {
+        if matches!(summary, Some(Body::Delayed | Body::Constant(..))) {
             group.retain(|id| forwarders.contains(id));
             if group.len() < 3 {
                 group.clear();
             }
         }
-        group
+
+        let closure = matches!(summary, Some(Body::Delayed))
+            && !arguments.iter().any(|arg| matches!(arg, Argument::Constructed(_)));
+        (group, closure)
     });
 
-    let mut groups = groups.filter(|group| group.len() > 1).collect::<Vec<_>>();
+    let mut closures = FxHashSet::default();
+    let mut groups = groups.filter(|(group, _)| group.len() > 1).collect::<Vec<_>>();
     if groups.is_empty() {
-        return factor_evidence(context, declarations, &imports);
+        factor_evidence(context, declarations, &imports)?;
+        return Ok(closures);
     }
 
-    groups.sort_by_key(|group| group[0]);
+    groups.sort_by_key(|(group, _)| group[0]);
     let reachable = reachable_expressions(&context.storage, value_roots(declarations));
-    for group in &mut groups {
+    for (group, _) in &mut groups {
         group.retain(|id| {
             reachable.contains(id)
                 && matches!(context.storage[*id].kind, ExpressionKind::Application { .. })
@@ -633,7 +639,7 @@ where
     }
 
     let reachable = reachable_expressions(&context.storage, value_roots(declarations));
-    for mut group in groups {
+    for (mut group, closure) in groups {
         group.retain(|id| reachable.contains(id));
         if group.len() < 2 {
             continue;
@@ -650,6 +656,10 @@ where
             context.storage.replace_expression_kind(id, kind.clone());
         }
 
+        if closure {
+            closures.insert(global.id);
+        }
+
         declarations.push(Declaration {
             global,
             exported: false,
@@ -659,7 +669,8 @@ where
         });
     }
 
-    factor_evidence(context, declarations, &imports)
+    factor_evidence(context, declarations, &imports)?;
+    Ok(closures)
 }
 
 #[derive(Clone, Copy, PartialEq, Eq, Hash)]

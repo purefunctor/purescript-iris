@@ -3,9 +3,9 @@ source: tests-integration/src/fixtures.rs
 ---
  1 | import * as Control_Apply from "../Control.Apply/index.js";
    | ^ 3:1 import Prelude
- 2 | import * as Effect from "../Effect/index.js";
+ 2 | import "../Effect/index.js";
    | ^ 5:1 import Effect (Effect)
- 3 | import * as Library from "../Library/index.js";
+ 3 | import "../Library/index.js";
    | ^ 6:1 import Library as Library
  4 | import * as Data_Unit from "../Data.Unit/index.js";
    | ^ 3:1 import Prelude
@@ -104,27 +104,25 @@ source: tests-integration/src/fixtures.rs
    | ^ 38:1 direct name = Library.ignoreResult (record name)
 39 | export const record = $foreign["record"];
    | ^ 8:1 foreign import record :: String -> Effect Unit
-40 | const $specialized0 = /* @__PURE__ */ Library.ignore(Effect.functorEffect);
-   | ^ 28:6 Library.ignore action
-41 | export const main = /* @__PURE__ */ (() => {
+40 | export const main = /* @__PURE__ */ (() => {
    | ^ 11:1 main = do
    |              ^ (main) 11:1 main = do
    |                                            ^ 11:1 main = do
-42 |   const $action = record("start");
+41 |   const $action = record("start");
    |   ^ 12:3 record "start"
    |                          ^ 12:10 "start"
    |                                 ^ 12:3 record "start"
-43 |   return () => {
+42 |   return () => {
    |   ^ (main) 12:3 record "start"
    |                ^ 12:3 record "start"
-44 |     $action();
+43 |     $action();
    |     ^ 12:3 record "start"
-45 |     return record("Iris")();
+44 |     return record("Iris")();
    |     ^ 14:3 record name
    |                   ^ 13:16 "Iris"
    |                         ^ 14:3 record name
-46 |   };
+45 |   };
    |   ^ 12:3 record "start"
-47 | })();
+46 | })();
    | ^ 11:1 main = do
    |   ^ (main) 11:1 main = do
