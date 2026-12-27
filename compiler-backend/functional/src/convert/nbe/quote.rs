@@ -380,12 +380,8 @@ where
                     }
                 }
 
-                let cost = match body.as_ref() {
-                    Value::Void(Some(action), _) if bound(action) => 3,
-                    _ => 4,
-                };
                 let binding = LocalBinding { parameter: p.clone(), value: rhs, origin: *origin };
-                (Value::Let(binding, body), cost)
+                (Value::Let(binding, body), 4)
             }
             Value::Call(f, args, uncurried, synthetic, origin) => {
                 let f = child(f)?;
@@ -420,7 +416,7 @@ where
             Value::Unary(op, a) => (Value::Unary(*op, child(a)?), 1),
             Value::Binary(op, a, b) => (Value::Binary(*op, child(a)?, child(b)?), 1),
             Value::Pure(a) => (Value::Pure(child(a)?), 2),
-            Value::Void(Some(action), origin) => (Value::Void(Some(child(action)?), *origin), 4),
+            Value::Void(Some(action), origin) => (Value::Void(Some(child(action)?), *origin), 3),
             Value::Void(None, _) => return None,
             Value::Bind(action, p, body, origin) => {
                 let action = child(action)?;

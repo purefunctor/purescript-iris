@@ -70,19 +70,15 @@ source: tests-integration/src/fixtures.rs
    |                  ^ 32:16 record name
    |                         ^ 32:23 name
    |                             ^ 32:16 record name
-26 |   const $action = /* @__PURE__ */ $specialized0(action);
-   |   ^ 34:5 Library.ignore action
-   |                                                 ^ 34:20 action
-   |                                                       ^ 34:5 Library.ignore action
-27 |   return () => {
+26 |   return () => {
    |   ^ (repeated) 34:5 Library.ignore action
    |                ^ 34:5 Library.ignore action
-28 |     $action();
+27 |     action();
    |     ^ 34:5 Library.ignore action
-29 |     return (/* @__PURE__ */ $specialized0(action))();
+28 |     action();
    |     ^ 35:5 Library.ignore action
-   |                                           ^ 35:20 action
-   |                                                 ^ 35:5 Library.ignore action
+29 |     return Data_Unit.unit;
+   |     ^ 35:5 Library.ignore action
 30 |   };
    |   ^ 34:5 Library.ignore action
 31 | }
