@@ -1,3 +1,4 @@
+import "../Partial/index.js";
 import { _crashWith as Partial__crashWith } from "../Partial/foreign.js";
 import * as $foreign from "./foreign.js";
 export function tracedValue(value) {

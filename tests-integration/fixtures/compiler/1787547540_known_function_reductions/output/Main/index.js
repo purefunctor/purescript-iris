@@ -1,3 +1,4 @@
+import "../Lookalike/index.js";
 import * as $foreign from "./foreign.js";
 export function directApplyOrder($boolean) {
   return observe("function")((value) => value)(observe("argument")(42 | 0));

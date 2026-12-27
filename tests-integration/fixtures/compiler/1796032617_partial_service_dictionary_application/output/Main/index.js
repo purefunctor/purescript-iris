@@ -1,3 +1,4 @@
+import "../Data.Show/index.js";
 export function f(showIntDict) {
   return (hasLoggerRDict) => {
     return (x) => x;

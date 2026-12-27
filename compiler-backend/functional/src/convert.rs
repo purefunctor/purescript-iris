@@ -218,7 +218,7 @@ where
     }
 
     validate_runtime_exports(&context, &declarations, &surface)?;
-    inline::inline_imports(&mut context, &mut declarations)?;
+    let references = inline::inline_imports(&mut context, &mut declarations)?;
     context.lower_eff_programs(&declarations)?;
 
     let recursive_globals = declarations
@@ -233,6 +233,9 @@ where
 
     // StyleX consumes the emitted expressions, including literals substituted for local bindings.
     let stylex_theme_imports = context.validate_stylex_uses(&declarations)?;
+    let runtime_imports = references.difference(&stylex_theme_imports);
+    let runtime_imports = runtime_imports.filter_map(|&id| inline::imported(id, context.file_id));
+    let runtime_imports = runtime_imports.collect::<FxHashSet<_>>();
 
     let directives = inline::directives(&context.queries.content(context.file_id)?, &declarations);
     let foreign_references = nbe::normalize(&mut context, &declarations, &directives)?;
@@ -251,6 +254,7 @@ where
         file_id,
         module_name: SmolStr::clone(&dependency.module_name),
         import: import_statements.get(&file_id).copied(),
+        runtime: runtime_imports.contains(&file_id),
     });
     let mut dependencies = dependencies.collect_vec();
     dependencies.sort_by(|left, right| {

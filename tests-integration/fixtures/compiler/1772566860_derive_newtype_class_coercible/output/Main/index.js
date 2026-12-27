@@ -1,3 +1,4 @@
+import "../Data.Newtype/index.js";
 import * as Unsafe_Coerce from "../Unsafe.Coerce/index.js";
 export const newtypeUserIdInt = { Coercible0: () => ({}) };
 export const wrapUserId = Unsafe_Coerce.unsafeCoerce;

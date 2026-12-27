@@ -1,3 +1,4 @@
+import "../Data.Array/index.js";
 import * as Data_Function_Uncurried from "../Data.Function.Uncurried/index.js";
 import { unsafeIndexImpl as Data_Array_unsafeIndexImpl } from "../Data.Array/foreign.js";
 export function arrayLength(values) {

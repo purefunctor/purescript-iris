@@ -359,7 +359,7 @@ fn summarize(
     Some(Summary { arity, body })
 }
 
-fn imported(id: GlobalId, current: FileId) -> Option<FileId> {
+pub(super) fn imported(id: GlobalId, current: FileId) -> Option<FileId> {
     let file = match id {
         GlobalId::Term(file, _)
         | GlobalId::Instance(
@@ -405,7 +405,7 @@ pub(super) fn call(
 pub(super) fn inline_imports<Q>(
     context: &mut Context<'_, Q>,
     declarations: &mut Vec<Declaration>,
-) -> ConversionResult<()>
+) -> ConversionResult<FxHashSet<GlobalId>>
 where
     Q: checking::ExternalQueries + crate::ExternalQueries,
 {
@@ -416,9 +416,17 @@ where
     let mut closed = Vec::new();
     let mut groups = FxHashMap::<(GlobalId, Vec<Argument>), Vec<ExpressionId>>::default();
 
+    let mut references = FxHashSet::default();
     let reachable = reachable_expressions(&context.storage, value_roots(declarations));
     for id in reachable.iter() {
         let storage = &context.storage;
+        if let ExpressionKind::Global { global } | ExpressionKind::Constructor { global } =
+            &storage[id].kind
+            && imported(global.id, context.file_id).is_some()
+        {
+            references.insert(global.id);
+        }
+
         let Some((head, args, synthetic)) = call(storage, id) else { continue };
         if !synthetic && matches!(args, Cow::Owned(_)) {
             continue;
@@ -606,7 +614,8 @@ where
 
     let mut groups = groups.filter(|group| group.len() > 1).collect::<Vec<_>>();
     if groups.is_empty() {
-        return factor_evidence(context, declarations, &imports);
+        factor_evidence(context, declarations, &imports)?;
+        return Ok(references);
     }
 
     groups.sort_by_key(|group| group[0]);
@@ -652,7 +661,8 @@ where
         });
     }
 
-    factor_evidence(context, declarations, &imports)
+    factor_evidence(context, declarations, &imports)?;
+    Ok(references)
 }
 
 #[derive(Clone, Copy, PartialEq, Eq, Hash)]

@@ -1,3 +1,4 @@
+import "../Data.Boolean/index.js";
 import * as Data_Unit from "../Data.Unit/index.js";
 import * as $runtime from "../runtime.js";
 export const Literal = ($value0) => ({

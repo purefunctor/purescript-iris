@@ -1,4 +1,5 @@
 import * as Data_Functor from "../Data.Functor/index.js";
+import "../Data.Show/index.js";
 import * as Data_Unit from "../Data.Unit/index.js";
 import * as Effect from "../Effect/index.js";
 import * as Effect_Exception from "../Effect.Exception/index.js";

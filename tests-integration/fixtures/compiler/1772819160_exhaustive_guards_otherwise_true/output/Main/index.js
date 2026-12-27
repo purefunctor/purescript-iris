@@ -1,3 +1,4 @@
+import "../Data.Boolean/index.js";
 import * as $foreign from "./foreign.js";
 export function test(x) {
   const n = x;

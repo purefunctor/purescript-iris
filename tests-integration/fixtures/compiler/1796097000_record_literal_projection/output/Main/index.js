@@ -1,3 +1,4 @@
+import "../Data.Show/index.js";
 import { showIntImpl as Data_Show_showIntImpl } from "../Data.Show/foreign.js";
 export function simple(x) {
   return x;

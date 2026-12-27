@@ -1,4 +1,5 @@
 import * as Control_Bind from "../Control.Bind/index.js";
+import "../Control.Monad.ST.Internal/index.js";
 import { bind_ as Control_Monad_ST_Internal_bind_ } from "../Control.Monad.ST.Internal/foreign.js";
 import * as $foreign from "./foreign.js";
 export function branched(choose) {

@@ -1,3 +1,4 @@
+import "../Lookalike/index.js";
 import * as $foreign from "./foreign.js";
 export function composeOrder($boolean) {
   return /* @__PURE__ */ observe("outer")((value) => value)(/* @__PURE__ */ observe("inner")((value$1) => value$1)(observe("argument")(42 | 0)));

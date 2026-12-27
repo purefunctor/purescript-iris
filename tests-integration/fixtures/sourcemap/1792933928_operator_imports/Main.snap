@@ -1,6 +1,8 @@
 ---
 source: tests-integration/src/fixtures.rs
 ---
-1 | export const chosen = 3 | 0;
+1 | import "../Underlying/index.js";
+  | ^ 3:1 import Operators ((<#>))
+2 | export const chosen = 3 | 0;
   | ^ 6:1 chosen = 3 <#> 9
   |                       ^ 6:10 3 <#> 9

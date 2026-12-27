@@ -1,3 +1,5 @@
+import "../Data.Show/index.js";
+import "../Partial/index.js";
 import { showIntImpl as Data_Show_showIntImpl } from "../Data.Show/foreign.js";
 import { _crashWith as Partial__crashWith } from "../Partial/foreign.js";
 import * as $runtime from "../runtime.js";

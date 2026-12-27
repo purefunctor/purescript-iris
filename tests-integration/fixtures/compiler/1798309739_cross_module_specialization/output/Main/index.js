@@ -1,3 +1,6 @@
+import "../Data.Boolean/index.js";
+import "../Data.Eq/index.js";
+import "../Data.Maybe/index.js";
 import * as Library from "../Library/index.js";
 import { observe as Library_observe } from "../Library/foreign.js";
 export const Empty = "Empty";

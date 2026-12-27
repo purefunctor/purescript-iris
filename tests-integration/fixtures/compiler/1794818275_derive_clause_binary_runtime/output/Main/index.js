@@ -1,10 +1,14 @@
 import * as Control_Apply from "../Control.Apply/index.js";
 import * as Control_Category from "../Control.Category/index.js";
+import "../Data.Bifoldable/index.js";
+import "../Data.Bifunctor/index.js";
 import * as Data_Bitraversable from "../Data.Bitraversable/index.js";
 import * as Data_Eq from "../Data.Eq/index.js";
 import * as Data_Functor from "../Data.Functor/index.js";
 import * as Data_Maybe from "../Data.Maybe/index.js";
+import "../Data.Monoid/index.js";
 import * as Data_Semigroup from "../Data.Semigroup/index.js";
+import "../Data.Show/index.js";
 import { showIntImpl as Data_Show_showIntImpl } from "../Data.Show/foreign.js";
 import * as $runtime from "../runtime.js";
 export const Pair = ($value0) => ($value1) => ({

@@ -199,7 +199,7 @@ impl<'a> Writer<'a> {
         let source = StringLiteral::new(self.span(), self.text(path), None, &self.builder);
         let statement = Statement::new_import_declaration(
             self.span(),
-            Some(specifiers),
+            (!bindings.is_empty()).then_some(specifiers),
             source,
             None,
             None,

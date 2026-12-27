@@ -1,5 +1,7 @@
 import * as Control_Category from "../Control.Category/index.js";
 import * as Data_Eq from "../Data.Eq/index.js";
+import "../Data.Lens.Iso/index.js";
+import "../Data.Profunctor/index.js";
 import * as Data_Show from "../Data.Show/index.js";
 import { showIntImpl as Data_Show_showIntImpl } from "../Data.Show/foreign.js";
 import * as $runtime from "../runtime.js";

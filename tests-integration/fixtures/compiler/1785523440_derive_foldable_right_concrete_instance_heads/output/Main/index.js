@@ -1,3 +1,4 @@
+import "../Data.Foldable/index.js";
 import * as Data_Semigroup from "../Data.Semigroup/index.js";
 import * as $runtime from "../runtime.js";
 export const Product = ($value0) => ($value1) => ({

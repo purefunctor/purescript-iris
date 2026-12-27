@@ -288,16 +288,24 @@ fn render_imports(renderer: &mut ModuleRenderer<'_, '_, '_>) {
         return;
     }
     let rendered_module_namespaces = generator.rendered_module_namespaces.borrow();
-    let mut dependencies = rendered_module_namespaces
+    let dependencies = &generator.module.dependencies;
+    let original = dependencies.iter().filter(|d| d.runtime);
+    let added = dependencies
         .iter()
-        .map(|&file_id| (file_id, generator.module_dependency(file_id)))
-        .collect_vec();
-    dependencies.sort_by_key(|(_, dependency)| dependency.module_name.as_str());
-    for (file_id, dependency) in dependencies {
+        .filter(|d| !d.runtime && rendered_module_namespaces.contains(&d.file_id));
+    for dependency in original.chain(added) {
         let _origin = tree.enter_origin(dependency.import.map(Origin::Import));
-        let namespace = &generator.external_module_namespaces[&file_id];
         let path = format!("../{}", module_filename(&dependency.module_name));
-        writer.import_namespace(namespace, &path);
+        if rendered_module_namespaces.contains(&dependency.file_id) {
+            let namespace = &generator.external_module_namespaces[&dependency.file_id];
+            writer.import_namespace(namespace, &path);
+        } else if !generator.external_named_imports.iter().any(|(&id, binding)| {
+            global_file(id) == dependency.file_id
+                && binding.foreign.is_none()
+                && !generator.module.stylex_theme_imports.contains(&id)
+        }) {
+            writer.import_named(&[], &path);
+        }
     }
     render_named_imports(generator, tree, writer, generator.external_named_imports.keys().copied());
     if let Some(theme) = &generator.stylex_theme {

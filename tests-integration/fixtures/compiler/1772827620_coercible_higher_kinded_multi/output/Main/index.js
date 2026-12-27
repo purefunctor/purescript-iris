@@ -1,3 +1,4 @@
+import "../Safe.Coerce/index.js";
 import * as Unsafe_Coerce from "../Unsafe.Coerce/index.js";
 export const Left = ($value0) => ({
   tag: "Left",
