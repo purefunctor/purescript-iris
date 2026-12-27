@@ -1,6 +1,6 @@
 use std::sync::Arc;
 
-use rustc_hash::FxHashMap;
+use rustc_hash::{FxHashMap, FxHashSet};
 
 use crate::optimize::for_each_expression_child;
 use crate::tree::{Declaration, DeclarationKind, ExpressionKind, GlobalId, PatternKind, Storage};
@@ -11,8 +11,10 @@ pub(super) fn optimize(
     storage: &mut Storage,
     declarations: &mut Vec<Declaration>,
     directives: &FxHashMap<GlobalId, usize>,
+    foreign_references: &FxHashSet<GlobalId>,
 ) {
     let mut functions = FxHashMap::default();
+    let mut aliases = FxHashMap::default();
     let mut pending = Vec::new();
     for declaration in &*declarations {
         let DeclarationKind::Value(root) = declaration.kind else { continue };
@@ -22,8 +24,19 @@ pub(super) fn optimize(
         if declaration.exported
             || declaration.recursive_group.is_some()
             || directives.contains_key(&id)
-            || !matches!(id, GlobalId::Term(..))
         {
+            continue;
+        }
+
+        if matches!(id, GlobalId::Generated(..))
+            && let ExpressionKind::Global { global } = &storage[root].kind
+            && foreign_references.contains(&global.id)
+        {
+            aliases.insert(id, global.clone());
+            continue;
+        }
+
+        if !matches!(id, GlobalId::Term(..)) {
             continue;
         }
 
@@ -37,7 +50,7 @@ pub(super) fn optimize(
             functions.insert(id, (parameters.len(), Vec::new()));
         }
     }
-    if functions.is_empty() {
+    if functions.is_empty() && aliases.is_empty() {
         return;
     }
 
@@ -61,12 +74,21 @@ pub(super) fn optimize(
         }
 
         if let ExpressionKind::Global { global } = kind {
+            if let Some(target) = aliases.get(&global.id) {
+                storage
+                    .replace_expression_kind(id, ExpressionKind::Global { global: target.clone() });
+                continue;
+            }
             functions.remove(&global.id);
         }
         for_each_expression_child(kind, |child| pending.push(child));
     }
 
     declarations.retain(|declaration| {
+        if aliases.contains_key(&declaration.global.id) {
+            return false;
+        }
+
         let Some((arity, calls)) = functions.get(&declaration.global.id) else { return true };
         let single = calls.len() == 1;
         if (*arity < 2 && !single) || calls.is_empty() {

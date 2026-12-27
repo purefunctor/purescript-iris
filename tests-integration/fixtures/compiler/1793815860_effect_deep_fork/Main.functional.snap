@@ -49,5 +49,3 @@ recursive[1] countdown = \remaining%8:Unboxed(Int) ->
                       in uncurried.call effect.bind effArgument%24:Uniform
                         \value%33:Uniform -> effect.pure (Pure value%33:Uniform)())))())))()))(
         report%32:Heap)))
-
-showIntDictShow = showIntImpl

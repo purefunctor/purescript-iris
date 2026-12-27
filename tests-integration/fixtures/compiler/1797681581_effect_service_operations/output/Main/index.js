@@ -114,5 +114,4 @@ export function run(report) {
 function $symbol(name) {
   return { reflectSymbol: ($argument) => name };
 }
-const showIntDictShow = Data_Show_showIntImpl;
 const $specialized1 = /* @__PURE__ */ Iris_Effect_Environment.join1({})(/* @__PURE__ */ $symbol("Main.Pool"))({})({})(/* @__PURE__ */ $symbol("Main.Metrics"))({})({});

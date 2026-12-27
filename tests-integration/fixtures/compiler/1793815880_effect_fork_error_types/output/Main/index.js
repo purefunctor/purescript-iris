@@ -228,7 +228,6 @@ export function run(report) {
 }
 const setTimeout = $foreign["setTimeout"];
 const clearTimeout = $foreign["clearTimeout"];
-const showIntDictShow = Data_Show_showIntImpl;
 const innerRelease = /* @__PURE__ */ (() => {
   return Iris_Effect_Eff.bracket((environment) => /* @__PURE__ */ $Pure(Data_Unit.unit))(($unit) => (environment$1) => /* @__PURE__ */ $Throw("release"))(($unit$1) => {
     const effArgument = delay(1e3 | 0);

@@ -99,8 +99,6 @@ title = \hasCatalogueServicesDict%33:Heap ->
             \count%39:Unboxed(Int) -> report%40:Heap
               (string.append "lookups " (showIntImpl count%39:Unboxed(Int)))))
 
-showIntDictShow = showIntImpl
-
 $specialized1 = join1
   <trivial evidence>
   ($symbol "Main.Pool")

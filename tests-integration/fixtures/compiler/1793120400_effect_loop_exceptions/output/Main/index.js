@@ -46,7 +46,6 @@ export function record(visited) {
     };
   };
 }
-const showIntDictShow = Data_Show_showIntImpl;
 export const forAborts = /* @__PURE__ */ (() => {
   return observe((visited) => {
     return () => {

@@ -240,7 +240,7 @@ where
     let directives = inline::directives(&context.queries.content(context.file_id)?, &declarations);
     let foreign_references = nbe::normalize(&mut context, &declarations, &directives)?;
     let inline = inline::closed_workers(&mut context, &mut declarations, &directives)?;
-    arity::optimize(&mut context.storage, &mut declarations, &directives);
+    arity::optimize(&mut context.storage, &mut declarations, &directives, &foreign_references);
 
     let resolved = context.queries.resolved(context.file_id)?;
     let import_statements = import_statements(&context, &resolved)?;

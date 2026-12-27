@@ -80,7 +80,6 @@ export function run(report) {
     });
   }));
 }
-const showIntDictShow = Data_Show_showIntImpl;
 const counted = /* @__PURE__ */ (() => {
   return Data_Foldable_foldlArray((action) => {
     return ($int) => {

@@ -100,5 +100,3 @@ applied = foldlArray
                                     in uncurried.call effect.bind effArgument%54:Uniform
                                       \value%66:Uniform -> effect.pure (Pure value%66:Uniform)())))(
                               ))))())))())))())))
-
-showIntDictShow = showIntImpl

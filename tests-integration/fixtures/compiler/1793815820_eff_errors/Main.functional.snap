@@ -88,5 +88,3 @@ describe = \section88%4:Heap ->
                                               uncurried.call say(report%7:Heap, "after uncaught")
                                                 environment%73:Heap))())))())))())))())))())))())))(
                     ))))())))()))(report%75:Heap)))
-
-showIntDictShow = showIntImpl

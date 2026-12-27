@@ -111,5 +111,4 @@ export function run(report) {
 function $symbol(name) {
   return { reflectSymbol: ($argument) => name };
 }
-const showIntDictShow = Data_Show_showIntImpl;
 export const newtypeCatalogueEnvironmentServices = { Coercible0: () => ({}) };

@@ -222,5 +222,3 @@ innerCanceler = async
                                                 \$unit%99:Uniform -> effect.pure (Throw 99)(
                                               )))) (\$int%105:Unboxed(Int) -> Pure unit))())))())))(
                                 ))))())))())))())))())))()))(report%124:Heap)))
-
-showIntDictShow = showIntImpl

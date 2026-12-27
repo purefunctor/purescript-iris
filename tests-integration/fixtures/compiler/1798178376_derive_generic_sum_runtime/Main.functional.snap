@@ -64,5 +64,3 @@ source: tests-integration/src/fixtures.rs
 @export observed = arrayMap
   (\composeArgument%16:Uniform -> describe (roundtrip composeArgument%16:Uniform))
   [Empty, Point 1, Line 2 3, Named { name: "line" }, Full]
-
-showIntDictShow = showIntImpl
