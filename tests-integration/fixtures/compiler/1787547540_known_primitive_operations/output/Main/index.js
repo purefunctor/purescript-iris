@@ -3,6 +3,7 @@ import * as Data_Ring from "../Data.Ring/index.js";
 import * as Data_Semiring from "../Data.Semiring/index.js";
 import * as Lookalike from "../Lookalike/index.js";
 import * as $foreign from "./foreign.js";
+import * as $runtime from "../runtime.js";
 export function booleanNot(value) {
   return !value;
 }
@@ -43,7 +44,7 @@ export function conjCase(left) {
           $result = false;
           break $case;
         }
-        throw new Error("Pattern match failure");
+        $runtime.fail();
       }
     } else {
       $result = false;
@@ -67,7 +68,7 @@ export function disjCase(left) {
           $result = false;
           break $case;
         }
-        throw new Error("Pattern match failure");
+        $runtime.fail();
       }
     }
     return $result;
@@ -88,7 +89,7 @@ export function conjFunctionOrder(left) {
           $result = false;
           break $case;
         }
-        throw new Error("Pattern match failure");
+        $runtime.fail();
       }
     } else {
       $result = false;
@@ -145,11 +146,11 @@ export function integerAddOrder($boolean) {
 }
 export function lookalikeAdd(left) {
   return (right) => {
-    return /* @__PURE__ */ Lookalike.add(Lookalike.semiringInt)(left)(right);
+    return /* @__PURE__ */ Lookalike.intAdd(left)(right);
   };
 }
 export function lookalikeNegate(value) {
-  return Lookalike.negate(value);
+  return value;
 }
 export const observe = $foreign["observe"];
 export const readTrace = $foreign["readTrace"];

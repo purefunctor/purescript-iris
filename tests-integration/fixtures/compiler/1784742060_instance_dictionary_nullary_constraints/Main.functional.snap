@@ -8,4 +8,4 @@ source: tests-integration/src/fixtures.rs
 @export foreign boolean
 
 @export instance exampleInt = \failTextDict%4:Heap requiredIntDict%5:Heap failTextDict%6:Heap ->
-  { example: implementation failTextDict%4:Heap requiredIntDict%5:Heap failTextDict%6:Heap }
+  { example: boolean }

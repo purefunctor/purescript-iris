@@ -185,13 +185,14 @@ function Main.checked(v0: Int, v1: Heap) -> Uniform
     v7: Int = tag v1
     v8: Int = 1
     v9: Boolean = integer.equal v7, v8
-    branch v9 b4 b9
+    branch v9 b4 b3
   b2():
     drop v1
     v5: Heap = constant 0
     v6: Uniform = convert v5
     return v6
   b3():
+    drop v1
     fail "pattern match failure"
   b4():
     v10: Uniform = field v1.0
@@ -200,31 +201,22 @@ function Main.checked(v0: Int, v1: Heap) -> Uniform
     unpack v1/2 keep [1]
     v13: Heap = convert v12
     v14: Boolean = integer.equal v11, v0
-    branch v14 b6 b5
+    branch v14 b5 b6
   b5():
-    v18: Boolean = true
-    branch v18 b8 b7
-  b6():
     drop v13
     v15: Heap = constant 3
     v16: Heap = foreign Data_Show__showIntImpl(v11)
     v17: Heap = string.append v15, v16
     drop v16
     tail call Partial.Unsafe.unsafeCrashWith(v17)
-  b7():
-    drop v13
-    jump b3()
-  b8():
-    v19: Int = 1
-    v20: Int = integer.add v11, v19
-    v21: Uniform = convert v20
-    v22: Uniform = convert v13
-    v23: Heap = construct 1 [v21, v22]
-    v24: Uniform = convert v23
-    return v24
-  b9():
-    drop v1
-    jump b3()
+  b6():
+    v18: Int = 1
+    v19: Int = integer.add v11, v18
+    v20: Uniform = convert v19
+    v21: Uniform = convert v13
+    v22: Heap = construct 1 [v20, v21]
+    v23: Uniform = convert v22
+    return v23
 
 function Main.label(v0: Int, v1: Int) -> Uniform
   b0():

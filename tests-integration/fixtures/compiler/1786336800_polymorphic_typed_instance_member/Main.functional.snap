@@ -11,10 +11,4 @@ source: tests-integration/src/fixtures.rs
 
 @export instance convertFG = { convert: unsafeCoerce, convertExplicit: unsafeCoerce }
 
-@export instance clash1 = {
-  clash:
-    \value%3:Uniform ->
-      case value%3:Uniform of
-        matched%4:Uniform ->
-          unsafeCoerce matched%4:Uniform
-}
+@export instance clash1 = { clash: \value%3:Uniform -> unsafeCoerce value%3:Uniform }

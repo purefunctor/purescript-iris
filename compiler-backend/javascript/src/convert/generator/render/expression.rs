@@ -605,7 +605,7 @@ impl Generator<'_> {
                     Step::Combine(operator, left, left_depth) => {
                         let result = binary_expression(
                             tree,
-                            self.runtime_namespace.as_ref(),
+                            &self.runtime_namespace,
                             operator,
                             left,
                             value.value,
@@ -1138,10 +1138,6 @@ fn render_lazy_let(
     bindings: &[Binding],
 ) -> ModuleResult<()> {
     let FunctionRenderer { generator, tree, writer, context } = renderer;
-    let runtime = generator
-        .runtime_namespace
-        .as_deref()
-        .expect("invariant violated: recursive local values require the JavaScript runtime");
     let mut bindings = bindings.iter().collect_vec();
     bindings.sort_by_key(|binding| binding.source_order);
     let names =
@@ -1155,7 +1151,7 @@ fn render_lazy_let(
     }
     for (binding, accessor) in bindings.iter().zip(&accessors) {
         let _origin = tree.enter_origin(generator.binding_origin(binding));
-        let runtime = tree.identifier(runtime);
+        let runtime = tree.identifier(&generator.runtime_namespace);
         let binding_function = tree.member(runtime, "binding");
         let source_name = tree.string(binding.parameter.name.as_str());
         let binding_function = tree.expression(binding_function);

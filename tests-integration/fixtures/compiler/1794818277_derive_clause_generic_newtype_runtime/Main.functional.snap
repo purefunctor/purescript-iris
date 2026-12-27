@@ -4,11 +4,7 @@ source: tests-integration/src/fixtures.rs
 @export constructor Phantom/1
 
 @export instance genericPhantomConstructorArgumentInt = {
-  to:
-    \representation%0:Unboxed(Int) ->
-      case representation%0:Unboxed(Int) of
-        field0%1:Unboxed(Int) ->
-          Phantom field0%1:Unboxed(Int),
+  to: \representation%0:Unboxed(Int) -> Phantom representation%0:Unboxed(Int),
   from:
     \value%2:Heap ->
       case value%2:Heap of
@@ -19,23 +15,13 @@ source: tests-integration/src/fixtures.rs
 @export instance newtypeTagged = { "Coercible0": \() -> <trivial evidence> }
 
 @export instance genericTaggedConstructorArgument = {
-  to:
-    \representation%4:Uniform ->
-      case representation%4:Uniform of
-        field0%5:Uniform ->
-          field0%5:Uniform,
-  from:
-    \value%6:Uniform ->
-      case value%6:Uniform of
-        field0%7:Uniform ->
-          field0%7:Uniform
+  to: \representation%4:Uniform -> representation%4:Uniform,
+  from: \value%6:Uniform -> value%6:Uniform
 }
 
 @export roundtrip = \value%8:Heap ->
   to genericPhantomConstructorArgumentInt (from genericPhantomConstructorArgumentInt value%8:Heap)
 
-@export result = unwrap newtypeTagged (wrap newtypeTagged 42)
+@export result = unsafeCoerce 42
 
-@export observed = case roundtrip (Phantom 37) of
-  Phantom value%9:Unboxed(Int) ->
-    value%9:Unboxed(Int)
+@export observed = 37

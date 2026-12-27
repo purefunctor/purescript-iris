@@ -3,15 +3,13 @@ source: tests-integration/src/fixtures.rs
 ---
 @export identity = \value%0:Uniform -> value%0:Uniform
 
-@export inlineGlobal = \value%1:Unboxed(Boolean) -> identity value%1:Unboxed(Boolean)
+@export inlineGlobal = \value%1:Unboxed(Boolean) -> value%1:Unboxed(Boolean)
 
-@export inlineProperty = \record%2:Heap -> identity record%2:Heap.value
+@export inlineProperty = \record%2:Heap -> record%2:Heap.value
 
-@export inlineLiteral = \condition%3:Unboxed(Boolean) ->
-  if condition%3:Unboxed(Boolean) then true else false
+@export inlineLiteral = \condition%3:Unboxed(Boolean) -> condition%3:Unboxed(Boolean)
 
-@export inlineClosure = \value%5:Unboxed(Boolean) ->
-  (\item%4:Unboxed(Boolean) -> item%4:Unboxed(Boolean)) value%5:Unboxed(Boolean)
+@export inlineClosure = \value%5:Unboxed(Boolean) -> value%5:Unboxed(Boolean)
 
 @export inlineCall = \function%6:Heap value%7:Unboxed(Boolean) ->
   function%6:Heap value%7:Unboxed(Boolean)
@@ -28,7 +26,7 @@ source: tests-integration/src/fixtures.rs
 @export inlineRepeatedAlias = \value%15:Unboxed(Boolean) ->
   { first: value%15:Unboxed(Boolean), second: value%15:Unboxed(Boolean) }
 
-@export inlineSingleUseProperty = \record%17:Heap -> identity record%17:Heap.value
+@export inlineSingleUseProperty = \record%17:Heap -> record%17:Heap.value
 
 @export keepMultiUseClosure = \captured%20:Unboxed(Boolean) ->
   let

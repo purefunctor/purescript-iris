@@ -1,10 +1,11 @@
 import * as Data_Functor from "../Data.Functor/index.js";
-import * as Data_Show from "../Data.Show/index.js";
 import * as Data_Unit from "../Data.Unit/index.js";
 import * as Effect from "../Effect/index.js";
 import * as Iris_Effect_Eff from "../Iris.Effect.Eff/index.js";
 import * as Iris_Effect_Fiber from "../Iris.Effect.Fiber/index.js";
+import { showIntImpl as Data_Show_showIntImpl } from "../Data.Show/foreign.js";
 import * as $foreign from "./foreign.js";
+import * as $runtime from "../runtime.js";
 function say(report) {
   return (message) => {
     const effArgument = report(message);
@@ -90,7 +91,7 @@ function withSelf(report) {
                         if (found === "Nothing") {
                           return say(report)("missing fiber")(environment$2);
                         }
-                        throw new Error("Pattern match failure");
+                        $runtime.fail();
                       }
                     };
                   }
@@ -140,7 +141,7 @@ function withSelf(report) {
                           $result$2 = "died";
                           break $case;
                         }
-                        throw new Error("Pattern match failure");
+                        $runtime.fail();
                       }
                       return $function$3($result$2)(environment);
                     }
@@ -242,7 +243,7 @@ export function beforeImmediateCallback(report) {
                           return {
                             tag: "Bind",
                             _1: effArgument$2(environment),
-                            _2: (value) => say(report)("after callback " + /* @__PURE__ */ Data_Show.show(Data_Show.showInt)(value))(environment)
+                            _2: (value) => say(report)("after callback " + /* @__PURE__ */ Data_Show_showIntImpl(value))(environment)
                           };
                         }
                       };

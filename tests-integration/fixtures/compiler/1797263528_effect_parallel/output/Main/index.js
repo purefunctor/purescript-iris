@@ -7,10 +7,11 @@ import * as Effect from "../Effect/index.js";
 import * as Effect_Exception from "../Effect.Exception/index.js";
 import * as Iris_Effect_Eff from "../Iris.Effect.Eff/index.js";
 import * as Iris_Effect_Fiber from "../Iris.Effect.Fiber/index.js";
+import * as $runtime from "../runtime.js";
 export function concurrent(left) {
   return (right) => {
     return (use) => {
-      const effArgument = /* @__PURE__ */ Control_Parallel_Class.sequential(Iris_Effect_Eff.parallelEff)(/* @__PURE__ */ Control_Apply.apply(Iris_Effect_Eff.applyParEff)(/* @__PURE__ */ Data_Functor.map(Iris_Effect_Eff.functorParEff)(($unit) => ($unit$1) => Data_Unit.unit)(/* @__PURE__ */ parallelParEffServicesStringEffDictParallel(left)))(/* @__PURE__ */ parallelParEffServicesStringEffDictParallel(right)));
+      const effArgument = /* @__PURE__ */ Control_Apply.apply(Iris_Effect_Eff.applyParEff)(/* @__PURE__ */ Data_Functor.map(Iris_Effect_Eff.functorParEff)(($unit) => ($unit$1) => Data_Unit.unit)(left))(right);
       return (environment) => {
         return {
           tag: "Run",
@@ -40,7 +41,6 @@ export function serial(left) {
                 return {
                   tag: "Run",
                   _1: () => {
-                    const appliedFunction = (($unit) => ($unit$1) => Data_Unit.unit)(mappedValue);
                     return {
                       tag: "Bind",
                       _1: right(environment),
@@ -48,7 +48,6 @@ export function serial(left) {
                         return {
                           tag: "Run",
                           _1: () => {
-                            const $unit$2 = appliedFunction(appliedArgument);
                             return use(environment);
                           }
                         };
@@ -110,7 +109,7 @@ function describeExit(section207) {
     const { _1: defect } = section207;
     return Effect_Exception.message(defect);
   }
-  throw new Error("Pattern match failure");
+  $runtime.fail();
 }
 function start(report) {
   return (program) => {

@@ -1,4 +1,5 @@
 import * as $foreign from "./foreign.js";
+import * as $runtime from "../runtime.js";
 export const M = ($value0) => ({
   tag: "M",
   _1: $value0
@@ -10,7 +11,7 @@ export function bind($m) {
       return f(a);
     };
   } else {
-    throw new Error("Pattern match failure");
+    $runtime.fail();
   }
 }
 export function ask(dictionary) {
@@ -32,7 +33,7 @@ export function test(rowToListOutputOutputListDict) {
         const output = /* @__PURE__ */ produce(produceContextInputOutputDict)(context)(input);
         return {
           tag: "M",
-          _1: /* @__PURE__ */ consume(rowToListOutputOutputListDict)(output)
+          _1: {}
         };
       });
     };

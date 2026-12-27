@@ -13,4 +13,4 @@ source: tests-integration/src/fixtures.rs
 
 @export instance cRow = { c: \$proxy%3:Heap@(_) $proxy%4:Heap@(_) -> Unit }
 
-@export test = \key%5:Heap -> c cRow key%5:Heap Proxy
+@export test = \key%5:Heap -> Unit

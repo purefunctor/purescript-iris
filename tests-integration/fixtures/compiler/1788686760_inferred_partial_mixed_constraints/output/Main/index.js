@@ -1,4 +1,5 @@
 import * as $foreign from "./foreign.js";
+import * as $runtime from "../runtime.js";
 export const Just = ($value0) => ({
   tag: "Just",
   _1: $value0
@@ -15,7 +16,7 @@ export function mixed(partialDict) {
           const { _1: value } = choice;
           return /* @__PURE__ */ select(selectADict)(value)(fallback);
         } else {
-          throw new Error("Pattern match failure");
+          $runtime.fail();
         }
       };
     };

@@ -13,21 +13,20 @@ source: tests-integration/src/fixtures.rs
 
 @export test3 = \section88%7:Heap -> section88%7:Heap.poly
 
-@export test4 = map (\section97%8:Heap -> section97%8:Heap.prop)
+@export test4 = \x%32:Heap -> []
 
-@export test5 = f (\section106%9:Heap -> section106%9:Heap.foo)
+@export test5 = 1
 
 @export test6 = \r%12:Uniform g%10:Heap -> g%10:Heap (\section118%11:Heap -> section118%11:Heap.bar)
 
-@export test7 = \r%13:Heap -> (\section128%14:Heap -> section128%14:Heap.nonexistent) r%13:Heap
+@export test7 = \r%13:Heap -> r%13:Heap.nonexistent
 
 @export test8 = \section137%15:Heap ->
   section137%15:Heap (\section140%16:Heap -> section140%16:Heap.foo)
 
-@export test9 = map
-  (\section150%17:Heap -> section150%17:Heap (\section153%18:Heap -> section153%18:Heap.prop))
+@export test9 = \x%31:Heap -> []
 
-@export test10 = apply (\section163%19:Heap -> section163%19:Heap.a.b)
+@export test10 = \x%30:Uniform -> x%30:Uniform.a.b
 
 @export test11 = \section171%20:Uniform ->
   { a: section171%20:Uniform, b: \section174%21:Heap -> section174%21:Heap.foo }
@@ -35,10 +34,7 @@ source: tests-integration/src/fixtures.rs
 @export test12 = \section180%22:Heap ->
   [section180%22:Heap, \section182%23:Heap -> section182%23:Heap.bar]
 
-@export test13 = \section189%24:Uniform ->
-  case section189%24:Uniform of
-    _ ->
-      \section197%25:Heap -> section197%25:Heap.prop
+@export test13 = \section189%24:Uniform -> \section197%29:Heap -> section197%29:Heap.prop
 
 @export test14 = \section204%26:Unboxed(Boolean) ->
   if section204%26:Unboxed(Boolean)

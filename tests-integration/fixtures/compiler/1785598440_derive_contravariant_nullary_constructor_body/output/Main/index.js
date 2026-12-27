@@ -1,3 +1,4 @@
+import * as $runtime from "../runtime.js";
 export const None = "None";
 export const Some = ($value0) => ({
   tag: "Some",
@@ -16,7 +17,7 @@ export const contravariantOptionalPredicate = /* @__PURE__ */ (() => {
           _1: (argument) => field0($function(argument))
         };
       }
-      throw new Error("Pattern match failure");
+      $runtime.fail();
     };
   } };
 })();

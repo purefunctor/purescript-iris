@@ -1,5 +1,6 @@
 import * as Data_Eq from "../Data.Eq/index.js";
 import * as Data_Ord from "../Data.Ord/index.js";
+import * as $runtime from "../runtime.js";
 export const Wrap = ($value0) => ({
   tag: "Wrap",
   _1: $value0
@@ -11,13 +12,9 @@ export function eqWrapType(eq1FDict) {
         if (left.tag === "Wrap" && right.tag === "Wrap") {
           const { _1: left0 } = left;
           const { _1: right0 } = right;
-          if (/* @__PURE__ */ Data_Eq.eq1(eq1FDict)(eqADict)(left0)(right0)) {
-            return true;
-          } else {
-            return false;
-          }
+          return /* @__PURE__ */ Data_Eq.eq1(eq1FDict)(eqADict)(left0)(right0);
         }
-        throw new Error("Pattern match failure");
+        $runtime.fail();
       };
     } };
   };
@@ -41,7 +38,7 @@ export function ordWrapType(ord1FDict) {
             const ordering = $scrutinee;
             return ordering;
           }
-          throw new Error("Pattern match failure");
+          $runtime.fail();
         };
       }
     };

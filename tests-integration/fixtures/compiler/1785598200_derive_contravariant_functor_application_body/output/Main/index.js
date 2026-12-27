@@ -1,4 +1,4 @@
-import * as Data_Functor from "../Data.Functor/index.js";
+import * as $runtime from "../runtime.js";
 export const Box = ($value0) => ({
   tag: "Box",
   _1: $value0
@@ -17,7 +17,7 @@ export const functorBox = /* @__PURE__ */ (() => {
           _1: $function(field0)
         };
       }
-      throw new Error("Pattern match failure");
+      $runtime.fail();
     };
   } };
 })();
@@ -26,12 +26,24 @@ export const contravariantBoxedPredicate = /* @__PURE__ */ (() => {
     return (value) => {
       if (value.tag === "BoxedPredicate") {
         const { _1: field0 } = value;
+        let $result;
+        $case: {
+          if (field0.tag === "Box") {
+            const { _1: field0$1 } = field0;
+            $result = {
+              tag: "Box",
+              _1: (argument) => field0$1($function(argument))
+            };
+            break $case;
+          }
+          $runtime.fail();
+        }
         return {
           tag: "BoxedPredicate",
-          _1: /* @__PURE__ */ Data_Functor.map(functorBox)((element) => (argument) => element($function(argument)))(field0)
+          _1: $result
         };
       }
-      throw new Error("Pattern match failure");
+      $runtime.fail();
     };
   } };
 })();

@@ -275,7 +275,7 @@ resumeAfterCallback = \report%122:Heap label%124:Heap callback%119:Heap ->
           report%122:Heap
             (case exit%121:Heap of
               Succeeded (Succeeded value%123:Unboxed(Int)) ->
-                string.append label%124:Heap (string.append ": awaited succeeded " (show showInt
+                string.append label%124:Heap (string.append ": awaited succeeded " (showIntImpl
                   value%123:Unboxed(Int)))
               _ ->
                 string.append label%124:Heap (string.append ": " (describeAwaited exit%121:Heap)))))

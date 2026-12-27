@@ -11,8 +11,6 @@ pub mod tree;
 pub use convert::{FunctionalCore, convert_module};
 pub use error::{ModuleError, ModuleResult, UnsupportedState};
 
-pub const EXPERIMENTAL_INLINE: bool = cfg!(feature = "experimental-inline");
-
 use std::sync::Arc;
 
 use building_types::QueryResult;

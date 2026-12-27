@@ -1271,13 +1271,11 @@ function Main.lambda$closure$4(v0: Heap, v1: Uniform, v2: Uniform) -> Uniform cl
     v5: Heap = convert v2
     v6: Heap = convert v3
     v7: Uniform = unit
+    v8: Uniform = convert v4
+    v9: Uniform = convert v5
     dup v6
-    v8: Uniform = apply v6(v7) unwind [v0, v5]
-    v9: Heap = convert v8
-    v10: Uniform = convert v4
-    v11: Uniform = convert v5
     drop v0
-    tail apply v9(v10, v11)
+    tail apply v6(v7, v8, v9)
 
 function Control.Lazy.lambda$4() -> Uniform
   b0():

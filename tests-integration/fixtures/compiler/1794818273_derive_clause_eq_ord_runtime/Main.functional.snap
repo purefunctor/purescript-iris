@@ -73,13 +73,12 @@ source: tests-integration/src/fixtures.rs
           EQ
 }
 
-@export equal = eqColourDictEq Red Red
+@export equal = true
 
-@export unequal = eqColourDictEq Red Blue
+@export unequal = false
 
-@export ordered = boolean.and (lessThan ordColour Red Green) (boolean.and (lessThan ordColour Green
-  Blue) (boolean.not (lessThan ordColour Blue Red)))
+@export ordered = true
 
-@export control = boolean.and (notEq eqControl First Second) (lessThan ordControl First Second)
+@export control = true
 
 eqColourDictEq = eq eqColour

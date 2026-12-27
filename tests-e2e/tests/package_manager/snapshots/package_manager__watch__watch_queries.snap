@@ -41,19 +41,9 @@ src/Main.purs:12:10
 src/Shapes.purs:17:16
 
 $ iris watch query javascript Main
-[0] import * as Shapes from "../Shapes/index.js";
-export const main = Shapes.size({
-  tag: "Square",
-  _1: 2 | 0
-});
-export const circle = Shapes.size({
-  tag: "Circle",
-  _1: 1 | 0
-});
-export const square = Shapes.size({
-  tag: "Square",
-  _1: 3 | 0
-});
+[0] export const main = 2 | 0;
+export const circle = 1 | 0;
+export const square = 3 | 0;
 
 
 $ iris watch query diagnostics

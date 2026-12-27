@@ -7,10 +7,10 @@ source: tests-integration/src/fixtures.rs
 
 @export direct = record.nested
 
-@export chained = record.nested.value
+@export chained = 42
 
-@export functionPosition = record.function 1
+@export functionPosition = 1
 
-@export argument = identity record.nested
+@export argument = record.nested
 
-@export applicationBase = (identity record).nested.value
+@export applicationBase = 42

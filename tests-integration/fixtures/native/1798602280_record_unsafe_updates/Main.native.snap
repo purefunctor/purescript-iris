@@ -9,172 +9,393 @@ function iris.entry() -> Uniform entry
 
 function Main.main() -> Uniform
   b0():
-    v0: Uniform = global Main.extended
-    v1: Heap = constant 0
-    v2: Heap = constant 2
-    v3: Heap = constant 4
-    v4: Uniform = call Data.Show.lambda(v0, v1, v2, v3)
+    v0: Heap = constant 0
+    v1: Uniform = global Main.extended
+    v2: Heap = convert v1
+    v3: Uniform = v2.added
+    v4: Uniform = global Main.extended
     v5: Heap = convert v4
-    v6: Uniform = foreign Effect_Console__log(v5) unwind [v5]
-    drop v5
-    drop v6
-    v7: Uniform = global Main.fromEmpty
-    v8: Heap = constant 5
-    v9: Uniform = call Data.Show.lambda$2(v7, v8)
-    v10: Heap = convert v9
-    v11: Uniform = foreign Effect_Console__log(v10) unwind [v10]
-    drop v10
+    v6: Uniform = v5.x
+    v7: Heap = constant 1
+    v8: Heap = constant 2
+    v9: Heap = constant 3
+    v10: Int = convert v6
+    v11: Heap = foreign Data_Show__showIntImpl(v10)
+    v12: Heap = constant 1
+    v13: Heap = string.append v11, v12
     drop v11
-    v12: Uniform = global Main.replaced
-    v13: Heap = constant 6
-    v14: Heap = constant 8
-    v15: Heap = constant 4
-    v16: Uniform = call Data.Show.lambda(v12, v13, v14, v15)
-    v17: Heap = convert v16
-    v18: Uniform = foreign Effect_Console__log(v17) unwind [v17]
-    drop v17
-    drop v18
-    v19: Heap = constant 9
-    v20: Int = 26
-    v21: Uniform = convert v20
-    v22: Heap = update v19 { z = v21 }
-    v23: Int = 0
-    v24: Uniform = convert v23
-    v25: Heap = update v22 { a = v24 }
-    v26: Heap = constant 10
-    v27: Heap = constant 12
-    v28: Heap = constant 14
-    v29: Heap = constant 4
-    v30: Uniform = call Data.Show.lambda$3(v25, v26, v27, v28, v29) unwind [v25]
+    v14: Heap = string.append v9, v13
+    drop v13
+    v15: Heap = string.append v8, v14
+    drop v14
+    v16: Heap = string.append v7, v15
+    drop v15
+    v17: Heap = constant 1
+    v18: Heap = constant 4
+    v19: Heap = constant 3
+    v20: Int = convert v3
+    v21: Heap = foreign Data_Show__showIntImpl(v20) unwind [v16]
+    v22: Heap = constant 5
+    v23: Heap = string.append v22, v16
+    drop v16
+    v24: Heap = string.append v21, v23
+    drop v21
+    drop v23
+    v25: Heap = string.append v19, v24
+    drop v24
+    v26: Heap = string.append v18, v25
     drop v25
-    v31: Heap = convert v30
-    v32: Uniform = foreign Effect_Console__log(v31) unwind [v31]
+    v27: Heap = string.append v17, v26
+    drop v26
+    v28: Heap = constant 6
+    v29: Heap = string.append v27, v28
+    drop v27
+    v30: Heap = string.append v0, v29
+    drop v29
+    v31: Uniform = foreign Effect_Console__log(v30) unwind [v30]
+    drop v30
     drop v31
-    drop v32
-    v33: Int = 2
-    v34: Int = 1
-    v35: Int = 3
-    v36: Heap = constant 15
-    v37: Uniform = call Record.insert(v33, v34, v35, v36)
-    v38: Heap = convert v37
-    v39: Heap = constant 10
-    v40: Heap = constant 17
-    v41: Heap = constant 19
-    v42: Heap = constant 4
-    v43: Uniform = call Data.Show.lambda$3(v38, v39, v40, v41, v42) unwind [v38]
-    drop v38
-    v44: Heap = convert v43
-    v45: Uniform = foreign Effect_Console__log(v44) unwind [v44]
-    drop v44
-    drop v45
-    v46: Heap = constant 20
-    v47: Int = 1
-    v48: Int = 3
-    v49: Heap = constant 10
-    v50: Uniform = call Record.set(v46, v47, v48, v49)
-    v51: Heap = convert v50
-    v52: Heap = constant 10
-    v53: Heap = constant 22
-    v54: Heap = constant 4
-    v55: Uniform = call Data.Show.lambda$4(v51, v52, v53, v54) unwind [v51]
+    v32: Uniform = global Main.fromEmpty
+    v33: Heap = constant 7
+    v34: Uniform = call Data.Show.lambda(v32, v33)
+    v35: Heap = convert v34
+    v36: Uniform = foreign Effect_Console__log(v35) unwind [v35]
+    drop v35
+    drop v36
+    v37: Heap = constant 0
+    v38: Uniform = global Main.replaced
+    v39: Heap = convert v38
+    v40: Uniform = v39.x
+    v41: Uniform = global Main.replaced
+    v42: Heap = convert v41
+    v43: Uniform = v42.y
+    v44: Heap = constant 1
+    v45: Heap = constant 8
+    v46: Heap = constant 3
+    v47: Int = convert v43
+    v48: Heap = foreign Data_Show__showIntImpl(v47)
+    v49: Heap = constant 1
+    v50: Heap = string.append v48, v49
+    drop v48
+    v51: Heap = string.append v46, v50
+    drop v50
+    v52: Heap = string.append v45, v51
     drop v51
-    v56: Heap = convert v55
-    v57: Uniform = foreign Effect_Console__log(v56) unwind [v56]
-    drop v56
-    drop v57
-    v58: Int = 1
-    v59: Int = 3
-    v60: Heap = constant 10
-    v61: Uniform = call Record.delete(v58, v59, v60)
-    v62: Heap = convert v61
-    v63: Heap = constant 23
-    v64: Uniform = call Data.Show.lambda$5(v62, v63) unwind [v62]
+    v53: Heap = string.append v44, v52
+    drop v52
+    v54: Heap = constant 1
+    v55: Heap = constant 2
+    v56: Heap = constant 3
+    v57: Int = convert v40
+    v58: Heap = foreign Data_Show__showIntImpl(v57) unwind [v53]
+    v59: Heap = constant 5
+    v60: Heap = string.append v59, v53
+    drop v53
+    v61: Heap = string.append v58, v60
+    drop v58
+    drop v60
+    v62: Heap = string.append v56, v61
+    drop v61
+    v63: Heap = string.append v55, v62
     drop v62
-    v65: Heap = convert v64
-    v66: Uniform = foreign Effect_Console__log(v65) unwind [v65]
-    drop v65
+    v64: Heap = string.append v54, v63
+    drop v63
+    v65: Heap = constant 6
+    v66: Heap = string.append v64, v65
+    drop v64
+    v67: Heap = string.append v37, v66
     drop v66
-    v67: Boolean = true
-    v68: Uniform = call Data.Show.lambda$6(v67)
-    v69: Heap = convert v68
-    v70: Boolean = false
-    v71: Uniform = call Data.Show.lambda$6(v70) unwind [v69]
-    v72: Heap = convert v71
-    v73: Int = 5
-    v74: Heap = foreign Data_Show__showIntImpl(v73) unwind [v69, v72]
-    v75: Heap = string.append v72, v74
-    drop v72
-    drop v74
-    v76: Heap = string.append v69, v75
-    drop v69
+    v68: Uniform = foreign Effect_Console__log(v67) unwind [v67]
+    drop v67
+    drop v68
+    v69: Heap = constant 9
+    v70: Int = 26
+    v71: Uniform = convert v70
+    v72: Heap = update v69 { z = v71 }
+    v73: Int = 0
+    v74: Uniform = convert v73
+    v75: Heap = update v72 { a = v74 }
+    v76: Heap = constant 0
+    v77: Uniform = v75.a
+    v78: Uniform = v75.m
+    v79: Uniform = v75.z
+    dup v77
+    dup v78
+    dup v79
     drop v75
-    v77: Uniform = foreign Effect_Console__log(v76) unwind [v76]
-    drop v76
+    v80: Heap = constant 1
+    v81: Heap = constant 10
+    v82: Heap = constant 3
+    v83: Int = convert v79
+    drop v79
+    v84: Heap = foreign Data_Show__showIntImpl(v83) unwind [v77, v78]
+    v85: Heap = constant 1
+    v86: Heap = string.append v84, v85
+    drop v84
+    v87: Heap = string.append v82, v86
+    drop v86
+    v88: Heap = string.append v81, v87
+    drop v87
+    v89: Heap = string.append v80, v88
+    drop v88
+    v90: Heap = constant 1
+    v91: Heap = constant 11
+    v92: Heap = constant 3
+    v93: Int = convert v78
+    drop v78
+    v94: Heap = foreign Data_Show__showIntImpl(v93) unwind [v77, v89]
+    v95: Heap = constant 5
+    v96: Heap = string.append v95, v89
+    drop v89
+    v97: Heap = string.append v94, v96
+    drop v94
+    drop v96
+    v98: Heap = string.append v92, v97
+    drop v97
+    v99: Heap = string.append v91, v98
+    drop v98
+    v100: Heap = string.append v90, v99
+    drop v99
+    v101: Heap = constant 1
+    v102: Heap = constant 12
+    v103: Heap = constant 3
+    v104: Int = convert v77
     drop v77
-    v78: Int = 2
-    v79: Heap = constant 15
-    v80: Uniform = call Data.Show.lambda$7(v78, v79)
-    v81: Heap = convert v80
-    v82: Uniform = foreign Effect_Console__log(v81) unwind [v81]
-    drop v81
-    return v82
+    v105: Heap = foreign Data_Show__showIntImpl(v104) unwind [v100]
+    v106: Heap = constant 5
+    v107: Heap = string.append v106, v100
+    drop v100
+    v108: Heap = string.append v105, v107
+    drop v105
+    drop v107
+    v109: Heap = string.append v103, v108
+    drop v108
+    v110: Heap = string.append v102, v109
+    drop v109
+    v111: Heap = string.append v101, v110
+    drop v110
+    v112: Heap = constant 6
+    v113: Heap = string.append v111, v112
+    drop v111
+    v114: Heap = string.append v76, v113
+    drop v113
+    v115: Uniform = foreign Effect_Console__log(v114) unwind [v114]
+    drop v114
+    drop v115
+    v116: Heap = constant 13
+    v117: Int = 2
+    v118: Uniform = convert v117
+    v119: Heap = constant 14
+    v120: Heap = foreign Record_Unsafe__unsafeSet(v116, v118, v119)
+    v121: Heap = constant 0
+    v122: Uniform = v120.a
+    v123: Uniform = v120.b
+    v124: Uniform = v120.c
+    dup v122
+    dup v123
+    dup v124
+    drop v120
+    v125: Heap = constant 1
+    v126: Heap = constant 15
+    v127: Heap = constant 3
+    v128: Int = convert v124
+    drop v124
+    v129: Heap = foreign Data_Show__showIntImpl(v128) unwind [v122, v123]
+    v130: Heap = constant 1
+    v131: Heap = string.append v129, v130
+    drop v129
+    v132: Heap = string.append v127, v131
+    drop v131
+    v133: Heap = string.append v126, v132
+    drop v132
+    v134: Heap = string.append v125, v133
+    drop v133
+    v135: Heap = constant 1
+    v136: Heap = constant 13
+    v137: Heap = constant 3
+    v138: Int = convert v123
+    drop v123
+    v139: Heap = foreign Data_Show__showIntImpl(v138) unwind [v122, v134]
+    v140: Heap = constant 5
+    v141: Heap = string.append v140, v134
+    drop v134
+    v142: Heap = string.append v139, v141
+    drop v139
+    drop v141
+    v143: Heap = string.append v137, v142
+    drop v142
+    v144: Heap = string.append v136, v143
+    drop v143
+    v145: Heap = string.append v135, v144
+    drop v144
+    v146: Heap = constant 1
+    v147: Heap = constant 12
+    v148: Heap = constant 3
+    v149: Int = convert v122
+    drop v122
+    v150: Heap = foreign Data_Show__showIntImpl(v149) unwind [v145]
+    v151: Heap = constant 5
+    v152: Heap = string.append v151, v145
+    drop v145
+    v153: Heap = string.append v150, v152
+    drop v150
+    drop v152
+    v154: Heap = string.append v148, v153
+    drop v153
+    v155: Heap = string.append v147, v154
+    drop v154
+    v156: Heap = string.append v146, v155
+    drop v155
+    v157: Heap = constant 6
+    v158: Heap = string.append v156, v157
+    drop v156
+    v159: Heap = string.append v121, v158
+    drop v158
+    v160: Uniform = foreign Effect_Console__log(v159) unwind [v159]
+    drop v159
+    drop v160
+    v161: Heap = constant 12
+    v162: Heap = constant 16
+    v163: Uniform = convert v162
+    v164: Heap = constant 14
+    v165: Heap = foreign Record_Unsafe__unsafeSet(v161, v163, v164)
+    v166: Heap = constant 0
+    v167: Uniform = v165.a
+    v168: Uniform = v165.c
+    dup v167
+    dup v168
+    drop v165
+    v169: Heap = constant 1
+    v170: Heap = constant 15
+    v171: Heap = constant 3
+    v172: Int = convert v168
+    drop v168
+    v173: Heap = foreign Data_Show__showIntImpl(v172) unwind [v167]
+    v174: Heap = constant 1
+    v175: Heap = string.append v173, v174
+    drop v173
+    v176: Heap = string.append v171, v175
+    drop v175
+    v177: Heap = string.append v170, v176
+    drop v176
+    v178: Heap = string.append v169, v177
+    drop v177
+    v179: Heap = constant 1
+    v180: Heap = constant 12
+    v181: Heap = constant 3
+    v182: Heap = convert v167
+    v183: Heap = foreign Data_Show__showStringImpl(v182) unwind [v178, v182]
+    drop v182
+    v184: Heap = constant 5
+    v185: Heap = string.append v184, v178
+    drop v178
+    v186: Heap = string.append v183, v185
+    drop v183
+    drop v185
+    v187: Heap = string.append v181, v186
+    drop v186
+    v188: Heap = string.append v180, v187
+    drop v187
+    v189: Heap = string.append v179, v188
+    drop v188
+    v190: Heap = constant 6
+    v191: Heap = string.append v189, v190
+    drop v189
+    v192: Heap = string.append v166, v191
+    drop v191
+    v193: Uniform = foreign Effect_Console__log(v192) unwind [v192]
+    drop v192
+    drop v193
+    v194: Heap = constant 12
+    v195: Heap = constant 14
+    v196: Heap = foreign Record_Unsafe__unsafeDelete(v194, v195)
+    v197: Heap = constant 0
+    v198: Uniform = v196.c
+    dup v198
+    drop v196
+    v199: Heap = constant 1
+    v200: Heap = constant 15
+    v201: Heap = constant 3
+    v202: Int = convert v198
+    drop v198
+    v203: Heap = foreign Data_Show__showIntImpl(v202)
+    v204: Heap = constant 1
+    v205: Heap = string.append v203, v204
+    drop v203
+    v206: Heap = string.append v201, v205
+    drop v205
+    v207: Heap = string.append v200, v206
+    drop v206
+    v208: Heap = string.append v199, v207
+    drop v207
+    v209: Heap = constant 6
+    v210: Heap = string.append v208, v209
+    drop v208
+    v211: Heap = string.append v197, v210
+    drop v210
+    v212: Uniform = foreign Effect_Console__log(v211) unwind [v211]
+    drop v211
+    drop v212
+    v213: Heap = constant 17
+    v214: Heap = constant 18
+    v215: Int = 5
+    v216: Heap = foreign Data_Show__showIntImpl(v215)
+    v217: Heap = string.append v214, v216
+    drop v216
+    v218: Heap = string.append v213, v217
+    drop v217
+    v219: Uniform = foreign Effect_Console__log(v218) unwind [v218]
+    drop v218
+    drop v219
+    v220: Heap = constant 0
+    v221: Heap = constant 1
+    v222: Heap = constant 13
+    v223: Heap = constant 3
+    v224: Int = 2
+    v225: Heap = foreign Data_Show__showIntImpl(v224)
+    v226: Heap = constant 1
+    v227: Heap = string.append v225, v226
+    drop v225
+    v228: Heap = string.append v223, v227
+    drop v227
+    v229: Heap = string.append v222, v228
+    drop v228
+    v230: Heap = string.append v221, v229
+    drop v229
+    v231: Heap = constant 6
+    v232: Heap = string.append v230, v231
+    drop v230
+    v233: Heap = string.append v220, v232
+    drop v232
+    v234: Uniform = foreign Effect_Console__log(v233) unwind [v233]
+    drop v233
+    return v234
 
 function Main.extended$init() -> Uniform initializer
   b0():
-    v0: Heap = constant 38
+    v0: Heap = constant 22
     v1: Int = 1
     v2: Uniform = convert v1
     v3: Heap = update v0 { added = v2 }
     v4: Uniform = convert v3
     return v4
 
-function closure(v0: Heap, v1: Uniform) -> Uniform closure/1
-  b0():
-    drop v1
-    v2: Heap = constant 6
-    v3: Uniform = convert v2
-    drop v0
-    return v3
-
-function Data.Show.showIntImpl$closure(v0: Heap, v1: Uniform) -> Uniform closure/1
-  b0():
-    v2: Int = convert v1
-    drop v1
-    v3: Heap = foreign Data_Show__showIntImpl(v2) unwind [v0]
-    v4: Uniform = convert v3
-    drop v0
-    return v4
-
-function Data.Show.lambda(v0: &Uniform, v1: &Heap, v2: &Heap, v3: &Heap) -> Uniform
-  b0():
-    v4: Heap = convert v0
-    v5: Heap = constant 24
-    v6: Uniform = call Data.Show.lambda$15(v4, v1, v2, v3)
-    v7: Heap = convert v6
-    v8: Heap = constant 25
-    v9: Heap = string.append v7, v8
-    drop v7
-    v10: Heap = string.append v5, v9
-    drop v9
-    v11: Uniform = convert v10
-    return v11
-
 function Main.fromEmpty$init() -> Uniform initializer
   b0():
-    v0: Heap = constant 36
-    v1: Heap = constant 37
+    v0: Heap = constant 20
+    v1: Heap = constant 21
     v2: Uniform = convert v1
     v3: Heap = update v0 { first = v2 }
     v4: Uniform = convert v3
     return v4
 
-function Data.Show.lambda$2(v0: &Uniform, v1: &Heap) -> Uniform
+function Data.Show.lambda(v0: &Uniform, v1: &Heap) -> Uniform
   b0():
     v2: Heap = convert v0
-    v3: Heap = constant 24
-    v4: Uniform = call Data.Show.lambda$14(v2, v1)
+    v3: Heap = constant 0
+    v4: Uniform = call Data.Show.lambda$2(v2, v1)
     v5: Heap = convert v4
-    v6: Heap = constant 25
+    v6: Heap = constant 6
     v7: Heap = string.append v5, v6
     drop v5
     v8: Heap = string.append v3, v7
@@ -184,390 +405,22 @@ function Data.Show.lambda$2(v0: &Uniform, v1: &Heap) -> Uniform
 
 function Main.replaced$init() -> Uniform initializer
   b0():
-    v0: Heap = constant 35
+    v0: Heap = constant 19
     v1: Int = 20
     v2: Uniform = convert v1
     v3: Heap = update v0 { y = v2 }
     v4: Uniform = convert v3
     return v4
 
-function closure$2(v0: Heap, v1: Uniform) -> Uniform closure/1
-  b0():
-    drop v1
-    v2: Heap = constant 34
-    v3: Uniform = convert v2
-    drop v0
-    return v3
-
-function closure$3(v0: Heap, v1: Uniform) -> Uniform closure/1
-  b0():
-    drop v1
-    v2: Heap = constant 33
-    v3: Uniform = convert v2
-    drop v0
-    return v3
-
-function Data.Show.lambda$closure(v0: Heap, v1: Uniform, v2: Uniform) -> Uniform closure/2
-  b0():
-    v3: Heap = convert v2
-    v4: Heap = convert v1
-    drop v1
-    v5: Heap = constant 32
-    v6: Uniform = foreign Record_Unsafe__unsafeGet(v5, v3) unwind [v0, v3]
-    drop v3
-    v7: Heap = constant 26
-    v8: Heap = constant 32
-    v9: Heap = constant 27
-    v10: Int = convert v6
-    drop v6
-    v11: Heap = foreign Data_Show__showIntImpl(v10) unwind [v0]
-    v12: Heap = constant 26
-    v13: Heap = string.append v11, v12
-    drop v11
-    v14: Heap = string.append v9, v13
-    drop v13
-    v15: Heap = string.append v8, v14
-    drop v14
-    v16: Heap = string.append v7, v15
-    drop v15
-    v17: Uniform = convert v16
-    drop v0
-    return v17
-
-function Data.Show.lambda$3(v0: &Heap, v1: &Heap, v2: &Heap, v3: &Heap, v4: &Heap) -> Uniform
-  b0():
-    v5: Heap = constant 24
-    v6: Uniform = call Data.Show.lambda$12(v0, v1, v2, v3, v4)
-    v7: Heap = convert v6
-    v8: Heap = constant 25
-    v9: Heap = string.append v7, v8
-    drop v7
-    v10: Heap = string.append v5, v9
-    drop v9
-    v11: Uniform = convert v10
-    return v11
-
-function Record.insert(v0: Int, v1: Int, v2: Int, v3: &Heap) -> Uniform
-  b0():
-    v4: Uniform = convert v0
-    v5: Uniform = convert v1
-    v6: Uniform = convert v2
-    v7: Heap = record { a: v5, c: v6 }
-    v8: Heap = foreign Record_Unsafe__unsafeSet(v3, v4, v7) unwind [v7]
-    drop v7
-    v9: Uniform = convert v8
-    return v9
-
-function closure$4(v0: Heap, v1: Uniform) -> Uniform closure/1
-  b0():
-    drop v1
-    v2: Heap = constant 15
-    v3: Uniform = convert v2
-    drop v0
-    return v3
-
-function Data.Show.lambda$closure$2(v0: Heap, v1: Uniform, v2: Uniform) -> Uniform closure/2
-  b0():
-    v3: Heap = convert v2
-    v4: Heap = convert v1
-    drop v1
-    v5: Heap = constant 23
-    v6: Uniform = foreign Record_Unsafe__unsafeGet(v5, v3) unwind [v0, v3]
-    drop v3
-    v7: Heap = constant 26
-    v8: Heap = constant 23
-    v9: Heap = constant 27
-    v10: Int = convert v6
-    drop v6
-    v11: Heap = foreign Data_Show__showIntImpl(v10) unwind [v0]
-    v12: Heap = constant 26
-    v13: Heap = string.append v11, v12
-    drop v11
-    v14: Heap = string.append v9, v13
-    drop v13
-    v15: Heap = string.append v8, v14
-    drop v14
-    v16: Heap = string.append v7, v15
-    drop v15
-    v17: Uniform = convert v16
-    drop v0
-    return v17
-
-function Record.set(v0: &Heap, v1: Int, v2: Int, v3: &Heap) -> Uniform
-  b0():
-    v4: Uniform = convert v0
-    v5: Uniform = convert v1
-    v6: Uniform = convert v2
-    v7: Heap = record { a: v5, c: v6 }
-    v8: Heap = foreign Record_Unsafe__unsafeSet(v3, v4, v7) unwind [v7]
-    drop v7
-    v9: Uniform = convert v8
-    return v9
-
-function closure$5(v0: Heap, v1: Uniform) -> Uniform closure/1
-  b0():
-    drop v1
-    v2: Heap = constant 23
-    v3: Uniform = convert v2
-    drop v0
-    return v3
-
-function Data.Show.lambda$4(v0: &Heap, v1: &Heap, v2: &Heap, v3: &Heap) -> Uniform
-  b0():
-    v4: Heap = constant 24
-    v5: Uniform = call Data.Show.lambda$10(v0, v1, v2, v3)
-    v6: Heap = convert v5
-    v7: Heap = constant 25
-    v8: Heap = string.append v6, v7
-    drop v6
-    v9: Heap = string.append v4, v8
-    drop v8
-    v10: Uniform = convert v9
-    return v10
-
-function Record.delete(v0: Int, v1: Int, v2: &Heap) -> Uniform
-  b0():
-    v3: Uniform = convert v0
-    v4: Uniform = convert v1
-    v5: Heap = record { a: v3, c: v4 }
-    v6: Heap = foreign Record_Unsafe__unsafeDelete(v2, v5) unwind [v5]
-    drop v5
-    v7: Uniform = convert v6
-    return v7
-
-function Data.Show.lambda$5(v0: &Heap, v1: &Heap) -> Uniform
-  b0():
-    v2: Heap = constant 24
-    v3: Uniform = call Data.Show.lambda$9(v0, v1)
-    v4: Heap = convert v3
-    v5: Heap = constant 25
-    v6: Heap = string.append v4, v5
-    drop v4
-    v7: Heap = string.append v2, v6
-    drop v6
-    v8: Uniform = convert v7
-    return v8
-
-function Data.Show.lambda$6(v0: Boolean) -> Uniform
-  b0():
-    v1: Boolean = true
-    v2: Boolean = boolean.equal v0, v1
-    branch v2 b2 b1
-  b1():
-    v5: Boolean = false
-    v6: Boolean = boolean.equal v0, v5
-    branch v6 b4 b3
-  b2():
-    v3: Heap = constant 28
-    v4: Uniform = convert v3
-    return v4
-  b3():
-    fail "pattern match failure"
-  b4():
-    v7: Heap = constant 29
-    v8: Uniform = convert v7
-    return v8
-
-function Data.Show.lambda$7(v0: Int, v1: &Heap) -> Uniform
-  b0():
-    v2: Heap = constant 24
-    v3: Uniform = call Data.Show.lambda$8(v0, v1)
-    v4: Heap = convert v3
-    v5: Heap = constant 25
-    v6: Heap = string.append v4, v5
-    drop v4
-    v7: Heap = string.append v2, v6
-    drop v6
-    v8: Uniform = convert v7
-    return v8
-
-function Data.Show.lambda$8(v0: Int, v1: &Heap) -> Uniform
-  b0():
-    v2: Uniform = convert v0
-    v3: Heap = record { b: v2 }
-    v4: Uniform = foreign Record_Unsafe__unsafeGet(v1, v3) unwind [v3]
-    drop v3
-    v5: Heap = constant 26
-    v6: Heap = constant 27
-    v7: Int = convert v4
-    drop v4
-    v8: Heap = foreign Data_Show__showIntImpl(v7)
-    v9: Heap = constant 26
-    v10: Heap = string.append v8, v9
-    drop v8
-    v11: Heap = string.append v6, v10
-    drop v10
-    v12: Heap = string.append v1, v11
-    drop v11
-    v13: Heap = string.append v5, v12
-    drop v12
-    v14: Uniform = convert v13
-    return v14
-
-function Data.Show.lambda$9(v0: &Heap, v1: &Heap) -> Uniform
+function Data.Show.lambda$2(v0: &Heap, v1: &Heap) -> Uniform
   b0():
     v2: Uniform = foreign Record_Unsafe__unsafeGet(v1, v0)
-    v3: Heap = constant 26
-    v4: Heap = constant 27
-    v5: Int = convert v2
-    drop v2
-    v6: Heap = foreign Data_Show__showIntImpl(v5)
-    v7: Heap = constant 26
-    v8: Heap = string.append v6, v7
-    drop v6
-    v9: Heap = string.append v4, v8
-    drop v8
-    v10: Heap = string.append v1, v9
-    drop v9
-    v11: Heap = string.append v3, v10
-    drop v10
-    v12: Uniform = convert v11
-    return v12
-
-function Data.Show.lambda$10(v0: &Heap, v1: &Heap, v2: &Heap, v3: &Heap) -> Uniform
-  b0():
-    v4: Uniform = foreign Record_Unsafe__unsafeGet(v1, v0)
-    v5: Uniform = call Data.Show.lambda$11(v0, v2, v3) unwind [v4]
-    v6: Heap = convert v5
-    v7: Heap = constant 26
-    v8: Heap = constant 27
-    v9: Heap = convert v4
-    v10: Heap = foreign Data_Show__showStringImpl(v9) unwind [v6, v9]
-    drop v9
-    v11: Heap = constant 30
-    v12: Heap = string.append v11, v6
-    drop v6
-    v13: Heap = string.append v10, v12
-    drop v10
-    drop v12
-    v14: Heap = string.append v8, v13
-    drop v13
-    v15: Heap = string.append v1, v14
-    drop v14
-    v16: Heap = string.append v7, v15
-    drop v15
-    v17: Uniform = convert v16
-    return v17
-
-function Data.Show.lambda$11(v0: &Heap, v1: &Heap, v2: &Heap) -> Uniform
-  b0():
-    v3: Uniform = call Data.Symbol.reflectSymbol(v1)
-    v4: Heap = convert v3
-    v5: Heap = constant 31
-    v6: Uniform = convert v5
-    v7: Uniform = apply v4(v6)
-    v8: Heap = convert v7
-    v9: Uniform = foreign Record_Unsafe__unsafeGet(v8, v0) unwind [v8]
-    v10: Heap = constant 26
-    v11: Heap = constant 27
-    v12: Uniform = call Data.Show.show(v2) unwind [v8, v9]
-    v13: Heap = convert v12
-    v14: Uniform = apply v13(v9) unwind [v8]
-    v15: Heap = convert v14
-    v16: Heap = constant 26
-    v17: Heap = string.append v15, v16
-    drop v15
-    v18: Heap = string.append v11, v17
-    drop v17
-    v19: Heap = string.append v8, v18
-    drop v8
-    drop v18
-    v20: Heap = string.append v10, v19
-    drop v19
-    v21: Uniform = convert v20
-    return v21
-
-function Data.Symbol.reflectSymbol(v0: &Heap) -> Uniform
-  b0():
-    v1: Uniform = v0.reflectSymbol
-    dup v1
-    return v1
-
-function Data.Show.show(v0: &Heap) -> Uniform
-  b0():
-    v1: Uniform = v0.show
-    dup v1
-    return v1
-
-function Data.Show.lambda$12(v0: &Heap, v1: &Heap, v2: &Heap, v3: &Heap, v4: &Heap) -> Uniform
-  b0():
-    v5: Uniform = foreign Record_Unsafe__unsafeGet(v1, v0)
-    v6: Uniform = call Data.Show.lambda$13(v0, v2, v3, v4) unwind [v5]
-    v7: Heap = convert v6
-    v8: Heap = constant 26
-    v9: Heap = constant 27
-    v10: Int = convert v5
-    drop v5
-    v11: Heap = foreign Data_Show__showIntImpl(v10) unwind [v7]
-    v12: Heap = constant 30
-    v13: Heap = string.append v12, v7
-    drop v7
-    v14: Heap = string.append v11, v13
-    drop v11
-    drop v13
-    v15: Heap = string.append v9, v14
-    drop v14
-    v16: Heap = string.append v1, v15
-    drop v15
-    v17: Heap = string.append v8, v16
-    drop v16
-    v18: Uniform = convert v17
-    return v18
-
-function Data.Show.lambda$13(v0: &Heap, v1: &Heap, v2: &Heap, v3: &Heap) -> Uniform
-  b0():
-    v4: Uniform = call Data.Symbol.reflectSymbol(v1)
-    v5: Heap = convert v4
-    v6: Heap = constant 31
-    v7: Uniform = convert v6
-    v8: Uniform = apply v5(v7)
-    v9: Heap = convert v8
-    v10: Uniform = foreign Record_Unsafe__unsafeGet(v9, v0) unwind [v9]
-    v11: Uniform = call Data.Show.showRecordFields(v2) unwind [v9, v10]
-    v12: Heap = convert v11
-    v13: Heap = constant 31
-    v14: Uniform = convert v13
-    v15: Uniform = convert v0
-    dup v15
-    v16: Uniform = apply v12(v14, v15) unwind [v9, v10]
-    v17: Heap = convert v16
-    v18: Heap = constant 26
-    v19: Heap = constant 27
-    v20: Uniform = call Data.Show.show(v3) unwind [v9, v10, v17]
-    v21: Heap = convert v20
-    v22: Uniform = apply v21(v10) unwind [v9, v17]
-    v23: Heap = convert v22
-    v24: Heap = constant 30
-    v25: Heap = string.append v24, v17
-    drop v17
-    v26: Heap = string.append v23, v25
-    drop v23
-    drop v25
-    v27: Heap = string.append v19, v26
-    drop v26
-    v28: Heap = string.append v9, v27
-    drop v9
-    drop v27
-    v29: Heap = string.append v18, v28
-    drop v28
-    v30: Uniform = convert v29
-    return v30
-
-function Data.Show.showRecordFields(v0: &Heap) -> Uniform
-  b0():
-    v1: Uniform = v0.showRecordFields
-    dup v1
-    return v1
-
-function Data.Show.lambda$14(v0: &Heap, v1: &Heap) -> Uniform
-  b0():
-    v2: Uniform = foreign Record_Unsafe__unsafeGet(v1, v0)
-    v3: Heap = constant 26
-    v4: Heap = constant 27
+    v3: Heap = constant 1
+    v4: Heap = constant 3
     v5: Heap = convert v2
     v6: Heap = foreign Data_Show__showStringImpl(v5) unwind [v5]
     drop v5
-    v7: Heap = constant 26
+    v7: Heap = constant 1
     v8: Heap = string.append v6, v7
     drop v6
     v9: Heap = string.append v4, v8
@@ -578,31 +431,6 @@ function Data.Show.lambda$14(v0: &Heap, v1: &Heap) -> Uniform
     drop v10
     v12: Uniform = convert v11
     return v12
-
-function Data.Show.lambda$15(v0: &Heap, v1: &Heap, v2: &Heap, v3: &Heap) -> Uniform
-  b0():
-    v4: Uniform = foreign Record_Unsafe__unsafeGet(v1, v0)
-    v5: Uniform = call Data.Show.lambda$11(v0, v2, v3) unwind [v4]
-    v6: Heap = convert v5
-    v7: Heap = constant 26
-    v8: Heap = constant 27
-    v9: Int = convert v4
-    drop v4
-    v10: Heap = foreign Data_Show__showIntImpl(v9) unwind [v6]
-    v11: Heap = constant 30
-    v12: Heap = string.append v11, v6
-    drop v6
-    v13: Heap = string.append v10, v12
-    drop v10
-    drop v12
-    v14: Heap = string.append v8, v13
-    drop v13
-    v15: Heap = string.append v1, v14
-    drop v14
-    v16: Heap = string.append v7, v15
-    drop v15
-    v17: Uniform = convert v16
-    return v17
 
 
 -- stdout
@@ -617,4 +445,4 @@ truefalse5
 { b: 2 }
 
 -- statistics
-allocations=116 reuses=0 peak_bytes=168 immortal_bytes=88 live_bytes=0 live_objects=0
+allocations=112 reuses=0 peak_bytes=128 immortal_bytes=88 live_bytes=0 live_objects=0

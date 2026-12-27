@@ -3,4 +3,4 @@ export function convert(dictionary) {
 }
 export const convertInt = 0 | 0;
 export const convertInt1 = { convert: (value) => value };
-export const test = /* @__PURE__ */ convert(convertInt1)(42 | 0);
+export const test = 42 | 0;

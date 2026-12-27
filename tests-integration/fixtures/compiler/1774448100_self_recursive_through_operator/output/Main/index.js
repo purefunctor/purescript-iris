@@ -1,3 +1,4 @@
+import * as $runtime from "../runtime.js";
 export const Nil = "Nil";
 export const Cons = ($value0) => ({
   tag: "Cons",
@@ -30,6 +31,6 @@ export function append(section36) {
         _1: append(p$2)(r)
       };
     }
-    throw new Error("Pattern match failure");
+    $runtime.fail();
   };
 }

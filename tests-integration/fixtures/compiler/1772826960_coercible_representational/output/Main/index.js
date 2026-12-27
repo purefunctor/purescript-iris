@@ -1,9 +1,9 @@
-import * as Safe_Coerce from "../Safe.Coerce/index.js";
+import * as Unsafe_Coerce from "../Unsafe.Coerce/index.js";
 export const Nothing = "Nothing";
 export const Just = ($value0) => ({
   tag: "Just",
   _1: $value0
 });
-export const coerceMaybe = /* @__PURE__ */ Safe_Coerce.coerce({});
-export const coerceMaybeReverse = /* @__PURE__ */ Safe_Coerce.coerce({});
-export const coerceNested = /* @__PURE__ */ Safe_Coerce.coerce({});
+export const coerceMaybe = Unsafe_Coerce.unsafeCoerce;
+export const coerceMaybeReverse = Unsafe_Coerce.unsafeCoerce;
+export const coerceNested = Unsafe_Coerce.unsafeCoerce;

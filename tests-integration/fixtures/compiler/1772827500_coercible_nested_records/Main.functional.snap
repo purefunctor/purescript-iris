@@ -1,14 +1,14 @@
 ---
 source: tests-integration/src/fixtures.rs
 ---
-@export unwrapCompany = coerce <trivial evidence>
+@export unwrapCompany = unsafeCoerce
 
-@export fullyUnwrap = coerce <trivial evidence>
+@export fullyUnwrap = unsafeCoerce
 
-@export fullyWrap = coerce <trivial evidence>
+@export fullyWrap = unsafeCoerce
 
-@export unwrapPerson = coerce <trivial evidence>
+@export unwrapPerson = unsafeCoerce
 
-@export nestedFieldCoerce = coerce <trivial evidence>
+@export nestedFieldCoerce = unsafeCoerce
 
-@export arrayOfRecords = coerce <trivial evidence>
+@export arrayOfRecords = unsafeCoerce

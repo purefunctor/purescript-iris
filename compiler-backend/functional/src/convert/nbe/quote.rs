@@ -13,15 +13,21 @@ fn cost(storage: &Storage, root: ExpressionId) -> usize {
             ExpressionKind::SynthesizedEvidence { .. } => 8,
             _ => 1,
         };
+
         if cost >= 96 {
             return 96;
         }
+
         for_each_expression_child(kind, |child| pending.push(child));
     }
+
     cost
 }
 
-impl<Q: checking::ExternalQueries + crate::ExternalQueries> Eval<'_, '_, Q> {
+impl<Q> Eval<'_, '_, Q>
+where
+    Q: checking::ExternalQueries + crate::ExternalQueries,
+{
     pub(super) fn normal_form(&self, id: ExpressionId) -> Option<V> {
         let storage = &self.context.storage;
         if let ExpressionKind::Guarded { alternatives } = &storage[id].kind {
@@ -33,6 +39,7 @@ impl<Q: checking::ExternalQueries + crate::ExternalQueries> Eval<'_, '_, Q> {
                     ExpressionKind::Literal { .. } => self.eval(&Env::default(), *test),
                     _ => None,
                 };
+
                 let body = Rc::new(Value::Original(arm.expression));
                 match known.as_deref() {
                     Some(Value::Literal(Literal::Boolean(false))) => continue,
@@ -48,17 +55,21 @@ impl<Q: checking::ExternalQueries + crate::ExternalQueries> Eval<'_, '_, Q> {
             }
             return None;
         }
+
         let value = self.eval(&Env::default(), id)?;
         if self.reductions.get() == 0 {
             return None;
         }
+
         let initial = cost(storage, id);
         let mut score = 0;
         let normal = self.quote(&value, &mut score, 0)?;
+
         let mut result = normal.as_ref();
         while let Value::Let(_, _, body) = result {
             result = body.as_ref();
         }
+
         let growth = if self.forced.get() {
             80
         } else if self.reductions.get() >= 16 && matches!(result, Value::Binary(..)) {
@@ -69,6 +80,7 @@ impl<Q: checking::ExternalQueries + crate::ExternalQueries> Eval<'_, '_, Q> {
         if score > initial + growth {
             return None;
         }
+
         Some(normal)
     }
 
@@ -77,16 +89,19 @@ impl<Q: checking::ExternalQueries + crate::ExternalQueries> Eval<'_, '_, Q> {
         if id == self.context.file_id {
             return Some(());
         }
+
         let module = self.module(id)?;
         let index = *self.defs.indices.borrow().get(&g.id)?;
         let decl = &module.declarations[index];
         if decl.exported {
             return Some(());
         }
+
         if matches!(decl.kind, DeclarationKind::Foreign { .. }) {
             self.defs.foreign.borrow_mut().insert(g.id);
             return Some(());
         }
+
         None
     }
 
@@ -95,12 +110,14 @@ impl<Q: checking::ExternalQueries + crate::ExternalQueries> Eval<'_, '_, Q> {
         if depth > 48 || *score > 176 {
             return None;
         }
+
         if let Some((_, level)) = self.shared.borrow_mut().get_mut(&Rc::as_ptr(v)) {
             if self.level.get() != *level {
                 return None;
             }
             *level = usize::MAX;
         }
+
         let mut child = |v: &V| self.quote(v, score, depth + 1);
         let (normal, cost) = match v.as_ref() {
             Value::Saved(original, _) => return child(original),
@@ -133,23 +150,28 @@ impl<Q: checking::ExternalQueries + crate::ExternalQueries> Eval<'_, '_, Q> {
                         }
                         _ => return None,
                     };
+
                     let local = Rc::new(Value::Local(param.clone()));
                     self.match_pattern(&mut inner, *pat, &local)?;
                     parameters.push(param);
                 }
+
                 let level = self.level.get();
                 self.level.set(level + 1);
                 let body = child(&self.eval(&inner, *body)?)?;
                 self.level.set(level);
+
                 (Value::Lambda(parameters, body, *kind), 3 * patterns.len())
             }
             Value::Let(p, rhs, body) => {
-                if matches!(body.as_ref(), Value::Local(x) if x.id==p.id) {
+                let bound = |value: &V| matches!(value.as_ref(), Value::Local(x) if x.id == p.id);
+                if bound(body) {
                     return child(rhs);
                 }
+
                 let rhs = child(rhs)?;
                 let body = child(body)?;
-                let bound = |v: &V| matches!(v.as_ref(),Value::Local(x) if x.id == p.id);
+
                 if self.uses.borrow().get(&p.id) == Some(&1) {
                     match body.as_ref() {
                         Value::Bind(first, param, rest) if bound(first) => {
@@ -180,6 +202,7 @@ impl<Q: checking::ExternalQueries + crate::ExternalQueries> Eval<'_, '_, Q> {
                         _ => (),
                     }
                 }
+
                 (Value::Let(p.clone(), rhs, body), 4)
             }
             Value::Call(f, args, uncurried, synthetic) => {
@@ -222,6 +245,7 @@ impl<Q: checking::ExternalQueries + crate::ExternalQueries> Eval<'_, '_, Q> {
                 self.level.set(level + 1);
                 let body = child(body)?;
                 self.level.set(level);
+
                 (Value::Bind(action, p.clone(), body), 4)
             }
             Value::EffectCall(f, args) => {
@@ -231,16 +255,18 @@ impl<Q: checking::ExternalQueries + crate::ExternalQueries> Eval<'_, '_, Q> {
                 return None;
             }
         };
+
         *score += cost;
         Some(Rc::new(normal))
     }
 }
 
-pub(super) fn emit(
-    context: &mut Context<'_, impl checking::ExternalQueries>,
-    v: &V,
-) -> ConversionResult<ExpressionId> {
+pub(super) fn emit<Q>(context: &mut Context<'_, Q>, v: &V) -> ConversionResult<ExpressionId>
+where
+    Q: checking::ExternalQueries,
+{
     use ExpressionKind as E;
+
     let kind = match v.as_ref() {
         Value::Original(id) => return Ok(*id),
         Value::Global(global) => {
@@ -255,6 +281,7 @@ pub(super) fn emit(
             let parameters =
                 params.iter().map(|p| context.pattern(PatternKind::Variable(p.clone()))).collect();
             let body = emit(context, body)?;
+
             match kind {
                 Lambda::Uncurried => E::UncurriedAbstraction { parameters, body },
                 _ => E::Abstraction { parameters, body, implicit: *kind == Lambda::Implicit },
@@ -274,6 +301,7 @@ pub(super) fn emit(
             let function = emit(context, f)?;
             let arguments =
                 args.iter().map(|v| emit(context, v)).collect::<ConversionResult<_>>()?;
+
             if *uncurried {
                 E::UncurriedApplication { function, arguments, synthetic: *synthetic }
             } else {
@@ -341,5 +369,6 @@ pub(super) fn emit(
         | Value::Reflect(_)
         | Value::Primitive(_) => unreachable!(),
     };
+
     Ok(context.expression(kind))
 }

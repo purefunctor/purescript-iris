@@ -37,7 +37,7 @@ const $lazy_traversableCovariantRecord = $runtime.binding("traversableCovariantR
               };
             })($function(field0.value)));
           }
-          throw new Error("Pattern match failure");
+          $runtime.fail();
         };
       };
     },
@@ -57,7 +57,7 @@ export const functorCovariantRecord = /* @__PURE__ */ (() => {
           }
         };
       }
-      throw new Error("Pattern match failure");
+      $runtime.fail();
     };
   } };
 })();
@@ -70,7 +70,7 @@ export const foldableCovariantRecord = /* @__PURE__ */ (() => {
             const { _1: field0 } = value;
             return $function(field0.value)(accumulator);
           }
-          throw new Error("Pattern match failure");
+          $runtime.fail();
         };
       };
     },
@@ -81,7 +81,7 @@ export const foldableCovariantRecord = /* @__PURE__ */ (() => {
             const { _1: field0$1 } = value$1;
             return $function$1(accumulator$1)(field0$1.value);
           }
-          throw new Error("Pattern match failure");
+          $runtime.fail();
         };
       };
     },
@@ -92,7 +92,7 @@ export const foldableCovariantRecord = /* @__PURE__ */ (() => {
             const { _1: field0$2 } = value$2;
             return $function$2(field0$2.value);
           }
-          throw new Error("Pattern match failure");
+          $runtime.fail();
         };
       };
     }
@@ -114,7 +114,7 @@ export const bifunctorBivariantRecord = /* @__PURE__ */ (() => {
             }
           };
         }
-        throw new Error("Pattern match failure");
+        $runtime.fail();
       };
     };
   } };
@@ -132,7 +132,7 @@ export const contravariantContravariantRecord = /* @__PURE__ */ (() => {
           }
         };
       }
-      throw new Error("Pattern match failure");
+      $runtime.fail();
     };
   } };
 })();
@@ -150,7 +150,7 @@ export const profunctorProfunctorRecord = /* @__PURE__ */ (() => {
             }
           };
         }
-        throw new Error("Pattern match failure");
+        $runtime.fail();
       };
     };
   } };

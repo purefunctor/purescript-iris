@@ -3,6 +3,7 @@ import * as Data_Unit from "../Data.Unit/index.js";
 import * as Effect from "../Effect/index.js";
 import * as Iris_Effect_Eff from "../Iris.Effect.Eff/index.js";
 import * as $foreign from "./foreign.js";
+import * as $runtime from "../runtime.js";
 function say(report) {
   return (message) => {
     const effArgument = report(message);
@@ -74,7 +75,7 @@ function describe(section177) {
   if (section177.tag === "Died") {
     return "died";
   }
-  throw new Error("Pattern match failure");
+  $runtime.fail();
 }
 function killed(report) {
   return (label) => {

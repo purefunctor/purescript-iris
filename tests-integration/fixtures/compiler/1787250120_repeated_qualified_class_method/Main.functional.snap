@@ -80,19 +80,13 @@ source: tests-integration/src/fixtures.rs
 
 @export lambdaScope = \left%41:Heap right%42:Heap ->
   if eqArrayIntDictEq left%41:Heap right%42:Heap
-    then (\lambdaLeft%43:Heap lambdaRight%44:Heap ->
-      if eqArrayIntDictEq lambdaLeft%43:Heap lambdaRight%44:Heap
-        then eqArrayIntDictEq lambdaRight%44:Heap lambdaLeft%43:Heap
-        else false)
-      left%41:Heap
-      right%42:Heap
+    then if eqArrayIntDictEq left%41:Heap right%42:Heap
+      then eqArrayIntDictEq right%42:Heap left%41:Heap
+      else false
     else false
 
 @export whereIsolation = \left%46:Heap right%47:Heap ->
-  if (\helperLeft%48:Heap helperRight%49:Heap ->
-    eqArrayIntDictEq helperLeft%48:Heap helperRight%49:Heap)
-    left%46:Heap
-    right%47:Heap
+  if eqArrayIntDictEq left%46:Heap right%47:Heap
     then eqArrayIntDictEq left%46:Heap right%47:Heap
     else false
 
@@ -103,9 +97,9 @@ source: tests-integration/src/fixtures.rs
     false, left%55:Heap, right%56:Heap ->
       eqArrayIntDictEq right%56:Heap left%55:Heap
 
-@export firstComparison = integer.equal 1 2
+@export firstComparison = false
 
-@export secondComparison = integer.equal 3 4
+@export secondComparison = false
 
 @export instance eqRecursive = {
   eq: \left%57:Heap right%58:Heap -> eq eqRecursive left%57:Heap right%58:Heap

@@ -28,6 +28,10 @@ source: tests-integration/src/fixtures.rs
 
 @export runExample = First
 
-@export spec = apply (describe "outer" (it "inner" runExample))
+@export spec = apply (it "inner" runExample)
   (hoistSpec identity
-    (\$unit%12:Heap@(_) -> \value%13:Heap -> apply (apply value%13:Heap catchFirst) catchSecond))
+    (\$unit%12:Heap@(_) ->
+      \value%13:Heap ->
+        let
+          x%14:Uniform = Second
+        in Third))

@@ -1,3 +1,4 @@
+import * as $runtime from "../runtime.js";
 export const Constant = ($value0) => ({
   tag: "Constant",
   _1: $value0
@@ -12,7 +13,7 @@ export const contravariantConstantType = /* @__PURE__ */ (() => {
           _1: field0
         };
       }
-      throw new Error("Pattern match failure");
+      $runtime.fail();
     };
   } };
 })();

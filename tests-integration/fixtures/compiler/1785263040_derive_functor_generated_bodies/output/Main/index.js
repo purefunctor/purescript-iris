@@ -1,4 +1,5 @@
 import * as Data_Functor from "../Data.Functor/index.js";
+import * as $runtime from "../runtime.js";
 export const Identity = ($value0) => ({
   tag: "Identity",
   _1: $value0
@@ -50,7 +51,7 @@ export function functorWrapType(functorFDict) {
           _1: /* @__PURE__ */ Data_Functor.map(functorFDict)((element) => $function(element))(field0)
         };
       }
-      throw new Error("Pattern match failure");
+      $runtime.fail();
     };
   } };
 }
@@ -65,7 +66,7 @@ export function functorComposeTypeType(functorFDict) {
             _1: /* @__PURE__ */ Data_Functor.map(functorFDict)((element) => /* @__PURE__ */ Data_Functor.map(functorGDict)((element$1) => $function(element$1))(element))(field0)
           };
         }
-        throw new Error("Pattern match failure");
+        $runtime.fail();
       };
     } };
   };
@@ -80,7 +81,7 @@ export const functorIdentity = /* @__PURE__ */ (() => {
           _1: $function(field0)
         };
       }
-      throw new Error("Pattern match failure");
+      $runtime.fail();
     };
   } };
 })();
@@ -94,7 +95,7 @@ export const functorConstType = /* @__PURE__ */ (() => {
           _1: field0
         };
       }
-      throw new Error("Pattern match failure");
+      $runtime.fail();
     };
   } };
 })();
@@ -111,7 +112,7 @@ export const functorMaybe = /* @__PURE__ */ (() => {
           _1: $function(field0)
         };
       }
-      throw new Error("Pattern match failure");
+      $runtime.fail();
     };
   } };
 })();
@@ -125,7 +126,7 @@ export const functorReader = /* @__PURE__ */ (() => {
           _1: (argument) => $function(field0(argument))
         };
       }
-      throw new Error("Pattern match failure");
+      $runtime.fail();
     };
   } };
 })();
@@ -139,7 +140,7 @@ export const functorNestedReader = /* @__PURE__ */ (() => {
           _1: (argument) => (argument1) => $function(field0(argument)(argument1))
         };
       }
-      throw new Error("Pattern match failure");
+      $runtime.fail();
     };
   } };
 })();
@@ -153,7 +154,7 @@ export const functorCont = /* @__PURE__ */ (() => {
           _1: (argument) => field0((argument1) => argument($function(argument1)))
         };
       }
-      throw new Error("Pattern match failure");
+      $runtime.fail();
     };
   } };
 })();
@@ -170,7 +171,7 @@ export const functorRecord = /* @__PURE__ */ (() => {
           }
         };
       }
-      throw new Error("Pattern match failure");
+      $runtime.fail();
     };
   } };
 })();
@@ -187,7 +188,7 @@ export const functorOpenRecord = /* @__PURE__ */ (() => {
           }
         };
       }
-      throw new Error("Pattern match failure");
+      $runtime.fail();
     };
   } };
 })();

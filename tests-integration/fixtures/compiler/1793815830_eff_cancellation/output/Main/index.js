@@ -1,4 +1,3 @@
-import * as Control_Bind from "../Control.Bind/index.js";
 import * as Data_Foldable from "../Data.Foldable/index.js";
 import * as Data_Functor from "../Data.Functor/index.js";
 import * as Data_Unit from "../Data.Unit/index.js";
@@ -6,7 +5,10 @@ import * as Effect from "../Effect/index.js";
 import * as Effect_Exception from "../Effect.Exception/index.js";
 import * as Iris_Effect_Eff from "../Iris.Effect.Eff/index.js";
 import * as Iris_Effect_Environment from "../Iris.Effect.Environment/index.js";
+import { bindE as Effect_bindE } from "../Effect/foreign.js";
+import { insertKey as Iris_Effect_Environment_insertKey } from "../Iris.Effect.Environment/foreign.js";
 import * as $foreign from "./foreign.js";
+import * as $runtime from "../runtime.js";
 function say(report) {
   return (message) => {
     const effArgument = report(message);
@@ -76,7 +78,7 @@ function describe(section206) {
   if (section206.tag === "Died") {
     return "died";
   }
-  throw new Error("Pattern match failure");
+  $runtime.fail();
 }
 function program(report) {
   const $function = Iris_Effect_Eff.fork;
@@ -266,7 +268,7 @@ function exitTag(section434) {
   if (section434.tag === "Died") {
     return "Died";
   }
-  throw new Error("Pattern match failure");
+  $runtime.fail();
 }
 function serviceCanceler(environment) {
   return {
@@ -284,7 +286,8 @@ function serviceCanceler(environment) {
 function runWithCanceler(report) {
   return (observe) => {
     return (program$1) => {
-      const environment = /* @__PURE__ */ Iris_Effect_Environment.singleton({})({ reflectSymbol: ($proxy) => "Main.Canceler" })({})(report("cancel"));
+      const service = report("cancel");
+      const environment = Iris_Effect_Environment_insertKey("Main.Canceler")(service)(Iris_Effect_Environment.none);
       return Iris_Effect_Eff.run((environment$1) => {
         return {
           tag: "Run",
@@ -315,8 +318,7 @@ function waitForResume(resume) {
   });
 }
 function resumeWaiting(resume) {
-  const $function = Control_Bind.bind(Effect.bindEffect);
-  return /* @__PURE__ */ $function(() => {
+  return /* @__PURE__ */ Effect_bindE(() => {
     return resume.value;
   })(/* @__PURE__ */ Data_Foldable.sequence_(Effect.applicativeEffect)(Data_Foldable.foldableMaybe));
 }

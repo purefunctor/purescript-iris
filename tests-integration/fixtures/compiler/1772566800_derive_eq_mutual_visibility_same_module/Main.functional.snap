@@ -15,7 +15,7 @@ source: tests-integration/src/fixtures.rs
       case left%0:Heap, right%1:Heap of
         Duration left0%2:Heap left1%3:Unboxed(Int), Duration right0%4:Heap right1%5:Unboxed(Int) ->
           if eq eqDurationComponent left0%2:Heap right0%4:Heap
-            then if integer.equal left1%3:Unboxed(Int) right1%5:Unboxed(Int) then true else false
+            then integer.equal left1%3:Unboxed(Int) right1%5:Unboxed(Int)
             else false
 }
 

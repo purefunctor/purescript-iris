@@ -13,7 +13,7 @@ source: tests-integration/src/fixtures.rs
           Nothing, Nothing ->
             true
           Just left0%3:Uniform, Just right0%4:Uniform ->
-            if eq eqADict%0:Heap left0%3:Uniform right0%4:Uniform then true else false
+            eq eqADict%0:Heap left0%3:Uniform right0%4:Uniform
           _, _ ->
             false
   }

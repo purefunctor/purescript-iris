@@ -1,3 +1,4 @@
+import * as $runtime from "../runtime.js";
 export const Just = ($value0) => ({
   tag: "Just",
   _1: $value0
@@ -24,7 +25,7 @@ export function operatorGuard(section32) {
   if (section32 === "Nothing") {
     return 0 | 0;
   }
-  throw new Error("Pattern match failure");
+  $runtime.fail();
 }
 export function operatorChainGuard(section73) {
   if (section73.tag === "Just") {
@@ -55,7 +56,7 @@ export function operatorChainGuard(section73) {
       _2: 0 | 0
     };
   }
-  throw new Error("Pattern match failure");
+  $runtime.fail();
 }
 export function nestedOperatorGuard(section125) {
   if (section125.tag === "Just") {
@@ -73,7 +74,7 @@ export function nestedOperatorGuard(section125) {
   if (section125 === "Nothing") {
     return 0 | 0;
   }
-  throw new Error("Pattern match failure");
+  $runtime.fail();
 }
 export function refutableOperatorGuard(partialDict) {
   return (section163) => {
@@ -95,6 +96,6 @@ export function refutableOperatorGuard(partialDict) {
     if (section163 === "Nothing") {
       return 0 | 0;
     }
-    throw new Error("Pattern match failure");
+    $runtime.fail();
   };
 }

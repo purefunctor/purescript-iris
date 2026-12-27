@@ -7,8 +7,11 @@ source: tests-integration/src/fixtures.rs
   in [f%0:Heap 2, f%0:Heap 3]
 
 @export discarded = \b%2:Unboxed(Boolean) ->
-  | b%2:Unboxed(Boolean) -> keep 42 (capture -1 0)
-  | otherwise -> 7
+  if b%2:Unboxed(Boolean)
+    then let
+      arg%14:Uniform = observe -1
+    in 42
+    else 7
 
 @export shared = \n%3:Unboxed(Int) -> twice { value: n%3:Unboxed(Int) }
 
@@ -23,23 +26,14 @@ source: tests-integration/src/fixtures.rs
         Empty, Empty ->
           true
         Item left0%6:Unboxed(Int), Item right0%7:Unboxed(Int) ->
-          if integer.equal left0%6:Unboxed(Int) right0%7:Unboxed(Int) then true else false
+          integer.equal left0%6:Unboxed(Int) right0%7:Unboxed(Int)
         _, _ ->
           false
 }
 
 @export same = \x%8:Heap y%9:Heap ->
-  eq
-    (eqRec
-      <trivial evidence>
-      (eqRowCons
-        (eqRowCons
-          (eqRowCons eqRowNil <trivial evidence> (symbol "middle") eqMiddle)
-          <trivial evidence>
-          (symbol "last")
-          eqString)
-        <trivial evidence>
-        (symbol "first")
-        eqInt))
-    x%8:Heap
-    y%9:Heap
+  let
+    tail%13:Unboxed(Boolean) = let
+      tail%12:Unboxed(Boolean) = eq eqMiddle x%8:Heap.middle y%9:Heap.middle
+    in boolean.and (string.equal x%8:Heap.last y%9:Heap.last) tail%12:Unboxed(Boolean)
+  in boolean.and (integer.equal x%8:Heap.first y%9:Heap.first) tail%13:Unboxed(Boolean)

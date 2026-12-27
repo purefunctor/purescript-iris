@@ -1,11 +1,11 @@
 import * as Control_Bind from "../Control.Bind/index.js";
-import * as Effect from "../Effect/index.js";
+import { bindE as Effect_bindE } from "../Effect/foreign.js";
 import * as $foreign from "./foreign.js";
 export function genericBind(bindMDict) {
   return /* @__PURE__ */ Control_Bind.bind(bindMDict);
 }
 export function aliased(seed) {
-  return /* @__PURE__ */ genericBind(Effect.bindEffect)(constructEffect("alias-first")(seed))((value) => constructEffect("alias-second")(value));
+  return /* @__PURE__ */ Effect_bindE(constructEffect("alias-first")(seed))((value) => constructEffect("alias-second")(value));
 }
 export const constructEffect = $foreign["constructEffect"];
 export const mark = $foreign["mark"];

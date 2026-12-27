@@ -26,14 +26,14 @@ export function openLeftPrefixMany(unionRowRowUDict) {
 export function forceSolve(unionRestRowDict) {
   return (unionRestRowDict$1) => {
     return {
-      closedLeftOpenRight: /* @__PURE__ */ closedLeftOpenRight({}),
-      closedLeftKnownFields: /* @__PURE__ */ closedLeftKnownFields({}),
-      closedLeftEmpty: /* @__PURE__ */ closedLeftEmpty({}),
-      closedRightOutputOpenLeft: /* @__PURE__ */ closedRightOutputOpenLeft({}),
-      closedRightOutputKnownLeft: /* @__PURE__ */ closedRightOutputKnownLeft({}),
-      closedRightOutputDuplicate: /* @__PURE__ */ closedRightOutputDuplicate({}),
-      openLeftPrefixOne: /* @__PURE__ */ openLeftPrefixOne({}),
-      openLeftPrefixMany: /* @__PURE__ */ openLeftPrefixMany({})
+      closedLeftOpenRight: "Proxy",
+      closedLeftKnownFields: "Proxy",
+      closedLeftEmpty: "Proxy",
+      closedRightOutputOpenLeft: "Proxy",
+      closedRightOutputKnownLeft: "Proxy",
+      closedRightOutputDuplicate: "Proxy",
+      openLeftPrefixOne: "Proxy",
+      openLeftPrefixMany: "Proxy"
     };
   };
 }

@@ -3,12 +3,12 @@ source: tests-integration/src/fixtures.rs
 ---
 @export instance newtypeUserIdInt = { "Coercible0": \() -> <trivial evidence> }
 
-@export wrapUserId = wrap newtypeUserIdInt
+@export wrapUserId = unsafeCoerce
 
-@export unwrapUserId = unwrap newtypeUserIdInt
+@export unwrapUserId = unsafeCoerce
 
 @export instance newtypeWrapper = { "Coercible0": \() -> <trivial evidence> }
 
-@export wrapWrapper = wrap newtypeWrapper
+@export wrapWrapper = unsafeCoerce
 
-@export unwrapWrapper = unwrap newtypeWrapper
+@export unwrapWrapper = unsafeCoerce

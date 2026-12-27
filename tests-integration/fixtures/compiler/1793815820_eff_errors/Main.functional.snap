@@ -14,7 +14,7 @@ describe = \section88%4:Heap ->
     Left error%5:Heap ->
       string.append "left " error%5:Heap
     Right value%6:Unboxed(Int) ->
-      string.append "right " (showIntDictShow value%6:Unboxed(Int))
+      string.append "right " (showIntImpl value%6:Unboxed(Int))
 
 program = \report%7:Heap ->
   let
@@ -35,7 +35,7 @@ program = \report%7:Heap ->
         Run (uncurried \ ->
           let
             effArgument%71:Uniform = say report%7:Heap
-              (string.append "recovered " (showIntDictShow recovered%28:Unboxed(Int)))
+              (string.append "recovered " (showIntImpl recovered%28:Unboxed(Int)))
           in uncurried.call effect.pure (Bind (effArgument%71:Uniform
             environment%73:Heap) (\$unit%29:Uniform ->
             Run (uncurried \ ->
@@ -83,8 +83,8 @@ program = \report%7:Heap ->
       {
         onUncaught:
           \code%74:Unboxed(Int) ->
-            report%75:Heap (string.append "uncaught " (showIntDictShow code%74:Unboxed(Int)))
+            report%75:Heap (string.append "uncaught " (showIntImpl code%74:Unboxed(Int)))
       }
       (program report%75:Heap))
 
-showIntDictShow = show showInt
+showIntDictShow = showIntImpl

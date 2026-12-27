@@ -6,11 +6,13 @@ source: tests-integration/src/fixtures.rs
 @export shifted = \point%4:Heap ->
   point%4:Heap { x = integer.add point%4:Heap.x 1, y = integer.multiply point%4:Heap.y 2 }
 
-@export insertedThenModified = \point%6:Heap -> point%6:Heap { z = integer.add 5 1 }
+@export insertedThenModified = \point%6:Heap -> point%6:Heap { z = 6 }
 
 @export mergedOnto = \point%7:Heap -> point%7:Heap { y = 20, z = 30 }
 
 @export withoutY = \point%8:Heap ->
-  build (delete (symbol "y") <trivial evidence> <trivial evidence> Proxy) point%8:Heap
+  let
+    r2%11:Heap = copyRecord point%8:Heap
+  in unsafeDelete "y" r2%11:Heap
 
-@export unknownBuilder = \builder%9:Heap point%10:Heap -> build builder%9:Heap point%10:Heap
+@export unknownBuilder = \builder%9:Heap point%10:Heap -> builder%9:Heap (copyRecord point%10:Heap)

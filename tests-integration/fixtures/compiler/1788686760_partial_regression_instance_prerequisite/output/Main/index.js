@@ -1,3 +1,4 @@
+import * as $runtime from "../runtime.js";
 export const Wrapped = ($value0) => ({
   tag: "Wrapped",
   _1: $value0
@@ -17,19 +18,16 @@ export function selectWrapped(selectADict) {
             _1: /* @__PURE__ */ select(selectADict)(first)(second)
           };
         } else {
-          throw new Error("Pattern match failure");
+          $runtime.fail();
         }
       };
     } else {
-      throw new Error("Pattern match failure");
+      $runtime.fail();
     }
   } };
 }
 export const selectInt = { select: (first) => (second) => second };
-export const ordinaryPrerequisite = /* @__PURE__ */ select(/* @__PURE__ */ selectWrapped(selectInt))({
-  tag: "Wrapped",
-  _1: 10 | 0
-})({
+export const ordinaryPrerequisite = {
   tag: "Wrapped",
   _1: 20 | 0
-});
+};

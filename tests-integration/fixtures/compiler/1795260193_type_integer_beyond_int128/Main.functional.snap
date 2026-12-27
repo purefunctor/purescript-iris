@@ -7,7 +7,4 @@ source: tests-integration/src/fixtures.rs
 
 @export mulBeyondInt128 = \mulProductDict%1:Heap -> Proxy
 
-@export forceSolve = {
-  addBeyondInt128: addBeyondInt128 <trivial evidence>,
-  mulBeyondInt128: mulBeyondInt128 <trivial evidence>
-}
+@export forceSolve = { addBeyondInt128: Proxy, mulBeyondInt128: Proxy }

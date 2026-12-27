@@ -1,61 +1,63 @@
 ---
 source: tests-integration/src/fixtures.rs
 ---
- 1 | export function both(a) {
+ 1 | import * as $runtime from "../runtime.js";
+   | ^ unmapped
+ 2 | export function both(a) {
    | ^ 6:1 both a b =
    |        ^ (both) 6:1 both a b =
    |                         ^ 6:1 both a b =
- 2 |   return (b) => {
+ 3 |   return (b) => {
    |   ^ (both) 6:1 both a b =
    |                 ^ 6:1 both a b =
- 3 |     let $result;
+ 4 |     let $result;
    |     ^ 7:3 a &&
- 4 |     if (a) {
+ 5 |     if (a) {
    |     ^ 7:3 a &&
- 5 |       $case: {
+ 6 |       $case: {
    |       ^ 8:7 case b of
- 6 |         if (b === true) {
+ 7 |         if (b === true) {
    |         ^ 9:9 true -> true
    |             ^ 8:12 b of
    |                   ^ 9:9 true -> true
- 7 |           $result = true;
+ 8 |           $result = true;
    |           ^ 9:17 true
- 8 |           break $case;
+ 9 |           break $case;
    |           ^ 9:17 true
- 9 |         }
+10 |         }
    |         ^ 9:9 true -> true
-10 |         if (b === false) {
+11 |         if (b === false) {
    |         ^ 10:9 false -> false) &&
    |             ^ 8:12 b of
    |                   ^ 10:9 false -> false) &&
-11 |           $result = false;
+12 |           $result = false;
    |           ^ 10:18 false) &&
-12 |           break $case;
+13 |           break $case;
    |           ^ 10:18 false) &&
-13 |         }
+14 |         }
    |         ^ 10:9 false -> false) &&
-14 |         throw new Error("Pattern match failure");
+15 |         $runtime.fail();
    |         ^ 8:7 case b of
-15 |       }
+16 |       }
    |       ^ 8:7 case b of
-16 |     } else {
+17 |     } else {
    |     ^ 7:3 a &&
-17 |       $result = false;
+18 |       $result = false;
    |       ^ 7:3 a &&
-18 |     }
+19 |     }
    |     ^ 7:3 a &&
-19 |     return $result && b;
+20 |     return $result && b;
    |     ^ 7:3 a &&
    |                       ^ 11:7 b)
-20 |   };
+21 |   };
    |   ^ 6:1 both a b =
-21 | }
+22 | }
    | ^ 6:1 both a b =
-22 | export function sum(x) {
+23 | export function sum(x) {
    | ^ 14:1 sum x =
    |        ^ (sum) 14:1 sum x =
    |                        ^ 14:1 sum x =
-23 |   const $operand = x + x + x + x + x + x + x + x + x + x + x + x + x + x + x + x + x + x + x + x + x + x + x + x + x + x + x + x + x + x + x + x + x + x;
+24 |   const $operand = x + x + x + x + x + x + x + x + x + x + x + x + x + x + x + x + x + x + x + x + x + x + x + x + x + x + x + x + x + x + x + x + x + x;
    |   ^ 15:3 x + x + x + x + x + x + x + x + x + x + x + x +
    |                        ^ 15:7 x + x + x + x + x + x + x + x + x + x + x +
    |                            ^ 15:11 x + x + x + x + x + x + x + x + x + x +
@@ -90,8 +92,8 @@ source: tests-integration/src/fixtures.rs
    |                                                                                                                                                ^ 17:31 x + x + x + x
    |                                                                                                                                                    ^ 17:35 x + x + x
    |                                                                                                                                                        ^ 17:39 x + x
-24 |   return $operand + x;
+25 |   return $operand + x;
    |   ^ 15:3 x + x + x + x + x + x + x + x + x + x + x + x +
    |                     ^ 17:43 x
-25 | }
+26 | }
    | ^ 14:1 sum x =

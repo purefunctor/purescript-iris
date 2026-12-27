@@ -30,7 +30,8 @@ source: tests-integration/src/fixtures.rs
         BoxedInput field0%9:Heap ->
           BoxedInput (cmap contravariantPredicate
             (\element%10:Heap ->
-              map functorBox (\element%11:Uniform -> function%7:Heap element%11:Uniform)
-                element%10:Heap)
+              case element%10:Heap of
+                Box field0%12:Uniform ->
+                  Box (function%7:Heap field0%12:Uniform))
             field0%9:Heap)
 }

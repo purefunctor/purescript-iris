@@ -1,10 +1,11 @@
 import * as Data_Show from "../Data.Show/index.js";
 import * as Iris_Effect_Environment from "../Iris.Effect.Environment/index.js";
+import { insertKey as Iris_Effect_Environment_insertKey } from "../Iris.Effect.Environment/foreign.js";
 export function readBoth(showIntDict) {
   return (hasLoggerServicesDict) => {
     return (hasClockServicesDict) => {
       return ($a) => {
-        const env = /* @__PURE__ */ Iris_Effect_Environment.join(/* @__PURE__ */ Iris_Effect_Environment.join1({})({ reflectSymbol: ($proxy) => "Main.Logger" })({})({})({ reflectSymbol: ($proxy) => "Main.Clock" })({})({}))(31 | 0)(7 | 0);
+        const env = /* @__PURE__ */ Iris_Effect_Environment_insertKey("Main.Logger")(31 | 0)(Iris_Effect_Environment_insertKey("Main.Clock")(7 | 0)(Iris_Effect_Environment.none));
         const $scrutinee = hasLoggerServicesDict.getService(env);
         const $scrutinee$1 = hasClockServicesDict.getService(env);
         const logger = $scrutinee;

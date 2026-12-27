@@ -19,25 +19,18 @@ source: tests-integration/src/fixtures.rs
 
 @export run = run
   (let
-    effArgument%17:Uniform = join
-      (join1
-        <trivial evidence>
-        (symbol "Main.Clock")
-        <trivial evidence>
-        <trivial evidence>
-        (symbol "Main.Logger")
-        <trivial evidence>
-        <trivial evidence>)
-      7
-      31
-    effArgument%18:Uniform = combined
-      {
-        service0: { getService: \environment%15:Heap -> environment%15:Heap."Main.Clock" },
-        service1: { getService: \environment%16:Heap -> environment%16:Heap."Main.Logger" }
-      }
-  in \environment%19:Heap ->
+    effArgument%24:Uniform = insertKey "Main.Clock" 7 (insertKey "Main.Logger" 31 none)
+  in \environment%25:Heap ->
     Run (uncurried \ ->
-      uncurried.call effect.pure (effArgument%18:Uniform effArgument%17:Uniform)()))
+      uncurried.call effect.pure (Run (uncurried \ ->
+        uncurried.call effect.pure (Pure (let
+          first%26:Unboxed(Int) = effArgument%24:Uniform."Main.Clock"
+        in let
+          offset%27:Unboxed(Int) = effArgument%24:Uniform."Main.Logger"
+        in let
+          second%28:Unboxed(Int) = effArgument%24:Uniform."Main.Clock"
+        in integer.add (integer.add first%26:Unboxed(Int) offset%27:Unboxed(Int)) second%28:Unboxed(Int)))(
+        )))()))
 
 @export separate = \hasClockServicesDict%20:Heap hasTimeServicesDict%22:Heap ->
   {

@@ -20,4 +20,4 @@ source: tests-integration/src/fixtures.rs
 
 @export test7 = 2147483647
 
-@export test8 = (\value%2:Unboxed(Int) -> value%2:Unboxed(Int)) 42
+@export test8 = 42

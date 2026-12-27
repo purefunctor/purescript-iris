@@ -1,4 +1,4 @@
-import * as Data_Profunctor from "../Data.Profunctor/index.js";
+import * as $runtime from "../runtime.js";
 export const Function = ($value0) => ({
   tag: "Function",
   _1: $value0
@@ -18,7 +18,7 @@ export const profunctorFunction = /* @__PURE__ */ (() => {
             _1: (argument) => secondFunction(field0(firstFunction(argument)))
           };
         }
-        throw new Error("Pattern match failure");
+        $runtime.fail();
       };
     };
   } };
@@ -29,12 +29,24 @@ export const profunctorNestedLeftType = /* @__PURE__ */ (() => {
       return (value) => {
         if (value.tag === "NestedLeft") {
           const { _1: field0 } = value;
+          let $result;
+          $case: {
+            if (field0.tag === "Function") {
+              const { _1: field0$1 } = field0;
+              $result = {
+                tag: "Function",
+                _1: (argument) => field0$1(firstFunction(argument))
+              };
+              break $case;
+            }
+            $runtime.fail();
+          }
           return {
             tag: "NestedLeft",
-            _1: /* @__PURE__ */ Data_Profunctor.dimap(profunctorFunction)((element) => firstFunction(element))((unchanged) => unchanged)(field0)
+            _1: $result
           };
         }
-        throw new Error("Pattern match failure");
+        $runtime.fail();
       };
     };
   } };

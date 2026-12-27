@@ -14,7 +14,7 @@ say = \report%6:Heap message%7:Heap ->
   in \environment%9:Heap ->
     Run (uncurried \ ->
       uncurried.call effect.bind effArgument%8:Uniform
-        \value%56:Uniform -> effect.pure (Pure value%56:Uniform)())
+        \value%57:Uniform -> effect.pure (Pure value%57:Uniform)())
 
 program = \hasBundleNameCountServicesDict%12:Heap ->
   \report%10:Heap ->
@@ -31,9 +31,7 @@ program = \hasBundleNameCountServicesDict%12:Heap ->
               environment%46:Heap) (\outer%13:Heap ->
               Run (uncurried \ ->
                 let
-                  effArgument%15:Uniform = singleton <trivial evidence> (symbol "Main.Name")
-                    <trivial evidence>
-                    "inner"
+                  effArgument%15:Uniform = insertKey "Main.Name" "inner" none
                 in let
                   effArgument%16:Uniform = greeting
                     { getService: \environment%14:Heap -> environment%14:Heap."Main.Name" }
@@ -44,7 +42,7 @@ program = \hasBundleNameCountServicesDict%12:Heap ->
                       service0Dict%20:Heap = hasBundleNameCountServicesDict%12:Heap.service0
                     in let
                       effArgument%40:Uniform = local service0Dict%20:Heap <trivial evidence>
-                        (symbol "Main.Name")
+                        ($symbol "Main.Name")
                         (\name%19:Heap -> string.append name%19:Heap "!")
                         (greeting service0Dict%20:Heap)
                     in uncurried.call effect.pure (Bind (effArgument%40:Uniform
@@ -56,40 +54,28 @@ program = \hasBundleNameCountServicesDict%12:Heap ->
                         in let
                           effArgument%27:Uniform = greeting
                             hasBundleNameCountServicesDict%12:Heap.service0
-                        in let
-                          effArgument%31:Uniform = show showInt
                         in uncurried.call effect.pure (Bind (effArgument%27:Uniform
-                          environment%46:Heap) (\mappedValue%29:Uniform ->
+                          environment%46:Heap) (\mappedValue%58:Uniform ->
                           Run (uncurried \ ->
                             let
-                              appliedFunction%35:Heap = (\left%25:Heap right%26:Heap ->
-                                string.append left%25:Heap (string.append " & " right%26:Heap))
-                                mappedValue%29:Uniform
+                              appliedArgument%59:Uniform = showIntImpl count%24:Unboxed(Int)
                             in let
-                              appliedArgument%36:Uniform = effArgument%31:Uniform
-                                count%24:Unboxed(Int)
+                              combined%60:Heap = string.append mappedValue%58:Uniform (string.append " & " appliedArgument%59:Uniform)
+                            in uncurried.call effect.pure (let
+                              message%61:Heap = string.append outer%13:Heap (string.append ", " (string.append inner%18:Heap (string.append ", " (string.append local%21:Heap (string.append ", " combined%60:Heap)))))
                             in let
-                              combined%37:Heap = appliedFunction%35:Heap appliedArgument%36:Uniform
-                            in uncurried.call effect.pure (say report%10:Heap
-                              (string.append outer%13:Heap (string.append ", " (string.append inner%18:Heap (string.append ", " (string.append local%21:Heap (string.append ", " combined%37:Heap))))))
-                              environment%46:Heap)())))())))())))())))())))())
+                              effArgument%62:Uniform = report%10:Heap message%61:Heap
+                            in Run (uncurried \ ->
+                              uncurried.call effect.bind effArgument%62:Uniform
+                                \value%63:Uniform -> effect.pure (Pure value%63:Uniform)()))())))(
+                        ))))())))())))())))())
 
 @export run = \report%47:Heap ->
   let
     action%49:Heap = void functorEffect
       (launch { onUncaught: report%47:Heap }
         (let
-          effArgument%53:Uniform = join
-            (join1
-              <trivial evidence>
-              (symbol "Main.Name")
-              <trivial evidence>
-              <trivial evidence>
-              (symbol "Main.Count")
-              <trivial evidence>
-              <trivial evidence>)
-            "outer"
-            2
+          effArgument%53:Uniform = insertKey "Main.Name" "outer" (insertKey "Main.Count" 2 none)
           effArgument%54:Uniform = program
             {
               service0: { getService: \environment%51:Heap -> environment%51:Heap."Main.Name" },
@@ -101,3 +87,5 @@ program = \hasBundleNameCountServicesDict%12:Heap ->
             uncurried.call effect.pure (effArgument%54:Uniform effArgument%53:Uniform)())))
   in effect.bind (report%47:Heap "built")
     \$unit%48:Uniform -> effect.bind action%49:Heap \$unit%50:Uniform -> action%49:Heap
+
+$symbol = \name%56:Heap -> { reflectSymbol: \_ -> name%56:Heap }

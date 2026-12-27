@@ -30,7 +30,7 @@ const $lazy_traversableIdentity = $runtime.binding("traversableIdentity", () => 
               _1: field0Result
             }))($function(field0));
           }
-          throw new Error("Pattern match failure");
+          $runtime.fail();
         };
       };
     },
@@ -54,7 +54,7 @@ const $lazy_traversableMaybe = $runtime.binding("traversableMaybe", () => {
               _1: field0Result
             }))($function(field0));
           }
-          throw new Error("Pattern match failure");
+          $runtime.fail();
         };
       };
     },
@@ -75,7 +75,7 @@ const $lazy_traversableConstType = $runtime.binding("traversableConstType", () =
               _1: field0
             });
           }
-          throw new Error("Pattern match failure");
+          $runtime.fail();
         };
       };
     },
@@ -92,7 +92,7 @@ export const functorIdentity = /* @__PURE__ */ (() => {
           _1: $function(field0)
         };
       }
-      throw new Error("Pattern match failure");
+      $runtime.fail();
     };
   } };
 })();
@@ -105,7 +105,7 @@ export const foldableIdentity = /* @__PURE__ */ (() => {
             const { _1: field0 } = value;
             return $function(field0)(accumulator);
           }
-          throw new Error("Pattern match failure");
+          $runtime.fail();
         };
       };
     },
@@ -116,7 +116,7 @@ export const foldableIdentity = /* @__PURE__ */ (() => {
             const { _1: field0$1 } = value$1;
             return $function$1(accumulator$1)(field0$1);
           }
-          throw new Error("Pattern match failure");
+          $runtime.fail();
         };
       };
     },
@@ -127,7 +127,7 @@ export const foldableIdentity = /* @__PURE__ */ (() => {
             const { _1: field0$2 } = value$2;
             return $function$2(field0$2);
           }
-          throw new Error("Pattern match failure");
+          $runtime.fail();
         };
       };
     }
@@ -147,7 +147,7 @@ export const functorMaybe = /* @__PURE__ */ (() => {
           _1: $function(field0)
         };
       }
-      throw new Error("Pattern match failure");
+      $runtime.fail();
     };
   } };
 })();
@@ -163,7 +163,7 @@ export const foldableMaybe = /* @__PURE__ */ (() => {
             const { _1: field0 } = value;
             return $function(field0)(accumulator);
           }
-          throw new Error("Pattern match failure");
+          $runtime.fail();
         };
       };
     },
@@ -177,7 +177,7 @@ export const foldableMaybe = /* @__PURE__ */ (() => {
             const { _1: field0$1 } = value$1;
             return $function$1(accumulator$1)(field0$1);
           }
-          throw new Error("Pattern match failure");
+          $runtime.fail();
         };
       };
     },
@@ -191,7 +191,7 @@ export const foldableMaybe = /* @__PURE__ */ (() => {
             const { _1: field0$2 } = value$2;
             return $function$2(field0$2);
           }
-          throw new Error("Pattern match failure");
+          $runtime.fail();
         };
       };
     }
@@ -208,7 +208,7 @@ export const functorConstType = /* @__PURE__ */ (() => {
           _1: field0
         };
       }
-      throw new Error("Pattern match failure");
+      $runtime.fail();
     };
   } };
 })();
@@ -221,7 +221,7 @@ export const foldableConstType = /* @__PURE__ */ (() => {
             const { _1: field0 } = value;
             return accumulator;
           }
-          throw new Error("Pattern match failure");
+          $runtime.fail();
         };
       };
     },
@@ -232,7 +232,7 @@ export const foldableConstType = /* @__PURE__ */ (() => {
             const { _1: field0$1 } = value$1;
             return accumulator$1;
           }
-          throw new Error("Pattern match failure");
+          $runtime.fail();
         };
       };
     },
@@ -243,7 +243,7 @@ export const foldableConstType = /* @__PURE__ */ (() => {
             const { _1: field0$2 } = value$2;
             return /* @__PURE__ */ Data_Monoid.mempty(monoidMDict);
           }
-          throw new Error("Pattern match failure");
+          $runtime.fail();
         };
       };
     }

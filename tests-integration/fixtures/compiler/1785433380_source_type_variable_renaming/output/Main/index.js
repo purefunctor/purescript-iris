@@ -9,6 +9,6 @@ export function ranked(dictionary) {
   return dictionary.ranked;
 }
 export const grouped1 = {
-  grouped: (value) => ($proxy) => identity(value),
+  grouped: (value) => ($proxy) => value,
   ranked: ($function) => "Proxy"
 };

@@ -1,5 +1,6 @@
 import * as Library from "../Library/index.js";
 import * as $foreign from "./foreign.js";
+import * as $runtime from "../runtime.js";
 export const None = "None";
 export const Pair = ($value0) => ($value1) => ({
   tag: "Pair",
@@ -36,7 +37,7 @@ export function nestedJoin(outer) {
           $result = 2 | 0;
           break $case;
         }
-        throw new Error("Pattern match failure");
+        $runtime.fail();
       }
       const result = $result;
       return addInt(foreignValue)(result);
@@ -102,7 +103,7 @@ export function capturedMutual(captured) {
               $state = 1;
               continue;
             }
-            throw new Error("Pattern match failure");
+            $runtime.fail();
           }
           // localFirst
           case 1: {
@@ -115,7 +116,7 @@ export function capturedMutual(captured) {
               $state = 0;
               continue;
             }
-            throw new Error("Pattern match failure");
+            $runtime.fail();
           }
         }
       }
@@ -137,14 +138,14 @@ export function first(choice) {
     const { _1: left } = choice;
     return left;
   }
-  throw new Error("Pattern match failure");
+  $runtime.fail();
 }
 export function partialPattern($choice) {
   if ($choice.tag === "Pair") {
     const { _1: left } = $choice;
     return left;
   } else {
-    throw new Error("Pattern match failure");
+    $runtime.fail();
   }
 }
 export function unwrapWrapped($wrapped) {
@@ -152,7 +153,7 @@ export function unwrapWrapped($wrapped) {
     const { _1: value } = $wrapped;
     return value;
   } else {
-    throw new Error("Pattern match failure");
+    $runtime.fail();
   }
 }
 export function measure(dictionary) {
@@ -188,7 +189,7 @@ export const updated = /* @__PURE__ */ (() => {
     }
   };
 })();
-export const curried = apply(addCaptured(2 | 0))(40 | 0);
+export const curried = addCaptured(2 | 0)(40 | 0);
 export const pair = {
   tag: "Pair",
   _1: 7 | 0,

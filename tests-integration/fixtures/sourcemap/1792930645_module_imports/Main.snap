@@ -3,20 +3,16 @@ source: tests-integration/src/fixtures.rs
 ---
 1 | import * as Data_Maybe from "../Data.Maybe/index.js";
   | ^ 5:1 import Data.Maybe (Maybe(..))
-2 | import * as Data_Show from "../Data.Show/index.js";
+2 | import { showIntImpl as Data_Show_showIntImpl } from "../Data.Show/foreign.js";
   | ^ 3:1 import Prelude
 3 | export function describe(value) {
   | ^ 9:1 describe value = Maybe.maybe "none" show value
   |        ^ (describe) 9:1 describe value = Maybe.maybe "none" show value
   |                                 ^ 9:1 describe value = Maybe.maybe "none" show value
-4 |   return Data_Maybe.maybe("none")(/* @__PURE__ */ Data_Show.show(Data_Show.showInt))(value);
+4 |   return Data_Maybe.maybe("none")(Data_Show_showIntImpl)(value);
   |   ^ 9:18 Maybe.maybe "none" show value
-  |                           ^ 9:30 "none" show value
-  |                                 ^ 9:18 Maybe.maybe "none" show value
   |                                   ^ 9:37 show value
-  |                                                                                    ^ 9:18 Maybe.maybe "none" show value
-  |                                                                                      ^ 9:42 value
-  |                                                                                           ^ 9:18 Maybe.maybe "none" show value
+  |                                                        ^ 9:18 Maybe.maybe "none" show value
 5 | }
   | ^ 9:1 describe value = Maybe.maybe "none" show value
 6 | export const present = {

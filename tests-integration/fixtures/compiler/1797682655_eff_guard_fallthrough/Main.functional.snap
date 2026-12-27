@@ -36,8 +36,7 @@ guardThenContinue = \action%14:Heap ->
         environment%27:Heap) (\value%15:Unboxed(Int) ->
         Run (uncurried \ ->
           let
-            size%18:Heap = | integer.greater_than value%15:Unboxed(Int) 10 -> "big"
-            | otherwise -> "small"
+            size%18:Heap = if integer.greater_than value%15:Unboxed(Int) 10 then "big" else "small"
           in let
             join%59:Heap = \label%24:Heap ->
               effect.pure (Pure (string.append "size: " label%24:Heap))

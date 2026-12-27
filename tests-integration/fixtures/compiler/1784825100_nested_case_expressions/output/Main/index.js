@@ -27,15 +27,9 @@ export function nested(choice) {
   return 0 | 0;
 }
 export function applied(choice) {
-  let $result;
-  $case: {
-    if (choice.tag === "One") {
-      const { _1: value } = choice;
-      $result = value;
-      break $case;
-    }
-    $result = 0 | 0;
-    break $case;
+  if (choice.tag === "One") {
+    const { _1: value } = choice;
+    return value;
   }
-  return identity($result);
+  return 0 | 0;
 }

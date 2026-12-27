@@ -67,7 +67,7 @@ source: tests-integration/src/fixtures.rs
     \left%27:Heap right%28:Heap ->
       case left%27:Heap, right%28:Heap of
         Phantom left0%29:Unboxed(Int), Phantom right0%30:Unboxed(Int) ->
-          if integer.equal left0%29:Unboxed(Int) right0%30:Unboxed(Int) then true else false
+          integer.equal left0%29:Unboxed(Int) right0%30:Unboxed(Int)
 }
 
 @export instance ordPhantom = {
@@ -83,28 +83,18 @@ source: tests-integration/src/fixtures.rs
               ordering%35:Heap
 }
 
-@export mapped = case map functorPhantomType
-  (\section79%36:Unboxed(Int) -> integer.add section79%36:Unboxed(Int) 2)
-  (Phantom 13) of
-  Phantom n%37:Unboxed(Int) ->
-    n%37:Unboxed(Int)
+@export mapped = 13
 
-@export folded = foldl foldablePhantomType (sub ringInt) 17 (Phantom 13)
+@export folded = 17
 
-@export traversed = case traverse traversablePhantomType applicativeMaybe
-  (\n%38:Unboxed(Int) -> Just (integer.add n%38:Unboxed(Int) 1))
-  (Phantom 13) of
-  Just (Phantom n%39:Unboxed(Int)) ->
-    n%39:Unboxed(Int)
+@export traversed = case pure applicativeMaybe (Phantom 13) of
+  Just (Phantom n%44:Unboxed(Int)) ->
+    n%44:Unboxed(Int)
   Nothing ->
     0
 
-@export contramapped = case cmap contravariantPhantomType
-  (\section183%40:Unboxed(Int) -> integer.add section183%40:Unboxed(Int) 2)
-  (Phantom 13) of
-  Phantom n%41:Unboxed(Int) ->
-    n%41:Unboxed(Int)
+@export contramapped = 13
 
-@export equal = eq1 eq1PhantomType eqInt (Phantom 13) (Phantom 14)
+@export equal = false
 
 @export ordered = eq eqOrdering (compare1 ord1PhantomType ordInt (Phantom 13) (Phantom 14)) LT

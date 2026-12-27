@@ -1,3 +1,4 @@
+import * as $runtime from "../runtime.js";
 export function testNonExhaustive($array) {
   if (Array.isArray($array) && $array.length === 0) {
     return 0 | 0;
@@ -6,7 +7,7 @@ export function testNonExhaustive($array) {
     const x = $array[0];
     return x;
   }
-  throw new Error("Pattern match failure");
+  $runtime.fail();
 }
 export function testRedundant($array) {
   if (Array.isArray($array) && $array.length === 1) {

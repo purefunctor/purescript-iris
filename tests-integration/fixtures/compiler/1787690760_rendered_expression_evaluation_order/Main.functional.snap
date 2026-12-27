@@ -11,11 +11,11 @@ source: tests-integration/src/fixtures.rs
 
 @export ordered = \branch%2:Unboxed(Boolean) shouldThrow%1:Unboxed(Boolean) ->
   collect (observe "before" observedRecord.value)
-    ((\value%3:Unboxed(Int) ->
-      if branch%2:Unboxed(Boolean)
-        then observe "branch-true" value%3:Unboxed(Int)
-        else observe "branch-false" value%3:Unboxed(Int))
-      (failAt "middle" shouldThrow%1:Unboxed(Boolean) 2))
+    (let
+      value%5:Unboxed(Int) = failAt "middle" shouldThrow%1:Unboxed(Boolean) 2
+    in if branch%2:Unboxed(Boolean)
+      then observe "branch-true" value%5:Unboxed(Int)
+      else observe "branch-false" value%5:Unboxed(Int))
     (observe "after" 3)
 
 @export reused = let

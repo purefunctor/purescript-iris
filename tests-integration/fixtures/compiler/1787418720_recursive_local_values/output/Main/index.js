@@ -25,7 +25,7 @@ export function caseRecursive(condition) {
     if (condition === false) {
       return ($boolean) => 31 | 0;
     }
-    throw new Error("Pattern match failure");
+    $runtime.fail();
   });
   const go = $lazy_go();
   return go(true);

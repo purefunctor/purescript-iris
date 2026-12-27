@@ -8,7 +8,7 @@ handle = \hasLoggerServicesDict%3:Heap hasClockServicesDict%0:Heap ->
         let
           now%2:Unboxed(Int) = hasClockServicesDict%0:Heap.getService environment%5:Heap
         in uncurried.call effect.pure (logLine hasLoggerServicesDict%3:Heap
-          (string.append (show showInt now%2:Unboxed(Int)) (string.append " " request%4:Heap))
+          (string.append (showIntImpl now%2:Unboxed(Int)) (string.append " " request%4:Heap))
           environment%5:Heap)())
 
 labelled = \showValueDict%10:Heap hasLabelValueServicesDict%6:Heap hasLoggerServicesDict%9:Heap ->
@@ -24,24 +24,12 @@ labelled = \showValueDict%10:Heap hasLabelValueServicesDict%6:Heap hasLoggerServ
   void functorEffect
     (launch { onUncaught: write%12:Heap }
       (let
-        effArgument%20:Uniform = join
-          (joinEnvironment1
-            <trivial evidence>
-            (symbol "Main.Clock")
-            <trivial evidence>
-            <trivial evidence>)
-          12
-          (join
-            (join1
-              <trivial evidence>
-              (symbol "Logging.Logger")
-              <trivial evidence>
-              <trivial evidence>
-              (symbol "Main.Label")
-              <trivial evidence>
-              <trivial evidence>)
+        effArgument%20:Uniform = let
+          environment%22:Heap = insertKey
+            "Logging.Logger"
             write%12:Heap
-            true)
+            (insertKey "Main.Label" true none)
+        in insertKey "Main.Clock" 12 environment%22:Heap
         effArgument%18:Uniform = handle
           { getService: \environment%14:Heap -> environment%14:Heap."Logging.Logger" }
           { getService: \environment%13:Heap -> environment%13:Heap."Main.Clock" }

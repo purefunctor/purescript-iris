@@ -23,3 +23,7 @@ export function intMod(x, y) {
   const yy = Math.abs(y);
   return ((x % yy) + yy) % yy;
 }
+
+export function fail() {
+  throw new Error("Pattern match failure");
+}

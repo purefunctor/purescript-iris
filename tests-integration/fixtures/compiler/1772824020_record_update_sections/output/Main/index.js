@@ -27,7 +27,7 @@ export function nestedRecordUpdate(section29) {
 export function updateWithValueSection(section41) {
   return {
     ...section41,
-    a: (section46) => add(section46)(1 | 0)
+    a: (section46) => section46
   };
 }
 export function updateWithSectionInteraction(section54) {
@@ -43,6 +43,9 @@ export function polymorphicRecordUpdate(section62) {
     ...section62,
     foo: 0 | 0
   };
+}
+export function higherOrderContext(x) {
+  return [];
 }
 export function multipleSectionsInteraction(section82) {
   return (section85) => {
@@ -69,7 +72,7 @@ export function nestedSectionInteraction(section92) {
 export function mixedSections(section102) {
   return {
     ...section102,
-    a: (section106) => add(section106)(1 | 0),
+    a: (section106) => section106,
     b: 2 | 0
   };
 }
@@ -95,11 +98,3 @@ export function add(x) {
     return x;
   };
 }
-export const higherOrderContext = /* @__PURE__ */ (() => {
-  return map((section74) => {
-    return {
-      ...section74,
-      x: 10 | 0
-    };
-  });
-})();

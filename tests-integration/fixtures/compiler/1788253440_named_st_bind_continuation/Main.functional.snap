@@ -4,6 +4,6 @@ source: tests-integration/src/fixtures.rs
 @export namedContinuation = \$unit%0:Uniform@(_) -> effect.pure 42
 
 @export namedBind = \$unit%2:Uniform@(_) ->
-  effect.bind (effect.pure unit) \bindValue%1:Uniform -> namedContinuation bindValue%1:Uniform
+  effect.bind (effect.pure unit) \bindValue%1:Uniform -> effect.pure 42
 
 @export runNamedBind = \$unit%3:Uniform@(_) -> run (namedBind unit)

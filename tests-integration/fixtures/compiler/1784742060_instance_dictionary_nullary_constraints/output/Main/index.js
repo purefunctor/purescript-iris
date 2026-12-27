@@ -12,7 +12,7 @@ export function implementation(failTextDict) {
 export function exampleInt(failTextDict) {
   return (requiredIntDict) => {
     return (failTextDict$1) => {
-      return { example: /* @__PURE__ */ implementation(failTextDict)(requiredIntDict)(failTextDict$1) };
+      return { example: boolean };
     };
   };
 }

@@ -1,3 +1,4 @@
+import * as $runtime from "../runtime.js";
 export const Parser = ($value0) => ({
   tag: "Parser",
   _1: $value0
@@ -14,11 +15,11 @@ export function bindFlipped(callback) {
             const { _1: next } = $scrutinee;
             return next(state);
           }
-          throw new Error("Pattern match failure");
+          $runtime.fail();
         }
       };
     } else {
-      throw new Error("Pattern match failure");
+      $runtime.fail();
     }
   };
 }
@@ -46,6 +47,6 @@ export const test = (() => {
     const { _1: parser } = $scrutinee;
     return parser(42 | 0);
   }
-  throw new Error("Pattern match failure");
+  $runtime.fail();
 })();
 export const conditional = choose(false);

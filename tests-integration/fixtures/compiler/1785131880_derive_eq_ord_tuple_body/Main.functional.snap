@@ -10,7 +10,7 @@ source: tests-integration/src/fixtures.rs
         case left%2:Heap, right%3:Heap of
           Tuple left0%4:Uniform left1%5:Uniform, Tuple right0%6:Uniform right1%7:Uniform ->
             if eq eqADict%0:Heap left0%4:Uniform right0%6:Uniform
-              then if eq eqBDict%1:Heap left1%5:Uniform right1%7:Uniform then true else false
+              then eq eqBDict%1:Heap left1%5:Uniform right1%7:Uniform
               else false
   }
 

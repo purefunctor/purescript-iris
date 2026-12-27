@@ -304,7 +304,7 @@ export function optional(counter) {
             ];
           };
         }
-        throw new Error("Pattern match failure");
+        $runtime.fail();
       }
     };
     const $initialStep = $tail_optional(0, counter, m);
@@ -335,7 +335,7 @@ export function optional(counter) {
           };
           continue;
         }
-        throw new Error("Pattern match failure");
+        $runtime.fail();
       }
     };
   };

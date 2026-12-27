@@ -1,9 +1,10 @@
 import * as Data_Functor from "../Data.Functor/index.js";
-import * as Data_Show from "../Data.Show/index.js";
 import * as Data_Unit from "../Data.Unit/index.js";
 import * as Effect from "../Effect/index.js";
 import * as Iris_Effect_Eff from "../Iris.Effect.Eff/index.js";
+import { showIntImpl as Data_Show_showIntImpl } from "../Data.Show/foreign.js";
 import * as $foreign from "./foreign.js";
+import * as $runtime from "../runtime.js";
 function delay(milliseconds) {
   return Iris_Effect_Eff.async((callback) => {
     const $action = setTimeout(milliseconds)(callback({
@@ -35,9 +36,9 @@ function describe(section137) {
   }
   if (section137.tag === "Right") {
     const { _1: value } = section137;
-    return "succeeded " + /* @__PURE__ */ showIntDictShow(value);
+    return "succeeded " + /* @__PURE__ */ Data_Show_showIntImpl(value);
   }
-  throw new Error("Pattern match failure");
+  $runtime.fail();
 }
 function describeExit(section179) {
   if (section179 === "Cancelled") {
@@ -52,7 +53,7 @@ function describeExit(section179) {
   if (section179.tag === "Died") {
     return "died";
   }
-  throw new Error("Pattern match failure");
+  $runtime.fail();
 }
 function children(report) {
   const effArgument = Iris_Effect_Eff.fork((environment) => ({
@@ -452,11 +453,11 @@ function program(report) {
   };
 }
 export function run(report) {
-  return /* @__PURE__ */ Data_Functor.void(Effect.functorEffect)(Iris_Effect_Eff.launch({ onUncaught: (code) => report("uncaught " + /* @__PURE__ */ showIntDictShow(code)) })(program(report)));
+  return /* @__PURE__ */ Data_Functor.void(Effect.functorEffect)(Iris_Effect_Eff.launch({ onUncaught: (code) => report("uncaught " + /* @__PURE__ */ Data_Show_showIntImpl(code)) })(program(report)));
 }
 const setTimeout = $foreign["setTimeout"];
 const clearTimeout = $foreign["clearTimeout"];
-const showIntDictShow = /* @__PURE__ */ Data_Show.show(Data_Show.showInt);
+const showIntDictShow = Data_Show_showIntImpl;
 const innerRelease = /* @__PURE__ */ (() => {
   return Iris_Effect_Eff.bracket((environment) => ({
     tag: "Pure",

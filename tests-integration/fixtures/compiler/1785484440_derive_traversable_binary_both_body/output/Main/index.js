@@ -3,6 +3,7 @@ import * as Data_Bifunctor from "../Data.Bifunctor/index.js";
 import * as Data_Bitraversable from "../Data.Bitraversable/index.js";
 import * as Data_Functor from "../Data.Functor/index.js";
 import * as Data_Traversable from "../Data.Traversable/index.js";
+import * as $runtime from "../runtime.js";
 export const Duplicate = ($value0) => ({
   tag: "Duplicate",
   _1: $value0
@@ -17,7 +18,7 @@ export function functorDuplicateType(bifunctorPDict) {
           _1: /* @__PURE__ */ Data_Bifunctor.bimap(bifunctorPDict)($function)($function)(value)
         };
       } else {
-        throw new Error("Pattern match failure");
+        $runtime.fail();
       }
     };
   } };
@@ -31,7 +32,7 @@ export function foldableDuplicateType(bifoldablePDict) {
             const { _1: value } = $duplicate;
             return /* @__PURE__ */ Data_Bifoldable.bifoldr(bifoldablePDict)($function)($function)(initial)(value);
           } else {
-            throw new Error("Pattern match failure");
+            $runtime.fail();
           }
         };
       };
@@ -43,7 +44,7 @@ export function foldableDuplicateType(bifoldablePDict) {
             const { _1: value$1 } = $duplicate$1;
             return /* @__PURE__ */ Data_Bifoldable.bifoldl(bifoldablePDict)($function$1)($function$1)(initial$1)(value$1);
           } else {
-            throw new Error("Pattern match failure");
+            $runtime.fail();
           }
         };
       };
@@ -55,7 +56,7 @@ export function foldableDuplicateType(bifoldablePDict) {
             const { _1: value$2 } = $duplicate$2;
             return /* @__PURE__ */ Data_Bifoldable.bifoldMap(bifoldablePDict)(monoidMDict)($function$2)($function$2)(value$2);
           } else {
-            throw new Error("Pattern match failure");
+            $runtime.fail();
           }
         };
       };
@@ -76,7 +77,7 @@ export function traversableDuplicateType(bitraversablePDict) {
               _1: field0Result
             }))(/* @__PURE__ */ Data_Bitraversable.bitraverse(bitraversablePDict)(applicativeMDict)((element) => $function(element))((element$1) => $function(element$1))(field0));
           }
-          throw new Error("Pattern match failure");
+          $runtime.fail();
         };
       };
     },

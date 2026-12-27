@@ -3,13 +3,10 @@ source: tests-integration/src/fixtures.rs
 ---
 @export writeResult = \reference%0:Uniform -> reference.write.unit reference%0:Uniform 7
 
-@export boundWriteResult = \reference%1:Uniform ->
-  effect.bind (reference.write.unit reference%1:Uniform 8)
-    \result%2:Uniform -> effect.pure result%2:Uniform
+@export boundWriteResult = \reference%1:Uniform -> reference.write.unit reference%1:Uniform 8
 
 @export localWriteResult = \value%3:Unboxed(Int) ->
   effect.bind (reference.new value%3:Unboxed(Int))
-    \reference%4:Uniform -> effect.bind (reference.write.unit
+    \reference%4:Uniform -> reference.write.unit
       reference%4:Uniform
-      (integer.add value%3:Unboxed(Int) 1))
-      \result%5:Uniform -> effect.pure result%5:Uniform
+      (integer.add value%3:Unboxed(Int) 1)

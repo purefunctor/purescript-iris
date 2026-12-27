@@ -41,14 +41,14 @@ services = \hasPoolServicesDict%30:Heap freshOrdersServicesDict%35:Heap freshUse
     discard
       (parallel
         (groupBoth
-          (groupEff <trivial evidence> (symbol "Main.Users") <trivial evidence>)
-          (groupEff <trivial evidence> (symbol "Main.Orders") <trivial evidence>)
+          (groupEff <trivial evidence> ($symbol "Main.Users") <trivial evidence>)
+          (groupEff <trivial evidence> ($symbol "Main.Orders") <trivial evidence>)
           <trivial evidence>)
         <trivial evidence>
         (Both (users hasPoolServicesDict%30:Heap log%31:Heap) (orders hasPoolServicesDict%30:Heap
           log%31:Heap)))
       (\$unit%32:Uniform@(_) ->
-        service <trivial evidence> (symbol "Main.Summary") <trivial evidence> <trivial evidence>
+        service <trivial evidence> ($symbol "Main.Summary") <trivial evidence> <trivial evidence>
           (summary
             {
               service0: { getService: \environment%33:Heap -> environment%33:Heap."Main.Users" },
@@ -57,28 +57,27 @@ services = \hasPoolServicesDict%30:Heap freshOrdersServicesDict%35:Heap freshUse
             log%31:Heap))
 
 app = \log%38:Heap ->
-  closed
-    (discard
-      (resource <trivial evidence> (symbol "Pool.Pool") <trivial evidence> <trivial evidence>
-        (acquire log%38:Heap)
-        (release log%38:Heap))
-      (\$unit%39:Uniform@(_) ->
-        services { getService: \environment%40:Heap -> environment%40:Heap."Pool.Pool" }
-          <trivial evidence>
-          <trivial evidence>
-          <trivial evidence>
-          log%38:Heap))
+  discard
+    (resource <trivial evidence> ($symbol "Pool.Pool") <trivial evidence> <trivial evidence>
+      (acquire log%38:Heap)
+      (release log%38:Heap))
+    (\$unit%39:Uniform@(_) ->
+      services { getService: \environment%40:Heap -> environment%40:Heap."Pool.Pool" }
+        <trivial evidence>
+        <trivial evidence>
+        <trivial evidence>
+        log%38:Heap)
 
 test = \log%43:Heap ->
-  closed
-    (discard
-      (provide <trivial evidence> (symbol "Pool.Pool") <trivial evidence> <trivial evidence> "mock")
-      (\$unit%41:Uniform@(_) ->
-        services { getService: \environment%42:Heap -> environment%42:Heap."Pool.Pool" }
-          <trivial evidence>
-          <trivial evidence>
-          <trivial evidence>
-          log%43:Heap))
+  discard
+    (\environment%66:Heap continue%67:Heap ->
+      continue%67:Heap (insertKey "Pool.Pool" "mock" environment%66:Heap))
+    (\$unit%41:Uniform@(_) ->
+      services { getService: \environment%42:Heap -> environment%42:Heap."Pool.Pool" }
+        <trivial evidence>
+        <trivial evidence>
+        <trivial evidence>
+        log%43:Heap)
 
 use = \hasSummaryServicesDict%44:Heap ->
   \log%47:Heap ->
@@ -103,7 +102,7 @@ logTo = \reportEvent%53:Heap message%54:Heap ->
   in \environment%56:Heap ->
     Run (uncurried \ ->
       uncurried.call effect.bind effArgument%55:Uniform
-        \value%64:Uniform -> effect.pure (Pure value%64:Uniform)())
+        \value%65:Uniform -> effect.pure (Pure value%65:Uniform)())
 
 describeExit = \section465%57:Heap ->
   case section465%57:Heap of
@@ -124,3 +123,5 @@ runReported = \reportEvent%59:Heap start%58:Heap ->
 @export runProgram = \reportEvent%62:Heap -> runReported reportEvent%62:Heap program
 
 @export runTestProgram = \reportEvent%63:Heap -> runReported reportEvent%63:Heap testProgram
+
+$symbol = \name%64:Heap -> { reflectSymbol: \_ -> name%64:Heap }

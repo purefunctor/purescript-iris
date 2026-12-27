@@ -31,28 +31,24 @@ function Main.test(v0: &Heap, v1: Int) -> Int
     v6: Boolean = integer.equal v4, v5
     branch v6 b2 b1
   b1():
-    v13: Heap = convert v2
-    v14: Int = tag v13
-    drop v13
-    v15: Int = 0
-    v16: Boolean = integer.equal v14, v15
-    branch v16 b4 b3
+    v11: Heap = convert v2
+    v12: Int = tag v11
+    drop v11
+    v13: Int = 0
+    v14: Boolean = integer.equal v12, v13
+    branch v14 b4 b3
   b2():
     v7: Uniform = field v3.0
     v8: Heap = convert v7
     v9: Uniform = field v3.1
-    unpack v3/2 keep [0, 1]
+    unpack v3/2 keep [1]
     v10: Heap = convert v9
-    v11: Uniform = call Main.ignoreFirst(v8, v10) unwind [v8, v10]
-    drop v8
-    drop v10
-    v12: Heap = convert v11
-    tail call Main.lengthList(v12)
+    tail call Main.lengthList(v10)
   b3():
     fail "pattern match failure"
   b4():
-    v17: Int = 0
-    return v17
+    v15: Int = 0
+    return v15
 
 function Effect.Console.log$closure(v0: Heap) -> Uniform closure/0
   b0():
@@ -80,12 +76,6 @@ function Main.build(v0: &Heap, v1: Int) -> Uniform
     v4: Heap = constant 1
     v5: Uniform = convert v4
     return v5
-
-function Main.ignoreFirst(v0: &Heap, v1: &Heap) -> Uniform
-  b0():
-    v2: Uniform = convert v1
-    dup v2
-    return v2
 
 function Main.lengthList(v0: Heap) -> Int
   b0():

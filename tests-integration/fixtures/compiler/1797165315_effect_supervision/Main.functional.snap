@@ -128,11 +128,16 @@ scopedScenario = \report%58:Heap killParent%60:Unboxed(Boolean) body%66:Heap ->
             \childLabels%62:Heap -> effect.bind (registered "grandchild"
               grandchildRelease%56:Uniform)
               \grandchildLabels%63:Heap -> effect.bind (report%58:Heap
-                (string.append "registered " (show (showArray showString)
+                (string.append "registered " (show
+                  (showArray showString)
                   [...childLabels%62:Heap, ...grandchildLabels%63:Heap])))
-                \$unit%64:Uniform -> effect.bind (release report%58:Heap "child"
+                \$unit%64:Uniform -> effect.bind (release
+                  report%58:Heap
+                  "child"
                   childRelease%55:Uniform)
-                  \$unit%65:Uniform -> release report%58:Heap "grandchild"
+                  \$unit%65:Uniform -> release
+                    report%58:Heap
+                    "grandchild"
                     grandchildRelease%56:Uniform
 
 @export scopedSucceeded = \report%67:Heap ->

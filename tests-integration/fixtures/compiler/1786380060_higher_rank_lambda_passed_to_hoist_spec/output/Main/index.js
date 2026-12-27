@@ -35,4 +35,11 @@ export function catchSecond($second) {
   return "Third";
 }
 export const runExample = "First";
-export const spec = apply(describe("outer")(it("inner")(runExample)))(hoistSpec(identity)(($unit) => (value) => apply(apply(value)(catchFirst))(catchSecond)));
+export const spec = /* @__PURE__ */ (() => {
+  return apply(it("inner")(runExample))(hoistSpec(identity)(($unit) => {
+    return (value) => {
+      const x = "Second";
+      return "Third";
+    };
+  }));
+})();

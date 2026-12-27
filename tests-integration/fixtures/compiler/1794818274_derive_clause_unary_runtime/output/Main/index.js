@@ -8,8 +8,8 @@ import * as Data_Monoid from "../Data.Monoid/index.js";
 import * as Data_Ord from "../Data.Ord/index.js";
 import * as Data_Ordering from "../Data.Ordering/index.js";
 import * as Data_Semigroup from "../Data.Semigroup/index.js";
-import * as Data_Show from "../Data.Show/index.js";
 import * as Data_Traversable from "../Data.Traversable/index.js";
+import { showIntImpl as Data_Show_showIntImpl } from "../Data.Show/foreign.js";
 import * as $runtime from "../runtime.js";
 export const Nil = "Nil";
 export const Cons = ($value0) => ($value1) => ({
@@ -27,11 +27,7 @@ export function eqList(eqADict) {
         const { _1: left0, _2: left1 } = left;
         const { _1: right0, _2: right1 } = right;
         if (/* @__PURE__ */ Data_Eq.eq(eqADict)(left0)(right0)) {
-          if (/* @__PURE__ */ Data_Eq.eq(/* @__PURE__ */ eqList(eqADict))(left1)(right1)) {
-            return true;
-          } else {
-            return false;
-          }
+          return /* @__PURE__ */ Data_Eq.eq(/* @__PURE__ */ eqList(eqADict))(left1)(right1);
         } else {
           return false;
         }
@@ -69,7 +65,7 @@ export function ordList(ordADict) {
           const ordering$1 = $scrutinee;
           return ordering$1;
         }
-        throw new Error("Pattern match failure");
+        $runtime.fail();
       };
     }
   };
@@ -88,7 +84,7 @@ const $lazy_functorList = $runtime.binding("functorList", () => {
           _2: /* @__PURE__ */ Data_Functor.map($lazy_functorList())((element) => $function(element))(field1)
         };
       }
-      throw new Error("Pattern match failure");
+      $runtime.fail();
     };
   } };
 });
@@ -104,7 +100,7 @@ const $lazy_foldableList = $runtime.binding("foldableList", () => {
             const { _1: field0, _2: field1 } = value;
             return $function(field0)(/* @__PURE__ */ Data_Foldable.foldr($lazy_foldableList())((element) => (accumulator$1) => $function(element)(accumulator$1))(accumulator)(field1));
           }
-          throw new Error("Pattern match failure");
+          $runtime.fail();
         };
       };
     },
@@ -118,7 +114,7 @@ const $lazy_foldableList = $runtime.binding("foldableList", () => {
             const { _1: field0$1, _2: field1$1 } = value$1;
             return /* @__PURE__ */ Data_Foldable.foldl($lazy_foldableList())((accumulator$3) => (element$1) => $function$1(accumulator$3)(element$1))($function$1(accumulator$2)(field0$1))(field1$1);
           }
-          throw new Error("Pattern match failure");
+          $runtime.fail();
         };
       };
     },
@@ -132,7 +128,7 @@ const $lazy_foldableList = $runtime.binding("foldableList", () => {
             const { _1: field0$2, _2: field1$2 } = value$2;
             return /* @__PURE__ */ Data_Semigroup.append(/* @__PURE__ */ monoidMDict.Semigroup0())($function$2(field0$2))(/* @__PURE__ */ Data_Foldable.foldMap($lazy_foldableList())(monoidMDict)((element$2) => $function$2(element$2))(field1$2));
           }
-          throw new Error("Pattern match failure");
+          $runtime.fail();
         };
       };
     }
@@ -157,7 +153,7 @@ const $lazy_traversableList = $runtime.binding("traversableList", () => {
               _2: field1Result
             }))($function(field0)))(/* @__PURE__ */ Data_Traversable.traverse($lazy_traversableList())(applicativeMDict)((element) => $function(element))(field1));
           }
-          throw new Error("Pattern match failure");
+          $runtime.fail();
         };
       };
     },
@@ -172,24 +168,8 @@ export const ord1List = {
   Eq10: () => eq1List,
   compare1: (ordADict) => /* @__PURE__ */ Data_Ord.compare(/* @__PURE__ */ ordList(ordADict))
 };
-export const mapped = /* @__PURE__ */ Data_Eq.eq(/* @__PURE__ */ eqList(Data_Eq.eqInt))(/* @__PURE__ */ Data_Functor.map($lazy_functorList())((section82) => section82 + (4 | 0) | 0)({
-  tag: "Cons",
-  _1: 3 | 0,
-  _2: {
-    tag: "Cons",
-    _1: 8 | 0,
-    _2: "Nil"
-  }
-}))({
-  tag: "Cons",
-  _1: 7 | 0,
-  _2: {
-    tag: "Cons",
-    _1: 12 | 0,
-    _2: "Nil"
-  }
-});
-export const folded = /* @__PURE__ */ Data_Foldable.foldMap($lazy_foldableList())(Data_Monoid.monoidString)(/* @__PURE__ */ Data_Show.show(Data_Show.showInt))({
+export const mapped = true;
+export const folded = /* @__PURE__ */ Data_Foldable.foldMap($lazy_foldableList())(Data_Monoid.monoidString)(Data_Show_showIntImpl)({
   tag: "Cons",
   _1: 3 | 0,
   _2: {
@@ -233,24 +213,8 @@ export const rejected = /* @__PURE__ */ Data_Eq.eq(/* @__PURE__ */ Data_Maybe.eq
     _2: "Nil"
   }
 }))("Nothing");
-export const equal = /* @__PURE__ */ Data_Eq.eq1(eq1List)(Data_Eq.eqInt)({
-  tag: "Cons",
-  _1: 1 | 0,
-  _2: "Nil"
-})({
-  tag: "Cons",
-  _1: 1 | 0,
-  _2: "Nil"
-});
-export const unequal = /* @__PURE__ */ Data_Eq.eq1(eq1List)(Data_Eq.eqInt)({
-  tag: "Cons",
-  _1: 1 | 0,
-  _2: "Nil"
-})({
-  tag: "Cons",
-  _1: 2 | 0,
-  _2: "Nil"
-});
+export const equal = true;
+export const unequal = false;
 export const ordered = /* @__PURE__ */ Data_Eq.eq(Data_Ordering.eqOrdering)(/* @__PURE__ */ Data_Ord.compare1(ord1List)(Data_Ord.ordInt)({
   tag: "Cons",
   _1: 1 | 0,

@@ -23,21 +23,21 @@ source: tests-integration/src/fixtures.rs
 
 @export extend = \$box%0:Heap@(_) -> Box
 
-@export extended = extend Box
+@export extended = Box
 
-@export repeated = extend closed
+@export repeated = Box
 
 @export polymorphic = \$box%1:Heap@(_) -> Box
 
-@export remaining = polymorphic closed
+@export remaining = Box
 
 @export inferredArgument = \$box%2:Heap@(_) -> Box
 
-@export inferred = inferredArgument Box
+@export inferred = Box
 
 @export bundled = extended
 
 @export withLogger = \$box%3:Heap@(_) -> Box
 
 @export sharedTail = \condition%4:Unboxed(Boolean) box%5:Heap ->
-  if condition%4:Unboxed(Boolean) then extend box%5:Heap else withLogger box%5:Heap
+  if condition%4:Unboxed(Boolean) then Box else Box

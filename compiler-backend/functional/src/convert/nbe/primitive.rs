@@ -3,9 +3,13 @@ use super::super::application::{
 };
 use super::*;
 
-impl<Q: checking::ExternalQueries + crate::ExternalQueries> Eval<'_, '_, Q> {
+impl<Q> Eval<'_, '_, Q>
+where
+    Q: checking::ExternalQueries + crate::ExternalQueries,
+{
     pub(super) fn project(&self, record: V, field: &Field) -> Option<V> {
         self.tick()?;
+
         match record.as_ref() {
             Value::Saved(_, value) => return self.project(value.clone(), field),
             Value::Let(p, rhs, body) => {
@@ -31,8 +35,10 @@ impl<Q: checking::ExternalQueries + crate::ExternalQueries> Eval<'_, '_, Q> {
                         }
                         op
                     };
+
                     return Some(self.reduce(Rc::new(Value::Primitive(op))));
                 }
+
                 if let Some(v) = self.unfold(g, 0)
                     && matches!(v.as_ref(), Value::Record(_))
                 {
@@ -53,9 +59,11 @@ impl<Q: checking::ExternalQueries + crate::ExternalQueries> Eval<'_, '_, Q> {
             }
             _ => (),
         }
+
         if !matches!(field.identity, FieldIdentity::Label(_)) {
             return None;
         }
+
         Some(Rc::new(Value::Project(record, field.clone())))
     }
 
@@ -65,15 +73,18 @@ impl<Q: checking::ExternalQueries + crate::ExternalQueries> Eval<'_, '_, Q> {
         if depth >= 48 {
             return None;
         }
+
         self.depth.set(depth + 1);
         let result = self.apply_inner(&f, &args, uncurried, synthetic);
         self.depth.set(depth);
+
         if result.is_none()
             && matches!(f.as_ref(), Value::Closure(..))
             && self.shared.borrow().contains_key(&Rc::as_ptr(&f))
         {
             return None;
         }
+
         result.or_else(|| Some(Rc::new(Value::Call(f, args, uncurried, synthetic))))
     }
 
@@ -93,6 +104,7 @@ impl<Q: checking::ExternalQueries + crate::ExternalQueries> Eval<'_, '_, Q> {
                     if let Some(v) = self.foreign(*known, args) {
                         return Some(self.reduce(v));
                     }
+
                     if matches!(known, KnownTerm::DataFunctionUncurriedRunFn(2..))
                         && let [arg] = args
                         && matches!(arg.as_ref(), Value::Global(_))
@@ -106,6 +118,7 @@ impl<Q: checking::ExternalQueries + crate::ExternalQueries> Eval<'_, '_, Q> {
                         ))));
                     }
                 }
+
                 let v = self.unfold(g, args.len())?;
                 match v.as_ref() {
                     Value::Global(_) => {
@@ -126,21 +139,19 @@ impl<Q: checking::ExternalQueries + crate::ExternalQueries> Eval<'_, '_, Q> {
                 {
                     return None;
                 }
+
                 if let [arg] = args
                     && params.len() == 1
                 {
                     match arg.as_ref() {
                         Value::Case(value, arms) => {
                             let branches = arms.iter().map(|(pat, v)| {
-                                Some((
-                                    pat.clone(),
-                                    self.apply(f.clone(), vec![v.clone()], uncurried, synthetic)?,
-                                ))
+                                let result =
+                                    self.apply(f.clone(), vec![v.clone()], uncurried, synthetic)?;
+                                Some((pat.clone(), result))
                             });
-                            return Some(Rc::new(Value::Case(
-                                value.clone(),
-                                branches.collect::<Option<_>>()?,
-                            )));
+                            let branches = branches.collect::<Option<_>>()?;
+                            return Some(Rc::new(Value::Case(value.clone(), branches)));
                         }
                         Value::Branch(cond, yes, no) => {
                             let yes =
@@ -152,6 +163,7 @@ impl<Q: checking::ExternalQueries + crate::ExternalQueries> Eval<'_, '_, Q> {
                         _ => (),
                     }
                 }
+
                 let mut inner = env.clone();
                 for (&pat, arg) in params.iter().zip(args) {
                     let (name, repr) = match &self.storage(env)[pat].kind {
@@ -163,11 +175,13 @@ impl<Q: checking::ExternalQueries + crate::ExternalQueries> Eval<'_, '_, Q> {
                         return None;
                     }
                 }
+
                 if args.len() < params.len() {
                     let partial =
                         Value::Closure(inner, params[args.len()..].to_vec(), *body, *kind);
                     return Some(self.reduce(self.wrap(lets, Rc::new(partial))));
                 }
+
                 (self.eval(&inner, *body)?, params.len())
             }
             Value::Getter(field) if !uncurried => (self.project(args.first()?.clone(), field)?, 1),
@@ -180,21 +194,25 @@ impl<Q: checking::ExternalQueries + crate::ExternalQueries> Eval<'_, '_, Q> {
             }
             _ => return None,
         };
+
         let result = if args.len() > used {
             self.apply(value, args[used..].to_vec(), false, synthetic)?
         } else {
             value
         };
+
         Some(self.reduce(self.wrap(lets, result)))
     }
 
     fn foreign(&self, known: KnownTerm, args: &[V]) -> Option<V> {
         use KnownTerm as K;
+
         if let [a, b] = args
             && let Some((_, op)) = BINARY_FUNCTIONS.iter().find(|(k, _)| *k == known)
         {
             return Some(self.binary(*op, a.clone(), b.clone()));
         }
+
         if let [dict, a, b] = args
             && let Value::Global(Global { id: GlobalId::Instance(id), .. }) = dict.as_ref()
             && let Some((_, comparison)) = ORD_FUNCTIONS.iter().find(|(k, _)| *k == known)
@@ -205,6 +223,7 @@ impl<Q: checking::ExternalQueries + crate::ExternalQueries> Eval<'_, '_, Q> {
             let op = BinaryOperator::Comparison { operand: *operand, comparison: *comparison };
             return Some(self.binary(op, a.clone(), b.clone()));
         }
+
         match (known, args) {
             (K::RecordUnsafeUnsafeGet, [label, rest @ ..]) => {
                 let Value::Literal(Literal::String(label)) = label.as_ref() else { return None };
@@ -233,6 +252,7 @@ impl<Q: checking::ExternalQueries + crate::ExternalQueries> Eval<'_, '_, Q> {
 
     pub(super) fn unary(&self, op: UnaryOperator, value: V) -> V {
         use UnaryOperator as U;
+
         let result = match (op, value.as_ref()) {
             (U::BooleanNot, Value::Literal(Literal::Boolean(b))) => Literal::Boolean(!b),
             (U::IntegerNegate, Value::Literal(Literal::Integer(i))) => {
@@ -246,12 +266,14 @@ impl<Q: checking::ExternalQueries + crate::ExternalQueries> Eval<'_, '_, Q> {
             }
             _ => return Rc::new(Value::Unary(op, value)),
         };
+
         self.reduce(Rc::new(Value::Literal(result)))
     }
 
     pub(super) fn binary(&self, op: BinaryOperator, left: V, right: V) -> V {
         use BinaryOperator as B;
         use Literal as L;
+
         if let (Value::Literal(a), Value::Literal(b)) = (left.as_ref(), right.as_ref()) {
             let literal = match (op, a, b) {
                 (B::IntegerAdd, L::Integer(a), L::Integer(b)) => {
@@ -278,6 +300,7 @@ impl<Q: checking::ExternalQueries + crate::ExternalQueries> Eval<'_, '_, Q> {
                         (L::Char(a), L::Char(b)) => Some(a.cmp(b)),
                         _ => None,
                     };
+
                     order.map(|o| {
                         L::Boolean(match comparison {
                             Comparison::Equal => o.is_eq(),
@@ -291,10 +314,12 @@ impl<Q: checking::ExternalQueries + crate::ExternalQueries> Eval<'_, '_, Q> {
                 }
                 _ => None,
             };
+
             if let Some(literal) = literal {
                 return self.reduce(Rc::new(Value::Literal(literal)));
             }
         }
+
         if matches!(
             (op, left.as_ref()),
             (B::BooleanAnd, Value::Literal(L::Boolean(true)))
@@ -302,6 +327,7 @@ impl<Q: checking::ExternalQueries + crate::ExternalQueries> Eval<'_, '_, Q> {
         ) {
             return self.reduce(right);
         }
+
         if matches!(
             (op, right.as_ref()),
             (B::BooleanAnd, Value::Literal(L::Boolean(true)))
@@ -309,6 +335,7 @@ impl<Q: checking::ExternalQueries + crate::ExternalQueries> Eval<'_, '_, Q> {
         ) {
             return self.reduce(left);
         }
+
         Rc::new(Value::Binary(op, left, right))
     }
 }

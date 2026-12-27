@@ -43,24 +43,24 @@ pub(crate) struct Summary {
 }
 
 pub(super) fn directives(source: &str, declarations: &[Declaration]) -> FxHashMap<GlobalId, usize> {
-    let directives = source
-        .lines()
-        .map(str::trim)
-        .take_while(|line| line.is_empty() || line.starts_with("--"))
-        .filter_map(|line| {
-            let (name, directive) =
-                line.strip_prefix("--")?.trim().strip_prefix("@inline export ")?.split_once(' ')?;
-            let arity = match directive.trim() {
-                "never" => usize::MAX,
-                "always" => 0,
-                text => text.strip_prefix("arity=")?.parse().ok()?,
-            };
-            Some((name, arity))
-        })
-        .collect::<FxHashMap<_, _>>();
-    let entries = declarations
-        .iter()
-        .filter_map(|d| Some((d.global.id, *directives.get(d.global.item_name.as_str())?)));
+    let lines = source.lines().map(str::trim);
+    let header = lines.take_while(|line| line.is_empty() || line.starts_with("--"));
+    let directives = header.filter_map(|line| {
+        let comment = line.strip_prefix("--")?.trim();
+        let (name, directive) = comment.strip_prefix("@inline export ")?.split_once(' ')?;
+        let arity = match directive.trim() {
+            "never" => usize::MAX,
+            "always" => 0,
+            text => text.strip_prefix("arity=")?.parse().ok()?,
+        };
+        Some((name, arity))
+    });
+    let directives = directives.collect::<FxHashMap<_, _>>();
+
+    let entries = declarations.iter().filter_map(|declaration| {
+        let global = &declaration.global;
+        Some((global.id, *directives.get(global.item_name.as_str())?))
+    });
     entries.collect()
 }
 
@@ -71,6 +71,7 @@ pub(super) fn summarize_exports(mut module: Module, core: &super::FunctionalCore
             module.inline.insert(declaration.global.id, summary);
         }
     }
+
     module
 }
 
@@ -86,6 +87,7 @@ fn summarize(
     {
         return None;
     }
+
     let DeclarationKind::Value(root) = declaration.kind else { return None };
     let storage = &module.storage;
     if let ExpressionKind::Application { function, arguments, .. } = &storage[root].kind
@@ -97,19 +99,24 @@ fn summarize(
     {
         return Some(Summary { arity: *arity, body: Body::Curried });
     }
+
     let ExpressionKind::Abstraction { parameters, body, implicit } = &storage[root].kind else {
         return None;
     };
+
     let arity = parameters.len();
     if directive.is_some_and(|n| n > arity) {
         return None;
     }
+
     let forced = directive.is_some();
     let argument = |id: ExpressionId| {
-        arity == 1
-            && matches!((&storage[parameters[0]].kind, &storage[id].kind),
-            (PatternKind::Variable(p), ExpressionKind::Local { parameter }) if p.id == parameter.id)
+        let [pattern] = parameters.as_ref() else { return false };
+        let PatternKind::Variable(binding) = &storage[*pattern].kind else { return false };
+        let ExpressionKind::Local { parameter } = &storage[id].kind else { return false };
+        binding.id == parameter.id
     };
+
     let body = match &storage[*body].kind {
         ExpressionKind::Local { .. } if argument(*body) => Body::Identity,
         ExpressionKind::Project { record, field } if (!implicit || forced) && argument(*record) => {
@@ -140,6 +147,7 @@ fn summarize(
                             {
                                 pattern = inner;
                             }
+
                             if !matches!(
                                 storage[pattern].kind,
                                 PatternKind::Variable(_) | PatternKind::Wildcard
@@ -149,20 +157,24 @@ fn summarize(
                             delayed = Some(GlobalId::Term(file, term));
                         }
                     }
-                    ExpressionKind::Local { .. } | ExpressionKind::Literal { .. } => (),
+                    ExpressionKind::Local { .. } | ExpressionKind::Literal { .. } => continue,
                     ExpressionKind::Global { global }
                         if imported(global.id, module.file_id).is_some() =>
                     {
-                        ()
+                        continue;
                     }
                     ExpressionKind::Application { function, arguments, .. }
                         if fields.len() == 1 =>
                     {
                         let [proxy] = arguments.as_ref() else { return None };
-                        if !matches!(&storage[*proxy].kind, ExpressionKind::Construct { arguments, .. } if arguments.is_empty())
-                        {
+                        let ExpressionKind::Construct { arguments, .. } = &storage[*proxy].kind
+                        else {
+                            return None;
+                        };
+                        if !arguments.is_empty() {
                             return None;
                         }
+
                         let ExpressionKind::Application { function, arguments, .. } =
                             &storage[*function].kind
                         else {
@@ -175,7 +187,11 @@ fn summarize(
                         let ExpressionKind::Local { parameter } = &storage[*dict].kind else {
                             return None;
                         };
-                        let index = parameters.iter().position(|p| matches!(&storage[*p].kind, PatternKind::Variable(v) if v.id == parameter.id))?;
+
+                        let index = parameters.iter().position(|pattern| {
+                            let kind = &storage[*pattern].kind;
+                            matches!(kind, PatternKind::Variable(p) if p.id == parameter.id)
+                        })?;
                         return Some(Summary {
                             arity,
                             body: Body::PartialMember(index, global.id),
@@ -184,6 +200,7 @@ fn summarize(
                     _ => return None,
                 }
             }
+
             Body::Dictionary(delayed)
         }
         ExpressionKind::Global { global } => {
@@ -209,19 +226,23 @@ fn summarize(
             if argument(*value) {
                 return Some(Summary { arity, body: Body::MemberAlias(file, term) });
             }
+
             let ExpressionKind::Literal { literal } = &storage[*value].kind else { return None };
             if matches!(literal, Literal::String(s) if s.as_utf16().len() > 32) {
                 return None;
             }
+
             if file == module.file_id
                 && !module.declarations.iter().any(|d| d.global.id == global.id && d.exported)
             {
                 return None;
             }
+
             Body::Constant(global.clone(), Some(literal.clone()))
         }
         _ => return None,
     };
+
     Some(Summary { arity, body })
 }
 
@@ -250,6 +271,7 @@ fn call(
     let ExpressionKind::Application { function, arguments, synthetic } = &storage[id].kind else {
         return None;
     };
+
     let mut head = *function;
     if !matches!(storage[head].kind, ExpressionKind::Application { .. }) {
         return Some((head, Cow::Borrowed(arguments), *synthetic));
@@ -257,6 +279,7 @@ fn call(
     if !synthetic {
         return None;
     }
+
     let mut spine = arguments.iter().rev().copied().collect::<Vec<_>>();
     while let ExpressionKind::Application { function, arguments, .. } = &storage[head].kind {
         if spine.len() + arguments.len() > 8 {
@@ -265,25 +288,31 @@ fn call(
         spine.extend(arguments.iter().rev().copied());
         head = *function;
     }
+
     spine.reverse();
     Some((head, Cow::Owned(spine), true))
 }
 
-pub(super) fn inline_imports(
-    context: &mut Context<'_, impl checking::ExternalQueries + crate::ExternalQueries>,
+pub(super) fn inline_imports<Q>(
+    context: &mut Context<'_, Q>,
     declarations: &mut Vec<Declaration>,
-) -> ConversionResult<()> {
+) -> ConversionResult<()>
+where
+    Q: checking::ExternalQueries + crate::ExternalQueries,
+{
     let mut imports = FxHashMap::default();
     let mut dictionaries = FxHashMap::default();
     let mut delayed = FxHashMap::default();
     let mut forwarders = FxHashSet::default();
     let mut groups = FxHashMap::<(GlobalId, Vec<Argument>), Vec<ExpressionId>>::default();
+
     let reachable = reachable_expressions(&context.storage, value_roots(declarations));
     for id in reachable.iter() {
         let storage = &context.storage;
         let Some((head, args, synthetic)) = call(storage, id) else { continue };
         let ExpressionKind::Global { global } = &storage[head].kind else { continue };
         let Some(file) = imported(global.id, context.file_id) else { continue };
+
         let module = match imports.entry(file) {
             std::collections::hash_map::Entry::Occupied(entry) => entry.into_mut(),
             std::collections::hash_map::Entry::Vacant(entry) => {
@@ -293,12 +322,14 @@ pub(super) fn inline_imports(
                 entry.insert(context.queries.functional(file)?.ok())
             }
         };
+
         let Some(summary) = module.as_ref().and_then(|m| m.inline.get(&global.id)) else {
             continue;
         };
         if summary.arity != args.len() {
             continue;
         }
+
         let evidence = |arg: &ExpressionId| match &storage[*arg].kind {
             ExpressionKind::TrivialEvidence => Some(Argument::Trivial),
             ExpressionKind::SynthesizedEvidence {
@@ -312,6 +343,7 @@ pub(super) fn inline_imports(
             }
             _ => dictionaries.get(arg).copied().map(Argument::Constructed),
         };
+
         let kind = match &summary.body {
             Body::Curried => continue,
             Body::Identity => {
@@ -348,9 +380,11 @@ pub(super) fn inline_imports(
                 {
                     continue;
                 }
+
                 let Some(keys) = args.iter().map(evidence).collect::<Option<Vec<_>>>() else {
                     continue;
                 };
+
                 let group = groups.entry((global.id, keys)).or_default();
                 group.push(id);
                 dictionaries.insert(id, group[0]);
@@ -377,9 +411,11 @@ pub(super) fn inline_imports(
                 if context.module_is_virtual(file) {
                     continue;
                 }
+
                 let origin = storage[id].origin;
                 let wrapper = global.id;
                 context.register_dependency(file, None)?;
+
                 let kind = ExpressionKind::Global { global: target.clone() };
                 if let Some(literal) = literal {
                     if let Ok(module) = context.queries.functional(file)?
@@ -391,6 +427,7 @@ pub(super) fn inline_imports(
                         forwarders.insert(id);
                         groups.entry((wrapper, Vec::new())).or_default().push(id);
                     }
+
                     let function = context.storage.allocate_expression(Expression { kind, origin });
                     let kind = ExpressionKind::Literal { literal: literal.clone() };
                     let value = context.storage.allocate_expression(Expression { kind, origin });
@@ -404,13 +441,17 @@ pub(super) fn inline_imports(
                 }
             }
         };
+
         context.storage.replace_expression_kind(id, kind);
     }
+
     context.hoist_closed_evidence(declarations)?;
+
     if !forwarders.is_empty() {
         for root in value_roots(declarations) {
             forwarders.remove(&root);
         }
+
         for id in reachable.iter() {
             let kind = &context.storage[id].kind;
             if let ExpressionKind::Application { arguments, .. } = kind {
@@ -424,10 +465,12 @@ pub(super) fn inline_imports(
             }
         }
     }
+
     let groups = groups.into_iter().map(|((global, _), mut group)| {
         let summary = imported(global, context.file_id)
             .and_then(|file| imports[&file].as_ref())
             .and_then(|module| module.inline.get(&global));
+
         if matches!(summary.map(|s| &s.body), Some(Body::Delayed | Body::Constant(..))) {
             group.retain(|id| forwarders.contains(id));
             if group.len() < 3 {
@@ -436,10 +479,12 @@ pub(super) fn inline_imports(
         }
         group
     });
+
     let mut groups = groups.filter(|group| group.len() > 1).collect::<Vec<_>>();
     if groups.is_empty() {
         return factor_evidence(context, declarations, &imports);
     }
+
     groups.sort_by_key(|group| group[0]);
     let reachable = reachable_expressions(&context.storage, value_roots(declarations));
     for group in &mut groups {
@@ -447,6 +492,7 @@ pub(super) fn inline_imports(
             reachable.contains(id)
                 && matches!(context.storage[*id].kind, ExpressionKind::Application { .. })
         });
+
         if let Some((&first, rest)) = group.split_first() {
             for &id in rest {
                 let kind = context.storage[first].kind.clone();
@@ -454,12 +500,14 @@ pub(super) fn inline_imports(
             }
         }
     }
+
     let reachable = reachable_expressions(&context.storage, value_roots(declarations));
     for mut group in groups {
         group.retain(|id| reachable.contains(id));
         if group.len() < 2 {
             continue;
         }
+
         let first = group[0];
         let global = context.fresh_generated_global(format_smolstr!(
             "$specialized{}",
@@ -470,6 +518,7 @@ pub(super) fn inline_imports(
         for &id in &group[1..] {
             context.storage.replace_expression_kind(id, kind.clone());
         }
+
         declarations.push(Declaration {
             global,
             exported: false,
@@ -478,6 +527,7 @@ pub(super) fn inline_imports(
             origin: context.storage[initializer].origin,
         });
     }
+
     factor_evidence(context, declarations, &imports)
 }
 
@@ -488,11 +538,14 @@ enum Slot {
     Value,
 }
 
-fn factor_evidence(
-    context: &mut Context<'_, impl checking::ExternalQueries>,
+fn factor_evidence<Q>(
+    context: &mut Context<'_, Q>,
     declarations: &mut Vec<Declaration>,
     imports: &FxHashMap<FileId, Option<Arc<Module>>>,
-) -> ConversionResult<()> {
+) -> ConversionResult<()>
+where
+    Q: checking::ExternalQueries,
+{
     let reachable = reachable_expressions(&context.storage, value_roots(declarations));
     let mut shapes = FxHashMap::default();
     for id in reachable.iter() {
@@ -500,6 +553,7 @@ fn factor_evidence(
         let ExpressionKind::Global { global } = &context.storage[head].kind else { continue };
         let Some(file) = imported(global.id, context.file_id) else { continue };
         let Some(module) = imports.get(&file).and_then(Option::as_ref) else { continue };
+
         let Some(Summary { arity, body: Body::Dictionary(_) }) = module.inline.get(&global.id)
         else {
             continue;
@@ -507,6 +561,7 @@ fn factor_evidence(
         if args.len() != *arity {
             continue;
         }
+
         let slots = args.iter().map(|arg| match &context.storage[*arg].kind {
             ExpressionKind::SynthesizedEvidence { evidence: SynthesizedEvidence::IsSymbol(_) } => {
                 Slot::Symbol
@@ -516,15 +571,14 @@ fn factor_evidence(
         });
         let slots = slots.collect::<Vec<_>>();
         if slots.contains(&Slot::Symbol) {
-            shapes.entry((global.id, slots)).or_insert_with(Vec::new).push((
-                id,
-                head,
-                args.into_owned(),
-            ));
+            let site = (id, head, args.into_owned());
+            shapes.entry((global.id, slots)).or_insert_with(Vec::new).push(site);
         }
     }
+
     let mut shapes = shapes.into_iter().filter(|(_, sites)| sites.len() >= 6).collect::<Vec<_>>();
     shapes.sort_by_key(|(_, sites)| sites[0].0);
+
     for ((_, slots), sites) in shapes {
         let global = context
             .fresh_generated_global(format_smolstr!("$build{}", context.next_generated_global))?;
@@ -535,6 +589,7 @@ fn factor_evidence(
                 arguments.push(context.expression(ExpressionKind::TrivialEvidence));
                 continue;
             }
+
             let parameter = context.fresh_parameter("arg".into(), Representation::Heap)?;
             let value = context.expression(ExpressionKind::Local { parameter: parameter.clone() });
             parameters.push(context.pattern(PatternKind::Variable(parameter)));
@@ -544,6 +599,7 @@ fn factor_evidence(
                 value
             });
         }
+
         let body = context.expression(ExpressionKind::Application {
             function: sites[0].1,
             arguments: arguments.into(),
@@ -554,6 +610,7 @@ fn factor_evidence(
             body,
         });
         let function = context.expression(ExpressionKind::Global { global: global.clone() });
+
         for (id, _, args) in sites {
             let mut arguments = Vec::new();
             for (arg, slot) in args.into_iter().zip(&slots) {
@@ -567,6 +624,7 @@ fn factor_evidence(
                         else {
                             unreachable!()
                         };
+
                         let literal = Literal::String(symbol.clone());
                         let origin = context.storage[arg].origin;
                         let kind = ExpressionKind::Literal { literal };
@@ -575,6 +633,7 @@ fn factor_evidence(
                     }
                 }
             }
+
             context.storage.replace_expression_kind(
                 id,
                 ExpressionKind::UncurriedApplication {
@@ -584,6 +643,7 @@ fn factor_evidence(
                 },
             );
         }
+
         declarations.push(Declaration {
             global,
             exported: false,
@@ -592,25 +652,26 @@ fn factor_evidence(
             origin: None,
         });
     }
+
     let reachable = reachable_expressions(&context.storage, value_roots(declarations));
-    let symbols = reachable
-        .iter()
-        .filter_map(|id| match &context.storage[id].kind {
-            ExpressionKind::SynthesizedEvidence {
-                evidence: SynthesizedEvidence::IsSymbol(symbol),
-            } => Some((id, symbol.clone())),
-            _ => None,
-        })
-        .collect::<Vec<_>>();
+    let symbols = reachable.iter().filter_map(|id| match &context.storage[id].kind {
+        ExpressionKind::SynthesizedEvidence { evidence: SynthesizedEvidence::IsSymbol(symbol) } => {
+            Some((id, symbol.clone()))
+        }
+        _ => None,
+    });
+    let symbols = symbols.collect::<Vec<_>>();
     if symbols.len() < 4 {
         return Ok(());
     }
+
     let global = context.fresh_generated_global("$symbol".into())?;
     let parameter = context.fresh_parameter("name".into(), Representation::Heap)?;
     let value = context.expression(ExpressionKind::Local { parameter: parameter.clone() });
     let record = symbol_record(context, value);
     let factory = context.parameter_abstraction([parameter], record);
     let function = context.expression(ExpressionKind::Global { global: global.clone() });
+
     for (id, symbol) in symbols {
         let kind = ExpressionKind::Literal { literal: Literal::String(symbol) };
         let origin = context.storage[id].origin;
@@ -622,6 +683,7 @@ fn factor_evidence(
         };
         context.storage.replace_expression_kind(id, kind);
     }
+
     declarations.push(Declaration {
         global,
         exported: false,
@@ -629,13 +691,14 @@ fn factor_evidence(
         kind: DeclarationKind::Value(factory),
         origin: None,
     });
+
     Ok(())
 }
 
-fn symbol_record(
-    context: &mut Context<'_, impl checking::ExternalQueries>,
-    value: ExpressionId,
-) -> ExpressionId {
+fn symbol_record<Q>(context: &mut Context<'_, Q>, value: ExpressionId) -> ExpressionId
+where
+    Q: checking::ExternalQueries,
+{
     let proxy = context.pattern(PatternKind::Wildcard);
     let expression = context.abstraction(vec![proxy], value);
     let field = context.label_field("reflectSymbol".into());

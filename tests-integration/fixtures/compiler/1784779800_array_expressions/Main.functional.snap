@@ -17,4 +17,4 @@ source: tests-integration/src/fixtures.rs
 
 @export consume = \value%1:Heap -> value%1:Heap
 
-@export application = consume [1, 2]
+@export application = [1, 2]

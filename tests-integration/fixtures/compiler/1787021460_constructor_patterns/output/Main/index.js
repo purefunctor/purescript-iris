@@ -1,3 +1,4 @@
+import * as $runtime from "../runtime.js";
 export const Empty = "Empty";
 export const One = ($value0) => ({
   tag: "One",
@@ -34,7 +35,7 @@ export function first($choice) {
     }
     return "Empty";
   }
-  throw new Error("Pattern match failure");
+  $runtime.fail();
 }
 export function pair($choice) {
   if ($choice.tag === "Pair") {
@@ -67,17 +68,17 @@ export function bind(value) {
   };
 }
 export function ordinaryBind(identity) {
-  return bind(identity)((value) => value);
+  return identity;
 }
 export function partialBind(partialDict) {
   return (choice) => {
-    return bind(choice)(($choice) => {
+    return (($choice) => {
       if ($choice.tag === "One") {
         const { _1: value } = $choice;
         return value;
       } else {
-        throw new Error("Pattern match failure");
+        $runtime.fail();
       }
-    });
+    })(choice);
   };
 }

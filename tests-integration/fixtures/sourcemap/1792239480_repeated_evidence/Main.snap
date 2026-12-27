@@ -38,11 +38,6 @@ source: tests-integration/src/fixtures.rs
    |                      ^ 10:1 showIntegers first second =
 12 |     return /* @__PURE__ */ showArrayIntDictShow(first) + /* @__PURE__ */ showArrayIntDictShow(second);
    |     ^ 11:3 show first <> show second
-   |                                                 ^ 11:8 first <> show second
-   |                                                      ^ 11:3 show first <> show second
-   |                                                          ^ 11:17 show second
-   |                                                                                               ^ 11:22 second
-   |                                                                                                     ^ 11:17 show second
 13 |   };
    |   ^ 10:1 showIntegers first second =
 14 | }

@@ -65,12 +65,10 @@ function Main.main() -> Uniform
 function Main.lambda$closure(v0: Heap, v1: Uniform) -> Uniform closure/1
   b0():
     drop v1
-    v2: Int = 6
-    v3: Int = 7
-    v4: Int = integer.multiply v2, v3
-    v5: Uniform = convert v4
+    v2: Int = 42
+    v3: Uniform = convert v2
     drop v0
-    return v5
+    return v3
 
 function Main.lambda$closure$2(v0: Heap, v1: Uniform) -> Uniform closure/1
   b0():
@@ -103,7 +101,8 @@ function Main.head(v0: &Heap) -> Uniform
     branch v6 b3 b2
   b1():
     v9: Heap = constant 6
-    tail call Partial.Unsafe.unsafeCrashWith(v9)
+    v10: Uniform = foreign Partial___crashWith(v9)
+    return v10
   b2():
     jump b1()
   b3():
@@ -138,11 +137,6 @@ function Data.Array.lambda$closure(v0: Heap, v1: Uniform, v2: Uniform) -> Unifor
     v8: Uniform = convert v7
     drop v0
     return v8
-
-function Partial.Unsafe.unsafeCrashWith(v0: &Heap) -> Uniform
-  b0():
-    v1: Uniform = foreign Partial___crashWith(v0)
-    return v1
 
 
 -- stdout

@@ -1,10 +1,9 @@
-import * as Lookalike from "../Lookalike/index.js";
 import * as $foreign from "./foreign.js";
 export function composeOrder($boolean) {
   const composeOuter = observe("outer")((value) => value);
   const composeInner = observe("inner")((value$1) => value$1);
-  const $result = (composeArgument) => /* @__PURE__ */ composeOuter(/* @__PURE__ */ composeInner(composeArgument));
-  return $result(observe("argument")(42 | 0));
+  const composeArgument = observe("argument")(42 | 0);
+  return /* @__PURE__ */ composeOuter(/* @__PURE__ */ composeInner(composeArgument));
 }
 export function partiallyComposedOrder($boolean) {
   const composeOuter = observe("outer")((value) => value);
@@ -17,8 +16,8 @@ export function partiallyComposedOrder($boolean) {
 export function flippedComposeOrder($boolean) {
   const composeInner = observe("inner")((value) => value);
   const composeOuter = observe("outer")((value$1) => value$1);
-  const $result = (composeArgument) => /* @__PURE__ */ composeOuter(/* @__PURE__ */ composeInner(composeArgument));
-  return $result(observe("argument")(42 | 0));
+  const composeArgument = observe("argument")(42 | 0);
+  return /* @__PURE__ */ composeOuter(/* @__PURE__ */ composeInner(composeArgument));
 }
 export function partiallyFlippedComposedOrder($boolean) {
   const composeInner = observe("inner")((value) => value);
@@ -30,7 +29,7 @@ export function partiallyFlippedComposedOrder($boolean) {
 }
 export const observe = $foreign["observe"];
 export const readTrace = $foreign["readTrace"];
-export const composed = ((composeArgument) => /* @__PURE__ */ ((value) => value)(/* @__PURE__ */ ((value$1) => value$1)(composeArgument)))(42 | 0);
-export const flippedComposed = ((composeArgument) => /* @__PURE__ */ ((value) => value)(/* @__PURE__ */ ((value$1) => value$1)(composeArgument)))(42 | 0);
-export const lookalikeCompose = Lookalike.compose((value) => value)((value$1) => value$1)(42 | 0);
-export const lookalikeComposeFlipped = Lookalike.composeFlipped((value) => value)((value$1) => value$1)(42 | 0);
+export const composed = 42 | 0;
+export const flippedComposed = 42 | 0;
+export const lookalikeCompose = 42 | 0;
+export const lookalikeComposeFlipped = 42 | 0;

@@ -6,7 +6,7 @@ describe = \section58%0:Heap ->
     Left error%1:Heap ->
       string.append "failed " error%1:Heap
     Right value%2:Unboxed(Int) ->
-      string.append "succeeded " (show showInt value%2:Unboxed(Int))
+      string.append "succeeded " (showIntImpl value%2:Unboxed(Int))
 
 guarded = \release%5:Heap body%7:Heap ->
   let

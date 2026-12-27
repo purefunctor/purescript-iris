@@ -103,7 +103,7 @@ impl Generator<'_> {
             ExpressionKind::Binary { operator, left, right } => {
                 let left = self.inline_expression(tree, *left, context)?;
                 let right = self.inline_expression(tree, *right, context)?;
-                binary_expression(tree, self.runtime_namespace.as_ref(), *operator, left, right)
+                binary_expression(tree, &self.runtime_namespace, *operator, left, right)
             }
             ExpressionKind::Index { value, index } => {
                 let value = self.inline_expression(tree, *value, context)?;

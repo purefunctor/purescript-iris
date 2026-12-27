@@ -1,3 +1,4 @@
+import * as $runtime from "../runtime.js";
 export const Just = ($value0) => ({
   tag: "Just",
   _1: $value0
@@ -27,7 +28,7 @@ export function foldableNonEmpty(foldableFDict) {
         const { _1: a, _2: fa } = $nonEmpty;
         return f(a);
       } else {
-        throw new Error("Pattern match failure");
+        $runtime.fail();
       }
     };
   } };
@@ -41,7 +42,7 @@ export function foldableWithIndexMaybeNonEmpty(foldableWithIndexIFDict) {
           const { _1: a, _2: fa } = $nonEmpty;
           return f("Nothing")(a);
         } else {
-          throw new Error("Pattern match failure");
+          $runtime.fail();
         }
       };
     },
@@ -55,7 +56,7 @@ export function foldableWithIndexMaybeNonEmpty(foldableWithIndexIFDict) {
               _1: composeArgument
             }))(f$1("Nothing")(b)(a$1))(fa$1);
           } else {
-            throw new Error("Pattern match failure");
+            $runtime.fail();
           }
         };
       };
@@ -70,7 +71,7 @@ export function foldableWithIndexMaybeNonEmpty(foldableWithIndexIFDict) {
               _1: composeArgument$1
             }))(b$1)(fa$2));
           } else {
-            throw new Error("Pattern match failure");
+            $runtime.fail();
           }
         };
       };

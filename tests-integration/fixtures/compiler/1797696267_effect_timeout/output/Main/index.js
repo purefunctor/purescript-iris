@@ -3,6 +3,7 @@ import * as Effect from "../Effect/index.js";
 import * as Effect_Exception from "../Effect.Exception/index.js";
 import * as Iris_Effect_Eff from "../Iris.Effect.Eff/index.js";
 import * as Iris_Effect_Time from "../Iris.Effect.Time/index.js";
+import * as $runtime from "../runtime.js";
 export function deadline(milliseconds) {
   return (action) => {
     return (report) => {
@@ -25,7 +26,7 @@ export function deadline(milliseconds) {
         if (section96 === "Cancelled") {
           return report("cancelled");
         }
-        throw new Error("Pattern match failure");
+        $runtime.fail();
       }));
     };
   };

@@ -13,7 +13,7 @@ export function combine(collectItemsDict) {
       return (unionDedupedDeduped_RequiredDict) => {
         return (provided) => {
           return ($items) => {
-            const merged = /* @__PURE__ */ merge(unionRowPartialRowDict)(nubRowDedupedDict)({ key: "value" })(provided);
+            const merged = unsafeCoerce({});
             return /* @__PURE__ */ consume(unionDedupedDeduped_RequiredDict)(merged);
           };
         };
@@ -27,5 +27,8 @@ function combine_(collectItemsDict) {
 export const unsafeCoerce = $foreign["unsafeCoerce"];
 export const consume = $foreign["consume"];
 export const collectArrayString = { collect: (xs) => xs };
-export const repro = /* @__PURE__ */ combine(collectArrayString)({})({})({})({})([]);
+export const repro = /* @__PURE__ */ (() => {
+  const merged = unsafeCoerce({});
+  return /* @__PURE__ */ consume({})(merged);
+})();
 export { combine_ as "combine'" };

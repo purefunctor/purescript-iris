@@ -1,20 +1,21 @@
+import * as $runtime from "../runtime.js";
 export function inferred(partialDict) {
   if (false) {
     return 1 | 0;
   }
-  throw new Error("Pattern match failure");
+  $runtime.fail();
 }
 export function partial(partialDict) {
   if (false) {
     return 1 | 0;
   }
-  throw new Error("Pattern match failure");
+  $runtime.fail();
 }
 export const annotated = (() => {
   if (false) {
     return 1 | 0;
   }
-  throw new Error("Pattern match failure");
+  $runtime.fail();
 })();
 export const withFallback = /* @__PURE__ */ (() => {
   {
@@ -31,7 +32,7 @@ export const localGuarded = (() => {
       $result = 1 | 0;
       break $guard;
     }
-    throw new Error("Pattern match failure");
+    $runtime.fail();
   }
   const y = $result;
   return y;

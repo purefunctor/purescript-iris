@@ -37,20 +37,24 @@ export function curry(f) {
     };
   };
 }
-export const test1 = add(1 | 0)(2 | 0);
-const test1_ = add(1 | 0)(2 | 0);
-export const test2 = sub(add(1 | 0)(2 | 0))(3 | 0);
-const test2_ = sub(add(1 | 0)(2 | 0))(3 | 0);
-export const test3 = mul(sub(add(1 | 0)(2 | 0))(3 | 0))(4 | 0);
-const test3_ = mul(sub(add(1 | 0)(2 | 0))(3 | 0))(4 | 0);
-export const test4 = $const(1 | 0)("hello");
-const test4_ = $const(1 | 0)("hello");
-export const test5 = add($const(1 | 0)("hello"))(2 | 0);
-const test5_ = add($const(1 | 0)("hello"))(2 | 0);
-export const test6 = apply(chain((x) => x)((x$1) => x$1))(1 | 0);
-const test6_ = apply(chain((x) => x)((x$1) => x$1))(1 | 0);
-export const test7 = curry(add)(1 | 0);
-const test7_ = curry(add)(1 | 0);
+export function test7(y) {
+  return 1 | 0;
+}
+function test7_(y) {
+  return 1 | 0;
+}
+export const test1 = 1 | 0;
+const test1_ = 1 | 0;
+export const test2 = ((y) => 1 | 0)(2 | 0);
+const test2_ = ((y) => 1 | 0)(2 | 0);
+export const test3 = sub(1 | 0)(3 | 0);
+const test3_ = sub(1 | 0)(3 | 0);
+export const test4 = 1 | 0;
+const test4_ = 1 | 0;
+export const test5 = ((y) => 1 | 0)("hello");
+const test5_ = ((y) => 1 | 0)("hello");
+export const test6 = ((x) => x)(1 | 0);
+const test6_ = ((x) => x)(1 | 0);
 export { test1_ as "test1'" };
 export { test2_ as "test2'" };
 export { test3_ as "test3'" };

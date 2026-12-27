@@ -65,20 +65,18 @@ source: tests-integration/src/fixtures.rs
         case left%38:Heap, right%39:Heap of
           Pair left0%40:Uniform left1%41:Uniform, Pair right0%42:Uniform right1%43:Uniform ->
             if eq eqADict%36:Heap left0%40:Uniform right0%42:Uniform
-              then if eq eqBDict%37:Heap left1%41:Uniform right1%43:Uniform then true else false
+              then eq eqBDict%37:Heap left1%41:Uniform right1%43:Uniform
               else false
   }
 
-@export mapped = eq eqPairIntStringDict
-  (bimap bifunctorPair (\section65%44:Unboxed(Int) -> integer.add section65%44:Unboxed(Int) 7)
-    (\section72%45:Heap -> string.append section72%45:Heap "!")
-    (Pair 3 "right"))
-  (Pair 10 "right!")
+@export mapped = true
 
-@export folded = bifoldMap bifoldablePair monoidString (show showInt) (identity categoryFn)
-  (Pair 3 "right")
+@export folded = let
+  secondFunction%49:Heap = identity categoryFn
+in string.append (showIntImpl 3) (secondFunction%49:Heap "right")
 
-@export traversed = eq (eqMaybe eqPairIntStringDict)
+@export traversed = eq
+  (eqMaybe eqPairIntStringDict)
   (bitraverse bitraversablePair applicativeMaybe
     (\a%46:Unboxed(Int) -> Just (integer.add a%46:Unboxed(Int) 7))
     (\b%47:Heap -> Just (string.append b%47:Heap "!"))

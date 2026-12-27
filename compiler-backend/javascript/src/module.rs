@@ -109,14 +109,7 @@ pub fn runtime_filename() -> &'static str {
 }
 
 pub fn runtime_source() -> &'static str {
-    if functional::EXPERIMENTAL_INLINE {
-        concat!(
-            include_str!("runtime.js"),
-            "\nexport function fail() { throw new Error(\"Pattern match failure\"); }\n"
-        )
-    } else {
-        include_str!("runtime.js")
-    }
+    include_str!("runtime.js")
 }
 
 pub fn module_filename(module_name: &str) -> String {

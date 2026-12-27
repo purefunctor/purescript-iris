@@ -85,71 +85,7 @@ source: tests-integration/src/fixtures.rs
                                                                 <trivial evidence>
                                                                 (leftZero
                                                                   seed))))))))))))))))))))))))))))))
-    leftNextDict%12:Heap = leftNext
-      <trivial evidence>
-      (leftNext
-        <trivial evidence>
-        (leftNext
-          <trivial evidence>
-          (leftNext
-            <trivial evidence>
-            (leftNext
-              <trivial evidence>
-              (leftNext
-                <trivial evidence>
-                (leftNext
-                  <trivial evidence>
-                  (leftNext
-                    <trivial evidence>
-                    (leftNext
-                      <trivial evidence>
-                      (leftNext
-                        <trivial evidence>
-                        (leftNext
-                          <trivial evidence>
-                          (leftNext
-                            <trivial evidence>
-                            (leftNext
-                              <trivial evidence>
-                              (leftNext
-                                <trivial evidence>
-                                (leftNext
-                                  <trivial evidence>
-                                  (leftNext
-                                    <trivial evidence>
-                                    (leftNext
-                                      <trivial evidence>
-                                      (leftNext
-                                        <trivial evidence>
-                                        (leftNext
-                                          <trivial evidence>
-                                          (leftNext
-                                            <trivial evidence>
-                                            (leftNext
-                                              <trivial evidence>
-                                              (leftNext
-                                                <trivial evidence>
-                                                (leftNext
-                                                  <trivial evidence>
-                                                  (leftNext
-                                                    <trivial evidence>
-                                                    (leftNext
-                                                      <trivial evidence>
-                                                      (leftNext
-                                                        <trivial evidence>
-                                                        (leftNext
-                                                          <trivial evidence>
-                                                          (leftNext
-                                                            <trivial evidence>
-                                                            (leftNext
-                                                              <trivial evidence>
-                                                              (leftNext
-                                                                <trivial evidence>
-                                                                (leftNext
-                                                                  <trivial evidence>
-                                                                  (leftNext
-                                                                    <trivial evidence>
-                                                                    leftNextDict%11:Heap)))))))))))))))))))))))))))))))
+    leftNextDict%12:Heap = { left: 0 }
     rightNextDict%13:Heap = rightNext
       <trivial evidence>
       (rightNext
@@ -212,38 +148,4 @@ source: tests-integration/src/fixtures.rs
                                                                 <trivial evidence>
                                                                 (rightZero
                                                                   seed))))))))))))))))))))))))))))))
-  in combinedInstance
-    (leftNext
-      <trivial evidence>
-      (leftNext
-        <trivial evidence>
-        (leftNext
-          <trivial evidence>
-          (leftNext
-            <trivial evidence>
-            (leftNext
-              <trivial evidence>
-              (leftNext
-                <trivial evidence>
-                (leftNext
-                  <trivial evidence>
-                  (leftNext <trivial evidence> leftNextDict%12:Heap))))))))
-    (rightNext
-      <trivial evidence>
-      (rightNext
-        <trivial evidence>
-        (rightNext
-          <trivial evidence>
-          (rightNext
-            <trivial evidence>
-            (rightNext
-              <trivial evidence>
-              (rightNext
-                <trivial evidence>
-                (rightNext
-                  <trivial evidence>
-                  (rightNext
-                    <trivial evidence>
-                    (rightNext
-                      <trivial evidence>
-                      (rightNext <trivial evidence> rightNextDict%13:Heap)))))))))))
+  in { combined: 0 })

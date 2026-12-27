@@ -23,9 +23,8 @@ source: tests-integration/src/fixtures.rs
       0
 
 @export applied = \choice%5:Heap ->
-  identity
-    (case choice%5:Heap of
-      One value%6:Unboxed(Int) ->
-        value%6:Unboxed(Int)
-      _ ->
-        0)
+  case choice%5:Heap of
+    One value%6:Unboxed(Int) ->
+      value%6:Unboxed(Int)
+    _ ->
+      0

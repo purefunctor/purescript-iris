@@ -143,8 +143,9 @@ serviceCanceler = \environment%66:Heap ->
 
 runWithCanceler = \report%71:Heap observe%70:Heap program%68:Heap ->
   let
-    environment%67:Heap = singleton <trivial evidence> (symbol "Main.Canceler") <trivial evidence>
-      (report%71:Heap "cancel")
+    environment%67:Heap = let
+      service%115:Uniform = report%71:Heap "cancel"
+    in insertKey "Main.Canceler" service%115:Uniform none
   in run
     (\environment%69:Heap ->
       Run (uncurried \ -> uncurried.call effect.pure (program%68:Heap environment%67:Heap)()))
@@ -160,7 +161,7 @@ waitForResume = \resume%75:Uniform ->
         \$unit%76:Uniform -> effect.pure serviceCanceler)
 
 resumeWaiting = \resume%77:Uniform ->
-  bind bindEffect (reference.read resume%77:Uniform) (sequence_ applicativeEffect foldableMaybe)
+  bindE (reference.read resume%77:Uniform) (sequence_ applicativeEffect foldableMaybe)
 
 @export runServiceCanceler = \report%78:Heap ->
   effect.bind (runWithCanceler report%78:Heap (recordExit report%78:Heap)

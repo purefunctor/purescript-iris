@@ -1,3 +1,4 @@
+import * as $runtime from "../runtime.js";
 export const PredicateWithFormatter = ($value0) => ($value1) => ({
   tag: "PredicateWithFormatter",
   _1: $value0,
@@ -14,7 +15,7 @@ export const contravariantPredicateWithFormatter = /* @__PURE__ */ (() => {
           _2: field1
         };
       }
-      throw new Error("Pattern match failure");
+      $runtime.fail();
     };
   } };
 })();

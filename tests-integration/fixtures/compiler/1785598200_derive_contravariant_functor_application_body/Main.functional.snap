@@ -18,8 +18,7 @@ source: tests-integration/src/fixtures.rs
     \function%3:Heap value%4:Heap ->
       case value%4:Heap of
         BoxedPredicate field0%5:Heap ->
-          BoxedPredicate (map functorBox
-            (\element%6:Heap ->
-              \argument%7:Uniform -> element%6:Heap (function%3:Heap argument%7:Uniform))
-            field0%5:Heap)
+          BoxedPredicate (case field0%5:Heap of
+            Box field0%8:Uniform ->
+              Box (\argument%9:Uniform -> field0%8:Uniform (function%3:Heap argument%9:Uniform)))
 }

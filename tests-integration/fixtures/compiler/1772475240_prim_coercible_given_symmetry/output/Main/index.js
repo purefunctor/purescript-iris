@@ -1,6 +1,6 @@
-import * as Safe_Coerce from "../Safe.Coerce/index.js";
+import * as Unsafe_Coerce from "../Unsafe.Coerce/index.js";
 export function test(coercibleBADict) {
-  return /* @__PURE__ */ Safe_Coerce.coerce({});
+  return Unsafe_Coerce.unsafeCoerce;
 }
 function test_(coercibleBADict) {
   return (value) => value;

@@ -32,34 +32,14 @@ source: tests-integration/src/fixtures.rs
     service0: { getService: \environment%11:Heap -> environment%11:Heap."Services.First" },
     service1: { getService: \environment%12:Heap -> environment%12:Heap."Services.Second" }
   }
-  (join
-    (join1
-      <trivial evidence>
-      (symbol "Services.First")
-      <trivial evidence>
-      <trivial evidence>
-      (symbol "Services.Second")
-      <trivial evidence>
-      <trivial evidence>)
-    3
-    7)
+  (join $specialized0 3 7)
 
 @export inferredValue = inferred
   {
     service0: { getService: \environment%13:Heap -> environment%13:Heap."Services.First" },
     service1: { getService: \environment%14:Heap -> environment%14:Heap."Services.Second" }
   }
-  (join
-    (join1
-      <trivial evidence>
-      (symbol "Services.First")
-      <trivial evidence>
-      <trivial evidence>
-      (symbol "Services.Second")
-      <trivial evidence>
-      <trivial evidence>)
-    11
-    13)
+  (join $specialized0 11 13)
 
 @export rankedValue = ranked
   {
@@ -67,39 +47,23 @@ source: tests-integration/src/fixtures.rs
     service1: { getService: \environment%16:Heap -> environment%16:Heap."Services.Second" }
   }
   (\hasBundleFirstSecondOtherDict%17:Heap -> reading hasBundleFirstSecondOtherDict%17:Heap)
-  (join
-    (join1
-      <trivial evidence>
-      (symbol "Services.Second")
-      <trivial evidence>
-      <trivial evidence>
-      (symbol "Services.First")
-      <trivial evidence>
-      <trivial evidence>)
-    2
-    5)
+  (insertKey "Services.Second" 2 (insertKey "Services.First" 5 none))
 
-@export taggedValue = tagged
-  {
-    service0: { getService: \environment%18:Heap -> environment%18:Heap."Services.First" },
-    service1: { getService: \environment%19:Heap -> environment%19:Heap."Services.Tagged" },
-    service2: { getService: \environment%20:Heap -> environment%20:Heap."Services.Second" }
-  }
-  (join
-    (joinEnvironment1
-      <trivial evidence>
-      (symbol "Services.First")
-      <trivial evidence>
-      <trivial evidence>)
-    0
-    (join
-      (join1
-        <trivial evidence>
-        (symbol "Services.Second")
-        <trivial evidence>
-        <trivial evidence>
-        (symbol "Services.Tagged")
-        <trivial evidence>
-        <trivial evidence>)
-      0
-      "tagged"))
+@export taggedValue = let
+  services%23:Heap = let
+    environment%25:Heap = insertKey "Services.Second" 0 (insertKey "Services.Tagged" "tagged" none)
+  in insertKey "Services.First" 0 environment%25:Heap
+in case services%23:Heap."Services.Tagged" of
+  value%24:Uniform ->
+    value%24:Uniform
+
+$specialized0 = join1
+  <trivial evidence>
+  ($symbol "Services.First")
+  <trivial evidence>
+  <trivial evidence>
+  ($symbol "Services.Second")
+  <trivial evidence>
+  <trivial evidence>
+
+$symbol = \name%21:Heap -> { reflectSymbol: \_ -> name%21:Heap }

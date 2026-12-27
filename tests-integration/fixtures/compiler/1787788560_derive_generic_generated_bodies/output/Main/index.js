@@ -20,12 +20,8 @@ export const Right = ($value0) => ({
 });
 const $lazy_genericVoidNoConstructors = $runtime.binding("genericVoidNoConstructors", () => {
   return {
-    to: (value) => {
-      return /* @__PURE__ */ Data_Generic_Rep.to($lazy_genericVoidNoConstructors())(value);
-    },
-    from: (value$1) => {
-      return /* @__PURE__ */ Data_Generic_Rep.from($lazy_genericVoidNoConstructors())(value$1);
-    }
+    to: (value) => /* @__PURE__ */ Data_Generic_Rep.to($lazy_genericVoidNoConstructors())(value),
+    from: (value$1) => /* @__PURE__ */ Data_Generic_Rep.from($lazy_genericVoidNoConstructors())(value$1)
   };
 });
 export const genericVoidNoConstructors = $lazy_genericVoidNoConstructors();
@@ -35,31 +31,28 @@ export const genericUnitConstructorNoArguments = /* @__PURE__ */ (() => {
       if (representation === "NoArguments") {
         return "Unit";
       }
-      throw new Error("Pattern match failure");
+      $runtime.fail();
     },
     from: (value) => {
       if (value === "Unit") {
         return "NoArguments";
       }
-      throw new Error("Pattern match failure");
+      $runtime.fail();
     }
   };
 })();
 export const genericIdentityConstructorArgument = /* @__PURE__ */ (() => {
   return {
-    to: (representation) => {
-      const field0 = representation;
-      return {
-        tag: "Identity",
-        _1: field0
-      };
-    },
+    to: (representation) => ({
+      tag: "Identity",
+      _1: representation
+    }),
     from: (value) => {
       if (value.tag === "Identity") {
-        const { _1: field0$1 } = value;
-        return field0$1;
+        const { _1: field0 } = value;
+        return field0;
       }
-      throw new Error("Pattern match failure");
+      $runtime.fail();
     }
   };
 })();
@@ -74,7 +67,7 @@ export const genericPairConstructorProductArgumentArgument = /* @__PURE__ */ (()
           _2: field1
         };
       }
-      throw new Error("Pattern match failure");
+      $runtime.fail();
     },
     from: (value) => {
       if (value.tag === "Pair") {
@@ -85,7 +78,7 @@ export const genericPairConstructorProductArgumentArgument = /* @__PURE__ */ (()
           _2: field1$1
         };
       }
-      throw new Error("Pattern match failure");
+      $runtime.fail();
     }
   };
 })();
@@ -106,7 +99,7 @@ export const genericEitherSumConstructorArgumentConstructorArgument = /* @__PURE
           _1: field0$1
         };
       }
-      throw new Error("Pattern match failure");
+      $runtime.fail();
     },
     from: (value) => {
       if (value.tag === "Left") {
@@ -123,19 +116,11 @@ export const genericEitherSumConstructorArgumentConstructorArgument = /* @__PURE
           _1: field0$3
         };
       }
-      throw new Error("Pattern match failure");
+      $runtime.fail();
     }
   };
 })();
-export const genericWrapperConstructorArgument = /* @__PURE__ */ (() => {
-  return {
-    to: (representation) => {
-      const field0 = representation;
-      return field0;
-    },
-    from: (value) => {
-      const field0$1 = value;
-      return field0$1;
-    }
-  };
-})();
+export const genericWrapperConstructorArgument = {
+  to: (representation) => representation,
+  from: (value) => value
+};

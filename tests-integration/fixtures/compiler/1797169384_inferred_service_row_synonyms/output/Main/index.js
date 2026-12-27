@@ -5,16 +5,22 @@ export function metrics(hasMetricsServicesDict) {
   return ($environment) => 2 | 0;
 }
 export function shared(hasBundleLoggerMetricsRDict) {
-  return (env) => ({
-    log: /* @__PURE__ */ logger(hasBundleLoggerMetricsRDict.service0)(env),
-    count: /* @__PURE__ */ metrics(hasBundleLoggerMetricsRDict.service1)(env)
-  });
+  return (env) => {
+    const hasLoggerServicesDict = hasBundleLoggerMetricsRDict.service0;
+    const $result = 1 | 0;
+    const hasMetricsServicesDict = hasBundleLoggerMetricsRDict.service1;
+    const $result$1 = 2 | 0;
+    return {
+      log: $result,
+      count: $result$1
+    };
+  };
 }
 export function separate(hasLoggerRDict) {
   return (hasMetricsRDict) => {
     return (left) => (right) => ({
-      log: /* @__PURE__ */ logger(hasLoggerRDict)(left),
-      count: /* @__PURE__ */ metrics(hasMetricsRDict)(right)
+      log: 1 | 0,
+      count: 2 | 0
     });
   };
 }

@@ -1,3 +1,4 @@
+import * as $runtime from "../runtime.js";
 export const Just = ($value0) => ({
   tag: "Just",
   _1: $value0
@@ -15,6 +16,6 @@ export function fromMaybe($a) {
       const fallback$1 = $a;
       return fallback$1;
     }
-    throw new Error("Pattern match failure");
+    $runtime.fail();
   };
 }

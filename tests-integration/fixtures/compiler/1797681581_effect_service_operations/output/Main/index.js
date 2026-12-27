@@ -1,9 +1,10 @@
 import * as Data_Functor from "../Data.Functor/index.js";
-import * as Data_Show from "../Data.Show/index.js";
 import * as Data_Unit from "../Data.Unit/index.js";
 import * as Effect from "../Effect/index.js";
 import * as Iris_Effect_Eff from "../Iris.Effect.Eff/index.js";
 import * as Iris_Effect_Environment from "../Iris.Effect.Environment/index.js";
+import { showIntImpl as Data_Show_showIntImpl } from "../Data.Show/foreign.js";
+import { insertKey as Iris_Effect_Environment_insertKey } from "../Iris.Effect.Environment/foreign.js";
 function record(hasMetricsServicesDict) {
   return (environment) => {
     return {
@@ -32,9 +33,7 @@ function lookup(hasPoolServicesDict) {
         tag: "Run",
         _1: () => {
           const name = hasPoolServicesDict.getService(environment);
-          const effArgument = name + ("#" + /* @__PURE__ */ showIntDictShow(bookId));
-          const $result$1 = effArgument;
-          const $result = $result$1;
+          const $result = name + ("#" + /* @__PURE__ */ Data_Show_showIntImpl(bookId));
           return {
             tag: "Pure",
             _1: $result
@@ -52,7 +51,7 @@ function live(hasBundlePoolMetricsServicesDict) {
       _1: () => {
         const pool = effArgument.getService(environment);
         const metrics = hasBundlePoolMetricsServicesDict.service1.getService(environment);
-        const services = /* @__PURE__ */ Iris_Effect_Environment.join(/* @__PURE__ */ Iris_Effect_Environment.join1({})({ reflectSymbol: ($proxy) => "Main.Pool" })({})({})({ reflectSymbol: ($proxy) => "Main.Metrics" })({})({}))(pool)(metrics);
+        const services = /* @__PURE__ */ Iris_Effect_Environment.join($specialized1)(pool)(metrics);
         const $result$2 = { title: (bookId) => {
           const effArgument$1 = /* @__PURE__ */ record({ getService: (environment$1) => environment$1["Main.Metrics"] });
           return (environment$2) => {
@@ -84,7 +83,7 @@ function title(hasCatalogueServicesDict) {
 export function run(report) {
   return () => {
     const lookups = { value: 0 | 0 };
-    const effArgument = /* @__PURE__ */ Iris_Effect_Environment.join(/* @__PURE__ */ Iris_Effect_Environment.join1({})({ reflectSymbol: ($proxy) => "Main.Pool" })({})({})({ reflectSymbol: ($proxy) => "Main.Metrics" })({})({}))("primary")(lookups);
+    const effArgument = /* @__PURE__ */ Iris_Effect_Environment.join($specialized1)("primary")(lookups);
     const effArgument$1 = /* @__PURE__ */ live({
       service0: { getService: (environment) => environment["Main.Pool"] },
       service1: { getService: (environment$1) => environment$1["Main.Metrics"] }
@@ -100,7 +99,7 @@ export function run(report) {
               return {
                 tag: "Run",
                 _1: () => {
-                  const effArgument$2 = /* @__PURE__ */ Iris_Effect_Environment.join(/* @__PURE__ */ Iris_Effect_Environment.join1({})({ reflectSymbol: ($proxy) => "Main.Catalogue" })({})({})({ reflectSymbol: ($proxy) => "Main.Unrelated" })({})({}))(catalogue)(0 | 0);
+                  const effArgument$2 = /* @__PURE__ */ Iris_Effect_Environment_insertKey("Main.Catalogue")(catalogue)(Iris_Effect_Environment_insertKey("Main.Unrelated")(0 | 0)(Iris_Effect_Environment.none));
                   const effArgument$3 = /* @__PURE__ */ title({ getService: (environment$3) => environment$3["Main.Catalogue"] })(1 | 0);
                   return {
                     tag: "Bind",
@@ -141,9 +140,13 @@ export function run(report) {
     return (/* @__PURE__ */ Data_Functor.void(Effect.functorEffect)(Iris_Effect_Eff.run(program)(($exit) => {
       return () => {
         const count = lookups.value;
-        return report("lookups " + /* @__PURE__ */ showIntDictShow(count))();
+        return report("lookups " + /* @__PURE__ */ Data_Show_showIntImpl(count))();
       };
     })))();
   };
 }
-const showIntDictShow = /* @__PURE__ */ Data_Show.show(Data_Show.showInt);
+function $symbol(name) {
+  return { reflectSymbol: ($argument) => name };
+}
+const showIntDictShow = Data_Show_showIntImpl;
+const $specialized1 = /* @__PURE__ */ Iris_Effect_Environment.join1({})(/* @__PURE__ */ $symbol("Main.Pool"))({})({})(/* @__PURE__ */ $symbol("Main.Metrics"))({})({});

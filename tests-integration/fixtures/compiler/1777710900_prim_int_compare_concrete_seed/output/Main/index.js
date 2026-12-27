@@ -5,16 +5,16 @@ export function assertLesser(compareLRLTDict) {
   return "Proxy";
 }
 export function weakenZeroToNegOne(compareHGTDict) {
-  return /* @__PURE__ */ assertGreater({});
+  return "Proxy";
 }
 export function weakenZeroToNegTwo(compareHGTDict) {
-  return /* @__PURE__ */ assertGreater({});
+  return "Proxy";
 }
 export function weakenZeroLT(compareHLTDict) {
-  return /* @__PURE__ */ assertLesser({});
+  return "Proxy";
 }
 export function chainAbstractAndConcrete(compareHKGTDict) {
   return (compareKGTDict) => {
-    return /* @__PURE__ */ assertGreater({});
+    return "Proxy";
   };
 }

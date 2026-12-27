@@ -4,5 +4,5 @@ export function combine(x) {
   };
 }
 export function result(x) {
-  return combine(x)(x);
+  return x;
 }

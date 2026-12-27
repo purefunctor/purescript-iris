@@ -420,7 +420,7 @@ function Main.lambda$closure(v0: Heap, v1: Uniform) -> Uniform closure/1
   b0():
     drop v1
     v2: Heap = constant 18
-    v3: Uniform = call Main.crash(v2) unwind [v0]
+    v3: Uniform = foreign Partial___crashWith(v2) unwind [v0]
     v4: Heap = convert v3
     v5: Int = 3
     v6: Uniform = convert v5
@@ -431,18 +431,6 @@ function Main.lambda$closure(v0: Heap, v1: Uniform) -> Uniform closure/1
     v9: Uniform = convert v8
     drop v0
     return v9
-
-function Main.crash(v0: &Heap) -> Uniform
-  b0():
-    v1: Heap = constant 19
-    v2: Heap = string.append v0, v1
-    tail call Partial.Unsafe.unsafeCrashWith(v2)
-
-function Partial.Unsafe.unsafeCrashWith(v0: Heap) -> Uniform
-  b0():
-    v1: Uniform = foreign Partial___crashWith(v0) unwind [v0]
-    drop v0
-    return v1
 
 function closure(v0: Heap) -> Uniform closure/0
   b0():
@@ -457,7 +445,7 @@ function Effect.Exception.lambda$closure$3(v0: Heap) -> Uniform closure/0
   b0():
     v1: Uniform = capture v0.0
     v2: Heap = convert v1
-    v3: Heap = constant 20
+    v3: Heap = constant 19
     v4: Boolean = foreign Test_Assert__checkThrows(v3) unwind [v0]
     v5: Uniform = foreign Test_Assert__assertImpl(v2, v4) unwind [v0]
     v6: Heap = construct 1 [v5]
@@ -477,7 +465,7 @@ function Effect.Exception.lambda$closure$4(v0: Heap) -> Uniform closure/0
   b0():
     v1: Uniform = capture v0.0
     v2: Heap = convert v1
-    v3: Heap = constant 21
+    v3: Heap = constant 20
     v4: Boolean = foreign Test_Assert__checkThrows(v3) unwind [v0]
     v5: Uniform = foreign Test_Assert__assertImpl(v2, v4) unwind [v0]
     v6: Heap = construct 1 [v5]
@@ -519,10 +507,16 @@ function Main.crash$closure(v0: Heap, v1: Uniform) -> Uniform closure/1
     drop v1
     v2: Uniform = capture v0.0
     v3: Heap = convert v2
-    v4: Heap = constant 19
+    v4: Heap = constant 21
     v5: Heap = string.append v3, v4
     drop v0
     tail call Partial.Unsafe.unsafeCrashWith(v5)
+
+function Partial.Unsafe.unsafeCrashWith(v0: Heap) -> Uniform
+  b0():
+    v1: Uniform = foreign Partial___crashWith(v0) unwind [v0]
+    drop v0
+    return v1
 
 function Effect.Exception.lambda$closure$6(v0: Heap) -> Uniform closure/0
   b0():
@@ -598,4 +592,4 @@ assertThrows' returning: Error: no error
 assertThrows nested: passed
 
 -- statistics
-allocations=72 reuses=0 peak_bytes=320 immortal_bytes=0 live_bytes=0 live_objects=0
+allocations=71 reuses=0 peak_bytes=320 immortal_bytes=0 live_bytes=0 live_objects=0

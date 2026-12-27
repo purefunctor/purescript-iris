@@ -7,7 +7,7 @@ source: tests-integration/src/fixtures.rs
 
 @export warned = \warnTextDict%1:Heap -> \x%0:Uniform -> x%0:Uniform
 
-@export test = Pair (warned <trivial evidence> 1) (warned <trivial evidence> 2)
+@export test = Pair 1 2
 
 @export describe = \dictionary%2:Heap -> dictionary%2:Heap.describe
 
@@ -15,7 +15,7 @@ source: tests-integration/src/fixtures.rs
 
 @export instance describeLegacy = \warnTextDict%3:Heap -> { describe: \$legacy%4:Heap@(_) -> 0 }
 
-@export test2 = describe (describeLegacy <trivial evidence>) Legacy
+@export test2 = 0
 
 @export constructor Key/0
 
@@ -29,4 +29,4 @@ source: tests-integration/src/fixtures.rs
 
 @export consume = \$proxy%9:Heap@(_) -> 0
 
-@export test3 = consume (warnResolved <trivial evidence> (lookup (lookupProxyType resolveKeyInt)))
+@export test3 = 0

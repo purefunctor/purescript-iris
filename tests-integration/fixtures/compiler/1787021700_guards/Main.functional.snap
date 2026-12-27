@@ -6,8 +6,7 @@ source: tests-integration/src/fixtures.rs
 @export constructor One/1
 
 @export booleanGuard = \value%0:Unboxed(Boolean) ->
-  | value%0:Unboxed(Boolean) -> 1
-  | true -> 0
+  if value%0:Unboxed(Boolean) then 1 else 0
 
 @export patternGuard = \choice%1:Heap ->
   | One value%2:Unboxed(Int) <- choice%1:Heap -> value%2:Unboxed(Int)
@@ -30,11 +29,10 @@ source: tests-integration/src/fixtures.rs
 @export nestedCaseGuard = \value%6:Unboxed(Boolean) ->
   case value%6:Unboxed(Boolean) of
     true ->
-      | true ->
-        case value%6:Unboxed(Boolean) of
-          _ ->
-            | false -> 1
-          _ ->
-            2
+      case value%6:Unboxed(Boolean) of
+        _ ->
+          | false -> 1
+        _ ->
+          2
     _ ->
       3

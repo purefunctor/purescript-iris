@@ -159,22 +159,20 @@ function Main.main() -> Uniform
     v95: Heap = closure Main.b5$closure/1 [v94]
     v96: Uniform = call Main.lambda$11(v95, v93) unwind [v38, v74]
     drop v96
-    v97: Int = 1
-    v98: Int = 1
-    v99: Int = integer.add v97, v98
-    v100: Uniform = convert v74
-    v101: Heap = closure Main.b6$closure/1 [v100]
-    v102: Uniform = call Main.lambda$12(v101, v99) unwind [v38]
+    v97: Uniform = convert v74
+    v98: Heap = closure Main.b6$closure/1 [v97]
+    v99: Int = 2
+    v100: Uniform = call Main.lambda$12(v98, v99) unwind [v38]
+    drop v100
+    v101: Heap = convert v38
+    v102: Uniform = ref.read v101
+    drop v101
+    v103: Int = convert v102
     drop v102
-    v103: Heap = convert v38
-    v104: Uniform = ref.read v103
-    drop v103
-    v105: Int = convert v104
+    v104: Heap = foreign Data_Show__showIntImpl(v103)
+    v105: Uniform = foreign Effect_Console__log(v104) unwind [v104]
     drop v104
-    v106: Heap = foreign Data_Show__showIntImpl(v105)
-    v107: Uniform = foreign Effect_Console__log(v106) unwind [v106]
-    drop v106
-    return v107
+    return v105
 
 function Main.a0(v0: Uniform) -> Uniform
   b0():

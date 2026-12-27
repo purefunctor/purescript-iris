@@ -86,7 +86,8 @@ package:
     );
     workspace.write(
         "src/Main.purs",
-        r#"module Main where
+        r#"-- @inline export validate' never
+module Main where
 
 data Unit = Unit
 
@@ -108,8 +109,8 @@ main = validate' Unit
     assert!(!output.status.success());
     insta::assert_snapshot!(workspace.workspace_stack_frames(&output), @"
     at fail ([WORKSPACE]/output/Main/foreign.js:1:35)
-    at validate' ([WORKSPACE]/src/Main.purs:10:18)
-    at <anonymous> ([WORKSPACE]/src/Main.purs:13:8)
+    at validate' ([WORKSPACE]/src/Main.purs:11:18)
+    at <anonymous> ([WORKSPACE]/src/Main.purs:14:8)
     at async [WORKSPACE]/[eval1]:4:16
     ");
 }

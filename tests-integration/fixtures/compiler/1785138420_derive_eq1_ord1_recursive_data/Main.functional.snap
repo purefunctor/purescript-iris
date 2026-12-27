@@ -14,7 +14,7 @@ source: tests-integration/src/fixtures.rs
             true
           Cons left0%3:Uniform left1%4:Heap, Cons right0%5:Uniform right1%6:Heap ->
             if eq eqADict%0:Heap left0%3:Uniform right0%5:Uniform
-              then if eq (eqList eqADict%0:Heap) left1%4:Heap right1%6:Heap then true else false
+              then eq (eqList eqADict%0:Heap) left1%4:Heap right1%6:Heap
               else false
           _, _ ->
             false
@@ -63,10 +63,10 @@ source: tests-integration/src/fixtures.rs
           eqTreeDict%27:Heap = eqTree eqADict%18:Heap
         in case left%19:Heap, right%20:Heap of
           Leaf left0%21:Uniform, Leaf right0%22:Uniform ->
-            if eq eqADict%18:Heap left0%21:Uniform right0%22:Uniform then true else false
+            eq eqADict%18:Heap left0%21:Uniform right0%22:Uniform
           Branch left0%23:Heap left1%24:Heap, Branch right0%25:Heap right1%26:Heap ->
             if eq eqTreeDict%27:Heap left0%23:Heap right0%25:Heap
-              then if eq eqTreeDict%27:Heap left1%24:Heap right1%26:Heap then true else false
+              then eq eqTreeDict%27:Heap left1%24:Heap right1%26:Heap
               else false
           _, _ ->
             false

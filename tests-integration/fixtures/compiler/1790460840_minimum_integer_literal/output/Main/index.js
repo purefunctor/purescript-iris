@@ -10,4 +10,4 @@ export const test3 = -2147483648 | 0;
 export const test5 = -2147483648 | 0;
 export const test6 = -2147483647 | 0;
 export const test7 = 2147483647 | 0;
-export const test8 = ((value) => value)(42 | 0);
+export const test8 = 42 | 0;

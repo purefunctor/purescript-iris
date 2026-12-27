@@ -1,3 +1,4 @@
+import * as $runtime from "../runtime.js";
 export function empty(dictionary) {
   return dictionary.empty;
 }
@@ -9,6 +10,6 @@ export function chooseEmpty(emptyCollectionDict) {
     if (section33 === false) {
       return /* @__PURE__ */ empty(emptyCollectionDict);
     }
-    throw new Error("Pattern match failure");
+    $runtime.fail();
   };
 }

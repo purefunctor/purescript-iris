@@ -2,20 +2,16 @@ export function identity(value) {
   return value;
 }
 export function inlineGlobal(value) {
-  return identity(value);
+  return value;
 }
 export function inlineProperty(record) {
-  return identity(record.value);
+  return record.value;
 }
 export function inlineLiteral(condition) {
-  if (condition) {
-    return true;
-  } else {
-    return false;
-  }
+  return condition;
 }
 export function inlineClosure(value) {
-  return ((item) => item)(value);
+  return value;
 }
 export function inlineCall($function) {
   return (value) => {
@@ -41,7 +37,7 @@ export function inlineRepeatedAlias(value) {
   };
 }
 export function inlineSingleUseProperty(record) {
-  return identity(record.value);
+  return record.value;
 }
 export function keepMultiUseClosure(captured) {
   const closure = ($boolean) => {

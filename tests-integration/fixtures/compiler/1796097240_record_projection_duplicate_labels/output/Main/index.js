@@ -1,7 +1,7 @@
-import * as Partial_Unsafe from "../Partial.Unsafe/index.js";
+import { _crashWith as Partial__crashWith } from "../Partial/foreign.js";
 export function earlierCrash($unit) {
   return {
-    label: Partial_Unsafe.unsafeCrashWith("earlier duplicate"),
+    label: /* @__PURE__ */ Partial__crashWith("earlier duplicate"),
     label: 2 | 0
   }.label;
 }

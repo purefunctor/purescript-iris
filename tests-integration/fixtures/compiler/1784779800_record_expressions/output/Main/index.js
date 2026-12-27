@@ -13,4 +13,4 @@ export const nested = {
   array: [1 | 0, 2 | 0],
   record: { boolean: true }
 };
-export const application = consume({ value: 1 | 0 });
+export const application = 1 | 0;

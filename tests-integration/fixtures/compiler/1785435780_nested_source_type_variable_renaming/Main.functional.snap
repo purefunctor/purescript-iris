@@ -5,8 +5,4 @@ source: tests-integration/src/fixtures.rs
 
 @export grouped = \dictionary%0:Heap -> dictionary%0:Heap.grouped
 
-@export instance grouped1 = {
-  grouped:
-    \value%2:Heap $proxy%5:Heap@(_) ->
-      (\localValue%3:Heap $proxy%4:Heap@(_) -> localValue%3:Heap) value%2:Heap Proxy
-}
+@export instance grouped1 = { grouped: \value%2:Heap $proxy%5:Heap@(_) -> value%2:Heap }

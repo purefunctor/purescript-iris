@@ -18,20 +18,18 @@ source: tests-integration/src/fixtures.rs
 @export digits = \toStringNStringDict%8:Heap isSymbolStringDict%7:Heap ->
   reflectSymbol isSymbolStringDict%7:Heap Proxy
 
-@export reflectedBeyondInt64 = digits <trivial evidence> (symbol "99999999999999999999")
+@export reflectedBeyondInt64 = "99999999999999999999"
 
-@export reflectedMaximum = digits <trivial evidence>
-  (symbol "170141183460469231731687303715884105727")
+@export reflectedMaximum = "170141183460469231731687303715884105727"
 
-@export reflectedMinimum = digits <trivial evidence>
-  (symbol "-170141183460469231731687303715884105728")
+@export reflectedMinimum = "-170141183460469231731687303715884105728"
 
 @export forceSolve = {
-  addBeyondInt64: addBeyondInt64 <trivial evidence>,
-  subtractBeyondInt64: subtractBeyondInt64 <trivial evidence>,
-  mulBeyondInt64: mulBeyondInt64 <trivial evidence>,
-  negativeBeyondInt64: negativeBeyondInt64 <trivial evidence>,
-  hexadecimalBeyondInt64: hexadecimalBeyondInt64 <trivial evidence>,
-  compareBeyondInt64: compareBeyondInt64 <trivial evidence>,
-  compareBelowInt64: compareBelowInt64 <trivial evidence>
+  addBeyondInt64: Proxy,
+  subtractBeyondInt64: Proxy,
+  mulBeyondInt64: Proxy,
+  negativeBeyondInt64: Proxy,
+  hexadecimalBeyondInt64: Proxy,
+  compareBeyondInt64: Proxy,
+  compareBelowInt64: Proxy
 }

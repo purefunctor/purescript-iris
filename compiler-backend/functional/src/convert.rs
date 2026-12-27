@@ -6,10 +6,8 @@ mod eff;
 mod eff_operands;
 mod evidence;
 mod expression;
-#[cfg(feature = "experimental-inline")]
 pub(crate) mod inline;
 mod known;
-#[cfg(feature = "experimental-inline")]
 mod nbe;
 mod representation;
 mod stylex;
@@ -67,15 +65,14 @@ struct Dependency {
     indexed: Option<Arc<indexing::IndexedModule>>,
 }
 
-pub fn convert_module(
-    queries: &(
-         impl checking::ExternalQueries<FunctionalCore = Arc<FunctionalCore>> + crate::ExternalQueries
-     ),
-    file_id: FileId,
-) -> QueryResult<ModuleResult<Module>> {
+pub fn convert_module<Q>(queries: &Q, file_id: FileId) -> QueryResult<ModuleResult<Module>>
+where
+    Q: checking::ExternalQueries<FunctionalCore = Arc<FunctionalCore>> + crate::ExternalQueries,
+{
     if checking::has_frontend_errors(queries, file_id)? {
         return Ok(Err(ModuleError::SourceErrors { file_id }));
     }
+
     match convert_module_inner(queries, file_id) {
         Ok(module) => Ok(Ok(module)),
         Err(ConversionError::Query(error)) => Err(error),
@@ -83,12 +80,10 @@ pub fn convert_module(
     }
 }
 
-fn convert_module_inner(
-    queries: &(
-         impl checking::ExternalQueries<FunctionalCore = Arc<FunctionalCore>> + crate::ExternalQueries
-     ),
-    file_id: FileId,
-) -> ConversionResult<Module> {
+fn convert_module_inner<Q>(queries: &Q, file_id: FileId) -> ConversionResult<Module>
+where
+    Q: checking::ExternalQueries<FunctionalCore = Arc<FunctionalCore>> + crate::ExternalQueries,
+{
     let functional_core = queries.functional_core()?;
     let checked = queries.checked(file_id)?;
     let context = Context::new(queries, file_id, functional_core, &checked)?;
@@ -197,9 +192,10 @@ where
     }
 }
 
-fn convert(
-    mut context: Context<'_, impl checking::ExternalQueries + crate::ExternalQueries>,
-) -> ConversionResult<Module> {
+fn convert<Q>(mut context: Context<'_, Q>) -> ConversionResult<Module>
+where
+    Q: checking::ExternalQueries + crate::ExternalQueries,
+{
     let exported = context.queries.exported(context.file_id)?;
     let RuntimeExports { local, surface } = runtime_exports(&mut context, &exported)?;
     let ordered_terms = context.indexed.items.ordered_terms().iter().copied();
@@ -219,11 +215,9 @@ fn convert(
         };
         declarations.extend(declaration);
     }
+
     validate_runtime_exports(&context, &declarations, &surface)?;
-    #[cfg(feature = "experimental-inline")]
     inline::inline_imports(&mut context, &mut declarations)?;
-    #[cfg(not(feature = "experimental-inline"))]
-    context.hoist_closed_evidence(&mut declarations)?;
     context.lower_eff_programs(&declarations)?;
 
     let recursive_globals = declarations
@@ -235,11 +229,11 @@ fn convert(
         DeclarationKind::Constructor { .. } | DeclarationKind::Foreign { .. } => None,
     });
     inline_simple_bindings(&mut context.storage, roots, &recursive_globals);
+
     // StyleX consumes the emitted expressions, including literals substituted for local bindings.
     let stylex_theme_imports = context.validate_stylex_uses(&declarations)?;
-    #[cfg(feature = "experimental-inline")]
+
     let directives = inline::directives(&context.queries.content(context.file_id)?, &declarations);
-    #[cfg(feature = "experimental-inline")]
     let foreign_references = nbe::normalize(&mut context, &declarations, &directives)?;
 
     let resolved = context.queries.resolved(context.file_id)?;
@@ -266,19 +260,15 @@ fn convert(
         dependencies: dependencies.into(),
         surface,
         declarations: declarations.into(),
-        #[cfg(feature = "experimental-inline")]
         inline: FxHashMap::default(),
-        #[cfg(feature = "experimental-inline")]
         directives,
-        #[cfg(feature = "experimental-inline")]
         foreign_references,
         stylex_theme_imports,
         stylex_import,
         storage: context.storage,
     };
-    #[cfg(feature = "experimental-inline")]
-    let module = inline::summarize_exports(module, &context.functional_core);
-    Ok(module)
+
+    Ok(inline::summarize_exports(module, &context.functional_core))
 }
 
 fn import_statements(

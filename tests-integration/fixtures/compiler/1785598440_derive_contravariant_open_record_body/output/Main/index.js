@@ -1,3 +1,4 @@
+import * as $runtime from "../runtime.js";
 export const OpenPredicate = ($value0) => ({
   tag: "OpenPredicate",
   _1: $value0
@@ -15,7 +16,7 @@ export const contravariantOpenPredicate = /* @__PURE__ */ (() => {
           }
         };
       }
-      throw new Error("Pattern match failure");
+      $runtime.fail();
     };
   } };
 })();

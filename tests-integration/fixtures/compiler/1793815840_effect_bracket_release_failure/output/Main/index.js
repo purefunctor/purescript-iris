@@ -1,8 +1,9 @@
 import * as Data_Functor from "../Data.Functor/index.js";
-import * as Data_Show from "../Data.Show/index.js";
 import * as Data_Unit from "../Data.Unit/index.js";
 import * as Effect from "../Effect/index.js";
 import * as Iris_Effect_Eff from "../Iris.Effect.Eff/index.js";
+import { showIntImpl as Data_Show_showIntImpl } from "../Data.Show/foreign.js";
+import * as $runtime from "../runtime.js";
 function describe(section58) {
   if (section58.tag === "Left") {
     const { _1: error } = section58;
@@ -10,9 +11,9 @@ function describe(section58) {
   }
   if (section58.tag === "Right") {
     const { _1: value } = section58;
-    return "succeeded " + /* @__PURE__ */ Data_Show.show(Data_Show.showInt)(value);
+    return "succeeded " + /* @__PURE__ */ Data_Show_showIntImpl(value);
   }
-  throw new Error("Pattern match failure");
+  $runtime.fail();
 }
 function guarded(release) {
   return (body) => {

@@ -39,12 +39,8 @@ export function getWrapper(genericWrapperARepDict) {
 }
 const $lazy_genericVoidNoConstructors = $runtime.binding("genericVoidNoConstructors", () => {
   return {
-    to: (value) => {
-      return /* @__PURE__ */ Data_Generic_Rep.to($lazy_genericVoidNoConstructors())(value);
-    },
-    from: (value$1) => {
-      return /* @__PURE__ */ Data_Generic_Rep.from($lazy_genericVoidNoConstructors())(value$1);
-    }
+    to: (value) => /* @__PURE__ */ Data_Generic_Rep.to($lazy_genericVoidNoConstructors())(value),
+    from: (value$1) => /* @__PURE__ */ Data_Generic_Rep.from($lazy_genericVoidNoConstructors())(value$1)
   };
 });
 export const genericVoidNoConstructors = $lazy_genericVoidNoConstructors();
@@ -54,31 +50,28 @@ export const genericMyUnitConstructorNoArguments = /* @__PURE__ */ (() => {
       if (representation === "NoArguments") {
         return "MyUnit";
       }
-      throw new Error("Pattern match failure");
+      $runtime.fail();
     },
     from: (value) => {
       if (value === "MyUnit") {
         return "NoArguments";
       }
-      throw new Error("Pattern match failure");
+      $runtime.fail();
     }
   };
 })();
 export const genericIdentityConstructorArgument = /* @__PURE__ */ (() => {
   return {
-    to: (representation) => {
-      const field0 = representation;
-      return {
-        tag: "Identity",
-        _1: field0
-      };
-    },
+    to: (representation) => ({
+      tag: "Identity",
+      _1: representation
+    }),
     from: (value) => {
       if (value.tag === "Identity") {
-        const { _1: field0$1 } = value;
-        return field0$1;
+        const { _1: field0 } = value;
+        return field0;
       }
-      throw new Error("Pattern match failure");
+      $runtime.fail();
     }
   };
 })();
@@ -99,7 +92,7 @@ export const genericEitherSumConstructorArgumentConstructorArgument = /* @__PURE
           _1: field0$1
         };
       }
-      throw new Error("Pattern match failure");
+      $runtime.fail();
     },
     from: (value) => {
       if (value.tag === "Left") {
@@ -116,7 +109,7 @@ export const genericEitherSumConstructorArgumentConstructorArgument = /* @__PURE
           _1: field0$3
         };
       }
-      throw new Error("Pattern match failure");
+      $runtime.fail();
     }
   };
 })();
@@ -131,7 +124,7 @@ export const genericTupleConstructorProductArgumentArgument = /* @__PURE__ */ ((
           _2: field1
         };
       }
-      throw new Error("Pattern match failure");
+      $runtime.fail();
     },
     from: (value) => {
       if (value.tag === "Tuple") {
@@ -142,27 +135,19 @@ export const genericTupleConstructorProductArgumentArgument = /* @__PURE__ */ ((
           _2: field1$1
         };
       }
-      throw new Error("Pattern match failure");
+      $runtime.fail();
     }
   };
 })();
-export const genericWrapperConstructorArgument = /* @__PURE__ */ (() => {
-  return {
-    to: (representation) => {
-      const field0 = representation;
-      return field0;
-    },
-    from: (value) => {
-      const field0$1 = value;
-      return field0$1;
-    }
-  };
-})();
+export const genericWrapperConstructorArgument = {
+  to: (representation) => representation,
+  from: (value) => value
+};
 export const forceSolve = {
-  getVoid: /* @__PURE__ */ getVoid($lazy_genericVoidNoConstructors()),
-  getMyUnit: /* @__PURE__ */ getMyUnit(genericMyUnitConstructorNoArguments),
-  getIdentity: /* @__PURE__ */ getIdentity(genericIdentityConstructorArgument),
-  getEither: /* @__PURE__ */ getEither(genericEitherSumConstructorArgumentConstructorArgument),
-  getTuple: /* @__PURE__ */ getTuple(genericTupleConstructorProductArgumentArgument),
-  getWrapper: /* @__PURE__ */ getWrapper(genericWrapperConstructorArgument)
+  getVoid: "Proxy",
+  getMyUnit: "Proxy",
+  getIdentity: "Proxy",
+  getEither: "Proxy",
+  getTuple: "Proxy",
+  getWrapper: "Proxy"
 };

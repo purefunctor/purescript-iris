@@ -7,9 +7,9 @@ source: tests-integration/src/fixtures.rs
 
 @export instance eqArray = \eqADict%3:Heap -> { eq: \$array%4:Heap@(_) $array%5:Heap@(_) -> false }
 
-@export test = eq eqInt 1 2
+@export test = true
 
-@export test2 = eq (eqArray eqInt) [1] [2]
+@export test2 = false
 
 @export test3 = \eqADict%6:Heap ->
   \x%7:Uniform y%8:Uniform -> eq eqADict%6:Heap x%7:Uniform y%8:Uniform

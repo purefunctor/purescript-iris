@@ -9,9 +9,7 @@ source: tests-integration/src/fixtures.rs
       \left%2:Heap right%3:Heap ->
         case left%2:Heap, right%3:Heap of
           Wrap left0%4:Uniform, Wrap right0%5:Uniform ->
-            if eq1 eq1FDict%0:Heap eqADict%1:Heap left0%4:Uniform right0%5:Uniform
-              then true
-              else false
+            eq1 eq1FDict%0:Heap eqADict%1:Heap left0%4:Uniform right0%5:Uniform
   }
 
 @export instance eq1WrapType = \eq1FDict%6:Heap ->

@@ -1,11 +1,12 @@
-import * as Data_Show from "../Data.Show/index.js";
-import * as Partial from "../Partial/index.js";
+import { showIntImpl as Data_Show_showIntImpl } from "../Data.Show/foreign.js";
+import { _crashWith as Partial__crashWith } from "../Partial/foreign.js";
+import * as $runtime from "../runtime.js";
 export function positive(partialDict) {
   return (value) => {
     if (value > (0 | 0)) {
       return value;
     }
-    throw new Error("Pattern match failure");
+    $runtime.fail();
   };
 }
 export function unusedDictionary(value) {
@@ -15,6 +16,6 @@ export function forwardedDictionary(value) {
   return /* @__PURE__ */ positive({})(value);
 }
 export function forwardedCrash(value) {
-  return /* @__PURE__ */ Partial.crashWith({})("crashed with " + /* @__PURE__ */ Data_Show.show(Data_Show.showInt)(value));
+  return /* @__PURE__ */ Partial__crashWith("crashed with " + /* @__PURE__ */ Data_Show_showIntImpl(value));
 }
 export const extraArguments = /* @__PURE__ */ ((left) => (right) => /* @__PURE__ */ positive({})(left) + right | 0)(10 | 0);

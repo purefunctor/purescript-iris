@@ -1,4 +1,5 @@
 import * as $foreign from "./foreign.js";
+import * as $runtime from "../runtime.js";
 export function booleanEqual(left) {
   return (right) => {
     return left === right;
@@ -98,7 +99,7 @@ export function comparisonCaseOrder(left) {
         $result = observe("right")(2);
         break $case;
       }
-      throw new Error("Pattern match failure");
+      $runtime.fail();
     }
     return !($left <= $result);
   };

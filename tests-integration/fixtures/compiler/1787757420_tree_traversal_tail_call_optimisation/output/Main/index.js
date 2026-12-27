@@ -1,4 +1,5 @@
 import * as $foreign from "./foreign.js";
+import * as $runtime from "../runtime.js";
 export const Leaf = ($value0) => ({
   tag: "Leaf",
   _1: $value0
@@ -39,7 +40,7 @@ export function walkTree(tree) {
             $argument2 = addInt($currentArgument2)(value);
             continue;
           }
-          throw new Error("Pattern match failure");
+          $runtime.fail();
         }
         if ($currentArgument0.tag === "Branch") {
           const { _1: left, _2: right } = $currentArgument0;
@@ -52,7 +53,7 @@ export function walkTree(tree) {
           $argument2 = $currentArgument2;
           continue;
         }
-        throw new Error("Pattern match failure");
+        $runtime.fail();
       }
     };
   };

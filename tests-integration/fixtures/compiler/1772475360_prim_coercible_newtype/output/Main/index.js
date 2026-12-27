@@ -1,5 +1,5 @@
-import * as Safe_Coerce from "../Safe.Coerce/index.js";
-export const wrapAge = /* @__PURE__ */ Safe_Coerce.coerce({});
-export const unwrapAge = /* @__PURE__ */ Safe_Coerce.coerce({});
-export const wrapValue = /* @__PURE__ */ Safe_Coerce.coerce({});
-export const unwrapValue = /* @__PURE__ */ Safe_Coerce.coerce({});
+import * as Unsafe_Coerce from "../Unsafe.Coerce/index.js";
+export const wrapAge = Unsafe_Coerce.unsafeCoerce;
+export const unwrapAge = Unsafe_Coerce.unsafeCoerce;
+export const wrapValue = Unsafe_Coerce.unsafeCoerce;
+export const unwrapValue = Unsafe_Coerce.unsafeCoerce;

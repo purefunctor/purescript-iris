@@ -7,11 +7,8 @@ source: tests-integration/src/fixtures.rs
 
 @export needsInt = \isIntValueDict%1:Heap -> Proxy
 
-@export nonHeadGivenImprovement = \unionRowRowRowDict%2:Heap -> needsAdd <trivial evidence>
+@export nonHeadGivenImprovement = \unionRowRowRowDict%2:Heap -> Proxy
 
-@export functionGivenImprovement = \unionRowRowRowDict%3:Heap -> needsInt isIntTypeInt
+@export functionGivenImprovement = \unionRowRowRowDict%3:Heap -> Proxy
 
-@export forceSolve = {
-  nonHeadGivenImprovement: nonHeadGivenImprovement <trivial evidence>,
-  functionGivenImprovement: functionGivenImprovement <trivial evidence>
-}
+@export forceSolve = { nonHeadGivenImprovement: Proxy, functionGivenImprovement: Proxy }

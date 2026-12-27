@@ -1,3 +1,4 @@
+import * as $runtime from "../runtime.js";
 export const Just = ($value0) => ({
   tag: "Just",
   _1: $value0
@@ -17,7 +18,7 @@ export function complete(section15) {
     if (section15 === "Nothing" && section16 === "Nothing") {
       return 4 | 0;
     }
-    throw new Error("Pattern match failure");
+    $runtime.fail();
   };
 }
 export function incomplete1(partialDict) {
@@ -32,7 +33,7 @@ export function incomplete1(partialDict) {
       if (section55 === "Nothing" && section56 === "Nothing") {
         return 4 | 0;
       }
-      throw new Error("Pattern match failure");
+      $runtime.fail();
     };
   };
 }
@@ -48,7 +49,7 @@ export function incomplete2(partialDict) {
       if (section86 === "Nothing" && section87 === "Nothing") {
         return 4 | 0;
       }
-      throw new Error("Pattern match failure");
+      $runtime.fail();
     };
   };
 }
@@ -64,7 +65,7 @@ export function incomplete3(partialDict) {
       if (section118 === "Nothing" && section119 === "Nothing") {
         return 4 | 0;
       }
-      throw new Error("Pattern match failure");
+      $runtime.fail();
     };
   };
 }
@@ -80,7 +81,7 @@ export function incomplete4(partialDict) {
       if (section150 === "Nothing" && section151.tag === "Just") {
         return 3 | 0;
       }
-      throw new Error("Pattern match failure");
+      $runtime.fail();
     };
   };
 }

@@ -5,10 +5,10 @@ source: tests-integration/src/fixtures.rs
 
 @export identity = \value%2:Uniform -> value%2:Uniform
 
-@export operatorApplication = add 1 2
+@export operatorApplication = 1
 
-@export visibleTypeApplication = identity 42
+@export visibleTypeApplication = 42
 
-@export increment = \section60%3:Unboxed(Int) -> add section60%3:Unboxed(Int) 1
+@export increment = \section60%3:Unboxed(Int) -> section60%3:Unboxed(Int)
 
 @export accessValue = \section79%4:Heap -> section79%4:Heap.value

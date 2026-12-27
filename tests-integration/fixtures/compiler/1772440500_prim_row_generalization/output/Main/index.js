@@ -19,7 +19,7 @@ export function chainedUnion(unionR1R2R3Dict) {
   };
 }
 export function testChained(unionR2R4Dict) {
-  return /* @__PURE__ */ chainedUnion({})({})({ x: 1 | 0 });
+  return unsafeCoerce({});
 }
 export function multiMerge(unionR1R2R3Dict) {
   return (nubR3R4Dict) => {
@@ -35,8 +35,8 @@ export function testMulti1(unionR4R5R6Dict) {
 }
 export function testMulti2(nubRowR4Dict) {
   return (unionR4RowR6Dict) => {
-    return /* @__PURE__ */ multiMerge({})(nubRowR4Dict)(unionR4RowR6Dict)({ a: 1 | 0 })({ b: 2 | 0 });
+    return unsafeCoerce({});
   };
 }
 export const unsafeCoerce = $foreign["unsafeCoerce"];
-export const b = /* @__PURE__ */ a({})({ b: 123 | 0 });
+export const b = unsafeCoerce({});

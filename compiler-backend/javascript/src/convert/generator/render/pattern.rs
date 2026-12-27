@@ -59,17 +59,11 @@ impl Generator<'_> {
     }
 
     pub(super) fn render_pattern_failure<'t>(&self, tree: &mut Tree<'t>, writer: &mut Writer<'t>) {
-        if functional::EXPERIMENTAL_INLINE
-            && let Some(namespace) = &self.runtime_namespace
-        {
-            self.requires_runtime.set(true);
-            let runtime = tree.identifier(namespace);
-            let fail = tree.member(runtime, "fail");
-            let call = tree.call(fail, Vec::new());
-            writer.throwing_call(tree, call);
-        } else {
-            writer.throw_error("Pattern match failure");
-        }
+        self.requires_runtime.set(true);
+        let runtime = tree.identifier(&self.runtime_namespace);
+        let fail = tree.member(runtime, "fail");
+        let call = tree.call(fail, Vec::new());
+        writer.throwing_call(tree, call);
     }
 
     pub(super) fn pattern_plan(

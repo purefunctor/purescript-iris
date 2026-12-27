@@ -140,7 +140,11 @@ export function compareSuperclassTwice(orderedADict) {
 export function lambdaScope(left) {
   return (right) => {
     if (/* @__PURE__ */ eqArrayIntDictEq(left)(right)) {
-      return ((lambdaLeft) => (lambdaRight) => /* @__PURE__ */ eqArrayIntDictEq(lambdaLeft)(lambdaRight) ? /* @__PURE__ */ eqArrayIntDictEq(lambdaRight)(lambdaLeft) : false)(left)(right);
+      if (/* @__PURE__ */ eqArrayIntDictEq(left)(right)) {
+        return /* @__PURE__ */ eqArrayIntDictEq(right)(left);
+      } else {
+        return false;
+      }
     } else {
       return false;
     }
@@ -148,7 +152,7 @@ export function lambdaScope(left) {
 }
 export function whereIsolation(left) {
   return (right) => {
-    if (((helperLeft) => (helperRight) => /* @__PURE__ */ eqArrayIntDictEq(helperLeft)(helperRight))(left)(right)) {
+    if (/* @__PURE__ */ eqArrayIntDictEq(left)(right)) {
       return /* @__PURE__ */ eqArrayIntDictEq(left)(right);
     } else {
       return false;
@@ -168,7 +172,7 @@ export function equationScope($boolean) {
         const right$1 = $array$1;
         return /* @__PURE__ */ eqArrayIntDictEq(right$1)(left$1);
       }
-      throw new Error("Pattern match failure");
+      $runtime.fail();
     };
   };
 }
@@ -190,6 +194,6 @@ const eqArrayIntDictEq = /* @__PURE__ */ Data_Eq.eq(eqArrayIntDict);
 const eqArrayArrayIntDict = /* @__PURE__ */ Data_Eq.eqArray(eqArrayIntDict);
 const eqArrayBooleanDictEq = /* @__PURE__ */ Data_Eq.eq(eqArrayBooleanDict);
 const eqArrayArrayIntDictEq = /* @__PURE__ */ Data_Eq.eq(eqArrayArrayIntDict);
-export const firstComparison = (1 | 0) === (2 | 0);
-export const secondComparison = (3 | 0) === (4 | 0);
+export const firstComparison = false;
+export const secondComparison = false;
 export const eqRecursive = $lazy_eqRecursive();

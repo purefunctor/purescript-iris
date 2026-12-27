@@ -1,5 +1,6 @@
 import * as Data_Functor_Contravariant from "../Data.Functor.Contravariant/index.js";
 import * as Data_Profunctor from "../Data.Profunctor/index.js";
+import * as $runtime from "../runtime.js";
 export const Predicate = ($value0) => ({
   tag: "Predicate",
   _1: $value0
@@ -22,7 +23,7 @@ export const contravariantPredicate = /* @__PURE__ */ (() => {
           _1: (argument) => field0($function(argument))
         };
       }
-      throw new Error("Pattern match failure");
+      $runtime.fail();
     };
   } };
 })();
@@ -37,7 +38,7 @@ export const profunctorFunction = /* @__PURE__ */ (() => {
             _1: (argument) => secondFunction(field0(firstFunction(argument)))
           };
         }
-        throw new Error("Pattern match failure");
+        $runtime.fail();
       };
     };
   } };
@@ -53,7 +54,7 @@ export const bifunctorMixed = /* @__PURE__ */ (() => {
             _1: /* @__PURE__ */ Data_Profunctor.dimap(profunctorFunction)((element) => /* @__PURE__ */ Data_Functor_Contravariant.cmap(contravariantPredicate)((element$1) => firstFunction(element$1))(element))((element$2) => secondFunction(element$2))(field0)
           };
         }
-        throw new Error("Pattern match failure");
+        $runtime.fail();
       };
     };
   } };

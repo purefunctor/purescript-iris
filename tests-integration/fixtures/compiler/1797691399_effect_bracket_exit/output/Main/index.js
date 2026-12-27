@@ -1,13 +1,14 @@
 import * as Data_Functor from "../Data.Functor/index.js";
-import * as Data_Show from "../Data.Show/index.js";
 import * as Data_Unit from "../Data.Unit/index.js";
 import * as Effect from "../Effect/index.js";
 import * as Effect_Exception from "../Effect.Exception/index.js";
 import * as Iris_Effect_Eff from "../Iris.Effect.Eff/index.js";
+import { showIntImpl as Data_Show_showIntImpl } from "../Data.Show/foreign.js";
+import * as $runtime from "../runtime.js";
 function describe(section59) {
   if (section59.tag === "Succeeded") {
     const { _1: value } = section59;
-    return "succeeded " + /* @__PURE__ */ Data_Show.show(Data_Show.showInt)(value);
+    return "succeeded " + /* @__PURE__ */ Data_Show_showIntImpl(value);
   }
   if (section59.tag === "Failed") {
     const { _1: error } = section59;
@@ -20,7 +21,7 @@ function describe(section59) {
   if (section59 === "Cancelled") {
     return "cancelled";
   }
-  throw new Error("Pattern match failure");
+  $runtime.fail();
 }
 function transaction(report) {
   return (cleanup) => {

@@ -44,25 +44,25 @@ export function nubEmpty(nubRowNubbedDict) {
   return "Proxy";
 }
 export const solveUnion = {
-  deriveUnion: /* @__PURE__ */ deriveUnion({}),
-  deriveUnionLeft: /* @__PURE__ */ deriveUnionLeft({}),
-  deriveUnionRight: /* @__PURE__ */ deriveUnionRight({}),
-  unionEmptyLeft: /* @__PURE__ */ unionEmptyLeft({}),
-  unionEmptyRight: /* @__PURE__ */ unionEmptyRight({}),
-  unionBothEmpty: /* @__PURE__ */ unionBothEmpty({}),
-  unionMultiple: /* @__PURE__ */ unionMultiple({})
+  deriveUnion: "Proxy",
+  deriveUnionLeft: "Proxy",
+  deriveUnionRight: "Proxy",
+  unionEmptyLeft: "Proxy",
+  unionEmptyRight: "Proxy",
+  unionBothEmpty: "Proxy",
+  unionMultiple: "Proxy"
 };
 export const solveCons = {
-  deriveCons: /* @__PURE__ */ deriveCons({}),
-  deriveTail: /* @__PURE__ */ deriveTail({}),
-  deriveType: /* @__PURE__ */ deriveType({}),
-  nestedCons: /* @__PURE__ */ nestedCons({})
+  deriveCons: "Proxy",
+  deriveTail: "Proxy",
+  deriveType: "Proxy",
+  nestedCons: "Proxy"
 };
 export const solveLacks = {
-  lacksSimple: /* @__PURE__ */ lacksSimple({})("Proxy"),
-  lacksEmpty: /* @__PURE__ */ lacksEmpty({})("Proxy")
+  lacksSimple: "Proxy",
+  lacksEmpty: "Proxy"
 };
 export const solveNub = {
-  nubNoDuplicates: /* @__PURE__ */ nubNoDuplicates({}),
-  nubEmpty: /* @__PURE__ */ nubEmpty({})
+  nubNoDuplicates: "Proxy",
+  nubEmpty: "Proxy"
 };

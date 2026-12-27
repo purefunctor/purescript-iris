@@ -4,6 +4,7 @@ import * as Data_Foldable from "../Data.Foldable/index.js";
 import * as Data_Functor from "../Data.Functor/index.js";
 import * as Data_Semigroup from "../Data.Semigroup/index.js";
 import * as Data_Traversable from "../Data.Traversable/index.js";
+import * as $runtime from "../runtime.js";
 export const Wrap = ($value0) => ($value1) => ({
   tag: "Wrap",
   _1: $value0,
@@ -22,7 +23,7 @@ export function bifunctorWrapTypeType(functorFDict) {
               _2: /* @__PURE__ */ Data_Functor.map(functorGDict)((element$1) => secondFunction(element$1))(field1)
             };
           }
-          throw new Error("Pattern match failure");
+          $runtime.fail();
         };
       };
     } };
@@ -39,7 +40,7 @@ export function bifoldableWrapTypeType(foldableFDict) {
                 const { _1: field0, _2: field1 } = value;
                 return /* @__PURE__ */ Data_Foldable.foldr(foldableFDict)((element) => (accumulator$1) => firstFunction(element)(accumulator$1))(/* @__PURE__ */ Data_Foldable.foldr(foldableGDict)((element$1) => (accumulator$2) => secondFunction(element$1)(accumulator$2))(accumulator)(field1))(field0);
               }
-              throw new Error("Pattern match failure");
+              $runtime.fail();
             };
           };
         };
@@ -52,7 +53,7 @@ export function bifoldableWrapTypeType(foldableFDict) {
                 const { _1: field0$1, _2: field1$1 } = value$1;
                 return /* @__PURE__ */ Data_Foldable.foldl(foldableGDict)((accumulator$4) => (element$2) => secondFunction$1(accumulator$4)(element$2))(/* @__PURE__ */ Data_Foldable.foldl(foldableFDict)((accumulator$5) => (element$3) => firstFunction$1(accumulator$5)(element$3))(accumulator$3)(field0$1))(field1$1);
               }
-              throw new Error("Pattern match failure");
+              $runtime.fail();
             };
           };
         };
@@ -65,7 +66,7 @@ export function bifoldableWrapTypeType(foldableFDict) {
                 const { _1: field0$2, _2: field1$2 } = value$2;
                 return /* @__PURE__ */ Data_Semigroup.append(/* @__PURE__ */ monoidMDict.Semigroup0())(/* @__PURE__ */ Data_Foldable.foldMap(foldableFDict)(monoidMDict)((element$4) => firstFunction$2(element$4))(field0$2))(/* @__PURE__ */ Data_Foldable.foldMap(foldableGDict)(monoidMDict)((element$5) => secondFunction$2(element$5))(field1$2));
               }
-              throw new Error("Pattern match failure");
+              $runtime.fail();
             };
           };
         };
@@ -91,7 +92,7 @@ export function bitraversableWrapTypeType(traversableFDict) {
                   _2: field1Result
                 }))(/* @__PURE__ */ Data_Traversable.traverse(traversableFDict)(applicativeFDict)((element) => firstFunction(element))(field0)))(/* @__PURE__ */ Data_Traversable.traverse(traversableGDict)(applicativeFDict)((element$1) => secondFunction(element$1))(field1));
               }
-              throw new Error("Pattern match failure");
+              $runtime.fail();
             };
           };
         };

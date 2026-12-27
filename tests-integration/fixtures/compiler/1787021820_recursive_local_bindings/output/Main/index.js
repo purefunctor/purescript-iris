@@ -1,3 +1,4 @@
+import * as $runtime from "../runtime.js";
 export function mutual(condition) {
   const $tail_second_first = ($state, $argument0) => {
     while (true) {
@@ -13,7 +14,7 @@ export function mutual(condition) {
             $state = 1;
             continue;
           }
-          throw new Error("Pattern match failure");
+          $runtime.fail();
         }
         // first
         case 1: {
@@ -26,7 +27,7 @@ export function mutual(condition) {
             $state = 0;
             continue;
           }
-          throw new Error("Pattern match failure");
+          $runtime.fail();
         }
       }
     }
@@ -55,7 +56,7 @@ export function capturedMutual(captured) {
               $state = 1;
               continue;
             }
-            throw new Error("Pattern match failure");
+            $runtime.fail();
           }
           // first
           case 1: {
@@ -68,7 +69,7 @@ export function capturedMutual(captured) {
               $state = 0;
               continue;
             }
-            throw new Error("Pattern match failure");
+            $runtime.fail();
           }
         }
       }
@@ -91,7 +92,7 @@ export function nestedRecursive(condition) {
     if ($boolean === false) {
       return 0 | 0;
     }
-    throw new Error("Pattern match failure");
+    $runtime.fail();
   };
   return go(condition);
 }

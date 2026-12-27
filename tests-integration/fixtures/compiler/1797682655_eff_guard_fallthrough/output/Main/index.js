@@ -1,7 +1,7 @@
-import * as Data_Boolean from "../Data.Boolean/index.js";
 import * as Data_Functor from "../Data.Functor/index.js";
 import * as Effect from "../Effect/index.js";
 import * as Iris_Effect_Eff from "../Iris.Effect.Eff/index.js";
+import * as $runtime from "../runtime.js";
 function guardThenFail(action) {
   return (environment) => {
     return {
@@ -67,7 +67,7 @@ function guardThenJust(action) {
                     value = effArgument();
                     break $case;
                   }
-                  throw new Error("Pattern match failure");
+                  $runtime.fail();
                 }
                 return {
                   tag: "Pure",
@@ -93,19 +93,7 @@ function guardThenContinue(action) {
             return {
               tag: "Run",
               _1: () => {
-                let $result;
-                $guard: {
-                  if (value > (10 | 0)) {
-                    $result = "big";
-                    break $guard;
-                  }
-                  if (Data_Boolean.otherwise) {
-                    $result = "small";
-                    break $guard;
-                  }
-                  throw new Error("Pattern match failure");
-                }
-                const size = $result;
+                const size = value > (10 | 0) ? "big" : "small";
                 const join = (label) => {
                   const $value = {
                     tag: "Pure",
@@ -151,7 +139,7 @@ function describe(section287) {
   if (section287.tag === "Died") {
     return "died";
   }
-  throw new Error("Pattern match failure");
+  $runtime.fail();
 }
 export function run(report) {
   const check = (program) => {

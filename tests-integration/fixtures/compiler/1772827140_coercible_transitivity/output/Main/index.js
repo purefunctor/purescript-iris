@@ -1,5 +1,5 @@
-import * as Safe_Coerce from "../Safe.Coerce/index.js";
-export const coerceTransitive = /* @__PURE__ */ Safe_Coerce.coerce({});
-export const unwrapTransitive = /* @__PURE__ */ Safe_Coerce.coerce({});
-export const step1 = /* @__PURE__ */ Safe_Coerce.coerce({});
-export const step2 = /* @__PURE__ */ Safe_Coerce.coerce({});
+import * as Unsafe_Coerce from "../Unsafe.Coerce/index.js";
+export const coerceTransitive = Unsafe_Coerce.unsafeCoerce;
+export const unwrapTransitive = Unsafe_Coerce.unsafeCoerce;
+export const step1 = Unsafe_Coerce.unsafeCoerce;
+export const step2 = Unsafe_Coerce.unsafeCoerce;

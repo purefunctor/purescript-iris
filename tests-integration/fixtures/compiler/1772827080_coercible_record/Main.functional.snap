@@ -1,8 +1,8 @@
 ---
 source: tests-integration/src/fixtures.rs
 ---
-@export coerceRecord = coerce <trivial evidence>
+@export coerceRecord = unsafeCoerce
 
-@export coerceRecordReverse = coerce <trivial evidence>
+@export coerceRecordReverse = unsafeCoerce
 
-@export coerceMultiple = coerce <trivial evidence>
+@export coerceMultiple = unsafeCoerce

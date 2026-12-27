@@ -570,13 +570,8 @@ function Data.Array.lambda$closure(v0: Heap, v1: Uniform) -> Uniform closure/1
     v6: Int = convert v1
     drop v1
     v7: Boolean = integer.less_than v6, v3
-    branch v7 b3 b2
+    branch v7 b1 b2
   b1():
-    fail "guard failure"
-  b2():
-    v16: Boolean = true
-    branch v16 b5 b4
-  b3():
     v8: Uniform = index v5[v6]
     v9: Int = 1
     v10: Int = integer.add v6, v9
@@ -588,13 +583,11 @@ function Data.Array.lambda$closure(v0: Heap, v1: Uniform) -> Uniform closure/1
     v15: Uniform = convert v14
     drop v0
     return v15
-  b4():
-    jump b1()
-  b5():
-    v17: Heap = constant 1
-    v18: Uniform = convert v17
+  b2():
+    v16: Heap = constant 1
+    v17: Uniform = convert v16
     drop v0
-    return v18
+    return v17
 
 function Main.lambda$2(v0: Int, v1: &Uniform) -> Uniform
   b0():

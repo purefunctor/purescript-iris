@@ -1,6 +1,6 @@
-import * as Data_Boolean from "../Data.Boolean/index.js";
 import * as Data_Eq from "../Data.Eq/index.js";
 import * as Library from "../Library/index.js";
+import { observe as Library_observe } from "../Library/foreign.js";
 export const Empty = "Empty";
 export const Item = ($value0) => ({
   tag: "Item",
@@ -12,19 +12,20 @@ export function partial(n) {
 }
 export function discarded(b) {
   if (b) {
-    return Library.keep(42 | 0)(Library.capture(-1 | 0)(0 | 0));
-  }
-  if (Data_Boolean.otherwise) {
+    const arg = Library_observe(-1 | 0);
+    return 42 | 0;
+  } else {
     return 7 | 0;
   }
-  throw new Error("Pattern match failure");
 }
 export function shared(n) {
   return Library.twice({ value: n });
 }
 export function same(x) {
   return (y) => {
-    return /* @__PURE__ */ Data_Eq.eq(/* @__PURE__ */ Data_Eq.eqRec({})(/* @__PURE__ */ Data_Eq.eqRowCons(/* @__PURE__ */ Data_Eq.eqRowCons(/* @__PURE__ */ Data_Eq.eqRowCons(Data_Eq.eqRowNil)({})({ reflectSymbol: ($proxy) => "middle" })(eqMiddle))({})({ reflectSymbol: ($proxy) => "last" })(Data_Eq.eqString))({})({ reflectSymbol: ($proxy) => "first" })(Data_Eq.eqInt)))(x)(y);
+    const tail$1 = /* @__PURE__ */ Data_Eq.eq(eqMiddle)(x.middle)(y.middle);
+    const tail = x.last === y.last && tail$1;
+    return x.first === y.first && tail;
   };
 }
 export const eqMiddle = /* @__PURE__ */ (() => {
@@ -36,11 +37,7 @@ export const eqMiddle = /* @__PURE__ */ (() => {
       if (left.tag === "Item" && right.tag === "Item") {
         const { _1: left0 } = left;
         const { _1: right0 } = right;
-        if (left0 === right0) {
-          return true;
-        } else {
-          return false;
-        }
+        return left0 === right0;
       }
       return false;
     };

@@ -102,10 +102,14 @@ export function mapStep($function) {
         _1: $function(value)
       };
     }
-    return bindStep(step)((composeArgument) => ({
-      tag: "Pure",
-      _1: /* @__PURE__ */ $function(composeArgument)
-    }));
+    return {
+      tag: "Bind",
+      _1: step,
+      _2: (composeArgument) => ({
+        tag: "Pure",
+        _1: /* @__PURE__ */ $function(composeArgument)
+      })
+    };
   };
 }
 export function forkStep(child) {

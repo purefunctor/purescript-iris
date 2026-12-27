@@ -1,7 +1,7 @@
 ---
 source: tests-integration/src/fixtures.rs
 ---
-1 | import * as Data_Show from "../Data.Show/index.js";
+1 | import { showIntImpl as Data_Show_showIntImpl } from "../Data.Show/foreign.js";
   | ^ 3:1 import Prelude
 2 | export function describe(count) {
   | ^ 6:1 describe count =
@@ -20,14 +20,7 @@ source: tests-integration/src/fixtures.rs
   |     ^ 11:12 "none"
 6 |   }
   |   ^ 11:7 0 -> "none"
-7 |   return ((value) => "count " + /* @__PURE__ */ Data_Show.show(Data_Show.showInt)(value))(doubled);
+7 |   return "count " + /* @__PURE__ */ Data_Show_showIntImpl(doubled);
   |   ^ 12:12 label doubled
-  |                      ^ 14:17 "count " <> show value
-  |                                 ^ 14:29 show value
-  |                                                                                   ^ 14:34 value
-  |                                                                                        ^ 14:29 show value
-  |                                                                                          ^ 12:12 label doubled
-  |                                                                                           ^ 12:18 doubled
-  |                                                                                                  ^ 12:12 label doubled
 8 | }
   | ^ 6:1 describe count =

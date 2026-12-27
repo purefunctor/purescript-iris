@@ -3,11 +3,9 @@ source: tests-integration/src/fixtures.rs
 ---
 @export concurrent = \left%2:Heap right%3:Heap use%5:Heap ->
   let
-    effArgument%6:Uniform = sequential parallelEff
-      (apply applyParEff
-        (map functorParEff (\$unit%0:Uniform@(_) $unit%1:Uniform@(_) -> unit)
-          (parallelParEffServicesStringEffDictParallel left%2:Heap))
-        (parallelParEffServicesStringEffDictParallel right%3:Heap))
+    effArgument%6:Uniform = apply applyParEff
+      (map functorParEff (\$unit%0:Uniform@(_) $unit%1:Uniform@(_) -> unit) left%2:Heap)
+      right%3:Heap
   in \environment%7:Heap ->
     Run (uncurried \ ->
       uncurried.call effect.pure (Bind (effArgument%6:Uniform
@@ -19,15 +17,10 @@ source: tests-integration/src/fixtures.rs
       uncurried.call effect.pure (Bind (left%10:Heap
         environment%19:Heap) (\mappedValue%12:Uniform ->
         Run (uncurried \ ->
-          let
-            appliedFunction%15:Heap = (\$unit%8:Uniform@(_) $unit%9:Uniform@(_) -> unit)
-              mappedValue%12:Uniform
-          in uncurried.call effect.pure (Bind (right%13:Heap
-            environment%19:Heap) (\appliedArgument%16:Uniform ->
-            Run (uncurried \ ->
-              let
-                $unit%17:Uniform = appliedFunction%15:Heap appliedArgument%16:Uniform
-              in uncurried.call effect.pure (use%18:Heap environment%19:Heap)())))())))())
+          uncurried.call effect.pure (Bind (right%13:Heap
+            environment%19:Heap) (\appliedArgument%74:Uniform ->
+            Run (uncurried \ -> uncurried.call effect.pure (use%18:Heap environment%19:Heap)())))(
+          ))))())
 
 mark = \report%20:Heap label%21:Heap ->
   let

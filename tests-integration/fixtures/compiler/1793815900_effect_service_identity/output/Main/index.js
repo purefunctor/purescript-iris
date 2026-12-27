@@ -1,4 +1,5 @@
 import * as Iris_Effect_Environment from "../Iris.Effect.Environment/index.js";
+import { insertKey as Iris_Effect_Environment_insertKey } from "../Iris.Effect.Environment/foreign.js";
 export function console(environment) {
   return environment["Services.Console"];
 }
@@ -11,7 +12,8 @@ export function reordered(environment) {
 export function aliased(environment) {
   return environment["Services.Console"];
 }
-export const consoleValue = console(/* @__PURE__ */ Iris_Effect_Environment.join(/* @__PURE__ */ Iris_Effect_Environment.join1({})({ reflectSymbol: ($proxy) => "Services.Console" })({})({})({ reflectSymbol: ($proxy) => "Services.Http" })({})({}))(19 | 0)(23 | 0));
-export const httpValue = http(/* @__PURE__ */ Iris_Effect_Environment.join(/* @__PURE__ */ Iris_Effect_Environment.join1({})({ reflectSymbol: ($proxy) => "Services.Console" })({})({})({ reflectSymbol: ($proxy) => "Services.Http" })({})({}))(19 | 0)(23 | 0));
-export const reorderedValue = reordered(/* @__PURE__ */ Iris_Effect_Environment.join(/* @__PURE__ */ Iris_Effect_Environment.join1({})({ reflectSymbol: ($proxy) => "Services.Console" })({})({})({ reflectSymbol: ($proxy) => "Services.Http" })({})({}))(42 | 0)(9 | 0));
-export const aliasedValue = aliased(/* @__PURE__ */ Iris_Effect_Environment.singleton({})({ reflectSymbol: ($proxy) => "Services.Console" })({})(51 | 0));
+const $specialized0 = { join: (left) => (right) => /* @__PURE__ */ Iris_Effect_Environment_insertKey("Services.Console")(left)(Iris_Effect_Environment_insertKey("Services.Http")(right)(Iris_Effect_Environment.none)) };
+export const consoleValue = console(/* @__PURE__ */ Iris_Effect_Environment.join($specialized0)(19 | 0)(23 | 0));
+export const httpValue = http(/* @__PURE__ */ Iris_Effect_Environment.join($specialized0)(19 | 0)(23 | 0));
+export const reorderedValue = reordered(/* @__PURE__ */ Iris_Effect_Environment.join($specialized0)(42 | 0)(9 | 0));
+export const aliasedValue = aliased(Iris_Effect_Environment_insertKey("Services.Console")(51 | 0)(Iris_Effect_Environment.none));

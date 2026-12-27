@@ -7,6 +7,6 @@ export function plainTail($opts) {
 export function recordTail($record) {
   return 3 | 0;
 }
-export const withBareTail = bareTail({ option: 1 | 0 });
-export const withPlainTail = plainTail({ option: 1 | 0 });
-export const withRecordTail = recordTail({ option: 1 | 0 });
+export const withBareTail = 1 | 0;
+export const withPlainTail = 2 | 0;
+export const withRecordTail = 3 | 0;

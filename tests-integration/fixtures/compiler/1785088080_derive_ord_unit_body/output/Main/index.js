@@ -1,3 +1,4 @@
+import * as $runtime from "../runtime.js";
 export const Unit = "Unit";
 export const eqUnit = /* @__PURE__ */ (() => {
   return { eq: (left) => {
@@ -5,7 +6,7 @@ export const eqUnit = /* @__PURE__ */ (() => {
       if (left === "Unit" && right === "Unit") {
         return true;
       }
-      throw new Error("Pattern match failure");
+      $runtime.fail();
     };
   } };
 })();
@@ -17,7 +18,7 @@ export const ordUnit = /* @__PURE__ */ (() => {
         if (left === "Unit" && right === "Unit") {
           return "EQ";
         }
-        throw new Error("Pattern match failure");
+        $runtime.fail();
       };
     }
   };

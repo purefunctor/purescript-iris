@@ -1,3 +1,4 @@
+import * as $runtime from "../runtime.js";
 export const Box = ($value0) => ({
   tag: "Box",
   _1: $value0
@@ -7,7 +8,7 @@ export function unbox($box) {
     const { _1: x } = $box;
     return x;
   } else {
-    throw new Error("Pattern match failure");
+    $runtime.fail();
   }
 }
 export function box(x) {
@@ -21,11 +22,14 @@ export function consume($box) {
     const { _1: x } = $box;
     return x;
   } else {
-    throw new Error("Pattern match failure");
+    $runtime.fail();
   }
 }
 export function argument(x) {
-  return consume(box(x));
+  return consume({
+    tag: "Box",
+    _1: x
+  });
 }
 export const boxed = {
   tag: "Box",

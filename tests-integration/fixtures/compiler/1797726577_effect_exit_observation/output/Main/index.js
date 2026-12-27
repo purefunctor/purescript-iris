@@ -5,6 +5,7 @@ import * as Effect from "../Effect/index.js";
 import * as Effect_Exception from "../Effect.Exception/index.js";
 import * as Iris_Effect_Deferred from "../Iris.Effect.Deferred/index.js";
 import * as Iris_Effect_Eff from "../Iris.Effect.Eff/index.js";
+import * as $runtime from "../runtime.js";
 function describe(section72) {
   if (section72.tag === "Died") {
     const { _1: defect } = section72;
@@ -20,7 +21,7 @@ function describe(section72) {
     const { _1: error } = section72;
     return error;
   }
-  throw new Error("Pattern match failure");
+  $runtime.fail();
 }
 function interrupt(wait) {
   return (another) => {

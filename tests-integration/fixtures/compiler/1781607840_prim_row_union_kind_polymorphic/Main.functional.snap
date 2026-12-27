@@ -3,5 +3,4 @@ source: tests-integration/src/fixtures.rs
 ---
 @export openLeftHigherKinded = \unionRowRowOutputDict%0:Heap -> Proxy
 
-@export forceSolve = \unionTailRowOutputDict%1:Heap ->
-  { openLeftHigherKinded: openLeftHigherKinded <trivial evidence> }
+@export forceSolve = \unionTailRowOutputDict%1:Heap -> { openLeftHigherKinded: Proxy }

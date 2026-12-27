@@ -1,4 +1,3 @@
-import * as Data_Symbol from "../Data.Symbol/index.js";
 export function deriveAppended(appendAppendedDict) {
   return "Proxy";
 }
@@ -23,17 +22,17 @@ export function deriveCons(consSymbolDict) {
 export function deriveHeadTail(consHeadTailDict) {
   return "Proxy";
 }
-export const symbolValue = /* @__PURE__ */ Data_Symbol.reflectSymbol({ reflectSymbol: ($proxy) => "hello" })("Proxy");
-const symbolValue_ = /* @__PURE__ */ Data_Symbol.reflectSymbol({ reflectSymbol: ($proxy) => "" })("Proxy");
+export const symbolValue = "hello";
+const symbolValue_ = "";
 export const forceSolve = {
-  deriveAppended: /* @__PURE__ */ deriveAppended({}),
-  deriveLeft: /* @__PURE__ */ deriveLeft({}),
-  deriveRight: /* @__PURE__ */ deriveRight({}),
-  compareLT: /* @__PURE__ */ compareLT({}),
-  compareEQ: /* @__PURE__ */ compareEQ({}),
-  compareGT: /* @__PURE__ */ compareGT({}),
-  deriveCons: /* @__PURE__ */ deriveCons({}),
-  deriveHeadTail: /* @__PURE__ */ deriveHeadTail({}),
+  deriveAppended: "Proxy",
+  deriveLeft: "Proxy",
+  deriveRight: "Proxy",
+  compareLT: "Proxy",
+  compareEQ: "Proxy",
+  compareGT: "Proxy",
+  deriveCons: "Proxy",
+  deriveHeadTail: "Proxy",
   symbolValue,
   "symbolValue'": symbolValue_
 };

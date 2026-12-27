@@ -1,3 +1,4 @@
+import * as $runtime from "../runtime.js";
 export const Identity = ($value0) => ({
   tag: "Identity",
   _1: $value0
@@ -10,8 +11,8 @@ export function whereBinding(value) {
 }
 export function siblingPolymorphicBindings(value) {
   return {
-    first: ((inner) => inner)(value),
-    second: ((inner$1) => inner$1)(value)
+    first: value,
+    second: value
   };
 }
 export function unIdentity(value) {
@@ -19,6 +20,6 @@ export function unIdentity(value) {
     const { _1: inner } = value;
     return inner;
   } else {
-    throw new Error("Pattern match failure");
+    $runtime.fail();
   }
 }

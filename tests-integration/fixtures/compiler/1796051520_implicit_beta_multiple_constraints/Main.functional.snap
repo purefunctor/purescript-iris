@@ -4,7 +4,7 @@ source: tests-integration/src/fixtures.rs
 @export closed = (let
   showBDict%3:Heap = showArray showBoolean
 in \a%2:Uniform b%4:Uniform ->
-  string.append (show showInt a%2:Uniform) (show showBDict%3:Heap b%4:Uniform))
+  string.append (showIntImpl a%2:Uniform) (show showBDict%3:Heap b%4:Uniform))
   1
   [true]
 

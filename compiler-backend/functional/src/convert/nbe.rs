@@ -1,3 +1,7 @@
+mod branch;
+mod primitive;
+mod quote;
+
 use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 use std::sync::Arc;
@@ -7,16 +11,13 @@ use files::FileId;
 use rustc_hash::{FxHashMap, FxHashSet};
 use smol_str::SmolStr;
 
-use super::known::KnownTerm;
-use super::{Context, ConversionResult};
 use crate::optimize::for_each_expression_child;
 use crate::tree::*;
 
-mod branch;
-mod primitive;
-mod quote;
+use super::known::KnownTerm;
+use super::{Context, ConversionResult};
 
-use branch::Match;
+use self::branch::Match;
 
 type V = Rc<Value>;
 
@@ -84,22 +85,27 @@ struct Definitions<'a> {
 struct Eval<'a, 'c, Q> {
     context: &'a Context<'c, Q>,
     defs: &'a Definitions<'a>,
+
     next: Cell<u32>,
     fuel: Cell<usize>,
     depth: Cell<usize>,
     forced: Cell<bool>,
     reductions: Cell<usize>,
+
     active: RefCell<FxHashSet<GlobalId>>,
     level: Cell<usize>,
     shared: RefCell<FxHashMap<*const Value, (V, usize)>>,
     uses: RefCell<FxHashMap<LocalId, usize>>,
 }
 
-pub(super) fn normalize(
-    context: &mut Context<'_, impl checking::ExternalQueries + crate::ExternalQueries>,
+pub(super) fn normalize<Q>(
+    context: &mut Context<'_, Q>,
     declarations: &[Declaration],
     directives: &FxHashMap<GlobalId, usize>,
-) -> ConversionResult<FxHashSet<GlobalId>> {
+) -> ConversionResult<FxHashSet<GlobalId>>
+where
+    Q: checking::ExternalQueries + crate::ExternalQueries,
+{
     let indices = declarations.iter().enumerate().map(|(i, d)| (d.global.id, i)).collect();
     let defs = Definitions {
         local: declarations,
@@ -109,24 +115,28 @@ pub(super) fn normalize(
         modules: RefCell::default(),
         error: RefCell::default(),
     };
+
     let mut pending = Vec::new();
-    for d in declarations {
-        if let DeclarationKind::Value(root) = d.kind
-            && d.recursive_group.is_none()
+    for declaration in declarations {
+        if let DeclarationKind::Value(root) = declaration.kind
+            && declaration.recursive_group.is_none()
         {
             pending.push(root);
         }
     }
+
     let end = context.storage.expression_count();
     let mut visited = FxHashSet::default();
     while let Some(id) = pending.pop() {
         if !visited.insert(id) {
             continue;
         }
+
         let kind = &context.storage[id].kind;
         if matches!(kind, ExpressionKind::Let { recursive: true, .. }) {
             continue;
         }
+
         if (id.into_raw().into_u32() as usize) < end
             && matches!(
                 kind,
@@ -147,32 +157,41 @@ pub(super) fn normalize(
             let eval = Eval {
                 context,
                 defs: &defs,
+
                 next: Cell::new(context.next_local),
                 fuel: Cell::new(4096),
                 depth: Cell::new(0),
                 forced: Cell::new(false),
                 reductions: Cell::new(0),
+
                 active: RefCell::default(),
                 level: Cell::new(0),
                 shared: RefCell::default(),
                 uses: RefCell::default(),
             };
+
             if let Some(normal) = eval.normal_form(id) {
                 context.next_local = eval.next.get();
                 let origin = context.storage[id].origin;
                 let replacement = context.with_origin(origin, |ctx| quote::emit(ctx, &normal))?;
                 context.storage.replace_expression(id, replacement);
             }
+
             if let Some(error) = defs.error.take() {
                 return Err(error.into());
             }
         }
+
         for_each_expression_child(&context.storage[id].kind, |child| pending.push(child));
     }
+
     Ok(defs.foreign.into_inner())
 }
 
-impl<Q: checking::ExternalQueries + crate::ExternalQueries> Eval<'_, '_, Q> {
+impl<Q> Eval<'_, '_, Q>
+where
+    Q: checking::ExternalQueries + crate::ExternalQueries,
+{
     fn storage<'a>(&'a self, env: &'a Env) -> &'a Storage {
         env.module.as_ref().map_or(&self.context.storage, |m| &m.storage)
     }
@@ -200,6 +219,7 @@ impl<Q: checking::ExternalQueries + crate::ExternalQueries> Eval<'_, '_, Q> {
         if self.context.module_is_virtual(id) {
             return None;
         }
+
         let module = match self.context.queries.functional(id) {
             Ok(module) => module.ok(),
             Err(error) => {
@@ -207,6 +227,7 @@ impl<Q: checking::ExternalQueries + crate::ExternalQueries> Eval<'_, '_, Q> {
                 return None;
             }
         };
+
         if let Some(module) = &module {
             self.defs
                 .indices
@@ -227,6 +248,7 @@ impl<Q: checking::ExternalQueries + crate::ExternalQueries> Eval<'_, '_, Q> {
             return None;
         }
         let DeclarationKind::Value(root) = decl.kind else { return None };
+
         let directives = module.as_ref().map_or(self.defs.directives, |m| &m.directives);
         if let Some(min) = directives.get(&id) {
             if arity < *min {
@@ -234,16 +256,20 @@ impl<Q: checking::ExternalQueries + crate::ExternalQueries> Eval<'_, '_, Q> {
             }
             self.forced.set(true);
         }
+
         Some((Env { module, bindings: vec![] }, root))
     }
 
     fn unfold(&self, global: &Global, arity: usize) -> Option<V> {
         let (env, root) = self.definition(global, arity)?;
         let storage = self.storage(&env);
+
         if let ExpressionKind::Application { function, arguments, .. } = &storage[root].kind
             && let ExpressionKind::Global { global: head } = &storage[*function].kind
             && let GlobalId::Term(file, term) = head.id
-            && matches!(self.context.functional_core.known_terms.get(&(file,term)), Some(KnownTerm::DataFunctionUncurriedRunFn(n)) if *n == arity)
+            && let Some(KnownTerm::DataFunctionUncurriedRunFn(n)) =
+                self.context.functional_core.known_terms.get(&(file, term))
+            && *n == arity
             && let [arg] = arguments.as_ref()
             && let ExpressionKind::Global { global: target } = &storage[*arg].kind
         {
@@ -254,6 +280,7 @@ impl<Q: checking::ExternalQueries + crate::ExternalQueries> Eval<'_, '_, Q> {
                 false,
             )));
         }
+
         if !matches!(
             storage[root].kind,
             ExpressionKind::Abstraction { .. }
@@ -266,11 +293,13 @@ impl<Q: checking::ExternalQueries + crate::ExternalQueries> Eval<'_, '_, Q> {
         {
             return None;
         }
+
         if !self.active.borrow_mut().insert(global.id) {
             return None;
         }
         let result = self.eval(&env, root);
         self.active.borrow_mut().remove(&global.id);
+
         let result = result?;
         if !self.stable(&result) {
             return None;
@@ -292,6 +321,7 @@ impl<Q: checking::ExternalQueries + crate::ExternalQueries> Eval<'_, '_, Q> {
         ) {
             return Some(());
         }
+
         self.tick()?;
         let mut shared = self.shared.borrow_mut();
         if shared.contains_key(&Rc::as_ptr(v)) {
@@ -299,6 +329,7 @@ impl<Q: checking::ExternalQueries + crate::ExternalQueries> Eval<'_, '_, Q> {
         }
         shared.insert(Rc::as_ptr(v), (v.clone(), level));
         drop(shared);
+
         match v.as_ref() {
             Value::Record(fields) => {
                 for (_, item) in fields {
@@ -320,6 +351,7 @@ impl<Q: checking::ExternalQueries + crate::ExternalQueries> Eval<'_, '_, Q> {
         if self.shared.borrow().contains_key(&Rc::as_ptr(v)) {
             return true;
         }
+
         match v.as_ref() {
             Value::Literal(_)
             | Value::Local(_)
@@ -356,6 +388,7 @@ impl<Q: checking::ExternalQueries + crate::ExternalQueries> Eval<'_, '_, Q> {
             self.protect(&v, self.level.get())?;
             return Some(v);
         }
+
         let p = self.fresh(name.into(), repr)?;
         lets.push((p.clone(), v));
         Some(Rc::new(Value::Local(p)))
@@ -371,6 +404,7 @@ impl<Q: checking::ExternalQueries + crate::ExternalQueries> Eval<'_, '_, Q> {
         if depth >= 48 {
             return None;
         }
+
         self.depth.set(depth + 1);
         let result = self.expression(env, id);
         self.depth.set(depth);
@@ -379,9 +413,11 @@ impl<Q: checking::ExternalQueries + crate::ExternalQueries> Eval<'_, '_, Q> {
 
     fn expression(&self, env: &Env, id: ExpressionId) -> Option<V> {
         use ExpressionKind as E;
+
         let storage = self.storage(env);
         let input = env.module.is_none() && env.bindings.is_empty();
         let expression = &storage[id].kind;
+
         let term = match expression {
             E::Global { global } => Value::Global(global.clone()),
             E::Local { parameter } => {
@@ -422,6 +458,7 @@ impl<Q: checking::ExternalQueries + crate::ExternalQueries> Eval<'_, '_, Q> {
                     {
                         break;
                     }
+
                     self.tick()?;
                     args.extend(arguments.iter().rev().copied());
                     head = *function;
@@ -432,6 +469,7 @@ impl<Q: checking::ExternalQueries + crate::ExternalQueries> Eval<'_, '_, Q> {
                 if head == id {
                     return None;
                 }
+
                 let f = self.eval(env, head)?;
                 let mut values = Vec::new();
                 for a in args.into_iter().rev() {
@@ -474,6 +512,7 @@ impl<Q: checking::ExternalQueries + crate::ExternalQueries> Eval<'_, '_, Q> {
                 if !self.stable(&record) {
                     return None;
                 }
+
                 let mut fields = fields.clone();
                 for update in updates.iter() {
                     let RecordUpdate::Leaf { field, expression } = update else { return None };
@@ -518,6 +557,7 @@ impl<Q: checking::ExternalQueries + crate::ExternalQueries> Eval<'_, '_, Q> {
                     let branch = if *b { *then } else { *else_ };
                     return Some(self.reduce(self.eval(env, branch)?));
                 }
+
                 let yes = self.eval(env, *then)?;
                 let no = self.eval(env, *else_)?;
                 match (yes.as_ref(), no.as_ref()) {
@@ -546,6 +586,7 @@ impl<Q: checking::ExternalQueries + crate::ExternalQueries> Eval<'_, '_, Q> {
                     )?;
                     inner.bindings.push((p.id, v));
                 }
+
                 let body = self.eval(&inner, *body)?;
                 return Some(self.wrap(lets, body));
             }
@@ -569,12 +610,14 @@ impl<Q: checking::ExternalQueries + crate::ExternalQueries> Eval<'_, '_, Q> {
                 if let [v] = values.as_slice() {
                     return self.case(env, v, alternatives);
                 }
+
                 if !values.iter().all(|v| self.stable(v)) {
                     return None;
                 }
                 for value in &values {
                     self.protect(value, self.level.get())?;
                 }
+
                 'arms: for arm in alternatives.iter() {
                     let mut inner = env.clone();
                     for (p, v) in arm.patterns.iter().zip(&values) {
@@ -595,12 +638,16 @@ impl<Q: checking::ExternalQueries + crate::ExternalQueries> Eval<'_, '_, Q> {
                 let p = self.fresh(parameter.name.clone(), parameter.representation)?;
                 let mut inner = env.clone();
                 inner.bindings.push((parameter.id, Rc::new(Value::Local(p.clone()))));
+
                 let level = self.level.get();
                 self.level.set(level + 1);
                 let result = self.eval(&inner, *body);
                 self.level.set(level);
+
                 let result = result?;
-                if matches!(result.as_ref(), Value::Pure(value) if matches!(value.as_ref(), Value::Local(x) if x.id == p.id))
+                if let Value::Pure(value) = result.as_ref()
+                    && let Value::Local(local) = value.as_ref()
+                    && local.id == p.id
                 {
                     return Some(self.reduce(action));
                 }
@@ -616,6 +663,7 @@ impl<Q: checking::ExternalQueries + crate::ExternalQueries> Eval<'_, '_, Q> {
             _ if input => Value::Original(id),
             _ => return None,
         };
+
         Some(Rc::new(term))
     }
 
@@ -654,6 +702,7 @@ impl<Q: checking::ExternalQueries + crate::ExternalQueries> Eval<'_, '_, Q> {
             Value::Saved(_, value) => value,
             _ => v,
         };
+
         match &storage[id].kind {
             PatternKind::Wildcard => Some(true),
             PatternKind::Variable(p) => {

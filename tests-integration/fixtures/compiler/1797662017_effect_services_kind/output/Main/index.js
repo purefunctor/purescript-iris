@@ -16,9 +16,9 @@ export function withLogger($box) {
 export function sharedTail(condition) {
   return (box) => {
     if (condition) {
-      return extend(box);
+      return "Box";
     } else {
-      return withLogger(box);
+      return "Box";
     }
   };
 }
@@ -29,8 +29,8 @@ export const grouped = "Box";
 export const singleton = "Box";
 export const empty = "Box";
 export const emptyUnion = singleton;
-export const extended = extend("Box");
-export const repeated = extend(closed);
-export const remaining = polymorphic(closed);
-export const inferred = inferredArgument("Box");
+export const extended = "Box";
+export const repeated = "Box";
+export const remaining = "Box";
+export const inferred = "Box";
 export const bundled = extended;

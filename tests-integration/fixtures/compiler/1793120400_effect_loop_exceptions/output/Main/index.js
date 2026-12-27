@@ -1,8 +1,9 @@
 import * as Data_Array from "../Data.Array/index.js";
 import * as Data_Function from "../Data.Function/index.js";
-import * as Data_Show from "../Data.Show/index.js";
 import * as Data_Unit from "../Data.Unit/index.js";
 import * as Effect_Exception from "../Effect.Exception/index.js";
+import { showIntImpl as Data_Show_showIntImpl } from "../Data.Show/foreign.js";
+import * as $runtime from "../runtime.js";
 export function describe(section75) {
   if (section75.tag === "Left") {
     const { _1: error } = section75;
@@ -18,7 +19,7 @@ export function describe(section75) {
       _1: value
     };
   }
-  throw new Error("Pattern match failure");
+  $runtime.fail();
 }
 export function observe(body) {
   const $value = [];
@@ -44,7 +45,7 @@ export function record(visited) {
     };
   };
 }
-const showIntDictShow = /* @__PURE__ */ Data_Show.show(Data_Show.showInt);
+const showIntDictShow = Data_Show_showIntImpl;
 export const forAborts = /* @__PURE__ */ (() => {
   return observe((visited) => {
     return () => {
@@ -54,7 +55,7 @@ export const forAborts = /* @__PURE__ */ (() => {
         if ($condition) {
           $action();
         }
-        record(visited)(/* @__PURE__ */ showIntDictShow(index))();
+        record(visited)(/* @__PURE__ */ Data_Show_showIntImpl(index))();
       }
       return 99 | 0;
     };
@@ -70,7 +71,7 @@ export const untilAborts = /* @__PURE__ */ (() => {
         const section300 = counter;
         const $value = section300 + (1 | 0) | 0;
         count = counter = $value;
-        const $action = record(visited)(/* @__PURE__ */ showIntDictShow(count));
+        const $action = record(visited)(/* @__PURE__ */ Data_Show_showIntImpl(count));
         const $unit = $action();
         const $condition$1 = count === (2 | 0);
         const $action$1 = Effect_Exception.throw("stop at 2");
@@ -106,7 +107,7 @@ export const whileAborts = /* @__PURE__ */ (() => {
         if ($condition$1) {
           $action();
         }
-        record(visited)(/* @__PURE__ */ showIntDictShow(count))();
+        record(visited)(/* @__PURE__ */ Data_Show_showIntImpl(count))();
       }
       return Data_Unit.unit;
     };
@@ -139,7 +140,7 @@ export const nestedAborts = /* @__PURE__ */ (() => {
   return observe((visited) => {
     return () => {
       for (let row = 0 | 0; row < (3 | 0); row++) {
-        const $action = record(visited)("row " + /* @__PURE__ */ showIntDictShow(row));
+        const $action = record(visited)("row " + /* @__PURE__ */ Data_Show_showIntImpl(row));
         const $unit = $action();
         for (let column = 0 | 0; column < (3 | 0); column++) {
           const $condition = row === (1 | 0) && column === (1 | 0);
@@ -147,7 +148,7 @@ export const nestedAborts = /* @__PURE__ */ (() => {
           if ($condition) {
             $action$1();
           }
-          record(visited)(/* @__PURE__ */ showIntDictShow(row) + (":" + /* @__PURE__ */ showIntDictShow(column)))();
+          record(visited)(/* @__PURE__ */ Data_Show_showIntImpl(row) + (":" + /* @__PURE__ */ Data_Show_showIntImpl(column)))();
         }
       }
       return Data_Unit.unit;
@@ -165,7 +166,7 @@ export const recovers = /* @__PURE__ */ (() => {
           if ($condition) {
             $action();
           }
-          return record(visited)(/* @__PURE__ */ showIntDictShow(index))();
+          return record(visited)(/* @__PURE__ */ Data_Show_showIntImpl(index))();
         })();
       }
       return Data_Unit.unit;

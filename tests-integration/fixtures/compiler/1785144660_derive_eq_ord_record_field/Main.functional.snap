@@ -8,14 +8,7 @@ source: tests-integration/src/fixtures.rs
     \left%0:Heap right%1:Heap ->
       case left%0:Heap, right%1:Heap of
         Box left0%2:Heap, Box right0%3:Heap ->
-          if eq
-            (eqRec
-              <trivial evidence>
-              (eqRowCons eqRowNil <trivial evidence> (symbol "value") eqInt))
-            left0%2:Heap
-            right0%3:Heap
-            then true
-            else false
+          integer.equal left0%2:Heap.value right0%3:Heap.value
 }
 
 @export instance ordBox = {

@@ -1,7 +1,7 @@
 ---
 source: tests-integration/src/fixtures.rs
 ---
-@export symbol = reflectSymbol (symbol "iris") Proxy
+@export symbol = "iris"
 
 @export reflectedString = reflectType (reflectable "reflected") Proxy
 

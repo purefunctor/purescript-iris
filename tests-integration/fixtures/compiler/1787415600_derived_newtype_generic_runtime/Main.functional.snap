@@ -5,7 +5,7 @@ source: tests-integration/src/fixtures.rs
 
 @export wrapped = 42
 
-@export unwrapped = unwrap newtypeIdentifierInt wrapped
+@export unwrapped = wrapped
 
 @export constructor Empty/0
 
@@ -41,21 +41,13 @@ source: tests-integration/src/fixtures.rs
       genericChoiceSumConstructorNoArgumentsSumConstructorArgumentIntConstructorProductArgumentIntArgumentInt
       value%8:Heap)
 
-@export emptyRoundTrip = roundTrip Empty
+@export emptyRoundTrip = Empty
 
-@export singleRoundTrip = roundTrip (Single 6)
+@export singleRoundTrip = Single 6
 
-@export pairRoundTrip = roundTrip (Pair 7 8)
+@export pairRoundTrip = Pair 7 8
 
 @export instance genericVoidNoConstructors = {
-  to:
-    \value%9:Uniform ->
-      case value%9:Uniform of
-        _ ->
-          to genericVoidNoConstructors value%9:Uniform,
-  from:
-    \value%10:Heap ->
-      case value%10:Heap of
-        _ ->
-          from genericVoidNoConstructors value%10:Heap
+  to: \value%9:Uniform -> to genericVoidNoConstructors value%9:Uniform,
+  from: \value%10:Heap -> from genericVoidNoConstructors value%10:Heap
 }

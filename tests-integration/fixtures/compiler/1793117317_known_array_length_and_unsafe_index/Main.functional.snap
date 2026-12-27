@@ -7,5 +7,4 @@ source: tests-integration/src/fixtures.rs
 
 @export lastValue = \values%4:Heap -> values%4:Heap[integer.subtract (array.length values%4:Heap) 1]
 
-@export indexWith = \partialDict%5:Heap ->
-  \values%6:Heap -> unsafeIndex partialDict%5:Heap values%6:Heap
+@export indexWith = \partialDict%5:Heap -> \values%6:Heap -> runFn2 unsafeIndexImpl values%6:Heap

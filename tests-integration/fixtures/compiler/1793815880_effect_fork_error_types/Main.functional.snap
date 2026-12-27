@@ -21,7 +21,7 @@ describe = \section137%5:Heap ->
     Left error%6:Heap ->
       string.append "failed " error%6:Heap
     Right value%7:Unboxed(Int) ->
-      string.append "succeeded " (showIntDictShow value%7:Unboxed(Int))
+      string.append "succeeded " (showIntImpl value%7:Unboxed(Int))
 
 describeExit = \section179%8:Heap ->
   case section179%8:Heap of
@@ -208,8 +208,8 @@ program = \report%92:Heap ->
       {
         onUncaught:
           \code%123:Unboxed(Int) ->
-            report%124:Heap (string.append "uncaught " (showIntDictShow code%123:Unboxed(Int)))
+            report%124:Heap (string.append "uncaught " (showIntImpl code%123:Unboxed(Int)))
       }
       (program report%124:Heap))
 
-showIntDictShow = show showInt
+showIntDictShow = showIntImpl

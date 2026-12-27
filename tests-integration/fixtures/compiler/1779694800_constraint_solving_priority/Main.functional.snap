@@ -23,6 +23,8 @@ source: tests-integration/src/fixtures.rs
     bind (ask askM)
       (\context%10:Heap ->
         let
-          output%12:Heap = produce produceContextInputOutputDict%13:Heap context%10:Heap
+          output%15:Heap = produce
+            produceContextInputOutputDict%13:Heap
+            context%10:Heap
             input%14:Heap
-        in M (consume rowToListOutputOutputListDict%11:Heap output%12:Heap))
+        in M {  })

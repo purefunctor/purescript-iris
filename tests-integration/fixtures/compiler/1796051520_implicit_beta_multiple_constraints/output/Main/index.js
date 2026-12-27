@@ -1,4 +1,5 @@
 import * as Data_Show from "../Data.Show/index.js";
+import { showIntImpl as Data_Show_showIntImpl } from "../Data.Show/foreign.js";
 export function open(showADict) {
   return (value) => {
     const showBDict = /* @__PURE__ */ Data_Show.showArray(showADict);
@@ -8,6 +9,6 @@ export function open(showADict) {
 }
 export const closed = /* @__PURE__ */ (() => {
   const showBDict = /* @__PURE__ */ Data_Show.showArray(Data_Show.showBoolean);
-  const $result = (a) => (b) => /* @__PURE__ */ Data_Show.show(Data_Show.showInt)(a) + /* @__PURE__ */ Data_Show.show(showBDict)(b);
+  const $result = (a) => (b) => /* @__PURE__ */ Data_Show_showIntImpl(a) + /* @__PURE__ */ Data_Show.show(showBDict)(b);
   return /* @__PURE__ */ $result(1 | 0)([true]);
 })();

@@ -4,6 +4,7 @@ import * as Data_Unit from "../Data.Unit/index.js";
 import * as Effect from "../Effect/index.js";
 import * as Effect_Exception from "../Effect.Exception/index.js";
 import * as Iris_Effect_Eff from "../Iris.Effect.Eff/index.js";
+import * as $runtime from "../runtime.js";
 function worker(cleanup) {
   return Iris_Effect_Eff.async(($function) => {
     return () => {
@@ -107,7 +108,7 @@ function describeExit(section244) {
   if (section244 === "Cancelled") {
     return "Cancelled";
   }
-  throw new Error("Pattern match failure");
+  $runtime.fail();
 }
 function reportExit(report) {
   return (exit) => {
@@ -156,7 +157,7 @@ export function killDetached(report) {
     if (detached === "Nothing") {
       return report("missing detached fiber")();
     }
-    throw new Error("Pattern match failure");
+    $runtime.fail();
   };
 }
 export function forkDuringCleanup(report) {
@@ -201,7 +202,7 @@ function release(report) {
         if (stored === "Nothing") {
           return report("missing release for " + label)();
         }
-        throw new Error("Pattern match failure");
+        $runtime.fail();
       };
     };
   };
@@ -216,7 +217,7 @@ function registered(label) {
       if (stored === "Nothing") {
         return [];
       }
-      throw new Error("Pattern match failure");
+      $runtime.fail();
     };
   };
 }

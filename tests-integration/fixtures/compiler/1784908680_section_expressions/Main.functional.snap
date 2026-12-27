@@ -5,12 +5,11 @@ source: tests-integration/src/fixtures.rs
 
 @export use = \integer%3:Unboxed(Int) string%2:Heap -> string%2:Heap
 
-@export checked = \section40%4:Unboxed(Int) -> add section40%4:Unboxed(Int) 1
+@export checked = \section40%4:Unboxed(Int) -> section40%4:Unboxed(Int)
 
-@export inferred = \section48%5:Unboxed(Int) -> add section48%5:Unboxed(Int) 1
+@export inferred = \section48%5:Unboxed(Int) -> section48%5:Unboxed(Int)
 
-@export ordered = \section64%6:Unboxed(Int) section66%7:Heap ->
-  use section64%6:Unboxed(Int) section66%7:Heap
+@export ordered = \section64%6:Unboxed(Int) section66%7:Heap -> section66%7:Heap
 
 @export nested = \section71%8:Heap -> section71%8:Heap (\section75%9:Heap -> section75%9:Heap 1)
 

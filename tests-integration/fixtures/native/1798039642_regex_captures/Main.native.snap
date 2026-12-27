@@ -18,9 +18,9 @@ function Main.main() -> Uniform
     v8: Heap = convert v7
     v9: Boolean = true
     v10: Boolean = false
-    v78: Boolean = call Data.Either.either(v9, v10, v8) unwind [v8]
+    v77: Boolean = call Data.Either.either(v9, v10, v8) unwind [v8]
     drop v8
-    v11: Uniform = convert v78
+    v11: Uniform = convert v77
     v12: Boolean = convert v11
     v13: Uniform = call Data.Show.lambda(v12)
     v14: Heap = convert v13
@@ -59,70 +59,69 @@ function Main.main() -> Uniform
     unpack v28/1 keep [0]
     v33: Heap = foreign Data_String_Regex__showRegexImpl(v32) unwind [v32]
     v34: Heap = foreign Data_String_Regex__source(v32) unwind [v32, v33]
-    v35: Uniform = call Data.String.Regex.flags(v32) unwind [v32, v33, v34]
-    v36: Heap = convert v35
-    v37: Uniform = call Data.String.Regex.renderFlags(v36) unwind [v32, v33, v34, v36]
-    drop v36
-    v38: Heap = convert v37
-    v39: Heap = string.append v34, v38
+    v35: Heap = foreign Data_String_Regex__flagsImpl(v32) unwind [v32, v33, v34]
+    v36: Uniform = call Data.String.Regex.renderFlags(v35) unwind [v32, v33, v34, v35]
+    drop v35
+    v37: Heap = convert v36
+    v38: Heap = string.append v34, v37
     drop v34
-    drop v38
-    v40: Heap = string.append v33, v39
+    drop v37
+    v39: Heap = string.append v33, v38
     drop v33
+    drop v38
+    v40: Uniform = foreign Effect_Console__log(v39) unwind [v32, v39]
     drop v39
-    v41: Uniform = foreign Effect_Console__log(v40) unwind [v32, v40]
     drop v40
-    drop v41
-    v42: Heap = constant 3
-    v43: Uniform = convert v42
-    v44: Heap = constant 4
-    v45: Uniform = convert v44
-    v46: Heap = constant 5
-    v47: Heap = foreign Data_String_Regex___search(v43, v45, v32, v46) unwind [v32]
-    v48: Uniform = call Data.Maybe.lambda(v47) unwind [v32, v47]
-    drop v47
-    v49: Heap = convert v48
-    v50: Heap = constant 3
-    v51: Uniform = convert v50
-    v52: Heap = constant 4
-    v53: Uniform = convert v52
-    v54: Heap = constant 5
-    v55: Heap = foreign Data_String_Regex___match(v51, v53, v32, v54) unwind [v32, v49]
-    v56: Heap = constant 7
-    v57: Uniform = call Data.Maybe.lambda$2(v55, v56) unwind [v32, v49, v55]
-    drop v55
-    v58: Heap = convert v57
-    v59: Heap = string.append v49, v58
-    drop v49
+    v41: Heap = constant 3
+    v42: Uniform = convert v41
+    v43: Heap = constant 4
+    v44: Uniform = convert v43
+    v45: Heap = constant 5
+    v46: Heap = foreign Data_String_Regex___search(v42, v44, v32, v45) unwind [v32]
+    v47: Uniform = call Data.Maybe.lambda(v46) unwind [v32, v46]
+    drop v46
+    v48: Heap = convert v47
+    v49: Heap = constant 3
+    v50: Uniform = convert v49
+    v51: Heap = constant 4
+    v52: Uniform = convert v51
+    v53: Heap = constant 5
+    v54: Heap = foreign Data_String_Regex___match(v50, v52, v32, v53) unwind [v32, v48]
+    v55: Heap = constant 7
+    v56: Uniform = call Data.Maybe.lambda$2(v54, v55) unwind [v32, v48, v54]
+    drop v54
+    v57: Heap = convert v56
+    v58: Heap = string.append v48, v57
+    drop v48
+    drop v57
+    v59: Uniform = foreign Effect_Console__log(v58) unwind [v32, v58]
     drop v58
-    v60: Uniform = foreign Effect_Console__log(v59) unwind [v32, v59]
     drop v59
-    drop v60
-    v61: Heap = constant 8
-    v62: Heap = constant 5
-    v63: Heap = foreign Data_String_Regex__replace(v32, v61, v62) unwind [v32]
-    v64: Uniform = foreign Effect_Console__log(v63) unwind [v32, v63]
+    v60: Heap = constant 8
+    v61: Heap = constant 5
+    v62: Heap = foreign Data_String_Regex__replace(v32, v60, v61) unwind [v32]
+    v63: Uniform = foreign Effect_Console__log(v62) unwind [v32, v62]
+    drop v62
     drop v63
-    drop v64
-    v65: Heap = constant 3
-    v66: Uniform = convert v65
-    v67: Heap = constant 4
-    v68: Uniform = convert v67
-    v69: Heap = constant 9
-    v70: Heap = constant 5
-    v71: Heap = foreign Data_String_Regex___replaceBy(v66, v68, v32, v69, v70) unwind [v32]
-    v72: Uniform = foreign Effect_Console__log(v71) unwind [v32, v71]
+    v64: Heap = constant 3
+    v65: Uniform = convert v64
+    v66: Heap = constant 4
+    v67: Uniform = convert v66
+    v68: Heap = constant 9
+    v69: Heap = constant 5
+    v70: Heap = foreign Data_String_Regex___replaceBy(v65, v67, v32, v68, v69) unwind [v32]
+    v71: Uniform = foreign Effect_Console__log(v70) unwind [v32, v70]
+    drop v70
     drop v71
-    drop v72
-    v73: Heap = constant 10
-    v74: Heap = foreign Data_String_Regex__split(v32, v73) unwind [v32]
+    v72: Heap = constant 10
+    v73: Heap = foreign Data_String_Regex__split(v32, v72) unwind [v32]
     drop v32
-    v75: Heap = constant 6
-    v76: Heap = foreign Data_Show__showArrayImpl(v75, v74) unwind [v74]
-    drop v74
-    v77: Uniform = foreign Effect_Console__log(v76) unwind [v76]
-    drop v76
-    return v77
+    v74: Heap = constant 6
+    v75: Heap = foreign Data_Show__showArrayImpl(v74, v73) unwind [v73]
+    drop v73
+    v76: Uniform = foreign Effect_Console__log(v75) unwind [v75]
+    drop v75
+    return v76
 
 function Data.String.Regex.regex(v0: &Heap, v1: Boolean, v2: Boolean, v3: Boolean, v4: Boolean, v5: Boolean, v6: Boolean) -> Uniform
   b0():
@@ -211,12 +210,6 @@ function Data.String.Regex.regex$2(v0: &Heap, v1: &Heap) -> Uniform
     drop v5
     v7: Uniform = convert v6
     return v7
-
-function Data.String.Regex.flags(v0: &Uniform) -> Uniform
-  b0():
-    v1: Heap = foreign Data_String_Regex__flagsImpl(v0)
-    v2: Uniform = convert v1
-    return v2
 
 function Data.String.Regex.renderFlags(v0: &Heap) -> Uniform
   b0():

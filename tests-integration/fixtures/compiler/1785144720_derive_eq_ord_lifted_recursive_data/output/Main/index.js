@@ -5,11 +5,7 @@ export function eqMu(eq1FDict) {
     return (right) => {
       const left0 = left;
       const right0 = right;
-      if (/* @__PURE__ */ Data_Eq.eq1(eq1FDict)(/* @__PURE__ */ eqMu(eq1FDict))(left0)(right0)) {
-        return true;
-      } else {
-        return false;
-      }
+      return /* @__PURE__ */ Data_Eq.eq1(eq1FDict)(/* @__PURE__ */ eqMu(eq1FDict))(left0)(right0);
     };
   } };
 }

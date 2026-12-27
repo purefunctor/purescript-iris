@@ -38,7 +38,7 @@ const $lazy_bindBox = $runtime.binding("bindBox", () => {
           return continuation(value);
         };
       } else {
-        throw new Error("Pattern match failure");
+        $runtime.fail();
       }
     }
   };
@@ -63,5 +63,5 @@ export const result = (() => {
     const { _1: value$1 } = $scrutinee;
     return value$1;
   }
-  throw new Error("Pattern match failure");
+  $runtime.fail();
 })();

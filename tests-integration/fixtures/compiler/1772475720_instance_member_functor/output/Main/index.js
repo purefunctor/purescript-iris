@@ -1,3 +1,4 @@
+import * as $runtime from "../runtime.js";
 export const Box = ($value0) => ({
   tag: "Box",
   _1: $value0
@@ -15,7 +16,7 @@ export const functorBox = /* @__PURE__ */ (() => {
           _1: f(x)
         };
       } else {
-        throw new Error("Pattern match failure");
+        $runtime.fail();
       }
     };
   } };

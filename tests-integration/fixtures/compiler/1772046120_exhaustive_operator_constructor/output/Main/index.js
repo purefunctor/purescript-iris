@@ -1,3 +1,4 @@
+import * as $runtime from "../runtime.js";
 export const Cons = ($value0) => ($value1) => ({
   tag: "Cons",
   _1: $value0,
@@ -9,6 +10,6 @@ export function head($list) {
     const { _1: x } = $list;
     return x;
   } else {
-    throw new Error("Pattern match failure");
+    $runtime.fail();
   }
 }

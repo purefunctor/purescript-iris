@@ -5,7 +5,7 @@ export function c(dictionary) {
   return dictionary.c;
 }
 export function test(key) {
-  return /* @__PURE__ */ c(cRow)(key)("Proxy");
+  return "Unit";
 }
 export const cK1Row = { c: ($proxy) => ($proxy$1) => "Unit" };
 export const cRow = { c: ($proxy) => ($proxy$1) => "Unit" };

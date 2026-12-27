@@ -1,5 +1,6 @@
 import * as Data_Monoid from "../Data.Monoid/index.js";
 import * as Data_Semigroup from "../Data.Semigroup/index.js";
+import * as $runtime from "../runtime.js";
 export const Left = ($value0) => ({
   tag: "Left",
   _1: $value0
@@ -31,7 +32,7 @@ export const bifoldableEither = /* @__PURE__ */ (() => {
               const { _1: field0$1 } = value;
               return secondFunction(field0$1)(accumulator);
             }
-            throw new Error("Pattern match failure");
+            $runtime.fail();
           };
         };
       };
@@ -48,7 +49,7 @@ export const bifoldableEither = /* @__PURE__ */ (() => {
               const { _1: field0$3 } = value$1;
               return secondFunction$1(accumulator$1)(field0$3);
             }
-            throw new Error("Pattern match failure");
+            $runtime.fail();
           };
         };
       };
@@ -65,7 +66,7 @@ export const bifoldableEither = /* @__PURE__ */ (() => {
               const { _1: field0$5 } = value$2;
               return secondFunction$2(field0$5);
             }
-            throw new Error("Pattern match failure");
+            $runtime.fail();
           };
         };
       };
@@ -82,7 +83,7 @@ export const bifoldablePair = /* @__PURE__ */ (() => {
               const { _1: field0, _2: field1 } = value;
               return firstFunction(field0)(secondFunction(field1)(accumulator));
             }
-            throw new Error("Pattern match failure");
+            $runtime.fail();
           };
         };
       };
@@ -95,7 +96,7 @@ export const bifoldablePair = /* @__PURE__ */ (() => {
               const { _1: field0$1, _2: field1$1 } = value$1;
               return secondFunction$1(firstFunction$1(accumulator$1)(field0$1))(field1$1);
             }
-            throw new Error("Pattern match failure");
+            $runtime.fail();
           };
         };
       };
@@ -108,7 +109,7 @@ export const bifoldablePair = /* @__PURE__ */ (() => {
               const { _1: field0$2, _2: field1$2 } = value$2;
               return /* @__PURE__ */ Data_Semigroup.append(/* @__PURE__ */ monoidMDict.Semigroup0())(firstFunction$2(field0$2))(secondFunction$2(field1$2));
             }
-            throw new Error("Pattern match failure");
+            $runtime.fail();
           };
         };
       };
@@ -125,7 +126,7 @@ export const bifoldableConst2TypeType = /* @__PURE__ */ (() => {
               const { _1: field0 } = value;
               return accumulator;
             }
-            throw new Error("Pattern match failure");
+            $runtime.fail();
           };
         };
       };
@@ -138,7 +139,7 @@ export const bifoldableConst2TypeType = /* @__PURE__ */ (() => {
               const { _1: field0$1 } = value$1;
               return accumulator$1;
             }
-            throw new Error("Pattern match failure");
+            $runtime.fail();
           };
         };
       };
@@ -151,7 +152,7 @@ export const bifoldableConst2TypeType = /* @__PURE__ */ (() => {
               const { _1: field0$2 } = value$2;
               return /* @__PURE__ */ Data_Monoid.mempty(monoidMDict);
             }
-            throw new Error("Pattern match failure");
+            $runtime.fail();
           };
         };
       };

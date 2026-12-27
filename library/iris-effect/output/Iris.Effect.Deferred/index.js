@@ -2,6 +2,7 @@ import * as Data_Map_Internal from "../Data.Map.Internal/index.js";
 import * as Data_Ord from "../Data.Ord/index.js";
 import * as Data_Unit from "../Data.Unit/index.js";
 import * as Iris_Effect_Eff from "../Iris.Effect.Eff/index.js";
+import * as $runtime from "../runtime.js";
 const Waiting = ($value0) => ($value1) => ({
   tag: "Waiting",
   _1: $value0,
@@ -60,7 +61,7 @@ export function completeEffect(state) {
               $condition = false;
               break $case;
             }
-            throw new Error("Pattern match failure");
+            $runtime.fail();
           }
           if ($condition) {
             break;
@@ -68,7 +69,7 @@ export function completeEffect(state) {
         }
         return true;
       }
-      throw new Error("Pattern match failure");
+      $runtime.fail();
     };
   };
 }
@@ -132,7 +133,7 @@ function $await(state) {
           };
         };
       }
-      throw new Error("Pattern match failure");
+      $runtime.fail();
     };
   });
 }

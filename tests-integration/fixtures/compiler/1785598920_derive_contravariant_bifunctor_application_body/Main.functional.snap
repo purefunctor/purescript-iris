@@ -18,9 +18,8 @@ source: tests-integration/src/fixtures.rs
     \function%5:Heap value%6:Heap ->
       case value%6:Heap of
         Nested field0%7:Heap ->
-          Nested (bimap bifunctorPair
-            (\element%8:Heap ->
-              \argument%9:Uniform -> element%8:Heap (function%5:Heap argument%9:Uniform))
-            (\unchanged%10:Heap -> unchanged%10:Heap)
-            field0%7:Heap)
+          Nested (case field0%7:Heap of
+            Pair field0%11:Uniform field1%12:Uniform ->
+              Pair (\argument%13:Uniform ->
+                field0%11:Uniform (function%5:Heap argument%13:Uniform)) field1%12:Uniform)
 }

@@ -17,19 +17,19 @@ source: tests-integration/src/fixtures.rs
 
 @export deriveHeadTail = \consHeadTailDict%7:Heap -> Proxy
 
-@export symbolValue = reflectSymbol (symbol "hello") Proxy
+@export symbolValue = "hello"
 
-@export symbolValue' = reflectSymbol (symbol "") Proxy
+@export symbolValue' = ""
 
 @export forceSolve = {
-  deriveAppended: deriveAppended <trivial evidence>,
-  deriveLeft: deriveLeft <trivial evidence>,
-  deriveRight: deriveRight <trivial evidence>,
-  compareLT: compareLT <trivial evidence>,
-  compareEQ: compareEQ <trivial evidence>,
-  compareGT: compareGT <trivial evidence>,
-  deriveCons: deriveCons <trivial evidence>,
-  deriveHeadTail: deriveHeadTail <trivial evidence>,
+  deriveAppended: Proxy,
+  deriveLeft: Proxy,
+  deriveRight: Proxy,
+  compareLT: Proxy,
+  compareEQ: Proxy,
+  compareGT: Proxy,
+  deriveCons: Proxy,
+  deriveHeadTail: Proxy,
   symbolValue: symbolValue,
   symbolValue': symbolValue'
 }

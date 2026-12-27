@@ -14,7 +14,7 @@ record = \hasMetricsServicesDict%0:Heap ->
             lookups%2:Uniform
             (integer.add section123%3:Unboxed(Int) 1)
       in uncurried.call effect.bind effArgument%4:Uniform
-        \value%50:Uniform -> effect.pure (Pure value%50:Uniform)())
+        \value%51:Uniform -> effect.pure (Pure value%51:Uniform)())
 
 lookup = \hasPoolServicesDict%7:Heap ->
   \bookId%10:Unboxed(Int) ->
@@ -22,18 +22,13 @@ lookup = \hasPoolServicesDict%7:Heap ->
       Run (uncurried \ ->
         uncurried.call effect.pure (Pure (let
           name%9:Heap = hasPoolServicesDict%7:Heap.getService environment%13:Heap
-        in let
-          effArgument%11:Uniform = string.append name%9:Heap (string.append "#" (showIntDictShow
-            bookId%10:Unboxed(Int)))
-        in effArgument%11:Uniform))())
+        in string.append name%9:Heap (string.append "#" (showIntImpl bookId%10:Unboxed(Int)))))())
 
 live = \hasBundlePoolMetricsServicesDict%18:Heap ->
-  let
-    effArgument%15:Uniform = capture <trivial evidence>
-  in \environment%16:Heap ->
+  \environment%56:Heap ->
     Run (uncurried \ ->
-      uncurried.call effect.pure (Bind (effArgument%15:Uniform
-        environment%16:Heap) (\mappedValue%17:Uniform -> Pure mappedValue%17:Uniform))())
+      uncurried.call effect.pure (Bind (Pure environment%56:Heap) (\mappedValue%57:Uniform ->
+        Pure mappedValue%57:Uniform))())
 
 title = \hasCatalogueServicesDict%19:Heap ->
   \bookId%23:Unboxed(Int) ->
@@ -53,46 +48,26 @@ title = \hasCatalogueServicesDict%19:Heap ->
   effect.bind (reference.new 0)
     \lookups%26:Uniform -> let
       program%27:Heap = let
-        effArgument%33:Uniform = join
-          (joinEnvironment1
-            <trivial evidence>
-            (symbol "Main.Pool")
-            <trivial evidence>
-            <trivial evidence>)
-          "primary"
-          (join
-            (join1
-              <trivial evidence>
-              (symbol "Main.Metrics")
-              <trivial evidence>
-              <trivial evidence>
-              (symbol "Main.Unrelated")
-              <trivial evidence>
-              <trivial evidence>)
+        effArgument%33:Uniform = let
+          environment%55:Heap = insertKey
+            "Main.Metrics"
             lookups%26:Uniform
-            0)
-        effArgument%34:Uniform = live
-          {
-            service0: { getService: \environment%31:Heap -> environment%31:Heap."Main.Pool" },
-            service1: { getService: \environment%32:Heap -> environment%32:Heap."Main.Metrics" }
-          }
+            (insertKey "Main.Unrelated" 0 none)
+        in insertKey "Main.Pool" "primary" environment%55:Heap
+        effArgument%34:Uniform = \environment%53:Heap ->
+          Run (uncurried \ ->
+            uncurried.call effect.pure (Bind (Pure environment%53:Heap) (\mappedValue%54:Uniform ->
+              Pure mappedValue%54:Uniform))())
       in \environment%49:Heap ->
         Run (uncurried \ ->
           uncurried.call effect.pure (Bind (effArgument%34:Uniform
             effArgument%33:Uniform) (\catalogue%36:Heap ->
             Run (uncurried \ ->
               let
-                effArgument%47:Uniform = join
-                  (join1
-                    <trivial evidence>
-                    (symbol "Main.Catalogue")
-                    <trivial evidence>
-                    <trivial evidence>
-                    (symbol "Main.Pool")
-                    <trivial evidence>
-                    <trivial evidence>)
+                effArgument%47:Uniform = insertKey
+                  "Main.Catalogue"
                   catalogue%36:Heap
-                  "shadow"
+                  (insertKey "Main.Pool" "shadow" none)
               in let
                 effArgument%45:Uniform = title
                   { getService: \environment%37:Heap -> environment%37:Heap."Main.Catalogue" }
@@ -111,12 +86,14 @@ title = \hasCatalogueServicesDict%19:Heap ->
                         effArgument%41:Uniform = report%30:Heap
                           (string.append first%38:Heap (string.append " " second%40:Heap))
                       in uncurried.call effect.bind effArgument%41:Uniform
-                        \value%51:Uniform -> effect.pure (Pure value%51:Uniform)())))())))())))())
+                        \value%52:Uniform -> effect.pure (Pure value%52:Uniform)())))())))())))())
     in void functorEffect
       (run program%27:Heap
         (\$exit%28:Heap@(_) ->
           effect.bind (reference.read lookups%26:Uniform)
             \count%29:Unboxed(Int) -> report%30:Heap
-              (string.append "lookups " (showIntDictShow count%29:Unboxed(Int)))))
+              (string.append "lookups " (showIntImpl count%29:Unboxed(Int)))))
 
-showIntDictShow = show showInt
+showIntDictShow = showIntImpl
+
+$symbol = \name%50:Heap -> { reflectSymbol: \_ -> name%50:Heap }

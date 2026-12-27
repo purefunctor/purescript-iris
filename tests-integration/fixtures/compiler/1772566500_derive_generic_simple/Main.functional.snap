@@ -12,16 +12,8 @@ source: tests-integration/src/fixtures.rs
 @export constructor Tuple/2
 
 @export instance genericVoidNoConstructors = {
-  to:
-    \value%0:Uniform ->
-      case value%0:Uniform of
-        _ ->
-          to genericVoidNoConstructors value%0:Uniform,
-  from:
-    \value%1:Heap ->
-      case value%1:Heap of
-        _ ->
-          from genericVoidNoConstructors value%1:Heap
+  to: \value%0:Uniform -> to genericVoidNoConstructors value%0:Uniform,
+  from: \value%1:Heap -> from genericVoidNoConstructors value%1:Heap
 }
 
 @export instance genericMyUnitConstructorNoArguments = {
@@ -38,11 +30,7 @@ source: tests-integration/src/fixtures.rs
 }
 
 @export instance genericIdentityConstructorArgument = {
-  to:
-    \representation%4:Uniform ->
-      case representation%4:Uniform of
-        field0%5:Uniform ->
-          Identity field0%5:Uniform,
+  to: \representation%4:Uniform -> Identity representation%4:Uniform,
   from:
     \value%6:Heap ->
       case value%6:Heap of
@@ -81,16 +69,8 @@ source: tests-integration/src/fixtures.rs
 }
 
 @export instance genericWrapperConstructorArgument = {
-  to:
-    \representation%20:Uniform ->
-      case representation%20:Uniform of
-        field0%21:Uniform ->
-          field0%21:Uniform,
-  from:
-    \value%22:Uniform ->
-      case value%22:Uniform of
-        field0%23:Uniform ->
-          field0%23:Uniform
+  to: \representation%20:Uniform -> representation%20:Uniform,
+  from: \value%22:Uniform -> value%22:Uniform
 }
 
 @export constructor Proxy/0
@@ -108,10 +88,10 @@ source: tests-integration/src/fixtures.rs
 @export getWrapper = \genericWrapperARepDict%29:Heap -> Proxy
 
 @export forceSolve = {
-  getVoid: getVoid genericVoidNoConstructors,
-  getMyUnit: getMyUnit genericMyUnitConstructorNoArguments,
-  getIdentity: getIdentity genericIdentityConstructorArgument,
-  getEither: getEither genericEitherSumConstructorArgumentConstructorArgument,
-  getTuple: getTuple genericTupleConstructorProductArgumentArgument,
-  getWrapper: getWrapper genericWrapperConstructorArgument
+  getVoid: Proxy,
+  getMyUnit: Proxy,
+  getIdentity: Proxy,
+  getEither: Proxy,
+  getTuple: Proxy,
+  getWrapper: Proxy
 }

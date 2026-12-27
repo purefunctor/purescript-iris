@@ -1,3 +1,4 @@
+import * as $runtime from "../runtime.js";
 export function updated(mark) {
   return (record) => {
     return mark(0 | 0) - (mark(1 | 0) + {
@@ -62,7 +63,7 @@ export function anyMatch(match) {
         $result = false;
         break $case;
       }
-      throw new Error("Pattern match failure");
+      $runtime.fail();
     }
   }
   return $result;

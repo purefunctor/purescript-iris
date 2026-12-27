@@ -118,7 +118,7 @@ withSelf = \report%8:Heap body%20:Heap ->
                   in uncurried.call effect.pure (Bind (effArgument%57:Uniform
                     environment%62:Heap) (\value%56:Unboxed(Int) ->
                     say report%49:Heap
-                      (string.append "after callback " (show showInt value%56:Unboxed(Int)))
+                      (string.append "after callback " (showIntImpl value%56:Unboxed(Int)))
                       environment%62:Heap))())))())))()))
 
 @export beforeSuspension = \report%63:Heap ->

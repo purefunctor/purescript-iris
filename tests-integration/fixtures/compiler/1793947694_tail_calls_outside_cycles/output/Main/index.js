@@ -1,5 +1,6 @@
 import * as Data_Boolean from "../Data.Boolean/index.js";
 import * as Data_Unit from "../Data.Unit/index.js";
+import * as $runtime from "../runtime.js";
 export const Literal = ($value0) => ({
   tag: "Literal",
   _1: $value0
@@ -44,7 +45,7 @@ export function evaluate($expression) {
       const { _1: terms } = $currentArgument0;
       return sumTerms(0 | 0)(terms);
     }
-    throw new Error("Pattern match failure");
+    $runtime.fail();
   }
 }
 export function sumTerms($int) {
@@ -65,7 +66,7 @@ export function sumTerms($int) {
         $argument1 = rest;
         continue;
       }
-      throw new Error("Pattern match failure");
+      $runtime.fail();
     }
   };
 }
@@ -113,7 +114,7 @@ export function skipToZero(counter) {
           return settle($currentArgument0)();
         };
       }
-      throw new Error("Pattern match failure");
+      $runtime.fail();
     }
   };
   const settle = (depth$1) => {

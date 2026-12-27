@@ -29,9 +29,9 @@ export function consume($proxy) {
 }
 export const test = {
   tag: "Pair",
-  _1: /* @__PURE__ */ warned({})(1 | 0),
-  _2: /* @__PURE__ */ warned({})(2 | 0)
+  _1: 1 | 0,
+  _2: 2 | 0
 };
-export const test2 = /* @__PURE__ */ describe(/* @__PURE__ */ describeLegacy({}))("Legacy");
+export const test2 = 0 | 0;
 export const resolveKeyInt = {};
-export const test3 = consume(/* @__PURE__ */ warnResolved({})(/* @__PURE__ */ lookup(/* @__PURE__ */ lookupProxyType(resolveKeyInt))));
+export const test3 = 0 | 0;

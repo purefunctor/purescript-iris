@@ -1,12 +1,13 @@
 import * as Data_Functor from "../Data.Functor/index.js";
 import * as Data_Semigroup from "../Data.Semigroup/index.js";
-import * as Data_Show from "../Data.Show/index.js";
 import * as Data_Unit from "../Data.Unit/index.js";
 import * as Effect from "../Effect/index.js";
 import * as Effect_Exception from "../Effect.Exception/index.js";
 import * as Effect_Exception_Unsafe from "../Effect.Exception.Unsafe/index.js";
 import * as Iris_Effect_Eff from "../Iris.Effect.Eff/index.js";
+import { showIntImpl as Data_Show_showIntImpl } from "../Data.Show/foreign.js";
 import * as $foreign from "./foreign.js";
+import * as $runtime from "../runtime.js";
 function delay(milliseconds) {
   return Iris_Effect_Eff.async((callback) => {
     const $action = setTimeout(milliseconds)(callback({
@@ -61,7 +62,7 @@ function describe(section200) {
     const { _1: defect } = section200;
     return "died " + Effect_Exception.message(defect);
   }
-  throw new Error("Pattern match failure");
+  $runtime.fail();
 }
 function describeAwaited(section258) {
   if (section258.tag === "Succeeded") {
@@ -508,7 +509,7 @@ function resumeAfterCallback(report) {
           $case: {
             if (exit.tag === "Succeeded" && exit._1.tag === "Succeeded") {
               const { _1: value } = exit._1;
-              $result = label + (": awaited succeeded " + /* @__PURE__ */ Data_Show.show(Data_Show.showInt)(value));
+              $result = label + (": awaited succeeded " + /* @__PURE__ */ Data_Show_showIntImpl(value));
               break $case;
             }
             $result = label + (": " + describeAwaited(exit));
@@ -526,7 +527,7 @@ function resumeAfterCallback(report) {
         if (escaped.tag === "Right") {
           return Data_Unit.unit;
         }
-        throw new Error("Pattern match failure");
+        $runtime.fail();
       };
     };
   };

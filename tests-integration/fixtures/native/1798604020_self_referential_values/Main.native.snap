@@ -59,7 +59,7 @@ function Main.main() -> Uniform
 
 function Main.fibonacci(v0: Int) -> Uniform
   b0():
-    v1: Heap = constant 14
+    v1: Heap = constant 15
     v2: Heap = foreign iris_cell_new(v1)
     v3: Uniform = convert v2
     v4: Uniform = convert v0
@@ -80,7 +80,7 @@ function Main.take(v0: Int, v1: Heap) -> Uniform
 
 function Effect.Console.logShow(v0: &Uniform) -> Uniform
   b0():
-    v1: Heap = constant 10
+    v1: Heap = constant 11
     v2: Heap = convert v0
     v3: Heap = foreign Data_Show__showArrayImpl(v1, v2)
     v4: Uniform = foreign Effect_Console__log(v3) unwind [v3]
@@ -89,9 +89,9 @@ function Effect.Console.logShow(v0: &Uniform) -> Uniform
 
 function Main.countdown(v0: Int) -> Uniform
   b0():
-    v1: Heap = constant 6
+    v1: Heap = constant 7
     v2: Heap = foreign iris_cell_new(v1)
-    v3: Heap = constant 7
+    v3: Heap = constant 8
     v4: Heap = foreign iris_cell_new(v3) unwind [v2]
     v5: Uniform = convert v4
     dup v5
@@ -332,25 +332,21 @@ function Control.Lazy.lambda(v0: &Heap) -> Uniform
 
 function Main.lambda$3(v0: Uniform) -> Uniform
   b0():
-    v1: Heap = closure Main.lambda$closure$2/1 [v0]
-    v2: Uniform = foreign Data_Lazy__defer(v1) unwind [v1]
-    drop v1
+    drop v0
+    v1: Heap = constant 5
+    v2: Uniform = foreign Data_Lazy__defer(v1)
     return v2
 
 function Main.lambda$closure$2(v0: Heap, v1: Uniform) -> Uniform closure/1
   b0():
     drop v1
-    v2: Uniform = capture v0.0
-    v3: Heap = constant 5
-    v4: Uniform = foreign Effect_Console__log(v3) unwind [v0]
-    drop v4
-    dup v2
-    v5: Heap = array [v2]
-    v6: Int = array.length v5
-    drop v5
-    v7: Uniform = convert v6
+    v2: Heap = constant 6
+    v3: Uniform = foreign Effect_Console__log(v2) unwind [v0]
+    drop v3
+    v4: Int = 1
+    v5: Uniform = convert v4
     drop v0
-    return v7
+    return v5
 
 function Main.last$closure(v0: Heap) -> Uniform closure/0
   b0():
@@ -459,7 +455,7 @@ function Main.lambda$closure$4(v0: Heap, v1: Uniform) -> Uniform closure/1
     v11: Int = call Main.lambda$4(v5) unwind [v0, v5]
     drop v5
     v6: Uniform = convert v11
-    v7: Heap = constant 8
+    v7: Heap = constant 9
     v8: Uniform = foreign Data_Lazy__defer(v7) unwind [v0]
     v9: Heap = construct 1 [v6, v8]
     v10: Uniform = convert v9
@@ -490,7 +486,7 @@ function Main.lambda$4(v0: &Heap) -> Int
 function Main.lambda$closure$5(v0: Heap, v1: Uniform) -> Uniform closure/1
   b0():
     drop v1
-    v2: Heap = constant 9
+    v2: Heap = constant 10
     v3: Uniform = convert v2
     drop v0
     return v3
@@ -551,17 +547,17 @@ function Data.Array.snoc(v0: &Heap, v1: Uniform) -> Uniform
 
 function Data.Array.ST.withArray(v0: &Heap, v1: Uniform) -> Uniform
   b0():
-    v2: Heap = constant 11
+    v2: Heap = constant 12
     v3: Uniform = convert v2
     v4: Uniform = convert v0
     dup v4
     v5: Uniform = foreign Control_Monad_ST_Uncurried__runSTFn1(v3, owned v4) unwind [v1]
-    v6: Heap = constant 12
+    v6: Heap = constant 13
     v7: Uniform = convert v6
     dup v5
     v8: Uniform = foreign Control_Monad_ST_Uncurried__runSTFn2(v7, owned v1, owned v5) unwind [v5]
     drop v8
-    v9: Heap = constant 13
+    v9: Heap = constant 14
     v10: Uniform = convert v9
     v11: Uniform = foreign Control_Monad_ST_Uncurried__runSTFn1(v10, owned v5)
     return v11
@@ -658,7 +654,7 @@ function Main.lambda$5(v0: &Heap) -> Uniform
     v8: Boolean = integer.equal v6, v7
     branch v8 b4 b3
   b2():
-    v4: Heap = constant 9
+    v4: Heap = constant 10
     v5: Uniform = convert v4
     return v5
   b3():
@@ -675,7 +671,7 @@ function Main.sums(v0: Int, v1: Heap, v2: Heap) -> Uniform
     v5: Boolean = integer.equal v3, v4
     branch v5 b2 b6
   b1():
-    v24: Heap = constant 9
+    v24: Heap = constant 10
     v25: Uniform = convert v24
     return v25
   b2():
@@ -742,4 +738,4 @@ stream was needed before it finished initializing
 1000
 
 -- statistics
-allocations=181 reuses=0 peak_bytes=504 immortal_bytes=0 live_bytes=0 live_objects=0
+allocations=179 reuses=0 peak_bytes=504 immortal_bytes=0 live_bytes=0 live_objects=0
