@@ -25,6 +25,7 @@ type V = Rc<Value>;
 struct Env {
     module: Option<Arc<Module>>,
     bindings: Vec<(LocalId, V)>,
+    unfolded: bool,
 }
 
 enum Value {
@@ -299,7 +300,7 @@ where
             self.forced.set(true);
         }
 
-        Some((Env { module, bindings: vec![] }, root))
+        Some((Env { module, bindings: vec![], unfolded: true }, root))
     }
 
     fn unfold(&self, global: &Global, arity: usize) -> Option<V> {
@@ -472,6 +473,15 @@ where
         result
     }
 
+    fn application_origin(&self, env: &Env, id: ExpressionId) -> Option<Origin> {
+        let enclosing = self.call_origin.get();
+        if env.module.is_some() || (env.unfolded && enclosing.is_some()) {
+            return enclosing;
+        }
+
+        self.context.storage[id].origin.or(enclosing)
+    }
+
     fn expression(&self, env: &Env, id: ExpressionId) -> Option<V> {
         use ExpressionKind as E;
 
@@ -542,10 +552,7 @@ where
                     values.push(arg);
                 }
 
-                let enclosing = self.call_origin.get();
-                if env.module.is_none() && (input || enclosing.is_none()) {
-                    self.call_origin.set(storage[id].origin.or(enclosing));
-                }
+                let enclosing = self.call_origin.replace(self.application_origin(env, id));
                 let result = self.apply(f, values, uncurried, *synthetic);
                 self.call_origin.set(enclosing);
                 return result;
@@ -740,9 +747,7 @@ where
             } => {
                 let f = self.eval(env, *function)?;
                 let args = arguments.iter().map(|id| self.eval(env, *id)).collect::<Option<_>>()?;
-                let local = if env.module.is_none() { storage[id].origin } else { None };
-                let origin = self.call_origin.get().or(local);
-                Value::EffectCall(f, args, origin)
+                Value::EffectCall(f, args, self.application_origin(env, id))
             }
             _ if input => Value::Original(id),
             _ => return None,
