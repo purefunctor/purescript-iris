@@ -159,7 +159,7 @@ export function async(register) {
           const $action = register(callback);
           return () => {
             const canceler = $action();
-            return deferred(environment)(canceler);
+            return deferred(environment, canceler);
           };
         };
       }
@@ -169,14 +169,14 @@ export function async(register) {
 export function fork(program) {
   return (environment) => ({
     tag: "Fork",
-    _1: deferred(environment)(program),
+    _1: deferred(environment, program),
     _2: /* @__PURE__ */ Control_Category.identity(Control_Category.categoryFn)
   });
 }
 export function supervise(program) {
   return (environment) => ({
     tag: "Supervise",
-    _1: deferred(environment)(program)
+    _1: deferred(environment, program)
   });
 }
 export function join(fiber) {
@@ -294,7 +294,7 @@ export function run(program) {
     const $action = Iris_Effect_Fiber.newRuntime;
     return () => {
       const runtime = $action();
-      const $action$1 = Iris_Effect_Fiber.makeFiber(runtime)(deferred(Iris_Effect_Environment.none)(program));
+      const $action$1 = Iris_Effect_Fiber.makeFiber(runtime)(deferred(Iris_Effect_Environment.none, program));
       const fiber = $action$1();
       const $action$2 = Iris_Effect_Fiber.joinFiber(fiber)(callback);
       const $effect = $action$2();
@@ -308,7 +308,7 @@ export function launch($record) {
     const $action = Iris_Effect_Fiber.newRuntime;
     return () => {
       const runtime = $action();
-      const $action$1 = Iris_Effect_Fiber.makeFiber(runtime)(deferred(Iris_Effect_Environment.none)(program));
+      const $action$1 = Iris_Effect_Fiber.makeFiber(runtime)(deferred(Iris_Effect_Environment.none, program));
       const fiber = $action$1();
       const $action$2 = Iris_Effect_Fiber.launchFiber(fiber)(onUncaught);
       const $unit = $action$2();
@@ -316,10 +316,8 @@ export function launch($record) {
     };
   };
 }
-function deferred(environment) {
-  return (program) => {
-    return Iris_Effect_Fiber.deferStep(($unit) => program(environment));
-  };
+function deferred(environment, program) {
+  return Iris_Effect_Fiber.deferStep(($unit) => program(environment));
 }
 function isSucceeded(section2016) {
   if (section2016.tag === "Succeeded") {
@@ -328,13 +326,13 @@ function isSucceeded(section2016) {
   return false;
 }
 export const expand = /* @__PURE__ */ provide(Iris_Effect_Environment.none);
-export const functorEff = { map: ($function) => (program) => (environment) => Iris_Effect_Fiber.mapStep($function)(deferred(environment)(program)) };
+export const functorEff = { map: ($function) => (program) => (environment) => Iris_Effect_Fiber.mapStep($function)(deferred(environment, program)) };
 export const applyEff = {
   Functor0: () => functorEff,
   apply: ($function) => (argument) => (environment) => ({
     tag: "Bind",
-    _1: deferred(environment)($function),
-    _2: (apply) => Iris_Effect_Fiber.mapStep(apply)(deferred(environment)(argument))
+    _1: deferred(environment, $function),
+    _2: (apply) => Iris_Effect_Fiber.mapStep(apply)(deferred(environment, argument))
   })
 };
 export const applicativeEff = {
@@ -348,7 +346,7 @@ export const bindEff = {
   Apply0: () => applyEff,
   bind: (program) => (continuation) => (environment) => ({
     tag: "Bind",
-    _1: deferred(environment)(program),
+    _1: deferred(environment, program),
     _2: (value) => continuation(value)(environment)
   })
 };

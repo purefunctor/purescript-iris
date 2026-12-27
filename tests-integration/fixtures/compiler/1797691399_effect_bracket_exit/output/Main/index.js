@@ -23,35 +23,31 @@ function describe(section59) {
   }
   $runtime.fail();
 }
-function transaction(report) {
-  return (cleanup) => {
-    return (body) => {
-      return Iris_Effect_Eff.bracketExit((environment) => ({
-        tag: "Pure",
-        _1: "tx"
-      }))((resource) => {
-        return (exit) => {
-          const effArgument = report(resource + (" " + describe(exit)));
-          return (environment$1) => {
+function transaction(report, cleanup, body) {
+  return Iris_Effect_Eff.bracketExit((environment) => ({
+    tag: "Pure",
+    _1: "tx"
+  }))((resource) => {
+    return (exit) => {
+      const effArgument = report(resource + (" " + describe(exit)));
+      return (environment$1) => {
+        return {
+          tag: "Run",
+          _1: () => {
+            const firstValue = effArgument();
             return {
-              tag: "Run",
-              _1: () => {
-                const firstValue = effArgument();
-                return {
-                  tag: "Bind",
-                  _1: cleanup(environment$1),
-                  _2: (secondValue) => ({
-                    tag: "Pure",
-                    _1: secondValue
-                  })
-                };
-              }
+              tag: "Bind",
+              _1: cleanup(environment$1),
+              _2: (secondValue) => ({
+                tag: "Pure",
+                _1: secondValue
+              })
             };
-          };
+          }
         };
-      })(($string) => body);
+      };
     };
-  };
+  })(($string) => body);
 }
 export function run(report) {
   const result = (exit) => {
@@ -59,7 +55,7 @@ export function run(report) {
   };
   const check = (cleanup) => {
     return (body) => {
-      return /* @__PURE__ */ Data_Functor.void(Effect.functorEffect)(Iris_Effect_Eff.run(transaction(report)(cleanup)(body))(result));
+      return /* @__PURE__ */ Data_Functor.void(Effect.functorEffect)(Iris_Effect_Eff.run(transaction(report, cleanup, body))(result));
     };
   };
   const pending = Iris_Effect_Eff.async(($function) => {
@@ -143,10 +139,10 @@ export function run(report) {
     };
     const $action$4 = $function$1($result$2);
     const $unit$4 = $action$4();
-    const $action$5 = Iris_Effect_Eff.run(transaction(report)((environment$11) => ({
+    const $action$5 = Iris_Effect_Eff.run(transaction(report, (environment$11) => ({
       tag: "Throw",
       _1: "rollback failed"
-    }))(pending))(result);
+    }), pending))(result);
     const fiber = $action$5();
     return (/* @__PURE__ */ Data_Functor.void(Effect.functorEffect)(Iris_Effect_Eff.run(Iris_Effect_Eff.kill(fiber))(($exit) => {
       const $value$1 = Data_Unit.unit;

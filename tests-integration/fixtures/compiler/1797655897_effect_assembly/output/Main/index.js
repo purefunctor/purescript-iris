@@ -106,12 +106,6 @@ function services(hasPoolServicesDict) {
     };
   };
 }
-function app(log) {
-  return Iris_Effect_Assembly.discard(/* @__PURE__ */ Iris_Effect_Assembly.resource({})(/* @__PURE__ */ $symbol("Pool.Pool"))({})({})(Pool.acquire(log))(Pool.release(log)))(($unit) => /* @__PURE__ */ services({ getService: (environment) => environment["Pool.Pool"] })({})({})({})(log));
-}
-function test(log) {
-  return Iris_Effect_Assembly.discard((environment) => ($continue) => $continue(/* @__PURE__ */ Iris_Effect_Environment_insertKey("Pool.Pool")("mock")(environment)))(($unit) => /* @__PURE__ */ services({ getService: (environment$1) => environment$1["Pool.Pool"] })({})({})({})(log));
-}
 function use(hasSummaryServicesDict) {
   return (log) => {
     return (environment) => {
@@ -126,10 +120,10 @@ function use(hasSummaryServicesDict) {
   };
 }
 function program(log) {
-  return Iris_Effect_Assembly.run(app(log))(/* @__PURE__ */ use({ getService: (environment) => environment["Main.Summary"] })(log));
+  return Iris_Effect_Assembly.run(((log$1) => Iris_Effect_Assembly.discard(/* @__PURE__ */ Iris_Effect_Assembly.resource({})(/* @__PURE__ */ $symbol("Pool.Pool"))({})({})(Pool.acquire(log$1))(Pool.release(log$1)))(($unit) => /* @__PURE__ */ services({ getService: (environment) => environment["Pool.Pool"] })({})({})({})(log$1)))(log))(/* @__PURE__ */ use({ getService: (environment$1) => environment$1["Main.Summary"] })(log));
 }
 function testProgram(log) {
-  return Iris_Effect_Assembly.run(test(log))(/* @__PURE__ */ use({ getService: (environment) => environment["Main.Summary"] })(log));
+  return Iris_Effect_Assembly.run(((log$1) => Iris_Effect_Assembly.discard((environment) => ($continue) => $continue(/* @__PURE__ */ Iris_Effect_Environment_insertKey("Pool.Pool")("mock")(environment)))(($unit) => /* @__PURE__ */ services({ getService: (environment$1) => environment$1["Pool.Pool"] })({})({})({})(log$1)))(log))(/* @__PURE__ */ use({ getService: (environment$2) => environment$2["Main.Summary"] })(log));
 }
 function logTo(reportEvent) {
   return (message) => {
@@ -148,35 +142,34 @@ function logTo(reportEvent) {
     };
   };
 }
-function describeExit(section465) {
-  if (section465.tag === "Succeeded") {
-    return "Succeeded";
-  }
-  if (section465.tag === "Failed") {
-    return "Failed";
-  }
-  if (section465 === "Cancelled") {
-    return "Cancelled";
-  }
-  if (section465.tag === "Died") {
-    return "Died";
-  }
-  $runtime.fail();
-}
-function runReported(reportEvent) {
-  return (start) => {
-    const $action = Iris_Effect_Eff.run(start(logTo(reportEvent)))((exit) => reportEvent(describeExit(exit)));
-    return () => {
-      const $fiber = $action();
-      return Data_Unit.unit;
-    };
+function runReported(reportEvent, start) {
+  const $action = Iris_Effect_Eff.run(start(logTo(reportEvent)))((exit) => {
+    return reportEvent(((section465) => {
+      if (section465.tag === "Succeeded") {
+        return "Succeeded";
+      }
+      if (section465.tag === "Failed") {
+        return "Failed";
+      }
+      if (section465 === "Cancelled") {
+        return "Cancelled";
+      }
+      if (section465.tag === "Died") {
+        return "Died";
+      }
+      $runtime.fail();
+    })(exit));
+  });
+  return () => {
+    const $fiber = $action();
+    return Data_Unit.unit;
   };
 }
 export function runProgram(reportEvent) {
-  return runReported(reportEvent)(program);
+  return runReported(reportEvent, program);
 }
 export function runTestProgram(reportEvent) {
-  return runReported(reportEvent)(testProgram);
+  return runReported(reportEvent, testProgram);
 }
 function $symbol(name) {
   return { reflectSymbol: ($argument) => name };

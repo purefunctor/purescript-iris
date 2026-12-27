@@ -49,23 +49,23 @@ guardThenContinue = \action%14:Heap ->
             _ ->
               uncurried.call join%59:Heap (string.append size%18:Heap ".")())))())
 
-describe = \section287%28:Heap ->
-  case section287%28:Heap of
-    Succeeded value%29:Heap ->
-      string.append "succeeded " value%29:Heap
-    Failed error%30:Heap ->
-      string.append "failed " error%30:Heap
-    Cancelled ->
-      "cancelled"
-    Died _ ->
-      "died"
-
 @export run = \report%56:Heap ->
   let
     check%31:Heap = \program%55:Heap ->
       void functorEffect
         (run program%55:Heap
-          (\composeArgument%57:Uniform -> report%56:Heap (describe composeArgument%57:Uniform)))
+          (\composeArgument%57:Uniform ->
+            report%56:Heap
+              (uncurried.call (uncurried \section287%28:Heap ->
+                case section287%28:Heap of
+                  Succeeded value%29:Heap ->
+                    string.append "succeeded " value%29:Heap
+                  Failed error%30:Heap ->
+                    string.append "failed " error%30:Heap
+                  Cancelled ->
+                    "cancelled"
+                  Died _ ->
+                    "died")(composeArgument%57:Uniform))))
   in effect.bind (check%31:Heap
     (guardThenFail
       (let

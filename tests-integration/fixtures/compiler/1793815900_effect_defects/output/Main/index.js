@@ -83,287 +83,32 @@ function reportUncaught(report) {
     return report("uncaught " + error);
   };
 }
-function outcome(report) {
-  return (label) => {
-    return (program$1) => {
-      const effArgument = Iris_Effect_Eff.fork(program$1);
-      return (environment) => {
-        return {
-          tag: "Run",
-          _1: () => {
-            return {
-              tag: "Bind",
-              _1: effArgument(environment),
-              _2: (fiber) => {
-                return {
-                  tag: "Run",
-                  _1: () => {
-                    const effArgument$1 = Iris_Effect_Eff.await(fiber);
-                    return {
-                      tag: "Bind",
-                      _1: effArgument$1(environment),
-                      _2: (exit) => {
-                        return {
-                          tag: "Run",
-                          _1: () => {
-                            const effArgument$2 = report(label + (": " + describe(exit)));
-                            const value = effArgument$2();
-                            return {
-                              tag: "Pure",
-                              _1: value
-                            };
-                          }
-                        };
-                      }
-                    };
-                  }
-                };
-              }
-            };
-          }
-        };
-      };
-    };
-  };
-}
-function program(report) {
-  const say = (text) => {
-    const effArgument = report(text);
-    return (environment) => {
-      return {
-        tag: "Run",
-        _1: () => {
-          const value = effArgument();
-          return {
-            tag: "Pure",
-            _1: value
-          };
-        }
-      };
-    };
-  };
-  const effArgument$1 = Iris_Effect_Eff.fork(Iris_Effect_Eff.finally(say("released"))(die("boom")));
-  return (environment$1) => {
+function outcome(report, label, program) {
+  const effArgument = Iris_Effect_Eff.fork(program);
+  return (environment) => {
     return {
       tag: "Run",
       _1: () => {
         return {
           tag: "Bind",
-          _1: effArgument$1(environment$1),
-          _2: (dying) => {
+          _1: effArgument(environment),
+          _2: (fiber) => {
             return {
               tag: "Run",
               _1: () => {
-                const $function = Iris_Effect_Eff.fork;
-                const effArgument$3 = delay(10 | 0);
-                const effArgument$4 = say("sibling completed");
-                const $result = (environment$2) => {
-                  return {
-                    tag: "Run",
-                    _1: () => {
-                      return {
-                        tag: "Bind",
-                        _1: effArgument$3(environment$2),
-                        _2: (firstValue) => ({
-                          tag: "Bind",
-                          _1: effArgument$4(environment$2),
-                          _2: (secondValue) => ({
-                            tag: "Pure",
-                            _1: secondValue
-                          })
-                        })
-                      };
-                    }
-                  };
-                };
-                const effArgument$2 = $function($result);
+                const effArgument$1 = Iris_Effect_Eff.await(fiber);
                 return {
                   tag: "Bind",
-                  _1: effArgument$2(environment$1),
-                  _2: (other) => {
+                  _1: effArgument$1(environment),
+                  _2: (exit) => {
                     return {
                       tag: "Run",
                       _1: () => {
-                        const effArgument$5 = outcome(report)("await")(Iris_Effect_Eff.join(dying));
+                        const effArgument$2 = report(label + (": " + describe(exit)));
+                        const value = effArgument$2();
                         return {
-                          tag: "Bind",
-                          _1: effArgument$5(environment$1),
-                          _2: ($unit) => {
-                            return {
-                              tag: "Run",
-                              _1: () => {
-                                const effArgument$6 = Iris_Effect_Eff.await(other);
-                                return {
-                                  tag: "Bind",
-                                  _1: effArgument$6(environment$1),
-                                  _2: ($exit) => {
-                                    return {
-                                      tag: "Run",
-                                      _1: () => {
-                                        const $function$1 = outcome(report)("attempt");
-                                        const effArgument$8 = Iris_Effect_Eff.join(dying);
-                                        const $result$1 = (environment$3) => {
-                                          return {
-                                            tag: "Run",
-                                            _1: () => {
-                                              return {
-                                                tag: "Catch",
-                                                _1: {
-                                                  tag: "Bind",
-                                                  _1: effArgument$8(environment$3),
-                                                  _2: (attemptValue) => ({
-                                                    tag: "Pure",
-                                                    _1: {
-                                                      tag: "Right",
-                                                      _1: attemptValue
-                                                    }
-                                                  })
-                                                },
-                                                _2: (caughtError) => ({
-                                                  tag: "Pure",
-                                                  _1: {
-                                                    tag: "Left",
-                                                    _1: caughtError
-                                                  }
-                                                })
-                                              };
-                                            }
-                                          };
-                                        };
-                                        const effArgument$7 = $function$1($result$1);
-                                        return {
-                                          tag: "Bind",
-                                          _1: effArgument$7(environment$1),
-                                          _2: ($unit$1) => {
-                                            return {
-                                              tag: "Run",
-                                              _1: () => {
-                                                const effArgument$9 = outcome(report)("cleanup over typed")(Iris_Effect_Eff.finally(die("cleanup"))((environment$4) => ({
-                                                  tag: "Throw",
-                                                  _1: "typed"
-                                                })));
-                                                return {
-                                                  tag: "Bind",
-                                                  _1: effArgument$9(environment$1),
-                                                  _2: ($unit$2) => {
-                                                    return {
-                                                      tag: "Run",
-                                                      _1: () => {
-                                                        const effArgument$10 = outcome(report)("body over cleanup")(Iris_Effect_Eff.finally(die("cleanup"))(die("body")));
-                                                        return {
-                                                          tag: "Bind",
-                                                          _1: effArgument$10(environment$1),
-                                                          _2: ($unit$3) => {
-                                                            return {
-                                                              tag: "Run",
-                                                              _1: () => {
-                                                                const effArgument$11 = Iris_Effect_Eff.fork(Iris_Effect_Eff.finally(die("finalizer"))(delay(1e3 | 0)));
-                                                                return {
-                                                                  tag: "Bind",
-                                                                  _1: effArgument$11(environment$1),
-                                                                  _2: (killed) => {
-                                                                    return {
-                                                                      tag: "Run",
-                                                                      _1: () => {
-                                                                        const effArgument$12 = Iris_Effect_Eff.kill(killed);
-                                                                        return {
-                                                                          tag: "Bind",
-                                                                          _1: effArgument$12(environment$1),
-                                                                          _2: ($unit$4) => {
-                                                                            return {
-                                                                              tag: "Run",
-                                                                              _1: () => {
-                                                                                const effArgument$13 = Iris_Effect_Eff.await(killed);
-                                                                                return {
-                                                                                  tag: "Bind",
-                                                                                  _1: effArgument$13(environment$1),
-                                                                                  _2: (killedExit) => {
-                                                                                    return {
-                                                                                      tag: "Run",
-                                                                                      _1: () => {
-                                                                                        const effArgument$14 = say("kill with failing finalizer: " + describe(killedExit));
-                                                                                        return {
-                                                                                          tag: "Bind",
-                                                                                          _1: effArgument$14(environment$1),
-                                                                                          _2: ($unit$5) => {
-                                                                                            return {
-                                                                                              tag: "Run",
-                                                                                              _1: () => {
-                                                                                                const effArgument$15 = outcome(report)("null")((environment$5) => {
-                                                                                                  return {
-                                                                                                    tag: "Run",
-                                                                                                    _1: () => {
-                                                                                                      const value$1 = throwNull();
-                                                                                                      return {
-                                                                                                        tag: "Pure",
-                                                                                                        _1: value$1
-                                                                                                      };
-                                                                                                    }
-                                                                                                  };
-                                                                                                });
-                                                                                                return {
-                                                                                                  tag: "Bind",
-                                                                                                  _1: effArgument$15(environment$1),
-                                                                                                  _2: ($unit$6) => {
-                                                                                                    return {
-                                                                                                      tag: "Run",
-                                                                                                      _1: () => {
-                                                                                                        const effArgument$16 = outcome(report)("hostile")((environment$6) => {
-                                                                                                          return {
-                                                                                                            tag: "Run",
-                                                                                                            _1: () => {
-                                                                                                              const value$2 = throwHostile();
-                                                                                                              return {
-                                                                                                                tag: "Pure",
-                                                                                                                _1: value$2
-                                                                                                              };
-                                                                                                            }
-                                                                                                          };
-                                                                                                        });
-                                                                                                        return {
-                                                                                                          tag: "Bind",
-                                                                                                          _1: effArgument$16(environment$1),
-                                                                                                          _2: ($unit$7) => say("parent continues")(environment$1)
-                                                                                                        };
-                                                                                                      }
-                                                                                                    };
-                                                                                                  }
-                                                                                                };
-                                                                                              }
-                                                                                            };
-                                                                                          }
-                                                                                        };
-                                                                                      }
-                                                                                    };
-                                                                                  }
-                                                                                };
-                                                                              }
-                                                                            };
-                                                                          }
-                                                                        };
-                                                                      }
-                                                                    };
-                                                                  }
-                                                                };
-                                                              }
-                                                            };
-                                                          }
-                                                        };
-                                                      }
-                                                    };
-                                                  }
-                                                };
-                                              }
-                                            };
-                                          }
-                                        };
-                                      }
-                                    };
-                                  }
-                                };
-                              }
-                            };
-                          }
+                          tag: "Pure",
+                          _1: value
                         };
                       }
                     };
@@ -378,7 +123,256 @@ function program(report) {
   };
 }
 export function run(report) {
-  return /* @__PURE__ */ Data_Functor.void(Effect.functorEffect)(Iris_Effect_Eff.launch({ onUncaught: reportUncaught(report) })(program(report)));
+  return /* @__PURE__ */ Data_Functor.void(Effect.functorEffect)(Iris_Effect_Eff.launch({ onUncaught: reportUncaught(report) })(((report$1) => {
+    const say = (text) => {
+      const effArgument = report$1(text);
+      return (environment) => {
+        return {
+          tag: "Run",
+          _1: () => {
+            const value = effArgument();
+            return {
+              tag: "Pure",
+              _1: value
+            };
+          }
+        };
+      };
+    };
+    const effArgument$1 = Iris_Effect_Eff.fork(Iris_Effect_Eff.finally(say("released"))(die("boom")));
+    return (environment$1) => {
+      return {
+        tag: "Run",
+        _1: () => {
+          return {
+            tag: "Bind",
+            _1: effArgument$1(environment$1),
+            _2: (dying) => {
+              return {
+                tag: "Run",
+                _1: () => {
+                  const $function = Iris_Effect_Eff.fork;
+                  const effArgument$3 = delay(10 | 0);
+                  const effArgument$4 = say("sibling completed");
+                  const $result = (environment$2) => {
+                    return {
+                      tag: "Run",
+                      _1: () => {
+                        return {
+                          tag: "Bind",
+                          _1: effArgument$3(environment$2),
+                          _2: (firstValue) => ({
+                            tag: "Bind",
+                            _1: effArgument$4(environment$2),
+                            _2: (secondValue) => ({
+                              tag: "Pure",
+                              _1: secondValue
+                            })
+                          })
+                        };
+                      }
+                    };
+                  };
+                  const effArgument$2 = $function($result);
+                  return {
+                    tag: "Bind",
+                    _1: effArgument$2(environment$1),
+                    _2: (other) => {
+                      return {
+                        tag: "Run",
+                        _1: () => {
+                          const effArgument$5 = outcome(report$1, "await", Iris_Effect_Eff.join(dying));
+                          return {
+                            tag: "Bind",
+                            _1: effArgument$5(environment$1),
+                            _2: ($unit) => {
+                              return {
+                                tag: "Run",
+                                _1: () => {
+                                  const effArgument$6 = Iris_Effect_Eff.await(other);
+                                  return {
+                                    tag: "Bind",
+                                    _1: effArgument$6(environment$1),
+                                    _2: ($exit) => {
+                                      return {
+                                        tag: "Run",
+                                        _1: () => {
+                                          const effArgument$8 = Iris_Effect_Eff.join(dying);
+                                          const $result$1 = (environment$3) => {
+                                            return {
+                                              tag: "Run",
+                                              _1: () => {
+                                                return {
+                                                  tag: "Catch",
+                                                  _1: {
+                                                    tag: "Bind",
+                                                    _1: effArgument$8(environment$3),
+                                                    _2: (attemptValue) => ({
+                                                      tag: "Pure",
+                                                      _1: {
+                                                        tag: "Right",
+                                                        _1: attemptValue
+                                                      }
+                                                    })
+                                                  },
+                                                  _2: (caughtError) => ({
+                                                    tag: "Pure",
+                                                    _1: {
+                                                      tag: "Left",
+                                                      _1: caughtError
+                                                    }
+                                                  })
+                                                };
+                                              }
+                                            };
+                                          };
+                                          const effArgument$7 = outcome(report$1, "attempt", $result$1);
+                                          return {
+                                            tag: "Bind",
+                                            _1: effArgument$7(environment$1),
+                                            _2: ($unit$1) => {
+                                              return {
+                                                tag: "Run",
+                                                _1: () => {
+                                                  const effArgument$9 = outcome(report$1, "cleanup over typed", Iris_Effect_Eff.finally(die("cleanup"))((environment$4) => ({
+                                                    tag: "Throw",
+                                                    _1: "typed"
+                                                  })));
+                                                  return {
+                                                    tag: "Bind",
+                                                    _1: effArgument$9(environment$1),
+                                                    _2: ($unit$2) => {
+                                                      return {
+                                                        tag: "Run",
+                                                        _1: () => {
+                                                          const effArgument$10 = outcome(report$1, "body over cleanup", Iris_Effect_Eff.finally(die("cleanup"))(die("body")));
+                                                          return {
+                                                            tag: "Bind",
+                                                            _1: effArgument$10(environment$1),
+                                                            _2: ($unit$3) => {
+                                                              return {
+                                                                tag: "Run",
+                                                                _1: () => {
+                                                                  const effArgument$11 = Iris_Effect_Eff.fork(Iris_Effect_Eff.finally(die("finalizer"))(delay(1e3 | 0)));
+                                                                  return {
+                                                                    tag: "Bind",
+                                                                    _1: effArgument$11(environment$1),
+                                                                    _2: (killed) => {
+                                                                      return {
+                                                                        tag: "Run",
+                                                                        _1: () => {
+                                                                          const effArgument$12 = Iris_Effect_Eff.kill(killed);
+                                                                          return {
+                                                                            tag: "Bind",
+                                                                            _1: effArgument$12(environment$1),
+                                                                            _2: ($unit$4) => {
+                                                                              return {
+                                                                                tag: "Run",
+                                                                                _1: () => {
+                                                                                  const effArgument$13 = Iris_Effect_Eff.await(killed);
+                                                                                  return {
+                                                                                    tag: "Bind",
+                                                                                    _1: effArgument$13(environment$1),
+                                                                                    _2: (killedExit) => {
+                                                                                      return {
+                                                                                        tag: "Run",
+                                                                                        _1: () => {
+                                                                                          const effArgument$14 = say("kill with failing finalizer: " + describe(killedExit));
+                                                                                          return {
+                                                                                            tag: "Bind",
+                                                                                            _1: effArgument$14(environment$1),
+                                                                                            _2: ($unit$5) => {
+                                                                                              return {
+                                                                                                tag: "Run",
+                                                                                                _1: () => {
+                                                                                                  const effArgument$15 = outcome(report$1, "null", (environment$5) => {
+                                                                                                    return {
+                                                                                                      tag: "Run",
+                                                                                                      _1: () => {
+                                                                                                        const value$1 = throwNull();
+                                                                                                        return {
+                                                                                                          tag: "Pure",
+                                                                                                          _1: value$1
+                                                                                                        };
+                                                                                                      }
+                                                                                                    };
+                                                                                                  });
+                                                                                                  return {
+                                                                                                    tag: "Bind",
+                                                                                                    _1: effArgument$15(environment$1),
+                                                                                                    _2: ($unit$6) => {
+                                                                                                      return {
+                                                                                                        tag: "Run",
+                                                                                                        _1: () => {
+                                                                                                          const effArgument$16 = outcome(report$1, "hostile", (environment$6) => {
+                                                                                                            return {
+                                                                                                              tag: "Run",
+                                                                                                              _1: () => {
+                                                                                                                const value$2 = throwHostile();
+                                                                                                                return {
+                                                                                                                  tag: "Pure",
+                                                                                                                  _1: value$2
+                                                                                                                };
+                                                                                                              }
+                                                                                                            };
+                                                                                                          });
+                                                                                                          return {
+                                                                                                            tag: "Bind",
+                                                                                                            _1: effArgument$16(environment$1),
+                                                                                                            _2: ($unit$7) => say("parent continues")(environment$1)
+                                                                                                          };
+                                                                                                        }
+                                                                                                      };
+                                                                                                    }
+                                                                                                  };
+                                                                                                }
+                                                                                              };
+                                                                                            }
+                                                                                          };
+                                                                                        }
+                                                                                      };
+                                                                                    }
+                                                                                  };
+                                                                                }
+                                                                              };
+                                                                            }
+                                                                          };
+                                                                        }
+                                                                      };
+                                                                    }
+                                                                  };
+                                                                }
+                                                              };
+                                                            }
+                                                          };
+                                                        }
+                                                      };
+                                                    }
+                                                  };
+                                                }
+                                              };
+                                            }
+                                          };
+                                        }
+                                      };
+                                    }
+                                  };
+                                }
+                              };
+                            }
+                          };
+                        }
+                      };
+                    }
+                  };
+                }
+              };
+            }
+          };
+        }
+      };
+    };
+  })(report)));
 }
 export function launchDefect(report) {
   return /* @__PURE__ */ Data_Functor.void(Effect.functorEffect)(Iris_Effect_Eff.launch({ onUncaught: reportUncaught(report) })(die("root")));
@@ -480,63 +474,59 @@ export function finallyServiceStartupDefect(report) {
   const $result = $function$1($result$1)((composeArgument) => /* @__PURE__ */ report(/* @__PURE__ */ describe(composeArgument)));
   return /* @__PURE__ */ $function($result);
 }
-function resumeAfterCallback(report) {
-  return (label) => {
-    return (callback) => {
-      const $value = Data_Unit.unit;
-      const $value$1 = () => {
-        return $value;
-      };
+function resumeAfterCallback(report, label, callback) {
+  const $value = Data_Unit.unit;
+  const $value$1 = () => {
+    return $value;
+  };
+  return () => {
+    let resumeReference = $value$1;
+    const pending = Iris_Effect_Eff.async((resume) => {
+      const $value$2 = resume({
+        tag: "Right",
+        _1: 42 | 0
+      });
       return () => {
-        let resumeReference = $value$1;
-        const pending = Iris_Effect_Eff.async((resume) => {
-          const $value$2 = resume({
-            tag: "Right",
-            _1: 42 | 0
-          });
-          return () => {
-            resumeReference = $value$2;
-            return (environment) => ({
-              tag: "Pure",
-              _1: Data_Unit.unit
-            });
-          };
+        resumeReference = $value$2;
+        return (environment) => ({
+          tag: "Pure",
+          _1: Data_Unit.unit
         });
-        const $action = Iris_Effect_Eff.run(pending)(callback);
-        const fiber = $action();
-        const $action$1 = Iris_Effect_Eff.run(Iris_Effect_Eff.await(fiber))((exit) => {
-          let $result;
-          $case: {
-            if (exit.tag === "Succeeded" && exit._1.tag === "Succeeded") {
-              const { _1: value } = exit._1;
-              $result = label + (": awaited succeeded " + /* @__PURE__ */ Data_Show_showIntImpl(value));
-              break $case;
-            }
-            $result = label + (": " + describeAwaited(exit));
-            break $case;
-          }
-          return report($result);
-        });
-        const $fiber = $action$1();
-        const resume$1 = resumeReference;
-        const $action$2 = Effect_Exception.try(resume$1);
-        const escaped = $action$2();
-        if (escaped.tag === "Left") {
-          return report(label + " escaped")();
-        }
-        if (escaped.tag === "Right") {
-          return Data_Unit.unit;
-        }
-        $runtime.fail();
       };
-    };
+    });
+    const $action = Iris_Effect_Eff.run(pending)(callback);
+    const fiber = $action();
+    const $action$1 = Iris_Effect_Eff.run(Iris_Effect_Eff.await(fiber))((exit) => {
+      let $result;
+      $case: {
+        if (exit.tag === "Succeeded" && exit._1.tag === "Succeeded") {
+          const { _1: value } = exit._1;
+          $result = label + (": awaited succeeded " + /* @__PURE__ */ Data_Show_showIntImpl(value));
+          break $case;
+        }
+        $result = label + (": " + describeAwaited(exit));
+        break $case;
+      }
+      return report($result);
+    });
+    const $fiber = $action$1();
+    const resume$1 = resumeReference;
+    const $action$2 = Effect_Exception.try(resume$1);
+    const escaped = $action$2();
+    if (escaped.tag === "Left") {
+      return report(label + " escaped")();
+    }
+    if (escaped.tag === "Right") {
+      return Data_Unit.unit;
+    }
+    $runtime.fail();
   };
 }
 export function callbackDefects(report) {
-  const $action = resumeAfterCallback(report)("construct")(($exit) => Effect_Exception_Unsafe.unsafeThrow("construct"));
+  const $action = resumeAfterCallback(report, "construct", ($exit) => Effect_Exception_Unsafe.unsafeThrow("construct"));
   return () => {
     const $unit = $action();
-    return resumeAfterCallback(report)("execute")(($exit$1) => boom("execute"))();
+    return resumeAfterCallback(report, "execute", ($exit$1) => boom("execute"))();
   };
 }
 const boom = $foreign["boom"];

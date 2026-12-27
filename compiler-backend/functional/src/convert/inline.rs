@@ -264,7 +264,7 @@ fn value_roots(declarations: &[Declaration]) -> impl Iterator<Item = ExpressionI
     })
 }
 
-fn call(
+pub(super) fn call(
     storage: &Storage,
     id: ExpressionId,
 ) -> Option<(ExpressionId, Cow<'_, [ExpressionId]>, bool)> {
@@ -276,10 +276,6 @@ fn call(
     if !matches!(storage[head].kind, ExpressionKind::Application { .. }) {
         return Some((head, Cow::Borrowed(arguments), *synthetic));
     }
-    if !synthetic {
-        return None;
-    }
-
     let mut spine = arguments.iter().rev().copied().collect::<Vec<_>>();
     while let ExpressionKind::Application { function, arguments, .. } = &storage[head].kind {
         if spine.len() + arguments.len() > 8 {
@@ -290,7 +286,7 @@ fn call(
     }
 
     spine.reverse();
-    Some((head, Cow::Owned(spine), true))
+    Some((head, Cow::Owned(spine), *synthetic))
 }
 
 pub(super) fn inline_imports<Q>(
@@ -310,6 +306,9 @@ where
     for id in reachable.iter() {
         let storage = &context.storage;
         let Some((head, args, synthetic)) = call(storage, id) else { continue };
+        if !synthetic && matches!(args, Cow::Owned(_)) {
+            continue;
+        }
         let ExpressionKind::Global { global } = &storage[head].kind else { continue };
         let Some(file) = imported(global.id, context.file_id) else { continue };
 

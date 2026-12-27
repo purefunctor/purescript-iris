@@ -3,36 +3,7 @@ source: tests-integration/src/fixtures.rs
 ---
 worker = \cleanup%1:Heap -> async (\$function%0:Heap@(_) -> effect.pure cleanup%1:Heap)
 
-scoped = \first%2:Heap second%4:Heap body%6:Heap ->
-  supervise
-    (let
-      effArgument%9:Uniform = fork (worker first%2:Heap)
-    in \environment%10:Heap ->
-      Run (uncurried \ ->
-        uncurried.call effect.pure (Bind (effArgument%9:Uniform
-          environment%10:Heap) (\$fiber%3:Uniform ->
-          Run (uncurried \ ->
-            let
-              effArgument%7:Uniform = fork (fork (worker second%4:Heap))
-            in uncurried.call effect.pure (Bind (effArgument%7:Uniform
-              environment%10:Heap) (\$fiber%5:Uniform -> body%6:Heap environment%10:Heap))())))()))
-
-nested = \outer%11:Heap inner%13:Heap between%15:Heap ->
-  supervise
-    (let
-      effArgument%18:Uniform = fork (worker outer%11:Heap)
-    in \environment%19:Heap ->
-      Run (uncurried \ ->
-        uncurried.call effect.pure (Bind (effArgument%18:Uniform
-          environment%19:Heap) (\$fiber%12:Uniform ->
-          Run (uncurried \ ->
-            let
-              effArgument%16:Uniform = supervise (fork (worker inner%13:Heap))
-            in uncurried.call effect.pure (Bind (effArgument%16:Uniform
-              environment%19:Heap) (\$fiber%14:Uniform -> between%15:Heap environment%19:Heap))(
-            ))))()))
-
-mark = \report%20:Heap label%21:Heap ->
+mark = uncurried \report%20:Heap, label%21:Heap ->
   let
     effArgument%22:Uniform = report%20:Heap label%21:Heap
   in \environment%23:Heap ->
@@ -40,27 +11,43 @@ mark = \report%20:Heap label%21:Heap ->
       uncurried.call effect.bind effArgument%22:Uniform
         \value%74:Uniform -> effect.pure (Pure value%74:Uniform)())
 
-describeExit = \section244%24:Heap ->
-  case section244%24:Heap of
-    Succeeded _ ->
-      "Succeeded"
-    Failed _ ->
-      "Failed"
-    Died _ ->
-      "Died"
-    Cancelled ->
-      "Cancelled"
-
-reportExit = \report%25:Heap exit%26:Heap -> report%25:Heap (describeExit exit%26:Heap)
+reportExit = \report%25:Heap exit%26:Heap ->
+  report%25:Heap
+    (uncurried.call (uncurried \section244%24:Heap ->
+      case section244%24:Heap of
+        Succeeded _ ->
+          "Succeeded"
+        Failed _ ->
+          "Failed"
+        Died _ ->
+          "Died"
+        Cancelled ->
+          "Cancelled")(exit%26:Heap))
 
 pending = \report%28:Heap ->
-  async (\$function%27:Heap@(_) -> effect.pure (mark report%28:Heap "body"))
+  async (\$function%27:Heap@(_) -> effect.pure (uncurried.call mark(report%28:Heap, "body")))
 
 @export nestedSupervision = \report%29:Heap ->
   void functorEffect
     (run
-      (nested (mark report%29:Heap "outer") (mark report%29:Heap "inner")
-        (mark report%29:Heap "between"))
+      (uncurried.call (uncurried \outer%11:Heap, inner%13:Heap, between%15:Heap ->
+        supervise
+          (let
+            effArgument%18:Uniform = fork (worker outer%11:Heap)
+          in \environment%19:Heap ->
+            Run (uncurried \ ->
+              uncurried.call effect.pure (Bind (effArgument%18:Uniform
+                environment%19:Heap) (\$fiber%12:Uniform ->
+                Run (uncurried \ ->
+                  let
+                    effArgument%16:Uniform = supervise (fork (worker inner%13:Heap))
+                  in uncurried.call effect.pure (Bind (effArgument%16:Uniform
+                    environment%19:Heap) (\$fiber%14:Uniform ->
+                    between%15:Heap environment%19:Heap))())))())))((uncurried.call mark(
+          report%29:Heap,
+          "outer")),
+        (uncurried.call mark(report%29:Heap, "inner")),
+        (uncurried.call mark(report%29:Heap, "between"))))
       (reportExit report%29:Heap))
 
 @export killDetached = \report%31:Heap ->
@@ -85,18 +72,19 @@ pending = \report%28:Heap ->
     (let
       forking%39:Heap = async
         (\$function%41:Heap@(_) ->
-          effect.pure (void functorEff (fork (mark report%40:Heap "escaped"))))
+          effect.pure (void functorEff (fork (uncurried.call mark(report%40:Heap, "escaped")))))
     in run (supervise (void functorEff (fork forking%39:Heap))) (reportExit report%40:Heap))
 
-cleanupAwaitingRelease = \report%45:Heap releaseReference%43:Uniform ->
+cleanupAwaitingRelease = uncurried \report%45:Heap, releaseReference%43:Uniform ->
   async
     (\done%42:Heap ->
       effect.bind (reference.write.unit
         releaseReference%43:Uniform
         (Just (done%42:Heap (Right unit))))
-        \$unit%44:Uniform -> effect.pure (mark report%45:Heap "interrupted cleanup"))
+        \$unit%44:Uniform -> effect.pure (uncurried.call mark(report%45:Heap,
+          "interrupted cleanup")))
 
-release = \report%46:Heap label%47:Heap releaseReference%49:Uniform ->
+release = uncurried \report%46:Heap, label%47:Heap, releaseReference%49:Uniform ->
   effect.bind (report%46:Heap (string.append "releasing " label%47:Heap))
     \$unit%48:Uniform -> effect.bind (reference.read releaseReference%49:Uniform)
       \stored%50:Heap -> case stored%50:Heap of
@@ -105,7 +93,7 @@ release = \report%46:Heap label%47:Heap releaseReference%49:Uniform ->
         Nothing ->
           report%46:Heap (string.append "missing release for " label%47:Heap)
 
-registered = \label%54:Heap releaseReference%52:Uniform ->
+registered = uncurried \label%54:Heap, releaseReference%52:Uniform ->
   effect.bind (reference.read releaseReference%52:Uniform)
     \stored%53:Heap -> effect.pure (case stored%53:Heap of
       Just _ ->
@@ -113,42 +101,62 @@ registered = \label%54:Heap releaseReference%52:Uniform ->
       Nothing ->
         [])
 
-scopedScenario = \report%58:Heap killParent%60:Unboxed(Boolean) body%66:Heap ->
+scopedScenario = uncurried \report%58:Heap, killParent%60:Unboxed(Boolean), body%66:Heap ->
   effect.bind (reference.new Nothing)
     \childRelease%55:Uniform -> effect.bind (reference.new Nothing)
       \grandchildRelease%56:Uniform -> let
-        program%57:Heap = scoped (cleanupAwaitingRelease report%58:Heap childRelease%55:Uniform)
-          (cleanupAwaitingRelease report%58:Heap grandchildRelease%56:Uniform)
-          body%66:Heap
+        program%57:Heap = uncurried.call (uncurried \first%2:Heap, second%4:Heap, body%6:Heap ->
+          supervise
+            (let
+              effArgument%9:Uniform = fork (worker first%2:Heap)
+            in \environment%10:Heap ->
+              Run (uncurried \ ->
+                uncurried.call effect.pure (Bind (effArgument%9:Uniform
+                  environment%10:Heap) (\$fiber%3:Uniform ->
+                  Run (uncurried \ ->
+                    let
+                      effArgument%7:Uniform = fork (fork (worker second%4:Heap))
+                    in uncurried.call effect.pure (Bind (effArgument%7:Uniform
+                      environment%10:Heap) (\$fiber%5:Uniform -> body%6:Heap environment%10:Heap))(
+                    ))))())))((uncurried.call cleanupAwaitingRelease(report%58:Heap,
+            childRelease%55:Uniform)),
+          (uncurried.call cleanupAwaitingRelease(report%58:Heap, grandchildRelease%56:Uniform)),
+          body%66:Heap)
       in effect.bind (run program%57:Heap (reportExit report%58:Heap))
         \parent%59:Uniform -> effect.bind (effect.when
           killParent%60:Unboxed(Boolean)
           (void functorEffect (run (kill parent%59:Uniform) (reportExit report%58:Heap))))
-          \$unit%61:Uniform -> effect.bind (registered "child" childRelease%55:Uniform)
-            \childLabels%62:Heap -> effect.bind (registered "grandchild"
-              grandchildRelease%56:Uniform)
+          \$unit%61:Uniform -> effect.bind (uncurried.call registered("child",
+            childRelease%55:Uniform))
+            \childLabels%62:Heap -> effect.bind (uncurried.call registered("grandchild",
+              grandchildRelease%56:Uniform))
               \grandchildLabels%63:Heap -> effect.bind (report%58:Heap
                 (string.append "registered " (showArrayImpl showStringImpl
                   [...childLabels%62:Heap, ...grandchildLabels%63:Heap])))
-                \$unit%64:Uniform -> effect.bind (release report%58:Heap "child"
-                  childRelease%55:Uniform)
-                  \$unit%65:Uniform -> release report%58:Heap "grandchild"
-                    grandchildRelease%56:Uniform
+                \$unit%64:Uniform -> effect.bind (uncurried.call release(report%58:Heap,
+                  "child",
+                  childRelease%55:Uniform))
+                  \$unit%65:Uniform -> uncurried.call release(report%58:Heap,
+                    "grandchild",
+                    grandchildRelease%56:Uniform)
 
 @export scopedSucceeded = \report%67:Heap ->
-  scopedScenario report%67:Heap false (mark report%67:Heap "body")
+  uncurried.call scopedScenario(report%67:Heap,
+    false,
+    (uncurried.call mark(report%67:Heap, "body")))
 
 @export scopedFailed = \report%68:Heap ->
-  scopedScenario report%68:Heap false (\environment%69:Heap -> Throw "error")
+  uncurried.call scopedScenario(report%68:Heap, false, (\environment%69:Heap -> Throw "error"))
 
 @export scopedDied = \report%70:Heap ->
-  scopedScenario report%70:Heap false
+  uncurried.call scopedScenario(report%70:Heap,
+    false,
     (let
       effArgument%71:Uniform = throwException (error "broken")
     in \environment%72:Heap ->
       Run (uncurried \ ->
         uncurried.call effect.bind effArgument%71:Uniform
-          \value%75:Uniform -> effect.pure (Pure value%75:Uniform)()))
+          \value%75:Uniform -> effect.pure (Pure value%75:Uniform)())))
 
 @export scopedCancelled = \report%73:Heap ->
-  scopedScenario report%73:Heap true (pending report%73:Heap)
+  uncurried.call scopedScenario(report%73:Heap, true, (pending report%73:Heap))

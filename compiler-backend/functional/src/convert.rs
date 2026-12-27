@@ -1,6 +1,7 @@
 //! Conversion from the checked semantic tree into the owned functional tree.
 
 mod application;
+mod arity;
 mod declaration;
 mod eff;
 mod eff_operands;
@@ -235,6 +236,7 @@ where
 
     let directives = inline::directives(&context.queries.content(context.file_id)?, &declarations);
     let foreign_references = nbe::normalize(&mut context, &declarations, &directives)?;
+    arity::optimize(&mut context.storage, &mut declarations, &directives);
 
     let resolved = context.queries.resolved(context.file_id)?;
     let import_statements = import_statements(&context, &resolved)?;

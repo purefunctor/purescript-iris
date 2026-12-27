@@ -12,7 +12,7 @@ describe = \section59%0:Heap ->
     Cancelled ->
       "cancelled"
 
-transaction = \report%8:Heap cleanup%13:Heap body%7:Heap ->
+transaction = uncurried \report%8:Heap, cleanup%13:Heap, body%7:Heap ->
   bracketExit (\environment%4:Heap -> Pure "tx")
     (\resource%9:Heap exit%10:Heap ->
       let
@@ -32,7 +32,8 @@ transaction = \report%8:Heap cleanup%13:Heap body%7:Heap ->
   in let
     check%17:Heap = \cleanup%44:Heap body%45:Heap ->
       void functorEffect
-        (run (transaction report%36:Heap cleanup%44:Heap body%45:Heap) result%39:Heap)
+        (run (uncurried.call transaction(report%36:Heap, cleanup%44:Heap, body%45:Heap))
+          result%39:Heap)
   in let
     pending%38:Heap = async
       (\$function%42:Heap@(_) -> effect.pure (\environment%43:Heap -> Pure unit))
@@ -65,8 +66,9 @@ transaction = \report%8:Heap cleanup%13:Heap body%7:Heap ->
                 uncurried.call effect.bind effArgument%33:Uniform
                   \value%49:Uniform -> effect.pure (Pure value%49:Uniform)())))
             \$unit%35:Uniform -> effect.bind (run
-              (transaction report%36:Heap (\environment%37:Heap -> Throw "rollback failed")
-                pending%38:Heap)
+              (uncurried.call transaction(report%36:Heap,
+                (\environment%37:Heap -> Throw "rollback failed"),
+                pending%38:Heap))
               result%39:Heap)
               \fiber%40:Uniform -> void functorEffect
                 (run (kill fiber%40:Uniform) (\$exit%41:Heap@(_) -> effect.pure unit))
