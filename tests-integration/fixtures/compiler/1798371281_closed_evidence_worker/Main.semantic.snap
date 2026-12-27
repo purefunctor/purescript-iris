@@ -1,0 +1,11 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+direct :: Prim.Int -> Prim.Int -> Prim.Array Prim.Int
+direct = \a -> \b -> pair {markTypeInt} a b
+
+partial :: Prim.Int -> Prim.Int -> Prim.Array Prim.Int
+partial = \a -> pair {markTypeInt} a
+
+escaped :: Prim.Int -> Prim.Int -> Prim.Array Prim.Int
+escaped = pair {markTypeInt}

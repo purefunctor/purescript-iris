@@ -39,4 +39,5 @@ export function testMulti2(nubRowR4Dict) {
   };
 }
 export const unsafeCoerce = $foreign["unsafeCoerce"];
+export const $closed0 = /* @__PURE__ */ fromUnion({});
 export const b = unsafeCoerce({});

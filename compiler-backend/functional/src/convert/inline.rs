@@ -5,7 +5,7 @@ use files::FileId;
 use rustc_hash::{FxHashMap, FxHashSet};
 use smol_str::format_smolstr;
 
-use crate::optimize::{for_each_expression_child, reachable_expressions};
+use crate::optimize::{for_each_expression_child, local_uses, reachable_expressions};
 use crate::tree::{
     BinaryOperator, Declaration, DeclarationKind, Expression, ExpressionId, ExpressionKind, Field,
     FieldIdentity, Global, GlobalId, InstanceIdentity, Literal, Module, PatternKind, RecordField,
@@ -21,6 +21,7 @@ enum Body {
     Binary(BinaryOperator, Literal),
     Constant(Global, Option<Literal>),
     Curried,
+    Closed(Global),
     SharedAlias,
     Delayed,
     MemberAlias(FileId, indexing::TermItemId),
@@ -64,10 +65,122 @@ pub(super) fn directives(source: &str, declarations: &[Declaration]) -> FxHashMa
     entries.collect()
 }
 
+pub(super) fn closed_workers<Q>(
+    context: &mut Context<'_, Q>,
+    declarations: &mut Vec<Declaration>,
+    directives: &FxHashMap<GlobalId, usize>,
+) -> ConversionResult<FxHashMap<GlobalId, Summary>>
+where
+    Q: checking::ExternalQueries + crate::ExternalQueries,
+{
+    use ExpressionKind as E;
+
+    let mut summaries = FxHashMap::default();
+    let mut vacuous = FxHashMap::<GlobalId, Global>::default();
+    let mut workers = Vec::new();
+    for declaration in declarations.iter() {
+        let id = declaration.global.id;
+        if !declaration.exported
+            || declaration.recursive_group.is_some()
+            || !matches!(id, GlobalId::Term(..))
+            || directives.contains_key(&id)
+        {
+            continue;
+        }
+
+        let storage = &context.storage;
+        let DeclarationKind::Value(root) = declaration.kind else { continue };
+        let E::Abstraction { parameters, body, implicit: true } = &storage[root].kind else {
+            continue;
+        };
+        let arity = parameters.len();
+        let Some((function, args, _)) = call(storage, *body) else { continue };
+        let E::Global { global } = &storage[function].kind else { continue };
+        let GlobalId::Term(file, _) = global.id else { continue };
+        let target_id = global.id;
+
+        let arguments = if file != context.file_id {
+            let [arg] = args.as_ref() else { continue };
+            if !matches!(storage[*arg].kind, E::Literal { .. }) || context.module_is_virtual(file) {
+                continue;
+            }
+            let Ok(module) = context.queries.functional(file)? else { continue };
+            if !matches!(module.inline.get(&global.id).map(|s| &s.body), Some(Body::Curried)) {
+                continue;
+            }
+            args.into_owned()
+        } else {
+            if !args
+                .iter()
+                .all(|&arg| matches!(storage[arg].kind, E::Local { .. } | E::TrivialEvidence))
+            {
+                continue;
+            }
+            let Some(target) = declarations.iter().find(|d| d.global.id == global.id) else {
+                continue;
+            };
+            let DeclarationKind::Value(value) = target.kind else { continue };
+            let E::Abstraction { parameters, body, implicit: true } = &storage[value].kind else {
+                continue;
+            };
+            if target.recursive_group.is_some()
+                || directives.contains_key(&global.id)
+                || parameters.len() != args.len()
+                || !matches!(storage[*body].kind, E::Abstraction { implicit: false, .. })
+            {
+                continue;
+            }
+
+            let unused = parameters.iter().all(|&pat| {
+                let PatternKind::Variable(p) = &storage[pat].kind else { return false };
+                local_uses(storage, *body, p.id) == 0
+            });
+            if !unused {
+                continue;
+            }
+
+            if let Some(worker) = vacuous.get(&target_id) {
+                summaries.insert(id, Summary { arity, body: Body::Closed(worker.clone()) });
+                continue;
+            }
+
+            let count = args.len();
+            vec![context.expression(E::TrivialEvidence); count]
+        };
+
+        let global = context
+            .fresh_generated_global(format_smolstr!("$closed{}", context.next_generated_global))?;
+        if file == context.file_id {
+            vacuous.insert(target_id, global.clone());
+        }
+
+        let initializer = context.with_origin(declaration.origin, |ctx| {
+            ctx.expression(E::Application {
+                function,
+                arguments: arguments.into(),
+                synthetic: true,
+            })
+        });
+        summaries.insert(id, Summary { arity, body: Body::Closed(global.clone()) });
+        workers.push(Declaration {
+            global,
+            exported: true,
+            recursive_group: None,
+            kind: DeclarationKind::Value(initializer),
+            origin: declaration.origin,
+        });
+    }
+
+    declarations.extend(workers);
+    Ok(summaries)
+}
+
 pub(super) fn summarize_exports(mut module: Module, core: &super::FunctionalCore) -> Module {
     for declaration in module.declarations.iter() {
         let directive = module.directives.get(&declaration.global.id).copied();
-        if let Some(summary) = summarize(&module, declaration, directive, core) {
+        if !module.inline.contains_key(&declaration.global.id)
+            && let Some(summary) = summarize(&module, declaration, directive, core)
+        {
             module.inline.insert(declaration.global.id, summary);
         }
     }
@@ -300,6 +413,7 @@ where
     let mut dictionaries = FxHashMap::default();
     let mut delayed = FxHashMap::default();
     let mut forwarders = FxHashSet::default();
+    let mut closed = Vec::new();
     let mut groups = FxHashMap::<(GlobalId, Vec<Argument>), Vec<ExpressionId>>::default();
 
     let reachable = reachable_expressions(&context.storage, value_roots(declarations));
@@ -401,6 +515,11 @@ where
                 continue;
             }
             _ if !args.iter().all(|arg| evidence(arg).is_some()) => continue,
+            Body::Closed(target) => {
+                forwarders.insert(id);
+                closed.push((id, target.clone()));
+                continue;
+            }
             Body::SharedAlias => {
                 groups.entry((global.id, Vec::new())).or_default().push(id);
                 continue;
@@ -462,6 +581,12 @@ where
                     forwarders.remove(&child);
                 });
             }
+        }
+    }
+
+    for (id, global) in closed {
+        if forwarders.contains(&id) {
+            context.storage.replace_expression_kind(id, ExpressionKind::Global { global });
         }
     }
 

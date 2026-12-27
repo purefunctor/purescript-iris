@@ -236,6 +236,7 @@ where
 
     let directives = inline::directives(&context.queries.content(context.file_id)?, &declarations);
     let foreign_references = nbe::normalize(&mut context, &declarations, &directives)?;
+    let inline = inline::closed_workers(&mut context, &mut declarations, &directives)?;
     arity::optimize(&mut context.storage, &mut declarations, &directives);
 
     let resolved = context.queries.resolved(context.file_id)?;
@@ -262,7 +263,7 @@ where
         dependencies: dependencies.into(),
         surface,
         declarations: declarations.into(),
-        inline: FxHashMap::default(),
+        inline,
         directives,
         foreign_references,
         stylex_theme_imports,
