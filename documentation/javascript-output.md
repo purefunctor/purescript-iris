@@ -71,7 +71,9 @@ its own implementation.
 ### Functions, dictionaries, and effects
 
 - PureScript functions and applications are curried. Iris can emit a multi-argument function for a
-  private binding when every use supplies exactly its parameters. Recognized
+  private binding when every use supplies exactly its parameters. If every call supplies trivial
+  evidence for all implicit parameters and the function uses none of them, Iris drops those
+  parameters and arguments. Recognized
   `Data.Function.Uncurried` `mkFn` and `runFn` uses also emit multi-argument functions and calls.
   When an application disappears, check where its arguments run. For example, `partial` in the
   [cross-module fixture](../tests-integration/fixtures/compiler/1798309739_cross_module_specialization/output/Main/index.js)
