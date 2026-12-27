@@ -284,11 +284,12 @@ where
                 return Some(v.clone());
             }
             Value::Closure(env, patterns, offset, body, kind) => {
+                let storage = self.storage(env);
                 let patterns = &patterns[*offset..];
                 let mut inner = env.nested(patterns.len());
                 let mut parameters = Vec::with_capacity(patterns.len());
                 for pat in patterns {
-                    let param = match &self.storage(env)[*pat].kind {
+                    let param = match &storage[*pat].kind {
                         PatternKind::Variable(p) => self.fresh(p.name.clone(), p.representation)?,
                         PatternKind::Wildcard => {
                             self.fresh("arg".into(), Representation::Uniform)?
@@ -297,7 +298,7 @@ where
                     };
 
                     let local = Rc::new(Value::Local(param.clone()));
-                    self.match_pattern(&mut inner, *pat, &local)?;
+                    self.match_pattern(storage, &mut inner.bindings, *pat, &local)?;
                     parameters.push(param);
                 }
 

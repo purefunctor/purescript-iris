@@ -49,26 +49,31 @@ impl<Q> Eval<'_, '_, Q>
 where
     Q: checking::ExternalQueries + crate::ExternalQueries,
 {
-    fn reflect_pattern(&self, env: &mut Env, id: PatternId, depth: usize) -> Option<Match> {
+    fn reflect_pattern(
+        &self,
+        storage: &Storage,
+        bindings: &mut Vec<(LocalId, V)>,
+        id: PatternId,
+        depth: usize,
+    ) -> Option<Match> {
         self.tick()?;
         if depth > 24 {
             return None;
         }
 
-        let module = env.module.clone();
-        let storage = module.as_ref().map_or(&self.context.storage, |m| &m.storage);
-
         Some(match &storage[id].kind {
             PatternKind::Variable(p) => {
                 let fresh = self.fresh(p.name.clone(), p.representation)?;
-                env.bindings.push((p.id, Rc::new(Value::Local(fresh.clone()))));
+                bindings.push((p.id, Rc::new(Value::Local(fresh.clone()))));
                 Match::Bind(fresh)
             }
             PatternKind::Wildcard => Match::Ignore,
             PatternKind::Literal(l) => Match::Literal(l.clone()),
             PatternKind::Constructor { global, arguments } => {
                 self.visible(global)?;
-                let args = arguments.iter().map(|p| self.reflect_pattern(env, *p, depth + 1));
+                let args = arguments
+                    .iter()
+                    .map(|p| self.reflect_pattern(storage, bindings, *p, depth + 1));
                 Match::Constructor(global.clone(), args.collect::<Option<_>>()?)
             }
             _ => return None,
@@ -90,6 +95,7 @@ where
             }
         }
 
+        let storage = self.storage(env);
         let mut arms = Vec::new();
         'arms: for arm in alternatives {
             let mut inner = env.nested(arm.patterns.len());
@@ -98,7 +104,7 @@ where
                 let value = &values[index];
                 if stable[index] {
                     let start = inner.bindings.len();
-                    match self.match_pattern(&mut inner, pattern, value) {
+                    match self.match_pattern(storage, &mut inner.bindings, pattern, value) {
                         Some(false) => continue 'arms,
                         Some(true) => {
                             patterns.push(Match::Ignore);
@@ -108,9 +114,9 @@ where
                     }
                 }
 
-                let pattern = self.reflect_pattern(&mut inner, pattern, 0)?;
+                let pattern = self.reflect_pattern(storage, &mut inner.bindings, pattern, 0)?;
                 let id = scrutinees[index];
-                if let ExpressionKind::Local { parameter } = &self.storage(env)[id].kind
+                if let ExpressionKind::Local { parameter } = &storage[id].kind
                     && matches!(value.as_ref(), Value::Local(_))
                     && let Some(known) = pattern.refinement()
                 {
@@ -120,7 +126,7 @@ where
                 patterns.push(pattern);
             }
 
-            if matches!(self.storage(env)[arm.expression].kind, ExpressionKind::Guarded { .. }) {
+            if matches!(storage[arm.expression].kind, ExpressionKind::Guarded { .. }) {
                 return None;
             }
 

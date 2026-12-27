@@ -740,7 +740,7 @@ where
                     Representation::Uniform,
                     &mut lets,
                 )?;
-                if !self.match_pattern(&mut inner, *pattern, &v)? {
+                if !self.match_pattern(self.storage(env), &mut inner.bindings, *pattern, &v)? {
                     return None;
                 }
                 return Some(self.reduce(self.wrap(lets, self.eval(&inner, *body)?)));
@@ -818,10 +818,15 @@ where
         }
     }
 
-    fn match_pattern(&self, env: &mut Env, id: PatternId, v: &V) -> Option<bool> {
+    fn match_pattern(
+        &self,
+        storage: &Storage,
+        bindings: &mut Vec<(LocalId, V)>,
+        id: PatternId,
+        v: &V,
+    ) -> Option<bool> {
         self.tick()?;
-        let module = env.module.clone();
-        let storage = module.as_ref().map_or(&self.context.storage, |m| &m.storage);
+
         let value = match v.as_ref() {
             Value::Saved(_, value) => value,
             _ => v,
@@ -830,12 +835,12 @@ where
         match &storage[id].kind {
             PatternKind::Wildcard => Some(true),
             PatternKind::Variable(p) => {
-                env.bindings.push((p.id, v.clone()));
+                bindings.push((p.id, v.clone()));
                 Some(true)
             }
             PatternKind::Named { parameter, pattern } => {
-                env.bindings.push((parameter.id, v.clone()));
-                self.match_pattern(env, *pattern, v)
+                bindings.push((parameter.id, v.clone()));
+                self.match_pattern(storage, bindings, *pattern, v)
             }
             PatternKind::Literal(lit) => {
                 let Value::Literal(got) = value.as_ref() else { return None };
@@ -853,7 +858,7 @@ where
                     return (global.item_name != con.item_name).then_some(false);
                 }
                 for (p, a) in arguments.iter().zip(args) {
-                    if !self.match_pattern(env, *p, a)? {
+                    if !self.match_pattern(storage, bindings, *p, a)? {
                         return Some(false);
                     }
                 }
@@ -865,7 +870,7 @@ where
                     return Some(false);
                 }
                 for (p, a) in patterns.iter().zip(items) {
-                    if !self.match_pattern(env, *p, a)? {
+                    if !self.match_pattern(storage, bindings, *p, a)? {
                         return Some(false);
                     }
                 }
@@ -876,7 +881,7 @@ where
                 for f in fields.iter() {
                     let (_, a) =
                         items.iter().rev().find(|(field, _)| field.identity == f.field.identity)?;
-                    if !self.match_pattern(env, f.pattern, a)? {
+                    if !self.match_pattern(storage, bindings, f.pattern, a)? {
                         return Some(false);
                     }
                 }

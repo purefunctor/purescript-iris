@@ -192,14 +192,15 @@ where
                     }
                 }
 
+                let storage = self.storage(env);
                 let mut inner = env.nested(params.len().min(args.len()));
                 for (&pat, arg) in params.iter().zip(args) {
-                    let (name, repr) = match &self.storage(env)[pat].kind {
+                    let (name, repr) = match &storage[pat].kind {
                         PatternKind::Variable(p) => (p.name.as_str(), p.representation),
                         _ => ("arg", Representation::Uniform),
                     };
                     let v = self.strict(arg.clone(), name, repr, &mut lets)?;
-                    if !self.match_pattern(&mut inner, pat, &v)? {
+                    if !self.match_pattern(storage, &mut inner.bindings, pat, &v)? {
                         return None;
                     }
                 }
