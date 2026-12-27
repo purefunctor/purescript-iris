@@ -108,7 +108,8 @@ where
         let growth = if self.forced.get() {
             80
         } else if matches!(result, Value::Recursive(..)) {
-            40
+            let savings = 12 * self.callbacks.get() + 2 * self.reductions.get().min(6);
+            (savings + self.removed_function_cost(id)).min(64)
         } else if self.reductions.get() >= 16
             && let Value::Binary(_, _, right) = result
             && (self.stable(right)
@@ -131,6 +132,29 @@ where
         Some(normal)
     }
 
+    fn removed_function_cost(&self, root: ExpressionId) -> usize {
+        use ExpressionKind as E;
+
+        let storage = &self.context.storage;
+        let Some((head, _, _)) = super::super::inline::call(storage, root) else { return 0 };
+        let E::Global { global } = &storage[head].kind else { return 0 };
+        let Some(&index) = self.defs.indices.borrow().get(&global.id) else { return 0 };
+        if file(global.id) != self.context.file_id {
+            return 0;
+        }
+
+        let declaration = &self.defs.local[index];
+        let DeclarationKind::Value(value) = declaration.kind else { return 0 };
+        if declaration.exported
+            || !matches!(storage[value].kind, E::Abstraction { .. })
+            || !self.exclusive_use(root, global.id, None)
+        {
+            return 0;
+        }
+
+        cost(storage, value)
+    }
+
     fn can_extract_method(&self, root: ExpressionId, method: GlobalId, value: &V) -> bool {
         use ExpressionKind as E;
 
@@ -146,34 +170,40 @@ where
             let Some(fields) = record.dictionary() else { return false };
             fields.len() > 1 && fields.iter().any(|(_, v)| Rc::ptr_eq(v, value))
         });
-        if !member {
-            return false;
-        }
+        member && self.exclusive_use(root, dictionary.id, Some(method))
+    }
 
+    fn exclusive_use(
+        &self,
+        root: ExpressionId,
+        target: GlobalId,
+        method: Option<GlobalId>,
+    ) -> bool {
+        use ExpressionKind as E;
+
+        let storage = &self.context.storage;
         let mut pending = Vec::new();
         for declaration in self.defs.local {
-            if let DeclarationKind::Value(id) = declaration.kind
-                && id != root
-            {
+            if let DeclarationKind::Value(id) = declaration.kind {
                 pending.push(id);
             }
         }
 
         let mut seen = FxHashSet::default();
         while let Some(id) = pending.pop() {
-            if !seen.insert(id) {
+            if id == root || !seen.insert(id) {
                 continue;
             }
             let kind = &storage[id].kind;
             if let E::Global { global } = kind
-                && (global.id == method || global.id == dictionary.id)
+                && (Some(global.id) == method || global.id == target)
             {
                 return false;
             }
 
             if let E::Application { function, arguments, .. } = kind
                 && let E::Global { global } = &storage[*function].kind
-                && global.id == method
+                && Some(global.id) == method
             {
                 pending.extend(arguments.iter().copied());
                 continue;

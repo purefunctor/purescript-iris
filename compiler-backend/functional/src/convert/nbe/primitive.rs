@@ -108,10 +108,9 @@ where
             Value::Saved(_, v) => {
                 let result = self.apply_inner(v, args, uncurried, synthetic)?;
                 if let Value::Closure(_, params, ..) = v.as_ref()
-                    && params.len() > 1
                     && args.len() >= params.len()
                 {
-                    self.callbacks.set(self.callbacks.get() + 1);
+                    self.callbacks.set(self.callbacks.get() + params.len());
                 }
                 return Some(result);
             }

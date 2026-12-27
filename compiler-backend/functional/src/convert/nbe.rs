@@ -639,7 +639,7 @@ where
 
                 let callback = env.bindings.iter().any(|(_, value)| {
                     let Value::Saved(_, inner) = value.as_ref() else { return false };
-                    matches!(inner.as_ref(), Value::Closure(_, params, ..) if params.len() > 1)
+                    matches!(inner.as_ref(), Value::Closure(..))
                 });
                 if !callback && !self.reify_method {
                     return None;
