@@ -3,6 +3,7 @@ module Main where
 import Prelude
 
 import Effect (Effect)
+import Library as Library
 
 foreign import record :: String -> Effect Unit
 
@@ -20,3 +21,8 @@ paired name =
   let start = record "start"
       finish = record name
   in andThen start finish
+
+ignored :: String -> Effect Unit
+ignored name =
+  let action = record name
+  in Library.ignore action

@@ -5,61 +5,82 @@ source: tests-integration/src/fixtures.rs
    | ^ 3:1 import Prelude
  2 | import "../Effect/index.js";
    | ^ 5:1 import Effect (Effect)
- 3 | import * as $foreign from "./foreign.js";
-   | ^ 7:1 foreign import record :: String -> Effect Unit
- 4 | export function andThen(applyFDict) {
-   | ^ 16:1 andThen first second = first *> second
-   |        ^ (andThen) 16:1 andThen first second = first *> second
-   |                                     ^ 16:1 andThen first second = first *> second
- 5 |   return (first) => (second) => /* @__PURE__ */ Control_Apply.applySecond(applyFDict)(first)(second);
-   |   ^ (andThen) 16:1 andThen first second = first *> second
-   |                                 ^ 16:24 first *> second
-   |                                                                                              ^ 16:33 second
-   |                                                                                                    ^ 16:24 first *> second
- 6 | }
-   | ^ 16:1 andThen first second = first *> second
- 7 | export function paired(name) {
-   | ^ 19:1 paired name =
-   |        ^ (paired) 19:1 paired name =
-   |                              ^ 19:1 paired name =
- 8 |   const start = record("start");
-   |   ^ 20:7 start = record "start"
-   |                 ^ 20:15 record "start"
- 9 |   const finish = record(name);
-   |   ^ 21:7 finish = record name
-   |                  ^ 21:16 record name
-10 |   return () => {
-   |   ^ (paired) 22:6 andThen start finish
-   |                ^ 22:6 andThen start finish
-11 |     start();
-   |     ^ 22:6 andThen start finish
-12 |     return finish();
-   |     ^ 22:6 andThen start finish
-13 |   };
-   |   ^ 22:6 andThen start finish
-14 | }
-   | ^ 19:1 paired name =
-15 | export const record = $foreign["record"];
-   | ^ 7:1 foreign import record :: String -> Effect Unit
-16 | export const main = /* @__PURE__ */ (() => {
-   | ^ 10:1 main = do
-   |              ^ (main) 10:1 main = do
-   |                                            ^ 10:1 main = do
-17 |   const $action = record("start");
-   |   ^ 11:3 record "start"
-   |                          ^ 11:10 "start"
-   |                                 ^ 11:3 record "start"
-18 |   return () => {
-   |   ^ (main) 11:3 record "start"
-   |                ^ 11:3 record "start"
-19 |     $action();
-   |     ^ 11:3 record "start"
-20 |     return record("Iris")();
-   |     ^ 13:3 record name
-   |                   ^ 12:16 "Iris"
-   |                         ^ 13:3 record name
-21 |   };
-   |   ^ 11:3 record "start"
-22 | })();
-   | ^ 10:1 main = do
-   |   ^ (main) 10:1 main = do
+ 3 | import "../Library/index.js";
+   | ^ 6:1 import Library as Library
+ 4 | import * as Data_Unit from "../Data.Unit/index.js";
+   | ^ 3:1 import Prelude
+ 5 | import * as $foreign from "./foreign.js";
+   | ^ 8:1 foreign import record :: String -> Effect Unit
+ 6 | export function andThen(applyFDict) {
+   | ^ 17:1 andThen first second = first *> second
+   |        ^ (andThen) 17:1 andThen first second = first *> second
+   |                                     ^ 17:1 andThen first second = first *> second
+ 7 |   return (first) => (second) => /* @__PURE__ */ Control_Apply.applySecond(applyFDict)(first)(second);
+   |   ^ (andThen) 17:1 andThen first second = first *> second
+   |                                 ^ 17:24 first *> second
+   |                                                                                              ^ 17:33 second
+   |                                                                                                    ^ 17:24 first *> second
+ 8 | }
+   | ^ 17:1 andThen first second = first *> second
+ 9 | export function paired(name) {
+   | ^ 20:1 paired name =
+   |        ^ (paired) 20:1 paired name =
+   |                              ^ 20:1 paired name =
+10 |   const start = record("start");
+   |   ^ 21:7 start = record "start"
+   |                 ^ 21:15 record "start"
+11 |   const finish = record(name);
+   |   ^ 22:7 finish = record name
+   |                  ^ 22:16 record name
+12 |   return () => {
+   |   ^ (paired) 23:6 andThen start finish
+   |                ^ 23:6 andThen start finish
+13 |     start();
+   |     ^ 23:6 andThen start finish
+14 |     return finish();
+   |     ^ 23:6 andThen start finish
+15 |   };
+   |   ^ 23:6 andThen start finish
+16 | }
+   | ^ 20:1 paired name =
+17 | export function ignored(name) {
+   | ^ 26:1 ignored name =
+   |        ^ (ignored) 26:1 ignored name =
+   |                               ^ 26:1 ignored name =
+18 |   const $action = record(name);
+   |   ^ 27:16 record name
+19 |   return () => {
+   |   ^ (ignored) 28:6 Library.ignore action
+   |                ^ 28:6 Library.ignore action
+20 |     $action();
+   |     ^ 27:16 record name
+21 |     return Data_Unit.unit;
+   |     ^ 28:6 Library.ignore action
+22 |   };
+   |   ^ 28:6 Library.ignore action
+23 | }
+   | ^ 26:1 ignored name =
+24 | export const record = $foreign["record"];
+   | ^ 8:1 foreign import record :: String -> Effect Unit
+25 | export const main = /* @__PURE__ */ (() => {
+   | ^ 11:1 main = do
+   |              ^ (main) 11:1 main = do
+   |                                            ^ 11:1 main = do
+26 |   const $action = record("start");
+   |   ^ 12:3 record "start"
+   |                          ^ 12:10 "start"
+   |                                 ^ 12:3 record "start"
+27 |   return () => {
+   |   ^ (main) 12:3 record "start"
+   |                ^ 12:3 record "start"
+28 |     $action();
+   |     ^ 12:3 record "start"
+29 |     return record("Iris")();
+   |     ^ 14:3 record name
+   |                   ^ 13:16 "Iris"
+   |                         ^ 14:3 record name
+30 |   };
+   |   ^ 12:3 record "start"
+31 | })();
+   | ^ 11:1 main = do
+   |   ^ (main) 11:1 main = do
