@@ -105,6 +105,28 @@ fn rebuilds_after_edits_and_recovers_from_diagnostics() {
 }
 
 #[test]
+fn rebuilds_an_inlined_import_after_a_private_body_edit() {
+    let workspace = TestWorkspace::empty();
+    workspace
+        .write("spago.yaml", "workspace: {}\npackage:\n  name: application\n  dependencies: []\n");
+    workspace
+        .write("src/Main.purs", "module Main where\nimport Lib (choose)\nvalue = choose 41 52\n");
+    let library = "module Lib (choose) where\nchoose a b = pick a b\npick a b = a\n";
+    workspace.write("src/Lib.purs", library);
+
+    let mut watch = WatchProcess::new(workspace.spawn(&["watch"]));
+    watch.wait_for("initial compilation", |stdout, _| stdout.contains("Build succeeded"));
+    let output = workspace.path().join("output/Main/index.js");
+    assert!(generated_module_contains(&output, "41"));
+    assert!(!generated_module_contains(&output, "52"));
+
+    workspace.write("src/Lib.purs", &library.replace("pick a b = a", "pick a b = b"));
+    watch.wait_for("private body edit", |stdout, _| stdout.contains("Rebuild succeeded"));
+    assert!(generated_module_contains(&output, "52"));
+    assert!(!generated_module_contains(&output, "41"));
+}
+
+#[test]
 fn suppresses_diagnostics_without_hiding_watch_summaries() {
     let workspace = TestWorkspace::empty();
     workspace

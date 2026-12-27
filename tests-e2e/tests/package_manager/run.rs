@@ -86,8 +86,7 @@ package:
     );
     workspace.write(
         "src/Main.purs",
-        r#"-- @inline export validate' never
-module Main where
+        r#"module Main where
 
 data Unit = Unit
 
@@ -104,6 +103,16 @@ main = validate' Unit
     );
     workspace.write("src/Main.js", "export const fail = () => { throw new Error(\"failed\"); };\n");
 
+    let output = workspace.command(&["run", "--quiet"]);
+    assert!(!output.status.success());
+    insta::assert_snapshot!(workspace.workspace_stack_frames(&output), @"
+    at fail ([WORKSPACE]/output/Main/foreign.js:1:35)
+    at <anonymous> ([WORKSPACE]/src/Main.purs:13:8)
+    at async [WORKSPACE]/[eval1]:4:16
+    ");
+
+    let source = workspace.read("src/Main.purs");
+    workspace.write("src/Main.purs", &format!("-- @inline export validate' never\n{source}"));
     let output = workspace.command(&["run", "--quiet"]);
 
     assert!(!output.status.success());
