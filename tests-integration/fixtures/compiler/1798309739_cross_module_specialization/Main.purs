@@ -15,6 +15,9 @@ discarded b
 shared :: Int -> Array { value :: Int }
 shared n = twice { value: n }
 
+captured :: Int -> Int -> { value :: Int }
+captured n = keep { value: n }
+
 data Middle = Empty | Item Int
 
 derive instance eqMiddle :: Eq Middle

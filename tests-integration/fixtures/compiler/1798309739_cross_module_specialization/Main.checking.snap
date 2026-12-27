@@ -5,6 +5,7 @@ Terms
 partial :: Prim.Int -> Prim.Array Prim.Int
 discarded :: Prim.Boolean -> Prim.Int
 shared :: Prim.Int -> Prim.Array { value :: Prim.Int }
+captured :: Prim.Int -> Prim.Int -> { value :: Prim.Int }
 Empty :: Main.Middle
 Item :: Prim.Int -> Main.Middle
 same :: Main.Row -> Main.Row -> Prim.Boolean

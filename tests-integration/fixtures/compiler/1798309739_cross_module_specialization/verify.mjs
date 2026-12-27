@@ -1,7 +1,7 @@
-import { deepStrictEqual, strictEqual, throws } from "node:assert/strict";
+import { deepStrictEqual, notStrictEqual, strictEqual, throws } from "node:assert/strict";
 import { Just, Nothing } from "./output/Data.Maybe/index.js";
 import { calls } from "./output/Library/foreign.js";
-import { Empty, Item, discarded, partial, same, shared } from "./output/Main/index.js";
+import { Empty, Item, captured, discarded, partial, same, shared } from "./output/Main/index.js";
 
 strictEqual(discarded(false), 7);
 deepStrictEqual(partial(11), [11, 11]);
@@ -9,6 +9,13 @@ throws(() => discarded(true), /negative/);
 deepStrictEqual(calls, [11, -1]);
 const [a, b] = shared(8);
 strictEqual(a, b);
+
+const read = captured(8);
+const first = read(1);
+deepStrictEqual(first, { value: 8 });
+strictEqual(read(2), first);
+notStrictEqual(captured(8)(1), first);
+
 const row = { first: 4, middle: Just(Item(3)), last: "z" };
 const absent = { ...row, middle: Nothing };
 strictEqual(same(row)({ ...row, middle: Just(Item(3)) }), true);

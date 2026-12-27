@@ -3,17 +3,19 @@ source: tests-integration/src/fixtures.rs
 ---
 @export partial = \n%1:Unboxed(Int) ->
   let
-    a%20:Uniform = observe n%1:Unboxed(Int)
-  in [a%20:Uniform, a%20:Uniform]
+    a%21:Uniform = observe n%1:Unboxed(Int)
+  in [a%21:Uniform, a%21:Uniform]
 
 @export discarded = \b%2:Unboxed(Boolean) ->
   if b%2:Unboxed(Boolean)
     then let
-      a%19:Uniform = observe -1
+      a%20:Uniform = observe -1
     in 42
     else 7
 
 @export shared = \n%3:Unboxed(Int) -> twice { value: n%3:Unboxed(Int) }
+
+@export captured = \n%4:Unboxed(Int) -> keep { value: n%4:Unboxed(Int) }
 
 @export constructor Empty/0
 
@@ -21,31 +23,31 @@ source: tests-integration/src/fixtures.rs
 
 @export instance eqMiddle = {
   eq:
-    \left%4:Heap right%5:Heap ->
-      case left%4:Heap, right%5:Heap of
+    \left%5:Heap right%6:Heap ->
+      case left%5:Heap, right%6:Heap of
         Empty, Empty ->
           true
-        Item left0%6:Unboxed(Int), Item right0%7:Unboxed(Int) ->
-          integer.equal left0%6:Unboxed(Int) right0%7:Unboxed(Int)
+        Item left0%7:Unboxed(Int), Item right0%8:Unboxed(Int) ->
+          integer.equal left0%7:Unboxed(Int) right0%8:Unboxed(Int)
         _, _ ->
           false
 }
 
-@export same = \x%8:Heap y%9:Heap ->
+@export same = \x%9:Heap y%10:Heap ->
   let
-    tail%16:Unboxed(Boolean) = case x%8:Heap.middle, y%9:Heap.middle of
+    tail%17:Unboxed(Boolean) = case x%9:Heap.middle, y%10:Heap.middle of
       Nothing, Nothing ->
         true
-      Just left0%12:Uniform, Just right0%13:Uniform ->
-        case left0%12:Uniform, right0%13:Uniform of
+      Just left0%13:Uniform, Just right0%14:Uniform ->
+        case left0%13:Uniform, right0%14:Uniform of
           Empty, Empty ->
             true
-          Item left0%14:Unboxed(Int), Item right0%15:Unboxed(Int) ->
-            integer.equal left0%14:Unboxed(Int) right0%15:Unboxed(Int)
+          Item left0%15:Unboxed(Int), Item right0%16:Unboxed(Int) ->
+            integer.equal left0%15:Unboxed(Int) right0%16:Unboxed(Int)
           _, _ ->
             false
       _, _ ->
         false
   in let
-    tail%17:Unboxed(Boolean) = boolean.and (string.equal x%8:Heap.last y%9:Heap.last) tail%16:Unboxed(Boolean)
-  in boolean.and (integer.equal x%8:Heap.first y%9:Heap.first) tail%17:Unboxed(Boolean)
+    tail%18:Unboxed(Boolean) = boolean.and (string.equal x%9:Heap.last y%10:Heap.last) tail%17:Unboxed(Boolean)
+  in boolean.and (integer.equal x%9:Heap.first y%10:Heap.first) tail%18:Unboxed(Boolean)

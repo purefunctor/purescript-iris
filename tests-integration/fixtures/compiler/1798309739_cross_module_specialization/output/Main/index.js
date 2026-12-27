@@ -23,6 +23,9 @@ export function discarded(b) {
 export function shared(n) {
   return Library.twice({ value: n });
 }
+export function captured(n) {
+  return Library.keep({ value: n });
+}
 export function same(x) {
   return (y) => {
     let $result;

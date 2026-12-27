@@ -22,6 +22,9 @@ discarded = \b ->
 shared :: Prim.Int -> Prim.Array { value :: Prim.Int }
 shared = \n -> twice { value: n }
 
+captured :: Prim.Int -> Prim.Int -> { value :: Prim.Int }
+captured = \n -> keep { value: n }
+
 dictionary eqMiddle :: Data.Eq.Eq Main.Middle where
   eq :: Main.Middle -> Main.Middle -> Prim.Boolean
   eq = \left right ->
