@@ -805,14 +805,20 @@ where
                 env.bindings.push((parameter.id, v.clone()));
                 self.match_pattern(env, *pattern, v)
             }
-            PatternKind::Literal(lit) => match value.as_ref() {
-                Value::Literal(got) if !matches!(lit, Literal::Number(_)) => Some(lit == got),
-                _ => None,
-            },
+            PatternKind::Literal(lit) => {
+                let Value::Literal(got) = value.as_ref() else { return None };
+                if matches!(lit, Literal::Number(_))
+                    || std::mem::discriminant(lit) != std::mem::discriminant(got)
+                {
+                    return None;
+                }
+
+                Some(lit == got)
+            }
             PatternKind::Constructor { global, arguments } => {
                 let Value::Construct(con, args) = value.as_ref() else { return None };
                 if global.id != con.id {
-                    return Some(false);
+                    return (global.item_name != con.item_name).then_some(false);
                 }
                 for (p, a) in arguments.iter().zip(args) {
                     if !self.match_pattern(env, *p, a)? {
