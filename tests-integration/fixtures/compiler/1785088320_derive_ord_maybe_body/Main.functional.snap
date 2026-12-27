@@ -31,9 +31,5 @@ source: tests-integration/src/fixtures.rs
           _, Nothing ->
             GT
           Just left0%8:Uniform, Just right0%9:Uniform ->
-            case compare ordADict%5:Heap left0%8:Uniform right0%9:Uniform of
-              EQ ->
-                EQ
-              ordering%10:Heap ->
-                ordering%10:Heap
+            compare ordADict%5:Heap left0%8:Uniform right0%9:Uniform
   }

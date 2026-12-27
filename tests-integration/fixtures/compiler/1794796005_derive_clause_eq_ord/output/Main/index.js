@@ -52,23 +52,10 @@ export const ordColour = /* @__PURE__ */ (() => {
   };
 })();
 export const eqName = { eq: (left) => (right) => left === right };
-export const ordName = /* @__PURE__ */ (() => {
-  return {
-    Eq0: () => eqName,
-    compare: (left) => {
-      return (right) => {
-        const left0 = left;
-        const right0 = right;
-        const $scrutinee = /* @__PURE__ */ Data_Ord.compare(Data_Ord.ordString)(left0)(right0);
-        if ($scrutinee === "EQ") {
-          return "EQ";
-        }
-        const ordering = $scrutinee;
-        return ordering;
-      };
-    }
-  };
-})();
+export const ordName = {
+  Eq0: () => eqName,
+  compare: (left) => (right) => /* @__PURE__ */ Data_Ord.compare(Data_Ord.ordString)(left)(right)
+};
 export const eqVoid = { eq: (left) => (right) => false };
 export const sameColour = true;
 export const sameName = true && /* @__PURE__ */ Data_Ord.lessThan(ordName)("Alice")("Bob");

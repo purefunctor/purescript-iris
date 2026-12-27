@@ -16,12 +16,7 @@ export function ordMu(ord1FDict) {
       return (right) => {
         const left0 = left;
         const right0 = right;
-        const $scrutinee = /* @__PURE__ */ Data_Ord.compare1(ord1FDict)(/* @__PURE__ */ ordMu(ord1FDict))(left0)(right0);
-        if ($scrutinee === "EQ") {
-          return "EQ";
-        }
-        const ordering = $scrutinee;
-        return ordering;
+        return /* @__PURE__ */ Data_Ord.compare1(ord1FDict)(/* @__PURE__ */ ordMu(ord1FDict))(left0)(right0);
       };
     }
   };

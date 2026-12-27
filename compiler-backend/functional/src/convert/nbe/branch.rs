@@ -148,6 +148,23 @@ where
             return None;
         }
 
+        if let [value] = values.as_slice()
+            && let Some(((patterns, body, _), prefix)) = arms.split_last()
+            && let [Match::Bind(binding)] = patterns.as_slice()
+            && let Value::Local(local) = body.as_ref()
+            && binding.id == local.id
+            && prefix.iter().all(|(patterns, body, _)| {
+                matches!(
+                    (patterns.as_slice(), body.as_ref()),
+                    ([Match::Constructor(pattern, fields)], Value::Construct(result, args))
+                        if fields.is_empty() && args.is_empty() && pattern.id == result.id
+                )
+            })
+        {
+            self.simplified_match.set(true);
+            return Some(self.reduce(value.clone()));
+        }
+
         let mut values = values;
         for (i, stable) in stable.into_iter().enumerate().rev() {
             if stable && arms.iter().all(|(patterns, ..)| matches!(patterns[i], Match::Ignore)) {

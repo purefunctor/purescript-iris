@@ -1784,8 +1784,7 @@ function Control.Monad.Except.Trans.lambda$2(v0: Uniform, v1: Heap) -> Uniform
 
 function Control.Monad.Except.Trans.lambda$3(v0: Uniform, v1: Heap) -> Uniform
   b0():
-    v2: Uniform = apply v1(v0)
-    return v2
+    tail apply v1(v0)
 
 function Control.Monad.Except.Trans.lambda$4(v0: Uniform, v1: &Heap) -> Uniform
   b0():

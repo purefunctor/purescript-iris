@@ -49,11 +49,9 @@ source: tests-integration/src/fixtures.rs
   (\hasBundleFirstSecondOtherDict%17:Heap -> reading hasBundleFirstSecondOtherDict%17:Heap)
   (insertKey "Services.Second" 2 (insertKey "Services.First" 5 none))
 
-@export taggedValue = case let
+@export taggedValue = let
   environment%26:Heap = insertKey "Services.Second" 0 (insertKey "Services.Tagged" "tagged" none)
-in (insertKey "Services.First" 0 environment%26:Heap)."Services.Tagged" of
-  value%24:Uniform ->
-    value%24:Uniform
+in (insertKey "Services.First" 0 environment%26:Heap)."Services.Tagged"
 
 $specialized0 = join1
   <trivial evidence>

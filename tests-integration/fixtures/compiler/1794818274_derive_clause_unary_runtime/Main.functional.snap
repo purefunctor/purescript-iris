@@ -119,13 +119,9 @@ source: tests-integration/src/fixtures.rs
           Cons left0%49:Uniform left1%50:Heap, Cons right0%51:Uniform right1%52:Heap ->
             case compare ordADict%46:Heap left0%49:Uniform right0%51:Uniform of
               EQ ->
-                case compare (ordList ordADict%46:Heap) left1%50:Heap right1%52:Heap of
-                  EQ ->
-                    EQ
-                  ordering%53:Heap ->
-                    ordering%53:Heap
-              ordering%54:Heap ->
-                ordering%54:Heap
+                compare (ordList ordADict%46:Heap) left1%50:Heap right1%52:Heap
+              ordering%60:Heap ->
+                ordering%60:Heap
   }
 
 @export mapped = true
@@ -152,4 +148,4 @@ source: tests-integration/src/fixtures.rs
 
 @export unequal = false
 
-@export ordered = eq eqOrdering (compare1 ord1List ordInt (Cons 1 Nil) (Cons 2 Nil)) LT
+@export ordered = eq eqOrdering (compare ordInt 1 2) LT

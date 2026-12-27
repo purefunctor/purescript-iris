@@ -43,7 +43,5 @@ export const rankedValue = /* @__PURE__ */ ranked({
 })((hasBundleFirstSecondOtherDict) => /* @__PURE__ */ reading(hasBundleFirstSecondOtherDict))(/* @__PURE__ */ Iris_Effect_Environment_insertKey("Services.Second")(2 | 0)(Iris_Effect_Environment_insertKey("Services.First")(5 | 0)(Iris_Effect_Environment.none)));
 export const taggedValue = /* @__PURE__ */ (() => {
   const environment = /* @__PURE__ */ Iris_Effect_Environment_insertKey("Services.Second")(0 | 0)(Iris_Effect_Environment_insertKey("Services.Tagged")("tagged")(Iris_Effect_Environment.none));
-  const $result = (/* @__PURE__ */ Iris_Effect_Environment_insertKey("Services.First")(0 | 0)(environment))["Services.Tagged"];
-  const value = $result;
-  return value;
+  return (/* @__PURE__ */ Iris_Effect_Environment_insertKey("Services.First")(0 | 0)(environment))["Services.Tagged"];
 })();

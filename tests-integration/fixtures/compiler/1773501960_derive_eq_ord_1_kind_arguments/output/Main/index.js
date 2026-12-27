@@ -12,18 +12,7 @@ export function ordAppType(ord1FDict) {
   return (ordADict) => {
     return {
       Eq0: () => /* @__PURE__ */ eqAppType(/* @__PURE__ */ ord1FDict.Eq10())(/* @__PURE__ */ ordADict.Eq0()),
-      compare: (left) => {
-        return (right) => {
-          const left0 = left;
-          const right0 = right;
-          const $scrutinee = /* @__PURE__ */ Data_Ord.compare1(ord1FDict)(ordADict)(left0)(right0);
-          if ($scrutinee === "EQ") {
-            return "EQ";
-          }
-          const ordering = $scrutinee;
-          return ordering;
-        };
-      }
+      compare: (left) => (right) => /* @__PURE__ */ Data_Ord.compare1(ord1FDict)(ordADict)(left)(right)
     };
   };
 }

@@ -25,12 +25,21 @@ export const ordBox = /* @__PURE__ */ (() => {
         if (left.tag === "Box" && right.tag === "Box") {
           const { _1: left0 } = left;
           const { _1: right0 } = right;
-          const $scrutinee = /* @__PURE__ */ Data_Ord.compare(/* @__PURE__ */ Data_Ord.ordRecord({})(/* @__PURE__ */ Data_Ord.ordRecordCons(Data_Ord.ordRecordNil)({})({ reflectSymbol: ($proxy) => "value" })(Data_Ord.ordInt)))(left0)(right0);
-          if ($scrutinee === "EQ") {
+          const left$1 = /* @__PURE__ */ Data_Ord.compare(Data_Ord.ordInt)(left0.value)(right0.value);
+          let $result;
+          $case: {
+            if (left$1 === "EQ") {
+              $result = true;
+              break $case;
+            }
+            $result = false;
+            break $case;
+          }
+          if ($result === false) {
+            return left$1;
+          } else {
             return "EQ";
           }
-          const ordering = $scrutinee;
-          return ordering;
         }
         throw $runtime.patternFailure();
       };

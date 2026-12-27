@@ -4,11 +4,7 @@ export function lookup(hasServiceServicesDict) {
   return hasServiceServicesDict.getService;
 }
 export function inferred(hasConsoleServicesDict) {
-  return (environment) => {
-    const $scrutinee = /* @__PURE__ */ lookup(hasConsoleServicesDict)(environment);
-    const value = $scrutinee;
-    return value;
-  };
+  return (environment) => /* @__PURE__ */ lookup(hasConsoleServicesDict)(environment);
 }
 export function multiple(hasBundleHttpConsoleServicesDict) {
   return (environment) => ({
@@ -22,11 +18,7 @@ export function delayed(hasConsoleServicesDict) {
 function $symbol(name) {
   return { reflectSymbol: ($argument) => name };
 }
-export const inferredValue = /* @__PURE__ */ (() => {
-  const $scrutinee = Iris_Effect_Environment_insertKey("Services.Console")(37 | 0)(Iris_Effect_Environment.none)["Services.Console"];
-  const value = $scrutinee;
-  return value;
-})();
+export const inferredValue = Iris_Effect_Environment_insertKey("Services.Console")(37 | 0)(Iris_Effect_Environment.none)["Services.Console"];
 export const multipleValue = /* @__PURE__ */ (() => {
   const environment = /* @__PURE__ */ Iris_Effect_Environment_insertKey("Services.Console")(19 | 0)(Iris_Effect_Environment_insertKey("Services.Http")(23 | 0)(Iris_Effect_Environment.none));
   return {

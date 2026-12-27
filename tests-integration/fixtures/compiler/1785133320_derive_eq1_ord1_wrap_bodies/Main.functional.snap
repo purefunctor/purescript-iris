@@ -21,12 +21,8 @@ source: tests-integration/src/fixtures.rs
     compare:
       \left%10:Heap right%11:Heap ->
         case left%10:Heap, right%11:Heap of
-          Wrap left0%12:Uniform, Wrap right0%13:Uniform ->
-            case compare1 ord1FDict%8:Heap ordADict%9:Heap left0%12:Uniform right0%13:Uniform of
-              EQ ->
-                EQ
-              ordering%14:Heap ->
-                ordering%14:Heap
+          Wrap left0%17:Uniform, Wrap right0%18:Uniform ->
+            compare1 ord1FDict%8:Heap ordADict%9:Heap left0%17:Uniform right0%18:Uniform
   }
 
 @export instance ord1WrapType = \ord1FDict%15:Heap ->

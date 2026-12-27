@@ -39,12 +39,7 @@ export const ordPhantom = /* @__PURE__ */ (() => {
         if (left.tag === "Phantom" && right.tag === "Phantom") {
           const { _1: left0 } = left;
           const { _1: right0 } = right;
-          const $scrutinee = /* @__PURE__ */ Data_Ord.compare(Data_Ord.ordInt)(left0)(right0);
-          if ($scrutinee === "EQ") {
-            return "EQ";
-          }
-          const ordering = $scrutinee;
-          return ordering;
+          return /* @__PURE__ */ Data_Ord.compare(Data_Ord.ordInt)(left0)(right0);
         }
         throw $runtime.patternFailure();
       };
@@ -147,4 +142,4 @@ export const traversed = (() => {
 })();
 export const contramapped = 13 | 0;
 export const equal = false;
-export const ordered = /* @__PURE__ */ Data_Eq.eq(Data_Ordering.eqOrdering)(/* @__PURE__ */ Data_Ord.compare1(ord1PhantomType)(Data_Ord.ordInt)(/* @__PURE__ */ $Phantom(13 | 0))(/* @__PURE__ */ $Phantom(14 | 0)))("LT");
+export const ordered = /* @__PURE__ */ Data_Eq.eq(Data_Ordering.eqOrdering)(/* @__PURE__ */ Data_Ord.compare(Data_Ord.ordInt)(13 | 0)(14 | 0))("LT");

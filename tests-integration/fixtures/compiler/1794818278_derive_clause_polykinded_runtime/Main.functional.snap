@@ -75,12 +75,8 @@ source: tests-integration/src/fixtures.rs
   compare:
     \left%31:Heap right%32:Heap ->
       case left%31:Heap, right%32:Heap of
-        Phantom left0%33:Unboxed(Int), Phantom right0%34:Unboxed(Int) ->
-          case compare ordInt left0%33:Unboxed(Int) right0%34:Unboxed(Int) of
-            EQ ->
-              EQ
-            ordering%35:Heap ->
-              ordering%35:Heap
+        Phantom left0%44:Unboxed(Int), Phantom right0%45:Unboxed(Int) ->
+          compare ordInt left0%44:Unboxed(Int) right0%45:Unboxed(Int)
 }
 
 @export mapped = 13
@@ -88,8 +84,8 @@ source: tests-integration/src/fixtures.rs
 @export folded = 17
 
 @export traversed = case pure applicativeMaybe (Phantom 13) of
-  Just (Phantom n%42:Unboxed(Int)) ->
-    n%42:Unboxed(Int)
+  Just (Phantom n%43:Unboxed(Int)) ->
+    n%43:Unboxed(Int)
   Nothing ->
     0
 
@@ -97,4 +93,4 @@ source: tests-integration/src/fixtures.rs
 
 @export equal = false
 
-@export ordered = eq eqOrdering (compare1 ord1PhantomType ordInt (Phantom 13) (Phantom 14)) LT
+@export ordered = eq eqOrdering (compare ordInt 13 14) LT

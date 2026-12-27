@@ -61,15 +61,10 @@ export function ordList(ordADict) {
           const { _1: right0, _2: right1 } = right;
           const $scrutinee = /* @__PURE__ */ Data_Ord.compare(ordADict)(left0)(right0);
           if ($scrutinee === "EQ") {
-            const $scrutinee$1 = /* @__PURE__ */ Data_Ord.compare(/* @__PURE__ */ ordList(ordADict))(left1)(right1);
-            if ($scrutinee$1 === "EQ") {
-              return "EQ";
-            }
-            const ordering = $scrutinee$1;
-            return ordering;
+            return /* @__PURE__ */ Data_Ord.compare(/* @__PURE__ */ ordList(ordADict))(left1)(right1);
           }
-          const ordering$1 = $scrutinee;
-          return ordering$1;
+          const ordering = $scrutinee;
+          return ordering;
         }
         throw $runtime.patternFailure();
       };
@@ -178,4 +173,4 @@ export const rejected = /* @__PURE__ */ Data_Eq.eq(/* @__PURE__ */ Data_Maybe.eq
 } : "Nothing")(/* @__PURE__ */ $Cons(1 | 0, /* @__PURE__ */ $Cons(8 | 0, "Nil"))))("Nothing");
 export const equal = true;
 export const unequal = false;
-export const ordered = /* @__PURE__ */ Data_Eq.eq(Data_Ordering.eqOrdering)(/* @__PURE__ */ Data_Ord.compare1(ord1List)(Data_Ord.ordInt)(/* @__PURE__ */ $Cons(1 | 0, "Nil"))(/* @__PURE__ */ $Cons(2 | 0, "Nil")))("LT");
+export const ordered = /* @__PURE__ */ Data_Eq.eq(Data_Ordering.eqOrdering)(/* @__PURE__ */ Data_Ord.compare(Data_Ord.ordInt)(1 | 0)(2 | 0))("LT");

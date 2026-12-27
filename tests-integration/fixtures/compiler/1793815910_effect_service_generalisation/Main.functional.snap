@@ -4,10 +4,7 @@ source: tests-integration/src/fixtures.rs
 @export lookup = \hasServiceServicesDict%0:Heap -> hasServiceServicesDict%0:Heap.getService
 
 @export inferred = \hasConsoleServicesDict%1:Heap ->
-  \environment%2:Heap ->
-    case lookup hasConsoleServicesDict%1:Heap environment%2:Heap of
-      value%3:Unboxed(Int) ->
-        value%3:Unboxed(Int)
+  \environment%2:Heap -> lookup hasConsoleServicesDict%1:Heap environment%2:Heap
 
 @export multiple = \hasBundleHttpConsoleServicesDict%4:Heap ->
   \environment%5:Heap ->
@@ -18,9 +15,7 @@ source: tests-integration/src/fixtures.rs
 
 @export delayed = \hasConsoleServicesDict%6:Heap -> lookup hasConsoleServicesDict%6:Heap
 
-@export inferredValue = case (insertKey "Services.Console" 37 none)."Services.Console" of
-  value%16:Unboxed(Int) ->
-    value%16:Unboxed(Int)
+@export inferredValue = (insertKey "Services.Console" 37 none)."Services.Console"
 
 @export multipleValue = let
   environment%14:Heap = insertKey "Services.Console" 19 (insertKey "Services.Http" 23 none)
