@@ -424,6 +424,50 @@ async fn a_request_waiting_for_a_permit_does_not_delay_later_messages() {
 }
 
 #[tokio::test]
+async fn opening_another_file_preserves_pending_diagnostics() {
+    for loading in [false, true] {
+        let mut harness = if loading {
+            WorkspaceHarness::loading().await
+        } else {
+            WorkspaceHarness::builtin(2).await
+        };
+        harness.diagnostic_settings(true, false, false);
+        let permit = Arc::clone(&harness.diagnostic_permits).acquire_owned().await.unwrap();
+        if loading {
+            harness.initialized();
+            assert!(matches!(harness.event().await, WorkspaceEvent::PreparationStarted { .. }));
+        }
+
+        let a = harness.uri("A.purs");
+        let b = harness.uri("B.purs");
+        harness.open(&a, 1, "module A where\nvalue :: Int\nvalue = \"one\"\n");
+        if !loading {
+            harness.wait_for_snapshots(1).await;
+        }
+        harness.open(&b, 2, "module B where\nvalue :: Int\nvalue = \"two\"\n");
+        if loading {
+            let barrier = harness.request("custom/unknown", json!({}));
+            assert_eq!(answer(barrier).await, Err(Rejection::MethodNotFound));
+            harness.preparation_gate().release.notify_one();
+            assert!(matches!(harness.event().await, WorkspaceEvent::PreparationEnded { .. }));
+        }
+        assert_eq!(symbol_names(&answer(harness.document_symbols(&b)).await.unwrap()), ["value"]);
+        drop(permit);
+
+        let mut expected = HashMap::from([(a, 1), (b, 2)]);
+        while !expected.is_empty() {
+            let WorkspaceEvent::Diagnostics { uri, version, diagnostics } = harness.event().await
+            else {
+                panic!("expected diagnostics");
+            };
+            assert_eq!(version, Some(expected.remove(&uri).unwrap()));
+            assert_eq!(diagnostics[0]["code"], "CannotUnify");
+        }
+        harness.stop().await;
+    }
+}
+
+#[tokio::test]
 async fn a_diagnostic_task_waiting_for_a_permit_yields_to_a_change() {
     let mut harness = WorkspaceHarness::builtin(2).await;
     harness.diagnostic_settings(true, false, true);

@@ -104,15 +104,15 @@ impl Analysis {
             }
         }
 
-        {
-            let files = self.files.read();
-            diagnostics.invalidate(&change, &files);
-        }
+        let affected_sources = || {
+            let removed = change.removed_sources().iter().map(|removed| removed.file_id);
+            change.changed_sources().chain(removed)
+        };
+        diagnostics.invalidate(affected_sources());
         {
             let mut importers = self.importers_cache.write();
             let mut symbols = self.workspace_symbols_cache.write();
-            let removed = change.removed_sources().iter().map(|removed| removed.file_id);
-            for file_id in change.changed_sources().chain(removed) {
+            for file_id in affected_sources() {
                 importers.invalidate(file_id);
                 symbols.invalidate(file_id);
             }
