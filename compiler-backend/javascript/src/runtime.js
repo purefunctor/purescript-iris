@@ -25,5 +25,7 @@ export function intMod(x, y) {
 }
 
 export function fail() {
-  throw new Error("Pattern match failure");
+  const error = new Error("Pattern match failure");
+  Error.captureStackTrace?.(error, fail);
+  throw error;
 }
