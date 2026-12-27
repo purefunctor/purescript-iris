@@ -346,6 +346,7 @@ where
                         let Some(value) = Rc::get_mut(position) else { break };
                         let next = match value {
                             Value::Let(_, first, _)
+                            | Value::Void(Some(first))
                             | Value::Project(first, _)
                             | Value::Unary(_, first)
                             | Value::Branch(first, _, _)
@@ -409,6 +410,8 @@ where
             Value::Unary(op, a) => (Value::Unary(*op, child(a)?), 1),
             Value::Binary(op, a, b) => (Value::Binary(*op, child(a)?, child(b)?), 1),
             Value::Pure(a) => (Value::Pure(child(a)?), 2),
+            Value::Void(Some(action)) => (Value::Void(Some(child(action)?)), 4),
+            Value::Void(None) => return None,
             Value::Bind(action, p, body) => {
                 let action = child(action)?;
                 let level = self.level.get();
@@ -535,6 +538,11 @@ where
             E::Binary { operator: *op, left: emit(context, a)?, right: emit(context, b)? }
         }
         Value::Pure(a) => E::Effect { effect: EffectExpression::Pure(emit(context, a)?) },
+        Value::Void(Some(action)) => {
+            let action = emit(context, action)?;
+            let unit = context.unit_value()?.expect("void requires a known unit term");
+            E::Effect { effect: context.void_effect(action, unit)? }
+        }
         Value::Bind(action, parameter, body) => E::Effect {
             effect: EffectExpression::Bind {
                 action: emit(context, action)?,
@@ -552,6 +560,7 @@ where
             },
         },
         Value::Closure(..)
+        | Value::Void(None)
         | Value::Saved(..)
         | Value::Getter(_)
         | Value::Reflect(_)

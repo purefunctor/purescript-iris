@@ -862,11 +862,9 @@ where
                 }
             }
 
-            let parameter = self.fresh_parameter("ignored".into(), Representation::Uniform)?;
-            let effect = EffectExpression::Pure(unit);
-            let body = self.expression(ExpressionKind::Effect { effect });
-            return Ok(Some(EffectExpression::Bind { action, parameter, body }));
+            return self.void_effect(action, unit).map(Some);
         }
+
         if let Some((action, continuation)) =
             self.known_discard_arguments(known, arguments, |context, dictionary| {
                 context.known_thunk_instance(dictionary, None)
@@ -936,6 +934,17 @@ where
             bindings: bindings.into(),
             body: traversal,
         })))
+    }
+
+    pub(super) fn void_effect(
+        &mut self,
+        action: ExpressionId,
+        unit: ExpressionId,
+    ) -> ConversionResult<EffectExpression> {
+        let parameter = self.fresh_parameter("ignored".into(), Representation::Uniform)?;
+        let effect = EffectExpression::Pure(unit);
+        let body = self.expression(ExpressionKind::Effect { effect });
+        Ok(EffectExpression::Bind { action, parameter, body })
     }
 
     pub(super) fn unit_statement(

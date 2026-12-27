@@ -214,6 +214,9 @@ where
                 (self.eval(&inner, *body)?, params.len())
             }
             Value::Getter(field) if !uncurried => (self.project(args.first()?.clone(), field)?, 1),
+            Value::Void(None) if !uncurried && args.len() == 1 => {
+                (Rc::new(Value::Void(Some(args[0].clone()))), 1)
+            }
             Value::Reflect(literal) if !uncurried => {
                 self.strict(args.first()?.clone(), "proxy", Representation::Heap, &mut lets)?;
                 (Rc::new(Value::Literal(literal.clone())), 1)
@@ -338,6 +341,17 @@ where
         }
 
         match (known, args) {
+            (K::DataFunctorVoid, [dictionary, rest @ ..]) if rest.len() <= 1 => {
+                let Value::Global(global) = dictionary.as_ref() else { return None };
+                let GlobalId::Instance(InstanceIdentity::Declared(file, id)) = global.id else {
+                    return None;
+                };
+
+                let core = &self.context.functional_core;
+                core.known_thunk_instances.get(&(file, id))?;
+                core.known_unit_term?;
+                Some(Rc::new(Value::Void(rest.first().cloned())))
+            }
             (K::RecordUnsafeUnsafeGet, [label, rest @ ..]) => {
                 let Value::Literal(Literal::String(label)) = label.as_ref() else { return None };
                 let field = self.context.label_field(label.to_utf8().ok()?.into());

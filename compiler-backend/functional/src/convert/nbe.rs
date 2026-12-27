@@ -61,6 +61,7 @@ enum Value {
     Branch(V, V, V),
     Case(Vec<V>, Vec<(Vec<Match>, V, Option<Origin>)>),
     Pure(V),
+    Void(Option<V>),
     Bind(V, Parameter, V),
     EffectCall(V, Vec<V>, Option<Origin>),
     Getter(Field),
@@ -442,6 +443,7 @@ where
             | Value::Evidence(_)
             | Value::Trivial
             | Value::Reflect(_)
+            | Value::Void(None)
             | Value::Primitive(_)
             | Value::Getter(_) => true,
             Value::Global(g) => {
