@@ -1,9 +1,9 @@
 import * as Data_Functor from "../Data.Functor/index.js";
-import * as Data_Show from "../Data.Show/index.js";
 import * as Data_Unit from "../Data.Unit/index.js";
 import * as Effect from "../Effect/index.js";
 import * as Effect_Exception from "../Effect.Exception/index.js";
 import * as Iris_Effect_Eff from "../Iris.Effect.Eff/index.js";
+import { showArrayImpl as Data_Show_showArrayImpl, showStringImpl as Data_Show_showStringImpl } from "../Data.Show/foreign.js";
 import * as $runtime from "../runtime.js";
 function worker(cleanup) {
   return Iris_Effect_Eff.async(($function) => {
@@ -238,7 +238,7 @@ function scopedScenario(report) {
         const childLabels = $action$2();
         const $action$3 = registered("grandchild")(grandchildRelease);
         const grandchildLabels = $action$3();
-        const $action$4 = report("registered " + /* @__PURE__ */ Data_Show.show(/* @__PURE__ */ Data_Show.showArray(Data_Show.showString))([...childLabels, ...grandchildLabels]));
+        const $action$4 = report("registered " + /* @__PURE__ */ Data_Show_showArrayImpl(Data_Show_showStringImpl)([...childLabels, ...grandchildLabels]));
         const $unit = $action$4();
         const $action$5 = release(report)("child")(childRelease);
         const $unit$1 = $action$5();

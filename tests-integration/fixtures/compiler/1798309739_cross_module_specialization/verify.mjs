@@ -1,4 +1,5 @@
 import { deepStrictEqual, strictEqual, throws } from "node:assert/strict";
+import { Just, Nothing } from "./output/Data.Maybe/index.js";
 import { calls } from "./output/Library/foreign.js";
 import { Empty, Item, discarded, partial, same, shared } from "./output/Main/index.js";
 
@@ -8,12 +9,18 @@ throws(() => discarded(true), /negative/);
 deepStrictEqual(calls, [11, -1]);
 const [a, b] = shared(8);
 strictEqual(a, b);
-const row = { first: 4, middle: Item(3), last: "z" };
-strictEqual(same(row)({ ...row, middle: Item(3) }), true);
+const row = { first: 4, middle: Just(Item(3)), last: "z" };
+const absent = { ...row, middle: Nothing };
+strictEqual(same(row)({ ...row, middle: Just(Item(3)) }), true);
 strictEqual(same(row)({ ...row, last: "q" }), false);
-strictEqual(same(row)({ ...row, middle: Item(4) }), false);
-strictEqual(same(row)({ ...row, middle: Empty }), false);
+strictEqual(same(row)({ ...row, middle: Just(Item(4)) }), false);
+strictEqual(same(row)({ ...row, middle: Just(Empty) }), false);
+strictEqual(same(row)(absent), false);
+strictEqual(same(absent)(row), false);
+strictEqual(same(absent)(absent), true);
 const reads = [];
-const tracked = new Proxy(row, { get(obj, key) { reads.push(key); return obj[key]; } });
-strictEqual(same(tracked)({ ...row, first: 5 }), false);
-deepStrictEqual(reads, ["middle", "last", "first"]);
+const track = (name, value) => new Proxy(value, {
+  get(obj, key) { reads.push(`${name}.${key}`); return obj[key]; }
+});
+strictEqual(same(track("a", row))(track("b", { ...row, first: 5 })), false);
+deepStrictEqual(reads, ["a.middle", "b.middle", "a.last", "b.last", "a.first", "b.first"]);

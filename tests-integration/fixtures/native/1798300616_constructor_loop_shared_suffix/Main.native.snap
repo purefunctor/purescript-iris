@@ -251,17 +251,13 @@ function Main.label(v0: Int, v1: Int) -> Uniform
     v4: Heap = foreign Data_Show__showIntImpl(v1)
     v5: Heap = string.append v3, v4
     drop v4
-    tail call Partial.Unsafe.unsafeCrashWith(v5)
+    v6: Uniform = foreign Partial___crashWith(v5) unwind [v5]
+    drop v5
+    return v6
   b2():
-    v6: Heap = foreign Data_Show__showIntImpl(v1)
-    v7: Uniform = convert v6
-    return v7
-
-function Partial.Unsafe.unsafeCrashWith(v0: Heap) -> Uniform
-  b0():
-    v1: Uniform = foreign Partial___crashWith(v0) unwind [v0]
-    drop v0
-    return v1
+    v7: Heap = foreign Data_Show__showIntImpl(v1)
+    v8: Uniform = convert v7
+    return v8
 
 function Effect.Console.log$closure(v0: Heap) -> Uniform closure/0
   b0():

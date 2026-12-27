@@ -11,9 +11,10 @@ in \a%2:Uniform b%4:Uniform ->
 @export open = \showADict%5:Heap ->
   \value%7:Uniform ->
     (let
-      showBDict%8:Heap = showArray showADict%5:Heap
-    in \b%9:Uniform c%11:Uniform ->
-      string.append (show showBDict%8:Heap b%9:Uniform) (string.append (show showBoolean
-        c%11:Uniform) (show showBDict%8:Heap b%9:Uniform)))
+      show%12:Uniform = showArrayImpl (show showADict%5:Heap)
+    in \b%13:Uniform c%14:Uniform ->
+      string.append (show%12:Uniform b%13:Uniform) (string.append (show
+        showBoolean
+        c%14:Uniform) (show%12:Uniform b%13:Uniform)))
       [value%7:Uniform]
       true

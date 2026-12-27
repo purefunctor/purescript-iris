@@ -103,14 +103,14 @@ export function parallel(groupServicesInputErrorAddedDict) {
     return (services) => {
       return (environment) => {
         return ($continue) => {
-          const effArgument = /* @__PURE__ */ group(groupServicesInputErrorAddedDict)(services);
+          const program = /* @__PURE__ */ group(groupServicesInputErrorAddedDict)(services);
           return (environment$1) => {
             return {
               tag: "Run",
               _1: () => {
                 return {
                   tag: "Bind",
-                  _1: effArgument(environment),
+                  _1: program(environment),
                   _2: (added) => $continue(/* @__PURE__ */ Iris_Effect_Environment_unionUnsafe(environment)(added))(environment$1)
                 };
               }

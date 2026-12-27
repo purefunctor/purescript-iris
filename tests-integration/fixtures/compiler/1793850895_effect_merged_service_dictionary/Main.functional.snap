@@ -25,11 +25,11 @@ labelled = \showValueDict%10:Heap hasLabelValueServicesDict%6:Heap hasLoggerServ
     (launch { onUncaught: write%12:Heap }
       (let
         effArgument%20:Uniform = let
-          environment%22:Heap = insertKey
+          environment%23:Heap = insertKey
             "Logging.Logger"
             write%12:Heap
             (insertKey "Main.Label" true none)
-        in insertKey "Main.Clock" 12 environment%22:Heap
+        in insertKey "Main.Clock" 12 environment%23:Heap
         effArgument%18:Uniform = handle
           { getService: \environment%14:Heap -> environment%14:Heap."Logging.Logger" }
           { getService: \environment%13:Heap -> environment%13:Heap."Main.Clock" }

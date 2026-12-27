@@ -18,13 +18,13 @@ source: tests-integration/src/fixtures.rs
 
 @export delayed = \hasConsoleServicesDict%6:Heap -> lookup hasConsoleServicesDict%6:Heap
 
-@export inferredValue = inferred
-  { getService: \environment%7:Heap -> environment%7:Heap."Services.Console" }
-  (insertKey "Services.Console" 37 none)
+@export inferredValue = case (insertKey "Services.Console" 37 none)."Services.Console" of
+  value%16:Unboxed(Int) ->
+    value%16:Unboxed(Int)
 
 @export multipleValue = let
-  environment%13:Heap = insertKey "Services.Console" 19 (insertKey "Services.Http" 23 none)
-in { console: environment%13:Heap."Services.Console", http: environment%13:Heap."Services.Http" }
+  environment%14:Heap = insertKey "Services.Console" 19 (insertKey "Services.Http" 23 none)
+in { console: environment%14:Heap."Services.Console", http: environment%14:Heap."Services.Http" }
 
 @export delayedValue = (insertKey
   "Services.Http"

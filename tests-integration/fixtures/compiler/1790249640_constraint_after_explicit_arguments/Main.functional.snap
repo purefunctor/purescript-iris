@@ -1,14 +1,11 @@
 ---
 source: tests-integration/src/fixtures.rs
 ---
-@export test = let
-  composeArgument%26:Uniform = categoryFunctionDictIdentity 42
-in categoryFunctionDictIdentity (categoryFunctionDictIdentity composeArgument%26:Uniform)
+@export test = categoryFunctionDictIdentity
+  (categoryFunctionDictIdentity (categoryFunctionDictIdentity 42))
 
 @export partial = \composeArgument%23:Uniform ->
-  let
-    composeArgument%24:Uniform = integer.add composeArgument%23:Uniform 3
-  in integer.multiply (integer.add composeArgument%24:Uniform 5) 2
+  integer.multiply (integer.add (integer.add composeArgument%23:Uniform 3) 5) 2
 
 @export after = \prefix%3:Heap ->
   \showADict%4:Heap ->
@@ -29,11 +26,11 @@ in categoryFunctionDictIdentity (categoryFunctionDictIdentity composeArgument%26
 @export branches = \$boolean%9:Unboxed(Boolean) ->
   \showADict%12:Heap ->
     \$a%10:Uniform ->
-      case $boolean%9:Unboxed(Boolean), $a%10:Uniform of
-        true, value%11:Uniform ->
-          string.append "true=" (show showADict%12:Heap value%11:Uniform)
-        false, value%13:Uniform ->
-          string.append "false=" (show showADict%12:Heap value%13:Uniform)
+      case $boolean%9:Unboxed(Boolean) of
+        true ->
+          string.append "true=" (show showADict%12:Heap $a%10:Uniform)
+        false ->
+          string.append "false=" (show showADict%12:Heap $a%10:Uniform)
 
 @export interleaved = \showADict%17:Heap ->
   \value%18:Uniform ->

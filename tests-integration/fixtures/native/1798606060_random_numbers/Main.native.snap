@@ -82,7 +82,13 @@ function Main.main() -> Uniform
     v56: Heap = convert v55
     v57: Uniform = call Data.Array.sort(v56) unwind [v56]
     drop v56
-    tail call Effect.Console.logShow$3(v57)
+    v58: Heap = constant 8
+    v59: Heap = convert v57
+    v60: Heap = foreign Data_Show__showArrayImpl(v58, v59) unwind [v59]
+    drop v59
+    v61: Uniform = foreign Effect_Console__log(v60) unwind [v60]
+    drop v60
+    return v61
 
 function Effect.Random.random$closure(v0: Heap) -> Uniform closure/0
   b0():
@@ -250,16 +256,6 @@ function Data.Array.sort(v0: &Heap) -> Uniform
     v2: Heap = constant 10
     v3: Heap = foreign Data_Array__sortByImpl(v1, v2, v0)
     v4: Uniform = convert v3
-    return v4
-
-function Effect.Console.logShow$3(v0: Uniform) -> Uniform
-  b0():
-    v1: Heap = constant 8
-    v2: Heap = convert v0
-    v3: Heap = foreign Data_Show__showArrayImpl(v1, v2) unwind [v2]
-    drop v2
-    v4: Uniform = foreign Effect_Console__log(v3) unwind [v3]
-    drop v3
     return v4
 
 function Data.Show.showIntImpl$closure(v0: Heap, v1: Uniform) -> Uniform closure/1

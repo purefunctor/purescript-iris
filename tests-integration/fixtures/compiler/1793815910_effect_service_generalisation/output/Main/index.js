@@ -22,7 +22,11 @@ export function delayed(hasConsoleServicesDict) {
 function $symbol(name) {
   return { reflectSymbol: ($argument) => name };
 }
-export const inferredValue = /* @__PURE__ */ inferred({ getService: (environment) => environment["Services.Console"] })(Iris_Effect_Environment_insertKey("Services.Console")(37 | 0)(Iris_Effect_Environment.none));
+export const inferredValue = /* @__PURE__ */ (() => {
+  const $scrutinee = Iris_Effect_Environment_insertKey("Services.Console")(37 | 0)(Iris_Effect_Environment.none)["Services.Console"];
+  const value = $scrutinee;
+  return value;
+})();
 export const multipleValue = /* @__PURE__ */ (() => {
   const environment = /* @__PURE__ */ Iris_Effect_Environment_insertKey("Services.Console")(19 | 0)(Iris_Effect_Environment_insertKey("Services.Http")(23 | 0)(Iris_Effect_Environment.none));
   return {

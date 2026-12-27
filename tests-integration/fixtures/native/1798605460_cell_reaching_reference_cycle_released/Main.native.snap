@@ -35,7 +35,12 @@ function Main.main() -> Uniform
     v17: Int = 0
     v18: Uniform = convert v17
     v19: Uniform = apply v16(v18)
-    tail call Effect.Console.logShow(v19)
+    v20: Int = convert v19
+    drop v19
+    v21: Heap = foreign Data_Show__showIntImpl(v20)
+    v22: Uniform = foreign Effect_Console__log(v21) unwind [v21]
+    drop v21
+    return v22
 
 function Main.counter(v0: Uniform, v1: Int) -> Uniform
   b0():
@@ -52,15 +57,6 @@ function Main.counter(v0: Uniform, v1: Int) -> Uniform
     v9: Heap = convert v8
     v10: Uniform = convert v9
     return v10
-
-function Effect.Console.logShow(v0: Uniform) -> Uniform
-  b0():
-    v1: Int = convert v0
-    drop v0
-    v2: Heap = foreign Data_Show__showIntImpl(v1)
-    v3: Uniform = foreign Effect_Console__log(v2) unwind [v2]
-    drop v2
-    return v3
 
 function Main.self$closure(v0: Heap) -> Uniform closure/0
   b0():

@@ -74,18 +74,23 @@ where
             return None;
         }
 
+        let reductions = self.reductions.get();
         self.depth.set(depth + 1);
         let result = self.apply_inner(&f, &args, uncurried, synthetic);
         self.depth.set(depth);
 
-        if result.is_none()
-            && matches!(f.as_ref(), Value::Closure(..))
+        if result.is_some() {
+            return result;
+        }
+
+        self.reductions.set(reductions);
+        if matches!(f.as_ref(), Value::Closure(..))
             && self.shared.borrow().contains_key(&Rc::as_ptr(&f))
         {
             return None;
         }
 
-        result.or_else(|| Some(Rc::new(Value::Call(f, args, uncurried, synthetic))))
+        Some(Rc::new(Value::Call(f, args, uncurried, synthetic)))
     }
 
     fn apply_inner(&self, f: &V, args: &[V], uncurried: bool, synthetic: bool) -> Option<V> {

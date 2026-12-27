@@ -46,7 +46,7 @@ enum Value {
     Unary(UnaryOperator, V),
     Binary(BinaryOperator, V, V),
     Branch(V, V, V),
-    Case(V, Vec<(Match, V)>),
+    Case(Vec<V>, Vec<(Vec<Match>, V)>),
     Pure(V),
     Bind(V, Parameter, V),
     EffectCall(V, Vec<V>),
@@ -54,6 +54,15 @@ enum Value {
     Reflect(Literal),
     Primitive(BinaryOperator),
     Saved(V, V),
+}
+
+impl Value {
+    fn dictionary(&self) -> Option<&[(Field, V)]> {
+        let Value::Record(fields) = self else { return None };
+        let member =
+            fields.iter().any(|(field, _)| matches!(field.identity, FieldIdentity::Member(..)));
+        member.then_some(fields)
+    }
 }
 
 #[derive(Clone, Copy, PartialEq)]
@@ -91,6 +100,9 @@ struct Eval<'a, 'c, Q> {
     depth: Cell<usize>,
     forced: Cell<bool>,
     reductions: Cell<usize>,
+    expand_matches: bool,
+    expanded_match: Cell<bool>,
+    simplified_match: Cell<bool>,
 
     active: RefCell<FxHashSet<GlobalId>>,
     level: Cell<usize>,
@@ -121,25 +133,24 @@ where
         if let DeclarationKind::Value(root) = declaration.kind
             && declaration.recursive_group.is_none()
         {
-            pending.push(root);
+            pending.push((root, 0));
         }
     }
 
-    let end = context.storage.expression_count();
+    let original_count = context.storage.expression_count();
     let mut visited = FxHashSet::default();
-    while let Some(id) = pending.pop() {
+    while let Some((id, mut round)) = pending.pop() {
         if !visited.insert(id) {
             continue;
         }
 
-        let kind = &context.storage[id].kind;
-        if matches!(kind, ExpressionKind::Let { recursive: true, .. }) {
+        if matches!(context.storage[id].kind, ExpressionKind::Let { recursive: true, .. }) {
             continue;
         }
 
-        if (id.into_raw().into_u32() as usize) < end
+        while round < 4
             && matches!(
-                kind,
+                context.storage[id].kind,
                 ExpressionKind::Application { .. }
                     | ExpressionKind::UncurriedApplication { .. }
                     | ExpressionKind::Project { .. }
@@ -154,7 +165,7 @@ where
                     | ExpressionKind::Effect { effect: EffectExpression::Bind { .. } }
             )
         {
-            let eval = Eval {
+            let evaluator = |expand_matches| Eval {
                 context,
                 defs: &defs,
 
@@ -163,6 +174,9 @@ where
                 depth: Cell::new(0),
                 forced: Cell::new(false),
                 reductions: Cell::new(0),
+                expand_matches,
+                expanded_match: Cell::new(false),
+                simplified_match: Cell::new(false),
 
                 active: RefCell::default(),
                 level: Cell::new(0),
@@ -170,19 +184,29 @@ where
                 uses: RefCell::default(),
             };
 
-            if let Some(normal) = eval.normal_form(id) {
-                context.next_local = eval.next.get();
-                let origin = context.storage[id].origin;
-                let replacement = context.with_origin(origin, |ctx| quote::emit(ctx, &normal))?;
-                context.storage.replace_expression(id, replacement);
+            let mut eval = evaluator(true);
+            let mut normal = eval.normal_form(id, round == 0);
+            if normal.is_none() && eval.expanded_match.get() {
+                eval = evaluator(false);
+                normal = eval.normal_form(id, round == 0);
             }
 
             if let Some(error) = defs.error.take() {
                 return Err(error.into());
             }
+            let Some(normal) = normal else { break };
+
+            context.next_local = eval.next.get();
+            let origin = context.storage[id].origin;
+            let replacement = context.with_origin(origin, |ctx| quote::emit(ctx, &normal))?;
+            context.storage.replace_expression(id, replacement);
+            round += 1;
         }
 
-        for_each_expression_child(&context.storage[id].kind, |child| pending.push(child));
+        for_each_expression_child(&context.storage[id].kind, |child| {
+            let original = (child.into_raw().into_u32() as usize) < original_count;
+            pending.push((child, if original { 0 } else { round }));
+        });
     }
 
     Ok(defs.foreign.into_inner())
@@ -379,14 +403,30 @@ where
 
     fn strict(
         &self,
-        v: V,
+        mut v: V,
         name: &str,
         repr: Representation,
         lets: &mut Vec<(Parameter, V)>,
     ) -> Option<V> {
+        while let Value::Let(parameter, expression, body) = v.as_ref() {
+            lets.push((parameter.clone(), expression.clone()));
+            v = body.clone();
+        }
+
         if self.stable(&v) {
             self.protect(&v, self.level.get())?;
             return Some(v);
+        }
+
+        if let Some(fields) = v.dictionary() {
+            let members = fields.iter().map(|(field, value)| {
+                let member =
+                    self.strict(value.clone(), &field.name, Representation::Uniform, lets)?;
+                Some((field.clone(), member))
+            });
+            let dictionary = Rc::new(Value::Record(members.collect::<Option<_>>()?));
+            self.protect(&dictionary, self.level.get())?;
+            return Some(dictionary);
         }
 
         let p = self.fresh(name.into(), repr)?;
@@ -605,32 +645,7 @@ where
                 return Some(self.reduce(self.wrap(lets, self.eval(&inner, *body)?)));
             }
             E::Case { scrutinees, alternatives } => {
-                let values =
-                    scrutinees.iter().map(|v| self.eval(env, *v)).collect::<Option<Vec<_>>>()?;
-                if let [v] = values.as_slice() {
-                    return self.case(env, v, alternatives);
-                }
-
-                if !values.iter().all(|v| self.stable(v)) {
-                    return None;
-                }
-                for value in &values {
-                    self.protect(value, self.level.get())?;
-                }
-
-                'arms: for arm in alternatives.iter() {
-                    let mut inner = env.clone();
-                    for (p, v) in arm.patterns.iter().zip(&values) {
-                        if !self.match_pattern(&mut inner, *p, v)? {
-                            continue 'arms;
-                        }
-                    }
-                    if matches!(storage[arm.expression].kind, E::Guarded { .. }) {
-                        return None;
-                    }
-                    return Some(self.reduce(self.eval(&inner, arm.expression)?));
-                }
-                return None;
+                return self.case(env, scrutinees, alternatives);
             }
             E::Effect { effect: EffectExpression::Pure(v) } => Value::Pure(self.eval(env, *v)?),
             E::Effect { effect: EffectExpression::Bind { action, parameter, body } } => {
@@ -683,11 +698,19 @@ where
             | ExpressionKind::Application { synthetic: true, .. }
             | ExpressionKind::UncurriedApplication { synthetic: true, .. } => {
                 let original = Rc::new(Value::Original(id));
-                if let Some(v) = self.eval(env, id)
-                    && self.stable(&v)
-                {
-                    return Some(Rc::new(Value::Saved(original, v)));
+                let reductions = self.reductions.get();
+                if let Some(v) = self.eval(env, id) {
+                    if self.stable(&v) {
+                        self.reductions.set(reductions);
+                        return Some(Rc::new(Value::Saved(original, v)));
+                    }
+
+                    if v.dictionary().is_some() {
+                        return Some(v);
+                    }
                 }
+
+                self.reductions.set(reductions);
                 Some(original)
             }
             _ => Some(Rc::new(Value::Original(id))),

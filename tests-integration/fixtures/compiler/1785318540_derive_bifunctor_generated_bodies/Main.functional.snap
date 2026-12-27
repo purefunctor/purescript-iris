@@ -76,9 +76,9 @@ source: tests-integration/src/fixtures.rs
       case value%34:Heap of
         Both field0%35:Heap ->
           Both (case field0%35:Heap of
-            Tuple field0%99:Uniform field1%100:Uniform ->
-              Tuple (firstFunction%32:Heap field0%99:Uniform) (secondFunction%33:Heap
-                field1%100:Uniform))
+            Tuple field0%100:Uniform field1%101:Uniform ->
+              Tuple (firstFunction%32:Heap field0%100:Uniform) (secondFunction%33:Heap
+                field1%101:Uniform))
 }
 
 @export constructor OneSidedFirst/1
@@ -91,12 +91,12 @@ source: tests-integration/src/fixtures.rs
       case value%40:Heap of
         OneSidedFirst field0%41:Heap ->
           OneSidedFirst (case field0%41:Heap of
-            Tuple field0%97:Uniform field1%98:Uniform ->
-              Tuple (firstFunction%38:Heap field0%97:Uniform) field1%98:Uniform)
+            Tuple field0%98:Uniform field1%99:Uniform ->
+              Tuple (firstFunction%38:Heap field0%98:Uniform) field1%99:Uniform)
         OneSidedSecond field0%44:Heap ->
-          OneSidedSecond (case field0%44:Heap of
-            Tuple field0%95:Uniform field1%96:Uniform ->
-              Tuple field0%95:Uniform (secondFunction%39:Heap field1%96:Uniform))
+          OneSidedSecond (map functorTuple
+            (\element%45:Uniform -> secondFunction%39:Heap element%45:Uniform)
+            field0%44:Heap)
 }
 
 @export constructor Box/1
@@ -117,11 +117,11 @@ source: tests-integration/src/fixtures.rs
       case value%51:Heap of
         Nested field0%52:Heap ->
           Nested (case field0%52:Heap of
-            Box field0%92:Uniform ->
-              Box (case field0%92:Uniform of
-                Tuple field0%93:Uniform field1%94:Uniform ->
-                  Tuple (firstFunction%49:Heap field0%93:Uniform) (secondFunction%50:Heap
-                    field1%94:Uniform)))
+            Box field0%95:Uniform ->
+              Box (case field0%95:Uniform of
+                Tuple field0%96:Uniform field1%97:Uniform ->
+                  Tuple (firstFunction%49:Heap field0%96:Uniform) (secondFunction%50:Heap
+                    field1%97:Uniform)))
 }
 
 @export constructor Triple/3
@@ -151,9 +151,9 @@ source: tests-integration/src/fixtures.rs
       case value%69:Heap of
         NestedTriple field0%70:Heap ->
           NestedTriple (case field0%70:Heap of
-            Triple field0%89:Uniform field1%90:Uniform field2%91:Uniform ->
-              Triple field0%89:Uniform (firstFunction%67:Heap
-                field1%90:Uniform) (secondFunction%68:Heap field2%91:Uniform))
+            Triple field0%92:Uniform field1%93:Uniform field2%94:Uniform ->
+              Triple field0%92:Uniform (firstFunction%67:Heap
+                field1%93:Uniform) (secondFunction%68:Heap field2%94:Uniform))
 }
 
 @export constructor NestedTripleLast/1
@@ -176,10 +176,10 @@ source: tests-integration/src/fixtures.rs
       case value%80:Heap of
         ReaderPair field0%81:Heap ->
           ReaderPair (\argument%82:Unboxed(Int) ->
-            bifunctorTupleDictBimap
-              (\element%83:Uniform -> firstFunction%78:Heap element%83:Uniform)
-              (\element%84:Uniform -> secondFunction%79:Heap element%84:Uniform)
-              (field0%81:Heap argument%82:Unboxed(Int)))
+            case field0%81:Heap argument%82:Unboxed(Int) of
+              Tuple field0%90:Uniform field1%91:Uniform ->
+                Tuple (firstFunction%78:Heap field0%90:Uniform) (secondFunction%79:Heap
+                  field1%91:Uniform))
 }
 
 @export constructor RecordPair/1

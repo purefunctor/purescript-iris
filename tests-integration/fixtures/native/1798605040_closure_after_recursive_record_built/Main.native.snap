@@ -25,17 +25,24 @@ function Main.main() -> Uniform
     v12: Uniform = call Main.make(v5, v11)
     v13: Heap = convert v12
     v14: Uniform = v13.size
-    dup v14
-    v15: Uniform = call Effect.Console.logShow(v14) unwind [v13]
-    drop v15
-    v16: Uniform = v13.later
-    dup v16
+    v15: Int = convert v14
+    v16: Heap = foreign Data_Show__showIntImpl(v15) unwind [v13]
+    v17: Uniform = foreign Effect_Console__log(v16) unwind [v13, v16]
+    drop v16
+    drop v17
+    v18: Uniform = v13.later
+    dup v18
     drop v13
-    v17: Heap = convert v16
-    v18: Int = 3
-    v19: Uniform = convert v18
-    v20: Uniform = apply v17(v19)
-    tail call Effect.Console.logShow(v20)
+    v19: Heap = convert v18
+    v20: Int = 3
+    v21: Uniform = convert v20
+    v22: Uniform = apply v19(v21)
+    v23: Int = convert v22
+    drop v22
+    v24: Heap = foreign Data_Show__showIntImpl(v23)
+    v25: Uniform = foreign Effect_Console__log(v24) unwind [v24]
+    drop v24
+    return v25
 
 function Main.lambda$closure(v0: Heap, v1: Uniform) -> Uniform closure/1
   b0():
@@ -66,15 +73,6 @@ function Main.make(v0: Int, v1: Heap) -> Uniform
     v14: Heap = record { size: v10, later: v13 }
     v15: Uniform = convert v14
     return v15
-
-function Effect.Console.logShow(v0: Uniform) -> Uniform
-  b0():
-    v1: Int = convert v0
-    drop v0
-    v2: Heap = foreign Data_Show__showIntImpl(v1)
-    v3: Uniform = foreign Effect_Console__log(v2) unwind [v2]
-    drop v2
-    return v3
 
 function Main.lambda$closure$2(v0: Heap, v1: Uniform) -> Uniform closure/1
   b0():

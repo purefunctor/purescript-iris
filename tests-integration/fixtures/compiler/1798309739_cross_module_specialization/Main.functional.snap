@@ -3,13 +3,13 @@ source: tests-integration/src/fixtures.rs
 ---
 @export partial = \n%1:Unboxed(Int) ->
   let
-    f%0:Heap = capture n%1:Unboxed(Int)
-  in [f%0:Heap 2, f%0:Heap 3]
+    a%20:Uniform = observe n%1:Unboxed(Int)
+  in [a%20:Uniform, a%20:Uniform]
 
 @export discarded = \b%2:Unboxed(Boolean) ->
   if b%2:Unboxed(Boolean)
     then let
-      arg%14:Uniform = observe -1
+      a%19:Uniform = observe -1
     in 42
     else 7
 
@@ -33,7 +33,19 @@ source: tests-integration/src/fixtures.rs
 
 @export same = \x%8:Heap y%9:Heap ->
   let
-    tail%13:Unboxed(Boolean) = let
-      tail%12:Unboxed(Boolean) = eq eqMiddle x%8:Heap.middle y%9:Heap.middle
-    in boolean.and (string.equal x%8:Heap.last y%9:Heap.last) tail%12:Unboxed(Boolean)
-  in boolean.and (integer.equal x%8:Heap.first y%9:Heap.first) tail%13:Unboxed(Boolean)
+    tail%16:Unboxed(Boolean) = case x%8:Heap.middle, y%9:Heap.middle of
+      Nothing, Nothing ->
+        true
+      Just left0%12:Uniform, Just right0%13:Uniform ->
+        case left0%12:Uniform, right0%13:Uniform of
+          Empty, Empty ->
+            true
+          Item left0%14:Unboxed(Int), Item right0%15:Unboxed(Int) ->
+            integer.equal left0%14:Unboxed(Int) right0%15:Unboxed(Int)
+          _, _ ->
+            false
+      _, _ ->
+        false
+  in let
+    tail%17:Unboxed(Boolean) = boolean.and (string.equal x%8:Heap.last y%9:Heap.last) tail%16:Unboxed(Boolean)
+  in boolean.and (integer.equal x%8:Heap.first y%9:Heap.first) tail%17:Unboxed(Boolean)

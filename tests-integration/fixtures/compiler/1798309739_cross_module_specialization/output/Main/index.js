@@ -1,4 +1,3 @@
-import * as Data_Eq from "../Data.Eq/index.js";
 import * as Library from "../Library/index.js";
 import { observe as Library_observe } from "../Library/foreign.js";
 export const Empty = "Empty";
@@ -7,12 +6,12 @@ export const Item = ($value0) => ({
   _1: $value0
 });
 export function partial(n) {
-  const f = Library.capture(n);
-  return [f(2 | 0), f(3 | 0)];
+  const a = Library_observe(n);
+  return [a, a];
 }
 export function discarded(b) {
   if (b) {
-    const arg = Library_observe(-1 | 0);
+    const a = Library_observe(-1 | 0);
     return 42 | 0;
   } else {
     return 7 | 0;
@@ -23,9 +22,36 @@ export function shared(n) {
 }
 export function same(x) {
   return (y) => {
-    const tail$1 = /* @__PURE__ */ Data_Eq.eq(eqMiddle)(x.middle)(y.middle);
-    const tail = x.last === y.last && tail$1;
-    return x.first === y.first && tail;
+    let $result;
+    const $scrutinee = x.middle;
+    const $scrutinee$1 = y.middle;
+    $case: {
+      if ($scrutinee === "Nothing" && $scrutinee$1 === "Nothing") {
+        $result = true;
+        break $case;
+      }
+      if ($scrutinee.tag === "Just" && $scrutinee$1.tag === "Just") {
+        const { _1: left0 } = $scrutinee;
+        const { _1: right0 } = $scrutinee$1;
+        if (left0 === "Empty" && right0 === "Empty") {
+          $result = true;
+          break $case;
+        }
+        if (left0.tag === "Item" && right0.tag === "Item") {
+          const { _1: left0$1 } = left0;
+          const { _1: right0$1 } = right0;
+          $result = left0$1 === right0$1;
+          break $case;
+        }
+        $result = false;
+        break $case;
+      }
+      $result = false;
+      break $case;
+    }
+    const tail = $result;
+    const tail$1 = x.last === y.last && tail;
+    return x.first === y.first && tail$1;
   };
 }
 export const eqMiddle = /* @__PURE__ */ (() => {

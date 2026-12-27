@@ -14,7 +14,7 @@ Middle :: Prim.Type
 Row :: Prim.Type
 
 Synonyms
-type Row = { first :: Prim.Int, last :: Prim.String, middle :: Main.Middle }
+type Row = { first :: Prim.Int, last :: Prim.String, middle :: Data.Maybe.Maybe Main.Middle }
 
 Derived
 derive Data.Eq.Eq Main.Middle

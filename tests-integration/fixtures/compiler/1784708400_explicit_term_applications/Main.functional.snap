@@ -3,4 +3,4 @@ source: tests-integration/src/fixtures.rs
 ---
 @export identity = \value%0:Uniform -> value%0:Uniform
 
-@export applyIdentity = \value%1:Uniform -> identity value%1:Uniform
+@export applyIdentity = \value%1:Uniform -> value%1:Uniform

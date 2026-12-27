@@ -22,9 +22,9 @@ source: tests-integration/src/fixtures.rs
 @export compareGenericArraysTwice = \eqADict%9:Heap ->
   \left%10:Heap right%11:Heap ->
     let
-      eqArrayDict%12:Heap = eqArray eqADict%9:Heap
-    in if eq eqArrayDict%12:Heap left%10:Heap right%11:Heap
-      then eq eqArrayDict%12:Heap right%11:Heap left%10:Heap
+      eq%65:Uniform = eqArrayImpl (eq eqADict%9:Heap)
+    in if eq%65:Uniform left%10:Heap right%11:Heap
+      then eq%65:Uniform right%11:Heap left%10:Heap
       else false
 
 @export compareNestedArraysTwice = \left%15:Heap right%16:Heap nestedLeft%13:Heap nestedRight%14:Heap ->
@@ -35,12 +35,13 @@ source: tests-integration/src/fixtures.rs
 @export distinctGivens = \eqADict%17:Heap eqBDict%21:Heap ->
   \leftA%18:Heap rightA%19:Heap leftB%22:Heap rightB%23:Heap ->
     let
-      eqArrayDict%20:Heap = eqArray eqADict%17:Heap
-      eqArrayDict%24:Heap = eqArray eqBDict%21:Heap
-    in if eq eqArrayDict%20:Heap leftA%18:Heap rightA%19:Heap
-      then eq eqArrayDict%20:Heap rightA%19:Heap leftA%18:Heap
-      else if eq eqArrayDict%24:Heap leftB%22:Heap rightB%23:Heap
-        then eq eqArrayDict%24:Heap rightB%23:Heap leftB%22:Heap
+      eq%63:Uniform = eqArrayImpl (eq eqADict%17:Heap)
+    in let
+      eq%64:Uniform = eqArrayImpl (eq eqBDict%21:Heap)
+    in if eq%63:Uniform leftA%18:Heap rightA%19:Heap
+      then eq%63:Uniform rightA%19:Heap leftA%18:Heap
+      else if eq%64:Uniform leftB%22:Heap rightB%23:Heap
+        then eq%64:Uniform rightB%23:Heap leftB%22:Heap
         else false
 
 @export distinctSubgoals = \leftInt%25:Heap rightInt%26:Heap leftBoolean%27:Heap rightBoolean%28:Heap ->
@@ -65,9 +66,9 @@ source: tests-integration/src/fixtures.rs
 @export compareSuperclassArraysTwice = \orderedADict%33:Heap ->
   \left%34:Heap right%35:Heap ->
     let
-      eqArrayDict%36:Heap = eqArray (orderedADict%33:Heap."Eq0"())
-    in if eq eqArrayDict%36:Heap left%34:Heap right%35:Heap
-      then eq eqArrayDict%36:Heap right%35:Heap left%34:Heap
+      eq%62:Uniform = eqArrayImpl (eq (orderedADict%33:Heap."Eq0"()))
+    in if eq%62:Uniform left%34:Heap right%35:Heap
+      then eq%62:Uniform right%35:Heap left%34:Heap
       else false
 
 @export compareSuperclassTwice = \orderedADict%37:Heap ->
@@ -91,11 +92,11 @@ source: tests-integration/src/fixtures.rs
     else false
 
 @export equationScope = \$boolean%50:Unboxed(Boolean) $array%51:Heap $array%52:Heap ->
-  case $boolean%50:Unboxed(Boolean), $array%51:Heap, $array%52:Heap of
-    true, left%53:Heap, right%54:Heap ->
-      eqArrayIntDictEq left%53:Heap right%54:Heap
-    false, left%55:Heap, right%56:Heap ->
-      eqArrayIntDictEq right%56:Heap left%55:Heap
+  case $boolean%50:Unboxed(Boolean) of
+    true ->
+      eqArrayIntDictEq $array%51:Heap $array%52:Heap
+    false ->
+      eqArrayIntDictEq $array%52:Heap $array%51:Heap
 
 @export firstComparison = false
 

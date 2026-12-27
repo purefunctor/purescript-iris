@@ -208,15 +208,17 @@ function Main.checked(v0: Int, v1: Heap) -> Uniform
     v16: Heap = foreign Data_Show__showIntImpl(v11)
     v17: Heap = string.append v15, v16
     drop v16
-    tail call Partial.Unsafe.unsafeCrashWith(v17)
+    v18: Uniform = foreign Partial___crashWith(v17) unwind [v17]
+    drop v17
+    return v18
   b6():
-    v18: Int = 1
-    v19: Int = integer.add v11, v18
-    v20: Uniform = convert v19
-    v21: Uniform = convert v13
-    v22: Heap = construct 1 [v20, v21]
-    v23: Uniform = convert v22
-    return v23
+    v19: Int = 1
+    v20: Int = integer.add v11, v19
+    v21: Uniform = convert v20
+    v22: Uniform = convert v13
+    v23: Heap = construct 1 [v21, v22]
+    v24: Uniform = convert v23
+    return v24
 
 function Main.label(v0: Int, v1: Int) -> Uniform
   b0():
@@ -230,12 +232,6 @@ function Main.label(v0: Int, v1: Int) -> Uniform
     drop v5
     v7: Uniform = convert v6
     return v7
-
-function Partial.Unsafe.unsafeCrashWith(v0: Heap) -> Uniform
-  b0():
-    v1: Uniform = foreign Partial___crashWith(v0) unwind [v0]
-    drop v0
-    return v1
 
 function Effect.Console.log$closure(v0: Heap) -> Uniform closure/0
   b0():

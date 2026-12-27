@@ -11,8 +11,12 @@ source: tests-integration/src/fixtures.rs
   |                                 ^ 9:1 describe value = Maybe.maybe "none" show value
 4 |   return Data_Maybe.maybe("none")(Data_Show_showIntImpl)(value);
   |   ^ 9:18 Maybe.maybe "none" show value
+  |                           ^ 9:30 "none" show value
+  |                                 ^ 9:18 Maybe.maybe "none" show value
   |                                   ^ 9:37 show value
   |                                                        ^ 9:18 Maybe.maybe "none" show value
+  |                                                          ^ 9:42 value
+  |                                                               ^ 9:18 Maybe.maybe "none" show value
 5 | }
   | ^ 9:1 describe value = Maybe.maybe "none" show value
 6 | export const present = {

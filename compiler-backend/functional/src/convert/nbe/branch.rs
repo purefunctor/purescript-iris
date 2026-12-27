@@ -9,6 +9,22 @@ pub(super) enum Match {
 }
 
 impl Match {
+    fn refinement(&self) -> Option<Value> {
+        match self {
+            Match::Constructor(global, arguments) => {
+                let fields = arguments.iter().map(|argument| {
+                    let Match::Bind(parameter) = argument else { return None };
+                    Some(Rc::new(Value::Local(parameter.clone())))
+                });
+                Some(Value::Construct(global.clone(), fields.collect::<Option<_>>()?))
+            }
+            Match::Literal(literal) if !matches!(literal, Literal::Number(_)) => {
+                Some(Value::Literal(literal.clone()))
+            }
+            _ => None,
+        }
+    }
+
     pub(super) fn emit<Q>(&self, context: &mut Context<'_, Q>) -> ConversionResult<PatternId>
     where
         Q: checking::ExternalQueries,
@@ -62,42 +78,92 @@ where
     pub(super) fn case(
         &self,
         env: &Env,
-        scrutinee: &V,
+        scrutinees: &[ExpressionId],
         alternatives: &[CaseAlternative],
     ) -> Option<V> {
-        if self.stable(scrutinee) {
-            self.protect(scrutinee, self.level.get())?;
-
-            for arm in alternatives {
-                let mut inner = env.clone();
-                match self.match_pattern(&mut inner, arm.patterns[0], scrutinee) {
-                    Some(false) => continue,
-                    None => break,
-                    Some(true) => {
-                        if matches!(
-                            self.storage(env)[arm.expression].kind,
-                            ExpressionKind::Guarded { .. }
-                        ) {
-                            return None;
-                        }
-
-                        return Some(self.reduce(self.eval(&inner, arm.expression)?));
-                    }
-                }
+        let values = scrutinees.iter().map(|id| self.eval(env, *id));
+        let values = values.collect::<Option<Vec<_>>>()?;
+        let stable: Vec<_> = values.iter().map(|v| self.stable(v)).collect();
+        for (value, &stable) in values.iter().zip(&stable) {
+            if stable {
+                self.protect(value, self.level.get())?;
             }
         }
 
         let mut arms = Vec::new();
-        for arm in alternatives {
+        'arms: for arm in alternatives {
+            let mut inner = env.clone();
+            let mut patterns = Vec::new();
+            for (index, &pattern) in arm.patterns.iter().enumerate() {
+                let value = &values[index];
+                if stable[index] {
+                    let start = inner.bindings.len();
+                    match self.match_pattern(&mut inner, pattern, value) {
+                        Some(false) => continue 'arms,
+                        Some(true) => {
+                            patterns.push(Match::Ignore);
+                            continue;
+                        }
+                        None => inner.bindings.truncate(start),
+                    }
+                }
+
+                let pattern = self.reflect_pattern(&mut inner, pattern, 0)?;
+                let id = scrutinees[index];
+                if let ExpressionKind::Local { parameter } = &self.storage(env)[id].kind
+                    && matches!(value.as_ref(), Value::Local(_))
+                    && let Some(known) = pattern.refinement()
+                {
+                    let refined = Value::Saved(value.clone(), Rc::new(known));
+                    inner.bindings.push((parameter.id, Rc::new(refined)));
+                }
+                patterns.push(pattern);
+            }
+
             if matches!(self.storage(env)[arm.expression].kind, ExpressionKind::Guarded { .. }) {
                 return None;
             }
 
-            let mut inner = env.clone();
-            let pattern = self.reflect_pattern(&mut inner, arm.patterns[0], 0)?;
-            arms.push((pattern, self.eval(&inner, arm.expression)?));
+            let known = patterns.iter().all(|p| matches!(p, Match::Ignore));
+            if known && arms.is_empty() && stable.iter().all(|&s| s) {
+                self.simplified_match.set(true);
+                return Some(self.reduce(self.eval(&inner, arm.expression)?));
+            }
+
+            if arms.is_empty() && (values.len() > 1 || env.module.is_some()) {
+                if !self.expand_matches || (alternatives.len() > 4 && !self.forced.get()) {
+                    return None;
+                }
+                self.expanded_match.set(true);
+            }
+
+            arms.push((patterns, self.eval(&inner, arm.expression)?));
+            if known {
+                break;
+            }
         }
 
-        Some(Rc::new(Value::Case(scrutinee.clone(), arms)))
+        if arms.is_empty() {
+            return None;
+        }
+
+        let mut values = values;
+        for (i, stable) in stable.into_iter().enumerate().rev() {
+            if stable && arms.iter().all(|(patterns, _)| matches!(patterns[i], Match::Ignore)) {
+                values.remove(i);
+                for (patterns, _) in &mut arms {
+                    patterns.remove(i);
+                }
+            }
+        }
+
+        let simplified = values.len() < scrutinees.len() || arms.len() < alternatives.len();
+        let result = Rc::new(Value::Case(values, arms));
+        if simplified {
+            self.simplified_match.set(true);
+            return Some(self.reduce(result));
+        }
+
+        Some(result)
     }
 }

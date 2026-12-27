@@ -20,8 +20,8 @@ source: tests-integration/src/fixtures.rs
 }
 
 @export roundtrip = \value%8:Heap ->
-  to genericPhantomConstructorArgumentInt (from genericPhantomConstructorArgumentInt value%8:Heap)
+  Phantom (from genericPhantomConstructorArgumentInt value%8:Heap)
 
-@export result = unsafeCoerce 42
+@export result = 42
 
 @export observed = 37

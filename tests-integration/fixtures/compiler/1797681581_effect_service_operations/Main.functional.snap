@@ -44,9 +44,9 @@ live = \hasBundlePoolMetricsServicesDict%14:Heap ->
               Run (uncurried \ ->
                 uncurried.call effect.pure (Bind (effArgument%26:Uniform
                   services%22:Heap) (\$unit%24:Uniform ->
-                  lookup { getService: \environment%25:Heap -> environment%25:Heap."Main.Pool" }
-                    bookId%21:Unboxed(Int)
-                    services%22:Heap))())
+                  Run (uncurried \ ->
+                    uncurried.call effect.pure (Pure (string.append services%22:Heap."Main.Pool" (string.append "#" (showIntImpl
+                      bookId%21:Unboxed(Int)))))())))())
       }))())
 
 title = \hasCatalogueServicesDict%33:Heap ->

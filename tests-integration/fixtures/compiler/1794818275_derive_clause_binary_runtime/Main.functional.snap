@@ -75,8 +75,7 @@ source: tests-integration/src/fixtures.rs
   secondFunction%49:Heap = identity categoryFn
 in string.append (showIntImpl 3) (secondFunction%49:Heap "right")
 
-@export traversed = eq
-  (eqMaybe eqPairIntStringDict)
+@export traversed = eq (eqMaybe eqPairIntStringDict)
   (bitraverse bitraversablePair applicativeMaybe
     (\a%46:Unboxed(Int) -> Just (integer.add a%46:Unboxed(Int) 7))
     (\b%47:Heap -> Just (string.append b%47:Heap "!"))

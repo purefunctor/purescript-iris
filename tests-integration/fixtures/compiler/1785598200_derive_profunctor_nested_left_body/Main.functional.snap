@@ -19,8 +19,8 @@ source: tests-integration/src/fixtures.rs
     \firstFunction%5:Heap secondFunction%6:Heap value%7:Heap ->
       case value%7:Heap of
         NestedLeft field0%8:Heap ->
-          NestedLeft (case field0%8:Heap of
-            Function field0%11:Heap ->
-              Function (\argument%12:Uniform ->
-                field0%11:Heap (firstFunction%5:Heap argument%12:Uniform)))
+          NestedLeft (dimap profunctorFunction
+            (\element%9:Uniform -> firstFunction%5:Heap element%9:Uniform)
+            (\unchanged%10:Unboxed(Int) -> unchanged%10:Unboxed(Int))
+            field0%8:Heap)
 }

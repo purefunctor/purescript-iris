@@ -20,7 +20,7 @@ source: tests-integration/src/fixtures.rs
 @export useTwice = \baseValueDict%8:Heap ->
   \proxy%11:Heap ->
     let
-      chainZeroDict%15:Heap = { chain: base baseValueDict%8:Heap }
+      chain%15:Uniform = base baseValueDict%8:Heap
     in [0, 0]
 
 @export result = [0, 0]

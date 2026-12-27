@@ -255,8 +255,10 @@ function Main.crash$closure(v0: Heap, v1: Uniform) -> Uniform closure/1
     v2: Heap = constant 10
     v3: Heap = constant 9
     v4: Heap = string.append v2, v3
+    v5: Uniform = foreign Partial___crashWith(v4) unwind [v0, v4]
+    drop v4
     drop v0
-    tail call Partial.Unsafe.unsafeCrashWith(v4)
+    return v5
 
 function Effect.Exception.lambda$closure$3(v0: Heap) -> Uniform closure/0
   b0():
@@ -268,12 +270,6 @@ function Effect.Exception.lambda$closure$3(v0: Heap) -> Uniform closure/0
     v5: Uniform = convert v4
     drop v0
     return v5
-
-function Partial.Unsafe.unsafeCrashWith(v0: Heap) -> Uniform
-  b0():
-    v1: Uniform = foreign Partial___crashWith(v0) unwind [v0]
-    drop v0
-    return v1
 
 function closure(v0: Heap) -> Uniform closure/0
   b0():
@@ -940,8 +936,10 @@ function Main.crash$closure$2(v0: Heap, v1: Uniform) -> Uniform closure/1
     v2: Heap = constant 10
     v3: Heap = constant 52
     v4: Heap = string.append v2, v3
+    v5: Uniform = foreign Partial___crashWith(v4) unwind [v0, v4]
+    drop v4
     drop v0
-    tail call Partial.Unsafe.unsafeCrashWith(v4)
+    return v5
 
 function Main.lambda$closure$13(v0: Heap, v1: Uniform) -> Uniform closure/1
   b0():
@@ -974,8 +972,10 @@ function Main.crash$closure$3(v0: Heap, v1: Uniform) -> Uniform closure/1
     v2: Heap = constant 10
     v3: Heap = constant 51
     v4: Heap = string.append v2, v3
+    v5: Uniform = foreign Partial___crashWith(v4) unwind [v0, v4]
+    drop v4
     drop v0
-    tail call Partial.Unsafe.unsafeCrashWith(v4)
+    return v5
 
 function Main.lambda$closure$15(v0: Heap, v1: Uniform) -> Uniform closure/1
   b0():

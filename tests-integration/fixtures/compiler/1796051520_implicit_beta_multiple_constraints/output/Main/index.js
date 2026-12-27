@@ -1,9 +1,9 @@
 import * as Data_Show from "../Data.Show/index.js";
-import { showIntImpl as Data_Show_showIntImpl } from "../Data.Show/foreign.js";
+import { showArrayImpl as Data_Show_showArrayImpl, showIntImpl as Data_Show_showIntImpl } from "../Data.Show/foreign.js";
 export function open(showADict) {
   return (value) => {
-    const showBDict = /* @__PURE__ */ Data_Show.showArray(showADict);
-    const $result = (b) => (c) => /* @__PURE__ */ Data_Show.show(showBDict)(b) + (/* @__PURE__ */ Data_Show.show(Data_Show.showBoolean)(c) + /* @__PURE__ */ Data_Show.show(showBDict)(b));
+    const show = Data_Show_showArrayImpl(/* @__PURE__ */ Data_Show.show(showADict));
+    const $result = (b) => (c) => /* @__PURE__ */ show(b) + (/* @__PURE__ */ Data_Show.show(Data_Show.showBoolean)(c) + /* @__PURE__ */ show(b));
     return /* @__PURE__ */ $result([value])(true);
   };
 }

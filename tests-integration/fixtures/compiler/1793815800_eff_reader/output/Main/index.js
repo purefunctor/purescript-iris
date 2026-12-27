@@ -85,10 +85,8 @@ function program(hasBundleNameCountServicesDict) {
                                               return {
                                                 tag: "Run",
                                                 _1: () => {
-                                                  const appliedArgument = Data_Show_showIntImpl(count);
-                                                  const combined = mappedValue + (" & " + appliedArgument);
-                                                  const message = outer + (", " + (inner + (", " + (local + (", " + combined)))));
-                                                  const effArgument$6 = report(message);
+                                                  const combined = mappedValue + (" & " + Data_Show_showIntImpl(count));
+                                                  const effArgument$6 = report(outer + (", " + (inner + (", " + (local + (", " + combined))))));
                                                   return {
                                                     tag: "Run",
                                                     _1: () => {

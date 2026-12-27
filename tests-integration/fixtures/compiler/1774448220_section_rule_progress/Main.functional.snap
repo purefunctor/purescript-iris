@@ -42,8 +42,7 @@ source: tests-integration/src/fixtures.rs
 
 @export whileM' = \monadRecMDict%27:Heap applicativeFDict%31:Heap monoidFADict%30:Heap ->
   \p%28:Uniform f%32:Uniform ->
-    tailRecM
-      monadRecMDict%27:Heap
+    tailRecM monadRecMDict%27:Heap
       (liftIfM applyFn (monadRecMDict%27:Heap."Bind1"()) p%28:Uniform
         (\section417%29:Uniform ->
           appendM monadRecMDict%27:Heap applicativeFDict%31:Heap

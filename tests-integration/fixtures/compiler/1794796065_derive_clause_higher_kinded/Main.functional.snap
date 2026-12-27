@@ -24,8 +24,7 @@ source: tests-integration/src/fixtures.rs
         Nil ->
           accumulator%6:Uniform
         Cons field0%8:Uniform field1%9:Heap ->
-          function%5:Heap
-            field0%8:Uniform
+          function%5:Heap field0%8:Uniform
             (foldr foldableList
               (\element%10:Uniform accumulator%11:Uniform ->
                 function%5:Heap element%10:Uniform accumulator%11:Uniform)
@@ -49,9 +48,7 @@ source: tests-integration/src/fixtures.rs
           Nil ->
             mempty monoidMDict%21:Heap
           Cons field0%22:Uniform field1%23:Heap ->
-            append
-              (monoidMDict%21:Heap."Semigroup0"())
-              (function%19:Heap field0%22:Uniform)
+            append (monoidMDict%21:Heap."Semigroup0"()) (function%19:Heap field0%22:Uniform)
               (foldMap foldableList monoidMDict%21:Heap
                 (\element%24:Uniform -> function%19:Heap element%24:Uniform)
                 field1%23:Heap)
@@ -69,8 +66,7 @@ source: tests-integration/src/fixtures.rs
           Nil ->
             pure applicativeMDict%27:Heap Nil
           Cons field0%28:Uniform field1%29:Heap ->
-            apply
-              Apply0Dict%30:Heap
+            apply Apply0Dict%30:Heap
               (map (Apply0Dict%30:Heap."Functor0"())
                 (\field0Result%31:Uniform field1Result%32:Heap ->
                   Cons field0Result%31:Uniform field1Result%32:Heap)

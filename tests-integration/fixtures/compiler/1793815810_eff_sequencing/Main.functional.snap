@@ -48,8 +48,7 @@ program = \hasCounterServicesDict%3:Heap ->
   let
     environment%32:Heap = mark "environment" (insertKey "Main.Counter" 7 none)
   in let
-    stored%33:Heap = mark
-      "program"
+    stored%33:Heap = mark "program"
       {
         action:
           program { getService: \environment%41:Heap -> environment%41:Heap."Main.Counter" } 11

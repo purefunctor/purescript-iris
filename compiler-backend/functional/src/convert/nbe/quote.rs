@@ -1,14 +1,22 @@
 use super::*;
 
+fn case_cost(arms: usize) -> usize {
+    6 + 4 * arms
+}
+
 fn cost(storage: &Storage, root: ExpressionId) -> usize {
     let mut pending = vec![root];
     let mut cost = 0;
     while let Some(id) = pending.pop() {
         let kind = &storage[id].kind;
         cost += match kind {
-            ExpressionKind::Application { arguments, .. } => 2 * arguments.len().max(1),
+            ExpressionKind::Application { arguments, .. }
+            | ExpressionKind::UncurriedApplication { arguments, synthetic: true, .. } => {
+                2 * arguments.len().max(1)
+            }
             ExpressionKind::Abstraction { parameters, .. } => 3 * parameters.len(),
             ExpressionKind::Let { bindings, .. } => 4 * bindings.len(),
+            ExpressionKind::Record { fields } => 1 + fields.len() * 3,
             ExpressionKind::Project { field, .. } => 1 + field.name.len() / 3,
             ExpressionKind::SynthesizedEvidence { .. } => 8,
             _ => 1,
@@ -28,7 +36,7 @@ impl<Q> Eval<'_, '_, Q>
 where
     Q: checking::ExternalQueries + crate::ExternalQueries,
 {
-    pub(super) fn normal_form(&self, id: ExpressionId) -> Option<V> {
+    pub(super) fn normal_form(&self, id: ExpressionId, first: bool) -> Option<V> {
         let storage = &self.context.storage;
         if let ExpressionKind::Guarded { alternatives } = &storage[id].kind {
             let mut branches = Vec::new();
@@ -65,6 +73,15 @@ where
         let mut score = 0;
         let normal = self.quote(&value, &mut score, 0)?;
 
+        if let ExpressionKind::Case { alternatives, .. } = &storage[id].kind {
+            let original = initial - 1 + case_cost(alternatives.len());
+            return (self.simplified_match.get() && score < original).then_some(normal);
+        }
+
+        if !first {
+            return (score < initial).then_some(normal);
+        }
+
         let mut result = normal.as_ref();
         while let Value::Let(_, _, body) = result {
             result = body.as_ref();
@@ -72,8 +89,18 @@ where
 
         let growth = if self.forced.get() {
             80
-        } else if self.reductions.get() >= 16 && matches!(result, Value::Binary(..)) {
+        } else if self.reductions.get() >= 16
+            && let Value::Binary(_, _, right) = result
+            && (self.stable(right)
+                || (!self.expanded_match.get()
+                    && matches!(
+                        right.as_ref(),
+                        Value::Binary(BinaryOperator::BooleanAnd | BinaryOperator::BooleanOr, ..)
+                    )))
+        {
             60
+        } else if self.expanded_match.get() {
+            return None;
         } else {
             0
         };
@@ -170,36 +197,46 @@ where
                 }
 
                 let rhs = child(rhs)?;
-                let body = child(body)?;
+                let mut body = child(body)?;
 
                 if self.uses.borrow().get(&p.id) == Some(&1) {
-                    match body.as_ref() {
-                        Value::Bind(first, param, rest) if bound(first) => {
-                            return Some(Rc::new(Value::Bind(rhs, param.clone(), rest.clone())));
+                    let demanded = |v: &&mut V| bound(v) || !self.stable(v);
+                    let mut position = &mut body;
+                    loop {
+                        if bound(position) {
+                            *position = rhs;
+                            *score -= 1;
+                            return Some(body);
                         }
-                        Value::Pure(first) if bound(first) => {
-                            return Some(Rc::new(Value::Pure(rhs)));
-                        }
-                        Value::Project(first, field) if bound(first) => {
-                            return Some(Rc::new(Value::Project(rhs, field.clone())));
-                        }
-                        Value::Unary(op, first) if bound(first) => {
-                            return Some(Rc::new(Value::Unary(*op, rhs)));
-                        }
-                        Value::Binary(op, first, right) if bound(first) => {
-                            return Some(Rc::new(Value::Binary(*op, rhs, right.clone())));
-                        }
-                        Value::Call(first, args, unc, syn) if bound(first) => {
-                            return Some(Rc::new(Value::Call(rhs, args.clone(), *unc, *syn)));
-                        }
-                        Value::Call(f, args, unc, syn)
-                            if self.stable(f) && args.first().is_some_and(bound) =>
-                        {
-                            let mut args = args.clone();
-                            args[0] = rhs;
-                            return Some(Rc::new(Value::Call(f.clone(), args, *unc, *syn)));
-                        }
-                        _ => (),
+
+                        let Some(value) = Rc::get_mut(position) else { break };
+                        let next = match value {
+                            Value::Let(_, first, _)
+                            | Value::Project(first, _)
+                            | Value::Unary(_, first)
+                            | Value::Branch(first, _, _)
+                            | Value::Binary(
+                                BinaryOperator::BooleanAnd | BinaryOperator::BooleanOr,
+                                first,
+                                _,
+                            ) => Some(first),
+                            Value::Binary(_, left, right) | Value::Index(left, right) => {
+                                [left, right].into_iter().find(demanded)
+                            }
+                            Value::Call(f, args, uncurried, _) => {
+                                let count = if *uncurried { args.len() } else { 1 };
+                                std::iter::once(f).chain(args.iter_mut().take(count)).find(demanded)
+                            }
+                            Value::Case(values, _)
+                            | Value::Construct(_, values)
+                            | Value::Array(values) => values.iter_mut().find(demanded),
+                            Value::Record(fields) => {
+                                fields.iter_mut().map(|(_, v)| v).find(demanded)
+                            }
+                            _ => None,
+                        };
+                        let Some(next) = next else { break };
+                        position = next;
                     }
                 }
 
@@ -208,10 +245,8 @@ where
             Value::Call(f, args, uncurried, synthetic) => {
                 let f = child(f)?;
                 let actual = args.iter().map(child).collect::<Option<_>>()?;
-                (
-                    Value::Call(f, actual, *uncurried, *synthetic),
-                    if *uncurried { 1 } else { args.len() * 2 },
-                )
+                let cost = if *uncurried && !synthetic { 1 } else { args.len().max(1) * 2 };
+                (Value::Call(f, actual, *uncurried, *synthetic), cost)
             }
             Value::Construct(g, args) => {
                 self.visible(g)?;
@@ -231,10 +266,10 @@ where
             }
             Value::Index(a, b) => (Value::Index(child(a)?, child(b)?), 1),
             Value::Branch(a, b, c) => (Value::Branch(child(a)?, child(b)?, child(c)?), 2),
-            Value::Case(value, arms) => {
-                let value = child(value)?;
+            Value::Case(values, arms) => {
+                let values = values.iter().map(&mut child).collect::<Option<_>>()?;
                 let branches = arms.iter().map(|(pat, v)| Some((pat.clone(), child(v)?)));
-                (Value::Case(value, branches.collect::<Option<_>>()?), 5 + arms.len() * 3)
+                (Value::Case(values, branches.collect::<Option<_>>()?), case_cost(arms.len()))
             }
             Value::Unary(op, a) => (Value::Unary(*op, child(a)?), 1),
             Value::Binary(op, a, b) => (Value::Binary(*op, child(a)?, child(b)?), 1),
@@ -326,11 +361,15 @@ where
         },
         Value::Project(v, field) => E::Project { record: emit(context, v)?, field: field.clone() },
         Value::Index(a, b) => E::Index { value: emit(context, a)?, index: emit(context, b)? },
-        Value::Case(value, arms) => {
-            let scrutinees = Arc::from([emit(context, value)?]);
-            let alternatives = arms.iter().map(|(pat, v)| {
+        Value::Case(values, arms) => {
+            let scrutinees =
+                values.iter().map(|v| emit(context, v)).collect::<ConversionResult<_>>()?;
+            let alternatives = arms.iter().map(|(patterns, v)| {
                 Ok(CaseAlternative {
-                    patterns: Arc::from([pat.emit(context)?]),
+                    patterns: patterns
+                        .iter()
+                        .map(|p| p.emit(context))
+                        .collect::<ConversionResult<_>>()?,
                     expression: emit(context, v)?,
                     origin: context.origin,
                 })

@@ -50,17 +50,17 @@ source: tests-integration/src/fixtures.rs
   foldr:
     \function%33:Heap accumulator%34:Uniform value%35:Heap ->
       case value%35:Heap of
-        RightNested field0%55:Heap ->
-          case field0%55:Heap of
-            Product field0%56:Unboxed(Int) field1%57:Uniform ->
-              function%33:Heap field1%57:Uniform accumulator%34:Uniform,
+        RightNested field0%36:Heap ->
+          case field0%36:Heap of
+            Product field0%54:Unboxed(Int) field1%55:Uniform ->
+              function%33:Heap field1%55:Uniform accumulator%34:Uniform,
   foldl:
     \function%39:Heap accumulator%40:Uniform value%41:Heap ->
       case value%41:Heap of
-        RightNested field0%52:Heap ->
-          case field0%52:Heap of
-            Product field0%53:Unboxed(Int) field1%54:Uniform ->
-              function%39:Heap accumulator%40:Uniform field1%54:Uniform,
+        RightNested field0%42:Heap ->
+          case field0%42:Heap of
+            Product field0%52:Unboxed(Int) field1%53:Uniform ->
+              function%39:Heap accumulator%40:Uniform field1%53:Uniform,
   foldMap:
     \monoidMDict%48:Heap ->
       \function%45:Heap value%46:Heap ->

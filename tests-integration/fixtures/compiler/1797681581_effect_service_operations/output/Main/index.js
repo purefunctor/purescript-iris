@@ -61,7 +61,17 @@ function live(hasBundlePoolMetricsServicesDict) {
                 return {
                   tag: "Bind",
                   _1: effArgument$1(services),
-                  _2: ($unit) => /* @__PURE__ */ lookup({ getService: (environment$3) => environment$3["Main.Pool"] })(bookId)(services)
+                  _2: ($unit) => {
+                    return {
+                      tag: "Run",
+                      _1: () => {
+                        return {
+                          tag: "Pure",
+                          _1: services["Main.Pool"] + ("#" + /* @__PURE__ */ Data_Show_showIntImpl(bookId))
+                        };
+                      }
+                    };
+                  }
                 };
               }
             };

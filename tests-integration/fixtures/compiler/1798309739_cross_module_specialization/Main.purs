@@ -1,5 +1,6 @@
 module Main where
 
+import Data.Maybe (Maybe)
 import Library (capture, keep, twice)
 import Prelude (class Eq, eq, negate, otherwise)
 
@@ -18,7 +19,7 @@ data Middle = Empty | Item Int
 
 derive instance eqMiddle :: Eq Middle
 
-type Row = { first :: Int, middle :: Middle, last :: String }
+type Row = { first :: Int, middle :: Maybe Middle, last :: String }
 
 same :: Row -> Row -> Boolean
 same x y = eq x y

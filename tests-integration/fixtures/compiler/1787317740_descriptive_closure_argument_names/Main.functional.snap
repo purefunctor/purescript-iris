@@ -15,10 +15,10 @@ source: tests-integration/src/fixtures.rs
       value%1:Unboxed(Int)
 
 @export multiArgument = \$boolean%2:Unboxed(Boolean) $int%3:Unboxed(Int) ->
-  case $boolean%2:Unboxed(Boolean), $int%3:Unboxed(Int) of
-    true, value%4:Unboxed(Int) ->
-      value%4:Unboxed(Int)
-    false, _ ->
+  case $boolean%2:Unboxed(Boolean) of
+    true ->
+      $int%3:Unboxed(Int)
+    false ->
       0
 
 @export singleConstructor = \$box%6:Heap@(Box value%5:Unboxed(Int)) -> value%5:Unboxed(Int)

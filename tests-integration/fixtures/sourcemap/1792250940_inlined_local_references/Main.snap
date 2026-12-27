@@ -57,7 +57,7 @@ source: tests-integration/src/fixtures.rs
    | ^ 27:1 distance = Meters >>> Distance
    |        ^ (distance) 27:1 distance = Meters >>> Distance
    |                                           ^ 27:1 distance = Meters >>> Distance
-23 |   return /* @__PURE__ */ ((value) => value)(composeArgument);
+23 |   return composeArgument;
    |   ^ 27:12 Meters >>> Distance
 24 | }
    | ^ 27:1 distance = Meters >>> Distance

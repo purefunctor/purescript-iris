@@ -25,3 +25,9 @@ applied = \choice ->
   identity case choice of
     (One value) -> value
     _ -> 0
+
+refined :: Main.Choice Prim.Int -> { original :: Main.Choice Prim.Int, values :: Prim.Array Prim.Int }
+refined = \choice ->
+  case choice of
+    (One value) -> { original: choice, values: [value, applied choice] }
+    _ -> { original: choice, values: [] }

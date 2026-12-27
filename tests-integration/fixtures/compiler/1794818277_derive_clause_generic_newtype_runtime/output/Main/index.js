@@ -1,12 +1,14 @@
 import * as Data_Generic_Rep from "../Data.Generic.Rep/index.js";
-import * as Unsafe_Coerce from "../Unsafe.Coerce/index.js";
 import * as $runtime from "../runtime.js";
 export const Phantom = ($value0) => ({
   tag: "Phantom",
   _1: $value0
 });
 export function roundtrip(value) {
-  return /* @__PURE__ */ Data_Generic_Rep.to(genericPhantomConstructorArgumentInt)(/* @__PURE__ */ Data_Generic_Rep.from(genericPhantomConstructorArgumentInt)(value));
+  return {
+    tag: "Phantom",
+    _1: /* @__PURE__ */ Data_Generic_Rep.from(genericPhantomConstructorArgumentInt)(value)
+  };
 }
 export const genericPhantomConstructorArgumentInt = /* @__PURE__ */ (() => {
   return {
@@ -28,5 +30,5 @@ export const genericTaggedConstructorArgument = {
   to: (representation) => representation,
   from: (value) => value
 };
-export const result = /* @__PURE__ */ Unsafe_Coerce.unsafeCoerce(42 | 0);
+export const result = 42 | 0;
 export const observed = 37 | 0;

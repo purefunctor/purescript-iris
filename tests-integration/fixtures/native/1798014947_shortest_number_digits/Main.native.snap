@@ -201,7 +201,12 @@ function Main.main() -> Uniform
     v127: Heap = constant 0
     v128: Heap = foreign Data_Array__filterImpl(v127, v126) unwind [v126]
     drop v126
-    tail call Effect.Console.logShow(v128)
+    v129: Heap = constant 1
+    v130: Heap = foreign Data_Show__showArrayImpl(v129, v128) unwind [v128]
+    drop v128
+    v131: Uniform = foreign Effect_Console__log(v130) unwind [v130]
+    drop v130
+    return v131
 
 function Main.specials$init() -> Uniform initializer
   b0():
@@ -319,15 +324,6 @@ function Main.misprinted$closure(v0: Heap, v1: Uniform) -> Uniform closure/1
     v9: Heap = construct 1 [v8]
     drop v0
     tail call Data.Eq.notEq(v7, v9)
-
-function Effect.Console.logShow(v0: Heap) -> Uniform
-  b0():
-    v1: Heap = constant 1
-    v2: Heap = foreign Data_Show__showArrayImpl(v1, v0) unwind [v0]
-    drop v0
-    v3: Uniform = foreign Effect_Console__log(v2) unwind [v2]
-    drop v2
-    return v3
 
 function Data.Show.showIntImpl$closure(v0: Heap, v1: Uniform) -> Uniform closure/1
   b0():

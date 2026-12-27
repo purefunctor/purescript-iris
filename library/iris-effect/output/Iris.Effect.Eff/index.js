@@ -81,7 +81,11 @@ export function fail(error) {
 }
 function $catch(program) {
   return (handler) => {
-    return (environment) => Iris_Effect_Fiber.catchStep(program(environment))((error) => handler(error)(environment));
+    return (environment) => ({
+      tag: "Catch",
+      _1: program(environment),
+      _2: (error) => handler(error)(environment)
+    });
   };
 }
 export function mapError($function) {
@@ -163,7 +167,11 @@ export function async(register) {
   };
 }
 export function fork(program) {
-  return (environment) => Iris_Effect_Fiber.forkStep(deferred(environment)(program))(/* @__PURE__ */ Control_Category.identity(Control_Category.categoryFn));
+  return (environment) => ({
+    tag: "Fork",
+    _1: deferred(environment)(program),
+    _2: /* @__PURE__ */ Control_Category.identity(Control_Category.categoryFn)
+  });
 }
 export function supervise(program) {
   return (environment) => ({
@@ -172,7 +180,11 @@ export function supervise(program) {
   });
 }
 export function join(fiber) {
-  return ($environment) => Iris_Effect_Fiber.bindStep(awaitStep(fiber))(exitStep);
+  return ($environment) => ({
+    tag: "Bind",
+    _1: awaitStep(fiber),
+    _2: exitStep
+  });
 }
 export function fromExit(exit) {
   return ($environment) => exitStep(exit);
@@ -259,7 +271,12 @@ export function bracketExit(acquire) {
             _1: composeArgument$2
           })
         };
-        return Iris_Effect_Fiber.bracketStep(acquire(environment))(conditions)((composeArgument$3) => (/* @__PURE__ */ use(composeArgument$3))(environment));
+        return {
+          tag: "Bracket",
+          _1: acquire(environment),
+          _2: conditions,
+          _3: (composeArgument$3) => (/* @__PURE__ */ use(composeArgument$3))(environment)
+        };
       };
     };
   };
@@ -314,7 +331,11 @@ export const expand = provide(Iris_Effect_Environment.none);
 export const functorEff = { map: ($function) => (program) => (environment) => Iris_Effect_Fiber.mapStep($function)(deferred(environment)(program)) };
 export const applyEff = {
   Functor0: () => functorEff,
-  apply: ($function) => (argument) => (environment) => Iris_Effect_Fiber.bindStep(deferred(environment)($function))((apply) => Iris_Effect_Fiber.mapStep(apply)(deferred(environment)(argument)))
+  apply: ($function) => (argument) => (environment) => ({
+    tag: "Bind",
+    _1: deferred(environment)($function),
+    _2: (apply) => Iris_Effect_Fiber.mapStep(apply)(deferred(environment)(argument))
+  })
 };
 export const applicativeEff = {
   Apply0: () => applyEff,
@@ -325,7 +346,11 @@ export const applicativeEff = {
 };
 export const bindEff = {
   Apply0: () => applyEff,
-  bind: (program) => (continuation) => (environment) => Iris_Effect_Fiber.bindStep(deferred(environment)(program))((value) => continuation(value)(environment))
+  bind: (program) => (continuation) => (environment) => ({
+    tag: "Bind",
+    _1: deferred(environment)(program),
+    _2: (value) => continuation(value)(environment)
+  })
 };
 export const monadEff = {
   Applicative0: () => applicativeEff,

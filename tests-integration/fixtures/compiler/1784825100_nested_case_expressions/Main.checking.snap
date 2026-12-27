@@ -8,6 +8,8 @@ Pair :: forall @a. a -> a -> Main.Choice a
 identity :: forall a. a -> a
 nested :: Main.Choice (Main.Choice Prim.Int) -> Prim.Int
 applied :: Main.Choice Prim.Int -> Prim.Int
+refined ::
+  Main.Choice Prim.Int -> { original :: Main.Choice Prim.Int, values :: Prim.Array Prim.Int }
 
 Types
 Choice :: Prim.Type -> Prim.Type

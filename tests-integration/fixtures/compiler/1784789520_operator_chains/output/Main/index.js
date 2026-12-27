@@ -20,12 +20,6 @@ export function implicitApplications(firstADict) {
   };
 }
 export const interleaved = $foreign["interleaved"];
-export const precedence = /* @__PURE__ */ (() => {
-  const right = 3 | 0;
-  return 1 | 0;
-})();
-export const leftAssociative = ((right) => 1 | 0)(2 | 0);
-export const rightAssociative = /* @__PURE__ */ (() => {
-  const right = 2 | 0;
-  return 1 | 0;
-})();
+export const precedence = 1 | 0;
+export const leftAssociative = 1 | 0;
+export const rightAssociative = 1 | 0;

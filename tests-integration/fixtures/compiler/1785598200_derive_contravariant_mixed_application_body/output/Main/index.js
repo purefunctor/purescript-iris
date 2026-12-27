@@ -1,3 +1,4 @@
+import * as Data_Functor from "../Data.Functor/index.js";
 import * as Data_Functor_Contravariant from "../Data.Functor.Contravariant/index.js";
 import * as $runtime from "../runtime.js";
 export const Box = ($value0) => ({
@@ -47,16 +48,7 @@ export const contravariantBoxedInput = /* @__PURE__ */ (() => {
         const { _1: field0 } = value;
         return {
           tag: "BoxedInput",
-          _1: /* @__PURE__ */ Data_Functor_Contravariant.cmap(contravariantPredicate)((element) => {
-            if (element.tag === "Box") {
-              const { _1: field0$1 } = element;
-              return {
-                tag: "Box",
-                _1: $function(field0$1)
-              };
-            }
-            $runtime.fail();
-          })(field0)
+          _1: /* @__PURE__ */ Data_Functor_Contravariant.cmap(contravariantPredicate)((element) => /* @__PURE__ */ Data_Functor.map(functorBox)((element$1) => $function(element$1))(element))(field0)
         };
       }
       $runtime.fail();

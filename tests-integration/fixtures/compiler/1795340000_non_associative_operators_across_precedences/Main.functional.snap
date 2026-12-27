@@ -5,8 +5,6 @@ source: tests-integration/src/fixtures.rs
 
 @export tilde = \left%2:Uniform right%3:Uniform -> left%2:Uniform
 
-@export lowerThenHigher = let
-  right%6:Uniform = 2
-in 1
+@export lowerThenHigher = 1
 
-@export higherThenLower = (\right%5:Uniform -> 1) 2
+@export higherThenLower = 1

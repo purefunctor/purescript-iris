@@ -70,14 +70,38 @@ function services(hasPoolServicesDict) {
   return (freshOrdersServicesDict) => {
     return (freshUsersServicesDict) => {
       return (freshSummaryServicesDict) => {
-        return (log) => Iris_Effect_Assembly.discard(/* @__PURE__ */ Iris_Effect_Assembly.parallel(/* @__PURE__ */ Iris_Effect_Assembly.groupBoth(/* @__PURE__ */ Iris_Effect_Assembly.groupEff({})(/* @__PURE__ */ $symbol("Main.Users"))({}))(/* @__PURE__ */ Iris_Effect_Assembly.groupEff({})(/* @__PURE__ */ $symbol("Main.Orders"))({}))({}))({})({
-          tag: "Both",
-          _1: /* @__PURE__ */ users(hasPoolServicesDict)(log),
-          _2: /* @__PURE__ */ orders(hasPoolServicesDict)(log)
-        }))(($unit) => /* @__PURE__ */ Iris_Effect_Assembly.service({})(/* @__PURE__ */ $symbol("Main.Summary"))({})({})(/* @__PURE__ */ summary({
-          service0: { getService: (environment) => environment["Main.Users"] },
-          service1: { getService: (environment$1) => environment$1["Main.Orders"] }
-        })(log)));
+        return (log) => {
+          return Iris_Effect_Assembly.discard(/* @__PURE__ */ Iris_Effect_Assembly.parallel(/* @__PURE__ */ Iris_Effect_Assembly.groupBoth(/* @__PURE__ */ Iris_Effect_Assembly.groupEff({})(/* @__PURE__ */ $symbol("Main.Users"))({}))(/* @__PURE__ */ Iris_Effect_Assembly.groupEff({})(/* @__PURE__ */ $symbol("Main.Orders"))({}))({}))({})({
+            tag: "Both",
+            _1: /* @__PURE__ */ users(hasPoolServicesDict)(log),
+            _2: /* @__PURE__ */ orders(hasPoolServicesDict)(log)
+          }))(($unit) => {
+            return (environment) => {
+              return ($continue) => {
+                return (environment$1) => {
+                  return {
+                    tag: "Run",
+                    _1: () => {
+                      return {
+                        tag: "Bind",
+                        _1: {
+                          tag: "Run",
+                          _1: () => {
+                            return {
+                              tag: "Pure",
+                              _1: environment["Main.Users"] + ("+" + environment["Main.Orders"])
+                            };
+                          }
+                        },
+                        _2: (value) => $continue(/* @__PURE__ */ Iris_Effect_Environment_insertKey("Main.Summary")(value)(environment))(environment$1)
+                      };
+                    }
+                  };
+                };
+              };
+            };
+          });
+        };
       };
     };
   };

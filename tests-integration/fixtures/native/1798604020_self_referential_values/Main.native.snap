@@ -32,30 +32,32 @@ function Main.main() -> Uniform
     v16: Int = convert v15
     drop v15
     v17: Int = integer.add v14, v16
-    v18: Uniform = call Effect.Console.logShow$2(v17)
+    v18: Heap = foreign Data_Show__showIntImpl(v17)
+    v19: Uniform = foreign Effect_Console__log(v18) unwind [v18]
     drop v18
-    v19: Heap = constant 0
-    v20: Heap = constant 1
-    v21: Uniform = foreign Effect_Exception__catchException(v19, v20)
-    v22: Heap = convert v21
-    v23: Heap = constant 2
-    v24: Uniform = call Data.Either.either(v23, v22) unwind [v22]
-    drop v22
-    v25: Heap = convert v24
-    v26: Uniform = foreign Effect_Console__log(v25) unwind [v25]
-    drop v25
+    drop v19
+    v20: Heap = constant 0
+    v21: Heap = constant 1
+    v22: Uniform = foreign Effect_Exception__catchException(v20, v21)
+    v23: Heap = convert v22
+    v24: Heap = constant 2
+    v25: Uniform = call Data.Either.either(v24, v23) unwind [v23]
+    drop v23
+    v26: Heap = convert v25
+    v27: Uniform = foreign Effect_Console__log(v26) unwind [v26]
     drop v26
-    v27: Int = 0
-    v28: Uniform = convert v27
-    v29: Uniform = ref.new v28
-    v30: Int = 1000
+    drop v27
+    v28: Int = 0
+    v29: Uniform = convert v28
+    v30: Uniform = ref.new v29
     v31: Int = 1000
-    v32: Uniform = call Main.lambda(v29, v30, v29, v31) unwind [v29]
-    drop v32
-    v33: Heap = convert v29
-    v34: Uniform = ref.read v33
+    v32: Int = 1000
+    v33: Uniform = call Main.lambda(v30, v31, v30, v32) unwind [v30]
     drop v33
-    tail call Effect.Console.logShow$3(v34)
+    v34: Heap = convert v30
+    v35: Uniform = ref.read v34
+    drop v34
+    tail call Effect.Console.logShow$2(v35)
 
 function Main.fibonacci(v0: Int) -> Uniform
   b0():
@@ -130,13 +132,6 @@ function Control.Lazy.fix() -> Uniform
     drop v1
     return v5
 
-function Effect.Console.logShow$2(v0: Int) -> Uniform
-  b0():
-    v1: Heap = foreign Data_Show__showIntImpl(v0)
-    v2: Uniform = foreign Effect_Console__log(v1) unwind [v1]
-    drop v1
-    return v2
-
 function Effect.Exception.lambda$closure(v0: Heap, v1: Uniform) -> Uniform closure/1
   b0():
     v2: Heap = construct 0 [v1]
@@ -206,7 +201,7 @@ function Main.lambda(v0: &Uniform, v1: Int, v2: &Uniform, v3: Int) -> Uniform
     v14: Uniform = unit
     return v14
 
-function Effect.Console.logShow$3(v0: Uniform) -> Uniform
+function Effect.Console.logShow$2(v0: Uniform) -> Uniform
   b0():
     v1: Int = convert v0
     drop v0

@@ -18,7 +18,7 @@ source: tests-integration/src/fixtures.rs
         environment%19:Heap) (\mappedValue%12:Uniform ->
         Run (uncurried \ ->
           uncurried.call effect.pure (Bind (right%13:Heap
-            environment%19:Heap) (\appliedArgument%74:Uniform ->
+            environment%19:Heap) (\appliedArgument%73:Uniform ->
             Run (uncurried \ -> uncurried.call effect.pure (use%18:Heap environment%19:Heap)())))(
           ))))())
 

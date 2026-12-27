@@ -4,8 +4,7 @@ import * as Data_Show from "../Data.Show/index.js";
 import { showIntImpl as Data_Show_showIntImpl } from "../Data.Show/foreign.js";
 import * as $runtime from "../runtime.js";
 export function partial(composeArgument) {
-  const composeArgument$1 = composeArgument + (3 | 0) | 0;
-  return (composeArgument$1 + (5 | 0) | 0) * (2 | 0) | 0;
+  return ((composeArgument + (3 | 0) | 0) + (5 | 0) | 0) * (2 | 0) | 0;
 }
 export function after(prefix) {
   return (showADict) => (value) => prefix + /* @__PURE__ */ Data_Show.show(showADict)(value);
@@ -17,12 +16,10 @@ export function branches($boolean) {
   return (showADict) => {
     return ($a) => {
       if ($boolean === true) {
-        const value = $a;
-        return "true=" + /* @__PURE__ */ Data_Show.show(showADict)(value);
+        return "true=" + /* @__PURE__ */ Data_Show.show(showADict)($a);
       }
       if ($boolean === false) {
-        const value$1 = $a;
-        return "false=" + /* @__PURE__ */ Data_Show.show(showADict)(value$1);
+        return "false=" + /* @__PURE__ */ Data_Show.show(showADict)($a);
       }
       $runtime.fail();
     };
@@ -32,10 +29,7 @@ export function interleaved(showADict) {
   return (value) => (eqBDict) => (left) => (right) => /* @__PURE__ */ Data_Eq.eq(eqBDict)(left)(right) ? /* @__PURE__ */ Data_Show.show(showADict)(value) : "different";
 }
 const categoryFunctionDictIdentity = /* @__PURE__ */ Control_Category.identity(Control_Category.categoryFn);
-export const test = /* @__PURE__ */ (() => {
-  const composeArgument = /* @__PURE__ */ categoryFunctionDictIdentity(42 | 0);
-  return /* @__PURE__ */ categoryFunctionDictIdentity(/* @__PURE__ */ categoryFunctionDictIdentity(composeArgument));
-})();
+export const test = /* @__PURE__ */ categoryFunctionDictIdentity(/* @__PURE__ */ categoryFunctionDictIdentity(/* @__PURE__ */ categoryFunctionDictIdentity(42 | 0)));
 export const direct = "value=" + /* @__PURE__ */ Data_Show_showIntImpl(42 | 0);
 export const applied = /* @__PURE__ */ after("partial=")(Data_Show.showInt);
 export const dictionaryFirst = "before=" + /* @__PURE__ */ Data_Show_showIntImpl(17 | 0);

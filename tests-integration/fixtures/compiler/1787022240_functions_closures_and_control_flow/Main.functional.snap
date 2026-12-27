@@ -17,4 +17,4 @@ source: tests-integration/src/fixtures.rs
     _ ->
       "other"
 
-@export higherOrder = capture 42 0
+@export higherOrder = 42

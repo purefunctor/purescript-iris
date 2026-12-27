@@ -133,7 +133,13 @@ function Main.main() -> Uniform
 function Main.lambda(v0: Number) -> Uniform
   b0():
     v1: Uniform = call Main.perturbed(v0)
-    tail call Effect.Console.logShow(v1)
+    v2: Int = convert v1
+    drop v1
+    v3: Heap = foreign Data_Show__showIntImpl(v2)
+    v4: Uniform = convert v3
+    v5: Heap = closure Effect.Console.log$closure/0 [v4]
+    v6: Uniform = convert v5
+    return v6
 
 function Data.Number.infinity$init() -> Uniform initializer
   b0():
@@ -150,7 +156,13 @@ function Data.Number.nan$init() -> Uniform initializer
 function Main.lambda$2(v0: Number) -> Uniform
   b0():
     v1: Uniform = call Main.perturbed(v0)
-    tail call Effect.Console.logShow(v1)
+    v2: Int = convert v1
+    drop v1
+    v3: Heap = foreign Data_Show__showIntImpl(v2)
+    v4: Uniform = convert v3
+    v5: Heap = closure Effect.Console.log$closure/0 [v4]
+    v6: Uniform = convert v5
+    return v6
 
 function Main.perturbed(v0: Number) -> Uniform
   b0():
@@ -163,16 +175,6 @@ function Main.perturbed(v0: Number) -> Uniform
     v6: Uniform = convert v0
     v7: Heap = closure Test.QuickCheck.Gen.lambda$closure/1 [v6]
     tail call Control.Monad.State.evalState(v7, v5)
-
-function Effect.Console.logShow(v0: Uniform) -> Uniform
-  b0():
-    v1: Int = convert v0
-    drop v0
-    v2: Heap = foreign Data_Show__showIntImpl(v1)
-    v3: Uniform = convert v2
-    v4: Heap = closure Effect.Console.log$closure/0 [v3]
-    v5: Uniform = convert v4
-    return v5
 
 function Effect.Console.log$closure(v0: Heap) -> Uniform closure/0
   b0():

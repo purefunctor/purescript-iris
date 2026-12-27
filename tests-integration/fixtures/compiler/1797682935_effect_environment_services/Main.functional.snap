@@ -25,10 +25,10 @@ lookup = \hasPoolServicesDict%7:Heap ->
         in string.append name%9:Heap (string.append "#" (showIntImpl bookId%10:Unboxed(Int)))))())
 
 live = \hasBundlePoolMetricsServicesDict%18:Heap ->
-  \environment%56:Heap ->
+  \environment%59:Heap ->
     Run (uncurried \ ->
-      uncurried.call effect.pure (Bind (Pure environment%56:Heap) (\mappedValue%57:Uniform ->
-        Pure mappedValue%57:Uniform))())
+      uncurried.call effect.pure (Bind (Pure environment%59:Heap) (\mappedValue%60:Uniform ->
+        Pure mappedValue%60:Uniform))())
 
 title = \hasCatalogueServicesDict%19:Heap ->
   \bookId%23:Unboxed(Int) ->
@@ -40,20 +40,20 @@ title = \hasCatalogueServicesDict%19:Heap ->
         Run (uncurried \ ->
           uncurried.call effect.pure (Bind (effArgument%24:Uniform
             environment%25:Heap) (\$unit%21:Uniform ->
-            lookup { getService: \environment%22:Heap -> environment%22:Heap."Main.Pool" }
-              bookId%23:Unboxed(Int)
-              environment%25:Heap))()))
+            Run (uncurried \ ->
+              uncurried.call effect.pure (Pure (string.append environment%25:Heap."Main.Pool" (string.append "#" (showIntImpl
+                bookId%23:Unboxed(Int)))))())))()))
 
 @export run = \report%30:Heap ->
   effect.bind (reference.new 0)
     \lookups%26:Uniform -> let
       program%27:Heap = let
         effArgument%33:Uniform = let
-          environment%55:Heap = insertKey
+          environment%56:Heap = insertKey
             "Main.Metrics"
             lookups%26:Uniform
             (insertKey "Main.Unrelated" 0 none)
-        in insertKey "Main.Pool" "primary" environment%55:Heap
+        in insertKey "Main.Pool" "primary" environment%56:Heap
         effArgument%34:Uniform = \environment%53:Heap ->
           Run (uncurried \ ->
             uncurried.call effect.pure (Bind (Pure environment%53:Heap) (\mappedValue%54:Uniform ->

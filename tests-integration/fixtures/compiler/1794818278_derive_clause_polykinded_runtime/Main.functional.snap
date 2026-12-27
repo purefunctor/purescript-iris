@@ -88,8 +88,8 @@ source: tests-integration/src/fixtures.rs
 @export folded = 17
 
 @export traversed = case pure applicativeMaybe (Phantom 13) of
-  Just (Phantom n%44:Unboxed(Int)) ->
-    n%44:Unboxed(Int)
+  Just (Phantom n%42:Unboxed(Int)) ->
+    n%42:Unboxed(Int)
   Nothing ->
     0
 

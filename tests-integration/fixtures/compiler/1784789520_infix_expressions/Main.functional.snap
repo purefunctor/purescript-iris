@@ -5,7 +5,7 @@ source: tests-integration/src/fixtures.rs
 
 @export singleInfix = 1
 
-@export multipleInfix = (\right%4:Uniform -> 1) "first"
+@export multipleInfix = 1
 
 @export identity = \value%2:Uniform -> value%2:Uniform
 

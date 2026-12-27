@@ -33,6 +33,6 @@ dictionary eqMiddle :: Data.Eq.Eq Main.Middle where
 
 same :: Main.Row -> Main.Row -> Prim.Boolean
 same = \x -> \y ->
-  eq {eqRec {trivial} {eqRowCons {eqRowCons {eqRowCons {eqRowNil} {trivial} {isSymbol("middle")} {eqMiddle}} {trivial} {isSymbol("last")} {eqString}} {trivial} {isSymbol("first")} {eqInt}}}
+  eq {eqRec {trivial} {eqRowCons {eqRowCons {eqRowCons {eqRowNil} {trivial} {isSymbol("middle")} {eqMaybe {eqMiddle}}} {trivial} {isSymbol("last")} {eqString}} {trivial} {isSymbol("first")} {eqInt}}}
     x
     y

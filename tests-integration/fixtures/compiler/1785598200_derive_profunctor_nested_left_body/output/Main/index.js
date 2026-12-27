@@ -1,3 +1,4 @@
+import * as Data_Profunctor from "../Data.Profunctor/index.js";
 import * as $runtime from "../runtime.js";
 export const Function = ($value0) => ({
   tag: "Function",
@@ -29,21 +30,9 @@ export const profunctorNestedLeftType = /* @__PURE__ */ (() => {
       return (value) => {
         if (value.tag === "NestedLeft") {
           const { _1: field0 } = value;
-          let $result;
-          $case: {
-            if (field0.tag === "Function") {
-              const { _1: field0$1 } = field0;
-              $result = {
-                tag: "Function",
-                _1: (argument) => field0$1(firstFunction(argument))
-              };
-              break $case;
-            }
-            $runtime.fail();
-          }
           return {
             tag: "NestedLeft",
-            _1: $result
+            _1: /* @__PURE__ */ Data_Profunctor.dimap(profunctorFunction)((element) => firstFunction(element))((unchanged) => unchanged)(field0)
           };
         }
         $runtime.fail();

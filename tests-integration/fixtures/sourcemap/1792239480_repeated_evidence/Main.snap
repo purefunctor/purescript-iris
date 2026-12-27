@@ -3,46 +3,48 @@ source: tests-integration/src/fixtures.rs
 ---
  1 | import * as Data_Show from "../Data.Show/index.js";
    | ^ 3:1 import Prelude
- 2 | export function showBoth(showADict) {
+ 2 | import { showArrayImpl as Data_Show_showArrayImpl } from "../Data.Show/foreign.js";
+   | ^ 3:1 import Prelude
+ 3 | export function showBoth(showADict) {
    | ^ 6:1 showBoth first second =
    |        ^ (showBoth) 6:1 showBoth first second =
    |                                     ^ 6:1 showBoth first second =
- 3 |   return (first) => {
+ 4 |   return (first) => {
    |   ^ 6:1 showBoth first second =
    |           ^ (showBoth) 6:1 showBoth first second =
    |                     ^ 6:1 showBoth first second =
- 4 |     return (second) => {
+ 5 |     return (second) => {
    |     ^ (showBoth) 6:1 showBoth first second =
    |                        ^ 6:1 showBoth first second =
- 5 |       const showArrayDict = /* @__PURE__ */ Data_Show.showArray(showADict);
-   |       ^ 7:3 show first <> show second
- 6 |       return /* @__PURE__ */ Data_Show.show(showArrayDict)(first) + /* @__PURE__ */ Data_Show.show(showArrayDict)(second);
-   |       ^ 7:3 show first <> show second
-   |                                                            ^ 7:8 first <> show second
-   |                                                                 ^ 7:3 show first <> show second
-   |                                                                     ^ 7:17 show second
-   |                                                                                                                   ^ 7:22 second
-   |                                                                                                                         ^ 7:17 show second
- 7 |     };
+ 6 |       const show = Data_Show_showArrayImpl(/* @__PURE__ */ Data_Show.show(showADict));
+   |       ^ 6:1 showBoth first second =
+ 7 |       return /* @__PURE__ */ show(first) + /* @__PURE__ */ show(second);
+   |       ^ 6:1 showBoth first second =
+ 8 |     };
    |     ^ 6:1 showBoth first second =
- 8 |   };
+ 9 |   };
    |   ^ 6:1 showBoth first second =
- 9 | }
+10 | }
    | ^ 6:1 showBoth first second =
-10 | export function showIntegers(first) {
+11 | export function showIntegers(first) {
    | ^ 10:1 showIntegers first second =
    |        ^ (showIntegers) 10:1 showIntegers first second =
    |                                     ^ 10:1 showIntegers first second =
-11 |   return (second) => {
+12 |   return (second) => {
    |   ^ (showIntegers) 10:1 showIntegers first second =
    |                      ^ 10:1 showIntegers first second =
-12 |     return /* @__PURE__ */ showArrayIntDictShow(first) + /* @__PURE__ */ showArrayIntDictShow(second);
+13 |     return /* @__PURE__ */ showArrayIntDictShow(first) + /* @__PURE__ */ showArrayIntDictShow(second);
    |     ^ 11:3 show first <> show second
-13 |   };
+   |                                                 ^ 11:8 first <> show second
+   |                                                      ^ 11:3 show first <> show second
+   |                                                          ^ 11:17 show second
+   |                                                                                               ^ 11:22 second
+   |                                                                                                     ^ 11:17 show second
+14 |   };
    |   ^ 10:1 showIntegers first second =
-14 | }
+15 | }
    | ^ 10:1 showIntegers first second =
-15 | const showArrayIntDict = /* @__PURE__ */ Data_Show.showArray(Data_Show.showInt);
+16 | const showArrayIntDict = /* @__PURE__ */ Data_Show.showArray(Data_Show.showInt);
    | ^ 11:3 show first <> show second
-16 | const showArrayIntDictShow = /* @__PURE__ */ Data_Show.show(showArrayIntDict);
+17 | const showArrayIntDictShow = /* @__PURE__ */ Data_Show.show(showArrayIntDict);
    | ^ 11:3 show first <> show second

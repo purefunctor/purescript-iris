@@ -17,10 +17,7 @@ source: tests-integration/src/fixtures.rs
       \left%6:Uniform right%7:Uniform ->
         case left%6:Uniform, right%7:Uniform of
           left0%8:Uniform, right0%9:Uniform ->
-            case compare1
-              ord1FDict%5:Heap
-              (ordMu ord1FDict%5:Heap)
-              left0%8:Uniform
+            case compare1 ord1FDict%5:Heap (ordMu ord1FDict%5:Heap) left0%8:Uniform
               right0%9:Uniform of
               EQ ->
                 EQ

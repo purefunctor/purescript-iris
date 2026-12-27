@@ -26,4 +26,4 @@ export function literalCase(value) {
   }
   return "other";
 }
-export const higherOrder = capture(42 | 0)(0 | 0);
+export const higherOrder = 42 | 0;

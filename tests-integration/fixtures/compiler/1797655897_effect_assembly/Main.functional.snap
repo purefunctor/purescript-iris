@@ -48,13 +48,15 @@ services = \hasPoolServicesDict%30:Heap freshOrdersServicesDict%35:Heap freshUse
         (Both (users hasPoolServicesDict%30:Heap log%31:Heap) (orders hasPoolServicesDict%30:Heap
           log%31:Heap)))
       (\$unit%32:Uniform@(_) ->
-        service <trivial evidence> ($symbol "Main.Summary") <trivial evidence> <trivial evidence>
-          (summary
-            {
-              service0: { getService: \environment%33:Heap -> environment%33:Heap."Main.Users" },
-              service1: { getService: \environment%34:Heap -> environment%34:Heap."Main.Orders" }
-            }
-            log%31:Heap))
+        \environment%68:Heap continue%69:Heap ->
+          \environment%70:Heap ->
+            Run (uncurried \ ->
+              uncurried.call effect.pure (Bind (Run (uncurried \ ->
+                uncurried.call effect.pure (Pure (string.append environment%68:Heap."Main.Users" (string.append "+" environment%68:Heap."Main.Orders")))(
+                ))) (\value%73:Uniform ->
+                continue%69:Heap
+                  (insertKey "Main.Summary" value%73:Uniform environment%68:Heap)
+                  environment%70:Heap))()))
 
 app = \log%38:Heap ->
   discard

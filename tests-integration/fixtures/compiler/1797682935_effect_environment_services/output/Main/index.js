@@ -74,7 +74,17 @@ function title(hasCatalogueServicesDict) {
           return {
             tag: "Bind",
             _1: effArgument(environment$1),
-            _2: ($unit) => /* @__PURE__ */ lookup({ getService: (environment$2) => environment$2["Main.Pool"] })(bookId)(environment$1)
+            _2: ($unit) => {
+              return {
+                tag: "Run",
+                _1: () => {
+                  return {
+                    tag: "Pure",
+                    _1: environment$1["Main.Pool"] + ("#" + /* @__PURE__ */ Data_Show_showIntImpl(bookId))
+                  };
+                }
+              };
+            }
           };
         }
       };

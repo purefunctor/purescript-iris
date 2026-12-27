@@ -233,22 +233,9 @@ export const bifunctorOneSided = /* @__PURE__ */ (() => {
         }
         if (value.tag === "OneSidedSecond") {
           const { _1: field0$2 } = value;
-          let $result$1;
-          $case$1: {
-            if (field0$2.tag === "Tuple") {
-              const { _1: field0$3, _2: field1$1 } = field0$2;
-              $result$1 = {
-                tag: "Tuple",
-                _1: field0$3,
-                _2: secondFunction(field1$1)
-              };
-              break $case$1;
-            }
-            $runtime.fail();
-          }
           return {
             tag: "OneSidedSecond",
-            _1: $result$1
+            _1: /* @__PURE__ */ Data_Functor.map(functorTuple)((element) => secondFunction(element))(field0$2)
           };
         }
         $runtime.fail();
@@ -399,7 +386,18 @@ export const bifunctorReaderPair = /* @__PURE__ */ (() => {
           const { _1: field0 } = value;
           return {
             tag: "ReaderPair",
-            _1: (argument) => /* @__PURE__ */ bifunctorTupleDictBimap((element) => firstFunction(element))((element$1) => secondFunction(element$1))(field0(argument))
+            _1: (argument) => {
+              const $scrutinee = field0(argument);
+              if ($scrutinee.tag === "Tuple") {
+                const { _1: field0$1, _2: field1 } = $scrutinee;
+                return {
+                  tag: "Tuple",
+                  _1: firstFunction(field0$1),
+                  _2: secondFunction(field1)
+                };
+              }
+              $runtime.fail();
+            }
           };
         }
         $runtime.fail();

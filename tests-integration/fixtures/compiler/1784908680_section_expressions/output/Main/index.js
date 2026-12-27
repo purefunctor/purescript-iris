@@ -60,8 +60,7 @@ export function caseScrutinee(section109) {
 export function caseScrutinees(section128) {
   return (section129) => {
     if (section128 === true) {
-      const value = section129;
-      return value;
+      return section129;
     }
     if (section128 === false) {
       return 0 | 0;

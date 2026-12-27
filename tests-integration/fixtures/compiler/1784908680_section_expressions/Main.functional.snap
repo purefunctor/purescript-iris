@@ -29,10 +29,10 @@ source: tests-integration/src/fixtures.rs
       0
 
 @export caseScrutinees = \section128%18:Unboxed(Boolean) section129%19:Unboxed(Int) ->
-  case section128%18:Unboxed(Boolean), section129%19:Unboxed(Int) of
-    true, value%20:Unboxed(Int) ->
-      value%20:Unboxed(Int)
-    false, _ ->
+  case section128%18:Unboxed(Boolean) of
+    true ->
+      section129%19:Unboxed(Int)
+    false ->
       0
 
 @export caseAlternatives = \section150%21:Unboxed(Boolean) ->

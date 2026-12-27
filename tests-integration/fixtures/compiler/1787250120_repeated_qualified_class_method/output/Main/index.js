@@ -1,4 +1,5 @@
 import * as Data_Eq from "../Data.Eq/index.js";
+import { eqArrayImpl as Data_Eq_eqArrayImpl } from "../Data.Eq/foreign.js";
 import * as $runtime from "../runtime.js";
 export function compareTwice(eqADict) {
   return (left) => (right) => /* @__PURE__ */ Data_Eq.eq(eqADict)(left)(right) ? /* @__PURE__ */ Data_Eq.eq(eqADict)(right)(left) : false;
@@ -29,9 +30,9 @@ export function compareArraysOnce(left) {
 export function compareGenericArraysTwice(eqADict) {
   return (left) => {
     return (right) => {
-      const eqArrayDict = /* @__PURE__ */ Data_Eq.eqArray(eqADict);
-      if (/* @__PURE__ */ Data_Eq.eq(eqArrayDict)(left)(right)) {
-        return /* @__PURE__ */ Data_Eq.eq(eqArrayDict)(right)(left);
+      const eq = Data_Eq_eqArrayImpl(/* @__PURE__ */ Data_Eq.eq(eqADict));
+      if (/* @__PURE__ */ eq(left)(right)) {
+        return /* @__PURE__ */ eq(right)(left);
       } else {
         return false;
       }
@@ -57,13 +58,13 @@ export function distinctGivens(eqADict) {
       return (rightA) => {
         return (leftB) => {
           return (rightB) => {
-            const eqArrayDict = /* @__PURE__ */ Data_Eq.eqArray(eqADict);
-            const eqArrayDict$1 = /* @__PURE__ */ Data_Eq.eqArray(eqBDict);
-            if (/* @__PURE__ */ Data_Eq.eq(eqArrayDict)(leftA)(rightA)) {
-              return /* @__PURE__ */ Data_Eq.eq(eqArrayDict)(rightA)(leftA);
+            const eq = Data_Eq_eqArrayImpl(/* @__PURE__ */ Data_Eq.eq(eqADict));
+            const eq$1 = Data_Eq_eqArrayImpl(/* @__PURE__ */ Data_Eq.eq(eqBDict));
+            if (/* @__PURE__ */ eq(leftA)(rightA)) {
+              return /* @__PURE__ */ eq(rightA)(leftA);
             } else {
-              if (/* @__PURE__ */ Data_Eq.eq(eqArrayDict$1)(leftB)(rightB)) {
-                return /* @__PURE__ */ Data_Eq.eq(eqArrayDict$1)(rightB)(leftB);
+              if (/* @__PURE__ */ eq$1(leftB)(rightB)) {
+                return /* @__PURE__ */ eq$1(rightB)(leftB);
               } else {
                 return false;
               }
@@ -116,9 +117,9 @@ export function compareNestedArraysWhole(left) {
 export function compareSuperclassArraysTwice(orderedADict) {
   return (left) => {
     return (right) => {
-      const eqArrayDict = /* @__PURE__ */ Data_Eq.eqArray(/* @__PURE__ */ orderedADict.Eq0());
-      if (/* @__PURE__ */ Data_Eq.eq(eqArrayDict)(left)(right)) {
-        return /* @__PURE__ */ Data_Eq.eq(eqArrayDict)(right)(left);
+      const eq = Data_Eq_eqArrayImpl(/* @__PURE__ */ Data_Eq.eq(/* @__PURE__ */ orderedADict.Eq0()));
+      if (/* @__PURE__ */ eq(left)(right)) {
+        return /* @__PURE__ */ eq(right)(left);
       } else {
         return false;
       }
@@ -163,14 +164,10 @@ export function equationScope($boolean) {
   return ($array) => {
     return ($array$1) => {
       if ($boolean === true) {
-        const left = $array;
-        const right = $array$1;
-        return /* @__PURE__ */ eqArrayIntDictEq(left)(right);
+        return /* @__PURE__ */ eqArrayIntDictEq($array)($array$1);
       }
       if ($boolean === false) {
-        const left$1 = $array;
-        const right$1 = $array$1;
-        return /* @__PURE__ */ eqArrayIntDictEq(right$1)(left$1);
+        return /* @__PURE__ */ eqArrayIntDictEq($array$1)($array);
       }
       $runtime.fail();
     };

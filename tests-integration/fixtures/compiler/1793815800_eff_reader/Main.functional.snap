@@ -58,13 +58,11 @@ program = \hasBundleNameCountServicesDict%12:Heap ->
                           environment%46:Heap) (\mappedValue%58:Uniform ->
                           Run (uncurried \ ->
                             let
-                              appliedArgument%59:Uniform = showIntImpl count%24:Unboxed(Int)
-                            in let
-                              combined%60:Heap = string.append mappedValue%58:Uniform (string.append " & " appliedArgument%59:Uniform)
+                              combined%60:Heap = string.append mappedValue%58:Uniform (string.append " & " (showIntImpl
+                                count%24:Unboxed(Int)))
                             in uncurried.call effect.pure (let
-                              message%61:Heap = string.append outer%13:Heap (string.append ", " (string.append inner%18:Heap (string.append ", " (string.append local%21:Heap (string.append ", " combined%60:Heap)))))
-                            in let
-                              effArgument%62:Uniform = report%10:Heap message%61:Heap
+                              effArgument%62:Uniform = report%10:Heap
+                                (string.append outer%13:Heap (string.append ", " (string.append inner%18:Heap (string.append ", " (string.append local%21:Heap (string.append ", " combined%60:Heap))))))
                             in Run (uncurried \ ->
                               uncurried.call effect.bind effArgument%62:Uniform
                                 \value%63:Uniform -> effect.pure (Pure value%63:Uniform)()))())))(

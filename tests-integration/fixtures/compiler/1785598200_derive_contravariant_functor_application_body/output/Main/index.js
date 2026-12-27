@@ -1,3 +1,4 @@
+import * as Data_Functor from "../Data.Functor/index.js";
 import * as $runtime from "../runtime.js";
 export const Box = ($value0) => ({
   tag: "Box",
@@ -26,21 +27,9 @@ export const contravariantBoxedPredicate = /* @__PURE__ */ (() => {
     return (value) => {
       if (value.tag === "BoxedPredicate") {
         const { _1: field0 } = value;
-        let $result;
-        $case: {
-          if (field0.tag === "Box") {
-            const { _1: field0$1 } = field0;
-            $result = {
-              tag: "Box",
-              _1: (argument) => field0$1($function(argument))
-            };
-            break $case;
-          }
-          $runtime.fail();
-        }
         return {
           tag: "BoxedPredicate",
-          _1: $result
+          _1: /* @__PURE__ */ Data_Functor.map(functorBox)((element) => (argument) => element($function(argument)))(field0)
         };
       }
       $runtime.fail();

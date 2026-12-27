@@ -35,6 +35,7 @@ source: tests-integration/src/fixtures.rs
   sequence:
     \applicativeMDict%15:Heap ->
       \value%14:Heap ->
-        case value%14:Heap of
-
+        traverse traversableProxyType applicativeMDict%15:Heap
+          (\effect0%16:Uniform -> effect0%16:Uniform)
+          value%14:Heap
 }
