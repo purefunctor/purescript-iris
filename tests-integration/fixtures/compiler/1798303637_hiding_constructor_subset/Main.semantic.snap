@@ -1,0 +1,8 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+x :: Library.MultiTy
+x = Ctor1
+
+y :: Library.MultiTy
+y = Ctor2

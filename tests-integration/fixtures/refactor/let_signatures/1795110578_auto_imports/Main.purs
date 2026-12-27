@@ -6,7 +6,7 @@ import Multi
   , mkGamma
   )
 import Shadowed (mkShadowed) as Sh
-import HiddenMod hiding (Hidden)
+import HiddenMod hiding (Hidden(..))
 import Producer (makeFresh, makeClashA, makeClashB)
 import Secret (mkUnusedPair)
 

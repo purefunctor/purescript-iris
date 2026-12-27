@@ -1,0 +1,101 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+module HidingTypeReferences
+
+Unqualified Imports:
+
+Qualified Imports:
+
+DeclarationOrder Terms:
+  - Second is Implicit
+  - First is Implicit
+
+DeclarationOrder Types:
+  - Pair is Implicit
+
+DeclarationOrder Classes:
+
+ReExport Terms:
+  - libFn is Implicit
+  - MkLibTy is Implicit
+
+ReExport Types:
+  - LibTy is Implicit
+  - TypeOnly is Implicit
+
+ReExport Classes:
+
+Exact Terms:
+  - MkHideTy is Implicit
+  - libFn is Implicit
+  - MkLibTy is Implicit
+  - hideMe is Implicit
+
+Exact Types:
+  - LibTy is Implicit
+  - TypeOnly is Implicit
+  - HideTy is Implicit
+
+Exact Classes:
+
+Abstract Terms:
+  - Id is Implicit
+
+Abstract Types:
+  - Id is Implicit
+
+Abstract Classes:
+
+ExportOrder Terms:
+
+ExportOrder Types:
+
+ExportOrder Classes:
+
+Bare Terms:
+  - MkHideTy is Implicit
+  - Ctor3 is Implicit
+  - libFn is Implicit
+  - MkLibTy is Implicit
+  - Ctor1 is Implicit
+  - Ctor2 is Implicit
+  - hideMe is Implicit
+
+Bare Types:
+  - LibTy is Implicit
+  - MultiTy is Implicit
+  - HideTy is Implicit
+
+Bare Classes:
+
+Reordered Terms:
+  - MkHideTy is Implicit
+  - Ctor3 is Implicit
+  - libFn is Implicit
+  - MkLibTy is Implicit
+  - Ctor1 is Implicit
+  - Ctor2 is Implicit
+  - hideMe is Implicit
+
+Reordered Types:
+  - LibTy is Implicit
+  - MultiTy is Implicit
+  - TypeOnly is Implicit
+  - HideTy is Implicit
+
+Reordered Classes:
+
+Exported Terms:
+
+Exported Types:
+
+Exported Classes:
+
+Local Terms:
+
+Local Types:
+
+Local Classes:
+
+Class Members:

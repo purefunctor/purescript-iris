@@ -12,9 +12,11 @@ L Terms:
   - libFn is Implicit
   - MkLibTy is Implicit
   - Ctor1 is Implicit
+  - Ctor2 is Implicit
 
 L Types:
   - LibTy is Implicit
+  - MultiTy is Implicit
   - TypeOnly is Implicit
 
 L Classes:
@@ -23,10 +25,12 @@ Exported Terms:
   - libFn
   - MkLibTy
   - Ctor1
+  - Ctor2
   - Ctor3
 
 Exported Types:
   - LibTy
+  - MultiTy
   - TypeOnly
 
 Exported Classes:

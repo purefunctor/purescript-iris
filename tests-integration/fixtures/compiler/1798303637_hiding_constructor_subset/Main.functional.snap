@@ -1,0 +1,6 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+@export x = Ctor1
+
+@export y = Ctor2
