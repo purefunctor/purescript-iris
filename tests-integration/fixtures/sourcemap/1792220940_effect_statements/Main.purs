@@ -11,3 +11,12 @@ main = do
   record "start"
   name <- pure "Iris"
   record name
+
+andThen :: forall f a b. Apply f => f a -> f b -> f b
+andThen first second = first *> second
+
+paired :: String -> Effect Unit
+paired name =
+  let start = record "start"
+      finish = record name
+  in andThen start finish
