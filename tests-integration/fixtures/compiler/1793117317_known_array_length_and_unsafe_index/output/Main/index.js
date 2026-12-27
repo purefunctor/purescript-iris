@@ -1,4 +1,5 @@
 import "../Data.Array/index.js";
+import * as First from "../First/index.js";
 import * as Data_Function_Uncurried from "../Data.Function.Uncurried/index.js";
 import { unsafeIndexImpl as Data_Array_unsafeIndexImpl } from "../Data.Array/foreign.js";
 export function arrayLength(values) {
@@ -15,18 +16,12 @@ export function indexWith(partialDict) {
 }
 export function readTwice(values) {
   return (i) => {
-    if (i >= (0 | 0) && i < values.length) {
+    if (i < (0 | 0) || i >= values.length) {
+      return "missing";
+    } else {
       const x = values[i];
       return x + x;
-    } else {
-      return "missing";
     }
   };
 }
-export function firstOrEmpty(values) {
-  if ((0 | 0) < values.length) {
-    return values[0 | 0];
-  } else {
-    return "";
-  }
-}
+export const firstOrEmpty = First.firstOrEmpty;

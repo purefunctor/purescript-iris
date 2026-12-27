@@ -103,6 +103,7 @@ struct Context<'c, Q> {
     recursive_groups: FxHashMap<TermItemId, RecursiveGroupId>,
     record_pun_names: FxHashMap<lowering::RecordPunId, SmolStr>,
     dependencies: FxHashMap<FileId, Dependency>,
+    runtime_references: FxHashSet<GlobalId>,
     indexed_dependencies: RefCell<FxHashMap<FileId, Arc<indexing::IndexedModule>>>,
     /// The virtual StyleX modules whose terms were referenced, the only source of StyleX
     /// intrinsics and expressions.
@@ -175,6 +176,7 @@ where
             recursive_groups,
             record_pun_names,
             dependencies: FxHashMap::default(),
+            runtime_references: FxHashSet::default(),
             indexed_dependencies: RefCell::default(),
             referenced_stylex_modules: FxHashSet::default(),
 
@@ -218,7 +220,7 @@ where
     }
 
     validate_runtime_exports(&context, &declarations, &surface)?;
-    let references = inline::inline_imports(&mut context, &mut declarations)?;
+    inline::inline_imports(&mut context, &mut declarations)?;
     context.lower_eff_programs(&declarations)?;
 
     let recursive_globals = declarations
@@ -233,7 +235,7 @@ where
 
     // StyleX consumes the emitted expressions, including literals substituted for local bindings.
     let stylex_theme_imports = context.validate_stylex_uses(&declarations)?;
-    let runtime_imports = references.difference(&stylex_theme_imports);
+    let runtime_imports = context.runtime_references.difference(&stylex_theme_imports);
     let runtime_imports = runtime_imports.filter_map(|&id| inline::imported(id, context.file_id));
     let runtime_imports = runtime_imports.collect::<FxHashSet<_>>();
 

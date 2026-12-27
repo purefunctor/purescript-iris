@@ -405,7 +405,7 @@ pub(super) fn call(
 pub(super) fn inline_imports<Q>(
     context: &mut Context<'_, Q>,
     declarations: &mut Vec<Declaration>,
-) -> ConversionResult<FxHashSet<GlobalId>>
+) -> ConversionResult<()>
 where
     Q: checking::ExternalQueries + crate::ExternalQueries,
 {
@@ -416,7 +416,6 @@ where
     let mut closed = Vec::new();
     let mut groups = FxHashMap::<(GlobalId, Vec<Argument>), Vec<ExpressionId>>::default();
 
-    let mut references = FxHashSet::default();
     let reachable = reachable_expressions(&context.storage, value_roots(declarations));
     for id in reachable.iter() {
         let storage = &context.storage;
@@ -424,7 +423,7 @@ where
             &storage[id].kind
             && imported(global.id, context.file_id).is_some()
         {
-            references.insert(global.id);
+            context.runtime_references.insert(global.id);
         }
 
         let Some((head, args, synthetic)) = call(storage, id) else { continue };
@@ -614,8 +613,7 @@ where
 
     let mut groups = groups.filter(|group| group.len() > 1).collect::<Vec<_>>();
     if groups.is_empty() {
-        factor_evidence(context, declarations, &imports)?;
-        return Ok(references);
+        return factor_evidence(context, declarations, &imports);
     }
 
     groups.sort_by_key(|group| group[0]);
@@ -661,8 +659,7 @@ where
         });
     }
 
-    factor_evidence(context, declarations, &imports)?;
-    Ok(references)
+    factor_evidence(context, declarations, &imports)
 }
 
 #[derive(Clone, Copy, PartialEq, Eq, Hash)]

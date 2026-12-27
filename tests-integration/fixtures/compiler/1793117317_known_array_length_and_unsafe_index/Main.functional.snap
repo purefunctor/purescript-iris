@@ -10,11 +10,10 @@ source: tests-integration/src/fixtures.rs
 @export indexWith = \partialDict%5:Heap -> \values%6:Heap -> runFn2 unsafeIndexImpl values%6:Heap
 
 @export readTwice = \values%7:Heap i%8:Unboxed(Int) ->
-  if boolean.and (integer.greater_than_or_equal i%8:Unboxed(Int) 0) (integer.less_than i%8:Unboxed(Int) (array.length values%7:Heap))
-    then let
+  if boolean.or (integer.less_than i%8:Unboxed(Int) 0) (integer.greater_than_or_equal i%8:Unboxed(Int) (array.length values%7:Heap))
+    then "missing"
+    else let
       x%9:Heap = values%7:Heap[i%8:Unboxed(Int)]
     in string.append x%9:Heap x%9:Heap
-    else "missing"
 
-@export firstOrEmpty = \values%12:Heap ->
-  if integer.less_than 0 (array.length values%12:Heap) then values%12:Heap[0] else ""
+@export firstOrEmpty = firstOrEmpty

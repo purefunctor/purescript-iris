@@ -554,10 +554,10 @@ where
         let (function, arguments) = self.application_spine(*scrutinee, &[]);
         match (self.known_term(function), arguments.as_slice()) {
             (Some(KnownTerm::DataArrayIndex), [array, index]) => {
-                return self.array_index_case(*array, Some(*index), alternatives);
+                return self.array_index_case(function, *array, Some(*index), alternatives);
             }
             (Some(KnownTerm::DataArrayHead), [array]) => {
-                return self.array_index_case(*array, None, alternatives);
+                return self.array_index_case(function, *array, None, alternatives);
             }
             (Some(KnownTerm::DataOrdCompare), _) => (),
             _ => return Ok(None),
@@ -656,6 +656,7 @@ where
 
     fn array_index_case(
         &mut self,
+        function: ExpressionId,
         array: ExpressionId,
         index: Option<ExpressionId>,
         alternatives: &[CaseAlternative],
@@ -689,7 +690,11 @@ where
                 _ => return Ok(None),
             }
         }
-        let (Some((parameter, body)), Some(else_)) = (just, nothing) else { return Ok(None) };
+        let (Some((parameter, body)), Some(then)) = (just, nothing) else { return Ok(None) };
+
+        if let ExpressionKind::Global { global } = &self.storage[function].kind {
+            self.runtime_references.insert(global.id);
+        }
 
         let mut bindings = Vec::new();
         let array = self.let_bound_local(array, "array", Representation::Heap, &mut bindings)?;
@@ -703,20 +708,20 @@ where
             let index = self.let_bound_local(index, "index", repr, &mut bindings)?;
             let lower = self.primitive_comparison(
                 PrimitiveType::Integer,
-                Comparison::GreaterThanOrEqual,
+                Comparison::LessThan,
                 index,
                 zero,
             );
             let upper = self.primitive_comparison(
                 PrimitiveType::Integer,
-                Comparison::LessThan,
+                Comparison::GreaterThanOrEqual,
                 index,
                 length,
             );
             let left = self.expression(lower);
             let right = self.expression(upper);
             let condition = self.expression(ExpressionKind::Binary {
-                operator: BinaryOperator::BooleanAnd,
+                operator: BinaryOperator::BooleanOr,
                 left,
                 right,
             });
@@ -724,7 +729,7 @@ where
         } else {
             let test = self.primitive_comparison(
                 PrimitiveType::Integer,
-                Comparison::LessThan,
+                Comparison::GreaterThanOrEqual,
                 zero,
                 length,
             );
@@ -734,7 +739,7 @@ where
         let expression = self.expression(ExpressionKind::Index { value: array, index });
         let binding =
             Binding { parameter, expression, source_order: 0, origin: self.storage[body].origin };
-        let then = self.expression(ExpressionKind::Let {
+        let else_ = self.expression(ExpressionKind::Let {
             recursive: false,
             bindings: [binding].into(),
             body,

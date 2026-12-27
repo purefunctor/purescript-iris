@@ -2,8 +2,9 @@ module Main where
 
 import Prelude
 
-import Data.Array (head, index, length, unsafeIndex)
+import Data.Array (index, length, unsafeIndex)
 import Data.Maybe (Maybe(..))
+import First as First
 import Partial.Unsafe (unsafePartial)
 
 arrayLength :: Array String -> Int
@@ -24,6 +25,4 @@ readTwice values i = case index values i of
   Nothing -> "missing"
 
 firstOrEmpty :: Array String -> String
-firstOrEmpty values = case head values of
-  Nothing -> ""
-  Just x -> x
+firstOrEmpty = First.firstOrEmpty

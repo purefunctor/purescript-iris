@@ -14,6 +14,8 @@ const values = ["a", "b"];
 Object.defineProperty(values, 1, { get: () => String(++reads) });
 strictEqual(Main.readTwice(values)(-1), "missing");
 strictEqual(Main.readTwice(values)(2), "missing");
+values[NaN] = "n";
+strictEqual(Main.readTwice(values)(NaN), "nn");
 strictEqual(Main.readTwice(values)(1), "11");
 strictEqual(reads, 1);
 strictEqual(Main.firstOrEmpty([]), "");

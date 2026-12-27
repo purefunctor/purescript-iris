@@ -21,7 +21,4 @@ readTwice = \values -> \i ->
     Nothing -> "missing"
 
 firstOrEmpty :: Prim.Array Prim.String -> Prim.String
-firstOrEmpty = \values ->
-  case head values of
-    Nothing -> ""
-    (Just x) -> x
+firstOrEmpty = firstOrEmpty
