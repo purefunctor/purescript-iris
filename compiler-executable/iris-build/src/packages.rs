@@ -126,7 +126,7 @@ pub fn discover_packages(workspace: &Workspace) -> Result<DiscoveredPackages, Pa
     let walked = discovered.par_iter().map(|(_, resolved)| {
         let globs = resolved.source_directories.iter().map(|directory| {
             let relative = directory.strip_prefix(&workspace.root).unwrap_or(directory);
-            relative.join(iris_spago::PURS_GLOB)
+            super::walk::literal_path(relative).join(iris_spago::PURS_GLOB)
         });
         let globs = globs.collect_vec();
         let walked = super::walk::walk_filtered(&workspace.root, &globs, Vec::<PathBuf>::new());

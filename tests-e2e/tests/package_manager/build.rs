@@ -7,6 +7,40 @@ use std::time::{Duration, SystemTime};
 use super::support::{TestWorkspace, assert_success};
 
 #[test]
+fn builds_only_sources_in_the_literal_project_directory() {
+    let workspace = TestWorkspace::empty();
+    workspace.write(
+        "proj[1]/spago.yaml",
+        "workspace: {}\npackage:\n  name: application\n  dependencies: []\n",
+    );
+    workspace.write("proj[1]/src/Main.purs", "module Main where\n");
+    workspace.write("proj1/src/Sibling.purs", "module Sibling where\n");
+
+    let output = workspace.command_in("proj[1]", &["build", "--quiet"]);
+    assert_success(&output);
+    let output = workspace.path().join("proj[1]/output");
+    assert!(output.join("Main/index.js").is_file());
+    assert!(!output.join("Sibling/index.js").exists());
+}
+
+#[test]
+fn treats_package_and_output_directories_as_literal_paths() {
+    let workspace = TestWorkspace::empty();
+    workspace.write("spago.yaml", "workspace: {}\n");
+    workspace
+        .write("packages/br{a/spago.yaml", "package:\n  name: application\n  dependencies: []\n");
+    workspace.write("packages/br{a/src/gen[1]/Ignored.purs", "module Ignored where\n");
+    workspace.write("packages/br{a/src/gen1/Keep.purs", "module Keep where\n");
+
+    let directory = "packages/br{a/src/gen[1]";
+    let output = workspace.command(&["build", "--quiet", "--output", directory]);
+    assert_success(&output);
+    let output = workspace.path().join(directory);
+    assert!(output.join("Keep/index.js").is_file());
+    assert!(!output.join("Ignored/index.js").exists());
+}
+
+#[test]
 fn builds_the_selected_workspace_package() {
     let workspace = TestWorkspace::empty();
     workspace.write("spago.yaml", "workspace: {}\n");
