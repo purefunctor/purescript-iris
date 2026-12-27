@@ -327,7 +327,8 @@ where
                     Some(L::Integer((*a as i32).wrapping_sub(*b as i32).into()))
                 }
                 (B::IntegerMultiply, L::Integer(a), L::Integer(b)) => {
-                    Some(L::Integer((*a as i32).wrapping_mul(*b as i32).into()))
+                    let product = *a as f64 * *b as f64;
+                    Some(L::Integer((product as i64 as i32).into()))
                 }
                 (B::StringAppend, L::String(a), L::String(b))
                     if a.as_utf16().len() + b.as_utf16().len() <= 256 =>

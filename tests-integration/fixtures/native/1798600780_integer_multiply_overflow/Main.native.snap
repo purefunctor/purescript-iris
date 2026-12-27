@@ -7,7 +7,7 @@ function iris.entry() -> Uniform entry
 
 function Main.main() -> Uniform
   b0():
-    v0: Int = -67153019
+    v0: Int = -67153024
     v1: Heap = foreign Data_Show__showIntImpl(v0)
     v2: Uniform = foreign Effect_Console__log(v1) unwind [v1]
     drop v1
@@ -17,7 +17,7 @@ function Main.main() -> Uniform
     v5: Uniform = foreign Effect_Console__log(v4) unwind [v4]
     drop v4
     drop v5
-    v6: Int = 1
+    v6: Int = 0
     v7: Heap = foreign Data_Show__showIntImpl(v6)
     v8: Uniform = foreign Effect_Console__log(v7) unwind [v7]
     drop v7
@@ -35,9 +35,9 @@ function Main.main() -> Uniform
 
 
 -- stdout
--67153019
+-67153024
 -2147483648
-1
+0
 0
 -42
 
