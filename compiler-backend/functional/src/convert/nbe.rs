@@ -29,6 +29,14 @@ struct Env {
     unfolded: bool,
 }
 
+impl Env {
+    fn nested(&self, additional: usize) -> Env {
+        let mut bindings = Vec::with_capacity(self.bindings.len() + additional);
+        bindings.extend_from_slice(&self.bindings);
+        Env { module: self.module.clone(), bindings, unfolded: self.unfolded }
+    }
+}
+
 enum Value {
     Original(ExpressionId),
     Global(Global),
@@ -672,7 +680,7 @@ where
                     return None;
                 }
 
-                let mut inner = env.clone();
+                let mut inner = env.nested(1);
                 for (_, value) in &mut inner.bindings {
                     if let Value::Saved(original, _) = value.as_ref()
                         && let Value::Original(id) = original.as_ref()
@@ -690,7 +698,7 @@ where
                 Value::Recursive(worker, function, self.eval(&inner, *body)?)
             }
             E::Let { recursive: false, bindings, body } => {
-                let mut inner = env.clone();
+                let mut inner = env.nested(bindings.len());
                 let mut lets = Vec::new();
                 for binding in bindings.iter() {
                     let p = &binding.parameter;
@@ -707,7 +715,7 @@ where
                 return Some(self.wrap(lets, body));
             }
             E::LetPattern { pattern, value, body } => {
-                let mut inner = env.clone();
+                let mut inner = env.nested(1);
                 let mut lets = Vec::new();
                 let v = self.strict(
                     self.eval(env, *value)?,
@@ -727,7 +735,7 @@ where
             E::Effect { effect: EffectExpression::Bind { action, parameter, body } } => {
                 let action = self.eval(env, *action)?;
                 let p = self.fresh(parameter.name.clone(), parameter.representation)?;
-                let mut inner = env.clone();
+                let mut inner = env.nested(1);
                 inner.bindings.push((parameter.id, Rc::new(Value::Local(p.clone()))));
 
                 let level = self.level.get();

@@ -92,7 +92,7 @@ where
 
         let mut arms = Vec::new();
         'arms: for arm in alternatives {
-            let mut inner = env.clone();
+            let mut inner = env.nested(arm.patterns.len());
             let mut patterns = Vec::new();
             for (index, &pattern) in arm.patterns.iter().enumerate() {
                 let value = &values[index];

@@ -281,7 +281,7 @@ where
             }
             Value::Closure(env, patterns, offset, body, kind) => {
                 let patterns = &patterns[*offset..];
-                let mut inner = env.clone();
+                let mut inner = env.nested(patterns.len());
                 let mut parameters = Vec::with_capacity(patterns.len());
                 for pat in patterns {
                     let param = match &self.storage(env)[*pat].kind {
