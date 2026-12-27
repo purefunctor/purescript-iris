@@ -233,27 +233,22 @@ where
         Some(self.reduce(self.wrap(lets, result)))
     }
 
-    fn ordering_operand(&self, dictionary: &Global) -> Option<PrimitiveType> {
+    fn ordering_operand(&self, dictionary: &Global, remaining: usize) -> Option<PrimitiveType> {
         use super::super::inline::call;
         use ExpressionKind as E;
 
         let GlobalId::Instance(id) = dictionary.id else { return None };
         let core = &self.context.functional_core;
-        let primitive = |id| {
-            let instance = core.known_instances.get(&id)?;
-            ORD_INSTANCES.iter().find_map(|(i, ty)| (i == instance).then_some(*ty))
-        };
-        if let Some(operand) = primitive(id) {
-            return Some(operand);
+        if let Some(instance) = core.known_instances.get(&id) {
+            return ORD_INSTANCES.iter().find_map(|(i, ty)| (i == instance).then_some(*ty));
         }
 
+        let remaining = remaining.checked_sub(1)?;
         let InstanceIdentity::Derived(owner, _) = id else { return None };
         let (env, root) = self.definition(dictionary, 0)?;
         let storage = self.storage(&env);
-        if let E::Global { global } = &storage[root].kind
-            && let GlobalId::Instance(id) = global.id
-        {
-            return primitive(id);
+        if let E::Global { global } = &storage[root].kind {
+            return self.ordering_operand(global, remaining);
         }
 
         let E::Record { fields } = &storage[root].kind else { return None };
@@ -301,8 +296,7 @@ where
         }
 
         let E::Global { global } = &storage[dict].kind else { return None };
-        let GlobalId::Instance(id) = global.id else { return None };
-        primitive(id)
+        self.ordering_operand(global, remaining)
     }
 
     fn foreign(&self, known: KnownTerm, args: &[V]) -> Option<V> {
@@ -318,7 +312,7 @@ where
             && let Value::Global(dictionary) = dict.as_ref()
             && (matches!(known, K::DataOrdMax | K::DataOrdMin)
                 || ORD_FUNCTIONS.iter().any(|(k, _)| *k == known))
-            && let Some(operand) = self.ordering_operand(dictionary)
+            && let Some(operand) = self.ordering_operand(dictionary, 8)
         {
             if matches!(known, K::DataOrdMax | K::DataOrdMin) {
                 let mut lets = Vec::new();
