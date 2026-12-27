@@ -1,6 +1,11 @@
 ---
 source: tests-integration/src/fixtures.rs
 ---
+data Box :: Prim.Type
+data Box
+  | Box :: Prim.Int -> Main.Box
+  | Empty :: Main.Box
+
 unsafelyCoerced :: Prim.Int
 unsafelyCoerced = unsafeCoerce 42
 
@@ -12,3 +17,18 @@ lookalikeUnsafeCoerce = unsafeCoerce 42
 
 lookalikeSafeCoerce :: Prim.Int
 lookalikeSafeCoerce = coerce 42
+
+coercedChar :: Prim.Boolean
+coercedChar = matches (unsafeCoerce "a")
+
+coercedRecord :: Prim.Boolean
+coercedRecord =
+  case unsafeCoerce { values: [1.0] } of
+    { values: [1] } -> true
+    _ -> false
+
+coercedBox :: Prim.Int
+coercedBox =
+  case unsafeCoerce (Box 21) of
+    (Box n) -> n
+    Empty -> 0

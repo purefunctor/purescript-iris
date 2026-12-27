@@ -8,3 +8,19 @@ source: tests-integration/src/fixtures.rs
 @export lookalikeUnsafeCoerce = 42
 
 @export lookalikeSafeCoerce = 42
+
+@export coercedChar = matches "a"
+
+@export coercedRecord = case { values: [1.0] } of
+  { values: [1] } ->
+    true
+  _ ->
+    false
+
+@export constructor Box/1
+
+@export constructor Empty/0
+
+@export coercedBox = case Box 21 of
+  Box n%1:Unboxed(Int) ->
+    n%1:Unboxed(Int)

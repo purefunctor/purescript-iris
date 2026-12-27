@@ -6,5 +6,14 @@ unsafelyCoerced :: Prim.Int
 safelyCoerced :: Prim.Int
 lookalikeUnsafeCoerce :: Prim.Int
 lookalikeSafeCoerce :: Prim.Int
+coercedChar :: Prim.Boolean
+coercedRecord :: Prim.Boolean
+Box :: Prim.Int -> Main.Box
+Empty :: Main.Box
+coercedBox :: Prim.Int
 
 Types
+Box :: Prim.Type
+
+Roles
+Box = []
