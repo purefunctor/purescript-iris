@@ -18,3 +18,21 @@ Error! · [ParseError] · Main.purs:17:1
   │
   │   ╰
   •
+
+Error! · [CaseBinderLengthDiffers] · Main.purs:3:20
+  •
+  │
+  • Expected an expression between 'case' and 'of'
+  │
+  │   missingScrutinee = case of
+  │                      ╰──────
+  •
+
+Error! · [CaseBinderLengthDiffers] · Main.purs:7:3
+  •
+  │
+  • Expected 2 patterns in this case branch, but found 1
+  │
+  │     _ -> true
+  │     ╰
+  •

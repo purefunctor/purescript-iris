@@ -1,0 +1,38 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Error! · [CaseBinderLengthDiffers] · Main.purs:5:3
+  •
+  │
+  • Expected 2 patterns in this case branch, but found 1
+  │
+  │     a -> a
+  │     ╰
+  •
+
+Error! · [CaseBinderLengthDiffers] · Main.purs:9:3
+  •
+  │
+  • Expected 1 pattern in this case branch, but found 2
+  │
+  │     a, b -> a
+  │     ╰───
+  •
+
+Error! · [CaseBinderLengthDiffers] · Main.purs:12:3
+  •
+  │
+  • Expected 2 patterns in this case branch, but found 1
+  │
+  │     true -> 1
+  │     ╰───
+  •
+
+Error! · [CaseBinderLengthDiffers] · Main.purs:13:3
+  •
+  │
+  • Expected 2 patterns in this case branch, but found 3
+  │
+  │     false, a, b -> b
+  │     ╰──────────
+  •

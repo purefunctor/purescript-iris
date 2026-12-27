@@ -198,6 +198,7 @@ pub enum TermErrorKind {
     InvalidFinalBind,
     InvalidFinalLet,
     TooManyBinders { signature: Option<lowering::TypeId>, expected: u32, actual: u32 },
+    CaseBinderLengthDiffers { branch: lowering::CaseBranchId, expected: u32, actual: u32 },
     RedundantPatterns { patterns: Arc<[SmolStr]> },
     MissingPatterns { patterns: Arc<[SmolStr]> },
 }

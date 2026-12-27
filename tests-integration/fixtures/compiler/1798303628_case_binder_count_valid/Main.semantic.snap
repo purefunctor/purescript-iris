@@ -1,0 +1,12 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+data Pair :: Prim.Type
+data Pair
+  | Pair :: Prim.Int -> Prim.String -> Main.Pair
+
+select :: Main.Pair -> Prim.Boolean -> Prim.String
+select = \pair -> \flag ->
+  case pair, flag of
+    (Pair _ text), true -> text
+    _, false -> ""

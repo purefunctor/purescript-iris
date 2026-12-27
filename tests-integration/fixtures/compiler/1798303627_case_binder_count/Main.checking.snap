@@ -1,0 +1,9 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Terms
+short :: Prim.Int -> Prim.Int -> Prim.Int
+long :: Prim.Int -> Prim.Int
+mixed :: Prim.Boolean -> Prim.Int -> Prim.Int
+
+Types

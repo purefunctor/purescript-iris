@@ -1,0 +1,12 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Terms
+Pair :: Prim.Int -> Prim.String -> Main.Pair
+select :: Main.Pair -> Prim.Boolean -> Prim.String
+
+Types
+Pair :: Prim.Type
+
+Roles
+Pair = []
