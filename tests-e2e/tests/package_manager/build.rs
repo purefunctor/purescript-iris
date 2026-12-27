@@ -543,7 +543,10 @@ for (const [flag, line, inner] of [[true, 11, 25], [false, 13, 27]]) {
   throws(() => entry(flag), error => error.stack.includes(`Main.purs:${line}:7`));
   throws(() => callback(flag), error => error.stack.includes(`Main.purs:${inner}:7`));
 }
-throws(() => partial(Invalid), error => error.stack.split("\n")[1].includes("Main.purs:19:1"));
+for (const capture of [Error.captureStackTrace, undefined]) {
+  Error.captureStackTrace = capture;
+  throws(() => partial(Invalid), error => error.stack.split("\n")[1].includes("Main.purs:19:1"));
+}
 "#,
     );
 
