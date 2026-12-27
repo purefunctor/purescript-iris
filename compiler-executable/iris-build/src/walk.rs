@@ -74,8 +74,20 @@ pub fn walk_filtered(
     Ok(Walk { roots, files })
 }
 
+pub(crate) fn literal_path(path: &Path) -> PathBuf {
+    let Some(text) = dunce::simplified(path).to_str() else {
+        return path.to_path_buf();
+    };
+    let escaped = globset::escape(text);
+    if std::path::is_separator('\\') {
+        PathBuf::from(escaped)
+    } else {
+        PathBuf::from(escaped.replace('\\', "[\\]"))
+    }
+}
+
 pub(crate) fn absolute_glob(root: &Path, include: &Path) -> Option<Glob> {
-    let path = dunce::simplified(root).join(include);
+    let path = literal_path(root).join(include);
     let path = path.absolutize().ok()?;
     Glob::new(path.to_str()?).ok()
 }
@@ -87,7 +99,7 @@ fn build_excludes(
     let mut globs = GlobSetBuilder::new();
 
     for path in excludes {
-        let path = dunce::simplified(root).join(path);
+        let path = literal_path(root).join(path);
         if let Ok(path) = path.absolutize()
             && let Some(path) = path.to_str()
         {
@@ -101,17 +113,25 @@ fn build_excludes(
 fn glob_literal_base(pattern: &str) -> PathBuf {
     let mut base = PathBuf::new();
     for component in Path::new(pattern).components() {
-        if component.as_os_str().to_string_lossy().chars().any(glob_syntax_character) {
-            break;
+        let text = component.as_os_str().to_string_lossy();
+        let mut chars = text.chars();
+        let mut literal = String::new();
+        while let Some(character) = chars.next() {
+            match character {
+                '[' => match (chars.next(), chars.next()) {
+                    (Some(c @ ('*' | '?' | '[' | ']' | '{' | '}' | '\\')), Some(']')) => {
+                        literal.push(c)
+                    }
+                    _ => return base,
+                },
+                '*' | '?' | '{' => return base,
+                '\\' if !std::path::is_separator('\\') => return base,
+                c => literal.push(c),
+            }
         }
-        base.push(component);
+        base.push(literal);
     }
     base
-}
-
-fn glob_syntax_character(character: char) -> bool {
-    matches!(character, '*' | '?' | '[' | '{')
-        || (character == '\\' && !std::path::is_separator('\\'))
 }
 
 #[cfg(test)]
@@ -131,6 +151,22 @@ mod tests {
         let mut files = files.collect_vec();
         files.sort();
         files
+    }
+
+    #[test]
+    fn filtered_walk_preserves_patterns_under_literal_roots() {
+        let directory = tempfile::tempdir().unwrap();
+        let root = directory.path().join("br{a/proj[1]");
+        touch(&root.join("src/nested/Main1.purs"));
+        touch(&root.join("test/Main2.purs"));
+        touch(&root.join("test/Main3.purs"));
+        touch(&root.join("src/MainX.purs"));
+
+        let walk =
+            walk_filtered(&root, ["{src,test}/**/Main[1-3].purs"], ["test/**/Main3.*"]).unwrap();
+
+        assert_eq!(walk.roots, BTreeSet::from([root.clone()]));
+        assert_eq!(relative_files(&root, walk.files), ["src/nested/Main1.purs", "test/Main2.purs"]);
     }
 
     #[test]
@@ -220,6 +256,17 @@ mod tests {
 
         assert!(Glob::new(pattern).is_ok());
         assert_eq!(glob_literal_base(pattern), PathBuf::from(pattern));
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn walks_literal_unix_metacharacters() {
+        let directory = tempfile::tempdir().unwrap();
+        let root = directory.path().join(r"a\b*?");
+        touch(&root.join("src/Main.purs"));
+        let walk = walk_filtered(&root, ["src/**/*.purs"], std::iter::empty::<&Path>()).unwrap();
+        assert_eq!(walk.roots, BTreeSet::from([root.join("src")]));
+        assert_eq!(walk.files, [root.join("src/Main.purs")]);
     }
 
     #[cfg(unix)]

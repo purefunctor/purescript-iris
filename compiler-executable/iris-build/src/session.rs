@@ -228,7 +228,8 @@ impl BuildSession {
     }
 
     fn rescan_inputs(&mut self) -> Result<SessionChange, SessionFailure> {
-        let walked = walk::walk_filtered(&self.root, &self.inputs, [self.output.directory()])?;
+        let excluded = [walk::literal_path(self.output.directory())];
+        let walked = walk::walk_filtered(&self.root, &self.inputs, excluded)?;
         let current_paths = walked.files.into_iter().collect::<BTreeSet<_>>();
         let mut affected_sources = Vec::new();
         for path in self.source_paths.union(&current_paths) {

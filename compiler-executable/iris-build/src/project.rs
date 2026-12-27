@@ -148,7 +148,8 @@ impl PreparedProject {
     }
 
     pub fn source_roots(&self) -> Result<Vec<PathBuf>, ProjectError> {
-        let walked = super::walk::walk_filtered(&self.root, &self.source_globs, [&self.output])
+        let excluded = [super::walk::literal_path(&self.output)];
+        let walked = super::walk::walk_filtered(&self.root, &self.source_globs, excluded)
             .map_err(CompileError::from)
             .map_err(ProjectFailure::from)
             .map_err(ProjectError)?;

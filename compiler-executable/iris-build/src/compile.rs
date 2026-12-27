@@ -202,7 +202,7 @@ pub(crate) fn build_initial_packages(
         name: SmolStr::clone(&package.name),
         source_identities: Vec::clone(&package.files),
     });
-    let excluded = [output.to_path_buf()];
+    let excluded = [walk::literal_path(output)];
     build_initial(InitialBuildConfig {
         root,
         source_globs,
