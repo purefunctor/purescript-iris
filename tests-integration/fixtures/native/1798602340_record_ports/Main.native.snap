@@ -267,7 +267,7 @@ function Main.built$closure(v0: Heap, v1: Uniform) -> Uniform closure/1
     v5: Int = 4
     v6: Boolean = integer.greater_than v2, v5
     v7: Uniform = convert v4
-    v8: Heap = constant 74
+    v8: Heap = constant 76
     v9: Uniform = convert v8
     v10: Uniform = convert v6
     v11: Heap = record { a: v7, b: v9, d: v10 }
@@ -281,8 +281,8 @@ function Data.Show.lambda$closure(v0: Heap, v1: Uniform) -> Uniform closure/1
     v3: Heap = constant 39
     v4: Heap = constant 17
     v5: Heap = constant 60
-    v6: Heap = constant 69
-    v7: Heap = constant 71
+    v6: Heap = constant 71
+    v7: Heap = constant 73
     v8: Uniform = call Data.Show.lambda$15(v2, v4, v5, v6, v7) unwind [v0, v2]
     drop v2
     v9: Heap = convert v8
@@ -295,7 +295,7 @@ function Data.Show.lambda$closure(v0: Heap, v1: Uniform) -> Uniform closure/1
     drop v0
     return v13
 
-function Record.Builder.insert$closure(v0: Heap, v1: Uniform) -> Uniform closure/1
+function Main.lambda$closure(v0: Heap, v1: Uniform) -> Uniform closure/1
   b0():
     v2: Heap = convert v1
     v3: Heap = constant 64
@@ -309,20 +309,19 @@ function Record.Builder.insert$closure(v0: Heap, v1: Uniform) -> Uniform closure
 function Control.Semigroupoid.lambda$closure(v0: Heap, v1: Uniform) -> Uniform closure/1
   b0():
     v2: Heap = convert v1
-    v3: Heap = constant 64
-    v4: Int = 2
-    v5: Uniform = call Record.Builder.insert(v2, v3, v4) unwind [v0]
-    v6: Heap = convert v5
-    v7: Heap = constant 64
+    v3: Uniform = call Main.lambda$3(v2) unwind [v0]
+    v4: Heap = convert v3
     drop v0
-    tail call Record.Builder.modify(v6, v7)
+    tail call Main.lambda$4(v4)
 
-function Main.lambda$closure(v0: Heap, v1: Uniform) -> Uniform closure/1
+function Main.lambda$closure$2(v0: Heap, v1: Uniform) -> Uniform closure/1
   b0():
     v2: Heap = convert v1
-    v3: Int = 0
+    v3: Heap = constant 68
+    v4: Heap = foreign Record_Builder__copyRecord(v3) unwind [v0, v2]
+    v5: Uniform = convert v4
     drop v0
-    tail call Record.Builder.build$2(v2, v3)
+    tail apply v2(v5)
 
 function Data.Show.lambda$closure$2(v0: Heap, v1: Uniform) -> Uniform closure/1
   b0():
@@ -345,21 +344,19 @@ function Data.Show.lambda$closure$2(v0: Heap, v1: Uniform) -> Uniform closure/1
 function Control.Semigroupoid.lambda$closure$2(v0: Heap, v1: Uniform) -> Uniform closure/1
   b0():
     v2: Heap = convert v1
-    v3: Heap = constant 10
-    v4: Heap = constant 61
-    v5: Uniform = call Record.Builder.rename(v2, v3, v4) unwind [v0]
-    v6: Heap = convert v5
-    v7: Heap = constant 66
+    v3: Uniform = call Main.lambda(v2) unwind [v0]
+    v4: Heap = convert v3
     drop v0
-    tail call Record.Builder.delete(v6, v7)
+    tail call Main.lambda$2(v4)
 
-function Main.lambda$closure$2(v0: Heap, v1: Uniform) -> Uniform closure/1
+function Main.lambda$closure$3(v0: Heap, v1: Uniform) -> Uniform closure/1
   b0():
     v2: Heap = convert v1
-    v3: Heap = constant 65
-    v4: Int = 5
+    v3: Heap = constant 66
+    v4: Heap = foreign Record_Builder__copyRecord(v3) unwind [v0, v2]
+    v5: Uniform = convert v4
     drop v0
-    tail call Record.Builder.build(v2, v3, v4)
+    tail apply v2(v5)
 
 function Data.Show.lambda$closure$3(v0: Heap, v1: Uniform) -> Uniform closure/1
   b0():
@@ -378,7 +375,7 @@ function Data.Show.lambda$closure$3(v0: Heap, v1: Uniform) -> Uniform closure/1
     drop v0
     return v10
 
-function Main.lambda$closure$3(v0: Heap, v1: Uniform) -> Uniform closure/1
+function Main.lambda$closure$4(v0: Heap, v1: Uniform) -> Uniform closure/1
   b0():
     drop v1
     v2: Heap = constant 64
@@ -435,7 +432,7 @@ function Data.Show.lambda(v0: Int, v1: &Heap, v2: Number, v3: &Heap, v4: &Heap, 
     v13: Uniform = convert v12
     return v13
 
-function Main.lambda$closure$4(v0: Heap, v1: Uniform) -> Uniform closure/1
+function Main.lambda$closure$5(v0: Heap, v1: Uniform) -> Uniform closure/1
   b0():
     drop v1
     v2: Heap = constant 60
@@ -492,7 +489,7 @@ function Data.Show.lambda$2(v0: Int, v1: Int, v2: Int, v3: &Heap, v4: &Heap, v5:
     v13: Uniform = convert v12
     return v13
 
-function Main.lambda$closure$5(v0: Heap, v1: Uniform) -> Uniform closure/1
+function Main.lambda$closure$6(v0: Heap, v1: Uniform) -> Uniform closure/1
   b0():
     drop v1
     v2: Heap = constant 62
@@ -540,7 +537,7 @@ function Data.Show.lambda$3(v0: &Heap, v1: &Heap, v2: &Heap, v3: &Heap, v4: &Hea
     v11: Uniform = convert v10
     return v11
 
-function Main.lambda$closure$6(v0: Heap, v1: Uniform) -> Uniform closure/1
+function Main.lambda$closure$7(v0: Heap, v1: Uniform) -> Uniform closure/1
   b0():
     drop v1
     v2: Heap = constant 60
@@ -561,7 +558,7 @@ function Data.Show.lambda$4(v0: &Heap, v1: &Heap, v2: &Heap, v3: &Heap) -> Unifo
     v10: Uniform = convert v9
     return v10
 
-function Main.lambda$closure$7(v0: Heap, v1: Uniform) -> Uniform closure/1
+function Main.lambda$closure$8(v0: Heap, v1: Uniform) -> Uniform closure/1
   b0():
     drop v1
     v2: Heap = constant 58
@@ -881,25 +878,17 @@ function Data.Show.lambda$13(v0: &Heap, v1: &Heap) -> Uniform
     v12: Uniform = convert v11
     return v12
 
-function Record.Builder.build(v0: Heap, v1: &Heap, v2: Int) -> Uniform
+function Main.lambda(v0: Heap) -> Uniform
   b0():
-    v3: Uniform = convert v1
-    v4: Uniform = convert v2
-    dup v3
-    v5: Heap = record { w: v3, x: v4 }
-    v6: Heap = foreign Record_Builder__copyRecord(v5) unwind [v0, v5]
-    drop v5
-    v7: Uniform = convert v6
-    tail apply v0(v7)
-
-function Record.Builder.rename(v0: Heap, v1: &Heap, v2: &Heap) -> Uniform
-  b0():
+    v1: Heap = constant 10
+    v2: Heap = constant 61
     v3: Heap = foreign Record_Builder__unsafeRename(v1, v2, owned v0)
     v4: Uniform = convert v3
     return v4
 
-function Record.Builder.delete(v0: Heap, v1: &Heap) -> Uniform
+function Main.lambda$2(v0: Heap) -> Uniform
   b0():
+    v1: Heap = constant 67
     v2: Heap = foreign Record_Builder__unsafeDelete(v1, owned v0)
     v3: Uniform = convert v2
     return v3
@@ -929,30 +918,24 @@ function Data.Show.lambda$14(v0: &Heap, v1: &Heap, v2: &Heap) -> Uniform
     v16: Uniform = convert v15
     return v16
 
-function Record.Builder.build$2(v0: Heap, v1: Int) -> Uniform
+function Main.lambda$3(v0: Heap) -> Uniform
   b0():
-    v2: Uniform = convert v1
-    v3: Heap = record { x: v2 }
-    v4: Heap = foreign Record_Builder__copyRecord(v3) unwind [v0, v3]
-    drop v3
-    v5: Uniform = convert v4
-    tail apply v0(v5)
-
-function Record.Builder.insert(v0: Heap, v1: &Heap, v2: Int) -> Uniform
-  b0():
+    v1: Heap = constant 64
+    v2: Int = 2
     v3: Uniform = convert v2
     v4: Heap = foreign Record_Builder__unsafeInsert(v1, v3, owned v0)
     v5: Uniform = convert v4
     return v5
 
-function Record.Builder.modify(v0: Heap, v1: &Heap) -> Uniform
+function Main.lambda$4(v0: Heap) -> Uniform
   b0():
-    v2: Heap = constant 67
+    v1: Heap = constant 64
+    v2: Heap = constant 69
     v3: Heap = foreign Record_Builder__unsafeModify(v1, v2, owned v0)
     v4: Uniform = convert v3
     return v4
 
-function Main.lambda$closure$8(v0: Heap, v1: Uniform) -> Uniform closure/1
+function Main.lambda$closure$9(v0: Heap, v1: Uniform) -> Uniform closure/1
   b0():
     v2: Int = convert v1
     drop v1
@@ -962,10 +945,10 @@ function Main.lambda$closure$8(v0: Heap, v1: Uniform) -> Uniform closure/1
     drop v0
     return v5
 
-function Main.lambda$closure$9(v0: Heap, v1: Uniform) -> Uniform closure/1
+function Main.lambda$closure$10(v0: Heap, v1: Uniform) -> Uniform closure/1
   b0():
     drop v1
-    v2: Heap = constant 73
+    v2: Heap = constant 75
     v3: Uniform = convert v2
     drop v0
     return v3
@@ -989,7 +972,7 @@ function Data.Show.lambda$closure$7(v0: Heap, v1: Uniform) -> Uniform closure/1
   b3():
     fail "pattern match failure"
   b4():
-    v9: Heap = constant 72
+    v9: Heap = constant 74
     v10: Uniform = convert v9
     drop v0
     return v10
@@ -1062,4 +1045,4 @@ function Data.Show.lambda$16(v0: &Heap, v1: &Heap, v2: &Heap, v3: &Heap) -> Unif
 true
 
 -- statistics
-allocations=223 reuses=0 peak_bytes=264 immortal_bytes=0 live_bytes=0 live_objects=0
+allocations=222 reuses=0 peak_bytes=264 immortal_bytes=0 live_bytes=0 live_objects=0

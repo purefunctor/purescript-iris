@@ -92,8 +92,8 @@ pub fn parse_module(kind: ForeignSourceKind, content: &str) -> ForeignModule {
             Statement::ExportDeclaration(export) => match &export.declaration {
                 Declaration::VariableDeclaration(declaration) => declaration,
                 Declaration::FunctionDeclaration(function) => {
-                    if let Some(id) = &function.id
-                        && !function.r#async
+                    let Some(id) = &function.id else { continue };
+                    let prefix = if !function.r#async
                         && !function.generator
                         && simple_parameters(&function.params)
                         && let Some(body) = &function.body
@@ -101,9 +101,12 @@ pub fn parse_module(kind: ForeignSourceKind, content: &str) -> ForeignModule {
                         && let Some(value) = &ret.argument
                         && is_closure(value)
                     {
-                        let prefix = 1 + pure_prefix(value, &variables);
-                        functions.insert(SmolStr::new(id.name.as_str()), prefix);
-                    }
+                        1 + pure_prefix(value, &variables)
+                    } else {
+                        0
+                    };
+
+                    functions.insert(SmolStr::new(id.name.as_str()), prefix);
                     continue;
                 }
                 _ => {
@@ -165,7 +168,12 @@ pub fn parse_module(kind: ForeignSourceKind, content: &str) -> ForeignModule {
 
     if !functions.is_empty() {
         StableFunctions(&mut functions).visit_program(&parsed.program);
-        pure_prefixes.extend(functions);
+        for (name, prefix) in functions {
+            constants.insert(name.clone());
+            if prefix > 0 {
+                pure_prefixes.insert(name, prefix);
+            }
+        }
     }
 
     ForeignModule { exports, constants, pure_prefixes, forwarders, errors }
@@ -427,11 +435,21 @@ mod tests {
             const applied = stable(f);
             export function mutable(x) { return y => x(y); }
             export function destructured(x) { return y => x(y); }
-            export function replace() { mutable = observe; ({ destructured } = source); }
+            export function reassigned(x) { return x; }
+            export function replace() {
+                mutable = observe;
+                ({ destructured } = source);
+                (reassigned) = observe;
+            }
         "#,
         );
 
         assert!(module.errors.is_empty());
+        assert!(module.constants.contains("stable"));
+        assert!(module.constants.contains("replace"));
+        assert!(!module.constants.contains("mutable"));
+        assert!(!module.constants.contains("destructured"));
+        assert!(!module.constants.contains("reassigned"));
         assert_eq!(module.pure_prefixes.len(), 3);
         assert_eq!(module.pure_prefixes["first"], 2);
         assert_eq!(module.pure_prefixes["second"], 2);
@@ -442,6 +460,7 @@ mod tests {
             "export function f(x) { return y => x(y); } eval('f = observe');",
         );
         assert!(module.errors.is_empty());
+        assert!(module.constants.is_empty());
         assert!(module.pure_prefixes.is_empty());
     }
 

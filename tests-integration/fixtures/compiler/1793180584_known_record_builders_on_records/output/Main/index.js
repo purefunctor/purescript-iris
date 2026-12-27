@@ -1,4 +1,5 @@
-import * as Record_Builder from "../Record.Builder/index.js";
+import "../Record.Builder/index.js";
+import { copyRecord as Record_Builder_copyRecord, unsafeDelete as Record_Builder_unsafeDelete } from "../Record.Builder/foreign.js";
 export function withZ(value) {
   return (point) => {
     return {
@@ -28,10 +29,11 @@ export function mergedOnto(point) {
   };
 }
 export function withoutY(point) {
-  return Record_Builder.build(/* @__PURE__ */ Record_Builder.delete({ reflectSymbol: ($proxy) => "y" })({})({})("Proxy"))(point);
+  const r2 = Record_Builder_copyRecord(point);
+  return Record_Builder_unsafeDelete("y")(r2);
 }
 export function unknownBuilder(builder) {
   return (point) => {
-    return Record_Builder.build(builder)(point);
+    return builder(Record_Builder_copyRecord(point));
   };
 }
