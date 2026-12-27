@@ -41,72 +41,75 @@ function Main.main() -> Uniform
     drop v22
     v23: Uniform = foreign Data_Lazy__force(v7) unwind [v7]
     drop v7
-    v24: Uniform = call Effect.Console.logShow$2(v23) unwind [v23]
+    v24: Int = convert v23
     drop v23
-    drop v24
-    v25: Int = 10
-    v26: Int = integer.add v16, v25
-    v27: Uniform = convert v26
-    v28: Int = 11
-    v29: Int = integer.add v16, v28
-    v30: Uniform = convert v29
-    v31: Heap = array [v27, v30]
+    v25: Heap = foreign Data_Show__showIntImpl(v24)
+    v26: Uniform = foreign Effect_Console__log(v25) unwind [v25]
+    drop v25
+    drop v26
+    v27: Int = 10
+    v28: Int = integer.add v16, v27
+    v29: Uniform = convert v28
+    v30: Int = 11
+    v31: Int = integer.add v16, v30
     v32: Uniform = convert v31
-    v33: Uniform = ref.new v32
-    v34: Int = 20
-    v35: Int = integer.add v16, v34
-    v36: Uniform = convert v35
-    v37: Int = 21
-    v38: Int = integer.add v16, v37
-    v39: Uniform = convert v38
-    v40: Heap = array [v36, v39]
+    v33: Heap = array [v29, v32]
+    v34: Uniform = convert v33
+    v35: Uniform = ref.new v34
+    v36: Int = 20
+    v37: Int = integer.add v16, v36
+    v38: Uniform = convert v37
+    v39: Int = 21
+    v40: Int = integer.add v16, v39
     v41: Uniform = convert v40
-    v42: Uniform = ref.new v41
-    v43: Int = 30
-    v44: Int = integer.add v16, v43
-    v45: Uniform = convert v44
-    v46: Int = 31
-    v47: Int = integer.add v16, v46
-    v48: Uniform = convert v47
-    v49: Heap = array [v45, v48]
+    v42: Heap = array [v38, v41]
+    v43: Uniform = convert v42
+    v44: Uniform = ref.new v43
+    v45: Int = 30
+    v46: Int = integer.add v16, v45
+    v47: Uniform = convert v46
+    v48: Int = 31
+    v49: Int = integer.add v16, v48
     v50: Uniform = convert v49
-    v51: Uniform = ref.new v50
-    v52: Int = 40
-    v53: Int = integer.add v16, v52
-    v54: Uniform = convert v53
-    v55: Int = 41
-    v56: Int = integer.add v16, v55
-    v57: Uniform = convert v56
-    v58: Heap = array [v54, v57]
+    v51: Heap = array [v47, v50]
+    v52: Uniform = convert v51
+    v53: Uniform = ref.new v52
+    v54: Int = 40
+    v55: Int = integer.add v16, v54
+    v56: Uniform = convert v55
+    v57: Int = 41
+    v58: Int = integer.add v16, v57
     v59: Uniform = convert v58
-    v60: Uniform = ref.new v59
-    v61: Heap = convert v33
-    v62: Uniform = ref.read v61
-    drop v61
-    v63: Uniform = call Effect.Console.logShow$3(v62) unwind [v42, v51, v60, v62]
-    drop v62
+    v60: Heap = array [v56, v59]
+    v61: Uniform = convert v60
+    v62: Uniform = ref.new v61
+    v63: Heap = convert v35
+    v64: Uniform = ref.read v63
     drop v63
-    v64: Heap = convert v42
-    v65: Uniform = ref.read v64
+    v65: Uniform = call Effect.Console.logShow$2(v64) unwind [v44, v53, v62, v64]
     drop v64
-    v66: Uniform = call Effect.Console.logShow$3(v65) unwind [v51, v60, v65]
     drop v65
+    v66: Heap = convert v44
+    v67: Uniform = ref.read v66
     drop v66
-    v67: Heap = convert v51
-    v68: Uniform = ref.read v67
+    v68: Uniform = call Effect.Console.logShow$2(v67) unwind [v53, v62, v67]
     drop v67
-    v69: Uniform = call Effect.Console.logShow$3(v68) unwind [v60, v68]
     drop v68
+    v69: Heap = convert v53
+    v70: Uniform = ref.read v69
     drop v69
-    v70: Heap = convert v60
-    v71: Uniform = ref.read v70
+    v71: Uniform = call Effect.Console.logShow$2(v70) unwind [v62, v70]
     drop v70
-    v72: Uniform = call Effect.Console.logShow$3(v71) unwind [v71]
     drop v71
+    v72: Heap = convert v62
+    v73: Uniform = ref.read v72
     drop v72
-    v73: Heap = constant 0
-    v74: Uniform = foreign Effect_Console__log(v73)
-    return v74
+    v74: Uniform = call Effect.Console.logShow$2(v73) unwind [v73]
+    drop v73
+    drop v74
+    v75: Heap = constant 0
+    v76: Uniform = foreign Effect_Console__log(v75)
+    return v76
 
 function Main.lambda$closure(v0: Heap, v1: Uniform) -> Uniform closure/1
   b0():
@@ -156,14 +159,6 @@ function Effect.Console.logShow(v0: &Heap) -> Uniform
     return v3
 
 function Effect.Console.logShow$2(v0: &Uniform) -> Uniform
-  b0():
-    v1: Int = convert v0
-    v2: Heap = foreign Data_Show__showIntImpl(v1)
-    v3: Uniform = foreign Effect_Console__log(v2) unwind [v2]
-    drop v2
-    return v3
-
-function Effect.Console.logShow$3(v0: &Uniform) -> Uniform
   b0():
     v1: Heap = constant 1
     v2: Heap = convert v0
