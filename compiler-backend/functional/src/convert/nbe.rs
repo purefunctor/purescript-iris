@@ -179,23 +179,33 @@ where
             continue;
         }
 
-        while round < 4
-            && matches!(
-                context.storage[id].kind,
-                ExpressionKind::Application { .. }
-                    | ExpressionKind::UncurriedApplication { .. }
-                    | ExpressionKind::Project { .. }
-                    | ExpressionKind::Index { .. }
-                    | ExpressionKind::Case { .. }
-                    | ExpressionKind::Guarded { .. }
-                    | ExpressionKind::IfThenElse { .. }
-                    | ExpressionKind::Binary { .. }
-                    | ExpressionKind::Unary { .. }
-                    | ExpressionKind::Let { recursive: false, .. }
-                    | ExpressionKind::LetPattern { .. }
-                    | ExpressionKind::Effect { effect: EffectExpression::Bind { .. } }
-            )
-        {
+        while round < 4 {
+            use ExpressionKind as E;
+
+            let storage = &context.storage;
+            let local = |id: ExpressionId| matches!(storage[id].kind, E::Local { .. });
+            let candidate = match &storage[id].kind {
+                E::Application { function, arguments, .. }
+                | E::UncurriedApplication { function, arguments, .. } => {
+                    !local(*function) || !arguments.iter().copied().all(local)
+                }
+                E::Project { record, .. } => !local(*record),
+                E::Binary { left, right, .. } => !local(*left) || !local(*right),
+                E::Unary { value, .. } => !local(*value),
+                E::Index { .. }
+                | E::Case { .. }
+                | E::Guarded { .. }
+                | E::IfThenElse { .. }
+                | E::Let { recursive: false, .. }
+                | E::LetPattern { .. }
+                | E::Effect { effect: EffectExpression::Bind { .. } } => true,
+                _ => false,
+            };
+
+            if !candidate {
+                break;
+            }
+
             let evaluator = |expand_matches| Eval {
                 context,
                 defs: &defs,
