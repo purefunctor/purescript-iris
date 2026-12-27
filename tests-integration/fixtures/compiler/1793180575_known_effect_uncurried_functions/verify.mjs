@@ -27,6 +27,18 @@ strictEqual(twice(), 13);
 strictEqual(add(4)(), 17);
 strictEqual(twice(), 22);
 
+const amounts = [];
+const increment = Main.increment((amount) => {
+  amounts.push(amount);
+  return amount;
+})(reference);
+deepStrictEqual(amounts, [1]);
+strictEqual(Effect_Ref.read(reference)(), 22);
+strictEqual(increment(), undefined);
+strictEqual(increment(), undefined);
+strictEqual(Effect_Ref.read(reference)(), 24);
+deepStrictEqual(amounts, [1]);
+
 const messages = [];
 const logTwice = Main.logTwice((message) => {
   messages.push(message);

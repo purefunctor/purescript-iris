@@ -2,7 +2,7 @@ import * as $runtime from "../runtime.js";
 import * as Data_Functor from "../Data.Functor/index.js";
 import "../Data.Show/index.js";
 import * as Data_Unit from "../Data.Unit/index.js";
-import * as Effect from "../Effect/index.js";
+import "../Effect/index.js";
 import * as Effect_Exception from "../Effect.Exception/index.js";
 import * as Iris_Effect_Eff from "../Iris.Effect.Eff/index.js";
 import { showArrayImpl as Data_Show_showArrayImpl, showStringImpl as Data_Show_showStringImpl } from "../Data.Show/foreign.js";
@@ -66,7 +66,7 @@ function pending(report) {
   });
 }
 export function nestedSupervision(report) {
-  return /* @__PURE__ */ Data_Functor.void(Effect.functorEffect)(Iris_Effect_Eff.run(((outer, inner, between) => {
+  const $action = Iris_Effect_Eff.run(((outer, inner, between) => {
     const $function = Iris_Effect_Eff.supervise;
     const effArgument = Iris_Effect_Eff.fork(worker(outer));
     const $result = (environment) => {
@@ -80,7 +80,11 @@ export function nestedSupervision(report) {
       });
     };
     return $function($result);
-  })(mark(report, "outer"), mark(report, "inner"), mark(report, "between")))(reportExit(report)));
+  })(mark(report, "outer"), mark(report, "inner"), mark(report, "between")))(reportExit(report));
+  return () => {
+    $action();
+    return Data_Unit.unit;
+  };
 }
 export function killDetached(report) {
   return () => {
@@ -108,7 +112,9 @@ export function killDetached(report) {
     const detached = detachedReference;
     if (detached.tag === "Just") {
       const { _1: fiber$1 } = detached;
-      return (/* @__PURE__ */ Data_Functor.void(Effect.functorEffect)(Iris_Effect_Eff.run(Iris_Effect_Eff.kill(fiber$1))(reportExit(report))))();
+      const $action$2 = Iris_Effect_Eff.run(Iris_Effect_Eff.kill(fiber$1))(reportExit(report));
+      $action$2();
+      return Data_Unit.unit;
     }
     if (detached === "Nothing") {
       return report("missing detached fiber")();
@@ -117,15 +123,17 @@ export function killDetached(report) {
   };
 }
 export function forkDuringCleanup(report) {
-  const $function = Data_Functor.void(Effect.functorEffect);
-  const forking = Iris_Effect_Eff.async(($function$1) => {
+  const forking = Iris_Effect_Eff.async(($function) => {
     const $value = /* @__PURE__ */ Data_Functor.void(Iris_Effect_Eff.functorEff)(Iris_Effect_Eff.fork(mark(report, "escaped")));
     return () => {
       return $value;
     };
   });
   const $result = Iris_Effect_Eff.run(Iris_Effect_Eff.supervise(/* @__PURE__ */ Data_Functor.void(Iris_Effect_Eff.functorEff)(Iris_Effect_Eff.fork(forking))))(reportExit(report));
-  return /* @__PURE__ */ $function($result);
+  return () => {
+    $result();
+    return Data_Unit.unit;
+  };
 }
 function cleanupAwaitingRelease(report, releaseReference) {
   return Iris_Effect_Eff.async((done) => {
@@ -190,7 +198,7 @@ function scopedScenario(report, killParent, body) {
     })(cleanupAwaitingRelease(report, childRelease), cleanupAwaitingRelease(report, grandchildRelease), body);
     const $action = Iris_Effect_Eff.run(program)(reportExit(report));
     const parent = $action();
-    const $action$1 = /* @__PURE__ */ Data_Functor.void(Effect.functorEffect)(Iris_Effect_Eff.run(Iris_Effect_Eff.kill(parent))(reportExit(report)));
+    const $action$1 = Iris_Effect_Eff.run(Iris_Effect_Eff.kill(parent))(reportExit(report));
     if (killParent) {
       $action$1();
     }

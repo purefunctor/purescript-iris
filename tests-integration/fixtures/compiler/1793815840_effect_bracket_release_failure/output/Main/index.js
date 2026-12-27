@@ -1,8 +1,8 @@
 import * as $runtime from "../runtime.js";
-import * as Data_Functor from "../Data.Functor/index.js";
+import "../Data.Functor/index.js";
 import "../Data.Show/index.js";
 import * as Data_Unit from "../Data.Unit/index.js";
-import * as Effect from "../Effect/index.js";
+import "../Effect/index.js";
 import * as Iris_Effect_Eff from "../Iris.Effect.Eff/index.js";
 import { showIntImpl as Data_Show_showIntImpl } from "../Data.Show/foreign.js";
 function $Bind($value0, $value1) {
@@ -60,7 +60,7 @@ function guarded(release, body) {
   };
 }
 export function run(report) {
-  return /* @__PURE__ */ Data_Functor.void(Effect.functorEffect)(Iris_Effect_Eff.launch({ onUncaught: (error) => report("uncaught " + error) })(((report$1) => {
+  const $action = Iris_Effect_Eff.launch({ onUncaught: (error) => report("uncaught " + error) })(((report$1) => {
     const report_ = (message) => {
       const effArgument = report$1(message);
       return (environment) => {
@@ -106,5 +106,9 @@ export function run(report) {
         });
       });
     };
-  })(report)));
+  })(report));
+  return () => {
+    $action();
+    return Data_Unit.unit;
+  };
 }

@@ -148,16 +148,14 @@ function Main.squares(v0: Int) -> Uniform
     v5: Int = integer.multiply v3, v3
     v6: Uniform = convert v5
     v7: Int = foreign Data_Array_ST__pushImpl(v6, v1) unwind [v1]
-    v8: Uniform = call Data.Function.const(v7) unwind [v1]
-    drop v8
-    v9: Int = 1
-    v10: Int = integer.add v3, v9
-    jump b1(v10)
+    v8: Int = 1
+    v9: Int = integer.add v3, v8
+    jump b1(v9)
   b3():
-    v11: Heap = constant 30
-    v12: Uniform = convert v11
-    v13: Uniform = foreign Control_Monad_ST_Uncurried__runSTFn1(v12, owned v1)
-    return v13
+    v10: Heap = constant 30
+    v11: Uniform = convert v10
+    v12: Uniform = foreign Control_Monad_ST_Uncurried__runSTFn1(v11, owned v1)
+    return v12
 
 function Data.Show.showIntImpl$closure(v0: Heap, v1: Uniform) -> Uniform closure/1
   b0():
@@ -1262,24 +1260,22 @@ function Data.Array.lambda$4(v0: &Uniform, v1: Uniform) -> Uniform
     v19: Heap = constant 26
     jump b7(v19)
   b7(v16: Heap):
-    v26: Boolean = call Data.Eq.notEq(v16) unwind [v1, v16]
+    v25: Boolean = call Data.Eq.notEq(v16) unwind [v1, v16]
     drop v16
-    v20: Uniform = convert v26
+    v20: Uniform = convert v25
     v21: Boolean = convert v20
     branch v21 b8 b9
   b8():
     v22: Uniform = convert v2
     v23: Int = foreign Data_Array_ST__pushImpl(v22, v1) unwind [v1]
     drop v1
-    v24: Uniform = call Data.Function.const(v23)
-    drop v24
     jump b10()
   b9():
     drop v1
     jump b10()
   b10():
-    v25: Uniform = unit
-    return v25
+    v24: Uniform = unit
+    return v24
 
 function Data.Array.ST.unsafeFreezeImpl$closure(v0: Heap, v1: Uniform) -> Uniform closure/1
   b0():
@@ -1363,11 +1359,6 @@ function Data.Eq.notEq(v0: &Heap) -> Boolean
     v3: Boolean = false
     v4: Boolean = boolean.equal v2, v3
     return v4
-
-function Data.Function.const(v0: Int) -> Uniform
-  b0():
-    v1: Uniform = unit
-    return v1
 
 function Data.Ordering.lambda(v0: &Heap) -> Boolean
   b0():

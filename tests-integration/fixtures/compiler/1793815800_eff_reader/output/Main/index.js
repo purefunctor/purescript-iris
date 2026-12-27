@@ -1,6 +1,7 @@
-import * as Data_Functor from "../Data.Functor/index.js";
+import "../Data.Functor/index.js";
 import "../Data.Show/index.js";
-import * as Effect from "../Effect/index.js";
+import * as Data_Unit from "../Data.Unit/index.js";
+import "../Effect/index.js";
 import * as Iris_Effect_Eff from "../Iris.Effect.Eff/index.js";
 import * as Iris_Effect_Environment from "../Iris.Effect.Environment/index.js";
 import { showIntImpl as Data_Show_showIntImpl } from "../Data.Show/foreign.js";
@@ -87,8 +88,7 @@ function program(hasBundleNameCountServicesDict) {
   };
 }
 export function run(report) {
-  const $function = Data_Functor.void(Effect.functorEffect);
-  const $function$1 = Iris_Effect_Eff.launch({ onUncaught: report });
+  const $function = Iris_Effect_Eff.launch({ onUncaught: report });
   const effArgument = /* @__PURE__ */ Iris_Effect_Environment_insertKey("Main.Name")("outer")(Iris_Effect_Environment_insertKey("Main.Count")(2 | 0)(Iris_Effect_Environment.none));
   const effArgument$1 = /* @__PURE__ */ program({
     service0: { getService: (environment) => environment["Main.Name"] },
@@ -99,10 +99,14 @@ export function run(report) {
       return effArgument$1(effArgument);
     });
   };
-  const action = /* @__PURE__ */ $function($function$1($result));
-  const $action = report("built");
-  return () => {
+  const $action = $function($result);
+  const action = () => {
     $action();
+    return Data_Unit.unit;
+  };
+  const $action$1 = report("built");
+  return () => {
+    $action$1();
     action();
     return action();
   };

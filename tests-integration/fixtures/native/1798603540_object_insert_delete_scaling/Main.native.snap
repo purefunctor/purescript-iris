@@ -322,19 +322,19 @@ function Main.insertThenDelete(v0: Int) -> Uniform
     v14: Boolean = integer.not_equal v12, v13
     branch v14 b7 b8
   b6():
-    v22: Heap = constant 19
-    v23: Heap = constant 20
-    v24: Uniform = convert v23
-    v25: Uniform = foreign Foreign_Object_ST__poke(v22, v24, v1) unwind [v1]
-    drop v25
-    v26: Heap = constant 21
-    v27: Heap = constant 22
-    v28: Uniform = convert v27
-    v29: Uniform = foreign Foreign_Object_ST__poke(v26, v28, v1) unwind [v1]
-    drop v29
-    v30: Uniform = foreign Foreign_Object_ST_Unsafe__unsafeFreeze(v1) unwind [v1]
+    v21: Heap = constant 19
+    v22: Heap = constant 20
+    v23: Uniform = convert v22
+    v24: Uniform = foreign Foreign_Object_ST__poke(v21, v23, v1) unwind [v1]
+    drop v24
+    v25: Heap = constant 21
+    v26: Heap = constant 22
+    v27: Uniform = convert v26
+    v28: Uniform = foreign Foreign_Object_ST__poke(v25, v27, v1) unwind [v1]
+    drop v28
+    v29: Uniform = foreign Foreign_Object_ST_Unsafe__unsafeFreeze(v1) unwind [v1]
     drop v1
-    return v30
+    return v29
   b7():
     v15: Heap = constant 18
     v16: Heap = foreign Data_Show__showIntImpl(v9) unwind [v1]
@@ -342,16 +342,14 @@ function Main.insertThenDelete(v0: Int) -> Uniform
     drop v16
     v18: Uniform = foreign Foreign_Object_ST__delete(v17, v1) unwind [v1, v17]
     drop v17
-    v19: Uniform = call Data.Function.const(v18) unwind [v1, v18]
     drop v18
-    drop v19
     jump b9()
   b8():
     jump b9()
   b9():
-    v20: Int = 1
-    v21: Int = integer.add v9, v20
-    jump b4(v21)
+    v19: Int = 1
+    v20: Int = integer.add v9, v19
+    jump b4(v20)
 
 function Data.Function.const$closure(v0: Heap, v1: Uniform) -> Uniform closure/1
   b0():
@@ -601,11 +599,6 @@ function Main.lambda$2(v0: Int, v1: &Uniform) -> Uniform
     drop v4
     drop v6
     return v7
-
-function Data.Function.const(v0: &Uniform) -> Uniform
-  b0():
-    v1: Uniform = unit
-    return v1
 
 function Main.lambda$3(v0: Int, v1: &Uniform, v2: Int) -> Uniform
   b0():

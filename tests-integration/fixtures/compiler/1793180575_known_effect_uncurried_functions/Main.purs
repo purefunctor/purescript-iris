@@ -18,6 +18,9 @@ addTwice reference = do
   _ <- add reference 2
   add reference 3
 
+increment :: (Int -> Int) -> Ref Int -> Effect Unit
+increment amount reference = void (add reference (amount 1))
+
 addFive :: EffectFn2 (Ref Int) Int Int -> Ref Int -> Effect Int
 addFive function reference = runEffectFn2 function reference 5
 

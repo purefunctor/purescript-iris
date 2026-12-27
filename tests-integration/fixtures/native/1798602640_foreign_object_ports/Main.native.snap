@@ -1507,13 +1507,9 @@ function Foreign.Object.lambda$9(v0: &Uniform, v1: &Uniform) -> Uniform
     v8: Heap = convert v7
     v9: Uniform = field v3.1
     v10: Uniform = foreign Foreign_Object_ST__poke(v8, v9, v1)
-    tail call Data.Function.const$3(v10)
-
-function Data.Function.const$3(v0: Uniform) -> Uniform
-  b0():
-    drop v0
-    v1: Uniform = unit
-    return v1
+    drop v10
+    v11: Uniform = unit
+    return v11
 
 
 -- stdout

@@ -1,7 +1,8 @@
 import * as $runtime from "../runtime.js";
 import "../Data.Boolean/index.js";
-import * as Data_Functor from "../Data.Functor/index.js";
-import * as Effect from "../Effect/index.js";
+import "../Data.Functor/index.js";
+import * as Data_Unit from "../Data.Unit/index.js";
+import "../Effect/index.js";
 import * as Iris_Effect_Eff from "../Iris.Effect.Eff/index.js";
 function $Pure($value0) {
   return {
@@ -112,7 +113,7 @@ function guardThenContinue(action) {
 }
 export function run(report) {
   const check = (program) => {
-    return /* @__PURE__ */ Data_Functor.void(Effect.functorEffect)(Iris_Effect_Eff.run(program)((composeArgument) => {
+    const $action = Iris_Effect_Eff.run(program)((composeArgument) => {
       return /* @__PURE__ */ report(/* @__PURE__ */ ((section287) => {
         if (section287.tag === "Succeeded") {
           const { _1: value } = section287;
@@ -130,7 +131,11 @@ export function run(report) {
         }
         throw $runtime.patternFailure();
       })(composeArgument));
-    }));
+    });
+    return () => {
+      $action();
+      return Data_Unit.unit;
+    };
   };
   const effArgument = () => {
     return 30 | 0;
@@ -141,9 +146,9 @@ export function run(report) {
       return /* @__PURE__ */ $Pure(value$1);
     });
   };
-  const $action = check(guardThenFail($result));
+  const $action$1 = check(guardThenFail($result));
   return () => {
-    $action();
+    $action$1();
     const effArgument$1 = () => {
       return 3 | 0;
     };
@@ -153,8 +158,8 @@ export function run(report) {
         return /* @__PURE__ */ $Pure(value$2);
       });
     };
-    const $action$1 = check(guardThenFail($result$1));
-    $action$1();
+    const $action$2 = check(guardThenFail($result$1));
+    $action$2();
     const $value = {
       tag: "Just",
       _1: 1 | 0
@@ -168,8 +173,8 @@ export function run(report) {
         return /* @__PURE__ */ $Pure(value$3);
       });
     };
-    const $action$2 = check(guardThenJust($result$2));
-    $action$2();
+    const $action$3 = check(guardThenJust($result$2));
+    $action$3();
     const $value$1 = {
       tag: "Just",
       _1: 2 | 0
@@ -183,8 +188,8 @@ export function run(report) {
         return /* @__PURE__ */ $Pure(value$4);
       });
     };
-    const $action$3 = check(guardThenJust($result$3));
-    $action$3();
+    const $action$4 = check(guardThenJust($result$3));
+    $action$4();
     const effArgument$4 = () => {
       return "Nothing";
     };
@@ -194,8 +199,8 @@ export function run(report) {
         return /* @__PURE__ */ $Pure(value$5);
       });
     };
-    const $action$4 = check(guardThenJust($result$4));
-    $action$4();
+    const $action$5 = check(guardThenJust($result$4));
+    $action$5();
     const effArgument$5 = () => {
       return 30 | 0;
     };
@@ -205,8 +210,8 @@ export function run(report) {
         return /* @__PURE__ */ $Pure(value$6);
       });
     };
-    const $action$5 = check(guardThenContinue($result$5));
-    $action$5();
+    const $action$6 = check(guardThenContinue($result$5));
+    $action$6();
     const effArgument$6 = () => {
       return 10 | 0;
     };
@@ -216,8 +221,8 @@ export function run(report) {
         return /* @__PURE__ */ $Pure(value$7);
       });
     };
-    const $action$6 = check(guardThenContinue($result$6));
-    $action$6();
+    const $action$7 = check(guardThenContinue($result$6));
+    $action$7();
     const effArgument$7 = () => {
       return 0 | 0;
     };

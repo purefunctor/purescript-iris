@@ -22,7 +22,7 @@ delay = \milliseconds%1:Unboxed(Int) ->
         in \environment%4:Heap ->
           Run (uncurried \ ->
             uncurried.call effect.bind effArgument%3:Uniform
-              \value%135:Uniform -> effect.pure (Pure value%135:Uniform)())))
+              \value%145:Uniform -> effect.pure (Pure value%145:Uniform)())))
 
 die = \defect%5:Heap ->
   let
@@ -30,7 +30,7 @@ die = \defect%5:Heap ->
   in \environment%7:Heap ->
     Run (uncurried \ ->
       uncurried.call effect.bind effArgument%6:Uniform
-        \value%136:Uniform -> effect.pure (Pure value%136:Uniform)())
+        \value%146:Uniform -> effect.pure (Pure value%146:Uniform)())
 
 describe = \section200%8:Heap ->
   case section200%8:Heap of
@@ -72,235 +72,237 @@ outcome = uncurried \report%20:Heap, label%21:Heap, program%17:Heap ->
                 effArgument%22:Uniform = report%20:Heap
                   (string.append label%21:Heap (string.append ": " (describe exit%19:Heap)))
               in uncurried.call effect.bind effArgument%22:Uniform
-                \value%137:Uniform -> effect.pure (Pure value%137:Uniform)())))())))())
+                \value%147:Uniform -> effect.pure (Pure value%147:Uniform)())))())))())
 
 @export run = \report%84:Heap ->
-  void functorEffect
-    (launch { onUncaught: reportUncaught report%84:Heap }
-      (uncurried.call (uncurried \report%36:Heap ->
-        let
-          say%28:Heap = \text%81:Heap ->
-            let
-              effArgument%82:Uniform = report%36:Heap text%81:Heap
-            in \environment%83:Heap ->
-              Run (uncurried \ ->
-                uncurried.call effect.bind effArgument%82:Uniform
-                  \value%140:Uniform -> effect.pure (Pure value%140:Uniform)())
-        in let
-          effArgument%79:Uniform = fork (finally (say%28:Heap "released") (die "boom"))
-        in \environment%80:Heap ->
-          Run (uncurried \ ->
-            uncurried.call effect.pure (Bind (effArgument%79:Uniform
-              environment%80:Heap) (\dying%29:Uniform ->
-              Run (uncurried \ ->
-                let
-                  effArgument%77:Uniform = fork
-                    (let
-                      effArgument%30:Uniform = delay 10
-                      effArgument%31:Uniform = say%28:Heap "sibling completed"
-                    in \environment%32:Heap ->
-                      Run (uncurried \ ->
-                        uncurried.call effect.pure (Bind (effArgument%30:Uniform
-                          environment%32:Heap) (\firstValue%33:Uniform ->
-                          Bind (effArgument%31:Uniform
-                            environment%32:Heap) (\secondValue%34:Uniform ->
-                            Pure secondValue%34:Uniform)))()))
-                in uncurried.call effect.pure (Bind (effArgument%77:Uniform
-                  environment%80:Heap) (\other%35:Uniform ->
-                  Run (uncurried \ ->
-                    let
-                      effArgument%75:Uniform = uncurried.call outcome(report%36:Heap,
-                        "await",
-                        (join dying%29:Uniform))
-                    in uncurried.call effect.pure (Bind (effArgument%75:Uniform
-                      environment%80:Heap) (\$unit%37:Uniform ->
-                      Run (uncurried \ ->
-                        let
-                          effArgument%73:Uniform = await other%35:Uniform
-                        in uncurried.call effect.pure (Bind (effArgument%73:Uniform
-                          environment%80:Heap) (\$exit%38:Heap ->
-                          Run (uncurried \ ->
-                            let
-                              effArgument%71:Uniform = uncurried.call outcome(report%36:Heap,
-                                "attempt",
-                                (let
-                                  effArgument%39:Uniform = join dying%29:Uniform
-                                in \environment%40:Heap ->
-                                  Run (uncurried \ ->
-                                    uncurried.call effect.pure (Catch (Bind (effArgument%39:Uniform
-                                      environment%40:Heap) (\attemptValue%41:Uniform ->
-                                      Pure (Right attemptValue%41:Uniform))) (\caughtError%42:Uniform ->
-                                      Pure (Left caughtError%42:Uniform)))())))
-                            in uncurried.call effect.pure (Bind (effArgument%71:Uniform
-                              environment%80:Heap) (\$unit%43:Uniform ->
-                              Run (uncurried \ ->
-                                let
-                                  effArgument%69:Uniform = uncurried.call outcome(report%36:Heap,
-                                    "cleanup over typed",
-                                    (finally (die "cleanup")
-                                      (\environment%44:Heap -> Throw "typed")))
-                                in uncurried.call effect.pure (Bind (effArgument%69:Uniform
-                                  environment%80:Heap) (\$unit%45:Uniform ->
-                                  Run (uncurried \ ->
-                                    let
-                                      effArgument%67:Uniform = uncurried.call outcome(
-                                        report%36:Heap,
-                                        "body over cleanup",
-                                        (finally (die "cleanup") (die "body")))
-                                    in uncurried.call effect.pure (Bind (effArgument%67:Uniform
-                                      environment%80:Heap) (\$unit%46:Uniform ->
-                                      Run (uncurried \ ->
-                                        let
-                                          effArgument%65:Uniform = fork
-                                            (finally (die "finalizer") (delay 1000))
-                                        in uncurried.call effect.pure (Bind (effArgument%65:Uniform
-                                          environment%80:Heap) (\killed%47:Uniform ->
-                                          Run (uncurried \ ->
-                                            let
-                                              effArgument%63:Uniform = kill killed%47:Uniform
-                                            in uncurried.call effect.pure (Bind (effArgument%63:Uniform
-                                              environment%80:Heap) (\$unit%48:Uniform ->
-                                              Run (uncurried \ ->
-                                                let
-                                                  effArgument%61:Uniform = await killed%47:Uniform
-                                                in uncurried.call effect.pure (Bind (effArgument%61:Uniform
-                                                  environment%80:Heap) (\killedExit%49:Heap ->
-                                                  Run (uncurried \ ->
-                                                    let
-                                                      effArgument%59:Uniform = say%28:Heap
-                                                        (string.append "kill with failing finalizer: " (describe
-                                                          killedExit%49:Heap))
-                                                    in uncurried.call effect.pure (Bind (effArgument%59:Uniform
-                                                      environment%80:Heap) (\$unit%50:Uniform ->
-                                                      Run (uncurried \ ->
-                                                        let
-                                                          effArgument%57:Uniform = uncurried.call outcome(
-                                                            report%36:Heap,
-                                                            "null",
-                                                            (\environment%51:Heap ->
-                                                              Run (uncurried \ ->
-                                                                uncurried.call effect.bind throwNull
-                                                                  \value%138:Uniform -> effect.pure (Pure value%138:Uniform)(
-                                                                ))))
-                                                        in uncurried.call effect.pure (Bind (effArgument%57:Uniform
-                                                          environment%80:Heap) (\$unit%52:Uniform ->
-                                                          Run (uncurried \ ->
-                                                            let
-                                                              effArgument%55:Uniform = uncurried.call outcome(
-                                                                report%36:Heap,
-                                                                "hostile",
-                                                                (\environment%53:Heap ->
-                                                                  Run (uncurried \ ->
-                                                                    uncurried.call effect.bind throwHostile
-                                                                      \value%139:Uniform -> effect.pure (Pure value%139:Uniform)(
-                                                                    ))))
-                                                            in uncurried.call effect.pure (Bind (effArgument%55:Uniform
-                                                              environment%80:Heap) (\$unit%54:Uniform ->
-                                                              say%28:Heap "parent continues"
-                                                                environment%80:Heap))())))())))(
-                                                    ))))())))())))())))())))())))())))())))())))(
-                ))))()))(report%84:Heap)))
-
-@export launchDefect = \report%85:Heap ->
-  void functorEffect (launch { onUncaught: reportUncaught report%85:Heap } (die "root"))
-
-@export superviseChildDefect = void functorEffect (run (supervise (fork (die "child"))) ignoreExit)
-
-@export observeLaunchedDefect = \report%86:Heap ->
-  effect.bind (launch { onUncaught: reportUncaught report%86:Heap } (die "observed"))
-    \observedRoot%87:Uniform -> void functorEffect (run (await observedRoot%87:Uniform) ignoreExit)
-
-throwingCanceler = async (\$function%88:Heap@(_) -> effect.pure (die "canceler"))
-
-@export killWithThrowingCanceler = \report%89:Heap ->
-  effect.bind (launch { onUncaught: reportUncaught report%89:Heap } throwingCanceler)
-    \target%90:Uniform -> void functorEffect (run (kill target%90:Uniform) ignoreExit)
-
-@export liftEffectDefect = \report%91:Heap ->
-  void functorEffect
-    (run (die "action")
-      (\composeArgument%92:Uniform -> report%91:Heap (describe composeArgument%92:Uniform)))
-
-@export serviceStartupDefect = \report%96:Heap ->
-  void functorEffect
-    (run
-      (\environment%95:Heap ->
-        Run (uncurried \ -> uncurried.call effect.pure (Pure startupEnvironment."Main.Startup")()))
-      (\composeArgument%97:Uniform -> report%96:Heap (describe composeArgument%97:Uniform)))
-
-@export forkServiceStartupDefect = \report%103:Heap ->
-  void functorEffect
-    (run
-      (let
-        effArgument%100:Uniform = fork
-          (\environment%99:Heap ->
+  effect.bind (launch { onUncaught: reportUncaught report%84:Heap }
+    (uncurried.call (uncurried \report%36:Heap ->
+      let
+        say%28:Heap = \text%81:Heap ->
+          let
+            effArgument%82:Uniform = report%36:Heap text%81:Heap
+          in \environment%83:Heap ->
             Run (uncurried \ ->
-              uncurried.call effect.pure (Pure environment%99:Heap."Main.Startup")()))
-      in \environment%101:Heap ->
+              uncurried.call effect.bind effArgument%82:Uniform
+                \value%150:Uniform -> effect.pure (Pure value%150:Uniform)())
+      in let
+        effArgument%79:Uniform = fork (finally (say%28:Heap "released") (die "boom"))
+      in \environment%80:Heap ->
         Run (uncurried \ ->
-          uncurried.call effect.pure (effArgument%100:Uniform startupEnvironment)()))
-      (\parent%102:Heap ->
-        effect.bind (report%103:Heap (string.append "parent " (describe parent%102:Heap)))
-          \$unit%104:Uniform -> case parent%102:Heap of
-            Succeeded child%105:Uniform ->
-              void functorEffect
-                (run (await child%105:Uniform)
+          uncurried.call effect.pure (Bind (effArgument%79:Uniform
+            environment%80:Heap) (\dying%29:Uniform ->
+            Run (uncurried \ ->
+              let
+                effArgument%77:Uniform = fork
                   (let
-                    composeInner%108:Heap = let
-                      composeOuter%106:Heap = append semigroupString "child "
-                    in \composeArgument%107:Uniform ->
-                      composeOuter%106:Heap (describeAwaited composeArgument%107:Uniform)
-                  in \composeArgument%109:Uniform ->
-                    report%103:Heap (composeInner%108:Heap composeArgument%109:Uniform)))
-            _ ->
-              effect.pure unit))
+                    effArgument%30:Uniform = delay 10
+                    effArgument%31:Uniform = say%28:Heap "sibling completed"
+                  in \environment%32:Heap ->
+                    Run (uncurried \ ->
+                      uncurried.call effect.pure (Bind (effArgument%30:Uniform
+                        environment%32:Heap) (\firstValue%33:Uniform ->
+                        Bind (effArgument%31:Uniform
+                          environment%32:Heap) (\secondValue%34:Uniform ->
+                          Pure secondValue%34:Uniform)))()))
+              in uncurried.call effect.pure (Bind (effArgument%77:Uniform
+                environment%80:Heap) (\other%35:Uniform ->
+                Run (uncurried \ ->
+                  let
+                    effArgument%75:Uniform = uncurried.call outcome(report%36:Heap,
+                      "await",
+                      (join dying%29:Uniform))
+                  in uncurried.call effect.pure (Bind (effArgument%75:Uniform
+                    environment%80:Heap) (\$unit%37:Uniform ->
+                    Run (uncurried \ ->
+                      let
+                        effArgument%73:Uniform = await other%35:Uniform
+                      in uncurried.call effect.pure (Bind (effArgument%73:Uniform
+                        environment%80:Heap) (\$exit%38:Heap ->
+                        Run (uncurried \ ->
+                          let
+                            effArgument%71:Uniform = uncurried.call outcome(report%36:Heap,
+                              "attempt",
+                              (let
+                                effArgument%39:Uniform = join dying%29:Uniform
+                              in \environment%40:Heap ->
+                                Run (uncurried \ ->
+                                  uncurried.call effect.pure (Catch (Bind (effArgument%39:Uniform
+                                    environment%40:Heap) (\attemptValue%41:Uniform ->
+                                    Pure (Right attemptValue%41:Uniform))) (\caughtError%42:Uniform ->
+                                    Pure (Left caughtError%42:Uniform)))())))
+                          in uncurried.call effect.pure (Bind (effArgument%71:Uniform
+                            environment%80:Heap) (\$unit%43:Uniform ->
+                            Run (uncurried \ ->
+                              let
+                                effArgument%69:Uniform = uncurried.call outcome(report%36:Heap,
+                                  "cleanup over typed",
+                                  (finally (die "cleanup") (\environment%44:Heap -> Throw "typed")))
+                              in uncurried.call effect.pure (Bind (effArgument%69:Uniform
+                                environment%80:Heap) (\$unit%45:Uniform ->
+                                Run (uncurried \ ->
+                                  let
+                                    effArgument%67:Uniform = uncurried.call outcome(report%36:Heap,
+                                      "body over cleanup",
+                                      (finally (die "cleanup") (die "body")))
+                                  in uncurried.call effect.pure (Bind (effArgument%67:Uniform
+                                    environment%80:Heap) (\$unit%46:Uniform ->
+                                    Run (uncurried \ ->
+                                      let
+                                        effArgument%65:Uniform = fork
+                                          (finally (die "finalizer") (delay 1000))
+                                      in uncurried.call effect.pure (Bind (effArgument%65:Uniform
+                                        environment%80:Heap) (\killed%47:Uniform ->
+                                        Run (uncurried \ ->
+                                          let
+                                            effArgument%63:Uniform = kill killed%47:Uniform
+                                          in uncurried.call effect.pure (Bind (effArgument%63:Uniform
+                                            environment%80:Heap) (\$unit%48:Uniform ->
+                                            Run (uncurried \ ->
+                                              let
+                                                effArgument%61:Uniform = await killed%47:Uniform
+                                              in uncurried.call effect.pure (Bind (effArgument%61:Uniform
+                                                environment%80:Heap) (\killedExit%49:Heap ->
+                                                Run (uncurried \ ->
+                                                  let
+                                                    effArgument%59:Uniform = say%28:Heap
+                                                      (string.append "kill with failing finalizer: " (describe
+                                                        killedExit%49:Heap))
+                                                  in uncurried.call effect.pure (Bind (effArgument%59:Uniform
+                                                    environment%80:Heap) (\$unit%50:Uniform ->
+                                                    Run (uncurried \ ->
+                                                      let
+                                                        effArgument%57:Uniform = uncurried.call outcome(
+                                                          report%36:Heap,
+                                                          "null",
+                                                          (\environment%51:Heap ->
+                                                            Run (uncurried \ ->
+                                                              uncurried.call effect.bind throwNull
+                                                                \value%148:Uniform -> effect.pure (Pure value%148:Uniform)(
+                                                              ))))
+                                                      in uncurried.call effect.pure (Bind (effArgument%57:Uniform
+                                                        environment%80:Heap) (\$unit%52:Uniform ->
+                                                        Run (uncurried \ ->
+                                                          let
+                                                            effArgument%55:Uniform = uncurried.call outcome(
+                                                              report%36:Heap,
+                                                              "hostile",
+                                                              (\environment%53:Heap ->
+                                                                Run (uncurried \ ->
+                                                                  uncurried.call effect.bind throwHostile
+                                                                    \value%149:Uniform -> effect.pure (Pure value%149:Uniform)(
+                                                                  ))))
+                                                          in uncurried.call effect.pure (Bind (effArgument%55:Uniform
+                                                            environment%80:Heap) (\$unit%54:Uniform ->
+                                                            say%28:Heap "parent continues"
+                                                              environment%80:Heap))())))())))())))(
+                                              ))))())))())))())))())))())))())))())))())))()))(
+      report%84:Heap)))
+    \ignored%85:Uniform -> effect.pure unit
 
-@export finallyServiceStartupDefect = \report%113:Heap ->
-  void functorEffect
+@export launchDefect = \report%86:Heap ->
+  effect.bind (launch { onUncaught: reportUncaught report%86:Heap } (die "root"))
+    \ignored%87:Uniform -> effect.pure unit
+
+@export superviseChildDefect = effect.bind (run (supervise (fork (die "child"))) ignoreExit)
+  \ignored%88:Uniform -> effect.pure unit
+
+@export observeLaunchedDefect = \report%89:Heap ->
+  effect.bind (launch { onUncaught: reportUncaught report%89:Heap } (die "observed"))
+    \observedRoot%90:Uniform -> effect.bind (run (await observedRoot%90:Uniform) ignoreExit)
+      \ignored%91:Uniform -> effect.pure unit
+
+throwingCanceler = async (\$function%92:Heap@(_) -> effect.pure (die "canceler"))
+
+@export killWithThrowingCanceler = \report%93:Heap ->
+  effect.bind (launch { onUncaught: reportUncaught report%93:Heap } throwingCanceler)
+    \target%94:Uniform -> effect.bind (run (kill target%94:Uniform) ignoreExit)
+      \ignored%95:Uniform -> effect.pure unit
+
+@export liftEffectDefect = \report%96:Heap ->
+  effect.bind (run (die "action")
+    (\composeArgument%97:Uniform -> report%96:Heap (describe composeArgument%97:Uniform)))
+    \ignored%98:Uniform -> effect.pure unit
+
+@export serviceStartupDefect = \report%102:Heap ->
+  effect.bind (run
+    (\environment%101:Heap ->
+      Run (uncurried \ -> uncurried.call effect.pure (Pure startupEnvironment."Main.Startup")()))
+    (\composeArgument%103:Uniform -> report%102:Heap (describe composeArgument%103:Uniform)))
+    \ignored%104:Uniform -> effect.pure unit
+
+@export forkServiceStartupDefect = \report%110:Heap ->
+  effect.bind (run
     (let
-      release%110:Heap = void functorEff
-        (\environment%116:Heap ->
+      effArgument%107:Uniform = fork
+        (\environment%106:Heap ->
           Run (uncurried \ ->
-            uncurried.call effect.pure (Pure environment%116:Heap."Main.Startup")()))
-    in run
-      (let
-        effArgument%111:Uniform = finally release%110:Heap (die "body")
-      in \environment%112:Heap ->
-        Run (uncurried \ ->
-          uncurried.call effect.pure (effArgument%111:Uniform startupEnvironment)()))
-      (\composeArgument%114:Uniform -> report%113:Heap (describe composeArgument%114:Uniform)))
+            uncurried.call effect.pure (Pure environment%106:Heap."Main.Startup")()))
+    in \environment%108:Heap ->
+      Run (uncurried \ ->
+        uncurried.call effect.pure (effArgument%107:Uniform startupEnvironment)()))
+    (\parent%109:Heap ->
+      effect.bind (report%110:Heap (string.append "parent " (describe parent%109:Heap)))
+        \$unit%111:Uniform -> case parent%109:Heap of
+          Succeeded child%112:Uniform ->
+            effect.bind (run (await child%112:Uniform)
+              (let
+                composeInner%115:Heap = let
+                  composeOuter%113:Heap = append semigroupString "child "
+                in \composeArgument%114:Uniform ->
+                  composeOuter%113:Heap (describeAwaited composeArgument%114:Uniform)
+              in \composeArgument%116:Uniform ->
+                report%110:Heap (composeInner%115:Heap composeArgument%116:Uniform)))
+              \ignored%117:Uniform -> effect.pure unit
+          _ ->
+            effect.pure unit))
+    \ignored%118:Uniform -> effect.pure unit
 
-resumeAfterCallback = uncurried \report%122:Heap, label%124:Heap, callback%119:Heap ->
+@export finallyServiceStartupDefect = \report%122:Heap ->
+  effect.bind (let
+    release%119:Heap = void functorEff
+      (\environment%125:Heap ->
+        Run (uncurried \ ->
+          uncurried.call effect.pure (Pure environment%125:Heap."Main.Startup")()))
+  in run
+    (let
+      effArgument%120:Uniform = finally release%119:Heap (die "body")
+    in \environment%121:Heap ->
+      Run (uncurried \ ->
+        uncurried.call effect.pure (effArgument%120:Uniform startupEnvironment)()))
+    (\composeArgument%123:Uniform -> report%122:Heap (describe composeArgument%123:Uniform)))
+    \ignored%126:Uniform -> effect.pure unit
+
+resumeAfterCallback = uncurried \report%132:Heap, label%134:Heap, callback%129:Heap ->
   effect.bind (reference.new (effect.pure unit))
-    \resumeReference%117:Uniform -> let
-      pending%118:Heap = async
-        (\resume%128:Heap ->
+    \resumeReference%127:Uniform -> let
+      pending%128:Heap = async
+        (\resume%138:Heap ->
           effect.bind (reference.write.unit
-            resumeReference%117:Uniform
-            (resume%128:Heap (Right 42)))
-            \$unit%129:Uniform -> effect.pure (\environment%130:Heap -> Pure unit))
-    in effect.bind (run pending%118:Heap callback%119:Heap)
-      \fiber%120:Uniform -> effect.bind (run (await fiber%120:Uniform)
-        (\exit%121:Heap ->
-          report%122:Heap
-            (case exit%121:Heap of
-              Succeeded (Succeeded value%123:Unboxed(Int)) ->
-                string.append label%124:Heap (string.append ": awaited succeeded " (showIntImpl
-                  value%123:Unboxed(Int)))
+            resumeReference%127:Uniform
+            (resume%138:Heap (Right 42)))
+            \$unit%139:Uniform -> effect.pure (\environment%140:Heap -> Pure unit))
+    in effect.bind (run pending%128:Heap callback%129:Heap)
+      \fiber%130:Uniform -> effect.bind (run (await fiber%130:Uniform)
+        (\exit%131:Heap ->
+          report%132:Heap
+            (case exit%131:Heap of
+              Succeeded (Succeeded value%133:Unboxed(Int)) ->
+                string.append label%134:Heap (string.append ": awaited succeeded " (showIntImpl
+                  value%133:Unboxed(Int)))
               _ ->
-                string.append label%124:Heap (string.append ": " (describeAwaited exit%121:Heap)))))
-        \$fiber%125:Uniform -> effect.bind (reference.read resumeReference%117:Uniform)
-          \resume%126:Heap -> effect.bind (try resume%126:Heap)
-            \escaped%127:Heap -> case escaped%127:Heap of
+                string.append label%134:Heap (string.append ": " (describeAwaited exit%131:Heap)))))
+        \$fiber%135:Uniform -> effect.bind (reference.read resumeReference%127:Uniform)
+          \resume%136:Heap -> effect.bind (try resume%136:Heap)
+            \escaped%137:Heap -> case escaped%137:Heap of
               Left _ ->
-                report%122:Heap (string.append label%124:Heap " escaped")
+                report%132:Heap (string.append label%134:Heap " escaped")
               Right _ ->
                 effect.pure unit
 
-@export callbackDefects = \report%131:Heap ->
-  effect.bind (uncurried.call resumeAfterCallback(report%131:Heap,
+@export callbackDefects = \report%141:Heap ->
+  effect.bind (uncurried.call resumeAfterCallback(report%141:Heap,
     "construct",
-    (\$exit%132:Heap@(_) -> unsafeThrow "construct")))
-    \$unit%133:Uniform -> uncurried.call resumeAfterCallback(report%131:Heap,
+    (\$exit%142:Heap@(_) -> unsafeThrow "construct")))
+    \$unit%143:Uniform -> uncurried.call resumeAfterCallback(report%141:Heap,
       "execute",
-      (\$exit%134:Heap@(_) -> boom "execute"))
+      (\$exit%144:Heap@(_) -> boom "execute"))

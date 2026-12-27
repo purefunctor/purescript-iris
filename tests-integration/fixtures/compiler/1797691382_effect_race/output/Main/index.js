@@ -1,6 +1,7 @@
 import * as $runtime from "../runtime.js";
 import * as Data_Functor from "../Data.Functor/index.js";
-import * as Effect from "../Effect/index.js";
+import * as Data_Unit from "../Data.Unit/index.js";
+import "../Effect/index.js";
 import * as Effect_Exception from "../Effect.Exception/index.js";
 import * as Iris_Effect_Concurrent from "../Iris.Effect.Concurrent/index.js";
 import * as Iris_Effect_Eff from "../Iris.Effect.Eff/index.js";
@@ -38,7 +39,11 @@ export function describe(section74) {
 }
 export function run(action) {
   return (report) => {
-    return /* @__PURE__ */ Data_Functor.void(Effect.functorEffect)(Iris_Effect_Eff.run(action)((composeArgument) => /* @__PURE__ */ report(/* @__PURE__ */ describe(composeArgument))));
+    const $action = Iris_Effect_Eff.run(action)((composeArgument) => /* @__PURE__ */ report(/* @__PURE__ */ describe(composeArgument)));
+    return () => {
+      $action();
+      return Data_Unit.unit;
+    };
   };
 }
 export function pending(report) {
@@ -89,7 +94,9 @@ export function interrupt(report) {
   const $action = Iris_Effect_Eff.run(action)((composeArgument) => /* @__PURE__ */ report(/* @__PURE__ */ describe(composeArgument)));
   return () => {
     const fiber = $action();
-    return (/* @__PURE__ */ Data_Functor.void(Effect.functorEffect)(Iris_Effect_Fiber.killFiber(fiber)(report("done"))))();
+    const $action$1 = Iris_Effect_Fiber.killFiber(fiber)(report("done"));
+    $action$1();
+    return Data_Unit.unit;
   };
 }
 const $specialized0 = /* @__PURE__ */ Data_Functor.voidRight(Iris_Effect_Eff.functorEff);

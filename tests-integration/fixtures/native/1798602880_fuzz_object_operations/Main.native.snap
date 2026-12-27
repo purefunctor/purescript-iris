@@ -1213,8 +1213,8 @@ function Main.lambda(v0: Int, v1: Uniform, v2: Int) -> Uniform
     v7: Int = 100000
     v8: Int = integer.modulo v6, v7
     v9: Int = integer.add v4, v8
-    v34: Int = call Main.next(v9) unwind [v1]
-    v10: Uniform = convert v34
+    v30: Int = call Main.next(v9) unwind [v1]
+    v10: Uniform = convert v30
     v11: Int = convert v10
     v12: Int = 65536
     v13: Int = integer.divide v11, v12
@@ -1224,68 +1224,65 @@ function Main.lambda(v0: Int, v1: Uniform, v2: Int) -> Uniform
     v17: Boolean = integer.equal v15, v16
     branch v17 b2 b1
   b1():
-    v24: Int = 1
-    v25: Boolean = integer.equal v15, v24
-    branch v25 b4 b3
+    v22: Int = 1
+    v23: Boolean = integer.equal v15, v22
+    branch v23 b4 b3
   b2():
-    v35: Int = call Main.next(v11) unwind [v1]
-    v18: Uniform = convert v35
-    v19: Int = convert v18
-    v20: Uniform = call Main.key(v19) unwind [v1]
-    v21: Uniform = call Main.entry(v0) unwind [v1, v20]
-    v22: Heap = closure closure$4/0 [v20, v21, v1]
-    v23: Uniform = convert v22
-    return v23
+    v18: Uniform = convert v0
+    v19: Uniform = convert v11
+    v20: Heap = closure Main.lambda$closure$4/0 [v1, v18, v19]
+    v21: Uniform = convert v20
+    return v21
   b3():
-    v31: Uniform = convert v11
-    v32: Heap = closure Main.lambda$closure$4/0 [v1, v31]
-    v33: Uniform = convert v32
-    return v33
+    v27: Uniform = convert v11
+    v28: Heap = closure Main.lambda$closure$6/0 [v1, v27]
+    v29: Uniform = convert v28
+    return v29
   b4():
-    v36: Int = call Main.next(v11) unwind [v1]
-    v26: Uniform = convert v36
-    v27: Int = convert v26
-    v28: Uniform = call Main.key(v27) unwind [v1]
-    v29: Heap = closure closure$5/0 [v28, v1]
-    v30: Uniform = convert v29
-    return v30
-
-function Main.entry(v0: Int) -> Uniform
-  b0():
-    v1: Heap = constant 65
-    v2: Heap = foreign Data_Show__showIntImpl(v0)
-    v3: Heap = string.append v1, v2
-    drop v2
-    v4: Uniform = convert v0
-    v5: Uniform = convert v3
-    v6: Heap = record { n: v4, label: v5 }
-    v7: Uniform = convert v6
-    return v7
-
-function closure$4(v0: Heap) -> Uniform closure/0
-  b0():
-    v1: Uniform = capture v0.0
-    v2: Uniform = capture v0.1
-    v3: Uniform = capture v0.2
-    v4: Heap = convert v1
-    v5: Uniform = foreign Foreign_Object_ST__poke(v4, v2, v3) unwind [v0]
-    drop v5
-    v6: Uniform = unit
-    drop v0
-    return v6
-
-function closure$5(v0: Heap) -> Uniform closure/0
-  b0():
-    v1: Uniform = capture v0.0
-    v2: Uniform = capture v0.1
-    v3: Heap = convert v1
-    v4: Uniform = foreign Foreign_Object_ST__delete(v3, v2) unwind [v0]
-    drop v4
-    v5: Uniform = unit
-    drop v0
-    return v5
+    v24: Uniform = convert v11
+    v25: Heap = closure Main.lambda$closure$5/0 [v1, v24]
+    v26: Uniform = convert v25
+    return v26
 
 function Main.lambda$closure$4(v0: Heap) -> Uniform closure/0
+  b0():
+    v1: Uniform = capture v0.0
+    v2: Uniform = capture v0.1
+    v3: Int = convert v2
+    v4: Uniform = capture v0.2
+    v5: Int = convert v4
+    v13: Int = call Main.next(v5) unwind [v0]
+    v6: Uniform = convert v13
+    v7: Int = convert v6
+    v8: Uniform = call Main.key(v7) unwind [v0]
+    v9: Uniform = call Main.entry(v3) unwind [v0, v8]
+    v10: Heap = convert v8
+    v11: Uniform = foreign Foreign_Object_ST__poke(v10, v9, v1) unwind [v0, v9, v10]
+    drop v9
+    drop v10
+    drop v11
+    v12: Uniform = unit
+    drop v0
+    return v12
+
+function Main.lambda$closure$5(v0: Heap) -> Uniform closure/0
+  b0():
+    v1: Uniform = capture v0.0
+    v2: Uniform = capture v0.1
+    v3: Int = convert v2
+    v10: Int = call Main.next(v3) unwind [v0]
+    v4: Uniform = convert v10
+    v5: Int = convert v4
+    v6: Uniform = call Main.key(v5) unwind [v0]
+    v7: Heap = convert v6
+    v8: Uniform = foreign Foreign_Object_ST__delete(v7, v1) unwind [v0, v7]
+    drop v7
+    drop v8
+    v9: Uniform = unit
+    drop v0
+    return v9
+
+function Main.lambda$closure$6(v0: Heap) -> Uniform closure/0
   b0():
     v1: Uniform = capture v0.0
     v2: Uniform = capture v0.1
@@ -1312,6 +1309,18 @@ function Main.lambda$closure$4(v0: Heap) -> Uniform closure/0
     v18: Uniform = unit
     drop v0
     return v18
+
+function Main.entry(v0: Int) -> Uniform
+  b0():
+    v1: Heap = constant 65
+    v2: Heap = foreign Data_Show__showIntImpl(v0)
+    v3: Heap = string.append v1, v2
+    drop v2
+    v4: Uniform = convert v0
+    v5: Uniform = convert v3
+    v6: Heap = record { n: v4, label: v5 }
+    v7: Uniform = convert v6
+    return v7
 
 function Data.Maybe.maybe$2(v0: Uniform, v1: &Heap) -> Uniform
   b0():
@@ -1403,7 +1412,7 @@ function Foreign.Object.singleton(v0: &Heap, v1: &Heap) -> Uniform
     v3: Uniform = convert v1
     dup v2
     dup v3
-    v4: Heap = closure closure$9/0 [v2, v3]
+    v4: Heap = closure closure$7/0 [v2, v3]
     v5: Uniform = convert v4
     v6: Uniform = foreign Foreign_Object__runST(v5) unwind [v5]
     drop v5
@@ -1420,7 +1429,7 @@ function Foreign.Object.mutate$3(v0: Uniform, v1: Uniform) -> Uniform
 function Foreign.Object.mapWithKey(v0: Heap, v1: Uniform) -> Uniform
   b0():
     v2: Uniform = convert v0
-    v3: Heap = closure Main.lambda$closure$5/2 [v2]
+    v3: Heap = closure Main.lambda$closure$7/2 [v2]
     v4: Uniform = foreign Foreign_Object___mapWithKey(v1, v3) unwind [v1, v3]
     drop v1
     drop v3
@@ -1445,7 +1454,7 @@ function Foreign.Object.go$closure(v0: Heap) -> Uniform closure/0
     v6: Uniform = convert v3
     dup v6
     v7: Heap = closure Foreign.Object.lambda$closure$2/3 [v6]
-    v8: Heap = closure closure$7/0 [v4]
+    v8: Heap = closure closure$5/0 [v4]
     v9: Uniform = convert v8
     v10: Uniform = foreign Foreign_Object___foldM(v5, v7, v9, v1) unwind [v0, v7, v9]
     drop v7
@@ -1454,9 +1463,9 @@ function Foreign.Object.go$closure(v0: Heap) -> Uniform closure/0
     drop v0
     tail apply v11()
 
-function closure$6(v0: Heap, v1: Uniform, v2: Uniform) -> Uniform closure/2
+function closure$4(v0: Heap, v1: Uniform, v2: Uniform) -> Uniform closure/2
   b0():
-    v3: Heap = closure closure$8/0 [v1, v2]
+    v3: Heap = closure closure$6/0 [v1, v2]
     v4: Uniform = convert v3
     drop v0
     return v4
@@ -1487,7 +1496,7 @@ function Foreign.Object.lambda$closure$2(v0: Heap, v1: Uniform, v2: Uniform, v3:
     drop v0
     return v15
 
-function closure$7(v0: Heap) -> Uniform closure/0
+function closure$5(v0: Heap) -> Uniform closure/0
   b0():
     v1: Uniform = capture v0.0
     dup v1
@@ -1532,7 +1541,7 @@ function Data.Function.const$closure$2(v0: Heap, v1: Uniform) -> Uniform closure
     drop v0
     return v2
 
-function closure$8(v0: Heap) -> Uniform closure/0
+function closure$6(v0: Heap) -> Uniform closure/0
   b0():
     v1: Uniform = capture v0.0
     v2: Uniform = capture v0.1
@@ -1546,7 +1555,7 @@ function closure$8(v0: Heap) -> Uniform closure/0
     drop v0
     tail apply v7()
 
-function Main.lambda$closure$5(v0: Heap, v1: Uniform, v2: Uniform) -> Uniform closure/2
+function Main.lambda$closure$7(v0: Heap, v1: Uniform, v2: Uniform) -> Uniform closure/2
   b0():
     v3: Uniform = capture v0.0
     v4: Heap = convert v3
@@ -1585,7 +1594,7 @@ function Foreign.Object.lambda$3(v0: Uniform, v1: &Uniform) -> Uniform
   b0():
     v2: Heap = constant 66
     v3: Heap = constant 67
-    v4: Heap = closure closure$7/0 [v0]
+    v4: Heap = closure closure$5/0 [v0]
     v5: Uniform = convert v4
     v6: Uniform = foreign Foreign_Object___foldM(v2, v3, v5, v1) unwind [v5]
     drop v5
@@ -1609,7 +1618,7 @@ function Foreign.Object.ST.poke$closure$2(v0: Heap) -> Uniform closure/0
     drop v0
     return v5
 
-function closure$9(v0: Heap) -> Uniform closure/0
+function closure$7(v0: Heap) -> Uniform closure/0
   b0():
     v1: Uniform = capture v0.0
     v2: Heap = convert v1
@@ -1628,7 +1637,7 @@ function Foreign.Object.go$closure$2(v0: Heap) -> Uniform closure/0
     v2: Uniform = foreign Foreign_Object_ST__new() unwind [v0]
     v3: Heap = constant 66
     v4: Heap = constant 68
-    v5: Heap = closure closure$7/0 [v2]
+    v5: Heap = closure closure$5/0 [v2]
     v6: Uniform = convert v5
     v7: Uniform = foreign Foreign_Object___foldM(v3, v4, v6, v1) unwind [v0, v6]
     drop v6
@@ -1666,7 +1675,7 @@ function Data.Function.const(v0: &Heap) -> Uniform
     v2: Uniform = convert v1
     return v2
 
-function Main.lambda$closure$6(v0: Heap, v1: Uniform) -> Uniform closure/1
+function Main.lambda$closure$8(v0: Heap, v1: Uniform) -> Uniform closure/1
   b0():
     v2: Heap = convert v1
     v3: Uniform = v2.n

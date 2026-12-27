@@ -27,7 +27,7 @@ guardThenJust = \action%6:Heap ->
               let
                 effArgument%11:Uniform = effect.pure "missing"
               in effArgument%11:Uniform)
-            \value%58:Uniform -> effect.pure (Pure value%58:Uniform)())))())
+            \value%59:Uniform -> effect.pure (Pure value%59:Uniform)())))())
 
 guardThenContinue = \action%14:Heap ->
   \environment%27:Heap ->
@@ -38,34 +38,34 @@ guardThenContinue = \action%14:Heap ->
           let
             size%18:Heap = if integer.greater_than value%15:Unboxed(Int) 10 then "big" else "small"
           in let
-            join%59:Heap = \label%24:Heap ->
+            join%60:Heap = \label%24:Heap ->
               effect.pure (Pure (string.append "size: " label%24:Heap))
           in case value%15:Unboxed(Int) of
             0 ->
               uncurried.call effect.pure (Throw "zero")()
             n%17:Unboxed(Int) ->
               | integer.greater_than n%17:Unboxed(Int) 10 ->
-                uncurried.call join%59:Heap (string.append size%18:Heap "!")()
+                uncurried.call join%60:Heap (string.append size%18:Heap "!")()
             _ ->
-              uncurried.call join%59:Heap (string.append size%18:Heap ".")())))())
+              uncurried.call join%60:Heap (string.append size%18:Heap ".")())))())
 
 @export run = \report%56:Heap ->
   let
     check%31:Heap = \program%55:Heap ->
-      void functorEffect
-        (run program%55:Heap
-          (\composeArgument%57:Uniform ->
-            report%56:Heap
-              (uncurried.call (uncurried \section287%28:Heap ->
-                case section287%28:Heap of
-                  Succeeded value%29:Heap ->
-                    string.append "succeeded " value%29:Heap
-                  Failed error%30:Heap ->
-                    string.append "failed " error%30:Heap
-                  Cancelled ->
-                    "cancelled"
-                  Died _ ->
-                    "died")(composeArgument%57:Uniform))))
+      effect.bind (run program%55:Heap
+        (\composeArgument%57:Uniform ->
+          report%56:Heap
+            (uncurried.call (uncurried \section287%28:Heap ->
+              case section287%28:Heap of
+                Succeeded value%29:Heap ->
+                  string.append "succeeded " value%29:Heap
+                Failed error%30:Heap ->
+                  string.append "failed " error%30:Heap
+                Cancelled ->
+                  "cancelled"
+                Died _ ->
+                  "died")(composeArgument%57:Uniform))))
+        \ignored%58:Uniform -> effect.pure unit
   in effect.bind (check%31:Heap
     (guardThenFail
       (let
@@ -73,7 +73,7 @@ guardThenContinue = \action%14:Heap ->
       in \environment%33:Heap ->
         Run (uncurried \ ->
           uncurried.call effect.bind effArgument%32:Uniform
-            \value%60:Uniform -> effect.pure (Pure value%60:Uniform)()))))
+            \value%61:Uniform -> effect.pure (Pure value%61:Uniform)()))))
     \$unit%34:Uniform -> effect.bind (check%31:Heap
       (guardThenFail
         (let
@@ -81,7 +81,7 @@ guardThenContinue = \action%14:Heap ->
         in \environment%36:Heap ->
           Run (uncurried \ ->
             uncurried.call effect.bind effArgument%35:Uniform
-              \value%61:Uniform -> effect.pure (Pure value%61:Uniform)()))))
+              \value%62:Uniform -> effect.pure (Pure value%62:Uniform)()))))
       \$unit%37:Uniform -> effect.bind (check%31:Heap
         (guardThenJust
           (let
@@ -89,7 +89,7 @@ guardThenContinue = \action%14:Heap ->
           in \environment%39:Heap ->
             Run (uncurried \ ->
               uncurried.call effect.bind effArgument%38:Uniform
-                \value%62:Uniform -> effect.pure (Pure value%62:Uniform)()))))
+                \value%63:Uniform -> effect.pure (Pure value%63:Uniform)()))))
         \$unit%40:Uniform -> effect.bind (check%31:Heap
           (guardThenJust
             (let
@@ -97,7 +97,7 @@ guardThenContinue = \action%14:Heap ->
             in \environment%42:Heap ->
               Run (uncurried \ ->
                 uncurried.call effect.bind effArgument%41:Uniform
-                  \value%63:Uniform -> effect.pure (Pure value%63:Uniform)()))))
+                  \value%64:Uniform -> effect.pure (Pure value%64:Uniform)()))))
           \$unit%43:Uniform -> effect.bind (check%31:Heap
             (guardThenJust
               (let
@@ -105,7 +105,7 @@ guardThenContinue = \action%14:Heap ->
               in \environment%45:Heap ->
                 Run (uncurried \ ->
                   uncurried.call effect.bind effArgument%44:Uniform
-                    \value%64:Uniform -> effect.pure (Pure value%64:Uniform)()))))
+                    \value%65:Uniform -> effect.pure (Pure value%65:Uniform)()))))
             \$unit%46:Uniform -> effect.bind (check%31:Heap
               (guardThenContinue
                 (let
@@ -113,7 +113,7 @@ guardThenContinue = \action%14:Heap ->
                 in \environment%48:Heap ->
                   Run (uncurried \ ->
                     uncurried.call effect.bind effArgument%47:Uniform
-                      \value%65:Uniform -> effect.pure (Pure value%65:Uniform)()))))
+                      \value%66:Uniform -> effect.pure (Pure value%66:Uniform)()))))
               \$unit%49:Uniform -> effect.bind (check%31:Heap
                 (guardThenContinue
                   (let
@@ -121,7 +121,7 @@ guardThenContinue = \action%14:Heap ->
                   in \environment%51:Heap ->
                     Run (uncurried \ ->
                       uncurried.call effect.bind effArgument%50:Uniform
-                        \value%66:Uniform -> effect.pure (Pure value%66:Uniform)()))))
+                        \value%67:Uniform -> effect.pure (Pure value%67:Uniform)()))))
                 \$unit%52:Uniform -> check%31:Heap
                   (guardThenContinue
                     (let
@@ -129,4 +129,4 @@ guardThenContinue = \action%14:Heap ->
                     in \environment%54:Heap ->
                       Run (uncurried \ ->
                         uncurried.call effect.bind effArgument%53:Uniform
-                          \value%67:Uniform -> effect.pure (Pure value%67:Uniform)())))
+                          \value%68:Uniform -> effect.pure (Pure value%68:Uniform)())))

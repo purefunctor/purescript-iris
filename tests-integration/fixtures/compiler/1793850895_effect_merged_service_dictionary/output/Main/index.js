@@ -1,6 +1,7 @@
-import * as Data_Functor from "../Data.Functor/index.js";
+import "../Data.Functor/index.js";
 import * as Data_Show from "../Data.Show/index.js";
-import * as Effect from "../Effect/index.js";
+import * as Data_Unit from "../Data.Unit/index.js";
+import "../Effect/index.js";
 import * as Iris_Effect_Eff from "../Iris.Effect.Eff/index.js";
 import * as Iris_Effect_Environment from "../Iris.Effect.Environment/index.js";
 import * as Logging from "../Logging/index.js";
@@ -37,8 +38,7 @@ function labelled(showValueDict) {
   };
 }
 export function run(write) {
-  const $function = Data_Functor.void(Effect.functorEffect);
-  const $function$1 = Iris_Effect_Eff.launch({ onUncaught: write });
+  const $function = Iris_Effect_Eff.launch({ onUncaught: write });
   const environment = /* @__PURE__ */ Iris_Effect_Environment_insertKey("Logging.Logger")(write)(Iris_Effect_Environment_insertKey("Main.Label")(true)(Iris_Effect_Environment.none));
   const effArgument = /* @__PURE__ */ Iris_Effect_Environment_insertKey("Main.Clock")(12 | 0)(environment);
   const effArgument$1 = /* @__PURE__ */ handle({ getService: (environment$1) => environment$1["Logging.Logger"] })({ getService: (environment$2) => environment$2["Main.Clock"] })("first");
@@ -54,5 +54,9 @@ export function run(write) {
       }
     };
   };
-  return /* @__PURE__ */ $function($function$1($result));
+  const $action = $function($result);
+  return () => {
+    $action();
+    return Data_Unit.unit;
+  };
 }

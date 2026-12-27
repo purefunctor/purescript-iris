@@ -1,7 +1,7 @@
 import * as $runtime from "../runtime.js";
 import "../Control.Bind/index.js";
 import * as Data_Foldable from "../Data.Foldable/index.js";
-import * as Data_Functor from "../Data.Functor/index.js";
+import "../Data.Functor/index.js";
 import * as Data_Unit from "../Data.Unit/index.js";
 import * as Effect from "../Effect/index.js";
 import * as Effect_Exception from "../Effect.Exception/index.js";
@@ -81,7 +81,7 @@ function describe(section206) {
   throw $runtime.patternFailure();
 }
 export function run(report) {
-  return /* @__PURE__ */ Data_Functor.void(Effect.functorEffect)(Iris_Effect_Eff.launch({ onUncaught: (error) => report("uncaught " + error) })(((report$1) => {
+  const $action = Iris_Effect_Eff.launch({ onUncaught: (error) => report("uncaught " + error) })(((report$1) => {
     const $function = Iris_Effect_Eff.fork;
     const effArgument$1 = sleep(report$1, 1e3 | 0);
     const effArgument$2 = say(report$1, "woke");
@@ -151,7 +151,11 @@ export function run(report) {
         });
       });
     };
-  })(report)));
+  })(report));
+  return () => {
+    $action();
+    return Data_Unit.unit;
+  };
 }
 function serviceCanceler(environment) {
   return /* @__PURE__ */ $Run(() => {
@@ -223,7 +227,9 @@ export function runServiceCanceler(report) {
     const pending = $action$2();
     const $action$3 = report("killing");
     $action$3();
-    return (/* @__PURE__ */ Data_Functor.void(Effect.functorEffect)(runWithCanceler(report, recordExit(report), Iris_Effect_Eff.kill(pending))))();
+    const $action$4 = runWithCanceler(report, recordExit(report), Iris_Effect_Eff.kill(pending));
+    $action$4();
+    return Data_Unit.unit;
   };
 }
 export function runThrowingObserver(report) {
@@ -234,7 +240,9 @@ export function runThrowingObserver(report) {
   }));
   return () => {
     const target = $action();
-    return (/* @__PURE__ */ Data_Functor.void(Effect.functorEffect)(runWithCanceler(report, recordExit(report), Iris_Effect_Eff.kill(target))))();
+    const $action$1 = runWithCanceler(report, recordExit(report), Iris_Effect_Eff.kill(target));
+    $action$1();
+    return Data_Unit.unit;
   };
 }
 export function runSelfKill(report) {
@@ -279,9 +287,9 @@ export function runFinallyDoubleKill(report) {
       };
     })));
     const guarded = $action();
-    const $action$1 = /* @__PURE__ */ Data_Functor.void(Effect.functorEffect)(runWithCanceler(report, recordExit(report), Iris_Effect_Eff.kill(guarded)));
+    const $action$1 = runWithCanceler(report, recordExit(report), Iris_Effect_Eff.kill(guarded));
     $action$1();
-    const $action$2 = /* @__PURE__ */ Data_Functor.void(Effect.functorEffect)(runWithCanceler(report, recordExit(report), Iris_Effect_Eff.kill(guarded)));
+    const $action$2 = runWithCanceler(report, recordExit(report), Iris_Effect_Eff.kill(guarded));
     $action$2();
     const $action$3 = report("resuming");
     $action$3();

@@ -1,8 +1,8 @@
 import * as $runtime from "../runtime.js";
-import * as Data_Functor from "../Data.Functor/index.js";
+import "../Data.Functor/index.js";
 import "../Data.Show/index.js";
 import * as Data_Unit from "../Data.Unit/index.js";
-import * as Effect from "../Effect/index.js";
+import "../Effect/index.js";
 import * as Iris_Effect_Eff from "../Iris.Effect.Eff/index.js";
 import * as Iris_Effect_Fiber from "../Iris.Effect.Fiber/index.js";
 import { showIntImpl as Data_Show_showIntImpl } from "../Data.Show/foreign.js";
@@ -36,12 +36,15 @@ function say(report, message) {
   };
 }
 function killSelf(fiber) {
-  const $function = Data_Functor.void(Effect.functorEffect);
-  const $function$1 = Iris_Effect_Fiber.killFiber(fiber);
+  const $function = Iris_Effect_Fiber.killFiber(fiber);
   const $value = Data_Unit.unit;
-  const effArgument = /* @__PURE__ */ $function($function$1(() => {
+  const $action = $function(() => {
     return $value;
-  }));
+  });
+  const effArgument = () => {
+    $action();
+    return Data_Unit.unit;
+  };
   return (environment) => {
     return /* @__PURE__ */ $Run(() => {
       const value = effArgument();
@@ -50,15 +53,14 @@ function killSelf(fiber) {
   };
 }
 function withSelf(report, body) {
-  const $function = Data_Functor.void(Effect.functorEffect);
-  const $function$1 = Iris_Effect_Eff.launch({ onUncaught: (failure) => report("uncaught " + failure) });
+  const $function = Iris_Effect_Eff.launch({ onUncaught: (failure) => report("uncaught " + failure) });
   const effArgument = () => {
     return { value: "Nothing" };
   };
   const $result = (environment) => {
     return /* @__PURE__ */ $Run(() => {
       const self = effArgument();
-      const $function$2 = Iris_Effect_Eff.fork;
+      const $function$1 = Iris_Effect_Eff.fork;
       const effArgument$2 = Iris_Effect_Eff.async((callback) => {
         const $action = later(callback({
           tag: "Right",
@@ -89,7 +91,7 @@ function withSelf(report, body) {
           });
         });
       };
-      const effArgument$1 = $function$2($result$1);
+      const effArgument$1 = $function$1($result$1);
       return /* @__PURE__ */ $Bind(effArgument$1(environment), (fiber) => {
         return /* @__PURE__ */ $Run(() => {
           const $value = {
@@ -130,7 +132,11 @@ function withSelf(report, body) {
       });
     });
   };
-  return /* @__PURE__ */ $function($function$1($result));
+  const $action$1 = $function($result);
+  return () => {
+    $action$1();
+    return Data_Unit.unit;
+  };
 }
 export function insideCatch(report) {
   return withSelf(report, (me) => {

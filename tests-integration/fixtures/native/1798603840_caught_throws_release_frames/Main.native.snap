@@ -1896,13 +1896,9 @@ function Foreign.Object.lambda$3(v0: &Uniform, v1: &Uniform) -> Uniform
     v8: Heap = convert v7
     v9: Uniform = field v3.1
     v10: Uniform = foreign Foreign_Object_ST__poke(v8, v9, v1)
-    tail call Data.Function.const(v10)
-
-function Data.Function.const(v0: Uniform) -> Uniform
-  b0():
-    drop v0
-    v1: Uniform = unit
-    return v1
+    drop v10
+    v11: Uniform = unit
+    return v11
 
 function closure$4(v0: Heap) -> Uniform closure/0
   b0():
@@ -2416,7 +2412,7 @@ function Data.Maybe.maybe$closure(v0: Heap, v1: Uniform) -> Uniform closure/1
     unpack v2/1 keep [0]
     v12: Boolean = false
     drop v0
-    tail call Data.Function.const$2(v12, v11)
+    tail call Data.Function.const(v12, v11)
 
 function Data.Maybe.fromJust$closure(v0: Heap, v1: Uniform) -> Uniform closure/1
   b0():
@@ -2485,7 +2481,7 @@ function Main.lambda$closure$14(v0: Heap, v1: Uniform) -> Uniform closure/1
     drop v0
     return v11
 
-function Data.Function.const$2(v0: Boolean, v1: Uniform) -> Uniform
+function Data.Function.const(v0: Boolean, v1: Uniform) -> Uniform
   b0():
     drop v1
     v2: Uniform = convert v0

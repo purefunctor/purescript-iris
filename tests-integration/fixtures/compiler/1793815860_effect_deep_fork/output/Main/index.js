@@ -1,6 +1,7 @@
-import * as Data_Functor from "../Data.Functor/index.js";
+import "../Data.Functor/index.js";
 import "../Data.Show/index.js";
-import * as Effect from "../Effect/index.js";
+import * as Data_Unit from "../Data.Unit/index.js";
+import "../Effect/index.js";
 import * as Iris_Effect_Eff from "../Iris.Effect.Eff/index.js";
 import { showIntImpl as Data_Show_showIntImpl } from "../Data.Show/foreign.js";
 function $Bind($value0, $value1) {
@@ -47,7 +48,7 @@ function countdown(remaining) {
   }
 }
 export function run(report) {
-  return /* @__PURE__ */ Data_Functor.void(Effect.functorEffect)(Iris_Effect_Eff.launch({ onUncaught: (error) => report("uncaught " + error) })(((report$1) => {
+  const $action = Iris_Effect_Eff.launch({ onUncaught: (error) => report("uncaught " + error) })(((report$1) => {
     const effArgument = nestedForks(1e4 | 0);
     return (environment) => {
       return /* @__PURE__ */ $Run(() => {
@@ -67,5 +68,9 @@ export function run(report) {
         });
       });
     };
-  })(report)));
+  })(report));
+  return () => {
+    $action();
+    return Data_Unit.unit;
+  };
 }

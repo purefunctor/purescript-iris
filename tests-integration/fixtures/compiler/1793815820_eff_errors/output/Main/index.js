@@ -1,7 +1,8 @@
 import * as $runtime from "../runtime.js";
-import * as Data_Functor from "../Data.Functor/index.js";
+import "../Data.Functor/index.js";
 import "../Data.Show/index.js";
-import * as Effect from "../Effect/index.js";
+import * as Data_Unit from "../Data.Unit/index.js";
+import "../Effect/index.js";
 import * as Iris_Effect_Eff from "../Iris.Effect.Eff/index.js";
 import { showIntImpl as Data_Show_showIntImpl } from "../Data.Show/foreign.js";
 function $Bind($value0, $value1) {
@@ -57,7 +58,7 @@ function describe(section88) {
   throw $runtime.patternFailure();
 }
 export function run(report) {
-  return /* @__PURE__ */ Data_Functor.void(Effect.functorEffect)(Iris_Effect_Eff.launch({ onUncaught: (code) => report("uncaught " + /* @__PURE__ */ Data_Show_showIntImpl(code)) })(((report$1) => {
+  const $action = Iris_Effect_Eff.launch({ onUncaught: (code) => report("uncaught " + /* @__PURE__ */ Data_Show_showIntImpl(code)) })(((report$1) => {
     const effArgument = say(report$1, "before fail");
     const effArgument$1 = say(report$1, "after fail");
     return (environment) => {
@@ -131,5 +132,9 @@ export function run(report) {
         });
       });
     };
-  })(report)));
+  })(report));
+  return () => {
+    $action();
+    return Data_Unit.unit;
+  };
 }

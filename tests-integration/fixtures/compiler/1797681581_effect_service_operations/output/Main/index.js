@@ -1,7 +1,7 @@
-import * as Data_Functor from "../Data.Functor/index.js";
+import "../Data.Functor/index.js";
 import "../Data.Show/index.js";
 import * as Data_Unit from "../Data.Unit/index.js";
-import * as Effect from "../Effect/index.js";
+import "../Effect/index.js";
 import * as Iris_Effect_Eff from "../Iris.Effect.Eff/index.js";
 import * as Iris_Effect_Environment from "../Iris.Effect.Environment/index.js";
 import { showIntImpl as Data_Show_showIntImpl } from "../Data.Show/foreign.js";
@@ -109,12 +109,14 @@ export function run(report) {
         });
       });
     };
-    return (/* @__PURE__ */ Data_Functor.void(Effect.functorEffect)(Iris_Effect_Eff.run(program)(($exit) => {
+    const $action = Iris_Effect_Eff.run(program)(($exit) => {
       return () => {
         const count = lookups.value;
         return report("lookups " + /* @__PURE__ */ Data_Show_showIntImpl(count))();
       };
-    })))();
+    });
+    $action();
+    return Data_Unit.unit;
   };
 }
 function $symbol(name) {

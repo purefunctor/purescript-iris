@@ -853,7 +853,6 @@ where
         }
         if known == KnownTerm::DataFunctorVoid
             && let [dictionary, action] = *arguments
-            && matches!(self.storage[action].kind, ExpressionKind::Effect { .. })
             && self.known_thunk_instance(dictionary, None)
             && let Some(unit) = self.unit_value()?
         {

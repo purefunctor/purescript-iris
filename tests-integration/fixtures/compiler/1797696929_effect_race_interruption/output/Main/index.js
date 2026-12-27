@@ -1,5 +1,5 @@
 import * as Control_Apply from "../Control.Apply/index.js";
-import * as Data_Functor from "../Data.Functor/index.js";
+import "../Data.Functor/index.js";
 import * as Data_Unit from "../Data.Unit/index.js";
 import * as Effect from "../Effect/index.js";
 import * as Effect_Exception from "../Effect.Exception/index.js";
@@ -22,7 +22,7 @@ function $Run($value0) {
 }
 function observe(action) {
   return (report) => {
-    return /* @__PURE__ */ Data_Functor.void(Effect.functorEffect)(Iris_Effect_Eff.run(action)((section93) => {
+    const $action = Iris_Effect_Eff.run(action)((section93) => {
       if (section93 === "Cancelled") {
         return report("cancelled");
       }
@@ -31,7 +31,11 @@ function observe(action) {
         return report(Effect_Exception.message(defect));
       }
       return report("unexpected");
-    }));
+    });
+    return () => {
+      $action();
+      return Data_Unit.unit;
+    };
   };
 }
 export function duringStartup(report) {

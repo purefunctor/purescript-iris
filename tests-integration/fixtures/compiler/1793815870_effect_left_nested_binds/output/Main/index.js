@@ -1,8 +1,9 @@
 import "../Data.Array/index.js";
-import * as Data_Functor from "../Data.Functor/index.js";
+import "../Data.Functor/index.js";
 import * as Data_Semiring from "../Data.Semiring/index.js";
 import "../Data.Show/index.js";
-import * as Effect from "../Effect/index.js";
+import * as Data_Unit from "../Data.Unit/index.js";
+import "../Effect/index.js";
 import * as Iris_Effect_Eff from "../Iris.Effect.Eff/index.js";
 import { rangeImpl as Data_Array_rangeImpl } from "../Data.Array/foreign.js";
 import { foldlArray as Data_Foldable_foldlArray } from "../Data.Foldable/foreign.js";
@@ -27,7 +28,7 @@ function $Run($value0) {
   };
 }
 export function run(report) {
-  return /* @__PURE__ */ Data_Functor.void(Effect.functorEffect)(Iris_Effect_Eff.launch({ onUncaught: (failure) => report("uncaught " + failure) })((environment) => {
+  const $action = Iris_Effect_Eff.launch({ onUncaught: (failure) => report("uncaught " + failure) })((environment) => {
     return /* @__PURE__ */ $Run(() => {
       return /* @__PURE__ */ $Bind(counted(environment), (total) => {
         return /* @__PURE__ */ $Run(() => {
@@ -84,7 +85,11 @@ export function run(report) {
         });
       });
     });
-  }));
+  });
+  return () => {
+    $action();
+    return Data_Unit.unit;
+  };
 }
 const counted = /* @__PURE__ */ (() => {
   return Data_Foldable_foldlArray((action) => {

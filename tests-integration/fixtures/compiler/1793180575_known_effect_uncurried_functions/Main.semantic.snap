@@ -11,6 +11,9 @@ add = runEffectFn2 addToReference
 addTwice :: Effect.Ref.Ref Prim.Int -> Effect.Effect Prim.Int
 addTwice = \reference -> bind {bindEffect} (add reference 2) \_ -> add reference 3
 
+increment :: (Prim.Int -> Prim.Int) -> Effect.Ref.Ref Prim.Int -> Effect.Effect Data.Unit.Unit
+increment = \amount -> \reference -> void {functorEffect} (add reference (amount 1))
+
 addFive :: Effect.Uncurried.EffectFn2 (Effect.Ref.Ref Prim.Int) Prim.Int Prim.Int ->
 Effect.Ref.Ref Prim.Int ->
 Effect.Effect Prim.Int

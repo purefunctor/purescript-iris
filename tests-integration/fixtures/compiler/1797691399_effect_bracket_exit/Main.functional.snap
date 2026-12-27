@@ -27,16 +27,16 @@ transaction = uncurried \report%8:Heap, cleanup%13:Heap, body%7:Heap ->
 
 @export run = \report%36:Heap ->
   let
-    result%39:Heap = \exit%46:Heap ->
-      report%36:Heap (string.append "result: " (describe exit%46:Heap))
+    result%39:Heap = \exit%48:Heap ->
+      report%36:Heap (string.append "result: " (describe exit%48:Heap))
   in let
-    check%17:Heap = \cleanup%44:Heap body%45:Heap ->
-      void functorEffect
-        (run (uncurried.call transaction(report%36:Heap, cleanup%44:Heap, body%45:Heap))
-          result%39:Heap)
+    check%17:Heap = \cleanup%45:Heap body%46:Heap ->
+      effect.bind (run (uncurried.call transaction(report%36:Heap, cleanup%45:Heap, body%46:Heap))
+        result%39:Heap)
+        \ignored%47:Uniform -> effect.pure unit
   in let
     pending%38:Heap = async
-      (\$function%42:Heap@(_) -> effect.pure (\environment%43:Heap -> Pure unit))
+      (\$function%43:Heap@(_) -> effect.pure (\environment%44:Heap -> Pure unit))
   in effect.bind (check%17:Heap (\environment%18:Heap -> Pure unit)
     (\environment%19:Heap -> Pure 17))
     \$unit%20:Uniform -> effect.bind (check%17:Heap (\environment%21:Heap -> Throw "commit failed")
@@ -50,7 +50,7 @@ transaction = uncurried \report%8:Heap, cleanup%13:Heap, body%7:Heap ->
           in \environment%28:Heap ->
             Run (uncurried \ ->
               uncurried.call effect.bind effArgument%27:Uniform
-                \value%47:Uniform -> effect.pure (Pure value%47:Uniform)()))
+                \value%49:Uniform -> effect.pure (Pure value%49:Uniform)()))
           (\environment%29:Heap -> Throw "body"))
           \$unit%30:Uniform -> effect.bind (check%17:Heap
             (let
@@ -58,17 +58,18 @@ transaction = uncurried \report%8:Heap, cleanup%13:Heap, body%7:Heap ->
             in \environment%32:Heap ->
               Run (uncurried \ ->
                 uncurried.call effect.bind effArgument%31:Uniform
-                  \value%48:Uniform -> effect.pure (Pure value%48:Uniform)()))
+                  \value%50:Uniform -> effect.pure (Pure value%50:Uniform)()))
             (let
               effArgument%33:Uniform = throw "body"
             in \environment%34:Heap ->
               Run (uncurried \ ->
                 uncurried.call effect.bind effArgument%33:Uniform
-                  \value%49:Uniform -> effect.pure (Pure value%49:Uniform)())))
+                  \value%51:Uniform -> effect.pure (Pure value%51:Uniform)())))
             \$unit%35:Uniform -> effect.bind (run
               (uncurried.call transaction(report%36:Heap,
                 (\environment%37:Heap -> Throw "rollback failed"),
                 pending%38:Heap))
               result%39:Heap)
-              \fiber%40:Uniform -> void functorEffect
-                (run (kill fiber%40:Uniform) (\$exit%41:Heap@(_) -> effect.pure unit))
+              \fiber%40:Uniform -> effect.bind (run (kill fiber%40:Uniform)
+                (\$exit%41:Heap@(_) -> effect.pure unit))
+                \ignored%42:Uniform -> effect.pure unit

@@ -146,7 +146,9 @@ function waitingBeside(waitingOnLeft) {
         const resumeReference = { value: $value$1 };
         const waiting = pending(report, resumeReference, mark(report, "cancel"));
         const use = mark(report, "use");
-        return (/* @__PURE__ */ Data_Functor.void(Effect.functorEffect)(start(report, waitingOnLeft ? concurrent(waiting)(failure)(use) : concurrent(failure)(waiting)(use))))();
+        const $action = start(report, waitingOnLeft ? concurrent(waiting)(failure)(use) : concurrent(failure)(waiting)(use));
+        $action();
+        return Data_Unit.unit;
       };
     };
   };
@@ -159,10 +161,12 @@ export function failingCanceler(report) {
   return () => {
     const resumeReference = { value: $value$1 };
     const waiting = pending(report, resumeReference, die("cleanup"));
-    return (/* @__PURE__ */ Data_Functor.void(Effect.functorEffect)(start(report, concurrent(waiting)((environment) => ({
+    const $action = start(report, concurrent(waiting)((environment) => ({
       tag: "Throw",
       _1: "bad"
-    }))(mark(report, "use")))))();
+    }))(mark(report, "use")));
+    $action();
+    return Data_Unit.unit;
   };
 }
 export function asyncLeftFailure(report) {
@@ -211,12 +215,13 @@ export function killPendingBranches(report) {
     const fiber = $action();
     const $action$1 = report("kill");
     $action$1();
-    const $function = Data_Functor.void(Effect.functorEffect);
-    const $function$1 = Iris_Effect_Fiber.killFiber(fiber);
+    const $function = Iris_Effect_Fiber.killFiber(fiber);
     const $value$2 = Data_Unit.unit;
-    return (/* @__PURE__ */ $function($function$1(() => {
+    const $action$2 = $function(() => {
       return $value$2;
-    })))();
+    });
+    $action$2();
+    return Data_Unit.unit;
   };
 }
 const parallelParEffServicesStringEffDictParallel = /* @__PURE__ */ Control_Parallel_Class.parallel(Iris_Effect_Eff.parallelEff);

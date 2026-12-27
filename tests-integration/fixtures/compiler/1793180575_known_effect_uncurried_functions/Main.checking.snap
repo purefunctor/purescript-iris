@@ -5,6 +5,7 @@ Terms
 addToReference :: Effect.Uncurried.EffectFn2 (Effect.Ref.Ref Prim.Int) Prim.Int Prim.Int
 add :: Effect.Ref.Ref Prim.Int -> Prim.Int -> Effect.Effect Prim.Int
 addTwice :: Effect.Ref.Ref Prim.Int -> Effect.Effect Prim.Int
+increment :: (Prim.Int -> Prim.Int) -> Effect.Ref.Ref Prim.Int -> Effect.Effect Data.Unit.Unit
 addFive ::
   Effect.Uncurried.EffectFn2 (Effect.Ref.Ref Prim.Int) Prim.Int Prim.Int ->
   Effect.Ref.Ref Prim.Int ->

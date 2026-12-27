@@ -17,7 +17,7 @@ program = \hasBundleNameCountServicesDict%12:Heap ->
         in \environment%9:Heap ->
           Run (uncurried \ ->
             uncurried.call effect.bind effArgument%8:Uniform
-              \value%57:Uniform -> effect.pure (Pure value%57:Uniform)()))(report%10:Heap, "start")
+              \value%58:Uniform -> effect.pure (Pure value%58:Uniform)()))(report%10:Heap, "start")
     in \environment%46:Heap ->
       Run (uncurried \ ->
         uncurried.call effect.pure (Bind (effArgument%45:Uniform
@@ -53,35 +53,35 @@ program = \hasBundleNameCountServicesDict%12:Heap ->
                           effArgument%27:Uniform = greeting
                             hasBundleNameCountServicesDict%12:Heap.service0
                         in uncurried.call effect.pure (Bind (effArgument%27:Uniform
-                          environment%46:Heap) (\mappedValue%58:Uniform ->
+                          environment%46:Heap) (\mappedValue%59:Uniform ->
                           Run (uncurried \ ->
                             let
-                              combined%60:Heap = string.append mappedValue%58:Uniform (string.append " & " (showIntImpl
+                              combined%61:Heap = string.append mappedValue%59:Uniform (string.append " & " (showIntImpl
                                 count%24:Unboxed(Int)))
                             in uncurried.call effect.pure (let
-                              effArgument%62:Uniform = report%10:Heap
-                                (string.append outer%13:Heap (string.append ", " (string.append inner%18:Heap (string.append ", " (string.append local%21:Heap (string.append ", " combined%60:Heap))))))
+                              effArgument%63:Uniform = report%10:Heap
+                                (string.append outer%13:Heap (string.append ", " (string.append inner%18:Heap (string.append ", " (string.append local%21:Heap (string.append ", " combined%61:Heap))))))
                             in Run (uncurried \ ->
-                              uncurried.call effect.bind effArgument%62:Uniform
-                                \value%63:Uniform -> effect.pure (Pure value%63:Uniform)()))())))(
+                              uncurried.call effect.bind effArgument%63:Uniform
+                                \value%64:Uniform -> effect.pure (Pure value%64:Uniform)()))())))(
                         ))))())))())))())))())
 
 @export run = \report%47:Heap ->
   let
-    action%49:Heap = void functorEffect
-      (launch { onUncaught: report%47:Heap }
-        (let
-          effArgument%53:Uniform = insertKey "Main.Name" "outer" (insertKey "Main.Count" 2 none)
-          effArgument%54:Uniform = program
-            {
-              service0: { getService: \environment%51:Heap -> environment%51:Heap."Main.Name" },
-              service1: { getService: \environment%52:Heap -> environment%52:Heap."Main.Count" }
-            }
-            report%47:Heap
-        in \environment%55:Heap ->
-          Run (uncurried \ ->
-            uncurried.call effect.pure (effArgument%54:Uniform effArgument%53:Uniform)())))
+    action%49:Heap = effect.bind (launch { onUncaught: report%47:Heap }
+      (let
+        effArgument%53:Uniform = insertKey "Main.Name" "outer" (insertKey "Main.Count" 2 none)
+        effArgument%54:Uniform = program
+          {
+            service0: { getService: \environment%51:Heap -> environment%51:Heap."Main.Name" },
+            service1: { getService: \environment%52:Heap -> environment%52:Heap."Main.Count" }
+          }
+          report%47:Heap
+      in \environment%55:Heap ->
+        Run (uncurried \ ->
+          uncurried.call effect.pure (effArgument%54:Uniform effArgument%53:Uniform)())))
+      \ignored%56:Uniform -> effect.pure unit
   in effect.bind (report%47:Heap "built")
     \$unit%48:Uniform -> effect.bind action%49:Heap \$unit%50:Uniform -> action%49:Heap
 
-$symbol = \name%56:Heap -> { reflectSymbol: \_ -> name%56:Heap }
+$symbol = \name%57:Heap -> { reflectSymbol: \_ -> name%57:Heap }

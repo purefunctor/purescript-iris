@@ -1,8 +1,8 @@
 import * as $runtime from "../runtime.js";
-import * as Data_Functor from "../Data.Functor/index.js";
+import "../Data.Functor/index.js";
 import "../Data.Show/index.js";
 import * as Data_Unit from "../Data.Unit/index.js";
-import * as Effect from "../Effect/index.js";
+import "../Effect/index.js";
 import * as Iris_Effect_Eff from "../Iris.Effect.Eff/index.js";
 import { showIntImpl as Data_Show_showIntImpl } from "../Data.Show/foreign.js";
 import * as $foreign from "./foreign.js";
@@ -86,7 +86,7 @@ function describeExit(section179) {
   throw $runtime.patternFailure();
 }
 export function run(report) {
-  return /* @__PURE__ */ Data_Functor.void(Effect.functorEffect)(Iris_Effect_Eff.launch({ onUncaught: (code) => report("uncaught " + /* @__PURE__ */ Data_Show_showIntImpl(code)) })(((report$1) => {
+  const $action = Iris_Effect_Eff.launch({ onUncaught: (code) => report("uncaught " + /* @__PURE__ */ Data_Show_showIntImpl(code)) })(((report$1) => {
     const effArgument = Iris_Effect_Eff.fork((environment) => {
       return /* @__PURE__ */ $Run(() => {
         return /* @__PURE__ */ $Catch(innerRelease(environment), (caughtError) => /* @__PURE__ */ $Throw(1 | 0));
@@ -236,7 +236,11 @@ export function run(report) {
         });
       });
     };
-  })(report)));
+  })(report));
+  return () => {
+    $action();
+    return Data_Unit.unit;
+  };
 }
 const setTimeout = $foreign["setTimeout"];
 const clearTimeout = $foreign["clearTimeout"];
