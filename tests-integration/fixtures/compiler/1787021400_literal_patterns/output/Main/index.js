@@ -36,6 +36,6 @@ export function boolean($boolean) {
   if ($boolean === false) {
     return false;
   }
-  $runtime.fail();
+  throw $runtime.patternFailure();
 }
 export const escapedDoubleQuote = "\"";

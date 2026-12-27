@@ -34,7 +34,7 @@ export function eqPair(eqADict) {
             return false;
           }
         }
-        $runtime.fail();
+        throw $runtime.patternFailure();
       };
     } };
   };
@@ -48,7 +48,7 @@ export const bifunctorPair = /* @__PURE__ */ (() => {
           const { _1: field0, _2: field1 } = value;
           return /* @__PURE__ */ $Pair(firstFunction(field0), secondFunction(field1));
         }
-        $runtime.fail();
+        throw $runtime.patternFailure();
       };
     };
   } };
@@ -63,7 +63,7 @@ export const bifoldablePair = /* @__PURE__ */ (() => {
               const { _1: field0, _2: field1 } = value;
               return firstFunction(field0)(secondFunction(field1)(accumulator));
             }
-            $runtime.fail();
+            throw $runtime.patternFailure();
           };
         };
       };
@@ -76,7 +76,7 @@ export const bifoldablePair = /* @__PURE__ */ (() => {
               const { _1: field0$1, _2: field1$1 } = value$1;
               return secondFunction$1(firstFunction$1(accumulator$1)(field0$1))(field1$1);
             }
-            $runtime.fail();
+            throw $runtime.patternFailure();
           };
         };
       };
@@ -89,7 +89,7 @@ export const bifoldablePair = /* @__PURE__ */ (() => {
               const { _1: field0$2, _2: field1$2 } = value$2;
               return /* @__PURE__ */ Data_Semigroup.append(/* @__PURE__ */ monoidMDict.Semigroup0())(firstFunction$2(field0$2))(secondFunction$2(field1$2));
             }
-            $runtime.fail();
+            throw $runtime.patternFailure();
           };
         };
       };
@@ -109,7 +109,7 @@ export const bitraversablePair = /* @__PURE__ */ (() => {
               const { _1: field0, _2: field1 } = value;
               return /* @__PURE__ */ Control_Apply.apply(Apply0Dict)(/* @__PURE__ */ Data_Functor.map(/* @__PURE__ */ Apply0Dict.Functor0())((field0Result) => (field1Result) => /* @__PURE__ */ $Pair(field0Result, field1Result))(firstFunction(field0)))(secondFunction(field1));
             }
-            $runtime.fail();
+            throw $runtime.patternFailure();
           };
         };
       };

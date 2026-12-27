@@ -18,7 +18,7 @@ export function unwrapOne(partialDict) {
       const { _1: value } = choice;
       return value;
     } else {
-      $runtime.fail();
+      throw $runtime.patternFailure();
     }
   };
 }

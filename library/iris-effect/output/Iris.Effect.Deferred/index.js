@@ -62,7 +62,7 @@ export function completeEffect(state) {
               $condition = false;
               break $case;
             }
-            $runtime.fail();
+            throw $runtime.patternFailure();
           }
           if ($condition) {
             break;
@@ -70,7 +70,7 @@ export function completeEffect(state) {
         }
         return true;
       }
-      $runtime.fail();
+      throw $runtime.patternFailure();
     };
   };
 }
@@ -128,7 +128,7 @@ function $await(state) {
           };
         };
       }
-      $runtime.fail();
+      throw $runtime.patternFailure();
     };
   });
 }

@@ -135,7 +135,7 @@ export function groupBoth(groupLeftInputErrorLeftAddedDict) {
           const { _1: left, _2: right } = $both;
           return /* @__PURE__ */ Control_Apply.apply(Iris_Effect_Eff.applyParEff)(/* @__PURE__ */ functorParEffInputErrorDictMap(Iris_Effect_Environment_unionUnsafe)(/* @__PURE__ */ group(groupLeftInputErrorLeftAddedDict)(left)))(/* @__PURE__ */ group(groupRightInputErrorRightAddedDict)(right));
         } else {
-          $runtime.fail();
+          throw $runtime.patternFailure();
         }
       } };
     };

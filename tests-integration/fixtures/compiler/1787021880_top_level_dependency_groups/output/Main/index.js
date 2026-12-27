@@ -13,7 +13,7 @@ function $tail_first_second($state, $argument0) {
           $state = 1;
           continue;
         }
-        $runtime.fail();
+        throw $runtime.patternFailure();
       }
       // second
       case 1: {
@@ -26,7 +26,7 @@ function $tail_first_second($state, $argument0) {
           $state = 0;
           continue;
         }
-        $runtime.fail();
+        throw $runtime.patternFailure();
       }
     }
   }

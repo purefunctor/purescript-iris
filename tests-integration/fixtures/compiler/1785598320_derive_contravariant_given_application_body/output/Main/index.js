@@ -14,7 +14,7 @@ export function contravariantNestedType(contravariantFDict) {
           _1: /* @__PURE__ */ Data_Functor_Contravariant.cmap(contravariantFDict)((element) => $function(element))(field0)
         };
       }
-      $runtime.fail();
+      throw $runtime.patternFailure();
     };
   } };
 }

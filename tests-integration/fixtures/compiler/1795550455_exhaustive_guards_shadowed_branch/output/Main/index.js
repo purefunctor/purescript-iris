@@ -17,5 +17,5 @@ export function shadowedBranch(section25) {
   if (section25 === "Nothing") {
     return 0 | 0;
   }
-  $runtime.fail();
+  throw $runtime.patternFailure();
 }

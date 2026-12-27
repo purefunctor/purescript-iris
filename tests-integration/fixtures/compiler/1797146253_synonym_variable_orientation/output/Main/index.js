@@ -14,7 +14,7 @@ export function unbox($box) {
     const { _1: x } = $box;
     return x;
   } else {
-    $runtime.fail();
+    throw $runtime.patternFailure();
   }
 }
 export function result(x) {
@@ -28,7 +28,7 @@ export function unwrap($box) {
     const { _1: x } = $box;
     return x;
   } else {
-    $runtime.fail();
+    throw $runtime.patternFailure();
   }
 }
 export function reverse(x) {

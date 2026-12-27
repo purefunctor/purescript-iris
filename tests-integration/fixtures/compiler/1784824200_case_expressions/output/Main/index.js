@@ -21,7 +21,7 @@ export function checked(choice) {
     const { _1: left } = choice;
     return left;
   }
-  $runtime.fail();
+  throw $runtime.patternFailure();
 }
 export function inferred(choice) {
   if (choice === "Empty") {
@@ -35,7 +35,7 @@ export function inferred(choice) {
     const { _1: left } = choice;
     return left;
   }
-  $runtime.fail();
+  throw $runtime.patternFailure();
 }
 export function multiple(first) {
   return (second) => {
@@ -60,6 +60,6 @@ export function partial(partialDict) {
       const { _1: value } = choice;
       return value;
     }
-    $runtime.fail();
+    throw $runtime.patternFailure();
   };
 }

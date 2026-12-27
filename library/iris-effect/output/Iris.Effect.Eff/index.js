@@ -191,7 +191,7 @@ function exitStep(section898) {
       _1: Effect_Exception.throwException(defect)
     };
   }
-  $runtime.fail();
+  throw $runtime.patternFailure();
 }
 function $await(fiber) {
   return ($environment) => awaitStep(fiber);

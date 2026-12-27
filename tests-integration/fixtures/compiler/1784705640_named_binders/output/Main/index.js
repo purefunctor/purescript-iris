@@ -16,6 +16,6 @@ export function fromMaybe($a) {
       const fallback$1 = $a;
       return fallback$1;
     }
-    $runtime.fail();
+    throw $runtime.patternFailure();
   };
 }

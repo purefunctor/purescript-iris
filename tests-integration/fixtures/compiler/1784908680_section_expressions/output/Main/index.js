@@ -55,7 +55,7 @@ export function caseScrutinee(section109) {
   if (section109 === false) {
     return 0 | 0;
   }
-  $runtime.fail();
+  throw $runtime.patternFailure();
 }
 export function caseScrutinees(section128) {
   return (section129) => {
@@ -65,7 +65,7 @@ export function caseScrutinees(section128) {
     if (section128 === false) {
       return 0 | 0;
     }
-    $runtime.fail();
+    throw $runtime.patternFailure();
   };
 }
 export function caseAlternatives(section150) {
@@ -75,5 +75,5 @@ export function caseAlternatives(section150) {
   if (section150 === false) {
     return (section166) => section166.value;
   }
-  $runtime.fail();
+  throw $runtime.patternFailure();
 }

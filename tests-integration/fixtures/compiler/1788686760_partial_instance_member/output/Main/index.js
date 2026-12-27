@@ -16,7 +16,7 @@ export const unwrapMaybe = /* @__PURE__ */ (() => {
         const { _1: value } = choice;
         return value;
       } else {
-        $runtime.fail();
+        throw $runtime.patternFailure();
       }
     };
   } };

@@ -11,7 +11,7 @@ export function test(source) {
     if (section48 === "arraybuffer") {
       return "ArrayBuffer";
     }
-    $runtime.fail();
+    throw $runtime.patternFailure();
   });
 }
 function test_(partialDict) {
@@ -22,7 +22,7 @@ function test_(partialDict) {
     if (value === "arraybuffer") {
       return "ArrayBuffer";
     }
-    $runtime.fail();
+    throw $runtime.patternFailure();
   };
 }
 export function test2(partialDict) {
@@ -30,7 +30,7 @@ export function test2(partialDict) {
     if ($binaryType === "Blob") {
       return 17 | 0;
     } else {
-      $runtime.fail();
+      throw $runtime.patternFailure();
     }
   };
 }
@@ -45,7 +45,7 @@ export function test5(source) {
     if ($binaryType === "Blob") {
       return 17 | 0;
     } else {
-      $runtime.fail();
+      throw $runtime.patternFailure();
     }
   });
 }
@@ -54,7 +54,7 @@ export function test6(value) {
     if ($binaryType === "Blob") {
       return 23 | 0;
     } else {
-      $runtime.fail();
+      throw $runtime.patternFailure();
     }
   })(value);
 }

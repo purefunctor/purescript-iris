@@ -18,11 +18,11 @@ export function selectWrapped(selectADict) {
             _1: /* @__PURE__ */ select(selectADict)(first)(second)
           };
         } else {
-          $runtime.fail();
+          throw $runtime.patternFailure();
         }
       };
     } else {
-      $runtime.fail();
+      throw $runtime.patternFailure();
     }
   } };
 }

@@ -14,7 +14,7 @@ export function foldableRightNestedType(bifoldablePDict) {
               const { _1: field0 } = value;
               return /* @__PURE__ */ Data_Foldable.foldr(foldablePIntDict)((element) => (accumulator$1) => $function(element)(accumulator$1))(accumulator)(field0);
             }
-            $runtime.fail();
+            throw $runtime.patternFailure();
           };
         };
       },
@@ -25,7 +25,7 @@ export function foldableRightNestedType(bifoldablePDict) {
               const { _1: field0$1 } = value$1;
               return /* @__PURE__ */ Data_Foldable.foldl(foldablePIntDict)((accumulator$3) => (element$1) => $function$1(accumulator$3)(element$1))(accumulator$2)(field0$1);
             }
-            $runtime.fail();
+            throw $runtime.patternFailure();
           };
         };
       },
@@ -36,7 +36,7 @@ export function foldableRightNestedType(bifoldablePDict) {
               const { _1: field0$2 } = value$2;
               return /* @__PURE__ */ Data_Foldable.foldMap(foldablePIntDict)(monoidMDict)((element$2) => $function$2(element$2))(field0$2);
             }
-            $runtime.fail();
+            throw $runtime.patternFailure();
           };
         };
       }

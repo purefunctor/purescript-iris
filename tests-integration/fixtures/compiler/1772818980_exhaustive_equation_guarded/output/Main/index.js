@@ -8,7 +8,7 @@ export function testGuarded($boolean) {
   if ($boolean === false) {
     return 0 | 0;
   }
-  $runtime.fail();
+  throw $runtime.patternFailure();
 }
 export function testGuardedBoth($boolean) {
   if ($boolean === true) {
@@ -17,5 +17,5 @@ export function testGuardedBoth($boolean) {
   if ($boolean === false) {
     return 0 | 0;
   }
-  $runtime.fail();
+  throw $runtime.patternFailure();
 }

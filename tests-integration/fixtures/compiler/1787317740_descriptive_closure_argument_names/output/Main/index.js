@@ -16,7 +16,7 @@ export function multiEquation($choice) {
     const { _1: value } = $choice;
     return value;
   }
-  $runtime.fail();
+  throw $runtime.patternFailure();
 }
 export function multiArgument($boolean) {
   return ($int) => {
@@ -26,7 +26,7 @@ export function multiArgument($boolean) {
     if ($boolean === false) {
       return 0 | 0;
     }
-    $runtime.fail();
+    throw $runtime.patternFailure();
   };
 }
 export function singleConstructor($box) {
@@ -34,7 +34,7 @@ export function singleConstructor($box) {
     const { _1: value } = $box;
     return value;
   } else {
-    $runtime.fail();
+    throw $runtime.patternFailure();
   }
 }
 export function singleWildcards($int) {

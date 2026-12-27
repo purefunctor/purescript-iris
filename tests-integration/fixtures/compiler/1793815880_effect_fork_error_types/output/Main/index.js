@@ -56,7 +56,7 @@ function describe(section137) {
     const { _1: value } = section137;
     return "succeeded " + /* @__PURE__ */ Data_Show_showIntImpl(value);
   }
-  $runtime.fail();
+  throw $runtime.patternFailure();
 }
 function describeExit(section179) {
   if (section179 === "Cancelled") {
@@ -71,7 +71,7 @@ function describeExit(section179) {
   if (section179.tag === "Died") {
     return "died";
   }
-  $runtime.fail();
+  throw $runtime.patternFailure();
 }
 export function run(report) {
   return /* @__PURE__ */ Data_Functor.void(Effect.functorEffect)(Iris_Effect_Eff.launch({ onUncaught: (code) => report("uncaught " + /* @__PURE__ */ Data_Show_showIntImpl(code)) })(((report$1) => {

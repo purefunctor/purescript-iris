@@ -13,6 +13,6 @@ export function select(pair) {
     if (flag === false) {
       return "";
     }
-    $runtime.fail();
+    throw $runtime.patternFailure();
   };
 }

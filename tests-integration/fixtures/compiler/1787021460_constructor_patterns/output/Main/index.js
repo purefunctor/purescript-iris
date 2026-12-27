@@ -35,7 +35,7 @@ export function first($choice) {
     }
     return "Empty";
   }
-  $runtime.fail();
+  throw $runtime.patternFailure();
 }
 export function pair($choice) {
   if ($choice.tag === "Pair") {
@@ -77,7 +77,7 @@ export function partialBind(partialDict) {
         const { _1: value } = $choice;
         return value;
       } else {
-        $runtime.fail();
+        throw $runtime.patternFailure();
       }
     })(choice);
   };

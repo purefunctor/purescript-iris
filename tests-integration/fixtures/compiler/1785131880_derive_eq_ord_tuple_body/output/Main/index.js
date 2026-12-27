@@ -19,7 +19,7 @@ export function eqTuple(eqADict) {
             return false;
           }
         }
-        $runtime.fail();
+        throw $runtime.patternFailure();
       };
     } };
   };
@@ -45,7 +45,7 @@ export function ordTuple(ordADict) {
             const ordering$1 = $scrutinee;
             return ordering$1;
           }
-          $runtime.fail();
+          throw $runtime.patternFailure();
         };
       }
     };

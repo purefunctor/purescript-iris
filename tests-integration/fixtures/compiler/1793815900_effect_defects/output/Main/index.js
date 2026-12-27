@@ -64,7 +64,7 @@ function describe(section200) {
     const { _1: defect } = section200;
     return "died " + Effect_Exception.message(defect);
   }
-  $runtime.fail();
+  throw $runtime.patternFailure();
 }
 function describeAwaited(section258) {
   if (section258.tag === "Succeeded") {
@@ -338,7 +338,7 @@ function resumeAfterCallback(report, label, callback) {
     if (escaped.tag === "Right") {
       return Data_Unit.unit;
     }
-    $runtime.fail();
+    throw $runtime.patternFailure();
   };
 }
 export function callbackDefects(report) {

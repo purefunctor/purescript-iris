@@ -36,7 +36,7 @@ source: tests-integration/src/fixtures.rs
    |           ^ 10:18 false) &&
 14 |         }
    |         ^ 10:9 false -> false) &&
-15 |         $runtime.fail();
+15 |         throw $runtime.patternFailure();
    |         ^ 8:7 case b of
 16 |       }
    |       ^ 8:7 case b of

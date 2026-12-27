@@ -19,7 +19,7 @@ export function patternGuard(choice) {
   if (true) {
     return 0 | 0;
   }
-  $runtime.fail();
+  throw $runtime.patternFailure();
 }
 export function caseBooleanGuard(value) {
   {

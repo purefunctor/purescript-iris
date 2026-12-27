@@ -19,7 +19,7 @@ export const profunctorFunction = /* @__PURE__ */ (() => {
             _1: (argument) => secondFunction(field0(firstFunction(argument)))
           };
         }
-        $runtime.fail();
+        throw $runtime.patternFailure();
       };
     };
   } };
@@ -35,7 +35,7 @@ export const profunctorNestedLeftType = /* @__PURE__ */ (() => {
             _1: /* @__PURE__ */ Data_Profunctor.dimap(profunctorFunction)((element) => firstFunction(element))((unchanged) => unchanged)(field0)
           };
         }
-        $runtime.fail();
+        throw $runtime.patternFailure();
       };
     };
   } };

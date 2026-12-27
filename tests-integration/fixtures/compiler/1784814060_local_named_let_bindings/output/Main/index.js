@@ -20,6 +20,6 @@ export function unIdentity(value) {
     const { _1: inner } = value;
     return inner;
   } else {
-    $runtime.fail();
+    throw $runtime.patternFailure();
   }
 }

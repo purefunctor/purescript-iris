@@ -23,7 +23,7 @@ export function branches($boolean) {
       if ($boolean === false) {
         return "false=" + /* @__PURE__ */ Data_Show.show(showADict)($a);
       }
-      $runtime.fail();
+      throw $runtime.patternFailure();
     };
   };
 }

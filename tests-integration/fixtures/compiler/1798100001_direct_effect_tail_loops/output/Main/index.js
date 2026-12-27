@@ -305,7 +305,7 @@ export function optional(counter) {
             ];
           };
         }
-        $runtime.fail();
+        throw $runtime.patternFailure();
       }
     };
     const $initialStep = $tail_optional(0, counter, m);
@@ -336,7 +336,7 @@ export function optional(counter) {
           };
           continue;
         }
-        $runtime.fail();
+        throw $runtime.patternFailure();
       }
     };
   };

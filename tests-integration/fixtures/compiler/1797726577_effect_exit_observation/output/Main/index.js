@@ -30,7 +30,7 @@ function describe(section72) {
     const { _1: error } = section72;
     return error;
   }
-  $runtime.fail();
+  throw $runtime.patternFailure();
 }
 function interrupt(wait) {
   return (another) => {

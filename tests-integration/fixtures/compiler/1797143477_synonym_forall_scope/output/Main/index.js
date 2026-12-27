@@ -8,7 +8,7 @@ export function apply($box) {
     const { _1: f } = $box;
     return f(0 | 0)(0 | 0);
   } else {
-    $runtime.fail();
+    throw $runtime.patternFailure();
   }
 }
 export const boxed = {

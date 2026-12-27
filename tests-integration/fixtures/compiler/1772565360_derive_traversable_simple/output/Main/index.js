@@ -26,7 +26,7 @@ export const functorIdentity = /* @__PURE__ */ (() => {
           _1: $function(field0)
         };
       }
-      $runtime.fail();
+      throw $runtime.patternFailure();
     };
   } };
 })();
@@ -39,7 +39,7 @@ export const foldableIdentity = /* @__PURE__ */ (() => {
             const { _1: field0 } = value;
             return $function(field0)(accumulator);
           }
-          $runtime.fail();
+          throw $runtime.patternFailure();
         };
       };
     },
@@ -50,7 +50,7 @@ export const foldableIdentity = /* @__PURE__ */ (() => {
             const { _1: field0$1 } = value$1;
             return $function$1(accumulator$1)(field0$1);
           }
-          $runtime.fail();
+          throw $runtime.patternFailure();
         };
       };
     },
@@ -61,7 +61,7 @@ export const foldableIdentity = /* @__PURE__ */ (() => {
             const { _1: field0$2 } = value$2;
             return $function$2(field0$2);
           }
-          $runtime.fail();
+          throw $runtime.patternFailure();
         };
       };
     }
@@ -81,7 +81,7 @@ export const traversableIdentity = /* @__PURE__ */ (() => {
               _1: field0Result
             }))($function(field0));
           }
-          $runtime.fail();
+          throw $runtime.patternFailure();
         };
       };
     },
@@ -101,7 +101,7 @@ export const functorMaybe = /* @__PURE__ */ (() => {
           _1: $function(field0)
         };
       }
-      $runtime.fail();
+      throw $runtime.patternFailure();
     };
   } };
 })();
@@ -117,7 +117,7 @@ export const foldableMaybe = /* @__PURE__ */ (() => {
             const { _1: field0 } = value;
             return $function(field0)(accumulator);
           }
-          $runtime.fail();
+          throw $runtime.patternFailure();
         };
       };
     },
@@ -131,7 +131,7 @@ export const foldableMaybe = /* @__PURE__ */ (() => {
             const { _1: field0$1 } = value$1;
             return $function$1(accumulator$1)(field0$1);
           }
-          $runtime.fail();
+          throw $runtime.patternFailure();
         };
       };
     },
@@ -145,7 +145,7 @@ export const foldableMaybe = /* @__PURE__ */ (() => {
             const { _1: field0$2 } = value$2;
             return $function$2(field0$2);
           }
-          $runtime.fail();
+          throw $runtime.patternFailure();
         };
       };
     }
@@ -168,7 +168,7 @@ export const traversableMaybe = /* @__PURE__ */ (() => {
               _1: field0Result
             }))($function(field0));
           }
-          $runtime.fail();
+          throw $runtime.patternFailure();
         };
       };
     },
@@ -185,7 +185,7 @@ export const functorConstType = /* @__PURE__ */ (() => {
           _1: field0
         };
       }
-      $runtime.fail();
+      throw $runtime.patternFailure();
     };
   } };
 })();
@@ -198,7 +198,7 @@ export const foldableConstType = /* @__PURE__ */ (() => {
             const { _1: field0 } = value;
             return accumulator;
           }
-          $runtime.fail();
+          throw $runtime.patternFailure();
         };
       };
     },
@@ -209,7 +209,7 @@ export const foldableConstType = /* @__PURE__ */ (() => {
             const { _1: field0$1 } = value$1;
             return accumulator$1;
           }
-          $runtime.fail();
+          throw $runtime.patternFailure();
         };
       };
     },
@@ -220,7 +220,7 @@ export const foldableConstType = /* @__PURE__ */ (() => {
             const { _1: field0$2 } = value$2;
             return /* @__PURE__ */ Data_Monoid.mempty(monoidMDict);
           }
-          $runtime.fail();
+          throw $runtime.patternFailure();
         };
       };
     }
@@ -240,7 +240,7 @@ export const traversableConstType = /* @__PURE__ */ (() => {
               _1: field0
             });
           }
-          $runtime.fail();
+          throw $runtime.patternFailure();
         };
       };
     },

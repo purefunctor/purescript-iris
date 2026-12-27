@@ -28,13 +28,13 @@ export const genericUnitConstructorNoArguments = /* @__PURE__ */ (() => {
       if (representation === "NoArguments") {
         return "Unit";
       }
-      $runtime.fail();
+      throw $runtime.patternFailure();
     },
     from: (value) => {
       if (value === "Unit") {
         return "NoArguments";
       }
-      $runtime.fail();
+      throw $runtime.patternFailure();
     }
   };
 })();
@@ -49,7 +49,7 @@ export const genericIdentityConstructorArgument = /* @__PURE__ */ (() => {
         const { _1: field0 } = value;
         return field0;
       }
-      $runtime.fail();
+      throw $runtime.patternFailure();
     }
   };
 })();
@@ -64,7 +64,7 @@ export const genericPairConstructorProductArgumentArgument = /* @__PURE__ */ (()
           _2: field1
         };
       }
-      $runtime.fail();
+      throw $runtime.patternFailure();
     },
     from: (value) => {
       if (value.tag === "Pair") {
@@ -75,7 +75,7 @@ export const genericPairConstructorProductArgumentArgument = /* @__PURE__ */ (()
           _2: field1$1
         };
       }
-      $runtime.fail();
+      throw $runtime.patternFailure();
     }
   };
 })();
@@ -96,7 +96,7 @@ export const genericEitherSumConstructorArgumentConstructorArgument = /* @__PURE
           _1: field0$1
         };
       }
-      $runtime.fail();
+      throw $runtime.patternFailure();
     },
     from: (value) => {
       if (value.tag === "Left") {
@@ -113,7 +113,7 @@ export const genericEitherSumConstructorArgumentConstructorArgument = /* @__PURE
           _1: field0$3
         };
       }
-      $runtime.fail();
+      throw $runtime.patternFailure();
     }
   };
 })();

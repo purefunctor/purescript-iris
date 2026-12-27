@@ -26,5 +26,5 @@ export const coercedBox = (() => {
     const { _1: n } = $scrutinee;
     return n;
   }
-  $runtime.fail();
+  throw $runtime.patternFailure();
 })();

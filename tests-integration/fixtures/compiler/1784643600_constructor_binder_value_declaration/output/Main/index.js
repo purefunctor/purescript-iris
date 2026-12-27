@@ -13,6 +13,6 @@ export function fromMaybe($a) {
     if ($maybe === "Nothing") {
       return $a;
     }
-    $runtime.fail();
+    throw $runtime.patternFailure();
   };
 }

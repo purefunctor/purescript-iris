@@ -12,7 +12,7 @@ export function showBox(showADict) {
       const { _1: x } = $box;
       return /* @__PURE__ */ show(showADict)(x);
     } else {
-      $runtime.fail();
+      throw $runtime.patternFailure();
     }
   } };
 }

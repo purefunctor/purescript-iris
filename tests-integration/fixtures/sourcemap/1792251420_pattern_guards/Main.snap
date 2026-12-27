@@ -40,7 +40,7 @@ source: tests-integration/src/fixtures.rs
    |       ^ 11:17 0
 15 |     }
    |     ^ 11:5 otherwise = 0
-16 |     $runtime.fail();
+16 |     throw $runtime.patternFailure();
    |     ^ 8:1 first left right
 17 |   };
    |   ^ 8:1 first left right

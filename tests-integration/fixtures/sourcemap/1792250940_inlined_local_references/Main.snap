@@ -27,7 +27,7 @@ source: tests-integration/src/fixtures.rs
    |                                ^ 10:24 value + 1
 11 |     } else {
    |     ^ 10:3 helper (Box value) = value + 1
-12 |       $runtime.fail();
+12 |       throw $runtime.patternFailure();
    |       ^ 10:3 helper (Box value) = value + 1
 13 |     }
    |     ^ 10:3 helper (Box value) = value + 1

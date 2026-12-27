@@ -39,6 +39,6 @@ export function boolean($boolean) {
     if ($boolean === false) {
       return $a;
     }
-    $runtime.fail();
+    throw $runtime.patternFailure();
   };
 }

@@ -26,7 +26,7 @@ export const profunctorFn = /* @__PURE__ */ (() => {
             _1: (argument) => secondFunction(field0(firstFunction(argument)))
           };
         }
-        $runtime.fail();
+        throw $runtime.patternFailure();
       };
     };
   } };
@@ -42,7 +42,7 @@ export const profunctorConstRType = /* @__PURE__ */ (() => {
             _1: (argument) => field0(firstFunction(argument))
           };
         }
-        $runtime.fail();
+        throw $runtime.patternFailure();
       };
     };
   } };
@@ -65,7 +65,7 @@ export const profunctorChoice = /* @__PURE__ */ (() => {
             _1: secondFunction(field0$1)
           };
         }
-        $runtime.fail();
+        throw $runtime.patternFailure();
       };
     };
   } };

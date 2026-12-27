@@ -3,7 +3,7 @@ import * as $runtime from "../runtime.js";
 export const functorProxyType = /* @__PURE__ */ (() => {
   return { map: ($function) => {
     return (value) => {
-      $runtime.fail();
+      throw $runtime.patternFailure();
     };
   } };
 })();
@@ -12,21 +12,21 @@ export const foldableProxyType = /* @__PURE__ */ (() => {
     foldr: ($function) => {
       return (accumulator) => {
         return (value) => {
-          $runtime.fail();
+          throw $runtime.patternFailure();
         };
       };
     },
     foldl: ($function$1) => {
       return (accumulator$1) => {
         return (value$1) => {
-          $runtime.fail();
+          throw $runtime.patternFailure();
         };
       };
     },
     foldMap: (monoidMDict) => {
       return ($function$2) => {
         return (value$2) => {
-          $runtime.fail();
+          throw $runtime.patternFailure();
         };
       };
     }
@@ -39,7 +39,7 @@ export const traversableProxyType = /* @__PURE__ */ (() => {
     traverse: (applicativeMDict) => {
       return ($function) => {
         return (value) => {
-          $runtime.fail();
+          throw $runtime.patternFailure();
         };
       };
     },

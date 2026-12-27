@@ -45,7 +45,7 @@ export function evaluate($expression) {
       const { _1: terms } = $currentArgument0;
       return sumTerms(0 | 0)(terms);
     }
-    $runtime.fail();
+    throw $runtime.patternFailure();
   }
 }
 export function sumTerms($int) {
@@ -64,7 +64,7 @@ export function sumTerms($int) {
         $argument1 = rest;
         continue;
       }
-      $runtime.fail();
+      throw $runtime.patternFailure();
     }
   };
 }

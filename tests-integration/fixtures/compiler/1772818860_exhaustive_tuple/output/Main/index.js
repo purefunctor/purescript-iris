@@ -22,7 +22,7 @@ export function complete(section21) {
   if (section21.tag === "Tuple" && section21._1 === "Nothing" && section21._2 === "Nothing") {
     return 4 | 0;
   }
-  $runtime.fail();
+  throw $runtime.patternFailure();
 }
 export function incomplete1(partialDict) {
   return (section68) => {
@@ -35,7 +35,7 @@ export function incomplete1(partialDict) {
     if (section68.tag === "Tuple" && section68._1 === "Nothing" && section68._2 === "Nothing") {
       return 4 | 0;
     }
-    $runtime.fail();
+    throw $runtime.patternFailure();
   };
 }
 export function incomplete2(partialDict) {
@@ -49,7 +49,7 @@ export function incomplete2(partialDict) {
     if (section103.tag === "Tuple" && section103._1 === "Nothing" && section103._2 === "Nothing") {
       return 4 | 0;
     }
-    $runtime.fail();
+    throw $runtime.patternFailure();
   };
 }
 export function incomplete3(partialDict) {
@@ -63,7 +63,7 @@ export function incomplete3(partialDict) {
     if (section140.tag === "Tuple" && section140._1 === "Nothing" && section140._2 === "Nothing") {
       return 4 | 0;
     }
-    $runtime.fail();
+    throw $runtime.patternFailure();
   };
 }
 export function incomplete4(partialDict) {
@@ -77,6 +77,6 @@ export function incomplete4(partialDict) {
     if (section177.tag === "Tuple" && section177._1 === "Nothing" && section177._2.tag === "Just") {
       return 3 | 0;
     }
-    $runtime.fail();
+    throw $runtime.patternFailure();
   };
 }

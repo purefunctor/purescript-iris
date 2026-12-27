@@ -10,6 +10,6 @@ export function chooseEmpty(emptyCollectionDict) {
     if (section33 === false) {
       return /* @__PURE__ */ empty(emptyCollectionDict);
     }
-    $runtime.fail();
+    throw $runtime.patternFailure();
   };
 }

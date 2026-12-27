@@ -26,7 +26,7 @@ export function conditionGuardAfterSamePattern(section122) {
   if (section122 === "Nothing") {
     return 2 | 0;
   }
-  $runtime.fail();
+  throw $runtime.patternFailure();
 }
 export function conditionGuardEquation($maybe) {
   return 0 | 0;

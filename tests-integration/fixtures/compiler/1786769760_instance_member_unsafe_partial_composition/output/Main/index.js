@@ -27,7 +27,7 @@ export const contentOverloadString = /* @__PURE__ */ (() => {
             const { _1: content } = section54;
             return content;
           }
-          $runtime.fail();
+          throw $runtime.patternFailure();
         };
       })(composeArgument))();
     },
@@ -36,14 +36,14 @@ export const contentOverloadString = /* @__PURE__ */ (() => {
         const { _1: value } = content$1;
         return value;
       }
-      $runtime.fail();
+      throw $runtime.patternFailure();
     },
     fromContentLambdaPartial: (content$2) => {
       if (content$2.tag === "Sentence") {
         const { _1: value$1 } = content$2;
         return value$1;
       }
-      $runtime.fail();
+      throw $runtime.patternFailure();
     }
   };
 })();
@@ -56,7 +56,7 @@ export const contentOverloadArrayString = /* @__PURE__ */ (() => {
             const { _1: content } = section120;
             return content;
           }
-          $runtime.fail();
+          throw $runtime.patternFailure();
         };
       })(composeArgument))();
     },
@@ -65,14 +65,14 @@ export const contentOverloadArrayString = /* @__PURE__ */ (() => {
         const { _1: value } = content$1;
         return value;
       }
-      $runtime.fail();
+      throw $runtime.patternFailure();
     },
     fromContentLambdaPartial: (content$2) => {
       if (content$2.tag === "Paragraph") {
         const { _1: value$1 } = content$2;
         return value$1;
       }
-      $runtime.fail();
+      throw $runtime.patternFailure();
     }
   };
 })();

@@ -13,7 +13,7 @@ export function eqIdentity(eqADict) {
         const { _1: right0 } = right;
         return /* @__PURE__ */ Data_Eq.eq(eqADict)(left0)(right0);
       }
-      $runtime.fail();
+      throw $runtime.patternFailure();
     };
   } };
 }
@@ -32,7 +32,7 @@ export function ordIdentity(ordADict) {
           const ordering = $scrutinee;
           return ordering;
         }
-        $runtime.fail();
+        throw $runtime.patternFailure();
       };
     }
   };

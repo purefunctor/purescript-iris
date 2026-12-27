@@ -19,7 +19,7 @@ export const bifunctorRightOnlyType = /* @__PURE__ */ (() => {
             _1: secondFunction(field0)
           };
         }
-        $runtime.fail();
+        throw $runtime.patternFailure();
       };
     };
   } };
@@ -40,14 +40,14 @@ export const bifunctorNestedRightOnlyType = /* @__PURE__ */ (() => {
               };
               break $case;
             }
-            $runtime.fail();
+            throw $runtime.patternFailure();
           }
           return {
             tag: "NestedRightOnly",
             _1: $result
           };
         }
-        $runtime.fail();
+        throw $runtime.patternFailure();
       };
     };
   } };

@@ -18,7 +18,7 @@ export const profunctorRecordPro = /* @__PURE__ */ (() => {
             }
           };
         }
-        $runtime.fail();
+        throw $runtime.patternFailure();
       };
     };
   } };

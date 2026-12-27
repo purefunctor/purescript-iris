@@ -36,7 +36,7 @@ export const eqDuration = /* @__PURE__ */ (() => {
           return false;
         }
       }
-      $runtime.fail();
+      throw $runtime.patternFailure();
     };
   } };
 })();

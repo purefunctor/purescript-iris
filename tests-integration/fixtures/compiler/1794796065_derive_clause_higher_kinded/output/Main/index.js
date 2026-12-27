@@ -54,7 +54,7 @@ export const functorList = /* @__PURE__ */ (() => {
           _2: /* @__PURE__ */ Data_Functor.map(functorList)((element) => $function(element))(field1)
         };
       }
-      $runtime.fail();
+      throw $runtime.patternFailure();
     };
   } };
 })();
@@ -70,7 +70,7 @@ export const foldableList = /* @__PURE__ */ (() => {
             const { _1: field0, _2: field1 } = value;
             return $function(field0)(/* @__PURE__ */ Data_Foldable.foldr(foldableList)((element) => (accumulator$1) => $function(element)(accumulator$1))(accumulator)(field1));
           }
-          $runtime.fail();
+          throw $runtime.patternFailure();
         };
       };
     },
@@ -84,7 +84,7 @@ export const foldableList = /* @__PURE__ */ (() => {
             const { _1: field0$1, _2: field1$1 } = value$1;
             return /* @__PURE__ */ Data_Foldable.foldl(foldableList)((accumulator$3) => (element$1) => $function$1(accumulator$3)(element$1))($function$1(accumulator$2)(field0$1))(field1$1);
           }
-          $runtime.fail();
+          throw $runtime.patternFailure();
         };
       };
     },
@@ -98,7 +98,7 @@ export const foldableList = /* @__PURE__ */ (() => {
             const { _1: field0$2, _2: field1$2 } = value$2;
             return /* @__PURE__ */ Data_Semigroup.append(/* @__PURE__ */ monoidMDict.Semigroup0())($function$2(field0$2))(/* @__PURE__ */ Data_Foldable.foldMap(foldableList)(monoidMDict)((element$2) => $function$2(element$2))(field1$2));
           }
-          $runtime.fail();
+          throw $runtime.patternFailure();
         };
       };
     }
@@ -123,7 +123,7 @@ export const traversableList = /* @__PURE__ */ (() => {
               _2: field1Result
             }))($function(field0)))(/* @__PURE__ */ Data_Traversable.traverse(traversableList)(applicativeMDict)((element) => $function(element))(field1));
           }
-          $runtime.fail();
+          throw $runtime.patternFailure();
         };
       };
     },
@@ -148,7 +148,7 @@ export const bifunctorEither2 = /* @__PURE__ */ (() => {
             _1: secondFunction(field0$1)
           };
         }
-        $runtime.fail();
+        throw $runtime.patternFailure();
       };
     };
   } };

@@ -6,7 +6,7 @@ export const eqUnit = /* @__PURE__ */ (() => {
       if (left === "Unit" && right === "Unit") {
         return true;
       }
-      $runtime.fail();
+      throw $runtime.patternFailure();
     };
   } };
 })();
@@ -18,7 +18,7 @@ export const ordUnit = /* @__PURE__ */ (() => {
         if (left === "Unit" && right === "Unit") {
           return "EQ";
         }
-        $runtime.fail();
+        throw $runtime.patternFailure();
       };
     }
   };

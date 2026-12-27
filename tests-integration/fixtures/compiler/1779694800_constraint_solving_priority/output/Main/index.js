@@ -11,7 +11,7 @@ export function bind($m) {
       return f(a);
     };
   } else {
-    $runtime.fail();
+    throw $runtime.patternFailure();
   }
 }
 export function ask(dictionary) {

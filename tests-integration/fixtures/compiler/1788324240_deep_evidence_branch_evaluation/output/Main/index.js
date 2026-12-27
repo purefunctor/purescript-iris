@@ -32,7 +32,7 @@ export function evaluateCase(condition) {
   if (condition === false) {
     return 0 | 0;
   }
-  $runtime.fail();
+  throw $runtime.patternFailure();
 }
 export function evaluateGuard(condition) {
   if (condition) {

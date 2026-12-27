@@ -45,7 +45,7 @@ export function ordMaybe(ordADict) {
           const ordering = $scrutinee;
           return ordering;
         }
-        $runtime.fail();
+        throw $runtime.patternFailure();
       };
     }
   };

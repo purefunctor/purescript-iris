@@ -14,7 +14,7 @@ export function branchResult(condition) {
         $result = constructEffect("branch-else")(seed);
         break $case;
       }
-      $runtime.fail();
+      throw $runtime.patternFailure();
     }
     return () => {
       const selected = $result();
@@ -34,7 +34,7 @@ export function caseResult(choice) {
         $result = constructEffect("case-second")(seed);
         break $case;
       }
-      $runtime.fail();
+      throw $runtime.patternFailure();
     }
     return () => {
       const selected = $result();

@@ -95,7 +95,7 @@ function start(report, program) {
         const { _1: defect } = section207;
         return Effect_Exception.message(defect);
       }
-      $runtime.fail();
+      throw $runtime.patternFailure();
     })(composeArgument));
   });
 }

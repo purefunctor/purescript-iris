@@ -30,7 +30,7 @@ source: tests-integration/src/fixtures.rs
    |                           ^ 14:5 left + right
 11 |   } else {
    |   ^ 12:5 (Pair left right) = pair
-12 |     $runtime.fail();
+12 |     throw $runtime.patternFailure();
    |     ^ 12:5 (Pair left right) = pair
 13 |   }
    |   ^ 12:5 (Pair left right) = pair
@@ -53,7 +53,7 @@ source: tests-integration/src/fixtures.rs
    |                           ^ 18:24 left - right
 19 |   }
    |   ^ 18:3 (Pair left right) -> left - right
-20 |   $runtime.fail();
+20 |   throw $runtime.patternFailure();
    |   ^ 17:19 case pair of
 21 | }
    | ^ 17:1 difference pair = case pair of
@@ -72,7 +72,7 @@ source: tests-integration/src/fixtures.rs
    |     ^ 22:16 left
 26 |   }
    |   ^ 22:3 left :& _ -> left
-27 |   $runtime.fail();
+27 |   throw $runtime.patternFailure();
    |   ^ 21:14 case pair of
 28 | }
    | ^ 21:1 first pair = case pair of

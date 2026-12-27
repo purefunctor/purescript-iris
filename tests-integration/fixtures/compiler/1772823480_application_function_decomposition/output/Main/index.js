@@ -28,7 +28,7 @@ export function foldableNonEmpty(foldableFDict) {
         const { _1: a, _2: fa } = $nonEmpty;
         return f(a);
       } else {
-        $runtime.fail();
+        throw $runtime.patternFailure();
       }
     };
   } };
@@ -42,7 +42,7 @@ export function foldableWithIndexMaybeNonEmpty(foldableWithIndexIFDict) {
           const { _1: a, _2: fa } = $nonEmpty;
           return f("Nothing")(a);
         } else {
-          $runtime.fail();
+          throw $runtime.patternFailure();
         }
       };
     },
@@ -56,7 +56,7 @@ export function foldableWithIndexMaybeNonEmpty(foldableWithIndexIFDict) {
               _1: composeArgument
             }))(f$1("Nothing")(b)(a$1))(fa$1);
           } else {
-            $runtime.fail();
+            throw $runtime.patternFailure();
           }
         };
       };
@@ -71,7 +71,7 @@ export function foldableWithIndexMaybeNonEmpty(foldableWithIndexIFDict) {
               _1: composeArgument$1
             }))(b$1)(fa$2));
           } else {
-            $runtime.fail();
+            throw $runtime.patternFailure();
           }
         };
       };

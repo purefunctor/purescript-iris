@@ -7,7 +7,7 @@ export const cBool = /* @__PURE__ */ (() => {
     if ($boolean === true) {
       return 1 | 0;
     } else {
-      $runtime.fail();
+      throw $runtime.patternFailure();
     }
   } };
 })();

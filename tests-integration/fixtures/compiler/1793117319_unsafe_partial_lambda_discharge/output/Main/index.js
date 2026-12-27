@@ -4,7 +4,7 @@ export function positive(partialDict) {
     if (value > (0 | 0)) {
       return value;
     }
-    $runtime.fail();
+    throw $runtime.patternFailure();
   };
 }
 export function unsafePositive(value) {
@@ -17,7 +17,7 @@ export function unsafeLambda($int) {
   if ($int === (1 | 0)) {
     return 1 | 0;
   } else {
-    $runtime.fail();
+    throw $runtime.patternFailure();
   }
 }
 export const unsafePositiveFunction = /* @__PURE__ */ positive({});

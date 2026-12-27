@@ -32,7 +32,7 @@ export const bifoldableEither = /* @__PURE__ */ (() => {
               const { _1: field0$1 } = value;
               return secondFunction(field0$1)(accumulator);
             }
-            $runtime.fail();
+            throw $runtime.patternFailure();
           };
         };
       };
@@ -49,7 +49,7 @@ export const bifoldableEither = /* @__PURE__ */ (() => {
               const { _1: field0$3 } = value$1;
               return secondFunction$1(accumulator$1)(field0$3);
             }
-            $runtime.fail();
+            throw $runtime.patternFailure();
           };
         };
       };
@@ -66,7 +66,7 @@ export const bifoldableEither = /* @__PURE__ */ (() => {
               const { _1: field0$5 } = value$2;
               return secondFunction$2(field0$5);
             }
-            $runtime.fail();
+            throw $runtime.patternFailure();
           };
         };
       };
@@ -83,7 +83,7 @@ export const bifoldablePair = /* @__PURE__ */ (() => {
               const { _1: field0, _2: field1 } = value;
               return firstFunction(field0)(secondFunction(field1)(accumulator));
             }
-            $runtime.fail();
+            throw $runtime.patternFailure();
           };
         };
       };
@@ -96,7 +96,7 @@ export const bifoldablePair = /* @__PURE__ */ (() => {
               const { _1: field0$1, _2: field1$1 } = value$1;
               return secondFunction$1(firstFunction$1(accumulator$1)(field0$1))(field1$1);
             }
-            $runtime.fail();
+            throw $runtime.patternFailure();
           };
         };
       };
@@ -109,7 +109,7 @@ export const bifoldablePair = /* @__PURE__ */ (() => {
               const { _1: field0$2, _2: field1$2 } = value$2;
               return /* @__PURE__ */ Data_Semigroup.append(/* @__PURE__ */ monoidMDict.Semigroup0())(firstFunction$2(field0$2))(secondFunction$2(field1$2));
             }
-            $runtime.fail();
+            throw $runtime.patternFailure();
           };
         };
       };
@@ -126,7 +126,7 @@ export const bifoldableConst2TypeType = /* @__PURE__ */ (() => {
               const { _1: field0 } = value;
               return accumulator;
             }
-            $runtime.fail();
+            throw $runtime.patternFailure();
           };
         };
       };
@@ -139,7 +139,7 @@ export const bifoldableConst2TypeType = /* @__PURE__ */ (() => {
               const { _1: field0$1 } = value$1;
               return accumulator$1;
             }
-            $runtime.fail();
+            throw $runtime.patternFailure();
           };
         };
       };
@@ -152,7 +152,7 @@ export const bifoldableConst2TypeType = /* @__PURE__ */ (() => {
               const { _1: field0$2 } = value$2;
               return /* @__PURE__ */ Data_Monoid.mempty(monoidMDict);
             }
-            $runtime.fail();
+            throw $runtime.patternFailure();
           };
         };
       };

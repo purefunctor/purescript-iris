@@ -20,7 +20,7 @@ export const bifoldableProduct = /* @__PURE__ */ (() => {
               const { _1: field0, _2: field1 } = value;
               return firstFunction(field0)(secondFunction(field1)(accumulator));
             }
-            $runtime.fail();
+            throw $runtime.patternFailure();
           };
         };
       };
@@ -33,7 +33,7 @@ export const bifoldableProduct = /* @__PURE__ */ (() => {
               const { _1: field0$1, _2: field1$1 } = value$1;
               return secondFunction$1(firstFunction$1(accumulator$1)(field0$1))(field1$1);
             }
-            $runtime.fail();
+            throw $runtime.patternFailure();
           };
         };
       };
@@ -46,7 +46,7 @@ export const bifoldableProduct = /* @__PURE__ */ (() => {
               const { _1: field0$2, _2: field1$2 } = value$2;
               return /* @__PURE__ */ Data_Semigroup.append(/* @__PURE__ */ monoidMDict.Semigroup0())(firstFunction$2(field0$2))(secondFunction$2(field1$2));
             }
-            $runtime.fail();
+            throw $runtime.patternFailure();
           };
         };
       };
@@ -62,7 +62,7 @@ export const foldableProductInt = /* @__PURE__ */ (() => {
             const { _1: field0, _2: field1 } = value;
             return $function(field1)(accumulator);
           }
-          $runtime.fail();
+          throw $runtime.patternFailure();
         };
       };
     },
@@ -73,7 +73,7 @@ export const foldableProductInt = /* @__PURE__ */ (() => {
             const { _1: field0$1, _2: field1$1 } = value$1;
             return $function$1(accumulator$1)(field1$1);
           }
-          $runtime.fail();
+          throw $runtime.patternFailure();
         };
       };
     },
@@ -84,7 +84,7 @@ export const foldableProductInt = /* @__PURE__ */ (() => {
             const { _1: field0$2, _2: field1$2 } = value$2;
             return $function$2(field1$2);
           }
-          $runtime.fail();
+          throw $runtime.patternFailure();
         };
       };
     }
@@ -101,9 +101,9 @@ export const foldableRightNested = /* @__PURE__ */ (() => {
               const { _1: field0$1, _2: field1 } = field0;
               return $function(field1)(accumulator);
             }
-            $runtime.fail();
+            throw $runtime.patternFailure();
           }
-          $runtime.fail();
+          throw $runtime.patternFailure();
         };
       };
     },
@@ -116,9 +116,9 @@ export const foldableRightNested = /* @__PURE__ */ (() => {
               const { _1: field0$3, _2: field1$1 } = field0$2;
               return $function$1(accumulator$1)(field1$1);
             }
-            $runtime.fail();
+            throw $runtime.patternFailure();
           }
-          $runtime.fail();
+          throw $runtime.patternFailure();
         };
       };
     },
@@ -131,9 +131,9 @@ export const foldableRightNested = /* @__PURE__ */ (() => {
               const { _1: field0$5, _2: field1$2 } = field0$4;
               return $function$2(field1$2);
             }
-            $runtime.fail();
+            throw $runtime.patternFailure();
           }
-          $runtime.fail();
+          throw $runtime.patternFailure();
         };
       };
     }

@@ -10,13 +10,13 @@ export function test(partialDict) {
       const { _1: value } = $choice;
       return value;
     } else {
-      $runtime.fail();
+      throw $runtime.patternFailure();
     }
   }, ($choice$1) => {
     if ($choice$1.tag === "Chosen") {
       return 23 | 0;
     } else {
-      $runtime.fail();
+      throw $runtime.patternFailure();
     }
   }];
 }
@@ -26,13 +26,13 @@ function test_(partialDict) {
       const { _1: value } = $choice;
       return value;
     } else {
-      $runtime.fail();
+      throw $runtime.patternFailure();
     }
   }, ($choice$1) => {
     if ($choice$1.tag === "Chosen") {
       return 23 | 0;
     } else {
-      $runtime.fail();
+      throw $runtime.patternFailure();
     }
   }];
 }
@@ -44,7 +44,7 @@ export function test2(partialDict) {
     if ($choice.tag === "Chosen") {
       return 29 | 0;
     } else {
-      $runtime.fail();
+      throw $runtime.patternFailure();
     }
   }];
 }
@@ -57,7 +57,7 @@ export const extractChoice = /* @__PURE__ */ (() => {
     if ($choice === "Other") {
       return 41 | 0;
     }
-    $runtime.fail();
+    throw $runtime.patternFailure();
   } };
 })();
 export { test_ as "test'" };

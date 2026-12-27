@@ -13,7 +13,7 @@ export const eqBox = /* @__PURE__ */ (() => {
         const { _1: right0 } = right;
         return left0.value === right0.value;
       }
-      $runtime.fail();
+      throw $runtime.patternFailure();
     };
   } };
 })();
@@ -32,7 +32,7 @@ export const ordBox = /* @__PURE__ */ (() => {
           const ordering = $scrutinee;
           return ordering;
         }
-        $runtime.fail();
+        throw $runtime.patternFailure();
       };
     }
   };

@@ -8,7 +8,7 @@ export function unbox($box) {
     const { _1: x } = $box;
     return x;
   } else {
-    $runtime.fail();
+    throw $runtime.patternFailure();
   }
 }
 export function box(x) {
@@ -22,7 +22,7 @@ export function consume($box) {
     const { _1: x } = $box;
     return x;
   } else {
-    $runtime.fail();
+    throw $runtime.patternFailure();
   }
 }
 export function argument(x) {

@@ -16,7 +16,7 @@ export function first($list) {
     const { _1: value } = $list;
     return value;
   } else {
-    $runtime.fail();
+    throw $runtime.patternFailure();
   }
 }
 export function second($list) {
@@ -24,7 +24,7 @@ export function second($list) {
     const { _1: value } = $list._2;
     return value;
   } else {
-    $runtime.fail();
+    throw $runtime.patternFailure();
   }
 }
 export function inferred(partialDict) {
@@ -33,7 +33,7 @@ export function inferred(partialDict) {
       const { _1: value } = $list;
       return value;
     } else {
-      $runtime.fail();
+      throw $runtime.patternFailure();
     }
   };
 }
@@ -42,7 +42,7 @@ function second_($snoc) {
     const { _2: value } = $snoc._1;
     return value;
   } else {
-    $runtime.fail();
+    throw $runtime.patternFailure();
   }
 }
 export { second_ as "second'" };

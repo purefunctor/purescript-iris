@@ -10,6 +10,6 @@ export function choose(first) {
     if (first === false) {
       return 0 | 0;
     }
-    $runtime.fail();
+    throw $runtime.patternFailure();
   };
 }

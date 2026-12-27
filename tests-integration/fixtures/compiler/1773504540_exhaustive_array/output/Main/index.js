@@ -7,7 +7,7 @@ export function testNonExhaustive($array) {
     const x = $array[0];
     return x;
   }
-  $runtime.fail();
+  throw $runtime.patternFailure();
 }
 export function testRedundant($array) {
   if (Array.isArray($array) && $array.length === 1) {

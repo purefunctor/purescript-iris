@@ -14,7 +14,7 @@ export function mutual(condition) {
             $state = 1;
             continue;
           }
-          $runtime.fail();
+          throw $runtime.patternFailure();
         }
         // first
         case 1: {
@@ -27,7 +27,7 @@ export function mutual(condition) {
             $state = 0;
             continue;
           }
-          $runtime.fail();
+          throw $runtime.patternFailure();
         }
       }
     }
@@ -56,7 +56,7 @@ export function capturedMutual(captured) {
               $state = 1;
               continue;
             }
-            $runtime.fail();
+            throw $runtime.patternFailure();
           }
           // first
           case 1: {
@@ -69,7 +69,7 @@ export function capturedMutual(captured) {
               $state = 0;
               continue;
             }
-            $runtime.fail();
+            throw $runtime.patternFailure();
           }
         }
       }
@@ -92,7 +92,7 @@ export function nestedRecursive(condition) {
     if ($boolean === false) {
       return 0 | 0;
     }
-    $runtime.fail();
+    throw $runtime.patternFailure();
   };
   return go(condition);
 }

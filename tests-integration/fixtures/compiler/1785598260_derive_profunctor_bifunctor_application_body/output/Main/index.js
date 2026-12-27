@@ -21,7 +21,7 @@ export const bifunctorPair = /* @__PURE__ */ (() => {
             _2: secondFunction(field1)
           };
         }
-        $runtime.fail();
+        throw $runtime.patternFailure();
       };
     };
   } };
@@ -43,14 +43,14 @@ export const profunctorNested = /* @__PURE__ */ (() => {
               };
               break $case;
             }
-            $runtime.fail();
+            throw $runtime.patternFailure();
           }
           return {
             tag: "Nested",
             _1: $result
           };
         }
-        $runtime.fail();
+        throw $runtime.patternFailure();
       };
     };
   } };

@@ -129,7 +129,7 @@ function runReported(reportEvent, start) {
       if (section465.tag === "Died") {
         return "Died";
       }
-      $runtime.fail();
+      throw $runtime.patternFailure();
     })(exit));
   });
   return () => {

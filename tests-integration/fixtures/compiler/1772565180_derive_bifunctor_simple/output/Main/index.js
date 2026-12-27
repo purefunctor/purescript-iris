@@ -34,7 +34,7 @@ export const bifunctorEither = /* @__PURE__ */ (() => {
             _1: secondFunction(field0$1)
           };
         }
-        $runtime.fail();
+        throw $runtime.patternFailure();
       };
     };
   } };
@@ -51,7 +51,7 @@ export const bifunctorPair = /* @__PURE__ */ (() => {
             _2: secondFunction(field1)
           };
         }
-        $runtime.fail();
+        throw $runtime.patternFailure();
       };
     };
   } };
@@ -67,7 +67,7 @@ export const bifunctorConst2TypeType = /* @__PURE__ */ (() => {
             _1: field0
           };
         }
-        $runtime.fail();
+        throw $runtime.patternFailure();
       };
     };
   } };

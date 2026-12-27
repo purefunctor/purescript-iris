@@ -21,7 +21,7 @@ export const contravariantPredicate = /* @__PURE__ */ (() => {
           _1: (argument) => field0($function(argument))
         };
       }
-      $runtime.fail();
+      throw $runtime.patternFailure();
     };
   } };
 })();
@@ -35,7 +35,7 @@ export const contravariantComparison = /* @__PURE__ */ (() => {
           _1: (argument) => (argument1) => field0($function(argument))($function(argument1))
         };
       }
-      $runtime.fail();
+      throw $runtime.patternFailure();
     };
   } };
 })();
@@ -49,7 +49,7 @@ export const contravariantOp = /* @__PURE__ */ (() => {
           _1: (argument) => field0($function(argument))
         };
       }
-      $runtime.fail();
+      throw $runtime.patternFailure();
     };
   } };
 })();

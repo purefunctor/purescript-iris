@@ -54,7 +54,7 @@ export function updateControl(condition) {
         $result = observe("control-else")(31 | 0);
         break $case;
       }
-      $runtime.fail();
+      throw $runtime.patternFailure();
     }
     return {
       ...$record,

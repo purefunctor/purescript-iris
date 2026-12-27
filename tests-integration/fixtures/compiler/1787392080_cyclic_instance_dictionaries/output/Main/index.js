@@ -57,7 +57,7 @@ export const bindBox = /* @__PURE__ */ (() => {
           return continuation(value);
         };
       } else {
-        $runtime.fail();
+        throw $runtime.patternFailure();
       }
     }
   };
@@ -71,7 +71,7 @@ export const result = (() => {
     const { _1: value$1 } = $scrutinee;
     return value$1;
   }
-  $runtime.fail();
+  throw $runtime.patternFailure();
 })();
 export const stepBox = /* @__PURE__ */ (() => {
   return {
@@ -86,7 +86,7 @@ export const stepBox = /* @__PURE__ */ (() => {
           _1: 7 | 0
         };
       }
-      $runtime.fail();
+      throw $runtime.patternFailure();
     }
   };
 })();

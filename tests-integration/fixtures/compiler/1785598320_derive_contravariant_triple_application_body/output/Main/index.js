@@ -18,7 +18,7 @@ export const contravariantPredicate = /* @__PURE__ */ (() => {
           _1: (argument) => field0($function(argument))
         };
       }
-      $runtime.fail();
+      throw $runtime.patternFailure();
     };
   } };
 })();
@@ -33,7 +33,7 @@ export const contravariantTripleNegative = /* @__PURE__ */ (() => {
           _1: /* @__PURE__ */ contravariantPredicateDictCmap((element) => /* @__PURE__ */ contravariantPredicateDictCmap((element$1) => /* @__PURE__ */ contravariantPredicateDictCmap((element$2) => $function(element$2))(element$1))(element))(field0)
         };
       }
-      $runtime.fail();
+      throw $runtime.patternFailure();
     };
   } };
 })();

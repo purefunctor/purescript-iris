@@ -11,7 +11,7 @@ export function local(partialDict) {
         const { _1: value } = wrapped;
         return value;
       } else {
-        $runtime.fail();
+        throw $runtime.patternFailure();
       }
     })(choice);
   };

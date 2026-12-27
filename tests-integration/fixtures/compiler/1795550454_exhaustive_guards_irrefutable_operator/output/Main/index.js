@@ -26,7 +26,7 @@ export function operatorGuard(section32) {
   if (section32 === "Nothing") {
     return 0 | 0;
   }
-  $runtime.fail();
+  throw $runtime.patternFailure();
 }
 export function operatorChainGuard(section73) {
   if (section73.tag === "Just") {
@@ -41,7 +41,7 @@ export function operatorChainGuard(section73) {
   if (section73 === "Nothing") {
     return /* @__PURE__ */ $Pair(0 | 0, 0 | 0);
   }
-  $runtime.fail();
+  throw $runtime.patternFailure();
 }
 export function nestedOperatorGuard(section125) {
   if (section125.tag === "Just") {
@@ -55,7 +55,7 @@ export function nestedOperatorGuard(section125) {
   if (section125 === "Nothing") {
     return 0 | 0;
   }
-  $runtime.fail();
+  throw $runtime.patternFailure();
 }
 export function refutableOperatorGuard(partialDict) {
   return (section163) => {
@@ -73,6 +73,6 @@ export function refutableOperatorGuard(partialDict) {
     if (section163 === "Nothing") {
       return 0 | 0;
     }
-    $runtime.fail();
+    throw $runtime.patternFailure();
   };
 }

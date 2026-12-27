@@ -12,7 +12,7 @@ export const eqBox = /* @__PURE__ */ (() => {
       if (left === "Box" && right === "Box") {
         return true;
       }
-      $runtime.fail();
+      throw $runtime.patternFailure();
     };
   } };
 })();

@@ -22,7 +22,7 @@ export const genericPhantomConstructorArgumentInt = /* @__PURE__ */ (() => {
         const { _1: field0 } = value;
         return field0;
       }
-      $runtime.fail();
+      throw $runtime.patternFailure();
     }
   };
 })();

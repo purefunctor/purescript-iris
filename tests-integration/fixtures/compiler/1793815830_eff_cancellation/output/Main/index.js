@@ -70,7 +70,7 @@ function describe(section206) {
   if (section206.tag === "Died") {
     return "died";
   }
-  $runtime.fail();
+  throw $runtime.patternFailure();
 }
 export function run(report) {
   return /* @__PURE__ */ Data_Functor.void(Effect.functorEffect)(Iris_Effect_Eff.launch({ onUncaught: (error) => report("uncaught " + error) })(((report$1) => {
@@ -176,7 +176,7 @@ function recordExit(report) {
       if (section434.tag === "Died") {
         return "Died";
       }
-      $runtime.fail();
+      throw $runtime.patternFailure();
     })(composeArgument));
   };
 }

@@ -123,7 +123,7 @@ export function comparisonCaseOrder(left) {
         $result = observe("right")(2);
         break $case;
       }
-      $runtime.fail();
+      throw $runtime.patternFailure();
     }
     return !($left <= $result);
   };

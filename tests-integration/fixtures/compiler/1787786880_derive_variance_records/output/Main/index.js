@@ -30,7 +30,7 @@ export const functorCovariantRecord = /* @__PURE__ */ (() => {
           }
         };
       }
-      $runtime.fail();
+      throw $runtime.patternFailure();
     };
   } };
 })();
@@ -43,7 +43,7 @@ export const foldableCovariantRecord = /* @__PURE__ */ (() => {
             const { _1: field0 } = value;
             return $function(field0.value)(accumulator);
           }
-          $runtime.fail();
+          throw $runtime.patternFailure();
         };
       };
     },
@@ -54,7 +54,7 @@ export const foldableCovariantRecord = /* @__PURE__ */ (() => {
             const { _1: field0$1 } = value$1;
             return $function$1(accumulator$1)(field0$1.value);
           }
-          $runtime.fail();
+          throw $runtime.patternFailure();
         };
       };
     },
@@ -65,7 +65,7 @@ export const foldableCovariantRecord = /* @__PURE__ */ (() => {
             const { _1: field0$2 } = value$2;
             return $function$2(field0$2.value);
           }
-          $runtime.fail();
+          throw $runtime.patternFailure();
         };
       };
     }
@@ -91,7 +91,7 @@ export const traversableCovariantRecord = /* @__PURE__ */ (() => {
               };
             })($function(field0.value)));
           }
-          $runtime.fail();
+          throw $runtime.patternFailure();
         };
       };
     },
@@ -113,7 +113,7 @@ export const bifunctorBivariantRecord = /* @__PURE__ */ (() => {
             }
           };
         }
-        $runtime.fail();
+        throw $runtime.patternFailure();
       };
     };
   } };
@@ -131,7 +131,7 @@ export const contravariantContravariantRecord = /* @__PURE__ */ (() => {
           }
         };
       }
-      $runtime.fail();
+      throw $runtime.patternFailure();
     };
   } };
 })();
@@ -149,7 +149,7 @@ export const profunctorProfunctorRecord = /* @__PURE__ */ (() => {
             }
           };
         }
-        $runtime.fail();
+        throw $runtime.patternFailure();
       };
     };
   } };

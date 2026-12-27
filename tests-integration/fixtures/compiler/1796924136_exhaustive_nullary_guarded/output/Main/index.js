@@ -3,19 +3,19 @@ export function inferred(partialDict) {
   if (false) {
     return 1 | 0;
   }
-  $runtime.fail();
+  throw $runtime.patternFailure();
 }
 export function partial(partialDict) {
   if (false) {
     return 1 | 0;
   }
-  $runtime.fail();
+  throw $runtime.patternFailure();
 }
 export const annotated = (() => {
   if (false) {
     return 1 | 0;
   }
-  $runtime.fail();
+  throw $runtime.patternFailure();
 })();
 export const withFallback = /* @__PURE__ */ (() => {
   {
@@ -32,7 +32,7 @@ export const localGuarded = (() => {
       $result = 1 | 0;
       break $guard;
     }
-    $runtime.fail();
+    throw $runtime.patternFailure();
   }
   const y = $result;
   return y;

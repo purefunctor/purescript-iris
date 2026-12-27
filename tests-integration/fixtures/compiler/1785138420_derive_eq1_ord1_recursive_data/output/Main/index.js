@@ -64,7 +64,7 @@ export function ordList(ordADict) {
           const ordering$1 = $scrutinee;
           return ordering$1;
         }
-        $runtime.fail();
+        throw $runtime.patternFailure();
       };
     }
   };
@@ -128,7 +128,7 @@ export function ordTree(ordADict) {
           const ordering$2 = $scrutinee$1;
           return ordering$2;
         }
-        $runtime.fail();
+        throw $runtime.patternFailure();
       };
     }
   };

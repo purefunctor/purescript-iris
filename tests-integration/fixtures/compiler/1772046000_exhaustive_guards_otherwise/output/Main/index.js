@@ -10,7 +10,7 @@ export function test1(partialDict) {
     if (section21.tag === "Just") {
       return 1 | 0;
     }
-    $runtime.fail();
+    throw $runtime.patternFailure();
   };
 }
 export function test2(partialDict) {
@@ -18,6 +18,6 @@ export function test2(partialDict) {
     if (section38 === "Nothing") {
       return 2 | 0;
     }
-    $runtime.fail();
+    throw $runtime.patternFailure();
   };
 }

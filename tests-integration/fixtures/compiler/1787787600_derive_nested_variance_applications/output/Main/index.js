@@ -57,7 +57,7 @@ export const bifunctorPair = /* @__PURE__ */ (() => {
           const { _1: field0, _2: field1 } = value;
           return /* @__PURE__ */ $Pair(firstFunction(field0), secondFunction(field1));
         }
-        $runtime.fail();
+        throw $runtime.patternFailure();
       };
     };
   } };
@@ -73,7 +73,7 @@ export const contravariantPredicate = /* @__PURE__ */ (() => {
           _1: (argument) => field0($function(argument))
         };
       }
-      $runtime.fail();
+      throw $runtime.patternFailure();
     };
   } };
 })();
@@ -87,7 +87,7 @@ export const contravariantUnaryContravariant = /* @__PURE__ */ (() => {
           _1: /* @__PURE__ */ Data_Functor_Contravariant.cmap(contravariantPredicate)((element) => $function(element))(field0)
         };
       }
-      $runtime.fail();
+      throw $runtime.patternFailure();
     };
   } };
 })();
@@ -101,7 +101,7 @@ export const functorBox = /* @__PURE__ */ (() => {
           _1: $function(field0)
         };
       }
-      $runtime.fail();
+      throw $runtime.patternFailure();
     };
   } };
 })();
@@ -115,7 +115,7 @@ export const contravariantUnaryCovariant = /* @__PURE__ */ (() => {
           _1: /* @__PURE__ */ Data_Functor.map(functorBox)((element) => (argument) => element($function(argument)))(field0)
         };
       }
-      $runtime.fail();
+      throw $runtime.patternFailure();
     };
   } };
 })();
@@ -126,7 +126,7 @@ export const functorPair = /* @__PURE__ */ (() => {
         const { _1: field0, _2: field1 } = value;
         return /* @__PURE__ */ $Pair(field0, $function(field1));
       }
-      $runtime.fail();
+      throw $runtime.patternFailure();
     };
   } };
 })();
@@ -142,14 +142,14 @@ export const contravariantBinaryFirst = /* @__PURE__ */ (() => {
             $result = /* @__PURE__ */ $Pair((argument) => field0$1($function(argument)), field1);
             break $case;
           }
-          $runtime.fail();
+          throw $runtime.patternFailure();
         }
         return {
           tag: "BinaryFirst",
           _1: $result
         };
       }
-      $runtime.fail();
+      throw $runtime.patternFailure();
     };
   } };
 })();
@@ -163,7 +163,7 @@ export const contravariantBinarySecond = /* @__PURE__ */ (() => {
           _1: /* @__PURE__ */ Data_Functor.map(functorPair)((element) => (argument) => element($function(argument)))(field0)
         };
       }
-      $runtime.fail();
+      throw $runtime.patternFailure();
     };
   } };
 })();
@@ -179,14 +179,14 @@ export const contravariantBinaryBoth = /* @__PURE__ */ (() => {
             $result = /* @__PURE__ */ $Pair((argument) => field0$1($function(argument)), (argument$1) => field1($function(argument$1)));
             break $case;
           }
-          $runtime.fail();
+          throw $runtime.patternFailure();
         }
         return {
           tag: "BinaryBoth",
           _1: $result
         };
       }
-      $runtime.fail();
+      throw $runtime.patternFailure();
     };
   } };
 })();
@@ -201,7 +201,7 @@ export const profunctorFunctionLike = /* @__PURE__ */ (() => {
             _1: (argument) => secondFunction(field0(firstFunction(argument)))
           };
         }
-        $runtime.fail();
+        throw $runtime.patternFailure();
       };
     };
   } };
@@ -217,7 +217,7 @@ export const profunctorNestedProfunctor = /* @__PURE__ */ (() => {
             _1: /* @__PURE__ */ Data_Profunctor.dimap(profunctorFunctionLike)((element) => firstFunction(element))((element$1) => secondFunction(element$1))(field0)
           };
         }
-        $runtime.fail();
+        throw $runtime.patternFailure();
       };
     };
   } };

@@ -44,7 +44,7 @@ function describe(section88) {
     const { _1: value } = section88;
     return "right " + /* @__PURE__ */ Data_Show_showIntImpl(value);
   }
-  $runtime.fail();
+  throw $runtime.patternFailure();
 }
 export function run(report) {
   return /* @__PURE__ */ Data_Functor.void(Effect.functorEffect)(Iris_Effect_Eff.launch({ onUncaught: (code) => report("uncaught " + /* @__PURE__ */ Data_Show_showIntImpl(code)) })(((report$1) => {

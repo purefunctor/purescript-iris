@@ -63,7 +63,7 @@ function guardThenJust(action) {
                 value = effArgument();
                 break $case;
               }
-              $runtime.fail();
+              throw $runtime.patternFailure();
             }
             return /* @__PURE__ */ $Pure(value);
           });
@@ -124,7 +124,7 @@ export function run(report) {
         if (section287.tag === "Died") {
           return "died";
         }
-        $runtime.fail();
+        throw $runtime.patternFailure();
       })(composeArgument));
     }));
   };

@@ -38,7 +38,7 @@ export const genericChoiceSumConstructorNoArgumentsSumConstructorArgumentIntCons
           _2: field1
         };
       }
-      $runtime.fail();
+      throw $runtime.patternFailure();
     },
     from: (value) => {
       if (value === "Empty") {
@@ -71,7 +71,7 @@ export const genericChoiceSumConstructorNoArgumentsSumConstructorArgumentIntCons
           }
         };
       }
-      $runtime.fail();
+      throw $runtime.patternFailure();
     }
   };
 })();

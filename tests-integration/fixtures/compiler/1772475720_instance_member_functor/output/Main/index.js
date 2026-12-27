@@ -16,7 +16,7 @@ export const functorBox = /* @__PURE__ */ (() => {
           _1: f(x)
         };
       } else {
-        $runtime.fail();
+        throw $runtime.patternFailure();
       }
     };
   } };

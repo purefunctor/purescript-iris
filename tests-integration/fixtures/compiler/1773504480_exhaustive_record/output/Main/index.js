@@ -14,7 +14,7 @@ export function test2($record) {
     const { _1: n } = $record.x;
     return n;
   } else {
-    $runtime.fail();
+    throw $runtime.patternFailure();
   }
 }
 export function test3($record) {
@@ -27,7 +27,7 @@ export function test4($record) {
     const { _1: n } = $record.a;
     return n;
   } else {
-    $runtime.fail();
+    throw $runtime.patternFailure();
   }
 }
 export function test5($record) {

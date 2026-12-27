@@ -13,6 +13,6 @@ export function recover(fallback) {
     if (true) {
       return fallback;
     }
-    $runtime.fail();
+    throw $runtime.patternFailure();
   };
 }

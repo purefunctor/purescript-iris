@@ -15,5 +15,5 @@ export function caseBody(maybe) {
     const { _1: value } = maybe;
     return value;
   }
-  $runtime.fail();
+  throw $runtime.patternFailure();
 }

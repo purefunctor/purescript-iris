@@ -44,7 +44,7 @@ export function conjCase(left) {
           $result = false;
           break $case;
         }
-        $runtime.fail();
+        throw $runtime.patternFailure();
       }
     } else {
       $result = false;
@@ -68,7 +68,7 @@ export function disjCase(left) {
           $result = false;
           break $case;
         }
-        $runtime.fail();
+        throw $runtime.patternFailure();
       }
     }
     return $result;
@@ -89,7 +89,7 @@ export function conjFunctionOrder(left) {
           $result = false;
           break $case;
         }
-        $runtime.fail();
+        throw $runtime.patternFailure();
       }
     } else {
       $result = false;

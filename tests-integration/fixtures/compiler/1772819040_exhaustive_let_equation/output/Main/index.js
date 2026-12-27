@@ -9,7 +9,7 @@ export const test = /* @__PURE__ */ (() => {
     if ($maybe.tag === "Just") {
       return 1 | 0;
     } else {
-      $runtime.fail();
+      throw $runtime.patternFailure();
     }
   })("Nothing");
 })();
@@ -18,7 +18,7 @@ export const test2 = /* @__PURE__ */ (() => {
     if ($maybe === "Nothing") {
       return 1 | 0;
     } else {
-      $runtime.fail();
+      throw $runtime.patternFailure();
     }
   })({
     tag: "Just",

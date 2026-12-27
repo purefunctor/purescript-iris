@@ -18,7 +18,7 @@ export const functorBox = /* @__PURE__ */ (() => {
           _1: $function(field0)
         };
       }
-      $runtime.fail();
+      throw $runtime.patternFailure();
     };
   } };
 })();
@@ -32,7 +32,7 @@ export const contravariantBoxedPredicate = /* @__PURE__ */ (() => {
           _1: /* @__PURE__ */ Data_Functor.map(functorBox)((element) => (argument) => element($function(argument)))(field0)
         };
       }
-      $runtime.fail();
+      throw $runtime.patternFailure();
     };
   } };
 })();

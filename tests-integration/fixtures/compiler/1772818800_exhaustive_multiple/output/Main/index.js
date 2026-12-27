@@ -18,7 +18,7 @@ export function complete(section15) {
     if (section15 === "Nothing" && section16 === "Nothing") {
       return 4 | 0;
     }
-    $runtime.fail();
+    throw $runtime.patternFailure();
   };
 }
 export function incomplete1(partialDict) {
@@ -33,7 +33,7 @@ export function incomplete1(partialDict) {
       if (section55 === "Nothing" && section56 === "Nothing") {
         return 4 | 0;
       }
-      $runtime.fail();
+      throw $runtime.patternFailure();
     };
   };
 }
@@ -49,7 +49,7 @@ export function incomplete2(partialDict) {
       if (section86 === "Nothing" && section87 === "Nothing") {
         return 4 | 0;
       }
-      $runtime.fail();
+      throw $runtime.patternFailure();
     };
   };
 }
@@ -65,7 +65,7 @@ export function incomplete3(partialDict) {
       if (section118 === "Nothing" && section119 === "Nothing") {
         return 4 | 0;
       }
-      $runtime.fail();
+      throw $runtime.patternFailure();
     };
   };
 }
@@ -81,7 +81,7 @@ export function incomplete4(partialDict) {
       if (section150 === "Nothing" && section151.tag === "Just") {
         return 3 | 0;
       }
-      $runtime.fail();
+      throw $runtime.patternFailure();
     };
   };
 }

@@ -49,7 +49,7 @@ export function describe(section67) {
   if (section67 === "Full") {
     return "Full";
   }
-  $runtime.fail();
+  throw $runtime.patternFailure();
 }
 const showIntDictShow = Data_Show_showIntImpl;
 export const genericShapeSumConstructorNoArgumentsSumConstructorArgumentSumConstructorProductArgumentArgumentSumConstructorArgumentRecordRowConstructorNoArguments = /* @__PURE__ */ (() => {
@@ -83,7 +83,7 @@ export const genericShapeSumConstructorNoArgumentsSumConstructorArgumentSumConst
       if (representation.tag === "Inr" && representation._1.tag === "Inr" && representation._1._1.tag === "Inr" && representation._1._1._1.tag === "Inr" && representation._1._1._1._1 === "NoArguments") {
         return "Full";
       }
-      $runtime.fail();
+      throw $runtime.patternFailure();
     },
     from: (value) => {
       if (value === "Empty") {
@@ -108,7 +108,7 @@ export const genericShapeSumConstructorNoArgumentsSumConstructorArgumentSumConst
       if (value === "Full") {
         return /* @__PURE__ */ $Inr(/* @__PURE__ */ $Inr(/* @__PURE__ */ $Inr(/* @__PURE__ */ $Inr("NoArguments"))));
       }
-      $runtime.fail();
+      throw $runtime.patternFailure();
     }
   };
 })();

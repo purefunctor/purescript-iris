@@ -78,7 +78,7 @@ function withSelf(report, body) {
               if (found === "Nothing") {
                 return say(report, "missing fiber")(environment$2);
               }
-              $runtime.fail();
+              throw $runtime.patternFailure();
             });
           });
         });
@@ -116,7 +116,7 @@ function withSelf(report, body) {
                 $result$2 = "died";
                 break $case;
               }
-              $runtime.fail();
+              throw $runtime.patternFailure();
             }
             return say(report, $result$2)(environment);
           });

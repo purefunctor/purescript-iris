@@ -18,7 +18,7 @@ export function functorDuplicateType(bifunctorPDict) {
           _1: /* @__PURE__ */ Data_Bifunctor.bimap(bifunctorPDict)($function)($function)(value)
         };
       } else {
-        $runtime.fail();
+        throw $runtime.patternFailure();
       }
     };
   } };
@@ -32,7 +32,7 @@ export function foldableDuplicateType(bifoldablePDict) {
             const { _1: value } = $duplicate;
             return /* @__PURE__ */ Data_Bifoldable.bifoldr(bifoldablePDict)($function)($function)(initial)(value);
           } else {
-            $runtime.fail();
+            throw $runtime.patternFailure();
           }
         };
       };
@@ -44,7 +44,7 @@ export function foldableDuplicateType(bifoldablePDict) {
             const { _1: value$1 } = $duplicate$1;
             return /* @__PURE__ */ Data_Bifoldable.bifoldl(bifoldablePDict)($function$1)($function$1)(initial$1)(value$1);
           } else {
-            $runtime.fail();
+            throw $runtime.patternFailure();
           }
         };
       };
@@ -56,7 +56,7 @@ export function foldableDuplicateType(bifoldablePDict) {
             const { _1: value$2 } = $duplicate$2;
             return /* @__PURE__ */ Data_Bifoldable.bifoldMap(bifoldablePDict)(monoidMDict)($function$2)($function$2)(value$2);
           } else {
-            $runtime.fail();
+            throw $runtime.patternFailure();
           }
         };
       };
@@ -77,7 +77,7 @@ export function traversableDuplicateType(bitraversablePDict) {
               _1: field0Result
             }))(/* @__PURE__ */ Data_Bitraversable.bitraverse(bitraversablePDict)(applicativeMDict)((element) => $function(element))((element$1) => $function(element$1))(field0));
           }
-          $runtime.fail();
+          throw $runtime.patternFailure();
         };
       };
     },

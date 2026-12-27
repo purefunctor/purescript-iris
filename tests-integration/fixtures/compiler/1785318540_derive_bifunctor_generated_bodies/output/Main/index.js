@@ -88,7 +88,7 @@ export function bifunctorWrapBothTypeType(functorFDict) {
               _2: /* @__PURE__ */ Data_Functor.map(functorGDict)((element$1) => secondFunction(element$1))(field1)
             };
           }
-          $runtime.fail();
+          throw $runtime.patternFailure();
         };
       };
     } };
@@ -102,7 +102,7 @@ export const bifunctorTuple = /* @__PURE__ */ (() => {
           const { _1: field0, _2: field1 } = value;
           return /* @__PURE__ */ $Tuple(firstFunction(field0), secondFunction(field1));
         }
-        $runtime.fail();
+        throw $runtime.patternFailure();
       };
     };
   } };
@@ -126,7 +126,7 @@ export const bifunctorEither = /* @__PURE__ */ (() => {
             _1: secondFunction(field0$1)
           };
         }
-        $runtime.fail();
+        throw $runtime.patternFailure();
       };
     };
   } };
@@ -143,7 +143,7 @@ export const bifunctorPair = /* @__PURE__ */ (() => {
             _2: secondFunction(field1)
           };
         }
-        $runtime.fail();
+        throw $runtime.patternFailure();
       };
     };
   } };
@@ -159,7 +159,7 @@ export const bifunctorConst2TypeType = /* @__PURE__ */ (() => {
             _1: field0
           };
         }
-        $runtime.fail();
+        throw $runtime.patternFailure();
       };
     };
   } };
@@ -171,7 +171,7 @@ export const functorTuple = /* @__PURE__ */ (() => {
         const { _1: field0, _2: field1 } = value;
         return /* @__PURE__ */ $Tuple(field0, $function(field1));
       }
-      $runtime.fail();
+      throw $runtime.patternFailure();
     };
   } };
 })();
@@ -188,14 +188,14 @@ export const bifunctorBoth = /* @__PURE__ */ (() => {
               $result = /* @__PURE__ */ $Tuple(firstFunction(field0$1), secondFunction(field1));
               break $case;
             }
-            $runtime.fail();
+            throw $runtime.patternFailure();
           }
           return {
             tag: "Both",
             _1: $result
           };
         }
-        $runtime.fail();
+        throw $runtime.patternFailure();
       };
     };
   } };
@@ -213,7 +213,7 @@ export const bifunctorOneSided = /* @__PURE__ */ (() => {
               $result = /* @__PURE__ */ $Tuple(firstFunction(field0$1), field1);
               break $case;
             }
-            $runtime.fail();
+            throw $runtime.patternFailure();
           }
           return {
             tag: "OneSidedFirst",
@@ -227,7 +227,7 @@ export const bifunctorOneSided = /* @__PURE__ */ (() => {
             _1: /* @__PURE__ */ Data_Functor.map(functorTuple)((element) => secondFunction(element))(field0$2)
           };
         }
-        $runtime.fail();
+        throw $runtime.patternFailure();
       };
     };
   } };
@@ -242,7 +242,7 @@ export const functorBox = /* @__PURE__ */ (() => {
           _1: $function(field0)
         };
       }
-      $runtime.fail();
+      throw $runtime.patternFailure();
     };
   } };
 })();
@@ -263,7 +263,7 @@ export const bifunctorNested = /* @__PURE__ */ (() => {
                   $result$1 = /* @__PURE__ */ $Tuple(firstFunction(field0$2), secondFunction(field1));
                   break $case$1;
                 }
-                $runtime.fail();
+                throw $runtime.patternFailure();
               }
               $result = {
                 tag: "Box",
@@ -271,14 +271,14 @@ export const bifunctorNested = /* @__PURE__ */ (() => {
               };
               break $case;
             }
-            $runtime.fail();
+            throw $runtime.patternFailure();
           }
           return {
             tag: "Nested",
             _1: $result
           };
         }
-        $runtime.fail();
+        throw $runtime.patternFailure();
       };
     };
   } };
@@ -296,7 +296,7 @@ export const bifunctorTriple = /* @__PURE__ */ (() => {
             _3: secondFunction(field2)
           };
         }
-        $runtime.fail();
+        throw $runtime.patternFailure();
       };
     };
   } };
@@ -313,7 +313,7 @@ export const functorTriple = /* @__PURE__ */ (() => {
           _3: $function(field2)
         };
       }
-      $runtime.fail();
+      throw $runtime.patternFailure();
     };
   } };
 })();
@@ -335,14 +335,14 @@ export const bifunctorNestedTriple = /* @__PURE__ */ (() => {
               };
               break $case;
             }
-            $runtime.fail();
+            throw $runtime.patternFailure();
           }
           return {
             tag: "NestedTriple",
             _1: $result
           };
         }
-        $runtime.fail();
+        throw $runtime.patternFailure();
       };
     };
   } };
@@ -358,7 +358,7 @@ export const bifunctorNestedTripleLastType = /* @__PURE__ */ (() => {
             _1: /* @__PURE__ */ Data_Functor.map(functorTriple)((element) => secondFunction(element))(field0)
           };
         }
-        $runtime.fail();
+        throw $runtime.patternFailure();
       };
     };
   } };
@@ -377,11 +377,11 @@ export const bifunctorReaderPair = /* @__PURE__ */ (() => {
                 const { _1: field0$1, _2: field1 } = $scrutinee;
                 return /* @__PURE__ */ $Tuple(firstFunction(field0$1), secondFunction(field1));
               }
-              $runtime.fail();
+              throw $runtime.patternFailure();
             }
           };
         }
-        $runtime.fail();
+        throw $runtime.patternFailure();
       };
     };
   } };
@@ -401,7 +401,7 @@ export const bifunctorRecordPair = /* @__PURE__ */ (() => {
             }
           };
         }
-        $runtime.fail();
+        throw $runtime.patternFailure();
       };
     };
   } };

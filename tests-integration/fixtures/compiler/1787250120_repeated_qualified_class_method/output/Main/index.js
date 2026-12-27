@@ -169,7 +169,7 @@ export function equationScope($boolean) {
       if ($boolean === false) {
         return /* @__PURE__ */ eqArrayIntDictEq($array$1)($array);
       }
-      $runtime.fail();
+      throw $runtime.patternFailure();
     };
   };
 }

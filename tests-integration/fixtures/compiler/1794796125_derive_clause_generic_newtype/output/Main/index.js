@@ -15,7 +15,7 @@ export const genericDirectionSumConstructorNoArgumentsConstructorNoArguments = /
       if (representation.tag === "Inr" && representation._1 === "NoArguments") {
         return "South";
       }
-      $runtime.fail();
+      throw $runtime.patternFailure();
     },
     from: (value) => {
       if (value === "North") {
@@ -30,7 +30,7 @@ export const genericDirectionSumConstructorNoArgumentsConstructorNoArguments = /
           _1: "NoArguments"
         };
       }
-      $runtime.fail();
+      throw $runtime.patternFailure();
     }
   };
 })();
@@ -45,7 +45,7 @@ export const genericPairConstructorProductArgumentArgument = /* @__PURE__ */ (()
           _2: field1
         };
       }
-      $runtime.fail();
+      throw $runtime.patternFailure();
     },
     from: (value) => {
       if (value.tag === "Pair") {
@@ -56,7 +56,7 @@ export const genericPairConstructorProductArgumentArgument = /* @__PURE__ */ (()
           _2: field1$1
         };
       }
-      $runtime.fail();
+      throw $runtime.patternFailure();
     }
   };
 })();

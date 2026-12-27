@@ -9,6 +9,6 @@ export function test(partialDict) {
     if (section15.tag === "Just") {
       return 1 | 0;
     }
-    $runtime.fail();
+    throw $runtime.patternFailure();
   };
 }

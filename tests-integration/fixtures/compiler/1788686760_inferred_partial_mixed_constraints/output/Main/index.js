@@ -16,7 +16,7 @@ export function mixed(partialDict) {
           const { _1: value } = choice;
           return /* @__PURE__ */ select(selectADict)(value)(fallback);
         } else {
-          $runtime.fail();
+          throw $runtime.patternFailure();
         }
       };
     };

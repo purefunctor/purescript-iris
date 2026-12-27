@@ -33,7 +33,7 @@ source: tests-integration/src/fixtures.rs
    |       ^ 10:20 "green"
 14 |     }
    |     ^ 10:3 describe Green = "green"
-15 |     $runtime.fail();
+15 |     throw $runtime.patternFailure();
    |     ^ 9:3 describe Red = "red"
 16 |   } };
    |   ^ 9:3 describe Red = "red"

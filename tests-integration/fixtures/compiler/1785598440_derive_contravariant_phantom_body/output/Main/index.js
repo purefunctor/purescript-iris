@@ -13,7 +13,7 @@ export const contravariantConstantType = /* @__PURE__ */ (() => {
           _1: field0
         };
       }
-      $runtime.fail();
+      throw $runtime.patternFailure();
     };
   } };
 })();

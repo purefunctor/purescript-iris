@@ -8,7 +8,7 @@ export function positive(partialDict) {
     if (value > (0 | 0)) {
       return value;
     }
-    $runtime.fail();
+    throw $runtime.patternFailure();
   };
 }
 export function unusedDictionary(value) {

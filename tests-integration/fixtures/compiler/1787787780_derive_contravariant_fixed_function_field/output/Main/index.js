@@ -15,7 +15,7 @@ export const contravariantPredicateWithFormatter = /* @__PURE__ */ (() => {
           _2: field1
         };
       }
-      $runtime.fail();
+      throw $runtime.patternFailure();
     };
   } };
 })();

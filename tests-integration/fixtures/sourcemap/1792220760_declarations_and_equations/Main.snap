@@ -41,7 +41,7 @@ source: tests-integration/src/fixtures.rs
    |     ^ 7:34 horizontal
 19 |   }
    |   ^ 7:1 width (Rectangle horizontal _) = horizontal
-20 |   $runtime.fail();
+20 |   throw $runtime.patternFailure();
    |   ^ 6:1 width (Circle radius) = radius
 21 | }
    | ^ 6:1 width (Circle radius) = radius

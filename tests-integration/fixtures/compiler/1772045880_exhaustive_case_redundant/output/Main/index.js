@@ -14,5 +14,5 @@ export function test(section15) {
   if (section15 === "Nothing") {
     return 3 | 0;
   }
-  $runtime.fail();
+  throw $runtime.patternFailure();
 }

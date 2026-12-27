@@ -12,7 +12,7 @@ export function routeCase(routeRouteDict) {
     const { _1: value } = $scrutinee;
     return value;
   }
-  $runtime.fail();
+  throw $runtime.patternFailure();
 }
 export function routeLet(routeRouteDict) {
   const $scrutinee = /* @__PURE__ */ method(routeRouteDict);
@@ -20,7 +20,7 @@ export function routeLet(routeRouteDict) {
     const { _1: value } = $scrutinee;
     return value;
   } else {
-    $runtime.fail();
+    throw $runtime.patternFailure();
   }
 }
 export function routeGuard(routeRouteDict) {

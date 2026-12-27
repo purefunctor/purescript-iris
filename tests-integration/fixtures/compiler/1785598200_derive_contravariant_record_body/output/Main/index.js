@@ -16,7 +16,7 @@ export const contravariantPredicateRecord = /* @__PURE__ */ (() => {
           }
         };
       }
-      $runtime.fail();
+      throw $runtime.patternFailure();
     };
   } };
 })();

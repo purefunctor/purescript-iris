@@ -23,7 +23,7 @@ export function newtypeGuard(section31) {
   if (section31 === "Nothing") {
     return 0 | 0;
   }
-  $runtime.fail();
+  throw $runtime.patternFailure();
 }
 export function singleConstructorGuard(section65) {
   if (section65.tag === "Just") {
@@ -37,7 +37,7 @@ export function singleConstructorGuard(section65) {
   if (section65 === "Nothing") {
     return 0 | 0;
   }
-  $runtime.fail();
+  throw $runtime.patternFailure();
 }
 export function recordGuard(section102) {
   if (section102.tag === "Just") {
@@ -49,7 +49,7 @@ export function recordGuard(section102) {
   if (section102 === "Nothing") {
     return 0 | 0;
   }
-  $runtime.fail();
+  throw $runtime.patternFailure();
 }
 export function nestedGuard(section138) {
   if (section138.tag === "Just") {
@@ -64,7 +64,7 @@ export function nestedGuard(section138) {
   if (section138 === "Nothing") {
     return /* @__PURE__ */ $Pair(0 | 0, 0 | 0);
   }
-  $runtime.fail();
+  throw $runtime.patternFailure();
 }
 export function refutableGuard(partialDict) {
   return (section188) => {
@@ -82,6 +82,6 @@ export function refutableGuard(partialDict) {
     if (section188 === "Nothing") {
       return 0 | 0;
     }
-    $runtime.fail();
+    throw $runtime.patternFailure();
   };
 }

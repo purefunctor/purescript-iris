@@ -31,6 +31,6 @@ export function append(section36) {
         _1: append(p$2)(r)
       };
     }
-    $runtime.fail();
+    throw $runtime.patternFailure();
   };
 }

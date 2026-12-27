@@ -5,7 +5,7 @@ export function unbox($box) {
     const { _1: value } = $box;
     return value;
   } else {
-    $runtime.fail();
+    throw $runtime.patternFailure();
   }
 }
 export const fromLibrary = unbox(Library.box);

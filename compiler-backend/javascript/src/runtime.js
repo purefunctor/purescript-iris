@@ -24,8 +24,4 @@ export function intMod(x, y) {
   return ((x % yy) + yy) % yy;
 }
 
-export function fail() {
-  const error = new Error("Pattern match failure");
-  Error.captureStackTrace?.(error, fail);
-  throw error;
-}
+export const patternFailure = Error.bind(null, "Pattern match failure");

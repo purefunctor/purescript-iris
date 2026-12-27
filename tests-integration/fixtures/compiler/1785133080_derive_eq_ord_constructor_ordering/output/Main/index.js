@@ -49,7 +49,7 @@ export const ordOrdering = /* @__PURE__ */ (() => {
         if (left === "Third" && right === "Third") {
           return "EQ";
         }
-        $runtime.fail();
+        throw $runtime.patternFailure();
       };
     }
   };

@@ -16,7 +16,7 @@ export function stableApplication($function) {
         $result = observe("application-else")(2 | 0);
         break $case;
       }
-      $runtime.fail();
+      throw $runtime.patternFailure();
     }
     return $function($result);
   };
@@ -33,7 +33,7 @@ export function observedApplication(condition) {
       $result = observe("observed-else")(4 | 0);
       break $case;
     }
-    $runtime.fail();
+    throw $runtime.patternFailure();
   }
   return $function($result);
 }
@@ -49,7 +49,7 @@ export function stableArray(value) {
         $result = observe("array-else")(6 | 0);
         break $case;
       }
-      $runtime.fail();
+      throw $runtime.patternFailure();
     }
     return [value, $result];
   };
@@ -66,7 +66,7 @@ export function observedArray(condition) {
       $result = observe("observed-array-else")(8 | 0);
       break $case;
     }
-    $runtime.fail();
+    throw $runtime.patternFailure();
   }
   return [$element, $result];
 }
@@ -133,13 +133,13 @@ export function joinedPattern(condition) {
       };
       break $case;
     }
-    $runtime.fail();
+    throw $runtime.patternFailure();
   }
   if ($result.tag === "Box") {
     const { _1: value } = $result;
     return value;
   }
-  $runtime.fail();
+  throw $runtime.patternFailure();
 }
 export const constructEffect = $foreign["constructEffect"];
 export const observe = $foreign["observe"];

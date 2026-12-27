@@ -30,7 +30,7 @@ export function describe(section74) {
   if (section74 === "Cancelled") {
     return "cancelled";
   }
-  $runtime.fail();
+  throw $runtime.patternFailure();
 }
 export function run(action) {
   return (report) => {

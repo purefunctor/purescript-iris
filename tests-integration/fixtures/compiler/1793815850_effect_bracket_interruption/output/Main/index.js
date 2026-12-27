@@ -74,7 +74,7 @@ function killed(report, label, body) {
                   if (section177.tag === "Died") {
                     return "died";
                   }
-                  $runtime.fail();
+                  throw $runtime.patternFailure();
                 })(exit)))(environment);
               });
             });

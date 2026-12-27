@@ -63,7 +63,7 @@ export function anyMatch(match) {
         $result = false;
         break $case;
       }
-      $runtime.fail();
+      throw $runtime.patternFailure();
     }
   }
   return $result;

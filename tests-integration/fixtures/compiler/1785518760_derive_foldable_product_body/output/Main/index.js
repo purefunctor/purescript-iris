@@ -16,7 +16,7 @@ export const foldableProduct = /* @__PURE__ */ (() => {
             const { _1: field0, _2: field1, _3: field2, _4: field3 } = value;
             return $function(field0)($function(field2)($function(field3)(accumulator)));
           }
-          $runtime.fail();
+          throw $runtime.patternFailure();
         };
       };
     },
@@ -27,7 +27,7 @@ export const foldableProduct = /* @__PURE__ */ (() => {
             const { _1: field0$1, _2: field1$1, _3: field2$1, _4: field3$1 } = value$1;
             return $function$1($function$1($function$1(accumulator$1)(field0$1))(field2$1))(field3$1);
           }
-          $runtime.fail();
+          throw $runtime.patternFailure();
         };
       };
     },
@@ -39,7 +39,7 @@ export const foldableProduct = /* @__PURE__ */ (() => {
             const { _1: field0$2, _2: field1$2, _3: field2$2, _4: field3$2 } = value$2;
             return /* @__PURE__ */ Data_Semigroup.append(Semigroup0Dict)($function$2(field0$2))(/* @__PURE__ */ Data_Semigroup.append(Semigroup0Dict)($function$2(field2$2))($function$2(field3$2)));
           }
-          $runtime.fail();
+          throw $runtime.patternFailure();
         };
       };
     }

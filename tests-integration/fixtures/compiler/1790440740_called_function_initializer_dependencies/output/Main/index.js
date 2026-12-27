@@ -15,11 +15,11 @@ export function bindFlipped(callback) {
             const { _1: next } = $scrutinee;
             return next(state);
           }
-          $runtime.fail();
+          throw $runtime.patternFailure();
         }
       };
     } else {
-      $runtime.fail();
+      throw $runtime.patternFailure();
     }
   };
 }
@@ -47,6 +47,6 @@ export const test = (() => {
     const { _1: parser } = $scrutinee;
     return parser(42 | 0);
   }
-  $runtime.fail();
+  throw $runtime.patternFailure();
 })();
 export const conditional = choose(false);

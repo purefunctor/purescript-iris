@@ -10,7 +10,7 @@ export function checked(partialDict) {
       const { _1: value } = $maybe;
       return value;
     } else {
-      $runtime.fail();
+      throw $runtime.patternFailure();
     }
   };
 }
@@ -20,7 +20,7 @@ export function inferred(partialDict) {
       const { _1: value } = $maybe;
       return value;
     } else {
-      $runtime.fail();
+      throw $runtime.patternFailure();
     }
   };
 }

@@ -34,7 +34,7 @@ function describe(section59) {
   if (section59 === "Cancelled") {
     return "cancelled";
   }
-  $runtime.fail();
+  throw $runtime.patternFailure();
 }
 function transaction(report, cleanup, body) {
   return Iris_Effect_Eff.bracketExit((environment) => /* @__PURE__ */ $Pure("tx"))((resource) => {

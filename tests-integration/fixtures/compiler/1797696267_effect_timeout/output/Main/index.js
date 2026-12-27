@@ -34,7 +34,7 @@ export function deadline(milliseconds) {
         if (section96 === "Cancelled") {
           return report("cancelled");
         }
-        $runtime.fail();
+        throw $runtime.patternFailure();
       }));
     };
   };

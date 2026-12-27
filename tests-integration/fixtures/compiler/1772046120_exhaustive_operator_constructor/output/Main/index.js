@@ -10,6 +10,6 @@ export function head($list) {
     const { _1: x } = $list;
     return x;
   } else {
-    $runtime.fail();
+    throw $runtime.patternFailure();
   }
 }

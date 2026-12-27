@@ -26,7 +26,7 @@ export const eqPhantom = /* @__PURE__ */ (() => {
         const { _1: right0 } = right;
         return left0 === right0;
       }
-      $runtime.fail();
+      throw $runtime.patternFailure();
     };
   } };
 })();
@@ -46,7 +46,7 @@ export const ordPhantom = /* @__PURE__ */ (() => {
           const ordering = $scrutinee;
           return ordering;
         }
-        $runtime.fail();
+        throw $runtime.patternFailure();
       };
     }
   };
@@ -62,7 +62,7 @@ export const functorPhantomType = /* @__PURE__ */ (() => {
         const { _1: field0 } = value;
         return /* @__PURE__ */ $Phantom(field0);
       }
-      $runtime.fail();
+      throw $runtime.patternFailure();
     };
   } };
 })();
@@ -75,7 +75,7 @@ export const foldablePhantomType = /* @__PURE__ */ (() => {
             const { _1: field0 } = value;
             return accumulator;
           }
-          $runtime.fail();
+          throw $runtime.patternFailure();
         };
       };
     },
@@ -86,7 +86,7 @@ export const foldablePhantomType = /* @__PURE__ */ (() => {
             const { _1: field0$1 } = value$1;
             return accumulator$1;
           }
-          $runtime.fail();
+          throw $runtime.patternFailure();
         };
       };
     },
@@ -97,7 +97,7 @@ export const foldablePhantomType = /* @__PURE__ */ (() => {
             const { _1: field0$2 } = value$2;
             return /* @__PURE__ */ Data_Monoid.mempty(monoidMDict);
           }
-          $runtime.fail();
+          throw $runtime.patternFailure();
         };
       };
     }
@@ -114,7 +114,7 @@ export const traversablePhantomType = /* @__PURE__ */ (() => {
             const { _1: field0 } = value;
             return /* @__PURE__ */ Control_Applicative.pure(applicativeMDict)(/* @__PURE__ */ $Phantom(field0));
           }
-          $runtime.fail();
+          throw $runtime.patternFailure();
         };
       };
     },
@@ -128,7 +128,7 @@ export const contravariantPhantomType = /* @__PURE__ */ (() => {
         const { _1: field0 } = value;
         return /* @__PURE__ */ $Phantom(field0);
       }
-      $runtime.fail();
+      throw $runtime.patternFailure();
     };
   } };
 })();
@@ -143,7 +143,7 @@ export const traversed = (() => {
   if ($scrutinee === "Nothing") {
     return 0 | 0;
   }
-  $runtime.fail();
+  throw $runtime.patternFailure();
 })();
 export const contramapped = 13 | 0;
 export const equal = false;

@@ -14,7 +14,7 @@ export function isLeft($either) {
   if ($either.tag === "Right") {
     return false;
   }
-  $runtime.fail();
+  throw $runtime.patternFailure();
 }
 export function isRight($either) {
   if ($either.tag === "Left") {
@@ -23,7 +23,7 @@ export function isRight($either) {
   if ($either.tag === "Right") {
     return true;
   }
-  $runtime.fail();
+  throw $runtime.patternFailure();
 }
 export const test = {
   left: Left,

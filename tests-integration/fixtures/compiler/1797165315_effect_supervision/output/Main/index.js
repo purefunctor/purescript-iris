@@ -49,7 +49,7 @@ function reportExit(report) {
       if (section244 === "Cancelled") {
         return "Cancelled";
       }
-      $runtime.fail();
+      throw $runtime.patternFailure();
     })(exit));
   };
 }
@@ -109,7 +109,7 @@ export function killDetached(report) {
     if (detached === "Nothing") {
       return report("missing detached fiber")();
     }
-    $runtime.fail();
+    throw $runtime.patternFailure();
   };
 }
 export function forkDuringCleanup(report) {
@@ -150,7 +150,7 @@ function release(report, label, releaseReference) {
     if (stored === "Nothing") {
       return report("missing release for " + label)();
     }
-    $runtime.fail();
+    throw $runtime.patternFailure();
   };
 }
 function registered(label, releaseReference) {
@@ -162,7 +162,7 @@ function registered(label, releaseReference) {
     if (stored === "Nothing") {
       return [];
     }
-    $runtime.fail();
+    throw $runtime.patternFailure();
   };
 }
 function scopedScenario(report, killParent, body) {

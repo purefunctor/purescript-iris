@@ -14,7 +14,7 @@ export function eqWrapType(eq1FDict) {
           const { _1: right0 } = right;
           return /* @__PURE__ */ Data_Eq.eq1(eq1FDict)(eqADict)(left0)(right0);
         }
-        $runtime.fail();
+        throw $runtime.patternFailure();
       };
     } };
   };
@@ -38,7 +38,7 @@ export function ordWrapType(ord1FDict) {
             const ordering = $scrutinee;
             return ordering;
           }
-          $runtime.fail();
+          throw $runtime.patternFailure();
         };
       }
     };

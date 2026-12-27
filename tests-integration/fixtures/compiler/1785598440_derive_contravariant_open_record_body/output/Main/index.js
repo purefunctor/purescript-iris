@@ -16,7 +16,7 @@ export const contravariantOpenPredicate = /* @__PURE__ */ (() => {
           }
         };
       }
-      $runtime.fail();
+      throw $runtime.patternFailure();
     };
   } };
 })();

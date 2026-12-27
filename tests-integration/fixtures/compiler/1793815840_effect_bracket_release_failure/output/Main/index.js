@@ -31,7 +31,7 @@ function describe(section58) {
     const { _1: value } = section58;
     return "succeeded " + /* @__PURE__ */ Data_Show_showIntImpl(value);
   }
-  $runtime.fail();
+  throw $runtime.patternFailure();
 }
 function guarded(release, body) {
   const effArgument = Iris_Effect_Eff.bracket((environment) => /* @__PURE__ */ $Pure(Data_Unit.unit))(($unit) => release)(($unit$1) => body);

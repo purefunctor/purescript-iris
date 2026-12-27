@@ -61,9 +61,9 @@ impl Generator<'_> {
     pub(super) fn render_pattern_failure<'t>(&self, tree: &mut Tree<'t>, writer: &mut Writer<'t>) {
         self.requires_runtime.set(true);
         let runtime = tree.identifier(&self.runtime_namespace);
-        let fail = tree.member(runtime, "fail");
-        let call = tree.call(fail, Vec::new());
-        writer.throwing_call(tree, call);
+        let failure = tree.member(runtime, "patternFailure");
+        let error = tree.call(failure, Vec::new());
+        writer.throw(tree.expression(error));
     }
 
     pub(super) fn pattern_plan(

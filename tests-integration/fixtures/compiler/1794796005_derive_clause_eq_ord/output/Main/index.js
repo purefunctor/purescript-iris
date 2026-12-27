@@ -46,7 +46,7 @@ export const ordColour = /* @__PURE__ */ (() => {
         if (left === "Blue" && right === "Blue") {
           return "EQ";
         }
-        $runtime.fail();
+        throw $runtime.patternFailure();
       };
     }
   };

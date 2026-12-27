@@ -20,7 +20,7 @@ export function describe(section75) {
       _1: value
     };
   }
-  $runtime.fail();
+  throw $runtime.patternFailure();
 }
 export function observe(body) {
   const $value = [];

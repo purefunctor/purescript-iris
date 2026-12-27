@@ -8,6 +8,6 @@ export function test($maybe) {
   if ($maybe.tag === "Just") {
     return 1 | 0;
   } else {
-    $runtime.fail();
+    throw $runtime.patternFailure();
   }
 }
