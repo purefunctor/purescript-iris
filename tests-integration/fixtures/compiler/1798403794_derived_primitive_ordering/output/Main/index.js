@@ -5,6 +5,11 @@ export function after(left) {
     return left > right;
   };
 }
+export function before(left) {
+  return (right) => {
+    return left < right;
+  };
+}
 export function earlier(left) {
   return (right) => {
     if (left <= right) {

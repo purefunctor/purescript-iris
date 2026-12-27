@@ -250,6 +250,12 @@ where
         let InstanceIdentity::Derived(owner, _) = id else { return None };
         let (env, root) = self.definition(dictionary, 0)?;
         let storage = self.storage(&env);
+        if let E::Global { global } = &storage[root].kind
+            && let GlobalId::Instance(id) = global.id
+        {
+            return primitive(id);
+        }
+
         let E::Record { fields } = &storage[root].kind else { return None };
         let member = fields.iter().find(|f| {
             let FieldIdentity::Member(file, term) = f.field.identity else { return false };

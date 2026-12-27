@@ -7,6 +7,11 @@ newtype Key = Key Int
 derive instance Eq Key
 derive instance Ord Key
 
+newtype Flag = Flag Boolean
+
+derive newtype instance Eq Flag
+derive newtype instance Ord Flag
+
 newtype Descending = Descending Int
 
 derive instance Eq Descending
