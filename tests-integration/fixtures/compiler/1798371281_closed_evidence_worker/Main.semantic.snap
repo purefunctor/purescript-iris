@@ -25,3 +25,13 @@ keep = \{lacksDict} -> \n -> \r -> { n, r }
 
 capture :: Prim.Int -> { y :: Prim.Int } -> { n :: Prim.Int, r :: { y :: Prim.Int } }
 capture = \n -> keep {trivial} n
+
+loop :: forall r. Prim.Row.Lacks @Prim.Type "x" r => Prim.Boolean -> {| r } -> {| r }
+loop = \{lacksDict} -> \true -> \r -> loop {lacksDict} false r
+loop = \{lacksDict} -> \false -> \r -> r
+
+forward :: forall r. Prim.Row.Lacks @Prim.Type "x" r => Prim.Int -> {| r } -> { n :: Prim.Int, r :: {| r } }
+forward = \{lacksDict} -> \n -> \r -> { n, r: loop {lacksDict} true r }
+
+forwarded :: Prim.Int -> { n :: Prim.Int, r :: { z :: Prim.Int } }
+forwarded = \n -> forward {trivial} n { z: n }

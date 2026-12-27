@@ -21,5 +21,16 @@ keep ::
     {| (r :: Prim.Row Prim.Type) } ->
     { n :: Prim.Int, r :: {| (r :: Prim.Row Prim.Type) } }
 capture :: Prim.Int -> { y :: Prim.Int } -> { n :: Prim.Int, r :: { y :: Prim.Int } }
+loop ::
+  forall (r :: Prim.Row Prim.Type).
+    Prim.Row.Lacks @Prim.Type "x" (r :: Prim.Row Prim.Type) =>
+    Prim.Boolean -> {| (r :: Prim.Row Prim.Type) } -> {| (r :: Prim.Row Prim.Type) }
+forward ::
+  forall (r :: Prim.Row Prim.Type).
+    Prim.Row.Lacks @Prim.Type "x" (r :: Prim.Row Prim.Type) =>
+    Prim.Int ->
+    {| (r :: Prim.Row Prim.Type) } ->
+    { n :: Prim.Int, r :: {| (r :: Prim.Row Prim.Type) } }
+forwarded :: Prim.Int -> { n :: Prim.Int, r :: { z :: Prim.Int } }
 
 Types
