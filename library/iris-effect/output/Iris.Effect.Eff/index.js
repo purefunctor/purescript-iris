@@ -276,7 +276,7 @@ export function run(program) {
       const $action$1 = Iris_Effect_Fiber.makeFiber(runtime)(deferred(Iris_Effect_Environment.none, program));
       const fiber = $action$1();
       const $action$2 = Iris_Effect_Fiber.joinFiber(fiber)(callback);
-      const $effect = $action$2();
+      $action$2();
       return fiber;
     };
   };
@@ -290,7 +290,7 @@ export function launch($record) {
       const $action$1 = Iris_Effect_Fiber.makeFiber(runtime)(deferred(Iris_Effect_Environment.none, program));
       const fiber = $action$1();
       const $action$2 = Iris_Effect_Fiber.launchFiber(fiber)(onUncaught);
-      const $unit = $action$2();
+      $action$2();
       return fiber;
     };
   };

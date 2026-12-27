@@ -60,7 +60,7 @@ export function completeEffect(state) {
               const { _1: resume, _2: rest } = section250;
               pending = rest;
               const $action = resume(value);
-              const $unit = $action();
+              $action();
               $condition = false;
               break $case;
             }
@@ -86,7 +86,7 @@ function $await(state) {
           tag: "Right",
           _1: value
         });
-        const $unit = $action();
+        $action();
         return (environment) => /* @__PURE__ */ $Pure(Data_Unit.unit);
       }
       if (section334.tag === "Waiting") {

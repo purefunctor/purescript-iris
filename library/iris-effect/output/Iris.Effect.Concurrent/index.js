@@ -77,9 +77,9 @@ export function race(left) {
                     const effArgument$4 = Iris_Effect_Fiber.watchFiber(leftFiber)(settle);
                     const $result$2 = (environment$2) => {
                       return /* @__PURE__ */ $Run(() => {
-                        const $effect = effArgument$4();
+                        effArgument$4();
                         const effArgument$5 = Iris_Effect_Fiber.watchFiber(rightFiber)(settle);
-                        const $effect$1 = effArgument$5();
+                        effArgument$5();
                         const effArgument$6 = Iris_Effect_Deferred.await(winner);
                         return /* @__PURE__ */ $Bind(effArgument$6(environment$2), (consume$2) => {
                           return /* @__PURE__ */ $Run(() => {
@@ -91,7 +91,7 @@ export function race(left) {
                               onCancel.value = $value$4;
                               return Data_Unit.unit;
                             };
-                            const $unit = effArgument$7();
+                            effArgument$7();
                             const bindValue = consume$2();
                             return Iris_Effect_Eff.fromExit(bindValue)(environment$2);
                           });
