@@ -98,7 +98,7 @@ where
 
         if position == EffectPosition::Executed && matches!(normal.as_ref(), Value::EffectCall(..))
         {
-            score -= 2;
+            score = score.saturating_sub(2);
         }
 
         if let ExpressionKind::Case { alternatives, .. } = &storage[id].kind {
