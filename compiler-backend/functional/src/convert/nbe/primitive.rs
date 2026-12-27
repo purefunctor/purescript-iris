@@ -12,9 +12,9 @@ where
 
         match record.as_ref() {
             Value::Saved(_, value) => return self.project(value.clone(), field),
-            Value::Let(p, rhs, body) => {
+            Value::Let(binding, body) => {
                 let projected = self.project(body.clone(), field)?;
-                return Some(Rc::new(Value::Let(p.clone(), rhs.clone(), projected)));
+                return Some(Rc::new(Value::Let(binding.clone(), projected)));
             }
             Value::Global(g) => {
                 if let GlobalId::Instance(instance) = g.id
@@ -114,13 +114,13 @@ where
                 }
                 return Some(result);
             }
-            Value::Let(p, rhs, body) => {
+            Value::Let(binding, body) => {
                 let value = self.apply(body.clone(), args.to_vec(), uncurried, synthetic)?;
-                return Some(Rc::new(Value::Let(p.clone(), rhs.clone(), value)));
+                return Some(Rc::new(Value::Let(binding.clone(), value)));
             }
-            Value::Recursive(p, rhs, body) => {
+            Value::Recursive(binding, body) => {
                 let value = self.apply(body.clone(), args.to_vec(), uncurried, synthetic)?;
-                return Some(Rc::new(Value::Recursive(p.clone(), rhs.clone(), value)));
+                return Some(Rc::new(Value::Recursive(binding.clone(), value)));
             }
             Value::Global(g) => {
                 if let GlobalId::Term(file, term) = g.id
@@ -199,7 +199,8 @@ where
                         PatternKind::Variable(p) => (p.name.as_str(), p.representation),
                         _ => ("arg", Representation::Uniform),
                     };
-                    let v = self.strict(arg.clone(), name, repr, &mut lets)?;
+                    let v =
+                        self.strict(arg.clone(), name, repr, self.call_origin.get(), &mut lets)?;
                     if !self.match_pattern(storage, &mut inner.bindings, pat, &v)? {
                         return None;
                     }
@@ -214,11 +215,17 @@ where
                 (self.eval(&inner, *body)?, params.len())
             }
             Value::Getter(field) if !uncurried => (self.project(args.first()?.clone(), field)?, 1),
-            Value::Void(None) if !uncurried && args.len() == 1 => {
-                (Rc::new(Value::Void(Some(args[0].clone()))), 1)
+            Value::Void(None, _) if !uncurried && args.len() == 1 => {
+                (Rc::new(Value::Void(Some(args[0].clone()), self.call_origin.get())), 1)
             }
             Value::Reflect(literal) if !uncurried => {
-                self.strict(args.first()?.clone(), "proxy", Representation::Heap, &mut lets)?;
+                self.strict(
+                    args.first()?.clone(),
+                    "proxy",
+                    Representation::Heap,
+                    self.call_origin.get(),
+                    &mut lets,
+                )?;
                 (Rc::new(Value::Literal(literal.clone())), 1)
             }
             Value::Primitive(op) if !uncurried && args.len() >= 2 => {
@@ -319,8 +326,11 @@ where
         {
             if matches!(known, K::DataOrdMax | K::DataOrdMin) {
                 let mut lets = Vec::new();
-                let left = self.strict(a.clone(), "left", Representation::Uniform, &mut lets)?;
-                let right = self.strict(b.clone(), "right", Representation::Uniform, &mut lets)?;
+                let origin = self.call_origin.get();
+                let left =
+                    self.strict(a.clone(), "left", Representation::Uniform, origin, &mut lets)?;
+                let right =
+                    self.strict(b.clone(), "right", Representation::Uniform, origin, &mut lets)?;
                 let comparison = if known == K::DataOrdMax {
                     Comparison::LessThan
                 } else {
@@ -349,14 +359,22 @@ where
             match (known, rest) {
                 (K::DataFunctorVoid, [] | [_]) => {
                     self.context.functional_core.known_unit_term?;
-                    return Some(Rc::new(Value::Void(rest.first().cloned())));
+                    return Some(Rc::new(Value::Void(
+                        rest.first().cloned(),
+                        self.call_origin.get(),
+                    )));
                 }
                 (K::ControlApplyApplySecond, [first, second])
                     if matches!(first.as_ref(), Value::Local(_))
                         && matches!(second.as_ref(), Value::Local(_)) =>
                 {
                     let ignored = self.fresh("ignored".into(), Representation::Uniform)?;
-                    return Some(Rc::new(Value::Bind(first.clone(), ignored, second.clone())));
+                    return Some(Rc::new(Value::Bind(
+                        first.clone(),
+                        ignored,
+                        second.clone(),
+                        self.call_origin.get(),
+                    )));
                 }
                 _ => (),
             }

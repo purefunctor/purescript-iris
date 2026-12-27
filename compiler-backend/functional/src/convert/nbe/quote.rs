@@ -111,7 +111,7 @@ where
         }
 
         let mut result = normal.as_ref();
-        while let Value::Let(_, _, body) = result {
+        while let Value::Let(_, body) = result {
             result = body.as_ref();
         }
 
@@ -315,16 +315,18 @@ where
 
                 (Value::Lambda(parameters, body, *kind), 3 * patterns.len())
             }
-            Value::Recursive(p, rhs, body) => {
+            Value::Recursive(binding, body) => {
                 let callbacks = self.callbacks.get();
-                let function = child(rhs)?;
+                let value = child(&binding.value)?;
                 if !self.reify_method && self.callbacks.get() == callbacks {
                     return None;
                 }
 
-                (Value::Recursive(p.clone(), function, child(body)?), 4)
+                let binding = LocalBinding { value, ..binding.clone() };
+                (Value::Recursive(binding, child(body)?), 4)
             }
-            Value::Let(p, rhs, body) => {
+            Value::Let(binding, body) => {
+                let LocalBinding { parameter: p, value: rhs, origin } = binding;
                 let bound = |value: &V| matches!(value.as_ref(), Value::Local(x) if x.id == p.id);
                 if bound(body) {
                     return child(rhs);
@@ -345,8 +347,8 @@ where
 
                         let Some(value) = Rc::get_mut(position) else { break };
                         let next = match value {
-                            Value::Let(_, first, _)
-                            | Value::Void(Some(first))
+                            Value::Let(LocalBinding { value: first, .. }, _)
+                            | Value::Void(Some(first), _)
                             | Value::Project(first, _)
                             | Value::Unary(_, first)
                             | Value::Branch(first, _, _)
@@ -375,7 +377,8 @@ where
                     }
                 }
 
-                (Value::Let(p.clone(), rhs, body), 4)
+                let binding = LocalBinding { parameter: p.clone(), value: rhs, origin: *origin };
+                (Value::Let(binding, body), 4)
             }
             Value::Call(f, args, uncurried, synthetic, origin) => {
                 let f = child(f)?;
@@ -410,16 +413,16 @@ where
             Value::Unary(op, a) => (Value::Unary(*op, child(a)?), 1),
             Value::Binary(op, a, b) => (Value::Binary(*op, child(a)?, child(b)?), 1),
             Value::Pure(a) => (Value::Pure(child(a)?), 2),
-            Value::Void(Some(action)) => (Value::Void(Some(child(action)?)), 4),
-            Value::Void(None) => return None,
-            Value::Bind(action, p, body) => {
+            Value::Void(Some(action), origin) => (Value::Void(Some(child(action)?), *origin), 4),
+            Value::Void(None, _) => return None,
+            Value::Bind(action, p, body, origin) => {
                 let action = child(action)?;
                 let level = self.level.get();
                 self.level.set(level + 1);
                 let body = child(body)?;
                 self.level.set(level);
 
-                (Value::Bind(action, p.clone(), body), 4)
+                (Value::Bind(action, p.clone(), body, *origin), 4)
             }
             Value::EffectCall(f, args, origin) => {
                 let f = child(f)?;
@@ -441,7 +444,10 @@ where
     Q: checking::ExternalQueries,
 {
     let origin = match v.as_ref() {
-        Value::Call(_, _, _, _, origin) | Value::EffectCall(_, _, origin) => *origin,
+        Value::Call(_, _, _, _, origin)
+        | Value::EffectCall(_, _, origin)
+        | Value::Void(_, origin)
+        | Value::Bind(_, _, _, origin) => *origin,
         _ => None,
     };
     context.with_origin(origin, |context| emit_expression(context, v))
@@ -473,14 +479,14 @@ where
                 _ => E::Abstraction { parameters, body, implicit: *kind == Lambda::Implicit },
             }
         }
-        Value::Let(p, rhs, body) | Value::Recursive(p, rhs, body) => {
+        Value::Let(local, body) | Value::Recursive(local, body) => {
             let recursive = matches!(v.as_ref(), Value::Recursive(..));
-            let expression = emit(context, rhs)?;
+            let expression = context.with_origin(local.origin, |ctx| emit(ctx, &local.value))?;
             let binding = Binding {
-                parameter: p.clone(),
+                parameter: local.parameter.clone(),
                 expression,
                 source_order: 0,
-                origin: context.origin,
+                origin: local.origin.or(context.origin),
             };
             E::Let { recursive, bindings: Arc::from([binding]), body: emit(context, body)? }
         }
@@ -538,12 +544,12 @@ where
             E::Binary { operator: *op, left: emit(context, a)?, right: emit(context, b)? }
         }
         Value::Pure(a) => E::Effect { effect: EffectExpression::Pure(emit(context, a)?) },
-        Value::Void(Some(action)) => {
+        Value::Void(Some(action), _) => {
             let action = emit(context, action)?;
             let unit = context.unit_value()?.expect("void requires a known unit term");
             E::Effect { effect: context.void_effect(action, unit)? }
         }
-        Value::Bind(action, parameter, body) => E::Effect {
+        Value::Bind(action, parameter, body, _) => E::Effect {
             effect: EffectExpression::Bind {
                 action: emit(context, action)?,
                 parameter: parameter.clone(),
@@ -560,7 +566,7 @@ where
             },
         },
         Value::Closure(..)
-        | Value::Void(None)
+        | Value::Void(None, _)
         | Value::Saved(..)
         | Value::Getter(_)
         | Value::Reflect(_)

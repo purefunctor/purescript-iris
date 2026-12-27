@@ -39,6 +39,13 @@ impl Env {
     }
 }
 
+#[derive(Clone)]
+struct LocalBinding {
+    parameter: Parameter,
+    value: V,
+    origin: Option<Origin>,
+}
+
 enum Value {
     Original(ExpressionId),
     Global(Global),
@@ -48,8 +55,8 @@ enum Value {
     Trivial,
     Closure(Env, Arc<[PatternId]>, usize, ExpressionId, Lambda),
     Lambda(Vec<Parameter>, V, Lambda),
-    Let(Parameter, V, V),
-    Recursive(Parameter, V, V),
+    Let(LocalBinding, V),
+    Recursive(LocalBinding, V),
     Call(V, Vec<V>, bool, bool, Option<Origin>),
     Record(Vec<(Field, V)>),
     Array(Vec<V>),
@@ -61,8 +68,8 @@ enum Value {
     Branch(V, V, V),
     Case(Vec<V>, Vec<(Vec<Match>, V, Option<Origin>)>),
     Pure(V),
-    Void(Option<V>),
-    Bind(V, Parameter, V),
+    Void(Option<V>, Option<Origin>),
+    Bind(V, Parameter, V, Option<Origin>),
     EffectCall(V, Vec<V>, Option<Origin>),
     Getter(Field),
     Reflect(Literal),
@@ -443,7 +450,7 @@ where
             | Value::Evidence(_)
             | Value::Trivial
             | Value::Reflect(_)
-            | Value::Void(None)
+            | Value::Void(None, _)
             | Value::Primitive(_)
             | Value::Getter(_) => true,
             Value::Global(g) => {
@@ -469,10 +476,11 @@ where
         mut v: V,
         name: &str,
         repr: Representation,
-        lets: &mut Vec<(Parameter, V)>,
+        origin: Option<Origin>,
+        lets: &mut Vec<LocalBinding>,
     ) -> Option<V> {
-        while let Value::Let(parameter, expression, body) = v.as_ref() {
-            lets.push((parameter.clone(), expression.clone()));
+        while let Value::Let(binding, body) = v.as_ref() {
+            lets.push(binding.clone());
             v = body.clone();
         }
 
@@ -484,7 +492,7 @@ where
         if let Some(fields) = v.dictionary() {
             let members = fields.iter().map(|(field, value)| {
                 let member =
-                    self.strict(value.clone(), &field.name, Representation::Uniform, lets)?;
+                    self.strict(value.clone(), &field.name, Representation::Uniform, origin, lets)?;
                 Some((field.clone(), member))
             });
             let dictionary = Rc::new(Value::Record(members.collect::<Option<_>>()?));
@@ -493,12 +501,12 @@ where
         }
 
         let p = self.fresh(name.into(), repr)?;
-        lets.push((p.clone(), v));
+        lets.push(LocalBinding { parameter: p.clone(), value: v, origin });
         Some(Rc::new(Value::Local(p)))
     }
 
-    fn wrap(&self, lets: Vec<(Parameter, V)>, body: V) -> V {
-        lets.into_iter().rev().fold(body, |body, (p, v)| Rc::new(Value::Let(p, v, body)))
+    fn wrap(&self, lets: Vec<LocalBinding>, body: V) -> V {
+        lets.into_iter().rev().fold(body, |body, binding| Rc::new(Value::Let(binding, body)))
     }
 
     fn eval(&self, env: &Env, id: ExpressionId) -> Option<V> {
@@ -514,13 +522,13 @@ where
         result
     }
 
-    fn application_origin(&self, env: &Env, id: ExpressionId) -> Option<Origin> {
+    fn local_origin(&self, env: &Env, origin: Option<Origin>) -> Option<Origin> {
         let enclosing = self.call_origin.get();
         if env.module.is_some() || (env.unfolded && enclosing.is_some()) {
             return enclosing;
         }
 
-        self.context.storage[id].origin.or(enclosing)
+        origin.or(enclosing)
     }
 
     fn expression(&self, env: &Env, id: ExpressionId) -> Option<V> {
@@ -593,7 +601,8 @@ where
                     values.push(arg);
                 }
 
-                let enclosing = self.call_origin.replace(self.application_origin(env, id));
+                let enclosing =
+                    self.call_origin.replace(self.local_origin(env, storage[id].origin));
                 let result = self.apply(f, values, uncurried, *synthetic);
                 self.call_origin.set(enclosing);
                 return result;
@@ -725,8 +734,12 @@ where
                 let worker = self.fresh(parameter.name.clone(), parameter.representation)?;
                 inner.bindings.push((parameter.id, Rc::new(Value::Local(worker.clone()))));
 
-                let function = self.eval(&inner, binding.expression)?;
-                Value::Recursive(worker, function, self.eval(&inner, *body)?)
+                let binding = LocalBinding {
+                    parameter: worker,
+                    value: self.eval(&inner, binding.expression)?,
+                    origin: self.local_origin(env, binding.origin),
+                };
+                Value::Recursive(binding, self.eval(&inner, *body)?)
             }
             E::Let { recursive: false, bindings, body } => {
                 let mut inner = env.nested(bindings.len());
@@ -737,6 +750,7 @@ where
                         self.eval(&inner, binding.expression)?,
                         &p.name,
                         p.representation,
+                        self.local_origin(env, binding.origin),
                         &mut lets,
                     )?;
                     inner.bindings.push((p.id, v));
@@ -752,6 +766,7 @@ where
                     self.eval(env, *value)?,
                     "value",
                     Representation::Uniform,
+                    self.local_origin(env, storage[id].origin),
                     &mut lets,
                 )?;
                 if !self.match_pattern(self.storage(env), &mut inner.bindings, *pattern, &v)? {
@@ -781,14 +796,14 @@ where
                 {
                     return Some(self.reduce(action));
                 }
-                Value::Bind(action, p, result)
+                Value::Bind(action, p, result, self.local_origin(env, storage[id].origin))
             }
             E::Effect {
                 effect: EffectExpression::UncurriedApplication { function, arguments },
             } => {
                 let f = self.eval(env, *function)?;
                 let args = arguments.iter().map(|id| self.eval(env, *id)).collect::<Option<_>>()?;
-                Value::EffectCall(f, args, self.application_origin(env, id))
+                Value::EffectCall(f, args, self.local_origin(env, storage[id].origin))
             }
             _ if input => Value::Original(id),
             _ => return None,

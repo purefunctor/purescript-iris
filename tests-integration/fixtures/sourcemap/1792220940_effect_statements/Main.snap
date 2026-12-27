@@ -23,20 +23,20 @@ source: tests-integration/src/fixtures.rs
    |        ^ (paired) 19:1 paired name =
    |                              ^ 19:1 paired name =
  8 |   const start = record("start");
-   |   ^ 20:3 let start = record "start"
+   |   ^ 20:7 start = record "start"
    |                 ^ 20:15 record "start"
  9 |   const finish = record(name);
-   |   ^ 20:3 let start = record "start"
+   |   ^ 21:7 finish = record name
    |                  ^ 21:16 record name
 10 |   return () => {
-   |   ^ (paired) 20:3 let start = record "start"
-   |                ^ 20:3 let start = record "start"
+   |   ^ (paired) 22:6 andThen start finish
+   |                ^ 22:6 andThen start finish
 11 |     start();
-   |     ^ 20:3 let start = record "start"
+   |     ^ 22:6 andThen start finish
 12 |     return finish();
-   |     ^ 20:3 let start = record "start"
+   |     ^ 22:6 andThen start finish
 13 |   };
-   |   ^ 20:3 let start = record "start"
+   |   ^ 22:6 andThen start finish
 14 | }
    | ^ 19:1 paired name =
 15 | export const record = $foreign["record"];
