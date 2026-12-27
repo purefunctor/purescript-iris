@@ -118,10 +118,10 @@ struct Eval<'a, 'c, Q> {
     expanded_match: Cell<bool>,
     simplified_match: Cell<bool>,
 
-    active: RefCell<FxHashSet<GlobalId>>,
+    active: &'a RefCell<FxHashSet<GlobalId>>,
     level: Cell<usize>,
-    shared: RefCell<FxHashMap<*const Value, (V, usize)>>,
-    uses: RefCell<FxHashMap<LocalId, usize>>,
+    shared: &'a RefCell<FxHashMap<*const Value, (V, usize)>>,
+    uses: &'a RefCell<FxHashMap<LocalId, usize>>,
 }
 
 pub(super) fn normalize<Q>(
@@ -163,6 +163,10 @@ where
     let original_count = context.storage.expression_count();
     let mut visited = ExpressionVisitation::default();
     visited.reset();
+
+    let active = RefCell::default();
+    let shared = RefCell::default();
+    let uses = RefCell::default();
 
     while let Some((id, mut round, generated)) = pending.pop() {
         if !visited.insert(&context.storage, id) {
@@ -208,10 +212,10 @@ where
                 expanded_match: Cell::new(false),
                 simplified_match: Cell::new(false),
 
-                active: RefCell::default(),
+                active: &active,
                 level: Cell::new(0),
-                shared: RefCell::default(),
-                uses: RefCell::default(),
+                shared: &shared,
+                uses: &uses,
             };
 
             let mut eval = evaluator(true);

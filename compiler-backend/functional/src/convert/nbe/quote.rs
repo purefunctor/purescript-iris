@@ -42,6 +42,10 @@ where
         first: bool,
         generated: Option<GlobalId>,
     ) -> Option<V> {
+        debug_assert!(self.active.borrow().is_empty());
+        self.shared.borrow_mut().clear();
+        self.uses.borrow_mut().clear();
+
         let storage = &self.context.storage;
         if let ExpressionKind::Guarded { alternatives } = &storage[id].kind {
             let mut branches = Vec::new();
