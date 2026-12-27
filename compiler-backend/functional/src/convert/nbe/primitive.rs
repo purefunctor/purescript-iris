@@ -232,6 +232,72 @@ where
         Some(self.reduce(self.wrap(lets, result)))
     }
 
+    fn ordering_operand(&self, dictionary: &Global) -> Option<PrimitiveType> {
+        use super::super::inline::call;
+        use ExpressionKind as E;
+
+        let GlobalId::Instance(id) = dictionary.id else { return None };
+        let core = &self.context.functional_core;
+        let primitive = |id| {
+            let instance = core.known_instances.get(&id)?;
+            ORD_INSTANCES.iter().find_map(|(i, ty)| (i == instance).then_some(*ty))
+        };
+        if let Some(operand) = primitive(id) {
+            return Some(operand);
+        }
+
+        let InstanceIdentity::Derived(owner, _) = id else { return None };
+        let (env, root) = self.definition(dictionary, 0)?;
+        let storage = self.storage(&env);
+        let E::Record { fields } = &storage[root].kind else { return None };
+        let member = fields.iter().find(|f| {
+            let FieldIdentity::Member(file, term) = f.field.identity else { return false };
+            core.known_terms.get(&(file, term)) == Some(&KnownTerm::DataOrdCompare)
+        })?;
+        let E::Abstraction { parameters, body, implicit: false } = &storage[member.expression].kind
+        else {
+            return None;
+        };
+
+        let (head, args, _) = call(storage, *body)?;
+        let [left, right] = parameters.as_ref() else { return None };
+        let [prefix @ .., a, b] = args.as_ref() else { return None };
+        for (pattern, arg) in [(*left, *a), (*right, *b)] {
+            let PatternKind::Variable(p) = &storage[pattern].kind else { return None };
+            let E::Local { parameter } = &storage[arg].kind else { return None };
+            if parameter.id != p.id {
+                return None;
+            }
+        }
+
+        let (selector, dict) = match prefix {
+            [dict] => (head, *dict),
+            [] => {
+                let E::Global { global } = &storage[head].kind else { return None };
+                let GlobalId::Generated(file, _) = global.id else { return None };
+                if owner != file {
+                    return None;
+                }
+
+                let (_, root) = self.definition(global, 2)?;
+                let (selector, args, _) = call(storage, root)?;
+                let [dict] = args.as_ref() else { return None };
+                (selector, *dict)
+            }
+            _ => return None,
+        };
+
+        let E::Global { global } = &storage[selector].kind else { return None };
+        let GlobalId::Term(file, term) = global.id else { return None };
+        if member.field.identity != FieldIdentity::Member(file, term) {
+            return None;
+        }
+
+        let E::Global { global } = &storage[dict].kind else { return None };
+        let GlobalId::Instance(id) = global.id else { return None };
+        primitive(id)
+    }
+
     fn foreign(&self, known: KnownTerm, args: &[V]) -> Option<V> {
         use KnownTerm as K;
 
@@ -242,9 +308,10 @@ where
         }
 
         if let [dict, a, b] = args
-            && let Value::Global(Global { id: GlobalId::Instance(id), .. }) = dict.as_ref()
-            && let Some(instance) = self.context.functional_core.known_instances.get(id)
-            && let Some((_, operand)) = ORD_INSTANCES.iter().find(|(i, _)| i == instance)
+            && let Value::Global(dictionary) = dict.as_ref()
+            && (matches!(known, K::DataOrdMax | K::DataOrdMin)
+                || ORD_FUNCTIONS.iter().any(|(k, _)| *k == known))
+            && let Some(operand) = self.ordering_operand(dictionary)
         {
             if matches!(known, K::DataOrdMax | K::DataOrdMin) {
                 let mut lets = Vec::new();
@@ -255,17 +322,17 @@ where
                 } else {
                     Comparison::LessThanOrEqual
                 };
-                let op = BinaryOperator::Comparison { operand: *operand, comparison };
+                let op = BinaryOperator::Comparison { operand, comparison };
                 let test = self.binary(op, left.clone(), right.clone());
                 let (yes, no) = if known == K::DataOrdMax { (right, left) } else { (left, right) };
                 return Some(self.wrap(lets, Rc::new(Value::Branch(test, yes, no))));
             }
 
-            if *operand == PrimitiveType::Number {
+            if operand == PrimitiveType::Number {
                 return None;
             }
             let (_, comparison) = ORD_FUNCTIONS.iter().find(|(k, _)| *k == known)?;
-            let op = BinaryOperator::Comparison { operand: *operand, comparison: *comparison };
+            let op = BinaryOperator::Comparison { operand, comparison: *comparison };
             return Some(self.binary(op, a.clone(), b.clone()));
         }
 

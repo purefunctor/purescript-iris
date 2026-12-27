@@ -1,0 +1,9 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Terms
+after :: Keys.Key -> Keys.Key -> Prim.Boolean
+earlier :: Keys.Key -> Keys.Key -> Keys.Key
+afterDescending :: Keys.ReverseKey -> Keys.ReverseKey -> Prim.Boolean
+
+Types
