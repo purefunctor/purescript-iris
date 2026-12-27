@@ -1,0 +1,33 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Terms
+Proxy :: forall k (@a :: k). Main.Proxy @k (a :: k)
+mkA ::
+  forall (r :: Prim.Row Prim.Type).
+    Main.Proxy @(Prim.Row Prim.Type) (r :: Prim.Row Prim.Type) ->
+    Main.Proxy @(Prim.Row Prim.Type) ( a :: Prim.Int | (r :: Prim.Row Prim.Type) )
+mkB ::
+  forall (r :: Prim.Row Prim.Type).
+    Main.Proxy @(Prim.Row Prim.Type) (r :: Prim.Row Prim.Type) ->
+    Main.Proxy @(Prim.Row Prim.Type) ( b :: Prim.Int | (r :: Prim.Row Prim.Type) )
+choose :: forall x. x -> x -> x
+matching ::
+  forall (r :: Prim.Row Prim.Type).
+    Main.Proxy @(Prim.Row Prim.Type) (r :: Prim.Row Prim.Type) ->
+    Main.Proxy @(Prim.Row Prim.Type) ( a :: Prim.Int | (r :: Prim.Row Prim.Type) )
+independent ::
+  forall (t0 :: Prim.Row Prim.Type).
+    Main.Proxy @(Prim.Row Prim.Type) ( b :: Prim.Int | (t0 :: Prim.Row Prim.Type) ) ->
+    Main.Proxy @(Prim.Row Prim.Type) ( a :: Prim.Int | (t0 :: Prim.Row Prim.Type) ) ->
+    Main.Proxy @(Prim.Row Prim.Type) ( a :: Prim.Int, b :: Prim.Int | (t0 :: Prim.Row Prim.Type) )
+conflicting ::
+  forall (r :: Prim.Row Prim.Type).
+    Main.Proxy @(Prim.Row Prim.Type) (r :: Prim.Row Prim.Type) ->
+    Main.Proxy @(Prim.Row Prim.Type) ( a :: Prim.Int | (r :: Prim.Row Prim.Type) )
+
+Types
+Proxy :: forall k. k -> Prim.Type
+
+Roles
+Proxy = [Phantom]

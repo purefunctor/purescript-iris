@@ -1,0 +1,14 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Error! · [CannotUnify] · Main.purs:17:33
+  •
+  │
+  • Could not match '( b :: Int | (r :: Row Type) )' with '( a :: Int | (r :: Row Type) )'
+  │
+  │   conflicting p = choose (mkA p) (mkB p)
+  │                                   ╰────
+  │
+  • While matching 'Proxy @(Row Type) ( b :: Int | (r :: Row Type) )' with 'Proxy @(Row Type) ( a ::
+  │ Int | (r :: Row Type) )'
+  •

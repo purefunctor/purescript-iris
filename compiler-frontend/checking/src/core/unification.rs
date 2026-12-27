@@ -391,7 +391,7 @@ where
             if let (Type::Row(t1_row_id), Type::Row(t2_row_id)) =
                 (t1_argument_core, t2_argument_core)
             {
-                subtype_rows(state, context, *t1_row_id, *t2_row_id)
+                subtype_rows(state, context, (t1_argument, *t1_row_id), (t2_argument, *t2_row_id))
             } else {
                 unify_core(state, context, t1_expanded, t2_expanded)
             }
@@ -1080,7 +1080,7 @@ where
     }
 
     let extras = (left_only, right_only);
-    unify_row_tails(state, context, t1_row.tail, t2_row.tail, extras)
+    unify_row_tails(state, context, (t1, t1_row.tail), (t2, t2_row.tail), extras)
 }
 
 pub(super) struct ServiceGroup<'a> {
@@ -1213,14 +1213,14 @@ where
 fn subtype_rows<Q>(
     state: &mut CheckState,
     context: &CheckContext<Q>,
-    t1: RowTypeId,
-    t2: RowTypeId,
+    (t1, t1_row_id): (TypeId, RowTypeId),
+    (t2, t2_row_id): (TypeId, RowTypeId),
 ) -> QueryResult<Unified>
 where
     Q: ExternalQueries,
 {
-    let t1_row = context.lookup_row_type(t1);
-    let t2_row = context.lookup_row_type(t2);
+    let t1_row = context.lookup_row_type(t1_row_id);
+    let t2_row = context.lookup_row_type(t2_row_id);
 
     let (left_only, right_only, unified) =
         partition_row_fields(state, context, t1_row, t2_row, subtype_core::<NonElaborating, Q>)?;
@@ -1241,7 +1241,7 @@ where
     }
 
     let extras = (left_only, right_only);
-    unify_row_tails(state, context, t1_row.tail, t2_row.tail, extras)
+    unify_row_tails(state, context, (t1, t1_row.tail), (t2, t2_row.tail), extras)
 }
 
 fn partition_row_fields<Q, F>(
@@ -1283,8 +1283,8 @@ where
 fn unify_row_tails<Q>(
     state: &mut CheckState,
     context: &CheckContext<Q>,
-    t1_tail: Option<TypeId>,
-    t2_tail: Option<TypeId>,
+    (t1, t1_tail): (TypeId, Option<TypeId>),
+    (t2, t2_tail): (TypeId, Option<TypeId>),
     (extras_left, extras_right): (Vec<RowField>, Vec<RowField>),
 ) -> QueryResult<Unified>
 where
@@ -1319,6 +1319,15 @@ where
         (Some(t1_tail), Some(t2_tail)) => {
             if extras_left.is_empty() && extras_right.is_empty() {
                 return unify_core(state, context, t1_tail, t2_tail);
+            }
+
+            let t1_tail_expanded = normalise::expand(state, context, t1_tail)?;
+            let t2_tail_expanded = normalise::expand(state, context, t2_tail)?;
+
+            if t1_tail_expanded == t2_tail_expanded
+                && let Type::Unification(_) = context.lookup_type(t1_tail_expanded)
+            {
+                return Ok(Unified::Mismatch { t1, t2 });
             }
 
             let tail_kind = state.fresh_unification(context.queries, context.prim.t);

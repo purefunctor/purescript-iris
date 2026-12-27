@@ -1,0 +1,20 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+data Proxy :: forall k. k -> Prim.Type
+data Proxy @a
+  | Proxy :: Main.Proxy a
+
+use :: forall s x.
+  ({ p :: Main.Proxy @(Prim.Row Prim.Type) (Main.With s) | x } -> Prim.Int) ->
+  Main.Proxy @(Prim.Row Prim.Type) s ->
+  Main.Proxy @(Prim.Row Prim.Type) x
+use = \_ -> \_ -> Proxy
+
+open :: forall v. { b :: Prim.Int, p :: Main.Proxy @(Prim.Row Prim.Type) v | v } -> Prim.Int
+open = \_ -> 0
+
+test :: forall s.
+  Main.Proxy @(Prim.Row Prim.Type) s ->
+  Main.Proxy @(Prim.Row Prim.Type) ( b :: Prim.Int | Main.With s )
+test = \s -> use open s
