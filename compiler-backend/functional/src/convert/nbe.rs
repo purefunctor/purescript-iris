@@ -12,7 +12,9 @@ use files::FileId;
 use rustc_hash::{FxHashMap, FxHashSet};
 use smol_str::SmolStr;
 
-use crate::optimize::{ExpressionVisitation, for_each_expression_child};
+use crate::optimize::{
+    EffectPosition, ExpressionVisitation, for_each_evaluated_child, for_each_expression_child,
+};
 use crate::tree::*;
 
 use super::known::KnownTerm;
@@ -156,7 +158,7 @@ where
             let id = declaration.global.id;
             let generated =
                 (!declaration.exported && matches!(id, GlobalId::Generated(..))).then_some(id);
-            pending.push((root, 0, generated));
+            pending.push((root, 0, generated, EffectPosition::Constructed));
         }
     }
 
@@ -168,7 +170,7 @@ where
     let shared = RefCell::default();
     let uses = RefCell::default();
 
-    while let Some((id, mut round, generated)) = pending.pop() {
+    while let Some((id, mut round, generated, position)) = pending.pop() {
         if !visited.insert(&context.storage, id) {
             continue;
         }
@@ -229,10 +231,10 @@ where
             };
 
             let mut eval = evaluator(true);
-            let mut normal = eval.normal_form(id, round == 0, generated);
+            let mut normal = eval.normal_form(id, round == 0, generated, position);
             if normal.is_none() && eval.expanded_match.get() {
                 eval = evaluator(false);
-                normal = eval.normal_form(id, round == 0, generated);
+                normal = eval.normal_form(id, round == 0, generated, position);
             }
 
             if let Some(error) = defs.error.take() {
@@ -247,9 +249,19 @@ where
             round += 1;
         }
 
-        for_each_expression_child(&context.storage[id].kind, |child| {
+        let kind = &context.storage[id].kind;
+        let position = match kind {
+            ExpressionKind::Effect { .. } => EffectPosition::Executed,
+            _ => position,
+        };
+        for_each_evaluated_child(kind, position, |child, evaluation| {
             let original = (child.into_raw().into_u32() as usize) < original_count;
-            pending.push((child, if original { 0 } else { round }, None));
+            pending.push((
+                child,
+                if original { 0 } else { round },
+                None,
+                evaluation.effect_position,
+            ));
         });
     }
 

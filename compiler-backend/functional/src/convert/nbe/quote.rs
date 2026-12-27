@@ -41,6 +41,7 @@ where
         id: ExpressionId,
         first: bool,
         generated: Option<GlobalId>,
+        position: EffectPosition,
     ) -> Option<V> {
         debug_assert!(self.active.borrow().is_empty());
         self.shared.borrow_mut().clear();
@@ -94,6 +95,11 @@ where
         }
 
         let normal = self.quote(&value, &mut score, 0)?;
+
+        if position == EffectPosition::Executed && matches!(normal.as_ref(), Value::EffectCall(..))
+        {
+            score -= 2;
+        }
 
         if let ExpressionKind::Case { alternatives, .. } = &storage[id].kind {
             let original = initial - 1 + case_cost(alternatives.len());
