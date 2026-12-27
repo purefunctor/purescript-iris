@@ -13,7 +13,7 @@ use oxc_ast::ast::{
 use oxc_ast_visit::{Visit, walk};
 use oxc_parser::Parser;
 use oxc_span::SourceType;
-use oxc_syntax::module_record::{ExportEntry, ExportExportName};
+use oxc_syntax::module_record::{ExportEntry, ExportExportName, ExportLocalName};
 use smol_str::SmolStr;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -82,38 +82,33 @@ pub fn parse_module(kind: ForeignSourceKind, content: &str) -> ForeignModule {
     let mut functions = BTreeMap::new();
     let mut aliases = BTreeMap::new();
     let mut variables = BTreeSet::new();
-    let mut constants = BTreeSet::new();
-    let mut pure_prefixes = BTreeMap::new();
-    let mut forwarders = BTreeMap::new();
+    let mut locals = BTreeMap::new();
 
     for statement in &parsed.program.body {
         let declaration = match statement {
-            Statement::VariableDeclaration(declaration) => declaration,
-            Statement::ExportDeclaration(export) => match &export.declaration {
-                Declaration::VariableDeclaration(declaration) => declaration,
-                Declaration::FunctionDeclaration(function) => {
-                    let Some(id) = &function.id else { continue };
-                    let prefix = if !function.r#async
-                        && !function.generator
-                        && simple_parameters(&function.params)
-                        && let Some(body) = &function.body
-                        && let [Statement::ReturnStatement(ret)] = body.statements.as_slice()
-                        && let Some(value) = &ret.argument
-                        && is_closure(value)
-                    {
-                        1 + pure_prefix(value, &variables)
-                    } else {
-                        0
-                    };
+            Statement::ExportDeclaration(export) => Some(&export.declaration),
+            _ => statement.as_declaration(),
+        };
+        let declaration = match declaration {
+            Some(Declaration::VariableDeclaration(declaration)) => declaration,
+            Some(Declaration::FunctionDeclaration(function)) => {
+                let Some(id) = &function.id else { continue };
+                let prefix = if !function.r#async
+                    && !function.generator
+                    && simple_parameters(&function.params)
+                    && let Some(body) = &function.body
+                    && let [Statement::ReturnStatement(ret)] = body.statements.as_slice()
+                    && let Some(value) = &ret.argument
+                    && is_closure(value)
+                {
+                    1 + pure_prefix(value, &variables)
+                } else {
+                    0
+                };
 
-                    functions.insert(SmolStr::new(id.name.as_str()), prefix);
-                    continue;
-                }
-                _ => {
-                    aliases.clear();
-                    continue;
-                }
-            },
+                functions.insert(SmolStr::new(id.name.as_str()), prefix);
+                continue;
+            }
             _ => {
                 aliases.clear();
                 continue;
@@ -137,42 +132,51 @@ pub fn parse_module(kind: ForeignSourceKind, content: &str) -> ForeignModule {
                 variables.insert(id.name.as_str());
             }
 
-            let exported = matches!(statement, Statement::ExportDeclaration(_))
-                && declaration.kind == VariableDeclarationKind::Const;
-            if exported {
-                let name = SmolStr::new(id.name.as_str());
-                if let Some(arity) = forwarding_arity(value) {
-                    forwarders.insert(name.clone(), arity);
-                }
-                constants.insert(name);
-            }
-
             let prefix = match value.without_parentheses() {
                 Expression::Identifier(reference) => {
                     aliases.get(reference.name.as_str()).copied().unwrap_or(0)
                 }
                 value => pure_prefix(value, &variables),
             };
-            if prefix == 0 {
-                aliases.clear();
-                continue;
+
+            if declaration.kind == VariableDeclarationKind::Const {
+                locals.insert(id.name.as_str(), (prefix, forwarding_arity(value)));
             }
 
-            let name = SmolStr::new(id.name.as_str());
-            aliases.insert(name.clone(), prefix);
-            if exported {
-                pure_prefixes.insert(name, prefix);
+            if prefix == 0 {
+                aliases.clear();
+            } else {
+                aliases.insert(id.name.as_str(), prefix);
             }
         }
     }
 
     if !functions.is_empty() {
         StableFunctions(&mut functions).visit_program(&parsed.program);
-        for (name, prefix) in functions {
-            constants.insert(name.clone());
-            if prefix > 0 {
-                pure_prefixes.insert(name, prefix);
-            }
+    }
+
+    let mut constants = BTreeSet::new();
+    let mut pure_prefixes = BTreeMap::new();
+    let mut forwarders = BTreeMap::new();
+
+    for entry in &parsed.module_record.local_export_entries {
+        let ExportLocalName::Name(local) = &entry.local_name else { continue };
+        let Some(name) = export_name(entry) else { continue };
+        let local = local.name.as_str();
+        let Some((prefix, arity)) = locals
+            .get(local)
+            .copied()
+            .or_else(|| functions.get(local).map(|prefix| (*prefix, None)))
+        else {
+            continue;
+        };
+
+        constants.insert(name.clone());
+        if prefix > 0 {
+            pure_prefixes.insert(name.clone(), prefix);
+        }
+        if let Some(arity) = arity {
+            forwarders.insert(name, arity);
         }
     }
 
@@ -436,6 +440,10 @@ mod tests {
             export function mutable(x) { return y => x(y); }
             export function destructured(x) { return y => x(y); }
             export function reassigned(x) { return x; }
+            function local(x) { return y => x(y); }
+            const privateForce = f => f();
+            export { local as renamed, mutable as changed, privateForce as force };
+            export { external } from "other";
             export function replace() {
                 mutable = observe;
                 ({ destructured } = source);
@@ -450,7 +458,13 @@ mod tests {
         assert!(!module.constants.contains("mutable"));
         assert!(!module.constants.contains("destructured"));
         assert!(!module.constants.contains("reassigned"));
-        assert_eq!(module.pure_prefixes.len(), 3);
+        assert!(module.constants.contains("renamed"));
+        assert!(!module.constants.contains("local"));
+        assert!(!module.constants.contains("changed"));
+        assert!(!module.constants.contains("external"));
+        assert_eq!(module.forwarders["force"], 1);
+        assert_eq!(module.pure_prefixes.len(), 4);
+        assert_eq!(module.pure_prefixes["renamed"], 1);
         assert_eq!(module.pure_prefixes["first"], 2);
         assert_eq!(module.pure_prefixes["second"], 2);
         assert_eq!(module.pure_prefixes["stable"], 1);
