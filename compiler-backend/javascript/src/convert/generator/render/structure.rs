@@ -2,11 +2,11 @@
 
 use std::cell::OnceCell;
 
-use functional::initializers::cyclic_initializers;
+use building_types::QueryResult;
+use functional::initializers::{cyclic_initializers, initializer_postorder};
 use functional::optimize::for_each_expression_child;
 use functional::tree::{
-    BinaryOperator, Declaration, DeclarationKind, ExpressionId, ExpressionKind, Global, GlobalId,
-    Module,
+    BinaryOperator, DeclarationKind, ExpressionId, ExpressionKind, Global, GlobalId, Module,
 };
 use itertools::Itertools;
 use rustc_hash::{FxHashMap, FxHashSet};
@@ -32,21 +32,14 @@ pub(super) fn collect_module_references(module: &Module) -> Vec<Global> {
     globals
 }
 
-pub(super) fn delayed_instance(module: &Module, declaration: &Declaration) -> bool {
-    if !matches!(declaration.global.id, GlobalId::Instance(_)) {
-        return false;
-    }
-
-    let DeclarationKind::Value(root) = declaration.kind else { return false };
-    let ExpressionKind::Record { fields } = &module.storage[root].kind else { return false };
-
-    fields.iter().all(|field| {
-        let kind = &module.storage[field.expression].kind;
-        is_abstraction(kind) || matches!(kind, ExpressionKind::Literal { .. })
-    })
-}
-
-pub(super) fn cyclic_instance_initializers(module: &Module) -> FxHashSet<GlobalId> {
+pub(super) fn instance_initializers<Q>(
+    queries: &Q,
+    module: &Module,
+    partials: &mut FxHashSet<ExpressionId>,
+) -> QueryResult<(FxHashSet<GlobalId>, FxHashSet<GlobalId>)>
+where
+    Q: crate::ExternalQueries,
+{
     let initializers =
         module.declarations.iter().filter_map(|declaration| match declaration.kind {
             DeclarationKind::Value(expression)
@@ -59,6 +52,12 @@ pub(super) fn cyclic_instance_initializers(module: &Module) -> FxHashSet<GlobalI
             | DeclarationKind::Foreign { .. } => None,
         });
     let initializers = initializers.collect_vec();
+
+    let mut lazy = FxHashSet::default();
+    let mut direct = FxHashSet::default();
+    if !initializers.iter().any(|(d, _)| matches!(d.global.id, GlobalId::Instance(_))) {
+        return Ok((lazy, direct));
+    }
 
     let initializer_positions = initializers
         .iter()
@@ -78,18 +77,51 @@ pub(super) fn cyclic_instance_initializers(module: &Module) -> FxHashSet<GlobalI
         initializer_dependencies[position].dedup();
     }
 
-    let cyclic_positions = cyclic_initializers(&initializer_dependencies);
-    let mut lazy = FxHashSet::default();
-    for ((declaration, _), cyclic) in initializers.into_iter().zip(cyclic_positions) {
-        if !cyclic || delayed_instance(module, declaration) {
+    let cyclic = cyclic_initializers(&initializer_dependencies);
+    for (position, (declaration, expression)) in initializers.iter().enumerate() {
+        let dependencies = &mut initializer_dependencies[position];
+        dependencies.clear();
+        if matches!(declaration.global.id, GlobalId::Instance(_)) {
+            traversal.visit(module, *expression, false, |global| {
+                if let Some(&dependency) = initializer_positions.get(&global.id) {
+                    dependencies.push(dependency);
+                }
+            });
+        }
+    }
+
+    let mut unavailable = initializer_positions.keys().copied().collect();
+    'instances: for position in initializer_postorder(&initializer_dependencies) {
+        let (declaration, root) = initializers[position];
+        let id = declaration.global.id;
+        if !matches!(id, GlobalId::Instance(_)) {
             continue;
         }
-        if !matches!(declaration.global.id, GlobalId::Instance(_)) {
-            return FxHashSet::default();
+
+        let ExpressionKind::Record { fields } = &module.storage[root].kind else { continue };
+        for field in fields.iter() {
+            if !super::partial::inert(queries, module, &unavailable, partials, field.expression)? {
+                continue 'instances;
+            }
         }
-        lazy.insert(declaration.global.id);
+
+        direct.insert(id);
+        unavailable.remove(&id);
     }
-    lazy
+
+    for ((declaration, _), cyclic) in initializers.into_iter().zip(cyclic) {
+        let id = declaration.global.id;
+        if !cyclic || direct.contains(&id) {
+            continue;
+        }
+        if !matches!(id, GlobalId::Instance(_)) {
+            lazy.clear();
+            break;
+        }
+        lazy.insert(id);
+    }
+
+    Ok((lazy, direct))
 }
 
 pub(super) struct ReachableExpressions<'m> {

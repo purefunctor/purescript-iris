@@ -28,8 +28,8 @@ use super::declaration::{
 };
 use super::references::GlobalTraversal;
 use super::structure::{
-    ReachableExpressions, collect_module_references, cyclic_instance_initializers,
-    delayed_instance, has_local_lazy_initializers, has_runtime_operators,
+    ReachableExpressions, collect_module_references, has_local_lazy_initializers,
+    has_runtime_operators, instance_initializers,
 };
 use super::stylex::{collect_stylex_references, collect_stylex_theme};
 use super::tail_call::{TailCallIdentity, TailCallProfile, global_profiles, tail_call_groups};
@@ -119,8 +119,17 @@ impl<'m> Generator<'m> {
             kind: foreign_kind.unwrap_or(ForeignSourceKind::JavaScript),
         });
 
-        let lazy_globals = cyclic_instance_initializers(module);
-        let pure_partials = super::partial::pure_partials(queries, module, &lazy_globals)?;
+        let mut pure_partials = Default::default();
+        let (lazy_globals, direct_instances) =
+            instance_initializers(queries, module, &mut pure_partials)?;
+        super::partial::pure_partials(
+            queries,
+            module,
+            &lazy_globals,
+            &direct_instances,
+            &mut pure_partials,
+        )?;
+
         let requires_runtime = !lazy_globals.is_empty()
             || has_local_lazy_initializers(module, &reachable)
             || has_runtime_operators(&reachable);
@@ -172,6 +181,7 @@ impl<'m> Generator<'m> {
             runtime_namespace,
             requires_runtime: Cell::new(requires_runtime),
             lazy_global_names,
+            direct_instances,
             pure_partials,
             global_tail_call_groups,
             global_tail_call_group_positions,
@@ -418,7 +428,8 @@ fn sorted_value_declarations<'m>(generator: &'m Generator<'_>) -> Vec<(&'m Decla
     let mut components = initializer_components(&lexical_dependencies);
     for component in &mut components {
         component.sort_unstable_by_key(|&position| {
-            (!delayed_instance(generator.module, values[position]), strict_positions[position])
+            let direct = generator.direct_instances.contains(&values[position].global.id);
+            (!direct, strict_positions[position])
         });
     }
     components

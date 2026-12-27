@@ -3,4 +3,6 @@ export const observe = n => {
   calls.push(n);
   return n;
 };
-export const collect = x => y => z => [x, y, z];
+var collectImpl = x => y => z => [x, y, z];
+export const collect = collectImpl;
+collectImpl = observe;

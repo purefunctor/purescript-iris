@@ -6,7 +6,11 @@ use building_types::{QueryResult, Severity};
 use files::{FileId, ForeignFileCandidates, ForeignSourceKind};
 use indexing::{IndexedModule, IndexedTermItemKind, TermItemId};
 use oxc_allocator::Allocator;
-use oxc_ast::ast::{BindingPattern, Declaration, Expression, Statement, VariableDeclarationKind};
+use oxc_ast::ast::{
+    AssignmentTargetPropertyIdentifier, BindingPattern, Declaration, Expression, FormalParameters,
+    IdentifierReference, SimpleAssignmentTarget, Statement, VariableDeclarationKind,
+};
+use oxc_ast_visit::{Visit, walk};
 use oxc_parser::Parser;
 use oxc_span::SourceType;
 use oxc_syntax::module_record::{ExportEntry, ExportExportName};
@@ -67,31 +71,132 @@ pub fn parse_module(kind: ForeignSourceKind, content: &str) -> ForeignModule {
     let exports = entries.filter_map(export_name);
     let exports = exports.collect();
 
+    let mut functions = BTreeMap::new();
+    let mut aliases = BTreeMap::new();
+    let mut variables = BTreeSet::new();
     let mut pure_prefixes = BTreeMap::new();
+
     for statement in &parsed.program.body {
-        let Statement::ExportDeclaration(export) = statement else { continue };
-        let Declaration::VariableDeclaration(declaration) = &export.declaration else {
-            continue;
+        let declaration = match statement {
+            Statement::VariableDeclaration(declaration) => declaration,
+            Statement::ExportDeclaration(export) => match &export.declaration {
+                Declaration::VariableDeclaration(declaration) => declaration,
+                Declaration::FunctionDeclaration(function) => {
+                    if let Some(id) = &function.id
+                        && !function.r#async
+                        && !function.generator
+                        && simple_parameters(&function.params)
+                        && let Some(body) = &function.body
+                        && let [Statement::ReturnStatement(ret)] = body.statements.as_slice()
+                        && let Some(value) = &ret.argument
+                        && is_closure(value)
+                    {
+                        let prefix = 1 + pure_prefix(value, &variables);
+                        functions.insert(SmolStr::new(id.name.as_str()), prefix);
+                    }
+                    continue;
+                }
+                _ => {
+                    aliases.clear();
+                    continue;
+                }
+            },
+            _ => {
+                aliases.clear();
+                continue;
+            }
         };
-        if declaration.kind != VariableDeclarationKind::Const {
+
+        if declaration.kind.is_using() {
+            aliases.clear();
             continue;
         }
 
         for variable in &declaration.declarations {
-            let BindingPattern::BindingIdentifier(id) = &variable.id else { continue };
-            let Some(value) = &variable.init else { continue };
-            let prefix = pure_prefix(value);
-            if prefix > 0 {
-                pure_prefixes.insert(SmolStr::new(id.name.as_str()), prefix);
+            let (BindingPattern::BindingIdentifier(id), Some(value)) =
+                (&variable.id, &variable.init)
+            else {
+                aliases.clear();
+                continue;
+            };
+
+            if declaration.kind == VariableDeclarationKind::Var {
+                variables.insert(id.name.as_str());
+            }
+
+            let prefix = match value.without_parentheses() {
+                Expression::Identifier(reference) => {
+                    aliases.get(reference.name.as_str()).copied().unwrap_or(0)
+                }
+                value => pure_prefix(value, &variables),
+            };
+            if prefix == 0 {
+                aliases.clear();
+                continue;
+            }
+
+            let name = SmolStr::new(id.name.as_str());
+            aliases.insert(name.clone(), prefix);
+            if matches!(statement, Statement::ExportDeclaration(_))
+                && declaration.kind == VariableDeclarationKind::Const
+            {
+                pure_prefixes.insert(name, prefix);
             }
         }
+    }
+
+    if !functions.is_empty() {
+        StableFunctions(&mut functions).visit_program(&parsed.program);
+        pure_prefixes.extend(functions);
     }
 
     ForeignModule { exports, pure_prefixes, errors }
 }
 
-fn pure_prefix(mut value: &Expression<'_>) -> usize {
-    let mut depth = 0usize;
+struct StableFunctions<'a>(&'a mut BTreeMap<SmolStr, usize>);
+
+impl<'a> Visit<'a> for StableFunctions<'_> {
+    fn visit_identifier_reference(&mut self, reference: &IdentifierReference<'a>) {
+        if reference.name == "eval" {
+            self.0.clear();
+        }
+    }
+
+    fn visit_simple_assignment_target(&mut self, target: &SimpleAssignmentTarget<'a>) {
+        if let SimpleAssignmentTarget::AssignmentTargetIdentifier(id) = target {
+            self.0.remove(id.name.as_str());
+        }
+        walk::walk_simple_assignment_target(self, target);
+    }
+
+    fn visit_assignment_target_property_identifier(
+        &mut self,
+        target: &AssignmentTargetPropertyIdentifier<'a>,
+    ) {
+        self.0.remove(target.binding.name.as_str());
+        walk::walk_assignment_target_property_identifier(self, target);
+    }
+}
+
+fn simple_parameters(parameters: &FormalParameters<'_>) -> bool {
+    parameters.rest.is_none()
+        && parameters.items.iter().all(|parameter| {
+            parameter.initializer.is_none()
+                && matches!(parameter.pattern, BindingPattern::BindingIdentifier(_))
+        })
+}
+
+fn is_closure(value: &Expression<'_>) -> bool {
+    matches!(
+        value.without_parentheses(),
+        Expression::FunctionExpression(_) | Expression::ArrowFunctionExpression(_)
+    )
+}
+
+fn pure_prefix(mut value: &Expression<'_>, variables: &BTreeSet<&str>) -> usize {
+    let mut prefix = 0;
+    let mut arguments = Vec::new();
+
     loop {
         let (parameters, body, expression) = match value.without_parentheses() {
             Expression::FunctionExpression(function)
@@ -102,26 +207,56 @@ fn pure_prefix(mut value: &Expression<'_>) -> usize {
             Expression::ArrowFunctionExpression(arrow) if !arrow.r#async => {
                 (&arrow.params, arrow.body.as_function_body(), arrow.get_expression())
             }
-            _ => return depth.saturating_sub(1),
+            _ => return prefix,
         };
-        if parameters.rest.is_some()
-            || parameters.items.iter().any(|parameter| {
-                parameter.initializer.is_some()
-                    || !matches!(parameter.pattern, BindingPattern::BindingIdentifier(_))
-            })
+
+        if !simple_parameters(parameters) {
+            return prefix;
+        }
+        for parameter in &parameters.items {
+            if let BindingPattern::BindingIdentifier(id) = &parameter.pattern {
+                arguments.push(id.name.as_str());
+            }
+        }
+
+        let inert = |expr: &Expression<'_>| {
+            is_closure(expr)
+                || matches!(expr.without_parentheses(), Expression::Identifier(id) if arguments.contains(&id.name.as_str()))
+        };
+        let known = |expr: &Expression<'_>| matches!(expr.without_parentheses(), Expression::Identifier(id) if variables.contains(id.name.as_str()));
+
+        let statements = body.map(|body| body.statements.as_slice()).unwrap_or_default();
+        if let [Statement::IfStatement(branch), Statement::ReturnStatement(fallback)] = statements
+            && branch.alternate.is_none()
+            && known(&branch.test)
+            && let Statement::BlockStatement(block) = &branch.consequent
+            && let [Statement::ReturnStatement(ret)] = block.body.as_slice()
+            && ret.argument.as_ref().is_some_and(inert)
+            && fallback.argument.as_ref().is_some_and(inert)
         {
-            return depth;
+            return prefix + 1;
         }
 
         let returned = expression.or_else(|| {
-            let [Statement::ReturnStatement(statement)] = body?.statements.as_slice() else {
+            let [Statement::ReturnStatement(statement)] = statements else {
                 return None;
             };
             statement.argument.as_ref()
         });
-        let Some(next) = returned else { return depth };
+        let Some(next) = returned else { return prefix };
 
-        depth += 1;
+        if let Expression::ConditionalExpression(branch) = next.without_parentheses()
+            && known(&branch.test)
+            && inert(&branch.consequent)
+            && inert(&branch.alternate)
+        {
+            return prefix + 1;
+        }
+
+        if !is_closure(next) {
+            return prefix;
+        }
+        prefix += 1;
         value = next;
     }
 }
@@ -194,7 +329,7 @@ mod tests {
     use super::parse_module;
 
     #[test]
-    fn only_direct_closure_returns_are_pure_prefixes() {
+    fn pure_prefix_stops_before_eager_code_or_parameter_binding() {
         let module = parse_module(
             ForeignSourceKind::JavaScript,
             r#"
@@ -211,6 +346,57 @@ mod tests {
         assert_eq!(module.pure_prefixes.len(), 2);
         assert_eq!(module.pure_prefixes["curry"], 2);
         assert_eq!(module.pure_prefixes["nested"], 1);
+    }
+
+    #[test]
+    fn only_stable_closure_exports_have_pure_prefixes() {
+        let module = parse_module(
+            ForeignSourceKind::JavaScript,
+            r#"
+            var shared = x => y => z => x(y, z);
+            export const first = shared, second = shared;
+            shared = observe;
+            export const replaced = shared;
+            export function stable(x) { return y => x(y); }
+            const applied = stable(f);
+            export function mutable(x) { return y => x(y); }
+            export function destructured(x) { return y => x(y); }
+            export function replace() { mutable = observe; ({ destructured } = source); }
+        "#,
+        );
+
+        assert!(module.errors.is_empty());
+        assert_eq!(module.pure_prefixes.len(), 3);
+        assert_eq!(module.pure_prefixes["first"], 2);
+        assert_eq!(module.pure_prefixes["second"], 2);
+        assert_eq!(module.pure_prefixes["stable"], 1);
+
+        let module = parse_module(
+            ForeignSourceKind::JavaScript,
+            "export function f(x) { return y => x(y); } eval('f = observe');",
+        );
+        assert!(module.errors.is_empty());
+        assert!(module.pure_prefixes.is_empty());
+    }
+
+    #[test]
+    fn conditional_closure_selection_requires_inert_tests_and_branches() {
+        let module = parse_module(
+            ForeignSourceKind::JavaScript,
+            r#"
+            var enabled = detect();
+            export const select = fallback => enabled ? x => x : fallback;
+            export const nested = fallback => f => { if (enabled) { return x => f(x); } return fallback; };
+            export const eager = fallback => enabled ? fallback() : x => x;
+            export const getter = fallback => enabled ? object.method : fallback;
+            export const unknown = fallback => missing ? x => x : fallback;
+        "#,
+        );
+
+        assert!(module.errors.is_empty());
+        assert_eq!(module.pure_prefixes.len(), 2);
+        assert_eq!(module.pure_prefixes["select"], 1);
+        assert_eq!(module.pure_prefixes["nested"], 2);
     }
 
     #[test]

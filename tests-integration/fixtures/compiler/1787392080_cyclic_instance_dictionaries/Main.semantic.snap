@@ -5,6 +5,19 @@ data Box :: Prim.Type -> Prim.Type
 data Box @value
   | Box :: value -> Main.Box value
 
+interface Seed :: Prim.Type -> Prim.Constraint
+interface Seed a where
+  seed :: a
+
+interface Step :: Prim.Type -> Prim.Constraint
+interface Step a where
+  superclass seedDict :: Main.Seed a
+  step :: a -> a
+
+interface Test :: Prim.Type -> Prim.Constraint
+interface Test a where
+  check :: a -> Prim.Int
+
 liftApplicative :: forall functor value result.
   Control.Applicative.Applicative functor => (value -> result) -> functor value -> functor result
 liftApplicative = \{applicativeDict} -> \function -> \value ->
@@ -43,3 +56,27 @@ result :: Prim.Int
 result =
   case map {functorBox} (\value -> value) (Box 42) of
     (Box value) -> value
+
+dictionary seedBox :: Main.Seed (Main.Box Prim.Int) where
+  seed :: Main.Box Prim.Int
+  seed = step {stepBox} (Box result)
+
+dictionary stepBox :: Main.Step (Main.Box Prim.Int) where
+  superclass seedDict = seedBox
+  step :: Main.Box Prim.Int -> Main.Box Prim.Int
+  step = \(Box 0) -> seed {seedBox}
+  step = \(Box _) -> Box 7
+
+initialized :: Prim.Int
+initialized = use result
+
+use :: Prim.Int -> Prim.Int
+use = \n ->
+  case n of
+    0 -> 1
+    _ -> check {testInt} n
+
+dictionary testInt :: Main.Test Prim.Int where
+  check :: Prim.Int -> Prim.Int
+  check = \0 -> initialized
+  check = \_ -> 19

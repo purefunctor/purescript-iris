@@ -13,28 +13,43 @@ export function liftApplicative(applicativeFunctorDict) {
 export function applyMonad(monadMonadDict) {
   return (functions) => (values) => /* @__PURE__ */ Control_Bind.bind(/* @__PURE__ */ monadMonadDict.Bind1())(functions)(($function) => /* @__PURE__ */ Control_Bind.bind(/* @__PURE__ */ monadMonadDict.Bind1())(values)((value) => /* @__PURE__ */ Control_Applicative.pure(/* @__PURE__ */ monadMonadDict.Applicative0())($function(value))));
 }
-const $lazy_functorBox = $runtime.binding("functorBox", () => {
-  return { map: /* @__PURE__ */ liftApplicative($lazy_applicativeBox()) };
+export function seed(dictionary) {
+  return dictionary.seed;
+}
+export function step(dictionary) {
+  return dictionary.step;
+}
+export function check(dictionary) {
+  return dictionary.check;
+}
+export function use(n) {
+  if (n === (0 | 0)) {
+    return 1 | 0;
+  }
+  return /* @__PURE__ */ check(testInt)(n);
+}
+const $lazy_seedBox = $runtime.binding("seedBox", () => {
+  return { seed: /* @__PURE__ */ step(stepBox)({
+    tag: "Box",
+    _1: result
+  }) };
 });
-const $lazy_applyBox = $runtime.binding("applyBox", () => {
-  return {
-    Functor0: () => $lazy_functorBox(),
-    apply: /* @__PURE__ */ applyMonad(monadBox)
-  };
-});
-const $lazy_applicativeBox = $runtime.binding("applicativeBox", () => {
-  return {
-    Apply0: () => $lazy_applyBox(),
-    pure: Box
-  };
-});
+export const applicativeBox = {
+  Apply0: () => applyBox,
+  pure: Box
+};
+export const functorBox = { map: /* @__PURE__ */ liftApplicative(applicativeBox) };
 export const monadBox = {
-  Applicative0: () => $lazy_applicativeBox(),
+  Applicative0: () => applicativeBox,
   Bind1: () => bindBox
+};
+export const applyBox = {
+  Functor0: () => functorBox,
+  apply: /* @__PURE__ */ applyMonad(monadBox)
 };
 export const bindBox = /* @__PURE__ */ (() => {
   return {
-    Apply0: () => $lazy_applyBox(),
+    Apply0: () => applyBox,
     bind: ($box) => {
       if ($box.tag === "Box") {
         const { _1: value } = $box;
@@ -47,11 +62,8 @@ export const bindBox = /* @__PURE__ */ (() => {
     }
   };
 })();
-export const functorBox = $lazy_functorBox();
-export const applyBox = $lazy_applyBox();
-export const applicativeBox = $lazy_applicativeBox();
 export const result = (() => {
-  const $scrutinee = /* @__PURE__ */ Data_Functor.map($lazy_functorBox())((value) => value)({
+  const $scrutinee = /* @__PURE__ */ Data_Functor.map(functorBox)((value) => value)({
     tag: "Box",
     _1: 42 | 0
   });
@@ -61,3 +73,30 @@ export const result = (() => {
   }
   $runtime.fail();
 })();
+export const stepBox = /* @__PURE__ */ (() => {
+  return {
+    Seed0: () => $lazy_seedBox(),
+    step: ($box) => {
+      if ($box.tag === "Box" && $box._1 === (0 | 0)) {
+        return /* @__PURE__ */ seed($lazy_seedBox());
+      }
+      if ($box.tag === "Box") {
+        return {
+          tag: "Box",
+          _1: 7 | 0
+        };
+      }
+      $runtime.fail();
+    }
+  };
+})();
+export const seedBox = $lazy_seedBox();
+export const testInt = /* @__PURE__ */ (() => {
+  return { check: ($int) => {
+    if ($int === (0 | 0)) {
+      return initialized;
+    }
+    return 19 | 0;
+  } };
+})();
+export const initialized = use(result);
