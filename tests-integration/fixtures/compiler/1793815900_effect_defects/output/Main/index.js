@@ -28,6 +28,9 @@ function $Run($value0) {
     _1: $value0
   };
 }
+function $record($value0) {
+  return { onUncaught: $value0 };
+}
 function delay(milliseconds) {
   return Iris_Effect_Eff.async((callback) => {
     const $action = setTimeout(milliseconds)(callback({
@@ -111,7 +114,7 @@ function outcome(report, label, program) {
   };
 }
 export function run(report) {
-  return /* @__PURE__ */ Data_Functor.void(Effect.functorEffect)(Iris_Effect_Eff.launch({ onUncaught: reportUncaught(report) })(((report$1) => {
+  return /* @__PURE__ */ Data_Functor.void(Effect.functorEffect)(Iris_Effect_Eff.launch(/* @__PURE__ */ $record(reportUncaught(report)))(((report$1) => {
     const say = (text) => {
       const effArgument = report$1(text);
       return (environment) => {
@@ -227,17 +230,17 @@ export function run(report) {
   })(report)));
 }
 export function launchDefect(report) {
-  return /* @__PURE__ */ Data_Functor.void(Effect.functorEffect)(Iris_Effect_Eff.launch({ onUncaught: reportUncaught(report) })(die("root")));
+  return /* @__PURE__ */ Data_Functor.void(Effect.functorEffect)(Iris_Effect_Eff.launch(/* @__PURE__ */ $record(reportUncaught(report)))(die("root")));
 }
 export function observeLaunchedDefect(report) {
-  const $action = Iris_Effect_Eff.launch({ onUncaught: reportUncaught(report) })(die("observed"));
+  const $action = Iris_Effect_Eff.launch(/* @__PURE__ */ $record(reportUncaught(report)))(die("observed"));
   return () => {
     const observedRoot = $action();
     return (/* @__PURE__ */ Data_Functor.void(Effect.functorEffect)(Iris_Effect_Eff.run(Iris_Effect_Eff.await(observedRoot))(ignoreExit)))();
   };
 }
 export function killWithThrowingCanceler(report) {
-  const $action = Iris_Effect_Eff.launch({ onUncaught: reportUncaught(report) })(throwingCanceler);
+  const $action = Iris_Effect_Eff.launch(/* @__PURE__ */ $record(reportUncaught(report)))(throwingCanceler);
   return () => {
     const target = $action();
     return (/* @__PURE__ */ Data_Functor.void(Effect.functorEffect)(Iris_Effect_Eff.run(Iris_Effect_Eff.kill(target))(ignoreExit)))();

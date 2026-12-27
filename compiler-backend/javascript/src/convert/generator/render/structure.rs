@@ -7,10 +7,12 @@ use building_types::QueryResult;
 use functional::initializers::{cyclic_initializers, initializer_postorder};
 use functional::optimize::for_each_expression_child;
 use functional::tree::{
-    BinaryOperator, DeclarationKind, ExpressionId, ExpressionKind, Global, GlobalId, Module,
+    BinaryOperator, DeclarationKind, ExpressionId, ExpressionKind, FieldIdentity, Global, GlobalId,
+    Module,
 };
 use itertools::Itertools;
 use rustc_hash::{FxHashMap, FxHashSet};
+use smol_str::SmolStr;
 
 use super::global_file;
 use super::inline::is_abstraction;
@@ -154,6 +156,37 @@ impl<'m> ReachableExpressions<'m> {
         }
 
         counts.into_iter().filter_map(|(key, count)| (count >= 4).then_some(key))
+    }
+
+    pub(super) fn repeated_records(
+        &self,
+    ) -> impl Iterator<Item = (Vec<&'m SmolStr>, Vec<ExpressionId>)> {
+        let storage = &self.module.storage;
+        let mut groups = BTreeMap::new();
+        for (id, expression) in storage.expressions() {
+            let ExpressionKind::Record { fields } = &expression.kind else { continue };
+            if fields.is_empty()
+                || fields.len() > 12
+                || fields.iter().any(|field| {
+                    !matches!(field.field.identity, FieldIdentity::Label(_))
+                        || is_abstraction(&storage[field.expression].kind)
+                })
+            {
+                continue;
+            }
+
+            let reachable = self.reachable.get_or_init(|| reachable_expressions(self.module));
+            if reachable.contains(&id) {
+                let labels = fields.iter().map(|field| &field.field.name).collect_vec();
+                groups.entry(labels).or_insert_with(Vec::new).push(id);
+            }
+        }
+
+        groups.into_iter().filter(|(labels, sites)| {
+            let width = labels.iter().map(|name| name.len() + 1).sum::<usize>();
+            let overhead = 20 + 4 * labels.len() + 2 * sites.len();
+            sites.len() >= 4 && (sites.len() - 1) * width > overhead
+        })
     }
 
     pub(super) fn any(&self, mut predicate: impl FnMut(&ExpressionKind) -> bool) -> bool {

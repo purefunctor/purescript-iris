@@ -1,7 +1,10 @@
 use functional::tree::{Declaration, DeclarationKind, ExpressionKind, GlobalId};
+use itertools::Itertools;
 use rustc_hash::FxHashSet;
+use smol_str::format_smolstr;
 
 use crate::error::ModuleResult;
+use crate::tree::ObjectProperty;
 use crate::writer::BindingCallTarget;
 
 use super::function::render_named_function;
@@ -17,6 +20,18 @@ pub(super) fn render_constructors(renderer: &mut ModuleRenderer<'_, '_, '_>) {
     for (&(name, arity), worker) in &generator.constructor_workers {
         let (arguments, body) = constructor_body(tree, name, arity);
         writer.function(worker, None, arguments, false, |writer| {
+            writer.return_expression(tree, body);
+        });
+    }
+
+    for (worker, labels) in &generator.record_workers {
+        let arguments = (0..labels.len()).map(|i| format_smolstr!("$value{i}")).collect_vec();
+        let properties = labels.iter().zip(&arguments).map(|(&name, argument)| {
+            ObjectProperty::Field { name: name.clone(), value: tree.identifier(argument) }
+        });
+        let properties = properties.collect_vec();
+        writer.function(worker, None, arguments, false, |writer| {
+            let body = tree.object(properties);
             writer.return_expression(tree, body);
         });
     }

@@ -124,6 +124,16 @@ impl<'m> Generator<'m> {
             constructor_workers = workers.collect();
         }
 
+        let mut record_workers = Vec::new();
+        let mut record_calls = FxHashMap::default();
+        if !has_stylex {
+            for (labels, sites) in reachable.repeated_records() {
+                let index = record_workers.len();
+                record_calls.extend(sites.into_iter().map(|site| (site, index)));
+                record_workers.push((allocator.allocate("$record"), labels));
+            }
+        }
+
         let has_foreign = module
             .declarations
             .iter()
@@ -187,6 +197,8 @@ impl<'m> Generator<'m> {
             module_dependencies,
             global_names,
             constructor_workers,
+            record_workers,
+            record_calls,
             external_module_namespaces,
             rendered_module_namespaces: RefCell::default(),
             external_named_imports,

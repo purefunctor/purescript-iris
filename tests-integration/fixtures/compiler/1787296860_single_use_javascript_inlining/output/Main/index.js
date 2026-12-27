@@ -1,3 +1,9 @@
+function $record($value0, $value1) {
+  return {
+    first: $value0,
+    second: $value1
+  };
+}
 export function identity(value) {
   return value;
 }
@@ -31,10 +37,7 @@ export function inlineAlias(value) {
   return value;
 }
 export function inlineRepeatedAlias(value) {
-  return {
-    first: value,
-    second: value
-  };
+  return /* @__PURE__ */ $record(value, value);
 }
 export function inlineSingleUseProperty(record) {
   return record.value;
@@ -43,17 +46,11 @@ export function keepMultiUseClosure(captured) {
   const closure = ($boolean) => {
     return captured;
   };
-  return {
-    first: closure,
-    second: closure
-  };
+  return /* @__PURE__ */ $record(closure, closure);
 }
 export function keepMultiUse(record) {
   const value = record.value;
-  return {
-    first: value,
-    second: value
-  };
+  return /* @__PURE__ */ $record(value, value);
 }
 export function inlineAcrossCall(record) {
   return ($function) => {
@@ -65,29 +62,20 @@ export function inlineAcrossCall(record) {
 }
 export function inlineOrderedCalls(first) {
   return (second) => {
-    return {
-      first: first(true),
-      second: second(false)
-    };
+    return /* @__PURE__ */ $record(first(true), second(false));
   };
 }
 export function keepReorderedCalls(first) {
   return (second) => {
     const firstResult = first(true);
     const secondResult = second(false);
-    return {
-      first: secondResult,
-      second: firstResult
-    };
+    return /* @__PURE__ */ $record(secondResult, firstResult);
   };
 }
 export function keepMultiUseCall($function) {
   return (value) => {
     const result = $function(value);
-    return {
-      first: result,
-      second: result
-    };
+    return /* @__PURE__ */ $record(result, result);
   };
 }
 export function keepCallBeforeBranch(condition) {

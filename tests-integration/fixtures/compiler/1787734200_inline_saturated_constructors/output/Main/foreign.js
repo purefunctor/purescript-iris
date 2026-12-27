@@ -1,3 +1,4 @@
-import { repeated } from "./index.js";
+import { records, repeated } from "./index.js";
 
-export const duringInitialization = repeated(n => n * 2)[2];
+const first = records(n => n)[0];
+export const duringInitialization = repeated(n => n * first.current)[2];

@@ -9,7 +9,7 @@ use smol_str::SmolStr;
 
 use crate::error::ModuleResult;
 use crate::program_text::NameIndex;
-use crate::tree::{ArrayElement, ExpressionId, ObjectProperty, Tree};
+use crate::tree::{ArrayElement, ExpressionId, Tree};
 
 use super::expression::local_expression;
 use super::syntax::{
@@ -134,13 +134,11 @@ impl Generator<'_> {
                 tree.spread_array(values)
             }
             ExpressionKind::Record { fields } => {
-                let mut properties = Vec::with_capacity(fields.len());
-                for field in fields.iter() {
-                    let value = self.inline_expression(tree, field.expression, context)?;
-                    properties
-                        .push(ObjectProperty::Field { name: field.field.name.clone(), value });
-                }
-                tree.object(properties)
+                let values = fields
+                    .iter()
+                    .map(|field| self.inline_expression(tree, field.expression, context));
+                let values = values.collect::<ModuleResult<Vec<_>>>()?;
+                self.record(tree, expression, fields, values)
             }
             ExpressionKind::Construct { constructor, arguments } => {
                 let global = self.module.storage.constructor_global(*constructor);

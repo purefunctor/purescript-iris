@@ -274,10 +274,7 @@ impl Generator<'_> {
             ExpressionKind::Record { fields } => {
                 let items = fields.iter().map(SequenceItem::Field);
                 let values = self.render_sequence(tree, writer, items, "$field", context)?;
-                let properties = fields.iter().zip(values).map(|(field, value)| {
-                    ObjectProperty::Field { name: field.field.name.clone(), value }
-                });
-                let value = tree.object(properties.collect_vec());
+                let value = self.record(tree, expression, fields, values);
                 Ok(RenderedExpression { value, pending_evaluation: true })
             }
             ExpressionKind::Construct { constructor, arguments } => {
@@ -472,6 +469,25 @@ impl Generator<'_> {
                 unreachable!("invariant violated: atomic functional expression was not inlineable")
             }
         }
+    }
+
+    pub(super) fn record(
+        &self,
+        tree: &mut Tree,
+        expression: FunctionalExpressionId,
+        fields: &[RecordField],
+        values: Vec<ExpressionId>,
+    ) -> ExpressionId {
+        if let Some(&index) = self.record_calls.get(&expression) {
+            let function = tree.identifier(&self.record_workers[index].0);
+            return tree.pure_call(function, values);
+        }
+
+        let properties = fields
+            .iter()
+            .zip(values)
+            .map(|(field, value)| ObjectProperty::Field { name: field.field.name.clone(), value });
+        tree.object(properties.collect_vec())
     }
 
     fn render_sequence<'a, 't>(
