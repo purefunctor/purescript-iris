@@ -3,6 +3,8 @@ source: tests-integration/src/fixtures.rs
 ---
 Terms
 addToReference :: Effect.Uncurried.EffectFn2 (Effect.Ref.Ref Prim.Int) Prim.Int Prim.Int
+add :: Effect.Ref.Ref Prim.Int -> Prim.Int -> Effect.Effect Prim.Int
+addTwice :: Effect.Ref.Ref Prim.Int -> Effect.Effect Prim.Int
 addFive ::
   Effect.Uncurried.EffectFn2 (Effect.Ref.Ref Prim.Int) Prim.Int Prim.Int ->
   Effect.Ref.Ref Prim.Int ->

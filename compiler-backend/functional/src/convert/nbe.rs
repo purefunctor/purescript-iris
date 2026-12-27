@@ -335,8 +335,11 @@ where
         if let ExpressionKind::Application { function, arguments, .. } = &storage[root].kind
             && let ExpressionKind::Global { global: head } = &storage[*function].kind
             && let GlobalId::Term(file, term) = head.id
-            && let Some(KnownTerm::DataFunctionUncurriedRunFn(n)) =
-                self.context.functional_core.known_terms.get(&(file, term))
+            && let Some(
+                KnownTerm::DataFunctionUncurriedRunFn(n)
+                | KnownTerm::ControlMonadSTUncurriedRunSTFn(n)
+                | KnownTerm::EffectUncurriedRunEffectFn(n),
+            ) = self.context.functional_core.known_terms.get(&(file, term))
             && *n == arity
             && let [arg] = arguments.as_ref()
             && let ExpressionKind::Global { global: target } = &storage[*arg].kind

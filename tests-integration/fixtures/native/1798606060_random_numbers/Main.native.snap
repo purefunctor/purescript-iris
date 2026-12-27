@@ -400,27 +400,24 @@ function Data.Array.lambda(v0: &Uniform, v1: Uniform) -> Uniform
     v19: Heap = constant 13
     jump b7(v19)
   b7(v16: Heap):
-    v28: Boolean = call Data.Eq.notEq(v16) unwind [v1, v16]
+    v26: Boolean = call Data.Eq.notEq(v16) unwind [v1, v16]
     drop v16
-    v20: Uniform = convert v28
+    v20: Uniform = convert v26
     v21: Boolean = convert v20
     branch v21 b8 b9
   b8():
-    v22: Heap = constant 20
-    v23: Uniform = convert v22
-    v24: Uniform = convert v2
-    dup v24
-    v25: Uniform = foreign Control_Monad_ST_Uncurried__runSTFn2(v23, owned v24, owned v1)
-    v26: Uniform = call Data.Function.const(v25) unwind [v25]
-    drop v25
-    drop v26
+    v22: Uniform = convert v2
+    v23: Int = foreign Data_Array_ST__pushImpl(v22, v1) unwind [v1]
+    drop v1
+    v24: Uniform = call Data.Function.const(v23)
+    drop v24
     jump b10()
   b9():
     drop v1
     jump b10()
   b10():
-    v27: Uniform = unit
-    return v27
+    v25: Uniform = unit
+    return v25
 
 function Data.Array.ST.unsafeFreezeImpl$closure(v0: Heap, v1: Uniform) -> Uniform closure/1
   b0():
@@ -505,16 +502,7 @@ function Data.Eq.notEq(v0: &Heap) -> Boolean
     v4: Boolean = boolean.equal v2, v3
     return v4
 
-function Data.Array.ST.pushImpl$closure(v0: Heap, v1: Uniform, v2: Uniform) -> Uniform closure/2
-  b0():
-    v3: Int = foreign Data_Array_ST__pushImpl(v1, v2) unwind [v0, v1, v2]
-    drop v1
-    drop v2
-    v4: Uniform = convert v3
-    drop v0
-    return v4
-
-function Data.Function.const(v0: &Uniform) -> Uniform
+function Data.Function.const(v0: Int) -> Uniform
   b0():
     v1: Uniform = unit
     return v1
@@ -605,9 +593,9 @@ function Data.Array.last(v0: &Heap) -> Uniform
     v1: Int = array.length v0
     v2: Int = 1
     v3: Int = integer.subtract v1, v2
-    v4: Heap = constant 21
+    v4: Heap = constant 20
     v5: Uniform = convert v4
-    v6: Heap = constant 22
+    v6: Heap = constant 21
     v7: Uniform = convert v6
     v8: Heap = foreign Data_Array__indexImpl(v5, v7, v0, v3)
     v9: Uniform = convert v8
@@ -683,9 +671,9 @@ function Data.Int.unsafeClamp(v0: Number) -> Uniform
     v15: Uniform = global Data.Bounded.bottomInt
     return v15
   b6():
-    v16: Heap = constant 21
+    v16: Heap = constant 20
     v17: Uniform = convert v16
-    v18: Heap = constant 22
+    v18: Heap = constant 21
     v19: Uniform = convert v18
     v20: Heap = foreign Data_Int__fromNumberImpl(v17, v19, v0)
     v21: Int = 0
@@ -736,13 +724,13 @@ function Data.Show.lambda(v0: Boolean) -> Uniform
     v6: Boolean = boolean.equal v0, v5
     branch v6 b4 b3
   b2():
-    v3: Heap = constant 23
+    v3: Heap = constant 22
     v4: Uniform = convert v3
     return v4
   b3():
     fail "pattern match failure"
   b4():
-    v7: Heap = constant 24
+    v7: Heap = constant 23
     v8: Uniform = convert v7
     return v8
 
@@ -814,4 +802,4 @@ true
 [1,2,3]
 
 -- statistics
-allocations=13006 reuses=0 peak_bytes=103960 immortal_bytes=0 live_bytes=0 live_objects=0
+allocations=13004 reuses=0 peak_bytes=103960 immortal_bytes=0 live_bytes=0 live_objects=0

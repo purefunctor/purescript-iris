@@ -20,6 +20,13 @@ deepStrictEqual(calls, [5, 5]);
 strictEqual(Main.addFive(Main.addToReference)(reference)(), 8);
 strictEqual(Effect_Ref.read(reference)(), 8);
 
+const add = Main.add(reference);
+const twice = Main.addTwice(reference);
+strictEqual(Effect_Ref.read(reference)(), 8);
+strictEqual(twice(), 13);
+strictEqual(add(4)(), 17);
+strictEqual(twice(), 22);
+
 const messages = [];
 const logTwice = Main.logTwice((message) => {
   messages.push(message);

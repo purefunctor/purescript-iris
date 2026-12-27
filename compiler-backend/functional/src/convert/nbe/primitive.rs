@@ -353,6 +353,12 @@ where
             (K::DataFunctionUncurriedRunFn(n), [f, rest @ ..]) if n == rest.len() => {
                 self.apply(f.clone(), rest.to_vec(), true, false)
             }
+            (
+                K::ControlMonadSTUncurriedRunSTFn(n) | K::EffectUncurriedRunEffectFn(n),
+                [f, rest @ ..],
+            ) if n > 0 && n == rest.len() => {
+                Some(Rc::new(Value::EffectCall(f.clone(), rest.to_vec(), self.call_origin.get())))
+            }
             (K::EffectUnsafePerformEffect, [action]) => match action.as_ref() {
                 Value::Pure(v) => Some(v.clone()),
                 Value::EffectCall(f, args, _) => self.apply(f.clone(), args.clone(), true, false),

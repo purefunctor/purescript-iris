@@ -10,6 +10,14 @@ import Effect.Uncurried (EffectFn1, EffectFn2, mkEffectFn2, runEffectFn1, runEff
 addToReference :: EffectFn2 (Ref Int) Int Int
 addToReference = mkEffectFn2 \reference amount -> Ref.modify (_ + amount) reference
 
+add :: Ref Int -> Int -> Effect Int
+add = runEffectFn2 addToReference
+
+addTwice :: Ref Int -> Effect Int
+addTwice reference = do
+  _ <- add reference 2
+  add reference 3
+
 addFive :: EffectFn2 (Ref Int) Int Int -> Ref Int -> Effect Int
 addFive function reference = runEffectFn2 function reference 5
 
