@@ -79,7 +79,6 @@ where
             return None;
         }
 
-        let initial = cost(storage, id);
         let mut score = 0;
         if let Some(global) = generated
             && let Value::Closure(env, _, _, body, _) = value.as_ref()
@@ -102,12 +101,16 @@ where
         }
 
         if let ExpressionKind::Case { alternatives, .. } = &storage[id].kind {
-            let original = initial - 1 + case_cost(alternatives.len());
-            return (self.simplified_match.get() && score < original).then_some(normal);
+            if !self.simplified_match.get() {
+                return None;
+            }
+
+            let original = cost(storage, id) - 1 + case_cost(alternatives.len());
+            return (score < original).then_some(normal);
         }
 
         if !first {
-            return (score < initial).then_some(normal);
+            return (score < cost(storage, id)).then_some(normal);
         }
 
         let mut result = normal.as_ref();
@@ -135,7 +138,7 @@ where
         } else {
             0
         };
-        if score > initial + growth {
+        if score > cost(storage, id) + growth {
             return None;
         }
 
