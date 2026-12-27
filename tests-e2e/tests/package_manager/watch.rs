@@ -127,6 +127,30 @@ fn rebuilds_an_inlined_import_after_a_private_body_edit() {
 }
 
 #[test]
+fn rebuilds_an_inlined_import_when_a_foreign_export_becomes_mutable() {
+    let workspace = TestWorkspace::empty();
+    workspace
+        .write("spago.yaml", "workspace: {}\npackage:\n  name: application\n  dependencies: []\n");
+    workspace.write("src/Main.purs", "module Main where\nimport Lib (use)\nresult x = use x\n");
+    workspace.write(
+        "src/Lib.purs",
+        "module Lib (use) where\nforeign import hidden :: Int -> Int\nuse x = hidden x\n",
+    );
+    let foreign = "const local = x => x + 1;\nexport { local as hidden };\n";
+    workspace.write("src/Lib.js", foreign);
+
+    let mut watch = WatchProcess::new(workspace.spawn(&["watch"]));
+    watch.wait_for("initial compilation", |stdout, _| stdout.contains("Build succeeded"));
+    let output = workspace.path().join("output/Main/index.js");
+    assert!(generated_module_contains(&output, "../Lib/foreign.js"));
+
+    workspace.write("src/Lib.js", &foreign.replace("const", "let"));
+    watch.wait_for("mutable export", |stdout, _| stdout.contains("Rebuild succeeded"));
+    assert!(!generated_module_contains(&output, "../Lib/foreign.js"));
+    assert!(generated_module_contains(&output, "Lib.use"));
+}
+
+#[test]
 fn suppresses_diagnostics_without_hiding_watch_summaries() {
     let workspace = TestWorkspace::empty();
     workspace
