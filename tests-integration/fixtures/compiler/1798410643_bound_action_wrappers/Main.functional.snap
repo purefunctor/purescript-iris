@@ -1,0 +1,32 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+@export andThen = \applyFDict%0:Heap ->
+  \first%1:Uniform second%2:Uniform ->
+    applySecond applyFDict%0:Heap first%1:Uniform second%2:Uniform
+
+@export ignore = \functorFDict%3:Heap -> void functorFDict%3:Heap
+
+@export paired = \make%6:Heap ->
+  let
+    first%18:Heap = make%6:Heap 1
+  in let
+    second%19:Heap = make%6:Heap 2
+  in effect.bind first%18:Heap \ignored%20:Uniform -> second%19:Heap
+
+@export ignored = \make%7:Heap ->
+  effect.bind (make%7:Heap 3) \ignored%17:Uniform -> effect.pure unit
+
+@export twice = \n%8:Unboxed(Int) ->
+  run
+    (effect.bind (reference.new n%8:Unboxed(Int))
+      \ref%9:Uniform -> let
+        step%10:Heap = effect.bind (reference.read ref%9:Uniform)
+          \section167%12:Unboxed(Int) -> reference.write
+            ref%9:Uniform
+            (integer.add section167%12:Unboxed(Int) 1)
+      in let
+        read%13:Heap = reference.read ref%9:Uniform
+      in let
+        second%15:Uniform = effect.bind step%10:Heap \ignored%14:Uniform -> read%13:Heap
+      in effect.bind step%10:Heap \ignored%16:Uniform -> second%15:Uniform)

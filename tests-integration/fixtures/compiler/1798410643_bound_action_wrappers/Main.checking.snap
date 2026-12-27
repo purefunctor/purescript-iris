@@ -1,0 +1,19 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Terms
+andThen ::
+  forall (f :: Prim.Type -> Prim.Type) a b.
+    Control.Apply.Apply (f :: Prim.Type -> Prim.Type) =>
+    (f :: Prim.Type -> Prim.Type) a ->
+    (f :: Prim.Type -> Prim.Type) b ->
+    (f :: Prim.Type -> Prim.Type) b
+ignore ::
+  forall (f :: Prim.Type -> Prim.Type) a.
+    Data.Functor.Functor (f :: Prim.Type -> Prim.Type) =>
+    (f :: Prim.Type -> Prim.Type) a -> (f :: Prim.Type -> Prim.Type) Data.Unit.Unit
+paired :: (Prim.Int -> Effect.Effect Prim.Int) -> Effect.Effect Prim.Int
+ignored :: (Prim.Int -> Effect.Effect Prim.Int) -> Effect.Effect Data.Unit.Unit
+twice :: Prim.Int -> Prim.Int
+
+Types
