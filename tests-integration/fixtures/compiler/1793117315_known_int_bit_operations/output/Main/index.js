@@ -35,4 +35,4 @@ export function bitComplement(value) {
 export function lowByte(value) {
   return value & (255 | 0) | (-1 | 0) & (0 | 0);
 }
-export const partiallyAppliedAnd = Data_Int_Bits.and(15 | 0);
+export const partiallyAppliedAnd = /* @__PURE__ */ Data_Int_Bits.and(15 | 0);

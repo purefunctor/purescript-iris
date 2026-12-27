@@ -239,13 +239,13 @@ export function killPendingBranches(report) {
   };
 }
 const parallelParEffServicesStringEffDictParallel = /* @__PURE__ */ Control_Parallel_Class.parallel(Iris_Effect_Eff.parallelEff);
-export const resumeSerial = resumeWith(serial);
-export const resumeConcurrent = resumeWith(concurrent);
-export const failureCancelsLeft = waitingBeside(true)((environment) => ({
+export const resumeSerial = /* @__PURE__ */ resumeWith(serial);
+export const resumeConcurrent = /* @__PURE__ */ resumeWith(concurrent);
+export const failureCancelsLeft = /* @__PURE__ */ waitingBeside(true)((environment) => ({
   tag: "Throw",
   _1: "bad"
 }));
-export const failureCancelsRight = waitingBeside(false)((environment) => ({
+export const failureCancelsRight = /* @__PURE__ */ waitingBeside(false)((environment) => ({
   tag: "Throw",
   _1: "bad"
 }));

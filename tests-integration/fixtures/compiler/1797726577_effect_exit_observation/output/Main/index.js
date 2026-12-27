@@ -196,7 +196,7 @@ function interrupt(wait) {
     };
   };
 }
-export const joinInterrupted = interrupt(Iris_Effect_Eff.join);
+export const joinInterrupted = /* @__PURE__ */ interrupt(Iris_Effect_Eff.join);
 export const awaitInterrupted = /* @__PURE__ */ (() => {
   const composeOuter = /* @__PURE__ */ Data_Functor.void(Iris_Effect_Eff.functorEff);
   const $result = (composeArgument) => /* @__PURE__ */ composeOuter(/* @__PURE__ */ Iris_Effect_Eff.await(composeArgument));

@@ -96,11 +96,11 @@ export function finishes(report) {
   };
   return $function(/* @__PURE__ */ $function$1($result))(report);
 }
-export const fails = deadline(6e4 | 0)((environment) => ({
+export const fails = /* @__PURE__ */ deadline(6e4 | 0)((environment) => ({
   tag: "Throw",
   _1: "early"
 }));
-export const cancelled = deadline(6e4 | 0)(Iris_Effect_Eff.fromExit("Cancelled"));
+export const cancelled = /* @__PURE__ */ deadline(6e4 | 0)(/* @__PURE__ */ Iris_Effect_Eff.fromExit("Cancelled"));
 export const defect = /* @__PURE__ */ (() => {
   const $function = deadline(6e4 | 0);
   const effArgument = Effect_Exception.throw("broken");

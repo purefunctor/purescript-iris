@@ -28,8 +28,8 @@ use super::declaration::{
 };
 use super::references::GlobalTraversal;
 use super::structure::{
-    ReachableExpressions, collect_module_references, cyclic_instance_initializers, delayed_instance,
-    has_local_lazy_initializers, has_runtime_operators,
+    ReachableExpressions, collect_module_references, cyclic_instance_initializers,
+    delayed_instance, has_local_lazy_initializers, has_runtime_operators,
 };
 use super::stylex::{collect_stylex_references, collect_stylex_theme};
 use super::tail_call::{TailCallIdentity, TailCallProfile, global_profiles, tail_call_groups};
@@ -120,6 +120,7 @@ impl<'m> Generator<'m> {
         });
 
         let lazy_globals = cyclic_instance_initializers(module);
+        let pure_partials = super::partial::pure_partials(queries, module, &lazy_globals)?;
         let requires_runtime = !lazy_globals.is_empty()
             || has_local_lazy_initializers(module, &reachable)
             || has_runtime_operators(&reachable);
@@ -171,6 +172,7 @@ impl<'m> Generator<'m> {
             runtime_namespace,
             requires_runtime: Cell::new(requires_runtime),
             lazy_global_names,
+            pure_partials,
             global_tail_call_groups,
             global_tail_call_group_positions,
             reserved_module_names,

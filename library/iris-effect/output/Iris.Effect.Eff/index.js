@@ -327,7 +327,7 @@ function isSucceeded(section2016) {
   }
   return false;
 }
-export const expand = provide(Iris_Effect_Environment.none);
+export const expand = /* @__PURE__ */ provide(Iris_Effect_Environment.none);
 export const functorEff = { map: ($function) => (program) => (environment) => Iris_Effect_Fiber.mapStep($function)(deferred(environment)(program)) };
 export const applyEff = {
   Functor0: () => functorEff,

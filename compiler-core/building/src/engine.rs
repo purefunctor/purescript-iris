@@ -1757,6 +1757,13 @@ impl javascript::ExternalQueries for QueryEngine {
     fn foreign_file(&self, file_id: FileId) -> QueryResult<Option<ForeignFileId>> {
         Ok(QueryEngine::foreign_file(self, file_id))
     }
+
+    fn foreign_pure_prefix(&self, file_id: FileId, name: &str) -> QueryResult<usize> {
+        let Some(id) = self.foreign_file(file_id) else { return Ok(0) };
+        let Some(module) = self.foreign_module(id)? else { return Ok(0) };
+
+        Ok(module.pure_prefixes.get(name).copied().unwrap_or_default())
+    }
 }
 
 impl javascript::ModuleQueries for QueryEngine {

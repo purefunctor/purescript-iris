@@ -547,7 +547,7 @@ const clearTimeout = $foreign["clearTimeout"];
 const startupEnvironment = $foreign["startupEnvironment"];
 export const superviseChildDefect = /* @__PURE__ */ Data_Functor.void(Effect.functorEffect)(Iris_Effect_Eff.run(Iris_Effect_Eff.supervise(Iris_Effect_Eff.fork(die("child"))))(ignoreExit));
 const throwingCanceler = /* @__PURE__ */ (() => {
-  return Iris_Effect_Eff.async(($function) => {
+  return /* @__PURE__ */ Iris_Effect_Eff.async(($function) => {
     const $value = die("canceler");
     return () => {
       return $value;

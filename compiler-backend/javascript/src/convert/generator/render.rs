@@ -8,6 +8,7 @@ mod expression;
 mod function;
 mod inline;
 mod module;
+mod partial;
 mod pattern;
 mod references;
 mod structure;
@@ -48,6 +49,7 @@ pub(crate) struct Generator<'m> {
     runtime_namespace: SmolStr,
     requires_runtime: Cell<bool>,
     lazy_global_names: FxHashMap<GlobalId, SmolStr>,
+    pure_partials: FxHashSet<FunctionalExpressionId>,
     global_tail_call_groups: Vec<TailCallGroup>,
     global_tail_call_group_positions: FxHashMap<GlobalId, usize>,
     reserved_module_names: Rc<FxHashSet<SmolStr>>,

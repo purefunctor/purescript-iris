@@ -122,15 +122,16 @@ impl Generator<'_> {
                 self.inline_abstraction(tree, parameters, *body, true, None, context)?
             }
             ExpressionKind::Application { function, arguments, synthetic } => {
+                let pure = *synthetic || self.pure_partials.contains(&expression);
                 let function = self.inline_expression(tree, *function, context)?;
-                if *synthetic {
+                if pure {
                     tree.clear_call_purity(&function);
                 }
                 let arguments = arguments
                     .iter()
                     .map(|argument| self.inline_expression(tree, *argument, context))
                     .collect::<ModuleResult<Vec<_>>>()?;
-                curried_call_expression(tree, function, arguments, *synthetic)
+                curried_call_expression(tree, function, arguments, pure)
             }
             ExpressionKind::UncurriedApplication { function, arguments, synthetic } => {
                 let function = self.inline_expression(tree, *function, context)?;

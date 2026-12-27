@@ -338,12 +338,13 @@ impl Generator<'_> {
                 Ok(RenderedExpression { value, pending_evaluation: false })
             }
             ExpressionKind::Application { function, arguments, synthetic } => {
+                let pure = *synthetic || self.pure_partials.contains(&expression);
                 let mut function = self.rendered_expression(tree, writer, *function, context)?;
-                if *synthetic {
+                if pure {
                     tree.clear_call_purity(&function.value);
                 }
                 if arguments.is_empty() {
-                    let value = if *synthetic {
+                    let value = if pure {
                         tree.pure_call(function.value, Vec::new())
                     } else {
                         tree.call(function.value, Vec::new())
@@ -368,7 +369,7 @@ impl Generator<'_> {
                         self.render_non_inline_expression(tree, writer, *argument, context)?
                     };
                     let outermost = index + 1 == arguments.len();
-                    let value = if *synthetic && outermost {
+                    let value = if pure && outermost {
                         tree.pure_call(function.value, vec![argument.value])
                     } else {
                         tree.call(function.value, vec![argument.value])
