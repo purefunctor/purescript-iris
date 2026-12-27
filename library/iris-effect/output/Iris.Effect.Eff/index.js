@@ -1,11 +1,11 @@
 import * as $runtime from "../runtime.js";
 import * as Control_Applicative from "../Control.Applicative/index.js";
-import * as Control_Apply from "../Control.Apply/index.js";
+import "../Control.Apply/index.js";
 import * as Control_Category from "../Control.Category/index.js";
 import "../Data.Boolean/index.js";
 import * as Data_Newtype from "../Data.Newtype/index.js";
 import * as Data_Unit from "../Data.Unit/index.js";
-import * as Effect from "../Effect/index.js";
+import "../Effect/index.js";
 import * as Effect_Exception from "../Effect.Exception/index.js";
 import * as Iris_Effect_Environment from "../Iris.Effect.Environment/index.js";
 import * as Iris_Effect_Fiber from "../Iris.Effect.Fiber/index.js";
@@ -371,7 +371,10 @@ export const applyParEff = /* @__PURE__ */ (() => {
                         const detachLeft = $action$1();
                         const $action$2 = Iris_Effect_Fiber.joinFiber(right)((composeArgument$1) => /* @__PURE__ */ settle(/* @__PURE__ */ isSucceeded(composeArgument$1)));
                         const detachRight = $action$2();
-                        const effArgument$3 = /* @__PURE__ */ Control_Apply.applySecond(Effect.applyEffect)(detachLeft)(detachRight);
+                        const effArgument$3 = () => {
+                          detachLeft();
+                          return detachRight();
+                        };
                         return (environment$1) => {
                           return /* @__PURE__ */ $Run(() => {
                             const value = effArgument$3();

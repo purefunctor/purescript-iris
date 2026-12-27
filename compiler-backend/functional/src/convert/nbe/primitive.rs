@@ -340,18 +340,29 @@ where
             return Some(self.binary(op, a.clone(), b.clone()));
         }
 
-        match (known, args) {
-            (K::DataFunctorVoid, [dictionary, rest @ ..]) if rest.len() <= 1 => {
-                let Value::Global(global) = dictionary.as_ref() else { return None };
-                let GlobalId::Instance(InstanceIdentity::Declared(file, id)) = global.id else {
-                    return None;
-                };
-
-                let core = &self.context.functional_core;
-                core.known_thunk_instances.get(&(file, id))?;
-                core.known_unit_term?;
-                Some(Rc::new(Value::Void(rest.first().cloned())))
+        if matches!(known, K::DataFunctorVoid | K::ControlApplyApplySecond)
+            && let [dictionary, rest @ ..] = args
+            && let Value::Global(global) = dictionary.as_ref()
+            && let GlobalId::Instance(InstanceIdentity::Declared(file, id)) = global.id
+            && self.context.functional_core.known_thunk_instances.contains_key(&(file, id))
+        {
+            match (known, rest) {
+                (K::DataFunctorVoid, [] | [_]) => {
+                    self.context.functional_core.known_unit_term?;
+                    return Some(Rc::new(Value::Void(rest.first().cloned())));
+                }
+                (K::ControlApplyApplySecond, [first, second])
+                    if matches!(first.as_ref(), Value::Local(_))
+                        && matches!(second.as_ref(), Value::Local(_)) =>
+                {
+                    let ignored = self.fresh("ignored".into(), Representation::Uniform)?;
+                    return Some(Rc::new(Value::Bind(first.clone(), ignored, second.clone())));
+                }
+                _ => (),
             }
+        }
+
+        match (known, args) {
             (K::RecordUnsafeUnsafeGet, [label, rest @ ..]) => {
                 let Value::Literal(Literal::String(label)) = label.as_ref() else { return None };
                 let field = self.context.label_field(label.to_utf8().ok()?.into());
