@@ -60,6 +60,22 @@ export function same(x) {
     return x.first === y.first && tail$1;
   };
 }
+export function four(f) {
+  return (i) => {
+    return f(f(f(f(i))));
+  };
+}
+export function large(n) {
+  const sixteen = four(four((i) => Library_observe(i) + (1 | 0) | 0));
+  const run = four(four(four(sixteen)));
+  const a = Library_observe(n);
+  return [
+    run(a),
+    run(a + (1 | 0) | 0),
+    run(a + (2 | 0) | 0),
+    run(a + (3 | 0) | 0)
+  ];
+}
 export const eqMiddle = /* @__PURE__ */ (() => {
   return { eq: (left) => {
     return (right) => {

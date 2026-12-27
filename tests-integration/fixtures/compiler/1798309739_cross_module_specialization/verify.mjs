@@ -1,7 +1,7 @@
 import { deepStrictEqual, notStrictEqual, strictEqual, throws } from "node:assert/strict";
 import { Just, Nothing } from "./output/Data.Maybe/index.js";
 import { calls } from "./output/Library/foreign.js";
-import { Empty, Item, captured, discarded, partial, same, shared } from "./output/Main/index.js";
+import { Empty, Item, captured, discarded, large, partial, same, shared } from "./output/Main/index.js";
 
 strictEqual(discarded(false), 7);
 deepStrictEqual(partial(11), [11, 11]);
@@ -15,6 +15,11 @@ const first = read(1);
 deepStrictEqual(first, { value: 8 });
 strictEqual(read(2), first);
 notStrictEqual(captured(8)(1), first);
+
+calls.length = 0;
+deepStrictEqual(large(7), [1031, 1032, 1033, 1034]);
+const trace = [7, 8, 9, 10].flatMap(start => Array.from({ length: 1024 }, (_, i) => start + i));
+deepStrictEqual(calls, [7, ...trace]);
 
 const row = { first: 4, middle: Just(Item(3)), last: "z" };
 const absent = { ...row, middle: Nothing };

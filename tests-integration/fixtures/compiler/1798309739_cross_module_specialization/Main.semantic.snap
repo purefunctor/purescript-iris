@@ -39,3 +39,21 @@ same = \x -> \y ->
   eq {eqRec {trivial} {eqRowCons {eqRowCons {eqRowCons {eqRowNil} {trivial} {isSymbol("middle")} {eqMaybe {eqMiddle}}} {trivial} {isSymbol("last")} {eqString}} {trivial} {isSymbol("first")} {eqInt}}}
     x
     y
+
+four :: (Prim.Int -> Prim.Int) -> Prim.Int -> Prim.Int
+four = \f -> \i -> f (f (f (f i)))
+
+large :: Prim.Int -> Prim.Array Prim.Int
+large = \n ->
+  let
+    step :: Prim.Int -> Prim.Int
+    step = \i -> add {semiringInt} (capture i 0) 1
+    sixteen :: Prim.Int -> Prim.Int
+    sixteen = four (four step)
+    seed :: Prim.Int -> Prim.Int
+    seed = capture n
+    run :: Prim.Int -> Prim.Int
+    run = four (four (four sixteen))
+  in
+    [run (seed 3), run (add {semiringInt} (seed 4) 1), run (add {semiringInt} (seed 5) 2), run
+      (add {semiringInt} (seed 6) 3)]

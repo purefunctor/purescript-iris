@@ -3,13 +3,13 @@ source: tests-integration/src/fixtures.rs
 ---
 @export partial = \n%1:Unboxed(Int) ->
   let
-    a%21:Uniform = observe n%1:Unboxed(Int)
-  in [a%21:Uniform, a%21:Uniform]
+    a%31:Uniform = observe n%1:Unboxed(Int)
+  in [a%31:Uniform, a%31:Uniform]
 
 @export discarded = \b%2:Unboxed(Boolean) ->
   if b%2:Unboxed(Boolean)
     then let
-      a%20:Uniform = observe -1
+      a%30:Uniform = observe -1
     in 42
     else 7
 
@@ -35,19 +35,34 @@ source: tests-integration/src/fixtures.rs
 
 @export same = \x%9:Heap y%10:Heap ->
   let
-    tail%17:Unboxed(Boolean) = case x%9:Heap.middle, y%10:Heap.middle of
+    tail%27:Unboxed(Boolean) = case x%9:Heap.middle, y%10:Heap.middle of
       Nothing, Nothing ->
         true
-      Just left0%13:Uniform, Just right0%14:Uniform ->
-        case left0%13:Uniform, right0%14:Uniform of
+      Just left0%23:Uniform, Just right0%24:Uniform ->
+        case left0%23:Uniform, right0%24:Uniform of
           Empty, Empty ->
             true
-          Item left0%15:Unboxed(Int), Item right0%16:Unboxed(Int) ->
-            integer.equal left0%15:Unboxed(Int) right0%16:Unboxed(Int)
+          Item left0%25:Unboxed(Int), Item right0%26:Unboxed(Int) ->
+            integer.equal left0%25:Unboxed(Int) right0%26:Unboxed(Int)
           _, _ ->
             false
       _, _ ->
         false
   in let
-    tail%18:Unboxed(Boolean) = boolean.and (string.equal x%9:Heap.last y%10:Heap.last) tail%17:Unboxed(Boolean)
-  in boolean.and (integer.equal x%9:Heap.first y%10:Heap.first) tail%18:Unboxed(Boolean)
+    tail%28:Unboxed(Boolean) = boolean.and (string.equal x%9:Heap.last y%10:Heap.last) tail%27:Unboxed(Boolean)
+  in boolean.and (integer.equal x%9:Heap.first y%10:Heap.first) tail%28:Unboxed(Boolean)
+
+@export four = \f%11:Heap i%12:Unboxed(Int) ->
+  f%11:Heap (f%11:Heap (f%11:Heap (f%11:Heap i%12:Unboxed(Int))))
+
+@export large = \n%15:Unboxed(Int) ->
+  let
+    sixteen%16:Heap = four (four (\i%18:Unboxed(Int) -> integer.add (observe i%18:Unboxed(Int)) 1))
+  in let
+    run%13:Heap = four (four (four sixteen%16:Heap))
+  in let
+    a%19:Uniform = observe n%15:Unboxed(Int)
+  in [run%13:Heap a%19:Uniform,
+    run%13:Heap (integer.add a%19:Uniform 1),
+    run%13:Heap (integer.add a%19:Uniform 2),
+    run%13:Heap (integer.add a%19:Uniform 3)]
