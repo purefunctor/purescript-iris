@@ -662,14 +662,14 @@ function Data.Map.Internal.lambda$closure(v0: Heap, v1: Uniform, v2: Uniform) ->
     dup v9
     dup v10
     drop v0
-    tail call Data.Map.Internal.lambda$27(v3, v9, v10, v9, v10)
+    tail call Data.Map.Internal.lambda$26(v3, v9, v10, v9, v10)
 
 function Data.Map.Internal.lambda(v0: &Heap) -> Uniform
   b0():
     v1: Heap = constant 50
     v2: Boolean = true
     v3: Boolean = false
-    v4: Uniform = call Data.Map.Internal.lambda$26(v0, v2, v3)
+    v4: Uniform = call Data.Map.Internal.lambda$25(v0, v2, v3)
     v5: Heap = constant 10
     v6: Heap = convert v4
     v7: Heap = foreign Data_Show__showArrayImpl(v5, v6) unwind [v6]
@@ -1001,7 +1001,7 @@ function Data.List.Types.lambda$6(v0: &Heap) -> Uniform
     v9: Uniform = field v0.0
     v10: Uniform = field v0.1
     v11: Heap = convert v10
-    v12: Uniform = call Data.Map.Internal.lambda$18(v9)
+    v12: Uniform = call Data.Map.Internal.lambda$17(v9)
     tail call Data.List.Types.lambda$8(v11, v12)
 
 function Data.Map.Internal.size(v0: &Heap) -> Int
@@ -3837,56 +3837,45 @@ function Data.Map.Internal.lambda$14(v0: &Heap) -> Uniform
     v13: Uniform = field v0.5
     v14: Heap = convert v13
     v15: Uniform = call Data.Map.Internal.lambda$14(v14)
-    v16: Heap = convert v15
     dup v9
-    v17: Uniform = call Data.Map.Internal.lambda$15(v9, v10, v16) unwind [v16]
-    drop v16
-    tail call Data.Map.Internal.lambda$16(v12, v17)
+    v16: Heap = construct 1 [v9, v15]
+    tail call Data.Map.Internal.lambda$15(v12, v16)
 
-function Data.Map.Internal.lambda$15(v0: Uniform, v1: &Uniform, v2: &Heap) -> Uniform
-  b0():
-    v3: Uniform = convert v2
-    dup v3
-    v4: Heap = construct 1 [v0, v3]
-    v5: Uniform = convert v4
-    return v5
-
-function Data.Map.Internal.lambda$16(v0: &Heap, v1: Uniform) -> Uniform
+function Data.Map.Internal.lambda$15(v0: &Heap, v1: Heap) -> Uniform
   b0():
     v2: Int = tag v0
     v3: Int = 0
     v4: Boolean = integer.equal v2, v3
     branch v4 b2 b1
   b1():
-    v5: Int = tag v0
-    v6: Int = 1
-    v7: Boolean = integer.equal v5, v6
-    branch v7 b4 b3
+    v6: Int = tag v0
+    v7: Int = 1
+    v8: Boolean = integer.equal v6, v7
+    branch v8 b4 b3
   b2():
-    return v1
+    v5: Uniform = convert v1
+    return v5
   b3():
     drop v1
     fail "pattern match failure"
   b4():
-    v8: Uniform = field v0.2
-    v9: Uniform = field v0.3
-    v10: Uniform = field v0.4
-    v11: Heap = convert v10
-    v12: Uniform = field v0.5
-    v13: Heap = convert v12
-    v14: Uniform = call Data.Map.Internal.lambda$16(v13, v1)
-    v15: Heap = convert v14
-    dup v8
-    v16: Uniform = call Data.Map.Internal.lambda$15(v8, v9, v15) unwind [v15]
-    drop v15
-    tail call Data.Map.Internal.lambda$16(v11, v16)
+    v9: Uniform = field v0.2
+    v10: Uniform = field v0.3
+    v11: Uniform = field v0.4
+    v12: Heap = convert v11
+    v13: Uniform = field v0.5
+    v14: Heap = convert v13
+    v15: Uniform = call Data.Map.Internal.lambda$15(v14, v1)
+    dup v9
+    v16: Heap = construct 1 [v9, v15]
+    tail call Data.Map.Internal.lambda$15(v12, v16)
 
 function Data.Set.insert(v0: Uniform, v1: Heap) -> Uniform
   b0():
     dup v0
-    tail call Data.Map.Internal.lambda$17(v1, v0, v0)
+    tail call Data.Map.Internal.lambda$16(v1, v0, v0)
 
-function Data.Map.Internal.lambda$17(v0: Heap, v1: Uniform, v2: Uniform) -> Uniform
+function Data.Map.Internal.lambda$16(v0: Heap, v1: Uniform, v2: Uniform) -> Uniform
   b0():
     v3: Int = tag v0
     v4: Int = 0
@@ -3948,7 +3937,7 @@ function Data.Map.Internal.lambda$17(v0: Heap, v1: Uniform, v2: Uniform) -> Unif
     drop v2
     drop v23
     dup v1
-    v30: Uniform = call Data.Map.Internal.lambda$17(v16, v1, v1) unwind [v13, v14, v18]
+    v30: Uniform = call Data.Map.Internal.lambda$16(v16, v1, v1) unwind [v13, v14, v18]
     v31: Heap = convert v30
     tail call Data.Map.Internal.lambda$7(v13, v14, v31, v18)
   b12():
@@ -3964,7 +3953,7 @@ function Data.Map.Internal.lambda$17(v0: Heap, v1: Uniform, v2: Uniform) -> Unif
     drop v2
     drop v23
     dup v1
-    v35: Uniform = call Data.Map.Internal.lambda$17(v18, v1, v1) unwind [v13, v14, v16]
+    v35: Uniform = call Data.Map.Internal.lambda$16(v18, v1, v1) unwind [v13, v14, v16]
     v36: Heap = convert v35
     tail call Data.Map.Internal.lambda$7(v13, v14, v16, v36)
   b14():
@@ -3997,7 +3986,7 @@ function Data.Map.Internal.singleton$4(v0: Uniform) -> Uniform
     v11: Uniform = convert v10
     return v11
 
-function Data.Map.Internal.lambda$18(v0: &Uniform) -> Uniform
+function Data.Map.Internal.lambda$17(v0: &Uniform) -> Uniform
   b0():
     v1: Heap = convert v0
     v2: Heap = convert v0
@@ -4014,7 +4003,7 @@ function Data.Map.Internal.lambda$18(v0: &Uniform) -> Uniform
     dup v7
     dup v6
     dup v7
-    tail call Data.Map.Internal.lambda$21(v6, v7, v6, v7)
+    tail call Data.Map.Internal.lambda$20(v6, v7, v6, v7)
 
 function Data.List.Types.lambda$8(v0: &Heap, v1: Uniform) -> Uniform
   b0():
@@ -4037,10 +4026,10 @@ function Data.List.Types.lambda$8(v0: &Heap, v1: Uniform) -> Uniform
     v9: Uniform = field v0.1
     v10: Heap = convert v9
     v11: Heap = convert v1
-    v12: Uniform = call Data.Map.Internal.lambda$19(v11, v8)
+    v12: Uniform = call Data.Map.Internal.lambda$18(v11, v8)
     tail call Data.List.Types.lambda$8(v10, v12)
 
-function Data.Map.Internal.lambda$19(v0: Heap, v1: &Uniform) -> Uniform
+function Data.Map.Internal.lambda$18(v0: Heap, v1: &Uniform) -> Uniform
   b0():
     v2: Heap = convert v1
     v3: Heap = convert v1
@@ -4058,9 +4047,9 @@ function Data.Map.Internal.lambda$19(v0: Heap, v1: &Uniform) -> Uniform
     dup v8
     dup v7
     dup v8
-    tail call Data.Map.Internal.lambda$20(v0, v7, v8, v7, v8)
+    tail call Data.Map.Internal.lambda$19(v0, v7, v8, v7, v8)
 
-function Data.Map.Internal.lambda$20(v0: Heap, v1: Uniform, v2: Uniform, v3: Uniform, v4: Uniform) -> Uniform
+function Data.Map.Internal.lambda$19(v0: Heap, v1: Uniform, v2: Uniform, v3: Uniform, v4: Uniform) -> Uniform
   b0():
     v5: Int = tag v0
     v6: Int = 0
@@ -4127,7 +4116,7 @@ function Data.Map.Internal.lambda$20(v0: Heap, v1: Uniform, v2: Uniform, v3: Uni
     drop v25
     dup v1
     dup v2
-    v32: Uniform = call Data.Map.Internal.lambda$20(v18, v1, v2, v1, v2) unwind [v15, v16, v20]
+    v32: Uniform = call Data.Map.Internal.lambda$19(v18, v1, v2, v1, v2) unwind [v15, v16, v20]
     v33: Heap = convert v32
     tail call Data.Map.Internal.lambda$7(v15, v16, v33, v20)
   b12():
@@ -4146,7 +4135,7 @@ function Data.Map.Internal.lambda$20(v0: Heap, v1: Uniform, v2: Uniform, v3: Uni
     drop v25
     dup v1
     dup v2
-    v37: Uniform = call Data.Map.Internal.lambda$20(v20, v1, v2, v1, v2) unwind [v15, v16, v18]
+    v37: Uniform = call Data.Map.Internal.lambda$19(v20, v1, v2, v1, v2) unwind [v15, v16, v18]
     v38: Heap = convert v37
     tail call Data.Map.Internal.lambda$7(v15, v16, v18, v38)
   b14():
@@ -4164,7 +4153,7 @@ function Data.Map.Internal.lambda$20(v0: Heap, v1: Uniform, v2: Uniform, v3: Uni
     v47: Uniform = convert v46
     return v47
 
-function Data.Map.Internal.lambda$21(v0: Uniform, v1: Uniform, v2: Uniform, v3: Uniform) -> Uniform
+function Data.Map.Internal.lambda$20(v0: Uniform, v1: Uniform, v2: Uniform, v3: Uniform) -> Uniform
   b0():
     v4: Heap = constant 7
     v5: Int = tag v4
@@ -4231,7 +4220,7 @@ function Data.Map.Internal.lambda$21(v0: Uniform, v1: Uniform, v2: Uniform, v3: 
     dup v19
     dup v0
     dup v1
-    v33: Uniform = call Data.Map.Internal.lambda$20(v19, v0, v1, v0, v1)
+    v33: Uniform = call Data.Map.Internal.lambda$19(v19, v0, v1, v0, v1)
     v34: Heap = convert v33
     dup v16
     dup v17
@@ -4252,7 +4241,7 @@ function Data.Map.Internal.lambda$21(v0: Uniform, v1: Uniform, v2: Uniform, v3: 
     dup v21
     dup v0
     dup v1
-    v38: Uniform = call Data.Map.Internal.lambda$20(v21, v0, v1, v0, v1)
+    v38: Uniform = call Data.Map.Internal.lambda$19(v21, v0, v1, v0, v1)
     v39: Heap = convert v38
     dup v16
     dup v17
@@ -4598,7 +4587,7 @@ function Data.Map.Internal.lambda$closure$2(v0: Heap, v1: Uniform) -> Uniform cl
   b2():
     drop v2
     drop v0
-    tail call Data.Map.Internal.lambda$22()
+    tail call Data.Map.Internal.lambda$21()
   b3():
     v13: Int = tag v2
     v14: Int = 2
@@ -4611,7 +4600,7 @@ function Data.Map.Internal.lambda$closure$2(v0: Heap, v1: Uniform) -> Uniform cl
     unpack v2/3 keep [0, 1, 2]
     v12: Heap = convert v11
     drop v0
-    tail call Data.Map.Internal.lambda$23(v9, v10, v12)
+    tail call Data.Map.Internal.lambda$22(v9, v10, v12)
   b5():
     drop v2
     fail "pattern match failure"
@@ -4621,19 +4610,19 @@ function Data.Map.Internal.lambda$closure$2(v0: Heap, v1: Uniform) -> Uniform cl
     v18: Uniform = field v2.1
     unpack v2/2 keep [0, 1]
     v19: Heap = convert v18
-    v20: Uniform = call Data.Map.Internal.lambda$24(v17, v19) unwind [v0, v17]
+    v20: Uniform = call Data.Map.Internal.lambda$23(v17, v19) unwind [v0, v17]
     drop v17
     v21: Heap = convert v20
     drop v0
-    tail call Data.Map.Internal.lambda$25(v21)
+    tail call Data.Map.Internal.lambda$24(v21)
 
-function Data.Map.Internal.lambda$22() -> Uniform
+function Data.Map.Internal.lambda$21() -> Uniform
   b0():
     v0: Heap = constant 40
     v1: Uniform = convert v0
     return v1
 
-function Data.Map.Internal.lambda$23(v0: Uniform, v1: Uniform, v2: Heap) -> Uniform
+function Data.Map.Internal.lambda$22(v0: Uniform, v1: Uniform, v2: Heap) -> Uniform
   b0():
     v3: Heap = construct 0 [v0, v1]
     v4: Uniform = convert v3
@@ -4644,7 +4633,7 @@ function Data.Map.Internal.lambda$23(v0: Uniform, v1: Uniform, v2: Heap) -> Unif
     v9: Uniform = convert v8
     return v9
 
-function Data.Map.Internal.lambda$24(v0: &Heap, v1: Heap) -> Uniform
+function Data.Map.Internal.lambda$23(v0: &Heap, v1: Heap) -> Uniform
   b0():
     v2: Int = tag v0
     v3: Int = 0
@@ -4681,15 +4670,15 @@ function Data.Map.Internal.lambda$24(v0: &Heap, v1: Heap) -> Uniform
     dup v9
     dup v10
     v24: Heap = construct 1 [v9, v10, v23]
-    tail call Data.Map.Internal.lambda$24(v12, v24)
+    tail call Data.Map.Internal.lambda$23(v12, v24)
   b6():
     v18: Uniform = convert v1
     dup v9
     dup v10
     v19: Heap = construct 1 [v9, v10, v18]
-    tail call Data.Map.Internal.lambda$24(v12, v19)
+    tail call Data.Map.Internal.lambda$23(v12, v19)
 
-function Data.Map.Internal.lambda$25(v0: Heap) -> Uniform
+function Data.Map.Internal.lambda$24(v0: Heap) -> Uniform
   b0():
     v1: Int = tag v0
     v2: Int = 0
@@ -4702,7 +4691,7 @@ function Data.Map.Internal.lambda$25(v0: Heap) -> Uniform
     branch v6 b4 b3
   b2():
     drop v0
-    tail call Data.Map.Internal.lambda$22()
+    tail call Data.Map.Internal.lambda$21()
   b3():
     v11: Int = tag v0
     v12: Int = 2
@@ -4714,7 +4703,7 @@ function Data.Map.Internal.lambda$25(v0: Heap) -> Uniform
     v9: Uniform = field v0.2
     unpack v0/3 keep [0, 1, 2]
     v10: Heap = convert v9
-    tail call Data.Map.Internal.lambda$23(v7, v8, v10)
+    tail call Data.Map.Internal.lambda$22(v7, v8, v10)
   b5():
     drop v0
     fail "pattern match failure"
@@ -4724,10 +4713,10 @@ function Data.Map.Internal.lambda$25(v0: Heap) -> Uniform
     v16: Uniform = field v0.1
     unpack v0/2 keep [0, 1]
     v17: Heap = convert v16
-    v18: Uniform = call Data.Map.Internal.lambda$24(v15, v17) unwind [v15]
+    v18: Uniform = call Data.Map.Internal.lambda$23(v15, v17) unwind [v15]
     drop v15
     v19: Heap = convert v18
-    tail call Data.Map.Internal.lambda$25(v19)
+    tail call Data.Map.Internal.lambda$24(v19)
 
 function Data.Map.Internal.unsafeJoinNodes(v0: &Heap, v1: Heap) -> Uniform
   b0():
@@ -4828,7 +4817,7 @@ function Data.Map.Internal.unsafeSplitLast(v0: Uniform, v1: Uniform, v2: Heap, v
     v30: Uniform = convert v29
     return v30
 
-function Data.Map.Internal.lambda$26(v0: &Heap, v1: Boolean, v2: Boolean) -> Uniform
+function Data.Map.Internal.lambda$25(v0: &Heap, v1: Boolean, v2: Boolean) -> Uniform
   b0():
     v3: Uniform = call Data.Function.flip$2(v0)
     v4: Uniform = convert v1
@@ -4858,7 +4847,7 @@ function Data.Function.flip$2(v0: &Heap) -> Uniform
     v5: Uniform = convert v4
     return v5
 
-function Data.Map.Internal.lambda$27(v0: Heap, v1: Uniform, v2: Uniform, v3: Uniform, v4: Uniform) -> Uniform
+function Data.Map.Internal.lambda$26(v0: Heap, v1: Uniform, v2: Uniform, v3: Uniform, v4: Uniform) -> Uniform
   b0():
     v5: Int = tag v0
     v6: Int = 0
@@ -4925,7 +4914,7 @@ function Data.Map.Internal.lambda$27(v0: Heap, v1: Uniform, v2: Uniform, v3: Uni
     drop v25
     dup v1
     dup v2
-    v32: Uniform = call Data.Map.Internal.lambda$27(v18, v1, v2, v1, v2) unwind [v15, v16, v20]
+    v32: Uniform = call Data.Map.Internal.lambda$26(v18, v1, v2, v1, v2) unwind [v15, v16, v20]
     v33: Heap = convert v32
     tail call Data.Map.Internal.lambda$7(v15, v16, v33, v20)
   b12():
@@ -4944,7 +4933,7 @@ function Data.Map.Internal.lambda$27(v0: Heap, v1: Uniform, v2: Uniform, v3: Uni
     drop v25
     dup v1
     dup v2
-    v37: Uniform = call Data.Map.Internal.lambda$27(v20, v1, v2, v1, v2) unwind [v15, v16, v18]
+    v37: Uniform = call Data.Map.Internal.lambda$26(v20, v1, v2, v1, v2) unwind [v15, v16, v18]
     v38: Heap = convert v37
     tail call Data.Map.Internal.lambda$7(v15, v16, v18, v38)
   b14():

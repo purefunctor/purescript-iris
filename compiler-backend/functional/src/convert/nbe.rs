@@ -37,6 +37,7 @@ enum Value {
     Closure(Env, Vec<PatternId>, ExpressionId, Lambda),
     Lambda(Vec<Parameter>, V, Lambda),
     Let(Parameter, V, V),
+    Recursive(Parameter, V, V),
     Call(V, Vec<V>, bool, bool),
     Record(Vec<(Field, V)>),
     Array(Vec<V>),
@@ -100,6 +101,8 @@ struct Eval<'a, 'c, Q> {
     depth: Cell<usize>,
     forced: Cell<bool>,
     reductions: Cell<usize>,
+    callbacks: Cell<usize>,
+    reify_method: bool,
     expand_matches: bool,
     expanded_match: Cell<bool>,
     simplified_match: Cell<bool>,
@@ -139,13 +142,16 @@ where
         if let DeclarationKind::Value(root) = declaration.kind
             && (declaration.recursive_group.is_none() || worker(root, &context.storage))
         {
-            pending.push((root, 0));
+            let id = declaration.global.id;
+            let generated =
+                (!declaration.exported && matches!(id, GlobalId::Generated(..))).then_some(id);
+            pending.push((root, 0, generated));
         }
     }
 
     let original_count = context.storage.expression_count();
     let mut visited = FxHashSet::default();
-    while let Some((id, mut round)) = pending.pop() {
+    while let Some((id, mut round, generated)) = pending.pop() {
         if !visited.insert(id) {
             continue;
         }
@@ -182,6 +188,8 @@ where
                 depth: Cell::new(0),
                 forced: Cell::new(false),
                 reductions: Cell::new(0),
+                callbacks: Cell::new(0),
+                reify_method: false,
                 expand_matches,
                 expanded_match: Cell::new(false),
                 simplified_match: Cell::new(false),
@@ -193,10 +201,10 @@ where
             };
 
             let mut eval = evaluator(true);
-            let mut normal = eval.normal_form(id, round == 0);
+            let mut normal = eval.normal_form(id, round == 0, generated);
             if normal.is_none() && eval.expanded_match.get() {
                 eval = evaluator(false);
-                normal = eval.normal_form(id, round == 0);
+                normal = eval.normal_form(id, round == 0, generated);
             }
 
             if let Some(error) = defs.error.take() {
@@ -213,7 +221,7 @@ where
 
         for_each_expression_child(&context.storage[id].kind, |child| {
             let original = (child.into_raw().into_u32() as usize) < original_count;
-            pending.push((child, if original { 0 } else { round }));
+            pending.push((child, if original { 0 } else { round }, None));
         });
     }
 
@@ -620,7 +628,40 @@ where
                     _ => Value::Branch(cond, yes, no),
                 }
             }
-            E::Let { recursive: true, .. } => return None,
+            E::Let { recursive: true, bindings, body } => {
+                let [binding] = bindings.as_ref() else { return None };
+                if !matches!(
+                    storage[binding.expression].kind,
+                    E::Abstraction { .. } | E::UncurriedAbstraction { .. }
+                ) {
+                    return None;
+                }
+
+                let callback = env.bindings.iter().any(|(_, value)| {
+                    let Value::Saved(_, inner) = value.as_ref() else { return false };
+                    matches!(inner.as_ref(), Value::Closure(_, params, ..) if params.len() > 1)
+                });
+                if !callback && !self.reify_method {
+                    return None;
+                }
+
+                let mut inner = env.clone();
+                for (_, value) in &mut inner.bindings {
+                    if let Value::Saved(original, _) = value.as_ref()
+                        && let Value::Original(id) = original.as_ref()
+                        && matches!(&self.context.storage[*id].kind, E::Construct { arguments, .. } if arguments.is_empty())
+                    {
+                        *value = original.clone();
+                    }
+                }
+
+                let parameter = &binding.parameter;
+                let worker = self.fresh(parameter.name.clone(), parameter.representation)?;
+                inner.bindings.push((parameter.id, Rc::new(Value::Local(worker.clone()))));
+
+                let function = self.eval(&inner, binding.expression)?;
+                Value::Recursive(worker, function, self.eval(&inner, *body)?)
+            }
             E::Let { recursive: false, bindings, body } => {
                 let mut inner = env.clone();
                 let mut lets = Vec::new();

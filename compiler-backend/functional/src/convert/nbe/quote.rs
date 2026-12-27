@@ -36,7 +36,12 @@ impl<Q> Eval<'_, '_, Q>
 where
     Q: checking::ExternalQueries + crate::ExternalQueries,
 {
-    pub(super) fn normal_form(&self, id: ExpressionId, first: bool) -> Option<V> {
+    pub(super) fn normal_form(
+        &mut self,
+        id: ExpressionId,
+        first: bool,
+        generated: Option<GlobalId>,
+    ) -> Option<V> {
         let storage = &self.context.storage;
         if let ExpressionKind::Guarded { alternatives } = &storage[id].kind {
             let mut branches = Vec::new();
@@ -71,6 +76,19 @@ where
 
         let initial = cost(storage, id);
         let mut score = 0;
+        if let Some(global) = generated
+            && let Value::Closure(env, _, body, _) = value.as_ref()
+            && env.module.is_some()
+            && env.bindings.is_empty()
+            && matches!(self.storage(env)[*body].kind, ExpressionKind::Let { recursive: true, .. })
+            && self.can_extract_method(id, global, &value)
+        {
+            self.reify_method = true;
+            self.shared.borrow_mut().remove(&Rc::as_ptr(&value));
+            let normal = self.quote(&value, &mut score, 0)?;
+            return (score <= 60).then_some(normal);
+        }
+
         let normal = self.quote(&value, &mut score, 0)?;
 
         if let ExpressionKind::Case { alternatives, .. } = &storage[id].kind {
@@ -89,6 +107,8 @@ where
 
         let growth = if self.forced.get() {
             80
+        } else if matches!(result, Value::Recursive(..)) {
+            40
         } else if self.reductions.get() >= 16
             && let Value::Binary(_, _, right) = result
             && (self.stable(right)
@@ -109,6 +129,60 @@ where
         }
 
         Some(normal)
+    }
+
+    fn can_extract_method(&self, root: ExpressionId, method: GlobalId, value: &V) -> bool {
+        use ExpressionKind as E;
+
+        let storage = &self.context.storage;
+        let E::Application { arguments, .. } = &storage[root].kind else { return false };
+        let [argument] = arguments.as_ref() else { return false };
+        let E::Global { global: dictionary } = &storage[*argument].kind else { return false };
+        if !matches!(dictionary.id, GlobalId::Instance(_)) {
+            return false;
+        }
+
+        let member = self.shared.borrow().values().any(|(record, _)| {
+            let Some(fields) = record.dictionary() else { return false };
+            fields.len() > 1 && fields.iter().any(|(_, v)| Rc::ptr_eq(v, value))
+        });
+        if !member {
+            return false;
+        }
+
+        let mut pending = Vec::new();
+        for declaration in self.defs.local {
+            if let DeclarationKind::Value(id) = declaration.kind
+                && id != root
+            {
+                pending.push(id);
+            }
+        }
+
+        let mut seen = FxHashSet::default();
+        while let Some(id) = pending.pop() {
+            if !seen.insert(id) {
+                continue;
+            }
+            let kind = &storage[id].kind;
+            if let E::Global { global } = kind
+                && (global.id == method || global.id == dictionary.id)
+            {
+                return false;
+            }
+
+            if let E::Application { function, arguments, .. } = kind
+                && let E::Global { global } = &storage[*function].kind
+                && global.id == method
+            {
+                pending.extend(arguments.iter().copied());
+                continue;
+            }
+
+            for_each_expression_child(kind, |child| pending.push(child));
+        }
+
+        true
     }
 
     pub(super) fn visible(&self, g: &Global) -> Option<()> {
@@ -189,6 +263,15 @@ where
                 self.level.set(level);
 
                 (Value::Lambda(parameters, body, *kind), 3 * patterns.len())
+            }
+            Value::Recursive(p, rhs, body) => {
+                let callbacks = self.callbacks.get();
+                let function = child(rhs)?;
+                if !self.reify_method && self.callbacks.get() == callbacks {
+                    return None;
+                }
+
+                (Value::Recursive(p.clone(), function, child(body)?), 4)
             }
             Value::Let(p, rhs, body) => {
                 let bound = |value: &V| matches!(value.as_ref(), Value::Local(x) if x.id == p.id);
@@ -323,7 +406,8 @@ where
                 _ => E::Abstraction { parameters, body, implicit: *kind == Lambda::Implicit },
             }
         }
-        Value::Let(p, rhs, body) => {
+        Value::Let(p, rhs, body) | Value::Recursive(p, rhs, body) => {
+            let recursive = matches!(v.as_ref(), Value::Recursive(..));
             let expression = emit(context, rhs)?;
             let binding = Binding {
                 parameter: p.clone(),
@@ -331,7 +415,7 @@ where
                 source_order: 0,
                 origin: context.origin,
             };
-            E::Let { recursive: false, bindings: Arc::from([binding]), body: emit(context, body)? }
+            E::Let { recursive, bindings: Arc::from([binding]), body: emit(context, body)? }
         }
         Value::Call(f, args, uncurried, synthetic) => {
             let function = emit(context, f)?;

@@ -75,6 +75,7 @@ where
         }
 
         let reductions = self.reductions.get();
+        let callbacks = self.callbacks.get();
         self.depth.set(depth + 1);
         let result = self.apply_inner(&f, &args, uncurried, synthetic);
         self.depth.set(depth);
@@ -84,6 +85,7 @@ where
         }
 
         self.reductions.set(reductions);
+        self.callbacks.set(callbacks);
         if matches!(f.as_ref(), Value::Closure(..))
             && self.shared.borrow().contains_key(&Rc::as_ptr(&f))
         {
@@ -96,10 +98,23 @@ where
     fn apply_inner(&self, f: &V, args: &[V], uncurried: bool, synthetic: bool) -> Option<V> {
         let mut lets = Vec::new();
         let (value, used) = match f.as_ref() {
-            Value::Saved(_, v) => return self.apply_inner(v, args, uncurried, synthetic),
+            Value::Saved(_, v) => {
+                let result = self.apply_inner(v, args, uncurried, synthetic)?;
+                if let Value::Closure(_, params, ..) = v.as_ref()
+                    && params.len() > 1
+                    && args.len() >= params.len()
+                {
+                    self.callbacks.set(self.callbacks.get() + 1);
+                }
+                return Some(result);
+            }
             Value::Let(p, rhs, body) => {
                 let value = self.apply(body.clone(), args.to_vec(), uncurried, synthetic)?;
                 return Some(Rc::new(Value::Let(p.clone(), rhs.clone(), value)));
+            }
+            Value::Recursive(p, rhs, body) => {
+                let value = self.apply(body.clone(), args.to_vec(), uncurried, synthetic)?;
+                return Some(Rc::new(Value::Recursive(p.clone(), rhs.clone(), value)));
             }
             Value::Global(g) => {
                 if let GlobalId::Term(file, term) = g.id
