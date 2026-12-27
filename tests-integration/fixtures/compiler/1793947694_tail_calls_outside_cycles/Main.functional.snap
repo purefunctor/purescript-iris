@@ -25,11 +25,11 @@ source: tests-integration/src/fixtures.rs
       sumTerms 0 terms%5:Heap
 
 @export recursive[6] sumTerms = \$int%6:Unboxed(Int) $terms%7:Heap ->
-  case $int%6:Unboxed(Int), $terms%7:Heap of
-    total%8:Unboxed(Int), Nil ->
-      total%8:Unboxed(Int)
-    total%9:Unboxed(Int), Cons expression%10:Heap rest%11:Heap ->
-      sumTerms (integer.add total%9:Unboxed(Int) (evaluate expression%10:Heap)) rest%11:Heap
+  case $terms%7:Heap of
+    Nil ->
+      $int%6:Unboxed(Int)
+    Cons expression%30:Heap rest%31:Heap ->
+      sumTerms (integer.add $int%6:Unboxed(Int) (evaluate expression%30:Heap)) rest%31:Heap
 
 @export countToZero = \counter%14:Uniform ->
   let
@@ -56,10 +56,9 @@ source: tests-integration/src/fixtures.rs
             \$int%26:Unboxed(Int) -> effect.pure count%24:Unboxed(Int)
           else effect.pure count%24:Unboxed(Int)
     rec skip%21:Heap = \depth%27:Unboxed(Int) ->
-      | integer.greater_than depth%27:Unboxed(Int) 0 ->
-        skip%21:Heap (integer.subtract depth%27:Unboxed(Int) 1)
-      | otherwise ->
-        effect.bind (effect.bind (reference.read counter%23:Uniform)
+      if integer.greater_than depth%27:Unboxed(Int) 0
+        then skip%21:Heap (integer.subtract depth%27:Unboxed(Int) 1)
+        else effect.bind (effect.bind (reference.read counter%23:Uniform)
           \section263%28:Unboxed(Int) -> reference.write.unit
             counter%23:Uniform
             (integer.add section263%28:Unboxed(Int) 1))

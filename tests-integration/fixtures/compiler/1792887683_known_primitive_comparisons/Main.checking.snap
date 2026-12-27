@@ -19,6 +19,8 @@ numberLessThanOrEqual :: Prim.Number -> Prim.Number -> Prim.Boolean
 numberGreaterThan :: Prim.Number -> Prim.Number -> Prim.Boolean
 numberGreaterThanOrEqual :: Prim.Number -> Prim.Number -> Prim.Boolean
 numberNotGreaterThan :: Prim.Number -> Prim.Number -> Prim.Boolean
+numberMin :: Prim.Number -> Prim.Number -> Prim.Number
+numberMax :: Prim.Number -> Prim.Number -> Prim.Number
 integerBetween :: Prim.Int -> Prim.Int -> Prim.Int -> Prim.Boolean
 comparisonOrder :: Prim.Boolean -> Prim.Boolean
 comparisonCaseOrder :: Prim.Number -> Prim.Boolean -> Prim.Boolean

@@ -51,6 +51,12 @@ numberNotGreaterThan :: Prim.Number -> Prim.Number -> Prim.Boolean
 numberNotGreaterThan = \left -> \right ->
   not {heytingAlgebraBoolean} (greaterThan {ordNumber} left right)
 
+numberMin :: Prim.Number -> Prim.Number -> Prim.Number
+numberMin = \left -> \right -> min {ordNumber} left right
+
+numberMax :: Prim.Number -> Prim.Number -> Prim.Number
+numberMax = \left -> \right -> max {ordNumber} left right
+
 integerBetween :: Prim.Int -> Prim.Int -> Prim.Int -> Prim.Boolean
 integerBetween = \low -> \high -> \value ->
   conj {heytingAlgebraBoolean} (lessThanOrEq {ordInt} low value) (lessThan {ordInt} value high)

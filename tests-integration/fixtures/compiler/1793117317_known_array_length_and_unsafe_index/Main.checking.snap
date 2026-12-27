@@ -6,5 +6,7 @@ arrayLength :: Prim.Array Prim.String -> Prim.Int
 firstValue :: Prim.Array Prim.String -> Prim.String
 lastValue :: Prim.Array Prim.String -> Prim.String
 indexWith :: Prim.Partial => Prim.Array Prim.String -> Prim.Int -> Prim.String
+readTwice :: Prim.Array Prim.String -> Prim.Int -> Prim.String
+firstOrEmpty :: Prim.Array Prim.String -> Prim.String
 
 Types

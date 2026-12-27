@@ -188,67 +188,55 @@ function Data.Array.nubBy(v0: &Heap) -> Uniform
     v4: Heap = constant 10
     v5: Heap = foreign Data_Array__sortByImpl(v3, v4, v2) unwind [v2]
     drop v2
-    v6: Uniform = call Data.Array.head(v5) unwind [v5]
-    v7: Heap = convert v6
-    v8: Int = tag v7
-    v9: Int = 0
-    v10: Boolean = integer.equal v8, v9
-    branch v10 b2 b1
+    v6: Int = 0
+    v7: Int = array.length v5
+    v8: Boolean = integer.less_than v6, v7
+    branch v8 b1 b2
   b1():
-    v13: Heap = convert v6
-    v14: Int = tag v13
-    v15: Int = 1
-    v16: Boolean = integer.equal v14, v15
-    branch v16 b4 b3
+    v9: Int = 0
+    v10: Uniform = index v5[v9]
+    v11: Heap = convert v10
+    v12: Uniform = convert v11
+    dup v12
+    v13: Heap = array [v12]
+    v14: Heap = constant 16
+    v15: Uniform = convert v14
+    v16: Uniform = convert v13
+    v17: Uniform = foreign Control_Monad_ST_Uncurried__runSTFn1(v15, owned v16) unwind [v5]
+    v18: Int = array.length v5
+    v19: Int = 0
+    jump b3(v19)
   b2():
     drop v5
-    drop v6
-    v11: Heap = array []
-    v12: Uniform = convert v11
-    return v12
-  b3():
-    drop v5
-    drop v13
-    fail "pattern match failure"
+    v36: Heap = array []
+    v37: Uniform = convert v36
+    return v37
+  b3(v20: Int):
+    v21: Boolean = integer.less_than v20, v18
+    branch v21 b4 b5
   b4():
-    v17: Uniform = field v13.0
-    unpack v13/1 keep [0]
-    v18: Heap = convert v17
-    v19: Uniform = convert v18
-    v20: Heap = array [v19]
-    v21: Heap = constant 16
-    v22: Uniform = convert v21
-    v23: Uniform = convert v20
-    v24: Uniform = foreign Control_Monad_ST_Uncurried__runSTFn1(v22, owned v23) unwind [v5]
-    v25: Int = array.length v5
-    v26: Int = 0
-    jump b5(v26)
-  b5(v27: Int):
-    v28: Boolean = integer.less_than v27, v25
-    branch v28 b6 b7
-  b6():
-    v29: Uniform = index v5[v27]
-    dup v24
-    v30: Uniform = call Data.Array.lambda(v29, v24) unwind [v5, v24]
-    drop v30
-    v31: Int = 1
-    v32: Int = integer.add v27, v31
-    jump b5(v32)
-  b7():
+    v22: Uniform = index v5[v20]
+    dup v17
+    v23: Uniform = call Data.Array.lambda(v22, v17) unwind [v5, v17]
+    drop v23
+    v24: Int = 1
+    v25: Int = integer.add v20, v24
+    jump b3(v25)
+  b5():
     drop v5
-    v33: Heap = constant 17
-    v34: Uniform = convert v33
-    v35: Uniform = foreign Control_Monad_ST_Uncurried__runSTFn1(v34, owned v24)
-    v36: Heap = constant 18
-    v37: Heap = constant 10
-    v38: Heap = convert v35
-    v39: Heap = foreign Data_Array__sortByImpl(v36, v37, v38) unwind [v38]
-    drop v38
-    v40: Heap = constant 19
-    v41: Heap = foreign Data_Functor__arrayMap(v40, v39) unwind [v39]
-    drop v39
-    v42: Uniform = convert v41
-    return v42
+    v26: Heap = constant 17
+    v27: Uniform = convert v26
+    v28: Uniform = foreign Control_Monad_ST_Uncurried__runSTFn1(v27, owned v17)
+    v29: Heap = constant 18
+    v30: Heap = constant 10
+    v31: Heap = convert v28
+    v32: Heap = foreign Data_Array__sortByImpl(v29, v30, v31) unwind [v31]
+    drop v31
+    v33: Heap = constant 19
+    v34: Heap = foreign Data_Functor__arrayMap(v33, v32) unwind [v32]
+    drop v32
+    v35: Uniform = convert v34
+    return v35
 
 function Data.Array.sort(v0: &Heap) -> Uniform
   b0():
@@ -367,17 +355,6 @@ function Data.Array.lambda$closure$2(v0: Heap, v1: Uniform, v2: Uniform) -> Unif
     v15: Uniform = convert v11
     drop v0
     return v15
-
-function Data.Array.head(v0: &Heap) -> Uniform
-  b0():
-    v1: Heap = constant 21
-    v2: Uniform = convert v1
-    v3: Heap = constant 22
-    v4: Uniform = convert v3
-    v5: Int = 0
-    v6: Heap = foreign Data_Array__indexImpl(v2, v4, v0, v5)
-    v7: Uniform = convert v6
-    return v7
 
 function Data.Array.ST.unsafeThawImpl$closure(v0: Heap, v1: Uniform) -> Uniform closure/1
   b0():
@@ -837,4 +814,4 @@ true
 [1,2,3]
 
 -- statistics
-allocations=13007 reuses=0 peak_bytes=103960 immortal_bytes=0 live_bytes=0 live_objects=0
+allocations=13006 reuses=0 peak_bytes=103960 immortal_bytes=0 live_bytes=0 live_objects=0

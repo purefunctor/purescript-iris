@@ -137,7 +137,8 @@ where
                 self.expanded_match.set(true);
             }
 
-            arms.push((patterns, self.eval(&inner, arm.expression)?));
+            let origin = arm.origin.filter(|_| env.module.is_none());
+            arms.push((patterns, self.eval(&inner, arm.expression)?, origin));
             if known {
                 break;
             }
@@ -149,9 +150,9 @@ where
 
         let mut values = values;
         for (i, stable) in stable.into_iter().enumerate().rev() {
-            if stable && arms.iter().all(|(patterns, _)| matches!(patterns[i], Match::Ignore)) {
+            if stable && arms.iter().all(|(patterns, ..)| matches!(patterns[i], Match::Ignore)) {
                 values.remove(i);
-                for (patterns, _) in &mut arms {
+                for (patterns, ..) in &mut arms {
                     patterns.remove(i);
                 }
             }

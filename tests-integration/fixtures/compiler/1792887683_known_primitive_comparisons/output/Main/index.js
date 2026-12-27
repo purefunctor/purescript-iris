@@ -75,6 +75,24 @@ export function numberNotGreaterThan(left) {
     return left <= right;
   };
 }
+export function numberMin(left) {
+  return (right) => {
+    if (left <= right) {
+      return left;
+    } else {
+      return right;
+    }
+  };
+}
+export function numberMax(left) {
+  return (right) => {
+    if (left < right) {
+      return right;
+    } else {
+      return left;
+    }
+  };
+}
 export function integerBetween(low) {
   return (high) => {
     return (value) => {

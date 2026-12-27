@@ -1,6 +1,6 @@
-import * as Data_Show from "../Data.Show/index.js";
 import * as Data_Unit from "../Data.Unit/index.js";
 import * as Effect_Exception from "../Effect.Exception/index.js";
+import { showIntImpl as Data_Show_showIntImpl } from "../Data.Show/foreign.js";
 import * as $foreign from "./foreign.js";
 import * as $runtime from "../runtime.js";
 export function countdown(counter) {
@@ -9,7 +9,7 @@ export function countdown(counter) {
       while (true) {
         const $currentArgument0 = $argument0;
         const $currentArgument1 = $argument1;
-        const $scrutinee = mark("pure " + /* @__PURE__ */ Data_Show.show(Data_Show.showInt)($currentArgument1))($currentArgument1);
+        const $scrutinee = mark("pure " + /* @__PURE__ */ Data_Show_showIntImpl($currentArgument1))($currentArgument1);
         if ($scrutinee === (0 | 0)) {
           return () => {
             return [false, $currentArgument0.value];
@@ -43,7 +43,7 @@ export function countdown(counter) {
       while (true) {
         const $currentArgument0$1 = $argument0$1;
         const $currentArgument1$1 = $argument1$1;
-        const $scrutinee$1 = mark("pure " + /* @__PURE__ */ Data_Show.show(Data_Show.showInt)($currentArgument1$1))($currentArgument1$1);
+        const $scrutinee$1 = mark("pure " + /* @__PURE__ */ Data_Show_showIntImpl($currentArgument1$1))($currentArgument1$1);
         if ($scrutinee$1 === (0 | 0)) {
           return $currentArgument0$1.value;
         }

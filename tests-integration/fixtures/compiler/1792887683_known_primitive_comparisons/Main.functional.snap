@@ -49,16 +49,26 @@ source: tests-integration/src/fixtures.rs
 @export numberNotGreaterThan = \left%28:Unboxed(Number) right%29:Unboxed(Number) ->
   number.less_than_or_equal left%28:Unboxed(Number) right%29:Unboxed(Number)
 
-@export integerBetween = \low%30:Unboxed(Int) high%32:Unboxed(Int) value%31:Unboxed(Int) ->
-  boolean.and (integer.less_than_or_equal low%30:Unboxed(Int) value%31:Unboxed(Int)) (integer.less_than value%31:Unboxed(Int) high%32:Unboxed(Int))
+@export numberMin = \left%30:Unboxed(Number) right%31:Unboxed(Number) ->
+  if number.less_than_or_equal left%30:Unboxed(Number) right%31:Unboxed(Number)
+    then left%30:Unboxed(Number)
+    else right%31:Unboxed(Number)
 
-@export comparisonOrder = \$boolean%33:Unboxed(Boolean)@(_) ->
+@export numberMax = \left%32:Unboxed(Number) right%33:Unboxed(Number) ->
+  if number.less_than left%32:Unboxed(Number) right%33:Unboxed(Number)
+    then right%33:Unboxed(Number)
+    else left%32:Unboxed(Number)
+
+@export integerBetween = \low%34:Unboxed(Int) high%36:Unboxed(Int) value%35:Unboxed(Int) ->
+  boolean.and (integer.less_than_or_equal low%34:Unboxed(Int) value%35:Unboxed(Int)) (integer.less_than value%35:Unboxed(Int) high%36:Unboxed(Int))
+
+@export comparisonOrder = \$boolean%37:Unboxed(Boolean)@(_) ->
   integer.less_than (observe "left" 1) (observe "right" 2)
 
-@export comparisonCaseOrder = \left%34:Unboxed(Number) flag%35:Unboxed(Boolean) ->
-  boolean.not (number.less_than_or_equal (observe "left" left%34:Unboxed(Number)) (case observe
+@export comparisonCaseOrder = \left%38:Unboxed(Number) flag%39:Unboxed(Boolean) ->
+  boolean.not (number.less_than_or_equal (observe "left" left%38:Unboxed(Number)) (case observe
     "flag"
-    flag%35:Unboxed(Boolean) of
+    flag%39:Unboxed(Boolean) of
     true ->
       observe "right" 1.0
     false ->

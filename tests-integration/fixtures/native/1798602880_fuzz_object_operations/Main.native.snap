@@ -75,83 +75,73 @@ function Main.loop(v0: Int, v1: Int, v2: Uniform, v3: Uniform, v4: Int, v5: Heap
   b0():
     v6: Int = 3000
     v7: Boolean = integer.greater_than_or_equal v0, v6
-    branch v7 b3 b2
+    branch v7 b1 b2
   b1():
-    fail "guard failure"
-  b2():
-    v9: Boolean = true
-    branch v9 b5 b4
-  b3():
     drop v2
     drop v3
     v8: Uniform = convert v5
     return v8
-  b4():
-    drop v2
-    drop v3
-    drop v5
-    jump b1()
-  b5():
+  b2():
     dup v2
-    v10: Uniform = call Main.persistentStep(v1, v2) unwind [v2, v3, v5]
-    v85: Int = call Main.next(v1) unwind [v2, v3, v5, v10]
-    v11: Uniform = convert v85
-    v12: Int = convert v11
-    v86: Int = call Main.next(v12) unwind [v2, v3, v5, v10]
-    v13: Uniform = convert v86
-    v14: Int = convert v13
-    v87: Int = call Main.next(v14) unwind [v2, v3, v5, v10]
-    v15: Uniform = convert v87
-    v16: Int = convert v15
-    v88: Int = call Main.next(v16) unwind [v2, v3, v5, v10]
-    v17: Uniform = convert v88
-    v18: Int = convert v17
-    v19: Int = 4
-    v89: Int = call Main.below(v19, v18) unwind [v2, v3, v5, v10]
-    v20: Uniform = convert v89
-    v21: Int = convert v20
+    v9: Uniform = call Main.persistentStep(v1, v2) unwind [v2, v3, v5]
+    v85: Int = call Main.next(v1) unwind [v2, v3, v5, v9]
+    v10: Uniform = convert v85
+    v11: Int = convert v10
+    v86: Int = call Main.next(v11) unwind [v2, v3, v5, v9]
+    v12: Uniform = convert v86
+    v13: Int = convert v12
+    v87: Int = call Main.next(v13) unwind [v2, v3, v5, v9]
+    v14: Uniform = convert v87
+    v15: Int = convert v14
+    v88: Int = call Main.next(v15) unwind [v2, v3, v5, v9]
+    v16: Uniform = convert v88
+    v17: Int = convert v16
+    v18: Int = 65536
+    v19: Int = integer.divide v17, v18
+    v20: Int = 4
+    v21: Int = integer.modulo v19, v20
     v22: Int = 0
     v23: Boolean = integer.equal v21, v22
-    branch v23 b6 b7
-  b6():
-    v90: Int = call Main.next(v1) unwind [v2, v3, v5, v10]
-    v24: Uniform = convert v90
+    branch v23 b3 b4
+  b3():
+    v89: Int = call Main.next(v1) unwind [v2, v3, v5, v9]
+    v24: Uniform = convert v89
     v25: Int = convert v24
-    v91: Int = call Main.next(v25) unwind [v2, v3, v5, v10]
-    v26: Uniform = convert v91
+    v90: Int = call Main.next(v25) unwind [v2, v3, v5, v9]
+    v26: Uniform = convert v90
     v27: Int = convert v26
-    v92: Int = call Main.next(v27) unwind [v2, v3, v5, v10]
-    v28: Uniform = convert v92
+    v91: Int = call Main.next(v27) unwind [v2, v3, v5, v9]
+    v28: Uniform = convert v91
     v29: Int = convert v28
-    v93: Int = call Main.next(v29) unwind [v2, v3, v5, v10]
-    v30: Uniform = convert v93
+    v92: Int = call Main.next(v29) unwind [v2, v3, v5, v9]
+    v30: Uniform = convert v92
     v31: Int = convert v30
-    v94: Int = call Main.next(v31) unwind [v2, v3, v5, v10]
-    v32: Uniform = convert v94
+    v93: Int = call Main.next(v31) unwind [v2, v3, v5, v9]
+    v32: Uniform = convert v93
     v33: Int = convert v32
-    v34: Uniform = call Main.mutableSteps(v33, v10) unwind [v2, v3, v5, v10]
-    drop v10
-    jump b8(v34)
-  b7():
-    jump b8(v10)
-  b8(v35: Uniform):
+    v34: Uniform = call Main.mutableSteps(v33, v9) unwind [v2, v3, v5, v9]
+    drop v9
+    jump b5(v34)
+  b4():
+    jump b5(v9)
+  b5(v35: Uniform):
     v36: Int = 5
     v37: Int = integer.modulo v0, v36
     v38: Int = 0
     v39: Boolean = integer.equal v37, v38
-    branch v39 b9 b10
-  b9():
+    branch v39 b6 b7
+  b6():
     drop v3
-    jump b11(v2)
-  b10():
+    jump b8(v2)
+  b7():
     drop v2
-    jump b11(v3)
-  b11(v40: Uniform):
-    v95: Int = call Main.next(v1) unwind [v5, v35, v40]
-    v41: Uniform = convert v95
+    jump b8(v3)
+  b8(v40: Uniform):
+    v94: Int = call Main.next(v1) unwind [v5, v35, v40]
+    v41: Uniform = convert v94
     v42: Int = convert v41
-    v96: Int = call Main.next(v42) unwind [v5, v35, v40]
-    v43: Uniform = convert v96
+    v95: Int = call Main.next(v42) unwind [v5, v35, v40]
+    v43: Uniform = convert v95
     v44: Int = convert v43
     v45: Uniform = call Main.describe(v44, v35) unwind [v5, v35, v40]
     v46: Heap = convert v45
@@ -174,8 +164,8 @@ function Main.loop(v0: Int, v1: Int, v2: Uniform, v3: Uniform, v4: Int, v5: Heap
     v59: Int = 1
     v60: Int = integer.subtract v58, v59
     v61: Boolean = integer.equal v57, v60
-    branch v61 b12 b13
-  b12():
+    branch v61 b9 b10
+  b9():
     v62: Heap = foreign Data_Show__showIntImpl(v0) unwind [v5, v35, v40]
     v63: Heap = constant 6
     v64: Heap = foreign Data_Show__showIntImpl(v55) unwind [v5, v35, v40, v62]
@@ -187,31 +177,31 @@ function Main.loop(v0: Int, v1: Int, v2: Uniform, v3: Uniform, v4: Int, v5: Heap
     v67: Uniform = call Data.Array.snoc(v5, v66) unwind [v5, v35, v40, v66]
     drop v5
     drop v66
-    jump b14(v67)
-  b13():
+    jump b11(v67)
+  b10():
     v69: Uniform = convert v5
-    jump b14(v69)
-  b14(v68: Uniform):
+    jump b11(v69)
+  b11(v68: Uniform):
     v70: Heap = convert v68
     v71: Int = 1
     v72: Int = integer.add v0, v71
-    v97: Int = call Main.next(v1) unwind [v35, v40, v70]
-    v73: Uniform = convert v97
+    v96: Int = call Main.next(v1) unwind [v35, v40, v70]
+    v73: Uniform = convert v96
     v74: Int = convert v73
-    v98: Int = call Main.next(v74) unwind [v35, v40, v70]
-    v75: Uniform = convert v98
+    v97: Int = call Main.next(v74) unwind [v35, v40, v70]
+    v75: Uniform = convert v97
     v76: Int = convert v75
-    v99: Int = call Main.next(v76) unwind [v35, v40, v70]
-    v77: Uniform = convert v99
+    v98: Int = call Main.next(v76) unwind [v35, v40, v70]
+    v77: Uniform = convert v98
     v78: Int = convert v77
-    v100: Int = call Main.next(v78) unwind [v35, v40, v70]
-    v79: Uniform = convert v100
+    v99: Int = call Main.next(v78) unwind [v35, v40, v70]
+    v79: Uniform = convert v99
     v80: Int = convert v79
-    v101: Int = call Main.next(v80) unwind [v35, v40, v70]
-    v81: Uniform = convert v101
+    v100: Int = call Main.next(v80) unwind [v35, v40, v70]
+    v81: Uniform = convert v100
     v82: Int = convert v81
-    v102: Int = call Main.next(v82) unwind [v35, v40, v70]
-    v83: Uniform = convert v102
+    v101: Int = call Main.next(v82) unwind [v35, v40, v70]
+    v83: Uniform = convert v101
     v84: Int = convert v83
     tail call Main.loop(v72, v84, v35, v40, v55, v70)
 
@@ -319,13 +309,6 @@ function Main.next(v0: Int) -> Int
     v2: Int = integer.multiply v0, v1
     v3: Int = 12345
     v4: Int = integer.add v2, v3
-    return v4
-
-function Main.below(v0: Int, v1: Int) -> Int
-  b0():
-    v2: Int = 65536
-    v3: Int = integer.divide v1, v2
-    v4: Int = integer.modulo v3, v0
     return v4
 
 function Main.mutableSteps(v0: Int, v1: &Uniform) -> Uniform
@@ -1194,6 +1177,13 @@ function Main.fixedKeys$init() -> Uniform initializer
     v30: Heap = array [v1, v3, v5, v7, v9, v11, v13, v15, v17, v19, v21, v23, v25, v27, v29]
     v31: Uniform = convert v30
     return v31
+
+function Main.below(v0: Int, v1: Int) -> Int
+  b0():
+    v2: Int = 65536
+    v3: Int = integer.divide v1, v2
+    v4: Int = integer.modulo v3, v0
+    return v4
 
 function Data.Maybe.maybe(v0: &Heap, v1: Heap) -> Uniform
   b0():

@@ -12,3 +12,20 @@ export function lastValue(values) {
 export function indexWith(partialDict) {
   return (values) => /* @__PURE__ */ Data_Function_Uncurried.runFn2(Data_Array_unsafeIndexImpl)(values);
 }
+export function readTwice(values) {
+  return (i) => {
+    if (i >= (0 | 0) && i < values.length) {
+      const x = values[i];
+      return x + x;
+    } else {
+      return "missing";
+    }
+  };
+}
+export function firstOrEmpty(values) {
+  if ((0 | 0) < values.length) {
+    return values[0 | 0];
+  } else {
+    return "";
+  }
+}

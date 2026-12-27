@@ -68,95 +68,87 @@ function Main.loop(v0: Int, v1: Int, v2: Int, v3: Heap) -> Uniform
   b0():
     v4: Int = 3000
     v5: Boolean = integer.greater_than_or_equal v0, v4
-    branch v5 b3 b2
+    branch v5 b1 b2
   b1():
-    fail "guard failure"
-  b2():
-    v7: Boolean = true
-    branch v7 b5 b4
-  b3():
     v6: Uniform = convert v3
     return v6
-  b4():
-    drop v3
-    jump b1()
-  b5():
-    v8: Uniform = call Main.pick(v1) unwind [v3]
-    v9: Number = convert v8
-    drop v8
-    v57: Int = call Main.next(v1) unwind [v3]
-    v10: Uniform = convert v57
-    v11: Int = convert v10
-    v58: Int = call Main.next(v11) unwind [v3]
-    v12: Uniform = convert v58
-    v13: Int = convert v12
-    v59: Int = call Main.next(v13) unwind [v3]
-    v14: Uniform = convert v59
-    v15: Int = convert v14
-    v60: Int = call Main.next(v15) unwind [v3]
-    v16: Uniform = convert v60
-    v17: Int = convert v16
-    v61: Int = call Main.next(v17) unwind [v3]
-    v18: Uniform = convert v61
-    v19: Int = convert v18
-    v20: Uniform = call Main.describe(v19, v9) unwind [v3]
-    v21: Heap = convert v20
-    v22: Uniform = call Main.hashString(v2, v21) unwind [v3, v21]
+  b2():
+    v7: Uniform = call Main.pick(v1) unwind [v3]
+    v8: Number = convert v7
+    drop v7
+    v56: Int = call Main.next(v1) unwind [v3]
+    v9: Uniform = convert v56
+    v10: Int = convert v9
+    v57: Int = call Main.next(v10) unwind [v3]
+    v11: Uniform = convert v57
+    v12: Int = convert v11
+    v58: Int = call Main.next(v12) unwind [v3]
+    v13: Uniform = convert v58
+    v14: Int = convert v13
+    v59: Int = call Main.next(v14) unwind [v3]
+    v15: Uniform = convert v59
+    v16: Int = convert v15
+    v60: Int = call Main.next(v16) unwind [v3]
+    v17: Uniform = convert v60
+    v18: Int = convert v17
+    v19: Uniform = call Main.describe(v18, v8) unwind [v3]
+    v20: Heap = convert v19
+    v21: Uniform = call Main.hashString(v2, v20) unwind [v3, v20]
+    drop v20
+    v22: Int = convert v21
     drop v21
-    v23: Int = convert v22
-    drop v22
-    v24: Int = 250
-    v25: Int = integer.modulo v0, v24
-    v26: Int = 250
-    v27: Int = 1
-    v28: Int = integer.subtract v26, v27
-    v29: Boolean = integer.equal v25, v28
-    branch v29 b6 b7
-  b6():
-    v30: Heap = foreign Data_Show__showIntImpl(v0) unwind [v3]
-    v31: Heap = constant 0
-    v32: Heap = foreign Data_Show__showIntImpl(v23) unwind [v3, v30]
-    v33: Heap = string.append v31, v32
+    v23: Int = 250
+    v24: Int = integer.modulo v0, v23
+    v25: Int = 250
+    v26: Int = 1
+    v27: Int = integer.subtract v25, v26
+    v28: Boolean = integer.equal v24, v27
+    branch v28 b3 b4
+  b3():
+    v29: Heap = foreign Data_Show__showIntImpl(v0) unwind [v3]
+    v30: Heap = constant 0
+    v31: Heap = foreign Data_Show__showIntImpl(v22) unwind [v3, v29]
+    v32: Heap = string.append v30, v31
+    drop v31
+    v33: Heap = string.append v29, v32
+    drop v29
     drop v32
-    v34: Heap = string.append v30, v33
-    drop v30
-    drop v33
-    v35: Uniform = call Data.Array.snoc(v3, v34) unwind [v3, v34]
+    v34: Uniform = call Data.Array.snoc(v3, v33) unwind [v3, v33]
     drop v3
-    drop v34
-    jump b8(v35)
-  b7():
-    v37: Uniform = convert v3
-    jump b8(v37)
-  b8(v36: Uniform):
-    v38: Heap = convert v36
-    v39: Int = 1
-    v40: Int = integer.add v0, v39
-    v62: Int = call Main.next(v1) unwind [v38]
-    v41: Uniform = convert v62
-    v42: Int = convert v41
-    v63: Int = call Main.next(v42) unwind [v38]
-    v43: Uniform = convert v63
-    v44: Int = convert v43
-    v64: Int = call Main.next(v44) unwind [v38]
-    v45: Uniform = convert v64
-    v46: Int = convert v45
-    v65: Int = call Main.next(v46) unwind [v38]
-    v47: Uniform = convert v65
-    v48: Int = convert v47
-    v66: Int = call Main.next(v48) unwind [v38]
-    v49: Uniform = convert v66
-    v50: Int = convert v49
-    v67: Int = call Main.next(v50) unwind [v38]
-    v51: Uniform = convert v67
-    v52: Int = convert v51
-    v68: Int = call Main.next(v52) unwind [v38]
-    v53: Uniform = convert v68
-    v54: Int = convert v53
-    v69: Int = call Main.next(v54) unwind [v38]
-    v55: Uniform = convert v69
-    v56: Int = convert v55
-    tail call Main.loop(v40, v56, v23, v38)
+    drop v33
+    jump b5(v34)
+  b4():
+    v36: Uniform = convert v3
+    jump b5(v36)
+  b5(v35: Uniform):
+    v37: Heap = convert v35
+    v38: Int = 1
+    v39: Int = integer.add v0, v38
+    v61: Int = call Main.next(v1) unwind [v37]
+    v40: Uniform = convert v61
+    v41: Int = convert v40
+    v62: Int = call Main.next(v41) unwind [v37]
+    v42: Uniform = convert v62
+    v43: Int = convert v42
+    v63: Int = call Main.next(v43) unwind [v37]
+    v44: Uniform = convert v63
+    v45: Int = convert v44
+    v64: Int = call Main.next(v45) unwind [v37]
+    v46: Uniform = convert v64
+    v47: Int = convert v46
+    v65: Int = call Main.next(v47) unwind [v37]
+    v48: Uniform = convert v65
+    v49: Int = convert v48
+    v66: Int = call Main.next(v49) unwind [v37]
+    v50: Uniform = convert v66
+    v51: Int = convert v50
+    v67: Int = call Main.next(v51) unwind [v37]
+    v52: Uniform = convert v67
+    v53: Int = convert v52
+    v68: Int = call Main.next(v53) unwind [v37]
+    v54: Uniform = convert v68
+    v55: Int = convert v54
+    tail call Main.loop(v39, v55, v22, v37)
 
 function Effect.Console.log$closure(v0: Heap) -> Uniform closure/0
   b0():
@@ -1134,31 +1126,24 @@ function Main.scale(v0: Int, v1: Number) -> Number
   b0():
     v2: Int = 0
     v3: Boolean = integer.greater_than v0, v2
-    branch v3 b3 b2
+    branch v3 b1 b2
   b1():
-    fail "guard failure"
-  b2():
-    v8: Int = 0
-    v9: Boolean = integer.less_than v0, v8
-    branch v9 b5 b4
-  b3():
     v4: Int = 1
     v5: Int = integer.subtract v0, v4
     v6: Number = 2.0
     v7: Number = number.multiply v1, v6
     tail call Main.scale(v5, v7)
-  b4():
-    v14: Boolean = true
-    branch v14 b7 b6
-  b5():
+  b2():
+    v8: Int = 0
+    v9: Boolean = integer.less_than v0, v8
+    branch v9 b3 b4
+  b3():
     v10: Int = 1
     v11: Int = integer.add v0, v10
     v12: Number = 0.5
     v13: Number = number.multiply v1, v12
     tail call Main.scale(v11, v13)
-  b6():
-    jump b1()
-  b7():
+  b4():
     return v1
 
 

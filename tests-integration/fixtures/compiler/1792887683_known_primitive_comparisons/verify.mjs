@@ -32,6 +32,8 @@ for (const [name, values, prelude] of [
   ["numberGreaterThan", numbers, greaterThan(Data_Ord.ordNumber)],
   ["numberGreaterThanOrEqual", numbers, greaterThanOrEq(Data_Ord.ordNumber)],
   ["numberNotGreaterThan", numbers, left => right => !greaterThan(Data_Ord.ordNumber)(left)(right)],
+  ["numberMin", numbers, Data_Ord.min(Data_Ord.ordNumber)],
+  ["numberMax", numbers, Data_Ord.max(Data_Ord.ordNumber)],
 ]) {
   for (const left of values) {
     for (const right of values) {

@@ -268,7 +268,8 @@ where
             Value::Branch(a, b, c) => (Value::Branch(child(a)?, child(b)?, child(c)?), 2),
             Value::Case(values, arms) => {
                 let values = values.iter().map(&mut child).collect::<Option<_>>()?;
-                let branches = arms.iter().map(|(pat, v)| Some((pat.clone(), child(v)?)));
+                let branches =
+                    arms.iter().map(|(pat, v, origin)| Some((pat.clone(), child(v)?, *origin)));
                 (Value::Case(values, branches.collect::<Option<_>>()?), case_cost(arms.len()))
             }
             Value::Unary(op, a) => (Value::Unary(*op, child(a)?), 1),
@@ -364,14 +365,14 @@ where
         Value::Case(values, arms) => {
             let scrutinees =
                 values.iter().map(|v| emit(context, v)).collect::<ConversionResult<_>>()?;
-            let alternatives = arms.iter().map(|(patterns, v)| {
-                Ok(CaseAlternative {
-                    patterns: patterns
-                        .iter()
-                        .map(|p| p.emit(context))
-                        .collect::<ConversionResult<_>>()?,
-                    expression: emit(context, v)?,
-                    origin: context.origin,
+            let alternatives = arms.iter().map(|(patterns, v, origin)| {
+                context.with_origin(*origin, |context| {
+                    let patterns = patterns.iter().map(|p| p.emit(context));
+                    Ok(CaseAlternative {
+                        patterns: patterns.collect::<ConversionResult<_>>()?,
+                        expression: emit(context, v)?,
+                        origin: context.origin,
+                    })
                 })
             });
             E::Case { scrutinees, alternatives: alternatives.collect::<ConversionResult<_>>()? }

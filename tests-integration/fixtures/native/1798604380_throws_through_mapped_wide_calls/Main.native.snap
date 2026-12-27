@@ -208,17 +208,26 @@ function Main.wide(v0: Int, v1: Int, v2: Int, v3: Int, v4: Int, v5: Int, v6: Int
   b0():
     v10: Int = 0
     v11: Boolean = integer.equal v0, v10
-    branch v11 b3 b2
+    branch v11 b1 b2
   b1():
-    fail "guard failure"
-  b2():
-    v28: Boolean = true
-    branch v28 b7 b6
-  b3():
     v12: Int = 40
     v13: Boolean = integer.greater_than v1, v12
-    branch v13 b4 b5
-  b4():
+    branch v13 b3 b4
+  b2():
+    v28: Int = 1
+    v29: Int = integer.subtract v0, v28
+    v30: Uniform = call Main.wide(v29, v2, v3, v4, v5, v6, v7, v8, v9, v1)
+    v31: Int = convert v30
+    drop v30
+    v32: Int = 1
+    v33: Int = integer.subtract v0, v32
+    v34: Uniform = call Main.wide(v33, v1, v3, v2, v5, v4, v7, v6, v9, v8)
+    v35: Int = convert v34
+    drop v34
+    v36: Int = integer.add v31, v35
+    v37: Uniform = convert v36
+    return v37
+  b3():
     v14: Heap = constant 3
     v15: Int = integer.add v1, v2
     v16: Int = integer.add v15, v3
@@ -235,25 +244,9 @@ function Main.wide(v0: Int, v1: Int, v2: Int, v3: Int, v4: Int, v5: Int, v6: Int
     drop v24
     v26: Heap = convert v25
     tail apply v26()
-  b5():
+  b4():
     v27: Uniform = convert v1
     return v27
-  b6():
-    jump b1()
-  b7():
-    v29: Int = 1
-    v30: Int = integer.subtract v0, v29
-    v31: Uniform = call Main.wide(v30, v2, v3, v4, v5, v6, v7, v8, v9, v1)
-    v32: Int = convert v31
-    drop v31
-    v33: Int = 1
-    v34: Int = integer.subtract v0, v33
-    v35: Uniform = call Main.wide(v34, v1, v3, v2, v5, v4, v7, v6, v9, v8)
-    v36: Int = convert v35
-    drop v35
-    v37: Int = integer.add v32, v36
-    v38: Uniform = convert v37
-    return v38
 
 function Effect.Exception.throw(v0: &Heap) -> Uniform
   b0():

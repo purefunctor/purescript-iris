@@ -46,7 +46,7 @@ enum Value {
     Unary(UnaryOperator, V),
     Binary(BinaryOperator, V, V),
     Branch(V, V, V),
-    Case(Vec<V>, Vec<(Vec<Match>, V)>),
+    Case(Vec<V>, Vec<(Vec<Match>, V, Option<Origin>)>),
     Pure(V),
     Bind(V, Parameter, V),
     EffectCall(V, Vec<V>),
@@ -128,10 +128,16 @@ where
         error: RefCell::default(),
     };
 
+    let worker = |id: ExpressionId, storage: &Storage| {
+        matches!(
+            storage[id].kind,
+            ExpressionKind::Abstraction { .. } | ExpressionKind::UncurriedAbstraction { .. }
+        )
+    };
     let mut pending = Vec::new();
     for declaration in declarations {
         if let DeclarationKind::Value(root) = declaration.kind
-            && declaration.recursive_group.is_none()
+            && (declaration.recursive_group.is_none() || worker(root, &context.storage))
         {
             pending.push((root, 0));
         }
@@ -144,7 +150,9 @@ where
             continue;
         }
 
-        if matches!(context.storage[id].kind, ExpressionKind::Let { recursive: true, .. }) {
+        if let ExpressionKind::Let { recursive: true, bindings, .. } = &context.storage[id].kind
+            && !bindings.iter().all(|b| worker(b.expression, &context.storage))
+        {
             continue;
         }
 

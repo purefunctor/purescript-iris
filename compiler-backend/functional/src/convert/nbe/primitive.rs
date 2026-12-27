@@ -150,10 +150,10 @@ where
                 {
                     match arg.as_ref() {
                         Value::Case(value, arms) => {
-                            let branches = arms.iter().map(|(pat, v)| {
+                            let branches = arms.iter().map(|(pat, v, origin)| {
                                 let result =
                                     self.apply(f.clone(), vec![v.clone()], uncurried, synthetic)?;
-                                Some((pat.clone(), result))
+                                Some((pat.clone(), result, *origin))
                             });
                             let branches = branches.collect::<Option<_>>()?;
                             return Some(Rc::new(Value::Case(value.clone(), branches)));
@@ -220,11 +220,28 @@ where
 
         if let [dict, a, b] = args
             && let Value::Global(Global { id: GlobalId::Instance(id), .. }) = dict.as_ref()
-            && let Some((_, comparison)) = ORD_FUNCTIONS.iter().find(|(k, _)| *k == known)
             && let Some(instance) = self.context.functional_core.known_instances.get(id)
             && let Some((_, operand)) = ORD_INSTANCES.iter().find(|(i, _)| i == instance)
-            && *operand != PrimitiveType::Number
         {
+            if matches!(known, K::DataOrdMax | K::DataOrdMin) {
+                let mut lets = Vec::new();
+                let left = self.strict(a.clone(), "left", Representation::Uniform, &mut lets)?;
+                let right = self.strict(b.clone(), "right", Representation::Uniform, &mut lets)?;
+                let comparison = if known == K::DataOrdMax {
+                    Comparison::LessThan
+                } else {
+                    Comparison::LessThanOrEqual
+                };
+                let op = BinaryOperator::Comparison { operand: *operand, comparison };
+                let test = self.binary(op, left.clone(), right.clone());
+                let (yes, no) = if known == K::DataOrdMax { (right, left) } else { (left, right) };
+                return Some(self.wrap(lets, Rc::new(Value::Branch(test, yes, no))));
+            }
+
+            if *operand == PrimitiveType::Number {
+                return None;
+            }
+            let (_, comparison) = ORD_FUNCTIONS.iter().find(|(k, _)| *k == known)?;
             let op = BinaryOperator::Comparison { operand: *operand, comparison: *comparison };
             return Some(self.binary(op, a.clone(), b.clone()));
         }

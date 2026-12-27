@@ -50,6 +50,12 @@ numberGreaterThanOrEqual left right = left >= right
 numberNotGreaterThan :: Number -> Number -> Boolean
 numberNotGreaterThan left right = not (left > right)
 
+numberMin :: Number -> Number -> Number
+numberMin left right = min left right
+
+numberMax :: Number -> Number -> Number
+numberMax left right = max left right
+
 integerBetween :: Int -> Int -> Int -> Boolean
 integerBetween low high value = low <= value && value < high
 

@@ -2219,53 +2219,38 @@ function Data.List.singleton(v0: Int) -> Uniform
 function Data.List.go(v0: Int, v1: Int, v2: Int) -> Uniform
   b0():
     v3: Boolean = integer.equal v0, v1
-    branch v3 b3 b2
+    branch v3 b1 b2
   b1():
-    fail "guard failure"
-  b2():
-    v9: Boolean = true
-    branch v9 b5 b4
-  b3():
     v4: Uniform = convert v0
     v5: Heap = constant 60
     v6: Uniform = convert v5
     v7: Heap = construct 1 [v4, v6]
     v8: Uniform = convert v7
     return v8
-  b4():
-    jump b1()
-  b5():
-    v10: Int = integer.add v0, v2
-    v11: Uniform = convert v0
-    v12: Heap = constant 60
-    v13: Uniform = convert v12
-    v14: Heap = construct 1 [v11, v13]
-    tail call Data.List.go$2(v10, v1, v2, v14)
+  b2():
+    v9: Int = integer.add v0, v2
+    v10: Uniform = convert v0
+    v11: Heap = constant 60
+    v12: Uniform = convert v11
+    v13: Heap = construct 1 [v10, v12]
+    tail call Data.List.go$2(v9, v1, v2, v13)
 
 function Data.List.go$2(v0: Int, v1: Int, v2: Int, v3: Heap) -> Uniform
   b0():
     v4: Boolean = integer.equal v0, v1
-    branch v4 b3 b2
+    branch v4 b1 b2
   b1():
-    fail "guard failure"
-  b2():
-    v9: Boolean = true
-    branch v9 b5 b4
-  b3():
     v5: Uniform = convert v0
     v6: Uniform = convert v3
     v7: Heap = construct 1 [v5, v6]
     v8: Uniform = convert v7
     return v8
-  b4():
-    drop v3
-    jump b1()
-  b5():
-    v10: Int = integer.add v0, v2
-    v11: Uniform = convert v0
-    v12: Uniform = convert v3
-    v13: Heap = construct 1 [v11, v12]
-    tail call Data.List.go$2(v10, v1, v2, v13)
+  b2():
+    v9: Int = integer.add v0, v2
+    v10: Uniform = convert v0
+    v11: Uniform = convert v3
+    v12: Heap = construct 1 [v10, v11]
+    tail call Data.List.go$2(v9, v1, v2, v12)
 
 function Effect.Exception.lambda$closure$10(v0: Heap) -> Uniform closure/0
   b0():

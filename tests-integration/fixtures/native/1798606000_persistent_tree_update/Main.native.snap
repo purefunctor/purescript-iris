@@ -80,38 +80,34 @@ function Main.update(v0: Int, v1: Heap) -> Uniform
     v2: Int = tag v1
     v3: Int = 0
     v4: Boolean = integer.equal v2, v3
-    branch v4 b2 b9
+    branch v4 b2 b1
   b1():
     v15: Int = tag v1
     v16: Int = 1
     v17: Boolean = integer.equal v15, v16
-    branch v17 b8 b7
+    branch v17 b6 b5
   b2():
     v5: Uniform = field v1.0
+    unpack v1/1 keep [0]
     v6: Int = convert v5
+    drop v5
     v7: Boolean = integer.equal v6, v0
-    branch v7 b4 b3
+    branch v7 b3 b4
   b3():
-    v9: Boolean = true
-    branch v9 b6 b5
-  b4():
-    drop v1
     v8: Heap = constant 2
-    tail call Partial.Unsafe.unsafeCrashWith(v8)
-  b5():
-    jump b1()
-  b6():
-    unpack v1/1 keep [] reuse v30
+    v9: Uniform = foreign Partial___crashWith(v8)
+    return v9
+  b4():
     v10: Int = 1
     v11: Int = integer.add v6, v10
     v12: Uniform = convert v11
-    v13: Heap = construct 0 [v12] reusing v30
+    v13: Heap = construct 0 [v12]
     v14: Uniform = convert v13
     return v14
-  b7():
+  b5():
     drop v1
     fail "pattern match failure"
-  b8():
+  b6():
     v18: Uniform = field v1.0
     v19: Heap = convert v18
     v20: Uniform = field v1.1
@@ -125,8 +121,6 @@ function Main.update(v0: Int, v1: Heap) -> Uniform
     v27: Heap = construct 1 [v24, v25, v26] reusing v29
     v28: Uniform = convert v27
     return v28
-  b9():
-    jump b1()
 
 function Main.total(v0: &Heap) -> Int
   b0():
@@ -301,11 +295,6 @@ function Main.lambda$2() -> Uniform
     v0: Int = 4
     tail call Main.build(v0)
 
-function Partial.Unsafe.unsafeCrashWith(v0: &Heap) -> Uniform
-  b0():
-    v1: Uniform = foreign Partial___crashWith(v0)
-    return v1
-
 
 -- stdout
 25
@@ -315,4 +304,4 @@ leaf
 35
 
 -- statistics
-allocations=60 reuses=5 peak_bytes=512 immortal_bytes=0 live_bytes=0 live_objects=0
+allocations=61 reuses=4 peak_bytes=512 immortal_bytes=0 live_bytes=0 live_objects=0

@@ -526,25 +526,18 @@ function Main.spin(v0: Int, v1: Int) -> Int
   b0():
     v2: Int = 0
     v3: Boolean = integer.equal v1, v2
-    branch v3 b3 b2
+    branch v3 b1 b2
   b1():
-    fail "guard failure"
-  b2():
-    v5: Boolean = true
-    branch v5 b5 b4
-  b3():
     return v0
-  b4():
-    jump b1()
-  b5():
-    v6: Int = 31
-    v7: Int = integer.multiply v0, v6
-    v8: Int = integer.add v7, v1
-    v9: Int = 1000003
-    v10: Int = integer.modulo v8, v9
-    v11: Int = 1
-    v12: Int = integer.subtract v1, v11
-    tail call Main.spin(v10, v12)
+  b2():
+    v5: Int = 31
+    v6: Int = integer.multiply v0, v5
+    v7: Int = integer.add v6, v1
+    v8: Int = 1000003
+    v9: Int = integer.modulo v7, v8
+    v10: Int = 1
+    v11: Int = integer.subtract v1, v10
+    tail call Main.spin(v9, v11)
 
 function Main.lambda$closure$18(v0: Heap, v1: Uniform) -> Uniform closure/1
   b0():

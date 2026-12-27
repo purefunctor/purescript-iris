@@ -403,11 +403,12 @@ function Data.List.lambda$2(v0: Heap) -> Uniform
     v4: Int = tag v0
     v5: Int = 1
     v6: Boolean = integer.equal v4, v5
-    branch v6 b4 b9
+    branch v6 b4 b3
   b2():
     drop v0
     tail call Data.List.lambda$4()
   b3():
+    drop v0
     fail "pattern match failure"
   b4():
     v7: Uniform = field v0.0
@@ -415,27 +416,18 @@ function Data.List.lambda$2(v0: Heap) -> Uniform
     unpack v0/2 keep [0, 1]
     v9: Heap = convert v8
     v10: Int = convert v7
-    v17: Boolean = call Main.lambda$17(v10) unwind [v7, v9]
-    v11: Uniform = convert v17
+    v16: Boolean = call Main.lambda$17(v10) unwind [v7, v9]
+    v11: Uniform = convert v16
     v12: Boolean = convert v11
-    branch v12 b6 b5
+    branch v12 b5 b6
   b5():
-    drop v7
-    v16: Boolean = true
-    branch v16 b8 b7
-  b6():
     v13: Heap = constant 1
     v14: Uniform = convert v13
     v15: Heap = construct 1 [v7, v14]
     tail call Data.List.lambda$5(v15, v9)
-  b7():
-    drop v9
-    jump b3()
-  b8():
+  b6():
+    drop v7
     tail call Data.List.lambda$2(v9)
-  b9():
-    drop v0
-    jump b3()
 
 function Data.List.Types.lambda$2(v0: Heap) -> Uniform
   b0():
@@ -5478,53 +5470,38 @@ function Data.List.singleton(v0: Int) -> Uniform
 function Data.List.go$3(v0: Int, v1: Int, v2: Int) -> Uniform
   b0():
     v3: Boolean = integer.equal v0, v1
-    branch v3 b3 b2
+    branch v3 b1 b2
   b1():
-    fail "guard failure"
-  b2():
-    v9: Boolean = true
-    branch v9 b5 b4
-  b3():
     v4: Uniform = convert v0
     v5: Heap = constant 1
     v6: Uniform = convert v5
     v7: Heap = construct 1 [v4, v6]
     v8: Uniform = convert v7
     return v8
-  b4():
-    jump b1()
-  b5():
-    v10: Int = integer.add v0, v2
-    v11: Uniform = convert v0
-    v12: Heap = constant 1
-    v13: Uniform = convert v12
-    v14: Heap = construct 1 [v11, v13]
-    tail call Data.List.go$4(v10, v1, v2, v14)
+  b2():
+    v9: Int = integer.add v0, v2
+    v10: Uniform = convert v0
+    v11: Heap = constant 1
+    v12: Uniform = convert v11
+    v13: Heap = construct 1 [v10, v12]
+    tail call Data.List.go$4(v9, v1, v2, v13)
 
 function Data.List.go$4(v0: Int, v1: Int, v2: Int, v3: Heap) -> Uniform
   b0():
     v4: Boolean = integer.equal v0, v1
-    branch v4 b3 b2
+    branch v4 b1 b2
   b1():
-    fail "guard failure"
-  b2():
-    v9: Boolean = true
-    branch v9 b5 b4
-  b3():
     v5: Uniform = convert v0
     v6: Uniform = convert v3
     v7: Heap = construct 1 [v5, v6]
     v8: Uniform = convert v7
     return v8
-  b4():
-    drop v3
-    jump b1()
-  b5():
-    v10: Int = integer.add v0, v2
-    v11: Uniform = convert v0
-    v12: Uniform = convert v3
-    v13: Heap = construct 1 [v11, v12]
-    tail call Data.List.go$4(v10, v1, v2, v13)
+  b2():
+    v9: Int = integer.add v0, v2
+    v10: Uniform = convert v0
+    v11: Uniform = convert v3
+    v12: Heap = construct 1 [v10, v11]
+    tail call Data.List.go$4(v9, v1, v2, v12)
 
 function Data.List.Types.lambda$17(v0: Heap) -> Uniform
   b0():
@@ -5960,11 +5937,13 @@ function Data.List.lambda$5(v0: Heap, v1: Heap) -> Uniform
     v5: Int = tag v1
     v6: Int = 1
     v7: Boolean = integer.equal v5, v6
-    branch v7 b4 b9
+    branch v7 b4 b3
   b2():
     drop v1
     tail call Data.List.lambda(v0)
   b3():
+    drop v0
+    drop v1
     fail "pattern match failure"
   b4():
     v8: Uniform = field v1.0
@@ -5972,28 +5951,17 @@ function Data.List.lambda$5(v0: Heap, v1: Heap) -> Uniform
     unpack v1/2 keep [0, 1]
     v10: Heap = convert v9
     v11: Int = convert v8
-    v17: Boolean = call Main.lambda$17(v11) unwind [v0, v8, v10]
-    v12: Uniform = convert v17
+    v16: Boolean = call Main.lambda$17(v11) unwind [v0, v8, v10]
+    v12: Uniform = convert v16
     v13: Boolean = convert v12
-    branch v13 b6 b5
+    branch v13 b5 b6
   b5():
-    drop v8
-    v16: Boolean = true
-    branch v16 b8 b7
-  b6():
     v14: Uniform = convert v0
     v15: Heap = construct 1 [v8, v14]
     tail call Data.List.lambda$5(v15, v10)
-  b7():
-    drop v0
-    drop v10
-    jump b3()
-  b8():
+  b6():
+    drop v8
     tail call Data.List.lambda$5(v0, v10)
-  b9():
-    drop v0
-    drop v1
-    jump b3()
 
 function Data.List.lambda$6(v0: Heap, v1: Heap) -> Uniform
   b0():
@@ -6034,7 +6002,7 @@ function Data.List.lambda$8(v0: &Heap) -> Uniform
     v1: Int = tag v0
     v2: Int = 1
     v3: Boolean = integer.equal v1, v2
-    branch v3 b2 b13
+    branch v3 b2 b11
   b1():
     tail call Data.List.singleton$3(v0)
   b2():
@@ -6044,7 +6012,7 @@ function Data.List.lambda$8(v0: &Heap) -> Uniform
     v7: Int = tag v6
     v8: Int = 1
     v9: Boolean = integer.equal v7, v8
-    branch v9 b3 b14
+    branch v9 b3 b12
   b3():
     v10: Uniform = field v6.0
     v11: Uniform = field v6.1
@@ -6052,45 +6020,40 @@ function Data.List.lambda$8(v0: &Heap) -> Uniform
     v13: Int = convert v4
     v14: Int = convert v10
     v15: Boolean = integer.less_than v13, v14
-    branch v15 b5 b6
+    branch v15 b4 b5
   b4():
-    v25: Boolean = true
-    branch v25 b12 b11
-  b5():
     v18: Heap = constant 41
-    jump b9(v18)
-  b6():
+    jump b8(v18)
+  b5():
     v16: Boolean = integer.equal v13, v14
-    branch v16 b7 b8
-  b7():
+    branch v16 b6 b7
+  b6():
     v19: Heap = constant 42
-    jump b9(v19)
-  b8():
+    jump b8(v19)
+  b7():
     v20: Heap = constant 43
-    jump b9(v20)
-  b9(v17: Heap):
-    v26: Boolean = call Data.Ordering.lambda(v17) unwind [v17]
+    jump b8(v20)
+  b8(v17: Heap):
+    v25: Boolean = call Data.Ordering.lambda(v17) unwind [v17]
     drop v17
-    v21: Uniform = convert v26
+    v21: Uniform = convert v25
     v22: Boolean = convert v21
-    branch v22 b10 b4
-  b10():
+    branch v22 b9 b10
+  b9():
     dup v4
     v23: Uniform = call Data.List.singleton$2(v4)
     v24: Heap = convert v23
     dup v10
     dup v12
     tail call Data.List.lambda$12(v10, v24, v12)
-  b11():
-    jump b1()
-  b12():
+  b10():
     dup v10
     dup v4
     dup v12
     tail call Data.List.lambda$13(v10, v4, v12)
-  b13():
+  b11():
     jump b1()
-  b14():
+  b12():
     jump b1()
 
 function Data.List.lambda$9(v0: Heap) -> Uniform
@@ -6161,12 +6124,12 @@ function Data.List.lambda$11(v0: Heap, v1: Heap) -> Uniform
     v2: Int = tag v0
     v3: Int = 1
     v4: Boolean = integer.equal v2, v3
-    branch v4 b2 b17
+    branch v4 b2 b15
   b1():
-    v31: Int = tag v0
-    v32: Int = 0
-    v33: Boolean = integer.equal v31, v32
-    branch v33 b14 b13
+    v30: Int = tag v0
+    v31: Int = 0
+    v32: Boolean = integer.equal v30, v31
+    branch v32 b12 b11
   b2():
     v5: Uniform = field v0.0
     v6: Uniform = field v0.1
@@ -6174,7 +6137,7 @@ function Data.List.lambda$11(v0: Heap, v1: Heap) -> Uniform
     v8: Int = tag v1
     v9: Int = 1
     v10: Boolean = integer.equal v8, v9
-    branch v10 b3 b18
+    branch v10 b3 b16
   b3():
     v11: Uniform = field v1.0
     v12: Uniform = field v1.1
@@ -6182,29 +6145,26 @@ function Data.List.lambda$11(v0: Heap, v1: Heap) -> Uniform
     v14: Int = convert v5
     v15: Int = convert v11
     v16: Boolean = integer.less_than v14, v15
-    branch v16 b5 b6
+    branch v16 b4 b5
   b4():
-    v27: Boolean = true
-    branch v27 b12 b11
-  b5():
     v19: Heap = constant 41
-    jump b9(v19)
-  b6():
+    jump b8(v19)
+  b5():
     v17: Boolean = integer.equal v14, v15
-    branch v17 b7 b8
-  b7():
+    branch v17 b6 b7
+  b6():
     v20: Heap = constant 42
-    jump b9(v20)
-  b8():
+    jump b8(v20)
+  b7():
     v21: Heap = constant 43
-    jump b9(v21)
-  b9(v18: Heap):
-    v39: Boolean = call Data.Ordering.lambda(v18) unwind [v0, v1, v18]
+    jump b8(v21)
+  b8(v18: Heap):
+    v38: Boolean = call Data.Ordering.lambda(v18) unwind [v0, v1, v18]
     drop v18
-    v22: Uniform = convert v39
+    v22: Uniform = convert v38
     v23: Boolean = convert v22
-    branch v23 b10 b4
-  b10():
+    branch v23 b9 b10
+  b9():
     dup v11
     dup v13
     drop v1
@@ -6212,35 +6172,33 @@ function Data.List.lambda$11(v0: Heap, v1: Heap) -> Uniform
     v25: Heap = construct 1 [v11, v24]
     v26: Uniform = convert v25
     return v26
-  b11():
-    jump b1()
-  b12():
+  b10():
     dup v5
     dup v7
     drop v0
-    v28: Uniform = call Data.List.lambda$11(v7, v1) unwind [v5]
-    v29: Heap = construct 1 [v5, v28]
-    v30: Uniform = convert v29
-    return v30
-  b13():
-    v35: Int = tag v1
+    v27: Uniform = call Data.List.lambda$11(v7, v1) unwind [v5]
+    v28: Heap = construct 1 [v5, v27]
+    v29: Uniform = convert v28
+    return v29
+  b11():
+    v34: Int = tag v1
     drop v1
-    v36: Int = 0
-    v37: Boolean = integer.equal v35, v36
-    branch v37 b16 b15
-  b14():
+    v35: Int = 0
+    v36: Boolean = integer.equal v34, v35
+    branch v36 b14 b13
+  b12():
     drop v0
-    v34: Uniform = convert v1
-    return v34
-  b15():
+    v33: Uniform = convert v1
+    return v33
+  b13():
     drop v0
     fail "pattern match failure"
-  b16():
-    v38: Uniform = convert v0
-    return v38
-  b17():
+  b14():
+    v37: Uniform = convert v0
+    return v37
+  b15():
     jump b1()
-  b18():
+  b16():
     jump b1()
 
 function Data.Ordering.lambda(v0: &Heap) -> Boolean

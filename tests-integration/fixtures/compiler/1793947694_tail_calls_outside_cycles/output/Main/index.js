@@ -1,4 +1,3 @@
-import * as Data_Boolean from "../Data.Boolean/index.js";
 import * as Data_Unit from "../Data.Unit/index.js";
 import * as $runtime from "../runtime.js";
 export const Literal = ($value0) => ({
@@ -56,13 +55,11 @@ export function sumTerms($int) {
       const $currentArgument0 = $argument0;
       const $currentArgument1 = $argument1;
       if ($currentArgument1 === "Nil") {
-        const total = $currentArgument0;
-        return total;
+        return $currentArgument0;
       }
       if ($currentArgument1.tag === "Cons") {
-        const total$1 = $currentArgument0;
         const { _1: expression, _2: rest } = $currentArgument1;
-        $argument0 = total$1 + evaluate(expression) | 0;
+        $argument0 = $currentArgument0 + evaluate(expression) | 0;
         $argument1 = rest;
         continue;
       }
@@ -103,8 +100,7 @@ export function skipToZero(counter) {
       if ($currentArgument0 > (0 | 0)) {
         $argument0 = $currentArgument0 - (1 | 0) | 0;
         continue;
-      }
-      if (Data_Boolean.otherwise) {
+      } else {
         return () => {
           let $unit;
           const section263 = counter.value;
@@ -114,7 +110,6 @@ export function skipToZero(counter) {
           return settle($currentArgument0)();
         };
       }
-      $runtime.fail();
     }
   };
   const settle = (depth$1) => {
