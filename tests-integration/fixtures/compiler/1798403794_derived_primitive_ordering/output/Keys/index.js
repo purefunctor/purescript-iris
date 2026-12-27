@@ -8,6 +8,8 @@ export const ordKey = {
 };
 export const eqFlag = Data_Eq.eqBoolean;
 export const ordFlag = Data_Ord.ordBoolean;
+export const eqNestedFlag = eqFlag;
+export const ordNestedFlag = ordFlag;
 export const eqDescending = { eq: (left) => (right) => left === right };
 export const ordDescending = {
   Eq0: () => eqDescending,
@@ -18,3 +20,5 @@ export const ordReverseKey = {
   Eq0: () => eqReverseKey,
   compare: (left) => (right) => /* @__PURE__ */ ordIntDictCompare(right)(left)
 };
+export const eqNestedReverse = eqReverseKey;
+export const ordNestedReverse = ordReverseKey;

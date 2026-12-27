@@ -24,3 +24,13 @@ export function afterDescending(left) {
     return /* @__PURE__ */ Data_Ord.greaterThan(Keys.ordReverseKey)(left)(right);
   };
 }
+export function afterFlag(left) {
+  return (right) => {
+    return left > right;
+  };
+}
+export function afterReverse(left) {
+  return (right) => {
+    return /* @__PURE__ */ Data_Ord.greaterThan(Keys.ordNestedReverse)(left)(right);
+  };
+}

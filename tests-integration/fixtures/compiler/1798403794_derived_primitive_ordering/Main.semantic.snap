@@ -12,3 +12,9 @@ earlier = \left -> \right -> min {ordKey} left right
 
 afterDescending :: Keys.ReverseKey -> Keys.ReverseKey -> Prim.Boolean
 afterDescending = \left -> \right -> greaterThan {ordReverseKey} left right
+
+afterFlag :: Keys.NestedFlag -> Keys.NestedFlag -> Prim.Boolean
+afterFlag = \left -> \right -> greaterThan {ordNestedFlag} left right
+
+afterReverse :: Keys.NestedReverse -> Keys.NestedReverse -> Prim.Boolean
+afterReverse = \left -> \right -> greaterThan {ordNestedReverse} left right

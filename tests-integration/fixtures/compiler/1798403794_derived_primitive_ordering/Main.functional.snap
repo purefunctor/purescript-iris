@@ -14,3 +14,9 @@ source: tests-integration/src/fixtures.rs
 
 @export afterDescending = \left%6:Unboxed(Int) right%7:Unboxed(Int) ->
   greaterThan ordReverseKey left%6:Unboxed(Int) right%7:Unboxed(Int)
+
+@export afterFlag = \left%8:Unboxed(Boolean) right%9:Unboxed(Boolean) ->
+  boolean.greater_than left%8:Unboxed(Boolean) right%9:Unboxed(Boolean)
+
+@export afterReverse = \left%10:Unboxed(Int) right%11:Unboxed(Int) ->
+  greaterThan ordNestedReverse left%10:Unboxed(Int) right%11:Unboxed(Int)
