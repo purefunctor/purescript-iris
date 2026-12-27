@@ -18,9 +18,9 @@ export function paired(make) {
   };
 }
 export function ignored(make) {
-  const $action = make(3 | 0);
+  const action = make(3 | 0);
   return () => {
-    $action();
+    action();
     return Data_Unit.unit;
   };
 }

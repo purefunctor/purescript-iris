@@ -9,13 +9,15 @@ source: tests-integration/src/fixtures.rs
 
 @export paired = \make%6:Heap ->
   let
-    first%18:Heap = make%6:Heap 1
+    first%19:Heap = make%6:Heap 1
   in let
-    second%19:Heap = make%6:Heap 2
-  in effect.bind first%18:Heap \ignored%20:Uniform -> second%19:Heap
+    second%20:Heap = make%6:Heap 2
+  in effect.bind first%19:Heap \ignored%21:Uniform -> second%20:Heap
 
 @export ignored = \make%7:Heap ->
-  effect.bind (make%7:Heap 3) \ignored%17:Uniform -> effect.pure unit
+  let
+    action%17:Heap = make%7:Heap 3
+  in effect.bind action%17:Heap \ignored%18:Uniform -> effect.pure unit
 
 @export twice = \n%8:Unboxed(Int) ->
   run

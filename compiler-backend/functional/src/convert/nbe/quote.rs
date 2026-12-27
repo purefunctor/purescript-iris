@@ -377,8 +377,12 @@ where
                     }
                 }
 
+                let cost = match body.as_ref() {
+                    Value::Void(Some(action), _) if bound(action) => 3,
+                    _ => 4,
+                };
                 let binding = LocalBinding { parameter: p.clone(), value: rhs, origin: *origin };
-                (Value::Let(binding, body), 4)
+                (Value::Let(binding, body), cost)
             }
             Value::Call(f, args, uncurried, synthetic, origin) => {
                 let f = child(f)?;
@@ -547,6 +551,24 @@ where
         Value::Void(Some(action), _) => {
             let action = emit(context, action)?;
             let unit = context.unit_value()?.expect("void requires a known unit term");
+
+            if context.storage[action].origin != context.origin {
+                let mut bindings = Vec::new();
+                let local = context.let_bound_local(
+                    action,
+                    "action",
+                    Representation::Heap,
+                    &mut bindings,
+                )?;
+                let effect = context.void_effect(local, unit)?;
+                let body = context.expression(E::Effect { effect });
+                return Ok(context.expression(E::Let {
+                    recursive: false,
+                    bindings: bindings.into(),
+                    body,
+                }));
+            }
+
             E::Effect { effect: context.void_effect(action, unit)? }
         }
         Value::Bind(action, parameter, body, _) => E::Effect {

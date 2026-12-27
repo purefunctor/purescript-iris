@@ -1134,7 +1134,7 @@ where
         }))
     }
 
-    fn let_bound_local(
+    pub(super) fn let_bound_local(
         &mut self,
         expression: ExpressionId,
         name: &str,
