@@ -576,7 +576,9 @@ where
                     if !self.stable(&value) {
                         return None;
                     }
-                    let (_, old) = fields.iter_mut().find(|(f, _)| f.identity == field.identity)?;
+
+                    let (_, old) =
+                        fields.iter_mut().rev().find(|(f, _)| f.identity == field.identity)?;
                     *old = value;
                 }
                 return Some(self.reduce(Rc::new(Value::Record(fields))));
