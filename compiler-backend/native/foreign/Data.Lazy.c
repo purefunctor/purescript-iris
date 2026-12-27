@@ -16,10 +16,9 @@ iris_value Data_Lazy__force(iris_value value) {
   if (iris_is_object(thunk)) {
     iris_value result = iris_call_1(iris_dup(thunk), IRIS_UNIT);
     if (lazy->count == 0) iris_make_immortal(result);
-    iris_fields(lazy)[0] = IRIS_UNIT;
+    iris_drop(iris_take(&iris_fields(lazy)[0]));
     iris_drop(iris_fields(lazy)[1]);
     iris_fields(lazy)[1] = result;
-    iris_drop(thunk);
   }
   return iris_dup(iris_fields(lazy)[1]);
 }
