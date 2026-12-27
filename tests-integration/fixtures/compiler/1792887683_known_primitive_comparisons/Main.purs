@@ -29,6 +29,9 @@ integerLessThanOrEqual left right = left <= right
 charGreaterThan :: Char -> Char -> Boolean
 charGreaterThan left right = left > right
 
+literalChars :: Array Boolean
+literalChars = [ '𐀀' < '\xE000', '\xE000' < '𐀀', '𐀀' == '𐀀', 'a' < 'b' ]
+
 stringGreaterThanOrEqual :: String -> String -> Boolean
 stringGreaterThanOrEqual left right = left >= right
 

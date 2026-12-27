@@ -124,3 +124,9 @@ export function comparisonCaseOrder(left) {
 }
 export const observe = $foreign["observe"];
 export const readTrace = $foreign["readTrace"];
+export const literalChars = [
+  "𐀀" < "",
+  "" < "𐀀",
+  true,
+  true
+];

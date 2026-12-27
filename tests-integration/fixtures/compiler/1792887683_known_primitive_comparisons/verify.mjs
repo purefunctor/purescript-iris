@@ -16,6 +16,8 @@ const lessThanOrEq = dictionary => Data_Ord.lessThanOrEq(dictionary);
 const greaterThan = dictionary => Data_Ord.greaterThan(dictionary);
 const greaterThanOrEq = dictionary => Data_Ord.greaterThanOrEq(dictionary);
 
+deepStrictEqual(Main.literalChars, [true, false, true, true]);
+
 for (const [name, values, prelude] of [
   ["booleanEqual", booleans, eq(Data_Eq.eqBoolean)],
   ["integerEqual", integers, eq(Data_Eq.eqInt)],

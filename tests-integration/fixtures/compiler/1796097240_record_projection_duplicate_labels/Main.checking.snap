@@ -3,6 +3,9 @@ source: tests-integration/src/fixtures.rs
 ---
 Terms
 lastWins :: Prim.Int
+updated :: Prim.Int -> Prim.Int
+updatedLiteral :: Prim.Int
 earlierCrash :: Data.Unit.Unit -> Prim.Int
+updatedCrash :: Data.Unit.Unit -> Prim.Int
 
 Types

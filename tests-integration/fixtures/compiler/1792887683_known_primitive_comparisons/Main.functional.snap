@@ -28,6 +28,8 @@ source: tests-integration/src/fixtures.rs
 @export charGreaterThan = \left%14:Unboxed(Char) right%15:Unboxed(Char) ->
   char.greater_than left%14:Unboxed(Char) right%15:Unboxed(Char)
 
+@export literalChars = [char.less_than '𐀀' '\u{e000}', char.less_than '\u{e000}' '𐀀', true, true]
+
 @export stringGreaterThanOrEqual = \left%16:Heap right%17:Heap ->
   string.greater_than_or_equal left%16:Heap right%17:Heap
 

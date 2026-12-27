@@ -12,6 +12,7 @@ stringNotEqual :: Prim.String -> Prim.String -> Prim.Boolean
 booleanLessThan :: Prim.Boolean -> Prim.Boolean -> Prim.Boolean
 integerLessThanOrEqual :: Prim.Int -> Prim.Int -> Prim.Boolean
 charGreaterThan :: Prim.Char -> Prim.Char -> Prim.Boolean
+literalChars :: Prim.Array Prim.Boolean
 stringGreaterThanOrEqual :: Prim.String -> Prim.String -> Prim.Boolean
 numberNotEqual :: Prim.Number -> Prim.Number -> Prim.Boolean
 numberLessThan :: Prim.Number -> Prim.Number -> Prim.Boolean

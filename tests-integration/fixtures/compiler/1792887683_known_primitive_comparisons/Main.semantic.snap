@@ -29,6 +29,12 @@ integerLessThanOrEqual = \left -> \right -> lessThanOrEq {ordInt} left right
 charGreaterThan :: Prim.Char -> Prim.Char -> Prim.Boolean
 charGreaterThan = \left -> \right -> greaterThan {ordChar} left right
 
+literalChars :: Prim.Array Prim.Boolean
+literalChars =
+  [lessThan {ordChar} '𐀀' '', lessThan {ordChar} '' '𐀀', eq {eqChar} '𐀀' '𐀀', lessThan {ordChar}
+    'a'
+    'b']
+
 stringGreaterThanOrEqual :: Prim.String -> Prim.String -> Prim.Boolean
 stringGreaterThanOrEqual = \left -> \right -> greaterThanOrEq {ordString} left right
 
