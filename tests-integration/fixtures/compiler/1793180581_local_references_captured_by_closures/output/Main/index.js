@@ -23,10 +23,9 @@ export function countDown(start) {
       if (!$condition) {
         break;
       }
-      let $int;
       const section183 = remaining;
       const $value = section183 - (1 | 0) | 0;
-      $int = remaining = $value;
+      remaining = $value;
       const $function$1 = Data_Functor.void(Control_Monad_ST_Internal.functorST);
       (/* @__PURE__ */ $function$1(() => {
         const section200 = steps;
@@ -45,8 +44,8 @@ export const closureWrites = /* @__PURE__ */ (() => {
       const $value = section104 + (1 | 0) | 0;
       return reference = $value;
     };
-    const $int = increment();
-    const $int$1 = increment();
+    increment();
+    increment();
     return reference;
   };
 })();

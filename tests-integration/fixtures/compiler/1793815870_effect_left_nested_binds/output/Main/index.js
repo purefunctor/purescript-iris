@@ -32,7 +32,7 @@ export function run(report) {
       return /* @__PURE__ */ $Bind(counted(environment), (total) => {
         return /* @__PURE__ */ $Run(() => {
           const effArgument = report("total " + /* @__PURE__ */ Data_Show_showIntImpl(total));
-          const $unit = effArgument();
+          effArgument();
           const effArgument$1 = () => {
             return { value: 0 | 0 };
           };
@@ -65,11 +65,11 @@ export function run(report) {
               };
               const performed = effArgument$4();
               const effArgument$5 = report("effects " + (/* @__PURE__ */ Data_Show_showIntImpl(last) + (" " + /* @__PURE__ */ Data_Show_showIntImpl(performed))));
-              const $unit$1 = effArgument$5();
+              effArgument$5();
               return /* @__PURE__ */ $Bind(mapped(environment), (mappedTotal) => {
                 return /* @__PURE__ */ $Run(() => {
                   const effArgument$6 = report("mapped " + /* @__PURE__ */ Data_Show_showIntImpl(mappedTotal));
-                  const $unit$2 = effArgument$6();
+                  effArgument$6();
                   return /* @__PURE__ */ $Bind(applied(environment), (appliedTotal) => {
                     return /* @__PURE__ */ $Run(() => {
                       const effArgument$7 = report("applied " + /* @__PURE__ */ Data_Show_showIntImpl(appliedTotal));

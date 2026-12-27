@@ -143,7 +143,7 @@ export function run(report) {
   };
   const $action = check(guardThenFail($result));
   return () => {
-    const $unit = $action();
+    $action();
     const effArgument$1 = () => {
       return 3 | 0;
     };
@@ -154,7 +154,7 @@ export function run(report) {
       });
     };
     const $action$1 = check(guardThenFail($result$1));
-    const $unit$1 = $action$1();
+    $action$1();
     const $value = {
       tag: "Just",
       _1: 1 | 0
@@ -169,7 +169,7 @@ export function run(report) {
       });
     };
     const $action$2 = check(guardThenJust($result$2));
-    const $unit$2 = $action$2();
+    $action$2();
     const $value$1 = {
       tag: "Just",
       _1: 2 | 0
@@ -184,7 +184,7 @@ export function run(report) {
       });
     };
     const $action$3 = check(guardThenJust($result$3));
-    const $unit$3 = $action$3();
+    $action$3();
     const effArgument$4 = () => {
       return "Nothing";
     };
@@ -195,7 +195,7 @@ export function run(report) {
       });
     };
     const $action$4 = check(guardThenJust($result$4));
-    const $unit$4 = $action$4();
+    $action$4();
     const effArgument$5 = () => {
       return 30 | 0;
     };
@@ -206,7 +206,7 @@ export function run(report) {
       });
     };
     const $action$5 = check(guardThenContinue($result$5));
-    const $unit$5 = $action$5();
+    $action$5();
     const effArgument$6 = () => {
       return 10 | 0;
     };
@@ -217,7 +217,7 @@ export function run(report) {
       });
     };
     const $action$6 = check(guardThenContinue($result$6));
-    const $unit$6 = $action$6();
+    $action$6();
     const effArgument$7 = () => {
       return 0 | 0;
     };

@@ -137,7 +137,7 @@ function runReported(reportEvent, start) {
     })(exit));
   });
   return () => {
-    const $fiber = $action();
+    $action();
     return Data_Unit.unit;
   };
 }

@@ -10,7 +10,7 @@ export function writeArgument(reference) {
       const $value$1 = modifyFunction(value);
       return reference.value = $value$1;
     };
-    const $int = $result();
+    $result();
     return reference.value;
   };
 }

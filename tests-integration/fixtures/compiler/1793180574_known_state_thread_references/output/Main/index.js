@@ -26,10 +26,9 @@ export function countTwice(value) {
   const $function = Control_Monad_ST_Internal.run;
   return $function(() => {
     let counter = value;
-    let $int;
     const section156 = counter;
     const $value = section156 * (2 | 0) | 0;
-    $int = counter = $value;
+    counter = $value;
     const $value$1 = value + (1 | 0) | 0;
     const written = counter = $value$1;
     let next;

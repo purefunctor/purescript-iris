@@ -16,7 +16,7 @@ source: tests-integration/src/fixtures.rs
 5 |   return () => {
   |   ^ (main) 11:3 record "start"
   |                ^ 11:3 record "start"
-6 |     const $unit = $action();
+6 |     $action();
   |     ^ 11:3 record "start"
 7 |     return record("Iris")();
   |     ^ 13:3 record name

@@ -20,7 +20,7 @@ export function statementWhen(flag) {
 export function finalWhen(flag) {
   const $action = record("before");
   return () => {
-    const $unit = $action();
+    $action();
     const $action$1 = record("inside");
     if (flag) {
       $action$1();

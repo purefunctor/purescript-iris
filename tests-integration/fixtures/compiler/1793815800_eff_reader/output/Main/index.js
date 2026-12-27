@@ -102,8 +102,8 @@ export function run(report) {
   const action = /* @__PURE__ */ $function($function$1($result));
   const $action = report("built");
   return () => {
-    const $unit = $action();
-    const $unit$1 = action();
+    $action();
+    action();
     return action();
   };
 }

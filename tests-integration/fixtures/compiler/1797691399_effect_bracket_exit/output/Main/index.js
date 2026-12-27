@@ -76,11 +76,11 @@ export function run(report) {
   });
   const $action = check((environment$1) => /* @__PURE__ */ $Pure(Data_Unit.unit))((environment$2) => /* @__PURE__ */ $Pure(17 | 0));
   return () => {
-    const $unit = $action();
+    $action();
     const $action$1 = check((environment$3) => /* @__PURE__ */ $Throw("commit failed"))((environment$4) => /* @__PURE__ */ $Pure(42 | 0));
-    const $unit$1 = $action$1();
+    $action$1();
     const $action$2 = check((environment$5) => /* @__PURE__ */ $Throw("rollback failed"))((environment$6) => /* @__PURE__ */ $Throw("body"));
-    const $unit$2 = $action$2();
+    $action$2();
     const effArgument = Effect_Exception.throw("cleanup");
     const $result = (environment$7) => {
       return /* @__PURE__ */ $Run(() => {
@@ -89,7 +89,7 @@ export function run(report) {
       });
     };
     const $action$3 = check($result)((environment$8) => /* @__PURE__ */ $Throw("body"));
-    const $unit$3 = $action$3();
+    $action$3();
     const effArgument$1 = Effect_Exception.throw("cleanup");
     const $result$1 = (environment$9) => {
       return /* @__PURE__ */ $Run(() => {
@@ -106,7 +106,7 @@ export function run(report) {
       });
     };
     const $action$4 = $function$1($result$2);
-    const $unit$4 = $action$4();
+    $action$4();
     const $action$5 = Iris_Effect_Eff.run(transaction(report, (environment$11) => /* @__PURE__ */ $Throw("rollback failed"), pending))(result);
     const fiber = $action$5();
     return (/* @__PURE__ */ Data_Functor.void(Effect.functorEffect)(Iris_Effect_Eff.run(Iris_Effect_Eff.kill(fiber))(($exit) => {

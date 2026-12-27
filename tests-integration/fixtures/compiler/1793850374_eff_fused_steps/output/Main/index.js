@@ -53,7 +53,7 @@ const pause = /* @__PURE__ */ (() => {
       _1: composeArgument
     }));
     return () => {
-      const $unit = $action();
+      $action();
       return (environment) => /* @__PURE__ */ $Pure(Data_Unit.unit);
     };
   });

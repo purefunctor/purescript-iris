@@ -105,7 +105,7 @@ function pending(report, resumeReference, cleanup) {
   return Iris_Effect_Eff.async((callback) => {
     const $action = report("waiting");
     return () => {
-      const $unit = $action();
+      $action();
       const $value = callback({
         tag: "Right",
         _1: Data_Unit.unit
@@ -125,9 +125,9 @@ function resumeWith(combine) {
       const resumeReference = { value: $value$1 };
       const waiting = pending(report, resumeReference, mark(report, "cancel"));
       const $action = start(report, combine(waiting)(mark(report, "ready"))(mark(report, "use")));
-      const $fiber = $action();
+      $action();
       const $action$1 = report("resume");
-      const $unit = $action$1();
+      $action$1();
       const $function = Control_Bind.join(Effect.bindEffect);
       return (/* @__PURE__ */ $function(() => {
         return resumeReference.value;
@@ -189,9 +189,9 @@ export function asyncLeftFailure(report) {
     });
     const waiting = pending(report, resumeReference, mark(report, "cancel"));
     const $action = start(report, concurrent(left)(waiting)(mark(report, "use")));
-    const $fiber = $action();
+    $action();
     const $action$1 = report("fail left");
-    const $unit = $action$1();
+    $action$1();
     const $function = Control_Bind.join(Effect.bindEffect);
     return (/* @__PURE__ */ $function(() => {
       return failLeftReference;
@@ -210,7 +210,7 @@ export function killPendingBranches(report) {
     const $action = start(report, concurrent(first)(second)(mark(report, "use")));
     const fiber = $action();
     const $action$1 = report("kill");
-    const $unit = $action$1();
+    $action$1();
     const $function = Data_Functor.void(Effect.functorEffect);
     const $function$1 = Iris_Effect_Fiber.killFiber(fiber);
     const $value$2 = Data_Unit.unit;

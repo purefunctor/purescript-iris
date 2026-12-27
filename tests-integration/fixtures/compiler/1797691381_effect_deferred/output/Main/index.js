@@ -103,7 +103,7 @@ export function register(save) {
         return /* @__PURE__ */ $Bind(Iris_Effect_Deferred.new(environment), (gate) => {
           return /* @__PURE__ */ $Run(() => {
             const effArgument = save(Iris_Effect_Deferred.completeEffect(gate)(42 | 0));
-            const $unit = effArgument();
+            effArgument();
             const effArgument$1 = Iris_Effect_Deferred.await(gate);
             const wait = (environment$1) => {
               return /* @__PURE__ */ $Run(() => {

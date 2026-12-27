@@ -54,7 +54,7 @@ export function run(report) {
         return /* @__PURE__ */ $Bind(effArgument(environment), (forked) => {
           return /* @__PURE__ */ $Run(() => {
             const effArgument$1 = report$1("nested forks " + /* @__PURE__ */ Data_Show_showIntImpl(forked));
-            const $unit = effArgument$1();
+            effArgument$1();
             const effArgument$2 = countdown(1e5 | 0);
             return /* @__PURE__ */ $Bind(effArgument$2(environment), (counted) => {
               return /* @__PURE__ */ $Run(() => {

@@ -209,12 +209,12 @@ export function runServiceCanceler(report) {
   const $action$1 = runWithCanceler(report, recordExit(report), Iris_Effect_Eff.async((callback) => {
     const $action = callback(/* @__PURE__ */ $Right(42 | 0));
     return () => {
-      const $unit = $action();
+      $action();
       return serviceCanceler;
     };
   }));
   return () => {
-    const $fiber = $action$1();
+    $action$1();
     const $action$2 = runWithCanceler(report, recordExit(report), Iris_Effect_Eff.async(($function) => {
       return () => {
         return serviceCanceler;
@@ -222,7 +222,7 @@ export function runServiceCanceler(report) {
     }));
     const pending = $action$2();
     const $action$3 = report("killing");
-    const $unit$1 = $action$3();
+    $action$3();
     return (/* @__PURE__ */ Data_Functor.void(Effect.functorEffect)(runWithCanceler(report, recordExit(report), Iris_Effect_Eff.kill(pending))))();
   };
 }
@@ -244,12 +244,12 @@ export function runSelfKill(report) {
     const killSelf = Iris_Effect_Eff.async((callback) => {
       const $action = callback(/* @__PURE__ */ $Right(Data_Unit.unit));
       return () => {
-        const $unit = $action();
+        $action();
         const fiber = self;
         const $action$1 = /* @__PURE__ */ Data_Foldable.for_(Effect.applicativeEffect)(Data_Foldable.foldableMaybe)(fiber)((target) => runWithCanceler(report, recordExit(report), Iris_Effect_Eff.kill(target)));
-        const $unit$1 = $action$1();
+        $action$1();
         const $action$2 = report("registered");
-        const $unit$2 = $action$2();
+        $action$2();
         return serviceCanceler;
       };
     });
@@ -280,11 +280,11 @@ export function runFinallyDoubleKill(report) {
     })));
     const guarded = $action();
     const $action$1 = /* @__PURE__ */ Data_Functor.void(Effect.functorEffect)(runWithCanceler(report, recordExit(report), Iris_Effect_Eff.kill(guarded)));
-    const $unit = $action$1();
+    $action$1();
     const $action$2 = /* @__PURE__ */ Data_Functor.void(Effect.functorEffect)(runWithCanceler(report, recordExit(report), Iris_Effect_Eff.kill(guarded)));
-    const $unit$1 = $action$2();
+    $action$2();
     const $action$3 = report("resuming");
-    const $unit$2 = $action$3();
+    $action$3();
     return resumeWaiting(resume)();
   };
 }

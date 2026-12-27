@@ -1,6 +1,6 @@
 import * as $runtime from "../runtime.js";
 import "../Data.Boolean/index.js";
-import * as Data_Unit from "../Data.Unit/index.js";
+import "../Data.Unit/index.js";
 export const Literal = ($value0) => ({
   tag: "Literal",
   _1: $value0
@@ -74,7 +74,7 @@ export function countToZero(counter) {
       const count = counter.value;
       if (count < (0 | 0)) {
         const $action = advance(step);
-        const $int = $action();
+        $action();
         return count;
       } else {
         return count;
@@ -83,11 +83,9 @@ export function countToZero(counter) {
   };
   const advance = (step$1) => {
     return () => {
-      let $unit;
       const section160 = counter.value;
       const $value = section160 + step$1 | 0;
       counter.value = $value;
-      $unit = Data_Unit.unit;
       return settle(step$1)();
     };
   };
@@ -103,11 +101,9 @@ export function skipToZero(counter) {
         continue;
       } else {
         return () => {
-          let $unit;
           const section263 = counter.value;
           const $value = section263 + (1 | 0) | 0;
           counter.value = $value;
-          $unit = Data_Unit.unit;
           return settle($currentArgument0)();
         };
       }
@@ -118,7 +114,7 @@ export function skipToZero(counter) {
       const count = counter.value;
       if (count < (0 | 0)) {
         const $action = skip(depth$1);
-        const $int = $action();
+        $action();
         return count;
       } else {
         return count;

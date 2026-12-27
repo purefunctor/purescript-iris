@@ -115,7 +115,7 @@ source: tests-integration/src/fixtures.rs
    |       ^ 19:3 later (callback <<< Right)
 46 |     return () => {
    |     ^ 19:3 later (callback <<< Right)
-47 |       const $unit = $action();
+47 |       $action();
    |       ^ 19:3 later (callback <<< Right)
 48 |       return (environment) => ({
    |       ^ 20:9 pure unit)

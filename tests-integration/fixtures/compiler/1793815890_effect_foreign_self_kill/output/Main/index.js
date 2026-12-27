@@ -65,13 +65,13 @@ function withSelf(report, body) {
           _1: Data_Unit.unit
         }));
         return () => {
-          const $unit = $action();
+          $action();
           return (environment$1) => /* @__PURE__ */ $Pure(Data_Unit.unit);
         };
       });
       const $result$1 = (environment$2) => {
         return /* @__PURE__ */ $Run(() => {
-          return /* @__PURE__ */ $Bind(effArgument$2(environment$2), ($unit$1) => {
+          return /* @__PURE__ */ $Bind(effArgument$2(environment$2), ($unit) => {
             return /* @__PURE__ */ $Run(() => {
               const effArgument$3 = () => {
                 return self.value;
@@ -100,7 +100,7 @@ function withSelf(report, body) {
             self.value = $value;
             return Data_Unit.unit;
           };
-          const $unit$2 = effArgument$4();
+          effArgument$4();
           const effArgument$5 = Iris_Effect_Eff.await(fiber);
           return /* @__PURE__ */ $Bind(effArgument$5(environment), (exit) => {
             let $result$2;
@@ -173,7 +173,7 @@ export function beforeImmediateCallback(report) {
                     _1: 5 | 0
                   });
                   return () => {
-                    const $unit$2 = $action();
+                    $action();
                     return (environment$1) => /* @__PURE__ */ $Pure(Data_Unit.unit);
                   };
                 });

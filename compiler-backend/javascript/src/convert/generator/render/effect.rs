@@ -73,7 +73,7 @@ impl Generator<'_> {
                 | ExpressionKind::Case { .. }
                 | ExpressionKind::Guarded { .. }
         ) {
-            if local_uses(&self.module.storage, body, parameter.id) == 0 {
+            if self.unused_effect_results.contains(&parameter.id) {
                 return self.render_expression(
                     tree,
                     writer,
@@ -432,15 +432,13 @@ fn execute_bind(
         let value = renderer.tree.duplicate(value);
         renderer.writer.mutable_value(renderer.tree, &name, value);
         renderer.context.bind_reference(parameter, name);
+    } else if renderer.generator.unused_effect_results.contains(&parameter.id) {
+        execute_effect_action_destination(renderer, action, Destination::Discard)?;
     } else if let CapturedEffectAction::Effect(effect) = &action
         && let CapturedEffect::Statement { .. } = effect.as_ref()
     {
-        if local_uses(&renderer.generator.module.storage, body, parameter.id) == 0 {
-            execute_effect_action_destination(renderer, action, Destination::Discard)?;
-        } else {
-            let result = execute_effect_action_value(renderer, action, &parameter.name)?;
-            renderer.context.bind_inline(parameter, result);
-        }
+        let result = execute_effect_action_value(renderer, action, &parameter.name)?;
+        renderer.context.bind_inline(parameter, result);
     } else {
         let (_, parameter_name) = execute_effect_action(renderer, action, &parameter.name)?;
         renderer.context.bind_direct(parameter, parameter_name);

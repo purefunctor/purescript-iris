@@ -15,7 +15,7 @@ export function visit(values) {
         $action();
       }
       const $action$1 = push(values)(value);
-      const $unit = $action$1();
+      $action$1();
       const section125 = seen;
       const $value$1 = [...section125, value];
       seen = $value$1;

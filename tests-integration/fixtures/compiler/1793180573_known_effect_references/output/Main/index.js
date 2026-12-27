@@ -37,10 +37,9 @@ export function addToField(step) {
 export function countTwice(value) {
   return () => {
     let counter = value;
-    let $int;
     const section163 = counter;
     const $value = section163 * (2 | 0) | 0;
-    $int = counter = $value;
+    counter = $value;
     const $value$1 = value + (1 | 0) | 0;
     counter = $value$1;
     let next;

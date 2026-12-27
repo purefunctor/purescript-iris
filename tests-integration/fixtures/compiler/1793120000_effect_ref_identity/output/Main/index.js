@@ -20,18 +20,16 @@ export function throughCallback(reference) {
   return (callback) => {
     const $action = callback(reference);
     return () => {
-      const $unit = $action();
+      $action();
       return reference.value;
     };
   };
 }
 export function incrementTwice(reference) {
   return () => {
-    let $unit;
     const section253 = reference.value;
     const $value = section253 + (1 | 0) | 0;
     reference.value = $value;
-    $unit = Data_Unit.unit;
     const section266 = reference.value;
     const $value$1 = section266 + (1 | 0) | 0;
     reference.value = $value$1;
@@ -63,7 +61,7 @@ export const throughForeign = /* @__PURE__ */ (() => {
   return () => {
     const reference = { value: 1 | 0 };
     const $action = incrementForeign(reference);
-    const $unit = $action();
+    $action();
     const section300 = reference.value;
     const $value = section300 * (10 | 0) | 0;
     return reference.value = $value;
@@ -76,10 +74,9 @@ export const shared = /* @__PURE__ */ (() => {
     const $reference = holder.counter;
     $reference.value = 5 | 0;
     const first = reference.value;
-    let $int;
     const section359 = reference.value;
     const $value = section359 + (1 | 0) | 0;
-    $int = reference.value = $value;
+    reference.value = $value;
     const $reference$1 = holder.counter;
     const second = $reference$1.value;
     return {

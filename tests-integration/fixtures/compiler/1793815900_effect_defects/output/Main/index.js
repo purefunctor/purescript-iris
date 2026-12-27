@@ -272,7 +272,7 @@ export function forkServiceStartupDefect(report) {
   return /* @__PURE__ */ $function($function$1($result)((parent) => {
     const $action = report("parent " + describe(parent));
     return () => {
-      const $unit = $action();
+      $action();
       if (parent.tag === "Succeeded") {
         const { _1: child } = parent;
         const $function$2 = Data_Functor.void(Effect.functorEffect);
@@ -337,7 +337,7 @@ function resumeAfterCallback(report, label, callback) {
       }
       return report($result);
     });
-    const $fiber = $action$1();
+    $action$1();
     const resume$1 = resumeReference;
     const $action$2 = Effect_Exception.try(resume$1);
     const escaped = $action$2();
@@ -353,7 +353,7 @@ function resumeAfterCallback(report, label, callback) {
 export function callbackDefects(report) {
   const $action = resumeAfterCallback(report, "construct", ($exit) => Effect_Exception_Unsafe.unsafeThrow("construct"));
   return () => {
-    const $unit = $action();
+    $action();
     return resumeAfterCallback(report, "execute", ($exit$1) => boom("execute"))();
   };
 }

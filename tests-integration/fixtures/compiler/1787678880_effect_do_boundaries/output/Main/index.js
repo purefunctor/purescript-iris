@@ -14,7 +14,7 @@ export const deferredValue = mark("deferred-value")("deferred");
 export const deferredEffect = /* @__PURE__ */ (() => {
   const $action = constructEffect("deferred-action")("ignored");
   return () => {
-    const value = $action();
+    $action();
     return constructEffect("deferred-result")(deferredValue)();
   };
 })();

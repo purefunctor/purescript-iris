@@ -41,6 +41,7 @@ pub(crate) struct Generator<'m> {
     module: &'m FunctionalModule,
     module_dependencies: FxHashMap<FileId, &'m ModuleDependency>,
     global_names: FxHashMap<GlobalId, SmolStr>,
+    unused_effect_results: FxHashSet<LocalId>,
     constructor_workers: BTreeMap<(&'m str, usize), SmolStr>,
     record_workers: Vec<(SmolStr, Vec<&'m SmolStr>)>,
     record_calls: FxHashMap<FunctionalExpressionId, usize>,

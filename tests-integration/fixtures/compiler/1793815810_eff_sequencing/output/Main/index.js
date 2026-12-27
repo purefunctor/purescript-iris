@@ -78,7 +78,7 @@ export function runOrdered($unit) {
   };
   const $action = $function($result);
   return () => {
-    const $fiber = $action();
+    $action();
     return Data_Unit.unit;
   };
 }
@@ -107,7 +107,7 @@ export const provided = /* @__PURE__ */ (() => {
   };
   const $action = $function($result);
   return () => {
-    const $fiber = $action();
+    $action();
     return Data_Unit.unit;
   };
 })();

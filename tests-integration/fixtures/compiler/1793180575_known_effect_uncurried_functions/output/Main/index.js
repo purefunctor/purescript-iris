@@ -6,7 +6,7 @@ export function addToReference(reference, amount) {
 }
 export function addTwice(reference) {
   return () => {
-    const $int = addToReference(reference, 2 | 0);
+    addToReference(reference, 2 | 0);
     return addToReference(reference, 3 | 0);
   };
 }
@@ -20,7 +20,7 @@ export function addFive($function) {
 export function logTwice(log) {
   return (message) => {
     return () => {
-      const $unit = log(message);
+      log(message);
       const $argument = message + "!";
       return log($argument);
     };

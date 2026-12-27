@@ -119,7 +119,7 @@ export function run(report) {
                                 return /* @__PURE__ */ $Bind(effArgument$6(environment$1), (joinedCancelled) => {
                                   return /* @__PURE__ */ $Run(() => {
                                     const effArgument$7 = report$1(describeExit(joinedMapped) + (", " + describeExit(joinedCancelled)));
-                                    const $unit$3 = effArgument$7();
+                                    effArgument$7();
                                     const effArgument$8 = ((report$2) => {
                                       const effArgument$9 = Iris_Effect_Eff.fork((environment$3) => /* @__PURE__ */ $Throw("detached child failure"));
                                       return (environment$4) => {
@@ -154,10 +154,10 @@ export function run(report) {
                                                       return /* @__PURE__ */ $Bind(effArgument$14(environment$4), (guarded) => {
                                                         return /* @__PURE__ */ $Run(() => {
                                                           const effArgument$15 = delay(20 | 0);
-                                                          return /* @__PURE__ */ $Bind(effArgument$15(environment$4), ($unit$4) => {
+                                                          return /* @__PURE__ */ $Bind(effArgument$15(environment$4), ($unit$3) => {
                                                             return /* @__PURE__ */ $Run(() => {
                                                               const effArgument$16 = Iris_Effect_Eff.kill(guarded);
-                                                              return /* @__PURE__ */ $Bind(effArgument$16(environment$4), ($unit$5) => {
+                                                              return /* @__PURE__ */ $Bind(effArgument$16(environment$4), ($unit$4) => {
                                                                 return /* @__PURE__ */ $Run(() => {
                                                                   const effArgument$17 = Iris_Effect_Eff.join(failing);
                                                                   return /* @__PURE__ */ $Bind(/* @__PURE__ */ $Catch(/* @__PURE__ */ $Bind(effArgument$17(environment$4), (attemptValue) => /* @__PURE__ */ $Pure(/* @__PURE__ */ $Right(attemptValue))), (caughtError$2) => /* @__PURE__ */ $Pure({
@@ -188,7 +188,7 @@ export function run(report) {
                                                                               return /* @__PURE__ */ $Bind(effArgument$21(environment$4), (joinedGuarded) => {
                                                                                 return /* @__PURE__ */ $Run(() => {
                                                                                   const effArgument$22 = report$2(describe(joinedFailing) + (", " + (describe(joinedSucceeding) + (", " + describeExit(joinedGuarded)))));
-                                                                                  const $unit$6 = effArgument$22();
+                                                                                  effArgument$22();
                                                                                   return /* @__PURE__ */ $Throw("parent failure");
                                                                                 });
                                                                               });
@@ -216,7 +216,7 @@ export function run(report) {
                                     return /* @__PURE__ */ $Bind(/* @__PURE__ */ $Catch(effArgument$8(environment$1), (caughtError$5) => {
                                       return /* @__PURE__ */ $Run(() => {
                                         const effArgument$23 = report$1("caught " + caughtError$5);
-                                        const $unit$7 = effArgument$23();
+                                        effArgument$23();
                                         return /* @__PURE__ */ $Throw(99 | 0);
                                       });
                                     }), ($int) => /* @__PURE__ */ $Pure(Data_Unit.unit));

@@ -102,9 +102,9 @@ export function killDetached(report) {
         return $value$1;
       };
     });
-    const $fiber = $action();
+    $action();
     const $action$1 = report("killing detached");
-    const $unit = $action$1();
+    $action$1();
     const detached = detachedReference;
     if (detached.tag === "Just") {
       const { _1: fiber$1 } = detached;
@@ -145,7 +145,7 @@ function cleanupAwaitingRelease(report, releaseReference) {
 function release(report, label, releaseReference) {
   const $action = report("releasing " + label);
   return () => {
-    const $unit = $action();
+    $action();
     const stored = releaseReference.value;
     if (stored.tag === "Just") {
       const { _1: releaseEffect } = stored;
@@ -199,9 +199,9 @@ function scopedScenario(report, killParent, body) {
     const $action$3 = registered("grandchild", grandchildRelease);
     const grandchildLabels = $action$3();
     const $action$4 = report("registered " + /* @__PURE__ */ Data_Show_showArrayImpl(Data_Show_showStringImpl)([...childLabels, ...grandchildLabels]));
-    const $unit = $action$4();
+    $action$4();
     const $action$5 = release(report, "child", childRelease);
-    const $unit$1 = $action$5();
+    $action$5();
     return release(report, "grandchild", grandchildRelease)();
   };
 }

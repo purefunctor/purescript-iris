@@ -3,11 +3,12 @@ use functional::initializers::{
     cyclic_initializers, initializer_components, initializer_postorder,
 };
 use functional::tree::{
-    Declaration, DeclarationKind, ExpressionKind, GlobalId, Module as FunctionalModule, Origin,
+    Declaration, DeclarationKind, EffectExpression, ExpressionKind, GlobalId,
+    Module as FunctionalModule, Origin,
 };
 use itertools::Itertools;
 use oxc_allocator::Allocator;
-use rustc_hash::FxHashMap;
+use rustc_hash::{FxHashMap, FxHashSet};
 use smol_str::format_smolstr;
 use std::cell::{Cell, RefCell};
 use std::rc::Rc;
@@ -64,6 +65,23 @@ impl<'m> Generator<'m> {
         let referenced_files = external_references.iter().map(|global| global_file(global.id));
         for file in referenced_files.unique().chain(foreign_kind.map(|_| module.file_id)) {
             foreign_forwarders.extend(queries.foreign_forwarders(file)?);
+        }
+
+        let results = module.storage.expressions().filter_map(|(_, expression)| {
+            let ExpressionKind::Effect { effect: EffectExpression::Bind { parameter, .. } } =
+                &expression.kind
+            else {
+                return None;
+            };
+            Some(parameter.id)
+        });
+        let mut unused_effect_results = results.collect::<FxHashSet<_>>();
+        if !unused_effect_results.is_empty() {
+            for (_, expression) in module.storage.expressions() {
+                if let ExpressionKind::Local { parameter } = &expression.kind {
+                    unused_effect_results.remove(&parameter.id);
+                }
+            }
         }
 
         let reachable = ReachableExpressions::new(module);
@@ -196,6 +214,7 @@ impl<'m> Generator<'m> {
             module,
             module_dependencies,
             global_names,
+            unused_effect_results,
             constructor_workers,
             record_workers,
             record_calls,

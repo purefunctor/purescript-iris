@@ -72,7 +72,7 @@ export const untilAborts = /* @__PURE__ */ (() => {
         const $value = section300 + (1 | 0) | 0;
         count = counter = $value;
         const $action = record(visited)(/* @__PURE__ */ Data_Show_showIntImpl(count));
-        const $unit = $action();
+        $action();
         const $condition$1 = count === (2 | 0);
         const $action$1 = Effect_Exception.throw("stop at 2");
         if ($condition$1) {
@@ -141,7 +141,7 @@ export const nestedAborts = /* @__PURE__ */ (() => {
     return () => {
       for (let row = 0 | 0; row < (3 | 0); row++) {
         const $action = record(visited)("row " + /* @__PURE__ */ Data_Show_showIntImpl(row));
-        const $unit = $action();
+        $action();
         for (let column = 0 | 0; column < (3 | 0); column++) {
           const $condition = row === (1 | 0) && column === (1 | 0);
           const $action$1 = Effect_Exception.throw("stop at 1:1");

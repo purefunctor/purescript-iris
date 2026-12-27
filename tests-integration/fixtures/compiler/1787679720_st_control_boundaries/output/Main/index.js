@@ -34,7 +34,7 @@ export const deferredValue = mark("deferred-value")("deferred");
 export const deferredST = /* @__PURE__ */ (() => {
   const $action = constructST("deferred-action")("ignored");
   return () => {
-    const value = $action();
+    $action();
     return constructST("deferred-result")(deferredValue)();
   };
 })();

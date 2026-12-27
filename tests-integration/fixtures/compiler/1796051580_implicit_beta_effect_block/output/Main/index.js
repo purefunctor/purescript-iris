@@ -15,12 +15,10 @@ export function record(showADict) {
         };
       };
       const $action = /* @__PURE__ */ $result([value]);
-      const $unit = $action();
-      let $unit$1;
+      $action();
       const section94 = log;
       const $value$1 = section94 + /* @__PURE__ */ Data_Show_showIntImpl(1 | 0);
       log = $value$1;
-      $unit$1 = Data_Unit.unit;
       return log;
     };
   };
