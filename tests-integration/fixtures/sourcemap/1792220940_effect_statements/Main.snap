@@ -47,13 +47,14 @@ source: tests-integration/src/fixtures.rs
    | ^ 26:1 ignored name =
    |        ^ (ignored) 26:1 ignored name =
    |                               ^ 26:1 ignored name =
-18 |   const $action = record(name);
-   |   ^ 27:16 record name
+18 |   const action = record(name);
+   |   ^ 27:7 action = record name
+   |                  ^ 27:16 record name
 19 |   return () => {
    |   ^ (ignored) 28:6 Library.ignore action
    |                ^ 28:6 Library.ignore action
-20 |     $action();
-   |     ^ 27:16 record name
+20 |     action();
+   |     ^ 28:6 Library.ignore action
 21 |     return Data_Unit.unit;
    |     ^ 28:6 Library.ignore action
 22 |   };

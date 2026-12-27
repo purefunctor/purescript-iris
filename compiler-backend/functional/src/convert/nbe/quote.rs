@@ -347,8 +347,8 @@ where
 
                         let Some(value) = Rc::get_mut(position) else { break };
                         let next = match value {
+                            Value::Void(Some(first), call) if call == origin => Some(first),
                             Value::Let(LocalBinding { value: first, .. }, _)
-                            | Value::Void(Some(first), _)
                             | Value::Project(first, _)
                             | Value::Unary(_, first)
                             | Value::Branch(first, _, _)
