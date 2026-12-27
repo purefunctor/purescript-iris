@@ -40,9 +40,16 @@ where
                 }
 
                 if let Some(v) = self.unfold(g, 0)
-                    && matches!(v.as_ref(), Value::Record(_))
+                    && matches!(v.as_ref(), Value::Record(_) | Value::Global(_))
                 {
-                    return self.project(v, field);
+                    let depth = self.depth.get();
+                    if depth >= 48 {
+                        return None;
+                    }
+                    self.depth.set(depth + 1);
+                    let projected = self.project(v, field);
+                    self.depth.set(depth);
+                    return projected;
                 }
             }
             Value::Record(fields) if self.stable(&record) => {
