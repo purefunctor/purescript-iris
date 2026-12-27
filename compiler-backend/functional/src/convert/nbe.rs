@@ -38,7 +38,7 @@ enum Value {
     Lambda(Vec<Parameter>, V, Lambda),
     Let(Parameter, V, V),
     Recursive(Parameter, V, V),
-    Call(V, Vec<V>, bool, bool),
+    Call(V, Vec<V>, bool, bool, Option<Origin>),
     Record(Vec<(Field, V)>),
     Array(Vec<V>),
     Construct(Global, Vec<V>),
@@ -50,7 +50,7 @@ enum Value {
     Case(Vec<V>, Vec<(Vec<Match>, V, Option<Origin>)>),
     Pure(V),
     Bind(V, Parameter, V),
-    EffectCall(V, Vec<V>),
+    EffectCall(V, Vec<V>, Option<Origin>),
     Getter(Field),
     Reflect(Literal),
     Primitive(BinaryOperator),
@@ -99,6 +99,7 @@ struct Eval<'a, 'c, Q> {
     next: Cell<u32>,
     fuel: Cell<usize>,
     depth: Cell<usize>,
+    call_origin: Cell<Option<Origin>>,
     forced: Cell<bool>,
     reductions: Cell<usize>,
     callbacks: Cell<usize>,
@@ -186,6 +187,7 @@ where
                 next: Cell::new(context.next_local),
                 fuel: Cell::new(4096),
                 depth: Cell::new(0),
+                call_origin: Cell::new(None),
                 forced: Cell::new(false),
                 reductions: Cell::new(0),
                 callbacks: Cell::new(0),
@@ -318,6 +320,7 @@ where
                 vec![Rc::new(Value::Global(target.clone()))],
                 false,
                 false,
+                self.call_origin.get(),
             )));
         }
 
@@ -538,7 +541,14 @@ where
                     let arg = if input { self.argument(env, a)? } else { self.eval(env, a)? };
                     values.push(arg);
                 }
-                return self.apply(f, values, uncurried, *synthetic);
+
+                let enclosing = self.call_origin.get();
+                if env.module.is_none() && (input || enclosing.is_none()) {
+                    self.call_origin.set(storage[id].origin.or(enclosing));
+                }
+                let result = self.apply(f, values, uncurried, *synthetic);
+                self.call_origin.set(enclosing);
+                return result;
             }
             E::Project { record, field } => return self.project(self.eval(env, *record)?, field),
             E::Record { fields } => {
@@ -730,7 +740,9 @@ where
             } => {
                 let f = self.eval(env, *function)?;
                 let args = arguments.iter().map(|id| self.eval(env, *id)).collect::<Option<_>>()?;
-                Value::EffectCall(f, args)
+                let local = if env.module.is_none() { storage[id].origin } else { None };
+                let origin = self.call_origin.get().or(local);
+                Value::EffectCall(f, args, origin)
             }
             _ if input => Value::Original(id),
             _ => return None,

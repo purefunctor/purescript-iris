@@ -99,7 +99,7 @@ where
             return None;
         }
 
-        Some(Rc::new(Value::Call(f, args, uncurried, synthetic)))
+        Some(Rc::new(Value::Call(f, args, uncurried, synthetic, self.call_origin.get())))
     }
 
     fn apply_inner(&self, f: &V, args: &[V], uncurried: bool, synthetic: bool) -> Option<V> {
@@ -141,6 +141,7 @@ where
                             args.to_vec(),
                             false,
                             true,
+                            self.call_origin.get(),
                         ))));
                     }
                 }
@@ -152,7 +153,7 @@ where
                         return Some(self.reduce(call));
                     }
                     Value::Closure(..) => return self.apply_inner(&v, args, uncurried, synthetic),
-                    Value::Call(head, prefix, false, _) if !uncurried => {
+                    Value::Call(head, prefix, false, ..) if !uncurried => {
                         let actual = prefix.iter().chain(args).cloned().collect();
                         return self.apply(head.clone(), actual, false, synthetic);
                     }
@@ -287,8 +288,14 @@ where
             }
             (K::EffectUnsafePerformEffect, [action]) => match action.as_ref() {
                 Value::Pure(v) => Some(v.clone()),
-                Value::EffectCall(f, args) => self.apply(f.clone(), args.clone(), true, false),
-                _ => Some(Rc::new(Value::Call(action.clone(), vec![], true, false))),
+                Value::EffectCall(f, args, _) => self.apply(f.clone(), args.clone(), true, false),
+                _ => Some(Rc::new(Value::Call(
+                    action.clone(),
+                    vec![],
+                    true,
+                    false,
+                    self.call_origin.get(),
+                ))),
             },
             _ => None,
         }

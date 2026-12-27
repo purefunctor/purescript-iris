@@ -337,7 +337,7 @@ where
                             Value::Binary(_, left, right) | Value::Index(left, right) => {
                                 [left, right].into_iter().find(demanded)
                             }
-                            Value::Call(f, args, uncurried, _) => {
+                            Value::Call(f, args, uncurried, ..) => {
                                 let count = if *uncurried { args.len() } else { 1 };
                                 std::iter::once(f).chain(args.iter_mut().take(count)).find(demanded)
                             }
@@ -356,11 +356,11 @@ where
 
                 (Value::Let(p.clone(), rhs, body), 4)
             }
-            Value::Call(f, args, uncurried, synthetic) => {
+            Value::Call(f, args, uncurried, synthetic, origin) => {
                 let f = child(f)?;
                 let actual = args.iter().map(child).collect::<Option<_>>()?;
                 let cost = if *uncurried && !synthetic { 1 } else { args.len().max(1) * 2 };
-                (Value::Call(f, actual, *uncurried, *synthetic), cost)
+                (Value::Call(f, actual, *uncurried, *synthetic, *origin), cost)
             }
             Value::Construct(g, args) => {
                 self.visible(g)?;
@@ -398,8 +398,10 @@ where
 
                 (Value::Bind(action, p.clone(), body), 4)
             }
-            Value::EffectCall(f, args) => {
-                (Value::EffectCall(child(f)?, args.iter().map(child).collect::<Option<_>>()?), 3)
+            Value::EffectCall(f, args, origin) => {
+                let f = child(f)?;
+                let actual = args.iter().map(child).collect::<Option<_>>()?;
+                (Value::EffectCall(f, actual, *origin), 3)
             }
             Value::Reflect(_) | Value::Getter(_) | Value::Primitive(_) | Value::Lambda(..) => {
                 return None;
@@ -412,6 +414,17 @@ where
 }
 
 pub(super) fn emit<Q>(context: &mut Context<'_, Q>, v: &V) -> ConversionResult<ExpressionId>
+where
+    Q: checking::ExternalQueries,
+{
+    let origin = match v.as_ref() {
+        Value::Call(_, _, _, _, origin) | Value::EffectCall(_, _, origin) => *origin,
+        _ => None,
+    };
+    context.with_origin(origin, |context| emit_expression(context, v))
+}
+
+fn emit_expression<Q>(context: &mut Context<'_, Q>, v: &V) -> ConversionResult<ExpressionId>
 where
     Q: checking::ExternalQueries,
 {
@@ -448,7 +461,7 @@ where
             };
             E::Let { recursive, bindings: Arc::from([binding]), body: emit(context, body)? }
         }
-        Value::Call(f, args, uncurried, synthetic) => {
+        Value::Call(f, args, uncurried, synthetic, _) => {
             let function = emit(context, f)?;
             let arguments =
                 args.iter().map(|v| emit(context, v)).collect::<ConversionResult<_>>()?;
@@ -509,7 +522,7 @@ where
                 body: emit(context, body)?,
             },
         },
-        Value::EffectCall(f, args) => E::Effect {
+        Value::EffectCall(f, args, _) => E::Effect {
             effect: EffectExpression::UncurriedApplication {
                 function: emit(context, f)?,
                 arguments: args

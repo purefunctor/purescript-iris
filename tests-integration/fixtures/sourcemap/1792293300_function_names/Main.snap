@@ -57,11 +57,11 @@ source: tests-integration/src/fixtures.rs
 22 |         }
    |         ^ 16:3 go 0 total = total
 23 |         $argument0 = $currentArgument0 - (1 | 0) | 0;
-   |         ^ 17:3 go count total = go (count - 1) (total + count)
+   |         ^ 17:20 go (count - 1) (total + count)
 24 |         $argument1 = $currentArgument1 + $currentArgument0 | 0;
-   |         ^ 17:3 go count total = go (count - 1) (total + count)
+   |         ^ 17:20 go (count - 1) (total + count)
 25 |         continue;
-   |         ^ 17:3 go count total = go (count - 1) (total + count)
+   |         ^ 17:20 go (count - 1) (total + count)
 26 |       }
    |       ^ 16:3 go 0 total = total
 27 |     };
