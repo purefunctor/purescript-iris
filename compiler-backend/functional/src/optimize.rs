@@ -113,7 +113,7 @@ pub(crate) struct ExpressionVisitation {
 }
 
 impl ExpressionVisitation {
-    fn reset(&mut self) {
+    pub(crate) fn reset(&mut self) {
         if self.generation == u8::MAX {
             self.marks.fill(0);
             self.generation = 0;
@@ -121,7 +121,7 @@ impl ExpressionVisitation {
         self.generation += 1;
     }
 
-    fn insert(&mut self, storage: &Storage, expression: ExpressionId) -> bool {
+    pub(crate) fn insert(&mut self, storage: &Storage, expression: ExpressionId) -> bool {
         let index = expression.into_raw().into_u32() as usize;
         if index >= self.marks.len() {
             self.marks.resize(storage.expression_count(), 0);

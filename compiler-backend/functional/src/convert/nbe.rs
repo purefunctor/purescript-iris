@@ -3,6 +3,7 @@ mod primitive;
 mod quote;
 
 use std::cell::{Cell, RefCell};
+use std::collections::hash_map::Entry;
 use std::rc::Rc;
 use std::sync::Arc;
 
@@ -11,7 +12,7 @@ use files::FileId;
 use rustc_hash::{FxHashMap, FxHashSet};
 use smol_str::SmolStr;
 
-use crate::optimize::for_each_expression_child;
+use crate::optimize::{ExpressionVisitation, for_each_expression_child};
 use crate::tree::*;
 
 use super::known::KnownTerm;
@@ -152,9 +153,11 @@ where
     }
 
     let original_count = context.storage.expression_count();
-    let mut visited = FxHashSet::default();
+    let mut visited = ExpressionVisitation::default();
+    visited.reset();
+
     while let Some((id, mut round, generated)) = pending.pop() {
-        if !visited.insert(id) {
+        if !visited.insert(&context.storage, id) {
             continue;
         }
 
@@ -370,10 +373,10 @@ where
 
         self.tick()?;
         let mut shared = self.shared.borrow_mut();
-        if shared.contains_key(&Rc::as_ptr(v)) {
+        let Entry::Vacant(entry) = shared.entry(Rc::as_ptr(v)) else {
             return Some(());
-        }
-        shared.insert(Rc::as_ptr(v), (v.clone(), level));
+        };
+        entry.insert((v.clone(), level));
         drop(shared);
 
         match v.as_ref() {
@@ -394,10 +397,7 @@ where
     }
 
     fn stable(&self, v: &V) -> bool {
-        if self.shared.borrow().contains_key(&Rc::as_ptr(v)) {
-            return true;
-        }
-
+        let shared = || self.shared.borrow().contains_key(&Rc::as_ptr(v));
         match v.as_ref() {
             Value::Literal(_)
             | Value::Local(_)
@@ -417,8 +417,10 @@ where
                         .is_some_and(|i| self.defs.local[*i].recursive_group.is_none())
             }
             Value::Saved(_, _) => true,
-            Value::Record(fields) => fields.iter().all(|(_, v)| self.stable(v)),
-            Value::Construct(_, args) | Value::Array(args) => args.iter().all(|v| self.stable(v)),
+            Value::Record(fields) => shared() || fields.iter().all(|(_, v)| self.stable(v)),
+            Value::Construct(_, args) | Value::Array(args) => {
+                shared() || args.iter().all(|v| self.stable(v))
+            }
             _ => false,
         }
     }
