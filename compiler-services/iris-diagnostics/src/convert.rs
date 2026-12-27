@@ -664,6 +664,23 @@ impl ToDiagnostics for LoweringError {
                 Ok(vec![diagnostic])
             }
 
+            LoweringError::OrphanTypeDeclaration { name, signature } => {
+                let span = match *signature {
+                    lowering::SignatureSource::Value(id) => syntax_span(context, id),
+                    lowering::SignatureSource::LetBinding(id) => syntax_span(context, id),
+                    lowering::SignatureSource::Instance(id) => syntax_span(context, id),
+                };
+                Ok(vec![Diagnostic::new(
+                    self.severity(),
+                    "OrphanTypeDeclaration",
+                    format!(
+                        "The type declaration for '{name}' should be followed by its definition"
+                    ),
+                    span.unwrap_or_else(|| context.fallback_span()),
+                    "lowering",
+                )])
+            }
+
             LoweringError::MismatchedEquationArity { name, equation, first, expected, actual } => {
                 let span = |source| {
                     let ptr = match source {

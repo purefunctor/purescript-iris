@@ -872,13 +872,18 @@ fn lower_equation_chunk(
         let binding_name = let_binding.name.clone();
 
         state.with_scope(|state| {
+            let mut validator = super::EquationValidator::new(
+                state,
+                binding_name.as_ref(),
+                signature.map(SignatureSource::LetBinding),
+                &equations,
+            );
             let signature = signature.and_then(|id| {
                 let cst = context.stabilized.ast_ptr(id)?.try_to_node(context.root)?;
                 let cst = cst.type_()?;
                 Some(lower_forall(state, context, &cst))
             });
 
-            let mut validator = super::EquationValidator::new(binding_name.as_ref());
             let equations = equations
                 .iter()
                 .filter_map(|&id| {

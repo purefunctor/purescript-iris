@@ -1,0 +1,16 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+used :: Prim.Int
+used =
+  let
+    missing :: Prim.Int
+    missing = <error>
+  in
+    missing
+
+unused :: Prim.Int
+unused = 1
+  where
+  absent :: Prim.Boolean
+  absent = <error>

@@ -1,0 +1,20 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Error! · [OrphanTypeDeclaration] · Main.purs:4:3
+  •
+  │
+  • The type declaration for 'missing' should be followed by its definition
+  │
+  │     missing :: Int
+  │     ╰─────────────
+  •
+
+Error! · [OrphanTypeDeclaration] · Main.purs:9:3
+  •
+  │
+  • The type declaration for 'absent' should be followed by its definition
+  │
+  │     absent :: Boolean
+  │     ╰────────────────
+  •

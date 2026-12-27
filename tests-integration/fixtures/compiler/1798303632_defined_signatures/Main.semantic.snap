@@ -1,0 +1,18 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+interface Default :: Prim.Type -> Prim.Constraint
+interface Default a where
+  def :: a
+
+dictionary defaultInt :: Main.Default Prim.Int where
+  def :: Prim.Int
+  def = 0
+
+value :: Prim.Int
+value =
+  let
+    local :: Prim.Int
+    local = def {defaultInt}
+  in
+    local
