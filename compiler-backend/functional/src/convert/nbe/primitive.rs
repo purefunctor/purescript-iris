@@ -340,7 +340,9 @@ where
                         (L::String(a), L::String(b)) => Some(a.cmp(b)),
                         (L::Integer(a), L::Integer(b)) => Some(a.cmp(b)),
                         (L::Boolean(a), L::Boolean(b)) => Some(a.cmp(b)),
-                        (L::Char(a), L::Char(b)) => Some(a.cmp(b)),
+                        (L::Char(a), L::Char(b)) if a.len_utf16() == b.len_utf16() => {
+                            Some(a.cmp(b))
+                        }
                         _ => None,
                     };
 
