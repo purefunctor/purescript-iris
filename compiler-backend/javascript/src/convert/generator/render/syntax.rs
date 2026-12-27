@@ -11,6 +11,8 @@ use smol_str::{SmolStr, format_smolstr};
 use crate::error::{ModuleError, ModuleResult, UnsupportedState};
 use crate::tree::{BinaryOperator, ExpressionId, ObjectProperty, Tree, UnaryOperator};
 
+use super::Generator;
+
 pub(super) fn literal_expression(
     tree: &mut Tree,
     literal: &Literal,
@@ -184,20 +186,52 @@ pub(super) fn curried_call_expression(
     expression
 }
 
-pub(super) fn constructor_expression(tree: &mut Tree, name: &str, arity: usize) -> ExpressionId {
+impl Generator<'_> {
+    pub(super) fn construct(
+        &self,
+        tree: &mut Tree,
+        name: &str,
+        values: Vec<ExpressionId>,
+    ) -> ExpressionId {
+        if values.is_empty() {
+            return tree.string(name);
+        }
+        if let Some(worker) = self.constructor_workers.get(&(name, values.len())) {
+            let function = tree.identifier(worker);
+            return tree.pure_call(function, values);
+        }
+
+        constructor_object(tree, name, values)
+    }
+}
+
+fn constructor_object(tree: &mut Tree, name: &str, values: Vec<ExpressionId>) -> ExpressionId {
+    let tag = tree.string(name);
+    let mut properties = Vec::with_capacity(values.len() + 1);
+    properties.push(ObjectProperty::Field { name: SmolStr::new_static("tag"), value: tag });
+    for (index, value) in values.into_iter().enumerate() {
+        properties.push(ObjectProperty::Field { name: format_smolstr!("_{}", index + 1), value });
+    }
+    tree.object(properties)
+}
+
+pub(super) fn constructor_expression(
+    tree: &mut Tree,
+    name: &str,
+    arity: usize,
+    curried: bool,
+) -> ExpressionId {
     if arity == 0 {
         return tree.string(name);
     }
 
     let arguments = (0..arity).map(|index| format_smolstr!("$value{index}")).collect_vec();
-    let tag = tree.string(name);
-    let mut properties = Vec::with_capacity(arguments.len() + 1);
-    properties.push(ObjectProperty::Field { name: SmolStr::new_static("tag"), value: tag });
-    for (index, argument) in arguments.iter().enumerate() {
-        let value = tree.identifier(argument);
-        properties.push(ObjectProperty::Field { name: format_smolstr!("_{}", index + 1), value });
+    let values = arguments.iter().map(|arg| tree.identifier(arg)).collect();
+    let mut expression = constructor_object(tree, name, values);
+    if !curried {
+        return tree.arrow(None, arguments, expression);
     }
-    let mut expression = tree.object(properties);
+
     for argument in arguments.into_iter().rev() {
         expression = tree.arrow(None, vec![argument], expression);
     }

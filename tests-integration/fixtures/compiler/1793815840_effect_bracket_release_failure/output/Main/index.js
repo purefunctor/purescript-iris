@@ -5,6 +5,23 @@ import * as Effect from "../Effect/index.js";
 import * as Iris_Effect_Eff from "../Iris.Effect.Eff/index.js";
 import { showIntImpl as Data_Show_showIntImpl } from "../Data.Show/foreign.js";
 import * as $runtime from "../runtime.js";
+const $Bind = ($value0, $value1) => ({
+  tag: "Bind",
+  _1: $value0,
+  _2: $value1
+});
+const $Pure = ($value0) => ({
+  tag: "Pure",
+  _1: $value0
+});
+const $Run = ($value0) => ({
+  tag: "Run",
+  _1: $value0
+});
+const $Throw = ($value0) => ({
+  tag: "Throw",
+  _1: $value0
+});
 function describe(section58) {
   if (section58.tag === "Left") {
     const { _1: error } = section58;
@@ -17,37 +34,21 @@ function describe(section58) {
   $runtime.fail();
 }
 function guarded(release, body) {
-  const effArgument = Iris_Effect_Eff.bracket((environment) => ({
-    tag: "Pure",
-    _1: Data_Unit.unit
-  }))(($unit) => release)(($unit$1) => body);
+  const effArgument = Iris_Effect_Eff.bracket((environment) => /* @__PURE__ */ $Pure(Data_Unit.unit))(($unit) => release)(($unit$1) => body);
   return (environment$1) => {
-    return {
-      tag: "Run",
-      _1: () => {
-        return {
-          tag: "Catch",
-          _1: {
-            tag: "Bind",
-            _1: effArgument(environment$1),
-            _2: (attemptValue) => ({
-              tag: "Pure",
-              _1: {
-                tag: "Right",
-                _1: attemptValue
-              }
-            })
-          },
-          _2: (caughtError) => ({
-            tag: "Pure",
-            _1: {
-              tag: "Left",
-              _1: caughtError
-            }
-          })
-        };
-      }
-    };
+    return /* @__PURE__ */ $Run(() => {
+      return {
+        tag: "Catch",
+        _1: /* @__PURE__ */ $Bind(effArgument(environment$1), (attemptValue) => /* @__PURE__ */ $Pure({
+          tag: "Right",
+          _1: attemptValue
+        })),
+        _2: (caughtError) => /* @__PURE__ */ $Pure({
+          tag: "Left",
+          _1: caughtError
+        })
+      };
+    });
   };
 }
 export function run(report) {
@@ -55,126 +56,47 @@ export function run(report) {
     const report_ = (message) => {
       const effArgument = report$1(message);
       return (environment) => {
-        return {
-          tag: "Run",
-          _1: () => {
-            const value = effArgument();
-            return {
-              tag: "Pure",
-              _1: value
-            };
-          }
-        };
+        return /* @__PURE__ */ $Run(() => {
+          const value = effArgument();
+          return /* @__PURE__ */ $Pure(value);
+        });
       };
     };
-    const effArgument$1 = guarded((environment$1) => ({
-      tag: "Throw",
-      _1: "release"
-    }), (environment$2) => ({
-      tag: "Pure",
-      _1: 1 | 0
-    }));
+    const effArgument$1 = guarded((environment$1) => /* @__PURE__ */ $Throw("release"), (environment$2) => /* @__PURE__ */ $Pure(1 | 0));
     return (environment$3) => {
-      return {
-        tag: "Run",
-        _1: () => {
-          return {
-            tag: "Bind",
-            _1: effArgument$1(environment$3),
-            _2: (releaseFailed) => {
-              return {
-                tag: "Run",
-                _1: () => {
-                  const effArgument$2 = report_("release fails: " + describe(releaseFailed));
-                  return {
-                    tag: "Bind",
-                    _1: effArgument$2(environment$3),
-                    _2: ($unit) => {
-                      return {
-                        tag: "Run",
-                        _1: () => {
-                          const effArgument$3 = guarded((environment$4) => ({
-                            tag: "Pure",
-                            _1: Data_Unit.unit
-                          }), (environment$5) => ({
-                            tag: "Throw",
-                            _1: "body"
-                          }));
-                          return {
-                            tag: "Bind",
-                            _1: effArgument$3(environment$3),
-                            _2: (bodyFailed) => {
-                              return {
-                                tag: "Run",
-                                _1: () => {
-                                  const effArgument$4 = report_("body fails: " + describe(bodyFailed));
-                                  return {
-                                    tag: "Bind",
-                                    _1: effArgument$4(environment$3),
-                                    _2: ($unit$1) => {
-                                      return {
-                                        tag: "Run",
-                                        _1: () => {
-                                          const effArgument$5 = guarded((environment$6) => ({
-                                            tag: "Throw",
-                                            _1: "release"
-                                          }), (environment$7) => ({
-                                            tag: "Throw",
-                                            _1: "body"
-                                          }));
-                                          return {
-                                            tag: "Bind",
-                                            _1: effArgument$5(environment$3),
-                                            _2: (bothFailed) => {
-                                              return {
-                                                tag: "Run",
-                                                _1: () => {
-                                                  const effArgument$6 = report_("both fail: " + describe(bothFailed));
-                                                  return {
-                                                    tag: "Bind",
-                                                    _1: effArgument$6(environment$3),
-                                                    _2: ($unit$2) => {
-                                                      return {
-                                                        tag: "Run",
-                                                        _1: () => {
-                                                          const effArgument$7 = guarded((environment$8) => ({
-                                                            tag: "Pure",
-                                                            _1: Data_Unit.unit
-                                                          }), (environment$9) => ({
-                                                            tag: "Pure",
-                                                            _1: 2 | 0
-                                                          }));
-                                                          return {
-                                                            tag: "Bind",
-                                                            _1: effArgument$7(environment$3),
-                                                            _2: (neitherFailed) => report_("neither fails: " + describe(neitherFailed))(environment$3)
-                                                          };
-                                                        }
-                                                      };
-                                                    }
-                                                  };
-                                                }
-                                              };
-                                            }
-                                          };
-                                        }
-                                      };
-                                    }
-                                  };
-                                }
-                              };
-                            }
-                          };
-                        }
-                      };
-                    }
-                  };
-                }
-              };
-            }
-          };
-        }
-      };
+      return /* @__PURE__ */ $Run(() => {
+        return /* @__PURE__ */ $Bind(effArgument$1(environment$3), (releaseFailed) => {
+          return /* @__PURE__ */ $Run(() => {
+            const effArgument$2 = report_("release fails: " + describe(releaseFailed));
+            return /* @__PURE__ */ $Bind(effArgument$2(environment$3), ($unit) => {
+              return /* @__PURE__ */ $Run(() => {
+                const effArgument$3 = guarded((environment$4) => /* @__PURE__ */ $Pure(Data_Unit.unit), (environment$5) => /* @__PURE__ */ $Throw("body"));
+                return /* @__PURE__ */ $Bind(effArgument$3(environment$3), (bodyFailed) => {
+                  return /* @__PURE__ */ $Run(() => {
+                    const effArgument$4 = report_("body fails: " + describe(bodyFailed));
+                    return /* @__PURE__ */ $Bind(effArgument$4(environment$3), ($unit$1) => {
+                      return /* @__PURE__ */ $Run(() => {
+                        const effArgument$5 = guarded((environment$6) => /* @__PURE__ */ $Throw("release"), (environment$7) => /* @__PURE__ */ $Throw("body"));
+                        return /* @__PURE__ */ $Bind(effArgument$5(environment$3), (bothFailed) => {
+                          return /* @__PURE__ */ $Run(() => {
+                            const effArgument$6 = report_("both fail: " + describe(bothFailed));
+                            return /* @__PURE__ */ $Bind(effArgument$6(environment$3), ($unit$2) => {
+                              return /* @__PURE__ */ $Run(() => {
+                                const effArgument$7 = guarded((environment$8) => /* @__PURE__ */ $Pure(Data_Unit.unit), (environment$9) => /* @__PURE__ */ $Pure(2 | 0));
+                                return /* @__PURE__ */ $Bind(effArgument$7(environment$3), (neitherFailed) => report_("neither fails: " + describe(neitherFailed))(environment$3));
+                              });
+                            });
+                          });
+                        });
+                      });
+                    });
+                  });
+                });
+              });
+            });
+          });
+        });
+      });
     };
   })(report)));
 }

@@ -1,4 +1,9 @@
 import * as $runtime from "../runtime.js";
+const $Pair = ($value0, $value1) => ({
+  tag: "Pair",
+  _1: $value0,
+  _2: $value1
+});
 export const Just = ($value0) => ({
   tag: "Just",
   _1: $value0
@@ -23,11 +28,7 @@ export function newtypeGuard(section31) {
 export function singleConstructorGuard(section65) {
   if (section65.tag === "Just") {
     const { _1: n } = section65;
-    const $scrutinee = {
-      tag: "Pair",
-      _1: n,
-      _2: n
-    };
+    const $scrutinee = /* @__PURE__ */ $Pair(n, n);
     if ($scrutinee.tag === "Pair") {
       const { _1: a } = $scrutinee;
       return a;
@@ -53,27 +54,15 @@ export function recordGuard(section102) {
 export function nestedGuard(section138) {
   if (section138.tag === "Just") {
     const { _1: n } = section138;
-    const $scrutinee = {
-      tag: "Pair",
-      _1: n,
-      _2: { value: n }
-    };
+    const $scrutinee = /* @__PURE__ */ $Pair(n, { value: n });
     if ($scrutinee.tag === "Pair") {
       const { _1: a } = $scrutinee;
       const value = $scrutinee._2.value;
-      return {
-        tag: "Pair",
-        _1: a,
-        _2: value
-      };
+      return /* @__PURE__ */ $Pair(a, value);
     }
   }
   if (section138 === "Nothing") {
-    return {
-      tag: "Pair",
-      _1: 0 | 0,
-      _2: 0 | 0
-    };
+    return /* @__PURE__ */ $Pair(0 | 0, 0 | 0);
   }
   $runtime.fail();
 }

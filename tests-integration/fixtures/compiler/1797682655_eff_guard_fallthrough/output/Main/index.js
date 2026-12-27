@@ -3,126 +3,107 @@ import * as Data_Functor from "../Data.Functor/index.js";
 import * as Effect from "../Effect/index.js";
 import * as Iris_Effect_Eff from "../Iris.Effect.Eff/index.js";
 import * as $runtime from "../runtime.js";
+const $Pure = ($value0) => ({
+  tag: "Pure",
+  _1: $value0
+});
+const $Run = ($value0) => ({
+  tag: "Run",
+  _1: $value0
+});
 function guardThenFail(action) {
   return (environment) => {
-    return {
-      tag: "Run",
-      _1: () => {
-        return {
-          tag: "Bind",
-          _1: action(environment),
-          _2: (value) => {
-            return {
-              tag: "Run",
-              _1: () => {
-                {
-                  const n = value;
-                  if (n > (10 | 0)) {
-                    return {
-                      tag: "Pure",
-                      _1: "big"
-                    };
-                  }
-                }
-                return {
-                  tag: "Throw",
-                  _1: "small"
-                };
+    return /* @__PURE__ */ $Run(() => {
+      return {
+        tag: "Bind",
+        _1: action(environment),
+        _2: (value) => {
+          return /* @__PURE__ */ $Run(() => {
+            {
+              const n = value;
+              if (n > (10 | 0)) {
+                return /* @__PURE__ */ $Pure("big");
               }
+            }
+            return {
+              tag: "Throw",
+              _1: "small"
             };
-          }
-        };
-      }
-    };
+          });
+        }
+      };
+    });
   };
 }
 function guardThenJust(action) {
   return (environment) => {
-    return {
-      tag: "Run",
-      _1: () => {
-        return {
-          tag: "Bind",
-          _1: action(environment),
-          _2: (prior) => {
-            return {
-              tag: "Run",
-              _1: () => {
-                let value;
-                $case: {
-                  if (prior.tag === "Just") {
-                    const { _1: hold } = prior;
-                    if (hold === (1 | 0)) {
-                      value = "same";
-                      break $case;
-                    }
-                  }
-                  if (prior.tag === "Just") {
-                    value = "conflict";
-                    break $case;
-                  }
-                  if (prior === "Nothing") {
-                    const effArgument = () => {
-                      return "missing";
-                    };
-                    value = effArgument();
-                    break $case;
-                  }
-                  $runtime.fail();
+    return /* @__PURE__ */ $Run(() => {
+      return {
+        tag: "Bind",
+        _1: action(environment),
+        _2: (prior) => {
+          return /* @__PURE__ */ $Run(() => {
+            let value;
+            $case: {
+              if (prior.tag === "Just") {
+                const { _1: hold } = prior;
+                if (hold === (1 | 0)) {
+                  value = "same";
+                  break $case;
                 }
-                return {
-                  tag: "Pure",
-                  _1: value
-                };
               }
-            };
-          }
-        };
-      }
-    };
+              if (prior.tag === "Just") {
+                value = "conflict";
+                break $case;
+              }
+              if (prior === "Nothing") {
+                const effArgument = () => {
+                  return "missing";
+                };
+                value = effArgument();
+                break $case;
+              }
+              $runtime.fail();
+            }
+            return /* @__PURE__ */ $Pure(value);
+          });
+        }
+      };
+    });
   };
 }
 function guardThenContinue(action) {
   return (environment) => {
-    return {
-      tag: "Run",
-      _1: () => {
-        return {
-          tag: "Bind",
-          _1: action(environment),
-          _2: (value) => {
-            return {
-              tag: "Run",
-              _1: () => {
-                const size = value > (10 | 0) ? "big" : "small";
-                const join = (label) => {
-                  const $value = {
-                    tag: "Pure",
-                    _1: "size: " + label
-                  };
-                  return () => {
-                    return $value;
-                  };
-                };
-                if (value === (0 | 0)) {
-                  return {
-                    tag: "Throw",
-                    _1: "zero"
-                  };
-                }
-                {
-                  const n = value;
-                  if (n > (10 | 0)) {
-                    return (/* @__PURE__ */ join(size + "!"))();
-                  }
-                }
-                return (/* @__PURE__ */ join(size + "."))();
-              }
+    return /* @__PURE__ */ $Run(() => {
+      return {
+        tag: "Bind",
+        _1: action(environment),
+        _2: (value) => {
+          return /* @__PURE__ */ $Run(() => {
+            const size = value > (10 | 0) ? "big" : "small";
+            const join = (label) => {
+              const $value = /* @__PURE__ */ $Pure("size: " + label);
+              return () => {
+                return $value;
+              };
             };
-          }
-        };
-      }
-    };
+            if (value === (0 | 0)) {
+              return {
+                tag: "Throw",
+                _1: "zero"
+              };
+            }
+            {
+              const n = value;
+              if (n > (10 | 0)) {
+                return (/* @__PURE__ */ join(size + "!"))();
+              }
+            }
+            return (/* @__PURE__ */ join(size + "."))();
+          });
+        }
+      };
+    });
   };
 }
 export function run(report) {
@@ -151,16 +132,10 @@ export function run(report) {
     return 30 | 0;
   };
   const $result = (environment) => {
-    return {
-      tag: "Run",
-      _1: () => {
-        const value$1 = effArgument();
-        return {
-          tag: "Pure",
-          _1: value$1
-        };
-      }
-    };
+    return /* @__PURE__ */ $Run(() => {
+      const value$1 = effArgument();
+      return /* @__PURE__ */ $Pure(value$1);
+    });
   };
   const $action = check(guardThenFail($result));
   return () => {
@@ -169,16 +144,10 @@ export function run(report) {
       return 3 | 0;
     };
     const $result$1 = (environment$1) => {
-      return {
-        tag: "Run",
-        _1: () => {
-          const value$2 = effArgument$1();
-          return {
-            tag: "Pure",
-            _1: value$2
-          };
-        }
-      };
+      return /* @__PURE__ */ $Run(() => {
+        const value$2 = effArgument$1();
+        return /* @__PURE__ */ $Pure(value$2);
+      });
     };
     const $action$1 = check(guardThenFail($result$1));
     const $unit$1 = $action$1();
@@ -190,16 +159,10 @@ export function run(report) {
       return $value;
     };
     const $result$2 = (environment$2) => {
-      return {
-        tag: "Run",
-        _1: () => {
-          const value$3 = effArgument$2();
-          return {
-            tag: "Pure",
-            _1: value$3
-          };
-        }
-      };
+      return /* @__PURE__ */ $Run(() => {
+        const value$3 = effArgument$2();
+        return /* @__PURE__ */ $Pure(value$3);
+      });
     };
     const $action$2 = check(guardThenJust($result$2));
     const $unit$2 = $action$2();
@@ -211,16 +174,10 @@ export function run(report) {
       return $value$1;
     };
     const $result$3 = (environment$3) => {
-      return {
-        tag: "Run",
-        _1: () => {
-          const value$4 = effArgument$3();
-          return {
-            tag: "Pure",
-            _1: value$4
-          };
-        }
-      };
+      return /* @__PURE__ */ $Run(() => {
+        const value$4 = effArgument$3();
+        return /* @__PURE__ */ $Pure(value$4);
+      });
     };
     const $action$3 = check(guardThenJust($result$3));
     const $unit$3 = $action$3();
@@ -228,16 +185,10 @@ export function run(report) {
       return "Nothing";
     };
     const $result$4 = (environment$4) => {
-      return {
-        tag: "Run",
-        _1: () => {
-          const value$5 = effArgument$4();
-          return {
-            tag: "Pure",
-            _1: value$5
-          };
-        }
-      };
+      return /* @__PURE__ */ $Run(() => {
+        const value$5 = effArgument$4();
+        return /* @__PURE__ */ $Pure(value$5);
+      });
     };
     const $action$4 = check(guardThenJust($result$4));
     const $unit$4 = $action$4();
@@ -245,16 +196,10 @@ export function run(report) {
       return 30 | 0;
     };
     const $result$5 = (environment$5) => {
-      return {
-        tag: "Run",
-        _1: () => {
-          const value$6 = effArgument$5();
-          return {
-            tag: "Pure",
-            _1: value$6
-          };
-        }
-      };
+      return /* @__PURE__ */ $Run(() => {
+        const value$6 = effArgument$5();
+        return /* @__PURE__ */ $Pure(value$6);
+      });
     };
     const $action$5 = check(guardThenContinue($result$5));
     const $unit$5 = $action$5();
@@ -262,16 +207,10 @@ export function run(report) {
       return 10 | 0;
     };
     const $result$6 = (environment$6) => {
-      return {
-        tag: "Run",
-        _1: () => {
-          const value$7 = effArgument$6();
-          return {
-            tag: "Pure",
-            _1: value$7
-          };
-        }
-      };
+      return /* @__PURE__ */ $Run(() => {
+        const value$7 = effArgument$6();
+        return /* @__PURE__ */ $Pure(value$7);
+      });
     };
     const $action$6 = check(guardThenContinue($result$6));
     const $unit$6 = $action$6();
@@ -279,16 +218,10 @@ export function run(report) {
       return 0 | 0;
     };
     const $result$7 = (environment$7) => {
-      return {
-        tag: "Run",
-        _1: () => {
-          const value$8 = effArgument$7();
-          return {
-            tag: "Pure",
-            _1: value$8
-          };
-        }
-      };
+      return /* @__PURE__ */ $Run(() => {
+        const value$8 = effArgument$7();
+        return /* @__PURE__ */ $Pure(value$8);
+      });
     };
     return check(guardThenContinue($result$7))();
   };

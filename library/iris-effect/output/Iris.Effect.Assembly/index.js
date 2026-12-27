@@ -7,6 +7,10 @@ import * as Iris_Effect_Environment from "../Iris.Effect.Environment/index.js";
 import * as Data_Symbol from "../Data.Symbol/index.js";
 import { insertKey as Iris_Effect_Environment_insertKey, unionUnsafe as Iris_Effect_Environment_unionUnsafe } from "../Iris.Effect.Environment/foreign.js";
 import * as $runtime from "../runtime.js";
+const $Run = ($value0) => ({
+  tag: "Run",
+  _1: $value0
+});
 export const Both = ($value0) => ($value1) => ({
   tag: "Both",
   _1: $value0,
@@ -19,21 +23,15 @@ export function run(build) {
   return (action) => {
     const effArgument = build(Iris_Effect_Environment.none)((environment) => {
       return (environment$1) => {
-        return {
-          tag: "Run",
-          _1: () => {
-            return action(environment);
-          }
-        };
+        return /* @__PURE__ */ $Run(() => {
+          return action(environment);
+        });
       };
     });
     return (environment$2) => {
-      return {
-        tag: "Run",
-        _1: () => {
-          return effArgument(Iris_Effect_Environment.none);
-        }
-      };
+      return /* @__PURE__ */ $Run(() => {
+        return effArgument(Iris_Effect_Environment.none);
+      });
     };
   };
 }
@@ -46,12 +44,9 @@ export function resource(serviceKeyValueKeyDict) {
             return (environment) => {
               return ($continue) => {
                 const $function = Iris_Effect_Eff.bracket((environment$1) => {
-                  return {
-                    tag: "Run",
-                    _1: () => {
-                      return acquire(environment);
-                    }
-                  };
+                  return /* @__PURE__ */ $Run(() => {
+                    return acquire(environment);
+                  });
                 });
                 const composeOuter = Iris_Effect_Eff.provide(environment);
                 const $result = (composeArgument) => /* @__PURE__ */ composeOuter(/* @__PURE__ */ release(composeArgument));
@@ -72,16 +67,13 @@ export function service(serviceKeyValueKeyDict) {
           return (environment) => {
             return ($continue) => {
               return (environment$1) => {
-                return {
-                  tag: "Run",
-                  _1: () => {
-                    return {
-                      tag: "Bind",
-                      _1: make(environment),
-                      _2: (value) => $continue(/* @__PURE__ */ Iris_Effect_Environment_insertKey(/* @__PURE__ */ Data_Symbol.reflectSymbol(isSymbolKeyDict)("Proxy"))(value)(environment))(environment$1)
-                    };
-                  }
-                };
+                return /* @__PURE__ */ $Run(() => {
+                  return {
+                    tag: "Bind",
+                    _1: make(environment),
+                    _2: (value) => $continue(/* @__PURE__ */ Iris_Effect_Environment_insertKey(/* @__PURE__ */ Data_Symbol.reflectSymbol(isSymbolKeyDict)("Proxy"))(value)(environment))(environment$1)
+                  };
+                });
               };
             };
           };
@@ -106,16 +98,13 @@ export function parallel(groupServicesInputErrorAddedDict) {
         return ($continue) => {
           const program = /* @__PURE__ */ group(groupServicesInputErrorAddedDict)(services);
           return (environment$1) => {
-            return {
-              tag: "Run",
-              _1: () => {
-                return {
-                  tag: "Bind",
-                  _1: program(environment),
-                  _2: (added) => $continue(/* @__PURE__ */ Iris_Effect_Environment_unionUnsafe(environment)(added))(environment$1)
-                };
-              }
-            };
+            return /* @__PURE__ */ $Run(() => {
+              return {
+                tag: "Bind",
+                _1: program(environment),
+                _2: (added) => $continue(/* @__PURE__ */ Iris_Effect_Environment_unionUnsafe(environment)(added))(environment$1)
+              };
+            });
           };
         };
       };

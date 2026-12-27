@@ -11,6 +11,11 @@ import * as Data_Semigroup from "../Data.Semigroup/index.js";
 import "../Data.Show/index.js";
 import { showIntImpl as Data_Show_showIntImpl } from "../Data.Show/foreign.js";
 import * as $runtime from "../runtime.js";
+const $Pair = ($value0, $value1) => ({
+  tag: "Pair",
+  _1: $value0,
+  _2: $value1
+});
 export const Pair = ($value0) => ($value1) => ({
   tag: "Pair",
   _1: $value0,
@@ -41,11 +46,7 @@ export const bifunctorPair = /* @__PURE__ */ (() => {
       return (value) => {
         if (value.tag === "Pair") {
           const { _1: field0, _2: field1 } = value;
-          return {
-            tag: "Pair",
-            _1: firstFunction(field0),
-            _2: secondFunction(field1)
-          };
+          return /* @__PURE__ */ $Pair(firstFunction(field0), secondFunction(field1));
         }
         $runtime.fail();
       };
@@ -106,11 +107,7 @@ export const bitraversablePair = /* @__PURE__ */ (() => {
             const Apply0Dict = /* @__PURE__ */ applicativeFDict.Apply0();
             if (value.tag === "Pair") {
               const { _1: field0, _2: field1 } = value;
-              return /* @__PURE__ */ Control_Apply.apply(Apply0Dict)(/* @__PURE__ */ Data_Functor.map(/* @__PURE__ */ Apply0Dict.Functor0())((field0Result) => (field1Result) => ({
-                tag: "Pair",
-                _1: field0Result,
-                _2: field1Result
-              }))(firstFunction(field0)))(secondFunction(field1));
+              return /* @__PURE__ */ Control_Apply.apply(Apply0Dict)(/* @__PURE__ */ Data_Functor.map(/* @__PURE__ */ Apply0Dict.Functor0())((field0Result) => (field1Result) => /* @__PURE__ */ $Pair(field0Result, field1Result))(firstFunction(field0)))(secondFunction(field1));
             }
             $runtime.fail();
           };
@@ -131,15 +128,7 @@ export const traversed = /* @__PURE__ */ Data_Eq.eq(/* @__PURE__ */ Data_Maybe.e
 }))((b) => ({
   tag: "Just",
   _1: b + "!"
-}))({
-  tag: "Pair",
-  _1: 3 | 0,
-  _2: "right"
-}))({
+}))(/* @__PURE__ */ $Pair(3 | 0, "right")))({
   tag: "Just",
-  _1: {
-    tag: "Pair",
-    _1: 10 | 0,
-    _2: "right!"
-  }
+  _1: /* @__PURE__ */ $Pair(10 | 0, "right!")
 });

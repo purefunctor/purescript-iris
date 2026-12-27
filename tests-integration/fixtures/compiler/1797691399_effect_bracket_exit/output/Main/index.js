@@ -6,6 +6,18 @@ import * as Effect_Exception from "../Effect.Exception/index.js";
 import * as Iris_Effect_Eff from "../Iris.Effect.Eff/index.js";
 import { showIntImpl as Data_Show_showIntImpl } from "../Data.Show/foreign.js";
 import * as $runtime from "../runtime.js";
+const $Pure = ($value0) => ({
+  tag: "Pure",
+  _1: $value0
+});
+const $Run = ($value0) => ({
+  tag: "Run",
+  _1: $value0
+});
+const $Throw = ($value0) => ({
+  tag: "Throw",
+  _1: $value0
+});
 function describe(section59) {
   if (section59.tag === "Succeeded") {
     const { _1: value } = section59;
@@ -25,27 +37,18 @@ function describe(section59) {
   $runtime.fail();
 }
 function transaction(report, cleanup, body) {
-  return Iris_Effect_Eff.bracketExit((environment) => ({
-    tag: "Pure",
-    _1: "tx"
-  }))((resource) => {
+  return Iris_Effect_Eff.bracketExit((environment) => /* @__PURE__ */ $Pure("tx"))((resource) => {
     return (exit) => {
       const effArgument = report(resource + (" " + describe(exit)));
       return (environment$1) => {
-        return {
-          tag: "Run",
-          _1: () => {
-            const firstValue = effArgument();
-            return {
-              tag: "Bind",
-              _1: cleanup(environment$1),
-              _2: (secondValue) => ({
-                tag: "Pure",
-                _1: secondValue
-              })
-            };
-          }
-        };
+        return /* @__PURE__ */ $Run(() => {
+          const firstValue = effArgument();
+          return {
+            tag: "Bind",
+            _1: cleanup(environment$1),
+            _2: (secondValue) => /* @__PURE__ */ $Pure(secondValue)
+          };
+        });
       };
     };
   })(($string) => body);
@@ -60,90 +63,45 @@ export function run(report) {
     };
   };
   const pending = Iris_Effect_Eff.async(($function) => {
-    const $value = (environment) => ({
-      tag: "Pure",
-      _1: Data_Unit.unit
-    });
+    const $value = (environment) => /* @__PURE__ */ $Pure(Data_Unit.unit);
     return () => {
       return $value;
     };
   });
-  const $action = check((environment$1) => ({
-    tag: "Pure",
-    _1: Data_Unit.unit
-  }))((environment$2) => ({
-    tag: "Pure",
-    _1: 17 | 0
-  }));
+  const $action = check((environment$1) => /* @__PURE__ */ $Pure(Data_Unit.unit))((environment$2) => /* @__PURE__ */ $Pure(17 | 0));
   return () => {
     const $unit = $action();
-    const $action$1 = check((environment$3) => ({
-      tag: "Throw",
-      _1: "commit failed"
-    }))((environment$4) => ({
-      tag: "Pure",
-      _1: 42 | 0
-    }));
+    const $action$1 = check((environment$3) => /* @__PURE__ */ $Throw("commit failed"))((environment$4) => /* @__PURE__ */ $Pure(42 | 0));
     const $unit$1 = $action$1();
-    const $action$2 = check((environment$5) => ({
-      tag: "Throw",
-      _1: "rollback failed"
-    }))((environment$6) => ({
-      tag: "Throw",
-      _1: "body"
-    }));
+    const $action$2 = check((environment$5) => /* @__PURE__ */ $Throw("rollback failed"))((environment$6) => /* @__PURE__ */ $Throw("body"));
     const $unit$2 = $action$2();
     const effArgument = Effect_Exception.throw("cleanup");
     const $result = (environment$7) => {
-      return {
-        tag: "Run",
-        _1: () => {
-          const value = effArgument();
-          return {
-            tag: "Pure",
-            _1: value
-          };
-        }
-      };
+      return /* @__PURE__ */ $Run(() => {
+        const value = effArgument();
+        return /* @__PURE__ */ $Pure(value);
+      });
     };
-    const $action$3 = check($result)((environment$8) => ({
-      tag: "Throw",
-      _1: "body"
-    }));
+    const $action$3 = check($result)((environment$8) => /* @__PURE__ */ $Throw("body"));
     const $unit$3 = $action$3();
     const effArgument$1 = Effect_Exception.throw("cleanup");
     const $result$1 = (environment$9) => {
-      return {
-        tag: "Run",
-        _1: () => {
-          const value$1 = effArgument$1();
-          return {
-            tag: "Pure",
-            _1: value$1
-          };
-        }
-      };
+      return /* @__PURE__ */ $Run(() => {
+        const value$1 = effArgument$1();
+        return /* @__PURE__ */ $Pure(value$1);
+      });
     };
     const $function$1 = check($result$1);
     const effArgument$2 = Effect_Exception.throw("body");
     const $result$2 = (environment$10) => {
-      return {
-        tag: "Run",
-        _1: () => {
-          const value$2 = effArgument$2();
-          return {
-            tag: "Pure",
-            _1: value$2
-          };
-        }
-      };
+      return /* @__PURE__ */ $Run(() => {
+        const value$2 = effArgument$2();
+        return /* @__PURE__ */ $Pure(value$2);
+      });
     };
     const $action$4 = $function$1($result$2);
     const $unit$4 = $action$4();
-    const $action$5 = Iris_Effect_Eff.run(transaction(report, (environment$11) => ({
-      tag: "Throw",
-      _1: "rollback failed"
-    }), pending))(result);
+    const $action$5 = Iris_Effect_Eff.run(transaction(report, (environment$11) => /* @__PURE__ */ $Throw("rollback failed"), pending))(result);
     const fiber = $action$5();
     return (/* @__PURE__ */ Data_Functor.void(Effect.functorEffect)(Iris_Effect_Eff.run(Iris_Effect_Eff.kill(fiber))(($exit) => {
       const $value$1 = Data_Unit.unit;

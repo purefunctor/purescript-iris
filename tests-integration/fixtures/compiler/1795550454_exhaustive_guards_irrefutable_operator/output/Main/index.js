@@ -1,4 +1,9 @@
 import * as $runtime from "../runtime.js";
+const $Pair = ($value0, $value1) => ({
+  tag: "Pair",
+  _1: $value0,
+  _2: $value1
+});
 export const Just = ($value0) => ({
   tag: "Just",
   _1: $value0
@@ -12,11 +17,7 @@ export const Pair = ($value0) => ($value1) => ({
 export function operatorGuard(section32) {
   if (section32.tag === "Just") {
     const { _1: n } = section32;
-    const $scrutinee = {
-      tag: "Pair",
-      _1: n,
-      _2: n
-    };
+    const $scrutinee = /* @__PURE__ */ $Pair(n, n);
     if ($scrutinee.tag === "Pair") {
       const { _1: a } = $scrutinee;
       return a;
@@ -30,42 +31,22 @@ export function operatorGuard(section32) {
 export function operatorChainGuard(section73) {
   if (section73.tag === "Just") {
     const { _1: n } = section73;
-    const $scrutinee = {
-      tag: "Pair",
-      _1: n,
-      _2: {
-        tag: "Pair",
-        _1: n,
-        _2: n
-      }
-    };
+    const $scrutinee = /* @__PURE__ */ $Pair(n, /* @__PURE__ */ $Pair(n, n));
     if ($scrutinee.tag === "Pair" && $scrutinee._2.tag === "Pair") {
       const { _1: a } = $scrutinee;
       const { _1: b } = $scrutinee._2;
-      return {
-        tag: "Pair",
-        _1: a,
-        _2: b
-      };
+      return /* @__PURE__ */ $Pair(a, b);
     }
   }
   if (section73 === "Nothing") {
-    return {
-      tag: "Pair",
-      _1: 0 | 0,
-      _2: 0 | 0
-    };
+    return /* @__PURE__ */ $Pair(0 | 0, 0 | 0);
   }
   $runtime.fail();
 }
 export function nestedOperatorGuard(section125) {
   if (section125.tag === "Just") {
     const { _1: n } = section125;
-    const $scrutinee = {
-      tag: "Pair",
-      _1: n,
-      _2: n
-    };
+    const $scrutinee = /* @__PURE__ */ $Pair(n, n);
     if ($scrutinee.tag === "Pair") {
       const { _1: a } = $scrutinee;
       return a;
@@ -80,14 +61,10 @@ export function refutableOperatorGuard(partialDict) {
   return (section163) => {
     if (section163.tag === "Just") {
       const { _1: n } = section163;
-      const $scrutinee = {
-        tag: "Pair",
-        _1: n,
-        _2: {
-          tag: "Just",
-          _1: n
-        }
-      };
+      const $scrutinee = /* @__PURE__ */ $Pair(n, {
+        tag: "Just",
+        _1: n
+      });
       if ($scrutinee.tag === "Pair" && $scrutinee._2.tag === "Just") {
         const { _1: b } = $scrutinee._2;
         return b;

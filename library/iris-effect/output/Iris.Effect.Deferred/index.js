@@ -3,6 +3,10 @@ import * as Data_Ord from "../Data.Ord/index.js";
 import * as Data_Unit from "../Data.Unit/index.js";
 import * as Iris_Effect_Eff from "../Iris.Effect.Eff/index.js";
 import * as $runtime from "../runtime.js";
+const $Pure = ($value0) => ({
+  tag: "Pure",
+  _1: $value0
+});
 const Waiting = ($value0) => ($value1) => ({
   tag: "Waiting",
   _1: $value0,
@@ -20,10 +24,7 @@ export function complete(deferred) {
         tag: "Run",
         _1: () => {
           const value$1 = effArgument();
-          return {
-            tag: "Pure",
-            _1: value$1
-          };
+          return /* @__PURE__ */ $Pure(value$1);
         }
       };
     };
@@ -84,10 +85,7 @@ function $await(state) {
           _1: value
         });
         const $unit = $action();
-        return (environment) => ({
-          tag: "Pure",
-          _1: Data_Unit.unit
-        });
+        return (environment) => /* @__PURE__ */ $Pure(Data_Unit.unit);
       }
       if (section334.tag === "Waiting") {
         const { _1: next, _2: waiters } = section334;
@@ -125,10 +123,7 @@ function $await(state) {
             tag: "Run",
             _1: () => {
               const value$1 = effArgument();
-              return {
-                tag: "Pure",
-                _1: value$1
-              };
+              return /* @__PURE__ */ $Pure(value$1);
             }
           };
         };
@@ -152,10 +147,7 @@ const $new = /* @__PURE__ */ (() => {
       tag: "Run",
       _1: () => {
         const value$1 = effArgument();
-        return {
-          tag: "Pure",
-          _1: value$1
-        };
+        return /* @__PURE__ */ $Pure(value$1);
       }
     };
   };

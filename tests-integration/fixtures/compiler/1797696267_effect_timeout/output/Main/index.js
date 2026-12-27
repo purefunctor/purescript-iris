@@ -4,6 +4,14 @@ import * as Effect_Exception from "../Effect.Exception/index.js";
 import * as Iris_Effect_Eff from "../Iris.Effect.Eff/index.js";
 import * as Iris_Effect_Time from "../Iris.Effect.Time/index.js";
 import * as $runtime from "../runtime.js";
+const $Pure = ($value0) => ({
+  tag: "Pure",
+  _1: $value0
+});
+const $Run = ($value0) => ({
+  tag: "Run",
+  _1: $value0
+});
 export function deadline(milliseconds) {
   return (action) => {
     return (report) => {
@@ -36,41 +44,26 @@ export function expires(report) {
   const effArgument = Iris_Effect_Time.sleep(0 | 0);
   const effArgument$1 = report("cleanup");
   const $result = (environment) => {
-    return {
-      tag: "Run",
-      _1: () => {
-        return {
-          tag: "Bind",
-          _1: effArgument(environment),
-          _2: (firstValue) => {
-            return {
-              tag: "Run",
-              _1: () => {
-                const secondValue = effArgument$1();
-                return {
-                  tag: "Pure",
-                  _1: secondValue
-                };
-              }
-            };
-          }
-        };
-      }
-    };
+    return /* @__PURE__ */ $Run(() => {
+      return {
+        tag: "Bind",
+        _1: effArgument(environment),
+        _2: (firstValue) => {
+          return /* @__PURE__ */ $Run(() => {
+            const secondValue = effArgument$1();
+            return /* @__PURE__ */ $Pure(secondValue);
+          });
+        }
+      };
+    });
   };
   const work = $function($result)(Iris_Effect_Eff.async(($function$1) => {
     const effArgument$2 = report("cancel");
     const $result$1 = (environment$1) => {
-      return {
-        tag: "Run",
-        _1: () => {
-          const value = effArgument$2();
-          return {
-            tag: "Pure",
-            _1: value
-          };
-        }
-      };
+      return /* @__PURE__ */ $Run(() => {
+        const value = effArgument$2();
+        return /* @__PURE__ */ $Pure(value);
+      });
     };
     return () => {
       return $result$1;
@@ -83,16 +76,10 @@ export function finishes(report) {
   const $function$1 = Data_Functor.voidRight(Iris_Effect_Eff.functorEff)("early");
   const effArgument = report("setup");
   const $result = (environment) => {
-    return {
-      tag: "Run",
-      _1: () => {
-        const value = effArgument();
-        return {
-          tag: "Pure",
-          _1: value
-        };
-      }
-    };
+    return /* @__PURE__ */ $Run(() => {
+      const value = effArgument();
+      return /* @__PURE__ */ $Pure(value);
+    });
   };
   return $function(/* @__PURE__ */ $function$1($result))(report);
 }
@@ -105,16 +92,10 @@ export const defect = /* @__PURE__ */ (() => {
   const $function = deadline(6e4 | 0);
   const effArgument = Effect_Exception.throw("broken");
   const $result = (environment) => {
-    return {
-      tag: "Run",
-      _1: () => {
-        const value = effArgument();
-        return {
-          tag: "Pure",
-          _1: value
-        };
-      }
-    };
+    return /* @__PURE__ */ $Run(() => {
+      const value = effArgument();
+      return /* @__PURE__ */ $Pure(value);
+    });
   };
   return $function($result);
 })();

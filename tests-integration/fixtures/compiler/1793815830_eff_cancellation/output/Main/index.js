@@ -10,53 +10,48 @@ import { bindE as Effect_bindE } from "../Effect/foreign.js";
 import { insertKey as Iris_Effect_Environment_insertKey } from "../Iris.Effect.Environment/foreign.js";
 import * as $foreign from "./foreign.js";
 import * as $runtime from "../runtime.js";
+const $Bind = ($value0, $value1) => ({
+  tag: "Bind",
+  _1: $value0,
+  _2: $value1
+});
+const $Pure = ($value0) => ({
+  tag: "Pure",
+  _1: $value0
+});
+const $Right = ($value0) => ({
+  tag: "Right",
+  _1: $value0
+});
+const $Run = ($value0) => ({
+  tag: "Run",
+  _1: $value0
+});
 function say(report, message) {
   const effArgument = report(message);
   return (environment) => {
-    return {
-      tag: "Run",
-      _1: () => {
-        const value = effArgument();
-        return {
-          tag: "Pure",
-          _1: value
-        };
-      }
-    };
+    return /* @__PURE__ */ $Run(() => {
+      const value = effArgument();
+      return /* @__PURE__ */ $Pure(value);
+    });
   };
 }
 function sleep(report, milliseconds) {
   return Iris_Effect_Eff.async((callback) => {
-    const $action = setTimeout(milliseconds)(callback({
-      tag: "Right",
-      _1: Data_Unit.unit
-    }));
+    const $action = setTimeout(milliseconds)(callback(/* @__PURE__ */ $Right(Data_Unit.unit)));
     return () => {
       const identifier = $action();
       const effArgument = say(report, "canceler");
       const effArgument$1 = clearTimeout(identifier);
       return (environment) => {
-        return {
-          tag: "Run",
-          _1: () => {
-            return {
-              tag: "Bind",
-              _1: effArgument(environment),
-              _2: (firstValue) => {
-                return {
-                  tag: "Run",
-                  _1: () => {
-                    const secondValue = effArgument$1();
-                    return {
-                      tag: "Pure",
-                      _1: secondValue
-                    };
-                  }
-                };
-              }
-            };
-          }
-        };
+        return /* @__PURE__ */ $Run(() => {
+          return /* @__PURE__ */ $Bind(effArgument(environment), (firstValue) => {
+            return /* @__PURE__ */ $Run(() => {
+              const secondValue = effArgument$1();
+              return /* @__PURE__ */ $Pure(secondValue);
+            });
+          });
+        });
       };
     };
   });
@@ -83,197 +78,87 @@ export function run(report) {
     const effArgument$1 = sleep(report$1, 1e3 | 0);
     const effArgument$2 = say(report$1, "woke");
     const $result = (environment) => {
-      return {
-        tag: "Run",
-        _1: () => {
-          return {
-            tag: "Bind",
-            _1: effArgument$1(environment),
-            _2: (firstValue) => ({
-              tag: "Bind",
-              _1: effArgument$2(environment),
-              _2: (secondValue) => ({
-                tag: "Pure",
-                _1: secondValue
-              })
-            })
-          };
-        }
-      };
+      return /* @__PURE__ */ $Run(() => {
+        return /* @__PURE__ */ $Bind(effArgument$1(environment), (firstValue) => /* @__PURE__ */ $Bind(effArgument$2(environment), (secondValue) => /* @__PURE__ */ $Pure(secondValue)));
+      });
     };
     const effArgument = $function($result);
     return (environment$1) => {
-      return {
-        tag: "Run",
-        _1: () => {
-          return {
-            tag: "Bind",
-            _1: effArgument(environment$1),
-            _2: (sleeping) => {
-              return {
-                tag: "Run",
-                _1: () => {
-                  const effArgument$3 = say(report$1, "forked");
-                  return {
-                    tag: "Bind",
-                    _1: effArgument$3(environment$1),
-                    _2: ($unit) => {
-                      return {
-                        tag: "Run",
-                        _1: () => {
-                          const effArgument$4 = Iris_Effect_Eff.kill(sleeping);
-                          return {
-                            tag: "Bind",
-                            _1: effArgument$4(environment$1),
-                            _2: ($unit$1) => {
-                              return {
-                                tag: "Run",
-                                _1: () => {
-                                  const effArgument$5 = say(report$1, "killed");
-                                  return {
-                                    tag: "Bind",
-                                    _1: effArgument$5(environment$1),
-                                    _2: ($unit$2) => {
-                                      return {
-                                        tag: "Run",
-                                        _1: () => {
-                                          const effArgument$6 = Iris_Effect_Eff.await(sleeping);
-                                          return {
-                                            tag: "Bind",
-                                            _1: effArgument$6(environment$1),
-                                            _2: (sleepingExit) => {
-                                              return {
-                                                tag: "Run",
-                                                _1: () => {
-                                                  const effArgument$7 = say(report$1, "sleeping " + describe(sleepingExit));
-                                                  return {
-                                                    tag: "Bind",
-                                                    _1: effArgument$7(environment$1),
-                                                    _2: ($unit$3) => {
-                                                      return {
-                                                        tag: "Run",
-                                                        _1: () => {
-                                                          const effArgument$8 = Iris_Effect_Eff.fork((environment$2) => ({
-                                                            tag: "Pure",
-                                                            _1: Data_Unit.unit
-                                                          }));
-                                                          return {
-                                                            tag: "Bind",
-                                                            _1: effArgument$8(environment$1),
-                                                            _2: (finished) => {
-                                                              return {
-                                                                tag: "Run",
-                                                                _1: () => {
-                                                                  const effArgument$9 = Iris_Effect_Eff.await(finished);
-                                                                  return {
-                                                                    tag: "Bind",
-                                                                    _1: effArgument$9(environment$1),
-                                                                    _2: ($exit) => {
-                                                                      return {
-                                                                        tag: "Run",
-                                                                        _1: () => {
-                                                                          const effArgument$10 = Iris_Effect_Eff.kill(finished);
-                                                                          return {
-                                                                            tag: "Bind",
-                                                                            _1: effArgument$10(environment$1),
-                                                                            _2: ($unit$4) => {
-                                                                              return {
-                                                                                tag: "Run",
-                                                                                _1: () => {
-                                                                                  const effArgument$11 = Iris_Effect_Eff.await(finished);
-                                                                                  return {
-                                                                                    tag: "Bind",
-                                                                                    _1: effArgument$11(environment$1),
-                                                                                    _2: (finishedExit) => {
-                                                                                      return {
-                                                                                        tag: "Run",
-                                                                                        _1: () => {
-                                                                                          const effArgument$12 = say(report$1, "finished " + describe(finishedExit));
-                                                                                          return {
-                                                                                            tag: "Bind",
-                                                                                            _1: effArgument$12(environment$1),
-                                                                                            _2: ($unit$5) => {
-                                                                                              return {
-                                                                                                tag: "Run",
-                                                                                                _1: () => {
-                                                                                                  const effArgument$13 = sleep(report$1, 20 | 0);
-                                                                                                  return {
-                                                                                                    tag: "Bind",
-                                                                                                    _1: effArgument$13(environment$1),
-                                                                                                    _2: ($unit$6) => say(report$1, "done")(environment$1)
-                                                                                                  };
-                                                                                                }
-                                                                                              };
-                                                                                            }
-                                                                                          };
-                                                                                        }
-                                                                                      };
-                                                                                    }
-                                                                                  };
-                                                                                }
-                                                                              };
-                                                                            }
-                                                                          };
-                                                                        }
-                                                                      };
-                                                                    }
-                                                                  };
-                                                                }
-                                                              };
-                                                            }
-                                                          };
-                                                        }
-                                                      };
-                                                    }
-                                                  };
-                                                }
-                                              };
-                                            }
-                                          };
-                                        }
-                                      };
-                                    }
-                                  };
-                                }
-                              };
-                            }
-                          };
-                        }
-                      };
-                    }
-                  };
-                }
-              };
-            }
-          };
-        }
-      };
+      return /* @__PURE__ */ $Run(() => {
+        return /* @__PURE__ */ $Bind(effArgument(environment$1), (sleeping) => {
+          return /* @__PURE__ */ $Run(() => {
+            const effArgument$3 = say(report$1, "forked");
+            return /* @__PURE__ */ $Bind(effArgument$3(environment$1), ($unit) => {
+              return /* @__PURE__ */ $Run(() => {
+                const effArgument$4 = Iris_Effect_Eff.kill(sleeping);
+                return /* @__PURE__ */ $Bind(effArgument$4(environment$1), ($unit$1) => {
+                  return /* @__PURE__ */ $Run(() => {
+                    const effArgument$5 = say(report$1, "killed");
+                    return /* @__PURE__ */ $Bind(effArgument$5(environment$1), ($unit$2) => {
+                      return /* @__PURE__ */ $Run(() => {
+                        const effArgument$6 = Iris_Effect_Eff.await(sleeping);
+                        return /* @__PURE__ */ $Bind(effArgument$6(environment$1), (sleepingExit) => {
+                          return /* @__PURE__ */ $Run(() => {
+                            const effArgument$7 = say(report$1, "sleeping " + describe(sleepingExit));
+                            return /* @__PURE__ */ $Bind(effArgument$7(environment$1), ($unit$3) => {
+                              return /* @__PURE__ */ $Run(() => {
+                                const effArgument$8 = Iris_Effect_Eff.fork((environment$2) => /* @__PURE__ */ $Pure(Data_Unit.unit));
+                                return /* @__PURE__ */ $Bind(effArgument$8(environment$1), (finished) => {
+                                  return /* @__PURE__ */ $Run(() => {
+                                    const effArgument$9 = Iris_Effect_Eff.await(finished);
+                                    return /* @__PURE__ */ $Bind(effArgument$9(environment$1), ($exit) => {
+                                      return /* @__PURE__ */ $Run(() => {
+                                        const effArgument$10 = Iris_Effect_Eff.kill(finished);
+                                        return /* @__PURE__ */ $Bind(effArgument$10(environment$1), ($unit$4) => {
+                                          return /* @__PURE__ */ $Run(() => {
+                                            const effArgument$11 = Iris_Effect_Eff.await(finished);
+                                            return /* @__PURE__ */ $Bind(effArgument$11(environment$1), (finishedExit) => {
+                                              return /* @__PURE__ */ $Run(() => {
+                                                const effArgument$12 = say(report$1, "finished " + describe(finishedExit));
+                                                return /* @__PURE__ */ $Bind(effArgument$12(environment$1), ($unit$5) => {
+                                                  return /* @__PURE__ */ $Run(() => {
+                                                    const effArgument$13 = sleep(report$1, 20 | 0);
+                                                    return /* @__PURE__ */ $Bind(effArgument$13(environment$1), ($unit$6) => say(report$1, "done")(environment$1));
+                                                  });
+                                                });
+                                              });
+                                            });
+                                          });
+                                        });
+                                      });
+                                    });
+                                  });
+                                });
+                              });
+                            });
+                          });
+                        });
+                      });
+                    });
+                  });
+                });
+              });
+            });
+          });
+        });
+      });
     };
   })(report)));
 }
 function serviceCanceler(environment) {
-  return {
-    tag: "Run",
-    _1: () => {
-      const cancel = environment["Main.Canceler"];
-      const value = cancel();
-      return {
-        tag: "Pure",
-        _1: value
-      };
-    }
-  };
+  return /* @__PURE__ */ $Run(() => {
+    const cancel = environment["Main.Canceler"];
+    const value = cancel();
+    return /* @__PURE__ */ $Pure(value);
+  });
 }
 function runWithCanceler(report, observe, program) {
   const service = report("cancel");
   const environment = Iris_Effect_Environment_insertKey("Main.Canceler")(service)(Iris_Effect_Environment.none);
   return Iris_Effect_Eff.run((environment$1) => {
-    return {
-      tag: "Run",
-      _1: () => {
-        return program(environment);
-      }
-    };
+    return /* @__PURE__ */ $Run(() => {
+      return program(environment);
+    });
   })(observe);
 }
 function recordExit(report) {
@@ -299,10 +184,7 @@ function waitForResume(resume) {
   return Iris_Effect_Eff.async((callback) => {
     const $value = {
       tag: "Just",
-      _1: callback({
-        tag: "Right",
-        _1: Data_Unit.unit
-      })
+      _1: callback(/* @__PURE__ */ $Right(Data_Unit.unit))
     };
     return () => {
       resume.value = $value;
@@ -317,10 +199,7 @@ function resumeWaiting(resume) {
 }
 export function runServiceCanceler(report) {
   const $action$1 = runWithCanceler(report, recordExit(report), Iris_Effect_Eff.async((callback) => {
-    const $action = callback({
-      tag: "Right",
-      _1: 42 | 0
-    });
+    const $action = callback(/* @__PURE__ */ $Right(42 | 0));
     return () => {
       const $unit = $action();
       return serviceCanceler;
@@ -355,10 +234,7 @@ export function runSelfKill(report) {
     const resume = { value: "Nothing" };
     let self = "Nothing";
     const killSelf = Iris_Effect_Eff.async((callback) => {
-      const $action = callback({
-        tag: "Right",
-        _1: Data_Unit.unit
-      });
+      const $action = callback(/* @__PURE__ */ $Right(Data_Unit.unit));
       return () => {
         const $unit = $action();
         const fiber = self;
@@ -372,23 +248,9 @@ export function runSelfKill(report) {
     const $argument = recordExit(report);
     const effArgument = waitForResume(resume);
     const $result = (environment) => {
-      return {
-        tag: "Run",
-        _1: () => {
-          return {
-            tag: "Bind",
-            _1: effArgument(environment),
-            _2: (firstValue) => ({
-              tag: "Bind",
-              _1: killSelf(environment),
-              _2: (secondValue) => ({
-                tag: "Pure",
-                _1: secondValue
-              })
-            })
-          };
-        }
-      };
+      return /* @__PURE__ */ $Run(() => {
+        return /* @__PURE__ */ $Bind(effArgument(environment), (firstValue) => /* @__PURE__ */ $Bind(killSelf(environment), (secondValue) => /* @__PURE__ */ $Pure(secondValue)));
+      });
     };
     const $action$3 = runWithCanceler(report, $argument, $result);
     const fiber$1 = $action$3();

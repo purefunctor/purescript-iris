@@ -1,6 +1,7 @@
 //! Module-level references and lazy binding requirements.
 
 use std::cell::OnceCell;
+use std::collections::BTreeMap;
 
 use building_types::QueryResult;
 use functional::initializers::{cyclic_initializers, initializer_postorder};
@@ -132,6 +133,27 @@ pub(super) struct ReachableExpressions<'m> {
 impl<'m> ReachableExpressions<'m> {
     pub(super) fn new(module: &'m Module) -> ReachableExpressions<'m> {
         ReachableExpressions { module, reachable: OnceCell::new() }
+    }
+
+    pub(super) fn repeated_constructors(&self) -> impl Iterator<Item = (&'m str, usize)> {
+        let storage = &self.module.storage;
+        let mut counts = BTreeMap::new();
+        for (id, expression) in storage.expressions() {
+            let ExpressionKind::Construct { constructor, arguments } = &expression.kind else {
+                continue;
+            };
+            if arguments.is_empty() {
+                continue;
+            }
+
+            let reachable = self.reachable.get_or_init(|| reachable_expressions(self.module));
+            if reachable.contains(&id) {
+                let name = storage.constructor_global(*constructor).item_name.as_str();
+                *counts.entry((name, arguments.len())).or_insert(0) += 1;
+            }
+        }
+
+        counts.into_iter().filter_map(|(key, count)| (count >= 4).then_some(key))
     }
 
     pub(super) fn any(&self, mut predicate: impl FnMut(&ExpressionKind) -> bool) -> bool {

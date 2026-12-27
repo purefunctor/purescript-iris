@@ -9,6 +9,11 @@ source: tests-integration/src/fixtures.rs
 
 @export partial = Local 2
 
+@export repeated = \f%0:Heap ->
+  [Local (f%0:Heap 3) (f%0:Heap 4),
+    Local (f%0:Heap 3) (f%0:Heap 4),
+    Local (f%0:Heap 5) (f%0:Heap 6)]
+
 @export empty = Empty
 
 @export external = External "external"

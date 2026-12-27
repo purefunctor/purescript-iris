@@ -290,13 +290,7 @@ impl Generator<'_> {
                 let fields = fields.collect_vec();
                 let items = fields.iter().map(SequenceItem::Field);
                 let values = self.render_sequence(tree, writer, items, "$field", context)?;
-                let tag = tree.string(global.item_name.as_str());
-                let tag = ObjectProperty::Field { name: SmolStr::new_static("tag"), value: tag };
-                let properties = fields.iter().zip(values).map(|(field, value)| {
-                    ObjectProperty::Field { name: field.field.name.clone(), value }
-                });
-                let properties = std::iter::once(tag).chain(properties);
-                let value = tree.object(properties.collect_vec());
+                let value = self.construct(tree, &global.item_name, values);
                 Ok(RenderedExpression { value, pending_evaluation: true })
             }
             ExpressionKind::RecordUpdate { record, updates } => {

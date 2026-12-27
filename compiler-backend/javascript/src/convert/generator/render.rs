@@ -17,6 +17,7 @@ mod syntax;
 mod tail_call;
 
 use std::cell::{Cell, RefCell};
+use std::collections::BTreeMap;
 use std::rc::Rc;
 
 use files::{FileId, ForeignSourceKind};
@@ -40,6 +41,7 @@ pub(crate) struct Generator<'m> {
     module: &'m FunctionalModule,
     module_dependencies: FxHashMap<FileId, &'m ModuleDependency>,
     global_names: FxHashMap<GlobalId, SmolStr>,
+    constructor_workers: BTreeMap<(&'m str, usize), SmolStr>,
     external_module_namespaces: FxHashMap<FileId, SmolStr>,
     rendered_module_namespaces: RefCell<FxHashSet<FileId>>,
     external_named_imports: FxHashMap<GlobalId, NamedImport>,

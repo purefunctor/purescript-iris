@@ -5,7 +5,7 @@ use functional::tree::{
     ExpressionId as FunctionalExpressionId, ExpressionKind, Parameter, PatternId, PatternKind,
     Storage,
 };
-use smol_str::{SmolStr, format_smolstr};
+use smol_str::SmolStr;
 
 use crate::error::ModuleResult;
 use crate::program_text::NameIndex;
@@ -144,22 +144,11 @@ impl Generator<'_> {
             }
             ExpressionKind::Construct { constructor, arguments } => {
                 let global = self.module.storage.constructor_global(*constructor);
-                if arguments.is_empty() {
-                    tree.string(global.item_name.as_str())
-                } else {
-                    let tag = tree.string(global.item_name.as_str());
-                    let mut properties = Vec::with_capacity(arguments.len() + 1);
-                    properties.push(ObjectProperty::Field {
-                        name: SmolStr::new_static("tag"),
-                        value: tag,
-                    });
-                    for (index, &argument) in arguments.iter().enumerate() {
-                        let value = self.inline_expression(tree, argument, context)?;
-                        let name = format_smolstr!("_{}", index + 1);
-                        properties.push(ObjectProperty::Field { name, value });
-                    }
-                    tree.object(properties)
-                }
+                let values = arguments
+                    .iter()
+                    .map(|&arg| self.inline_expression(tree, arg, context))
+                    .collect::<ModuleResult<Vec<_>>>()?;
+                self.construct(tree, &global.item_name, values)
             }
             ExpressionKind::Project { record, field } => {
                 let record = self.inline_expression(tree, *record, context)?;

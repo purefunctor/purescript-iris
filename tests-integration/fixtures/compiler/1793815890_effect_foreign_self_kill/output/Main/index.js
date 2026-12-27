@@ -7,19 +7,26 @@ import * as Iris_Effect_Fiber from "../Iris.Effect.Fiber/index.js";
 import { showIntImpl as Data_Show_showIntImpl } from "../Data.Show/foreign.js";
 import * as $foreign from "./foreign.js";
 import * as $runtime from "../runtime.js";
+const $Bind = ($value0, $value1) => ({
+  tag: "Bind",
+  _1: $value0,
+  _2: $value1
+});
+const $Pure = ($value0) => ({
+  tag: "Pure",
+  _1: $value0
+});
+const $Run = ($value0) => ({
+  tag: "Run",
+  _1: $value0
+});
 function say(report, message) {
   const effArgument = report(message);
   return (environment) => {
-    return {
-      tag: "Run",
-      _1: () => {
-        const value = effArgument();
-        return {
-          tag: "Pure",
-          _1: value
-        };
-      }
-    };
+    return /* @__PURE__ */ $Run(() => {
+      const value = effArgument();
+      return /* @__PURE__ */ $Pure(value);
+    });
   };
 }
 function killSelf(fiber) {
@@ -30,16 +37,10 @@ function killSelf(fiber) {
     return $value;
   }));
   return (environment) => {
-    return {
-      tag: "Run",
-      _1: () => {
-        const value = effArgument();
-        return {
-          tag: "Pure",
-          _1: value
-        };
-      }
-    };
+    return /* @__PURE__ */ $Run(() => {
+      const value = effArgument();
+      return /* @__PURE__ */ $Pure(value);
+    });
   };
 }
 function withSelf(report, body) {
@@ -49,106 +50,79 @@ function withSelf(report, body) {
     return { value: "Nothing" };
   };
   const $result = (environment) => {
-    return {
-      tag: "Run",
-      _1: () => {
-        const self = effArgument();
-        const $function$2 = Iris_Effect_Eff.fork;
-        const effArgument$2 = Iris_Effect_Eff.async((callback) => {
-          const $action = later(callback({
-            tag: "Right",
-            _1: Data_Unit.unit
-          }));
-          return () => {
-            const $unit = $action();
-            return (environment$1) => ({
-              tag: "Pure",
-              _1: Data_Unit.unit
-            });
-          };
-        });
-        const $result$1 = (environment$2) => {
-          return {
-            tag: "Run",
-            _1: () => {
-              return {
-                tag: "Bind",
-                _1: effArgument$2(environment$2),
-                _2: ($unit$1) => {
-                  return {
-                    tag: "Run",
-                    _1: () => {
-                      const effArgument$3 = () => {
-                        return self.value;
-                      };
-                      const found = effArgument$3();
-                      if (found.tag === "Just") {
-                        const { _1: me } = found;
-                        return body(me)(environment$2);
-                      }
-                      if (found === "Nothing") {
-                        return say(report, "missing fiber")(environment$2);
-                      }
-                      $runtime.fail();
-                    }
-                  };
-                }
+    return /* @__PURE__ */ $Run(() => {
+      const self = effArgument();
+      const $function$2 = Iris_Effect_Eff.fork;
+      const effArgument$2 = Iris_Effect_Eff.async((callback) => {
+        const $action = later(callback({
+          tag: "Right",
+          _1: Data_Unit.unit
+        }));
+        return () => {
+          const $unit = $action();
+          return (environment$1) => /* @__PURE__ */ $Pure(Data_Unit.unit);
+        };
+      });
+      const $result$1 = (environment$2) => {
+        return /* @__PURE__ */ $Run(() => {
+          return /* @__PURE__ */ $Bind(effArgument$2(environment$2), ($unit$1) => {
+            return /* @__PURE__ */ $Run(() => {
+              const effArgument$3 = () => {
+                return self.value;
               };
-            }
-          };
-        };
-        const effArgument$1 = $function$2($result$1);
-        return {
-          tag: "Bind",
-          _1: effArgument$1(environment),
-          _2: (fiber) => {
-            return {
-              tag: "Run",
-              _1: () => {
-                const $value = {
-                  tag: "Just",
-                  _1: fiber
-                };
-                const effArgument$4 = () => {
-                  self.value = $value;
-                  return Data_Unit.unit;
-                };
-                const $unit$2 = effArgument$4();
-                const effArgument$5 = Iris_Effect_Eff.await(fiber);
-                return {
-                  tag: "Bind",
-                  _1: effArgument$5(environment),
-                  _2: (exit) => {
-                    let $result$2;
-                    $case: {
-                      if (exit.tag === "Succeeded") {
-                        $result$2 = "succeeded";
-                        break $case;
-                      }
-                      if (exit.tag === "Failed") {
-                        const { _1: failure$1 } = exit;
-                        $result$2 = "failed " + failure$1;
-                        break $case;
-                      }
-                      if (exit === "Cancelled") {
-                        $result$2 = "cancelled";
-                        break $case;
-                      }
-                      if (exit.tag === "Died") {
-                        $result$2 = "died";
-                        break $case;
-                      }
-                      $runtime.fail();
-                    }
-                    return say(report, $result$2)(environment);
-                  }
-                };
+              const found = effArgument$3();
+              if (found.tag === "Just") {
+                const { _1: me } = found;
+                return body(me)(environment$2);
               }
-            };
-          }
-        };
-      }
-    };
+              if (found === "Nothing") {
+                return say(report, "missing fiber")(environment$2);
+              }
+              $runtime.fail();
+            });
+          });
+        });
+      };
+      const effArgument$1 = $function$2($result$1);
+      return /* @__PURE__ */ $Bind(effArgument$1(environment), (fiber) => {
+        return /* @__PURE__ */ $Run(() => {
+          const $value = {
+            tag: "Just",
+            _1: fiber
+          };
+          const effArgument$4 = () => {
+            self.value = $value;
+            return Data_Unit.unit;
+          };
+          const $unit$2 = effArgument$4();
+          const effArgument$5 = Iris_Effect_Eff.await(fiber);
+          return /* @__PURE__ */ $Bind(effArgument$5(environment), (exit) => {
+            let $result$2;
+            $case: {
+              if (exit.tag === "Succeeded") {
+                $result$2 = "succeeded";
+                break $case;
+              }
+              if (exit.tag === "Failed") {
+                const { _1: failure$1 } = exit;
+                $result$2 = "failed " + failure$1;
+                break $case;
+              }
+              if (exit === "Cancelled") {
+                $result$2 = "cancelled";
+                break $case;
+              }
+              if (exit.tag === "Died") {
+                $result$2 = "died";
+                break $case;
+              }
+              $runtime.fail();
+            }
+            return say(report, $result$2)(environment);
+          });
+        });
+      });
+    });
   };
   return /* @__PURE__ */ $function($function$1($result));
 }
@@ -156,48 +130,24 @@ export function insideCatch(report) {
   return withSelf(report, (me) => {
     const effArgument = say(report, "before kill");
     return (environment) => {
-      return {
-        tag: "Run",
-        _1: () => {
-          return {
-            tag: "Bind",
-            _1: {
-              tag: "Catch",
-              _1: {
-                tag: "Run",
-                _1: () => {
-                  return {
-                    tag: "Bind",
-                    _1: effArgument(environment),
-                    _2: ($unit) => {
-                      return {
-                        tag: "Run",
-                        _1: () => {
-                          const effArgument$1 = killSelf(me);
-                          return {
-                            tag: "Bind",
-                            _1: effArgument$1(environment),
-                            _2: ($unit$1) => say(report, "after kill")(environment)
-                          };
-                        }
-                      };
-                    }
-                  };
-                }
-              },
-              _2: (caughtError) => {
-                return {
-                  tag: "Run",
-                  _1: () => {
-                    return say(report, "caught " + caughtError)(environment);
-                  }
-                };
-              }
-            },
-            _2: ($unit$2) => say(report, "after catch")(environment)
-          };
-        }
-      };
+      return /* @__PURE__ */ $Run(() => {
+        return /* @__PURE__ */ $Bind({
+          tag: "Catch",
+          _1: /* @__PURE__ */ $Run(() => {
+            return /* @__PURE__ */ $Bind(effArgument(environment), ($unit) => {
+              return /* @__PURE__ */ $Run(() => {
+                const effArgument$1 = killSelf(me);
+                return /* @__PURE__ */ $Bind(effArgument$1(environment), ($unit$1) => say(report, "after kill")(environment));
+              });
+            });
+          }),
+          _2: (caughtError) => {
+            return /* @__PURE__ */ $Run(() => {
+              return say(report, "caught " + caughtError)(environment);
+            });
+          }
+        }, ($unit$2) => say(report, "after catch")(environment));
+      });
     };
   });
 }
@@ -205,52 +155,28 @@ export function beforeImmediateCallback(report) {
   return withSelf(report, (me) => {
     const effArgument = say(report, "before kill");
     return (environment) => {
-      return {
-        tag: "Run",
-        _1: () => {
-          return {
-            tag: "Bind",
-            _1: effArgument(environment),
-            _2: ($unit) => {
-              return {
-                tag: "Run",
-                _1: () => {
-                  const effArgument$1 = killSelf(me);
-                  return {
-                    tag: "Bind",
-                    _1: effArgument$1(environment),
-                    _2: ($unit$1) => {
-                      return {
-                        tag: "Run",
-                        _1: () => {
-                          const effArgument$2 = Iris_Effect_Eff.async((callback) => {
-                            const $action = callback({
-                              tag: "Right",
-                              _1: 5 | 0
-                            });
-                            return () => {
-                              const $unit$2 = $action();
-                              return (environment$1) => ({
-                                tag: "Pure",
-                                _1: Data_Unit.unit
-                              });
-                            };
-                          });
-                          return {
-                            tag: "Bind",
-                            _1: effArgument$2(environment),
-                            _2: (value) => say(report, "after callback " + /* @__PURE__ */ Data_Show_showIntImpl(value))(environment)
-                          };
-                        }
-                      };
-                    }
+      return /* @__PURE__ */ $Run(() => {
+        return /* @__PURE__ */ $Bind(effArgument(environment), ($unit) => {
+          return /* @__PURE__ */ $Run(() => {
+            const effArgument$1 = killSelf(me);
+            return /* @__PURE__ */ $Bind(effArgument$1(environment), ($unit$1) => {
+              return /* @__PURE__ */ $Run(() => {
+                const effArgument$2 = Iris_Effect_Eff.async((callback) => {
+                  const $action = callback({
+                    tag: "Right",
+                    _1: 5 | 0
+                  });
+                  return () => {
+                    const $unit$2 = $action();
+                    return (environment$1) => /* @__PURE__ */ $Pure(Data_Unit.unit);
                   };
-                }
-              };
-            }
-          };
-        }
-      };
+                });
+                return /* @__PURE__ */ $Bind(effArgument$2(environment), (value) => say(report, "after callback " + /* @__PURE__ */ Data_Show_showIntImpl(value))(environment));
+              });
+            });
+          });
+        });
+      });
     };
   });
 }
@@ -258,33 +184,19 @@ export function beforeSuspension(report) {
   return withSelf(report, (me) => {
     const effArgument = killSelf(me);
     return (environment) => {
-      return {
-        tag: "Run",
-        _1: () => {
-          return {
-            tag: "Bind",
-            _1: effArgument(environment),
-            _2: ($unit) => {
-              return {
-                tag: "Run",
-                _1: () => {
-                  const effArgument$1 = Iris_Effect_Eff.async(($function) => {
-                    const $value = say(report, "canceler");
-                    return () => {
-                      return $value;
-                    };
-                  });
-                  return {
-                    tag: "Bind",
-                    _1: effArgument$1(environment),
-                    _2: ($argument0) => say(report, "resumed")(environment)
-                  };
-                }
+      return /* @__PURE__ */ $Run(() => {
+        return /* @__PURE__ */ $Bind(effArgument(environment), ($unit) => {
+          return /* @__PURE__ */ $Run(() => {
+            const effArgument$1 = Iris_Effect_Eff.async(($function) => {
+              const $value = say(report, "canceler");
+              return () => {
+                return $value;
               };
-            }
-          };
-        }
-      };
+            });
+            return /* @__PURE__ */ $Bind(effArgument$1(environment), ($argument0) => say(report, "resumed")(environment));
+          });
+        });
+      });
     };
   });
 }

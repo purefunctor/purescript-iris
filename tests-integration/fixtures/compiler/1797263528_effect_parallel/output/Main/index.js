@@ -8,21 +8,22 @@ import * as Effect_Exception from "../Effect.Exception/index.js";
 import * as Iris_Effect_Eff from "../Iris.Effect.Eff/index.js";
 import * as Iris_Effect_Fiber from "../Iris.Effect.Fiber/index.js";
 import * as $runtime from "../runtime.js";
+const $Run = ($value0) => ({
+  tag: "Run",
+  _1: $value0
+});
 export function concurrent(left) {
   return (right) => {
     return (use) => {
       const effArgument = /* @__PURE__ */ Control_Apply.apply(Iris_Effect_Eff.applyParEff)(/* @__PURE__ */ Data_Functor.map(Iris_Effect_Eff.functorParEff)(($unit) => ($unit$1) => Data_Unit.unit)(left))(right);
       return (environment) => {
-        return {
-          tag: "Run",
-          _1: () => {
-            return {
-              tag: "Bind",
-              _1: effArgument(environment),
-              _2: ($unit$2) => use(environment)
-            };
-          }
-        };
+        return /* @__PURE__ */ $Run(() => {
+          return {
+            tag: "Bind",
+            _1: effArgument(environment),
+            _2: ($unit$2) => use(environment)
+          };
+        });
       };
     };
   };
@@ -31,34 +32,25 @@ export function serial(left) {
   return (right) => {
     return (use) => {
       return (environment) => {
-        return {
-          tag: "Run",
-          _1: () => {
-            return {
-              tag: "Bind",
-              _1: left(environment),
-              _2: (mappedValue) => {
+        return /* @__PURE__ */ $Run(() => {
+          return {
+            tag: "Bind",
+            _1: left(environment),
+            _2: (mappedValue) => {
+              return /* @__PURE__ */ $Run(() => {
                 return {
-                  tag: "Run",
-                  _1: () => {
-                    return {
-                      tag: "Bind",
-                      _1: right(environment),
-                      _2: (appliedArgument) => {
-                        return {
-                          tag: "Run",
-                          _1: () => {
-                            return use(environment);
-                          }
-                        };
-                      }
-                    };
+                  tag: "Bind",
+                  _1: right(environment),
+                  _2: (appliedArgument) => {
+                    return /* @__PURE__ */ $Run(() => {
+                      return use(environment);
+                    });
                   }
                 };
-              }
-            };
-          }
-        };
+              });
+            }
+          };
+        });
       };
     };
   };
@@ -66,31 +58,25 @@ export function serial(left) {
 function mark(report, label) {
   const effArgument = report(label);
   return (environment) => {
-    return {
-      tag: "Run",
-      _1: () => {
-        const value = effArgument();
-        return {
-          tag: "Pure",
-          _1: value
-        };
-      }
-    };
+    return /* @__PURE__ */ $Run(() => {
+      const value = effArgument();
+      return {
+        tag: "Pure",
+        _1: value
+      };
+    });
   };
 }
 function die(defect) {
   const effArgument = Effect_Exception.throw(defect);
   return (environment) => {
-    return {
-      tag: "Run",
-      _1: () => {
-        const value = effArgument();
-        return {
-          tag: "Pure",
-          _1: value
-        };
-      }
-    };
+    return /* @__PURE__ */ $Run(() => {
+      const value = effArgument();
+      return {
+        tag: "Pure",
+        _1: value
+      };
+    });
   };
 }
 function start(report, program) {

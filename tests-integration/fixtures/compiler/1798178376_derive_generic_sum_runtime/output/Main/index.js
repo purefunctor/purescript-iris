@@ -4,6 +4,14 @@ import "../Data.Show/index.js";
 import { arrayMap as Data_Functor_arrayMap } from "../Data.Functor/foreign.js";
 import { showIntImpl as Data_Show_showIntImpl } from "../Data.Show/foreign.js";
 import * as $runtime from "../runtime.js";
+const $Inl = ($value0) => ({
+  tag: "Inl",
+  _1: $value0
+});
+const $Inr = ($value0) => ({
+  tag: "Inr",
+  _1: $value0
+});
 export const Empty = "Empty";
 export const Point = ($value0) => ({
   tag: "Point",
@@ -79,68 +87,26 @@ export const genericShapeSumConstructorNoArgumentsSumConstructorArgumentSumConst
     },
     from: (value) => {
       if (value === "Empty") {
-        return {
-          tag: "Inl",
-          _1: "NoArguments"
-        };
+        return /* @__PURE__ */ $Inl("NoArguments");
       }
       if (value.tag === "Point") {
         const { _1: field0$3 } = value;
-        return {
-          tag: "Inr",
-          _1: {
-            tag: "Inl",
-            _1: field0$3
-          }
-        };
+        return /* @__PURE__ */ $Inr(/* @__PURE__ */ $Inl(field0$3));
       }
       if (value.tag === "Line") {
         const { _1: field0$4, _2: field1$1 } = value;
-        return {
-          tag: "Inr",
-          _1: {
-            tag: "Inr",
-            _1: {
-              tag: "Inl",
-              _1: {
-                tag: "Product",
-                _1: field0$4,
-                _2: field1$1
-              }
-            }
-          }
-        };
+        return /* @__PURE__ */ $Inr(/* @__PURE__ */ $Inr(/* @__PURE__ */ $Inl({
+          tag: "Product",
+          _1: field0$4,
+          _2: field1$1
+        })));
       }
       if (value.tag === "Named") {
         const { _1: field0$5 } = value;
-        return {
-          tag: "Inr",
-          _1: {
-            tag: "Inr",
-            _1: {
-              tag: "Inr",
-              _1: {
-                tag: "Inl",
-                _1: field0$5
-              }
-            }
-          }
-        };
+        return /* @__PURE__ */ $Inr(/* @__PURE__ */ $Inr(/* @__PURE__ */ $Inr(/* @__PURE__ */ $Inl(field0$5))));
       }
       if (value === "Full") {
-        return {
-          tag: "Inr",
-          _1: {
-            tag: "Inr",
-            _1: {
-              tag: "Inr",
-              _1: {
-                tag: "Inr",
-                _1: "NoArguments"
-              }
-            }
-          }
-        };
+        return /* @__PURE__ */ $Inr(/* @__PURE__ */ $Inr(/* @__PURE__ */ $Inr(/* @__PURE__ */ $Inr("NoArguments"))));
       }
       $runtime.fail();
     }

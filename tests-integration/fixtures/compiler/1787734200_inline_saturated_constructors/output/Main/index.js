@@ -1,14 +1,22 @@
+const $Local = ($value0, $value1) => ({
+  tag: "Local",
+  _1: $value0,
+  _2: $value1
+});
 export const Local = ($value0) => ($value1) => ({
   tag: "Local",
   _1: $value0,
   _2: $value1
 });
 export const Empty = "Empty";
-export const local = {
-  tag: "Local",
-  _1: 1 | 0,
-  _2: "local"
-};
+export function repeated(f) {
+  return [
+    /* @__PURE__ */ $Local(f(3 | 0), f(4 | 0)),
+    /* @__PURE__ */ $Local(f(3 | 0), f(4 | 0)),
+    /* @__PURE__ */ $Local(f(5 | 0), f(6 | 0))
+  ];
+}
+export const local = /* @__PURE__ */ $Local(1 | 0, "local");
 export const partial = /* @__PURE__ */ Local(2 | 0);
 export const empty = "Empty";
 export const external = {

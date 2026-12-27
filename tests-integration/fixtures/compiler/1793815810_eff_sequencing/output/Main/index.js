@@ -5,54 +5,50 @@ import * as Iris_Effect_Eff from "../Iris.Effect.Eff/index.js";
 import * as Iris_Effect_Environment from "../Iris.Effect.Environment/index.js";
 import { insertKey as Iris_Effect_Environment_insertKey } from "../Iris.Effect.Environment/foreign.js";
 import * as $foreign from "./foreign.js";
+const $Pure = ($value0) => ({
+  tag: "Pure",
+  _1: $value0
+});
+const $Run = ($value0) => ({
+  tag: "Run",
+  _1: $value0
+});
 function throughMonad(monadMonadDict) {
   return (action) => /* @__PURE__ */ Control_Bind.bind(/* @__PURE__ */ monadMonadDict.Bind1())(action)((value) => /* @__PURE__ */ Control_Applicative.pure(/* @__PURE__ */ monadMonadDict.Applicative0())(value * (3 | 0) | 0));
 }
 function program(hasCounterServicesDict) {
   return (input) => {
     return (environment) => {
-      return {
-        tag: "Run",
-        _1: () => {
-          const offset = hasCounterServicesDict.getService(environment);
-          const effArgument = step("first")(input);
-          const first = effArgument();
-          const $function = throughMonad(Iris_Effect_Eff.monadEff);
-          const effArgument$2 = first + offset | 0;
-          const $result = (environment$1) => ({
-            tag: "Pure",
-            _1: effArgument$2
-          });
-          const effArgument$1 = /* @__PURE__ */ $function($result);
-          return {
-            tag: "Bind",
-            _1: effArgument$1(environment),
-            _2: (adjusted) => {
-              return {
-                tag: "Run",
-                _1: () => {
-                  const effArgument$3 = step("left")(adjusted);
-                  const effArgument$4 = step("right")(offset);
-                  const mappedValue = effArgument$3();
-                  const appliedArgument = effArgument$4();
-                  const result = mappedValue - appliedArgument | 0;
-                  if (result > (0 | 0)) {
-                    return {
-                      tag: "Pure",
-                      _1: result
-                    };
-                  } else {
-                    return {
-                      tag: "Throw",
-                      _1: "negative result"
-                    };
-                  }
-                }
-              };
-            }
-          };
-        }
-      };
+      return /* @__PURE__ */ $Run(() => {
+        const offset = hasCounterServicesDict.getService(environment);
+        const effArgument = step("first")(input);
+        const first = effArgument();
+        const $function = throughMonad(Iris_Effect_Eff.monadEff);
+        const effArgument$2 = first + offset | 0;
+        const $result = (environment$1) => /* @__PURE__ */ $Pure(effArgument$2);
+        const effArgument$1 = /* @__PURE__ */ $function($result);
+        return {
+          tag: "Bind",
+          _1: effArgument$1(environment),
+          _2: (adjusted) => {
+            return /* @__PURE__ */ $Run(() => {
+              const effArgument$3 = step("left")(adjusted);
+              const effArgument$4 = step("right")(offset);
+              const mappedValue = effArgument$3();
+              const appliedArgument = effArgument$4();
+              const result = mappedValue - appliedArgument | 0;
+              if (result > (0 | 0)) {
+                return /* @__PURE__ */ $Pure(result);
+              } else {
+                return {
+                  tag: "Throw",
+                  _1: "negative result"
+                };
+              }
+            });
+          }
+        };
+      });
     };
   };
 }
@@ -62,28 +58,19 @@ export function runOrdered($unit) {
   const $function = Iris_Effect_Eff.launch({ onUncaught: failure });
   const effArgument = stored.action;
   const $result = (environment$2) => {
-    return {
-      tag: "Run",
-      _1: () => {
-        return {
-          tag: "Bind",
-          _1: effArgument(environment),
-          _2: (result) => {
-            return {
-              tag: "Run",
-              _1: () => {
-                const effArgument$1 = complete(result);
-                const value = effArgument$1();
-                return {
-                  tag: "Pure",
-                  _1: value
-                };
-              }
-            };
-          }
-        };
-      }
-    };
+    return /* @__PURE__ */ $Run(() => {
+      return {
+        tag: "Bind",
+        _1: effArgument(environment),
+        _2: (result) => {
+          return /* @__PURE__ */ $Run(() => {
+            const effArgument$1 = complete(result);
+            const value = effArgument$1();
+            return /* @__PURE__ */ $Pure(value);
+          });
+        }
+      };
+    });
   };
   const $action = $function($result);
   return () => {
@@ -100,28 +87,19 @@ export const provided = /* @__PURE__ */ (() => {
   const effArgument = Iris_Effect_Environment_insertKey("Main.Counter")(3 | 0)(Iris_Effect_Environment.none);
   const effArgument$1 = /* @__PURE__ */ program({ getService: (environment) => environment["Main.Counter"] })(5 | 0);
   const $result = (environment$1) => {
-    return {
-      tag: "Run",
-      _1: () => {
-        return {
-          tag: "Bind",
-          _1: effArgument$1(effArgument),
-          _2: (result) => {
-            return {
-              tag: "Run",
-              _1: () => {
-                const effArgument$2 = complete(result);
-                const value = effArgument$2();
-                return {
-                  tag: "Pure",
-                  _1: value
-                };
-              }
-            };
-          }
-        };
-      }
-    };
+    return /* @__PURE__ */ $Run(() => {
+      return {
+        tag: "Bind",
+        _1: effArgument$1(effArgument),
+        _2: (result) => {
+          return /* @__PURE__ */ $Run(() => {
+            const effArgument$2 = complete(result);
+            const value = effArgument$2();
+            return /* @__PURE__ */ $Pure(value);
+          });
+        }
+      };
+    });
   };
   const $action = $function($result);
   return () => {

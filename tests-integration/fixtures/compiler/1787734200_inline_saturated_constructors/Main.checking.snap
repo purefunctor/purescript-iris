@@ -6,6 +6,7 @@ Local :: forall @a @b. a -> b -> Main.Local a b
 Empty :: Main.Empty
 local :: Main.Local Prim.Int Prim.String
 partial :: forall a. a -> Main.Local Prim.Int a
+repeated :: (Prim.Int -> Prim.Int) -> Prim.Array (Main.Local Prim.Int Prim.Int)
 empty :: Main.Empty
 external :: Library.External Prim.String
 

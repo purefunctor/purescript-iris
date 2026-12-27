@@ -14,6 +14,11 @@ const INITIALIZER_CYCLE_MESSAGE: &str = "Top-level value initializer cycle";
 
 pub(super) fn render_constructors(renderer: &mut ModuleRenderer<'_, '_, '_>) {
     let ModuleRenderer { generator, tree, writer, file } = renderer;
+    for (&(name, arity), worker) in &generator.constructor_workers {
+        let expression = constructor_expression(tree, name, arity, false);
+        writer.constant(tree, worker, expression, false);
+    }
+
     for declaration in generator.module.declarations.iter() {
         let DeclarationKind::Constructor { arity, .. } = declaration.kind else {
             continue;
@@ -21,7 +26,7 @@ pub(super) fn render_constructors(renderer: &mut ModuleRenderer<'_, '_, '_>) {
         let _origin = tree.enter_origin(declaration.origin);
         let name = generator.global_name(declaration.global.id);
         let exported = file.declaration_is_inline_exported(generator, declaration);
-        let expression = constructor_expression(tree, &declaration.global.item_name, arity);
+        let expression = constructor_expression(tree, &declaration.global.item_name, arity, true);
         writer.constant(tree, name, expression, exported);
     }
 }

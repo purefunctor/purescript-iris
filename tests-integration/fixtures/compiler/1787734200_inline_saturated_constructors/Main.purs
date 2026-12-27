@@ -12,6 +12,9 @@ local = Local 1 "local"
 partial :: forall a. a -> Local Int a
 partial = Local 2
 
+repeated :: (Int -> Int) -> Array (Local Int Int)
+repeated f = [ Local (f 3) (f 4), Local (f 3) (f 4), Local (f 5) (f 6) ]
+
 empty :: Empty
 empty = Empty
 

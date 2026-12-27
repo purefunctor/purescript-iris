@@ -6,6 +6,14 @@ import * as Iris_Effect_Eff from "../Iris.Effect.Eff/index.js";
 import * as Iris_Effect_Fiber from "../Iris.Effect.Fiber/index.js";
 import * as Iris_Effect_Time from "../Iris.Effect.Time/index.js";
 import * as $runtime from "../runtime.js";
+const $Pure = ($value0) => ({
+  tag: "Pure",
+  _1: $value0
+});
+const $Run = ($value0) => ({
+  tag: "Run",
+  _1: $value0
+});
 export function describe(section74) {
   if (section74.tag === "Succeeded") {
     const { _1: value } = section74;
@@ -35,41 +43,26 @@ export function pending(report) {
     const effArgument = Iris_Effect_Time.sleep(0 | 0);
     const effArgument$1 = report(label);
     const $result = (environment) => {
-      return {
-        tag: "Run",
-        _1: () => {
-          return {
-            tag: "Bind",
-            _1: effArgument(environment),
-            _2: (firstValue) => {
-              return {
-                tag: "Run",
-                _1: () => {
-                  const secondValue = effArgument$1();
-                  return {
-                    tag: "Pure",
-                    _1: secondValue
-                  };
-                }
-              };
-            }
-          };
-        }
-      };
+      return /* @__PURE__ */ $Run(() => {
+        return {
+          tag: "Bind",
+          _1: effArgument(environment),
+          _2: (firstValue) => {
+            return /* @__PURE__ */ $Run(() => {
+              const secondValue = effArgument$1();
+              return /* @__PURE__ */ $Pure(secondValue);
+            });
+          }
+        };
+      });
     };
     return $function($result)(Iris_Effect_Eff.async(($function$1) => {
       const effArgument$2 = report("cancel " + label);
       const $result$1 = (environment$1) => {
-        return {
-          tag: "Run",
-          _1: () => {
-            const value = effArgument$2();
-            return {
-              tag: "Pure",
-              _1: value
-            };
-          }
-        };
+        return /* @__PURE__ */ $Run(() => {
+          const value = effArgument$2();
+          return /* @__PURE__ */ $Pure(value);
+        });
       };
       return () => {
         return $result$1;
@@ -100,39 +93,21 @@ export const defect = /* @__PURE__ */ (() => {
   const $function = Iris_Effect_Concurrent.race;
   const effArgument = Effect_Exception.throw("broken");
   const $result = (environment) => {
-    return {
-      tag: "Run",
-      _1: () => {
-        const value = effArgument();
-        return {
-          tag: "Pure",
-          _1: value
-        };
-      }
-    };
+    return /* @__PURE__ */ $Run(() => {
+      const value = effArgument();
+      return /* @__PURE__ */ $Pure(value);
+    });
   };
-  return run($function($result)((environment$1) => ({
-    tag: "Pure",
-    _1: "late"
-  })));
+  return run($function($result)((environment$1) => /* @__PURE__ */ $Pure("late")));
 })();
 export const losingDefect = /* @__PURE__ */ (() => {
-  const $function = Iris_Effect_Concurrent.race((environment) => ({
-    tag: "Pure",
-    _1: "first"
-  }));
+  const $function = Iris_Effect_Concurrent.race((environment) => /* @__PURE__ */ $Pure("first"));
   const effArgument = Effect_Exception.throw("late");
   const $result = (environment$1) => {
-    return {
-      tag: "Run",
-      _1: () => {
-        const value = effArgument();
-        return {
-          tag: "Pure",
-          _1: value
-        };
-      }
-    };
+    return /* @__PURE__ */ $Run(() => {
+      const value = effArgument();
+      return /* @__PURE__ */ $Pure(value);
+    });
   };
   return run($function($result));
 })();
@@ -140,48 +115,33 @@ export const cleanupDefect = /* @__PURE__ */ (() => {
   const $function = Iris_Effect_Eff.finally;
   const effArgument = Effect_Exception.throw("cleanup");
   const $result = (environment) => {
-    return {
-      tag: "Run",
-      _1: () => {
-        const value = effArgument();
-        return {
-          tag: "Pure",
-          _1: value
-        };
-      }
-    };
+    return /* @__PURE__ */ $Run(() => {
+      const value = effArgument();
+      return /* @__PURE__ */ $Pure(value);
+    });
   };
   const loser = $function($result)(/* @__PURE__ */ $specialized0("late")(Iris_Effect_Time.sleep(6e4 | 0)));
-  return run(Iris_Effect_Concurrent.race((environment$1) => ({
-    tag: "Pure",
-    _1: "first"
-  }))(loser));
+  return run(Iris_Effect_Concurrent.race((environment$1) => /* @__PURE__ */ $Pure("first"))(loser));
 })();
 export const cancelled = /* @__PURE__ */ (() => {
   const effArgument = Iris_Effect_Eff.fork(/* @__PURE__ */ $specialized0("late")(Iris_Effect_Time.sleep(6e4 | 0)));
   const $result = (environment) => {
-    return {
-      tag: "Run",
-      _1: () => {
-        return {
-          tag: "Bind",
-          _1: effArgument(environment),
-          _2: (fiber) => {
+    return /* @__PURE__ */ $Run(() => {
+      return {
+        tag: "Bind",
+        _1: effArgument(environment),
+        _2: (fiber) => {
+          return /* @__PURE__ */ $Run(() => {
+            const effArgument$1 = Iris_Effect_Eff.kill(fiber);
             return {
-              tag: "Run",
-              _1: () => {
-                const effArgument$1 = Iris_Effect_Eff.kill(fiber);
-                return {
-                  tag: "Bind",
-                  _1: effArgument$1(environment),
-                  _2: ($unit) => Iris_Effect_Concurrent.race(Iris_Effect_Eff.join(fiber))(/* @__PURE__ */ $specialized0("late")(Iris_Effect_Time.sleep(6e4 | 0)))(environment)
-                };
-              }
+              tag: "Bind",
+              _1: effArgument$1(environment),
+              _2: ($unit) => Iris_Effect_Concurrent.race(Iris_Effect_Eff.join(fiber))(/* @__PURE__ */ $specialized0("late")(Iris_Effect_Time.sleep(6e4 | 0)))(environment)
             };
-          }
-        };
-      }
-    };
+          });
+        }
+      };
+    });
   };
   return run($result);
 })();

@@ -10,6 +10,10 @@ import * as Data_Ordering from "../Data.Ordering/index.js";
 import "../Data.Ring/index.js";
 import * as Data_Traversable from "../Data.Traversable/index.js";
 import * as $runtime from "../runtime.js";
+const $Phantom = ($value0) => ({
+  tag: "Phantom",
+  _1: $value0
+});
 export const Phantom = ($value0) => ({
   tag: "Phantom",
   _1: $value0
@@ -56,10 +60,7 @@ export const functorPhantomType = /* @__PURE__ */ (() => {
     return (value) => {
       if (value.tag === "Phantom") {
         const { _1: field0 } = value;
-        return {
-          tag: "Phantom",
-          _1: field0
-        };
+        return /* @__PURE__ */ $Phantom(field0);
       }
       $runtime.fail();
     };
@@ -111,10 +112,7 @@ export const traversablePhantomType = /* @__PURE__ */ (() => {
         return (value) => {
           if (value.tag === "Phantom") {
             const { _1: field0 } = value;
-            return /* @__PURE__ */ Control_Applicative.pure(applicativeMDict)({
-              tag: "Phantom",
-              _1: field0
-            });
+            return /* @__PURE__ */ Control_Applicative.pure(applicativeMDict)(/* @__PURE__ */ $Phantom(field0));
           }
           $runtime.fail();
         };
@@ -128,10 +126,7 @@ export const contravariantPhantomType = /* @__PURE__ */ (() => {
     return (value) => {
       if (value.tag === "Phantom") {
         const { _1: field0 } = value;
-        return {
-          tag: "Phantom",
-          _1: field0
-        };
+        return /* @__PURE__ */ $Phantom(field0);
       }
       $runtime.fail();
     };
@@ -140,10 +135,7 @@ export const contravariantPhantomType = /* @__PURE__ */ (() => {
 export const mapped = 13 | 0;
 export const folded = 17 | 0;
 export const traversed = (() => {
-  const $scrutinee = /* @__PURE__ */ Control_Applicative.pure(Data_Maybe.applicativeMaybe)({
-    tag: "Phantom",
-    _1: 13 | 0
-  });
+  const $scrutinee = /* @__PURE__ */ Control_Applicative.pure(Data_Maybe.applicativeMaybe)(/* @__PURE__ */ $Phantom(13 | 0));
   if ($scrutinee.tag === "Just" && $scrutinee._1.tag === "Phantom") {
     const { _1: n } = $scrutinee._1;
     return n;
@@ -155,10 +147,4 @@ export const traversed = (() => {
 })();
 export const contramapped = 13 | 0;
 export const equal = false;
-export const ordered = /* @__PURE__ */ Data_Eq.eq(Data_Ordering.eqOrdering)(/* @__PURE__ */ Data_Ord.compare1(ord1PhantomType)(Data_Ord.ordInt)({
-  tag: "Phantom",
-  _1: 13 | 0
-})({
-  tag: "Phantom",
-  _1: 14 | 0
-}))("LT");
+export const ordered = /* @__PURE__ */ Data_Eq.eq(Data_Ordering.eqOrdering)(/* @__PURE__ */ Data_Ord.compare1(ord1PhantomType)(Data_Ord.ordInt)(/* @__PURE__ */ $Phantom(13 | 0))(/* @__PURE__ */ $Phantom(14 | 0)))("LT");

@@ -116,6 +116,14 @@ impl<'m> Generator<'m> {
         let stylex_namespace = has_stylex.then(|| allocator.allocate("$stylex"));
         let stylex_theme = if has_stylex { collect_stylex_theme(module) } else { None };
 
+        let mut constructor_workers = Default::default();
+        if stylex_theme.is_none() {
+            let workers = reachable.repeated_constructors().map(|(name, arity)| {
+                ((name, arity), allocator.allocate(format_smolstr!("${name}")))
+            });
+            constructor_workers = workers.collect();
+        }
+
         let has_foreign = module
             .declarations
             .iter()
@@ -178,6 +186,7 @@ impl<'m> Generator<'m> {
             module,
             module_dependencies,
             global_names,
+            constructor_workers,
             external_module_namespaces,
             rendered_module_namespaces: RefCell::default(),
             external_named_imports,

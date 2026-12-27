@@ -1,6 +1,11 @@
 import * as Data_Bifunctor from "../Data.Bifunctor/index.js";
 import * as Data_Functor from "../Data.Functor/index.js";
 import * as $runtime from "../runtime.js";
+const $Tuple = ($value0, $value1) => ({
+  tag: "Tuple",
+  _1: $value0,
+  _2: $value1
+});
 export const Left = ($value0) => ({
   tag: "Left",
   _1: $value0
@@ -95,11 +100,7 @@ export const bifunctorTuple = /* @__PURE__ */ (() => {
       return (value) => {
         if (value.tag === "Tuple") {
           const { _1: field0, _2: field1 } = value;
-          return {
-            tag: "Tuple",
-            _1: firstFunction(field0),
-            _2: secondFunction(field1)
-          };
+          return /* @__PURE__ */ $Tuple(firstFunction(field0), secondFunction(field1));
         }
         $runtime.fail();
       };
@@ -168,11 +169,7 @@ export const functorTuple = /* @__PURE__ */ (() => {
     return (value) => {
       if (value.tag === "Tuple") {
         const { _1: field0, _2: field1 } = value;
-        return {
-          tag: "Tuple",
-          _1: field0,
-          _2: $function(field1)
-        };
+        return /* @__PURE__ */ $Tuple(field0, $function(field1));
       }
       $runtime.fail();
     };
@@ -188,11 +185,7 @@ export const bifunctorBoth = /* @__PURE__ */ (() => {
           $case: {
             if (field0.tag === "Tuple") {
               const { _1: field0$1, _2: field1 } = field0;
-              $result = {
-                tag: "Tuple",
-                _1: firstFunction(field0$1),
-                _2: secondFunction(field1)
-              };
+              $result = /* @__PURE__ */ $Tuple(firstFunction(field0$1), secondFunction(field1));
               break $case;
             }
             $runtime.fail();
@@ -217,11 +210,7 @@ export const bifunctorOneSided = /* @__PURE__ */ (() => {
           $case: {
             if (field0.tag === "Tuple") {
               const { _1: field0$1, _2: field1 } = field0;
-              $result = {
-                tag: "Tuple",
-                _1: firstFunction(field0$1),
-                _2: field1
-              };
+              $result = /* @__PURE__ */ $Tuple(firstFunction(field0$1), field1);
               break $case;
             }
             $runtime.fail();
@@ -271,11 +260,7 @@ export const bifunctorNested = /* @__PURE__ */ (() => {
               $case$1: {
                 if (field0$1.tag === "Tuple") {
                   const { _1: field0$2, _2: field1 } = field0$1;
-                  $result$1 = {
-                    tag: "Tuple",
-                    _1: firstFunction(field0$2),
-                    _2: secondFunction(field1)
-                  };
+                  $result$1 = /* @__PURE__ */ $Tuple(firstFunction(field0$2), secondFunction(field1));
                   break $case$1;
                 }
                 $runtime.fail();
@@ -390,11 +375,7 @@ export const bifunctorReaderPair = /* @__PURE__ */ (() => {
               const $scrutinee = field0(argument);
               if ($scrutinee.tag === "Tuple") {
                 const { _1: field0$1, _2: field1 } = $scrutinee;
-                return {
-                  tag: "Tuple",
-                  _1: firstFunction(field0$1),
-                  _2: secondFunction(field1)
-                };
+                return /* @__PURE__ */ $Tuple(firstFunction(field0$1), secondFunction(field1));
               }
               $runtime.fail();
             }

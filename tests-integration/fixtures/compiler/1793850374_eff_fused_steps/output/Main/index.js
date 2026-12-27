@@ -4,37 +4,36 @@ import * as Iris_Effect_Eff from "../Iris.Effect.Eff/index.js";
 import * as Iris_Effect_Environment from "../Iris.Effect.Environment/index.js";
 import { insertKey as Iris_Effect_Environment_insertKey } from "../Iris.Effect.Environment/foreign.js";
 import * as $foreign from "./foreign.js";
+const $Pure = ($value0) => ({
+  tag: "Pure",
+  _1: $value0
+});
+const $Run = ($value0) => ({
+  tag: "Run",
+  _1: $value0
+});
 function lowered(hasOffsetServicesDict) {
   return (environment) => {
-    return {
-      tag: "Run",
-      _1: () => {
-        const offset = hasOffsetServicesDict.getService(environment);
-        const effArgument = record(offset + (1 | 0) | 0);
-        const first = effArgument();
-        const effArgument$1 = record(first + (1 | 0) | 0);
-        const second = effArgument$1();
-        return {
-          tag: "Bind",
-          _1: pause(environment),
-          _2: (third) => {
-            return {
-              tag: "Run",
-              _1: () => {
-                const effArgument$2 = record(second + third | 0);
-                const fourth = effArgument$2();
-                const effArgument$3 = complete(fourth);
-                const value = effArgument$3();
-                return {
-                  tag: "Pure",
-                  _1: value
-                };
-              }
-            };
-          }
-        };
-      }
-    };
+    return /* @__PURE__ */ $Run(() => {
+      const offset = hasOffsetServicesDict.getService(environment);
+      const effArgument = record(offset + (1 | 0) | 0);
+      const first = effArgument();
+      const effArgument$1 = record(first + (1 | 0) | 0);
+      const second = effArgument$1();
+      return {
+        tag: "Bind",
+        _1: pause(environment),
+        _2: (third) => {
+          return /* @__PURE__ */ $Run(() => {
+            const effArgument$2 = record(second + third | 0);
+            const fourth = effArgument$2();
+            const effArgument$3 = complete(fourth);
+            const value = effArgument$3();
+            return /* @__PURE__ */ $Pure(value);
+          });
+        }
+      };
+    });
   };
 }
 function generic(monadMonadDict) {
@@ -51,10 +50,7 @@ const pause = /* @__PURE__ */ (() => {
     }));
     return () => {
       const $unit = $action();
-      return (environment) => ({
-        tag: "Pure",
-        _1: Data_Unit.unit
-      });
+      return (environment) => /* @__PURE__ */ $Pure(Data_Unit.unit);
     };
   });
 })();
@@ -63,12 +59,9 @@ export const runLowered = /* @__PURE__ */ (() => {
   const effArgument = Iris_Effect_Environment_insertKey("Main.Offset")(3 | 0)(Iris_Effect_Environment.none);
   const effArgument$1 = /* @__PURE__ */ lowered({ getService: (environment) => environment["Main.Offset"] });
   const $result = (environment$1) => {
-    return {
-      tag: "Run",
-      _1: () => {
-        return effArgument$1(effArgument);
-      }
-    };
+    return /* @__PURE__ */ $Run(() => {
+      return effArgument$1(effArgument);
+    });
   };
   return $function($result);
 })();
@@ -76,30 +69,18 @@ export const runGeneric = /* @__PURE__ */ (() => {
   return Iris_Effect_Eff.run(/* @__PURE__ */ generic(Iris_Effect_Eff.monadEff)((composeArgument) => {
     const effArgument = /* @__PURE__ */ record(composeArgument);
     return (environment) => {
-      return {
-        tag: "Run",
-        _1: () => {
-          const value = effArgument();
-          return {
-            tag: "Pure",
-            _1: value
-          };
-        }
-      };
+      return /* @__PURE__ */ $Run(() => {
+        const value = effArgument();
+        return /* @__PURE__ */ $Pure(value);
+      });
     };
   })(pause)((composeArgument$1) => {
     const effArgument$1 = /* @__PURE__ */ complete(composeArgument$1);
     return (environment$1) => {
-      return {
-        tag: "Run",
-        _1: () => {
-          const value$1 = effArgument$1();
-          return {
-            tag: "Pure",
-            _1: value$1
-          };
-        }
-      };
+      return /* @__PURE__ */ $Run(() => {
+        const value$1 = effArgument$1();
+        return /* @__PURE__ */ $Pure(value$1);
+      });
     };
   }));
 })();

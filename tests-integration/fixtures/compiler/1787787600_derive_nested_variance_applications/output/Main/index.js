@@ -3,6 +3,11 @@ import * as Data_Functor from "../Data.Functor/index.js";
 import * as Data_Functor_Contravariant from "../Data.Functor.Contravariant/index.js";
 import * as Data_Profunctor from "../Data.Profunctor/index.js";
 import * as $runtime from "../runtime.js";
+const $Pair = ($value0, $value1) => ({
+  tag: "Pair",
+  _1: $value0,
+  _2: $value1
+});
 export const Predicate = ($value0) => ({
   tag: "Predicate",
   _1: $value0
@@ -50,11 +55,7 @@ export const bifunctorPair = /* @__PURE__ */ (() => {
       return (value) => {
         if (value.tag === "Pair") {
           const { _1: field0, _2: field1 } = value;
-          return {
-            tag: "Pair",
-            _1: firstFunction(field0),
-            _2: secondFunction(field1)
-          };
+          return /* @__PURE__ */ $Pair(firstFunction(field0), secondFunction(field1));
         }
         $runtime.fail();
       };
@@ -123,11 +124,7 @@ export const functorPair = /* @__PURE__ */ (() => {
     return (value) => {
       if (value.tag === "Pair") {
         const { _1: field0, _2: field1 } = value;
-        return {
-          tag: "Pair",
-          _1: field0,
-          _2: $function(field1)
-        };
+        return /* @__PURE__ */ $Pair(field0, $function(field1));
       }
       $runtime.fail();
     };
@@ -142,11 +139,7 @@ export const contravariantBinaryFirst = /* @__PURE__ */ (() => {
         $case: {
           if (field0.tag === "Pair") {
             const { _1: field0$1, _2: field1 } = field0;
-            $result = {
-              tag: "Pair",
-              _1: (argument) => field0$1($function(argument)),
-              _2: field1
-            };
+            $result = /* @__PURE__ */ $Pair((argument) => field0$1($function(argument)), field1);
             break $case;
           }
           $runtime.fail();
@@ -183,11 +176,7 @@ export const contravariantBinaryBoth = /* @__PURE__ */ (() => {
         $case: {
           if (field0.tag === "Pair") {
             const { _1: field0$1, _2: field1 } = field0;
-            $result = {
-              tag: "Pair",
-              _1: (argument) => field0$1($function(argument)),
-              _2: (argument$1) => field1($function(argument$1))
-            };
+            $result = /* @__PURE__ */ $Pair((argument) => field0$1($function(argument)), (argument$1) => field1($function(argument$1)));
             break $case;
           }
           $runtime.fail();
