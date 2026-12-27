@@ -1,0 +1,25 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Completion at Position { line: 2, character: 21 }
+
+```
+missing = Data.Maybe.
+--                   ^
+```
+
+╭─────────┬────────────────┬─────────────────────┬─────────────┬───────────────┬─────────────┬─────────────────────────╮
+│  label  │  label_detail  │  label_description  │  sort_text  │  filter_text  │  text_edit  │  additional_text_edits  │
+╰─────────┴────────────────┴─────────────────────┴─────────────┴───────────────┴─────────────┴─────────────────────────╯
+
+
+Completion at Position { line: 5, character: 26 }
+
+```
+member = Data.Maybe.create
+--                        ^
+```
+
+╭─────────┬────────────────┬─────────────────────┬─────────────┬───────────────┬─────────────┬─────────────────────────╮
+│  label  │  label_detail  │  label_description  │  sort_text  │  filter_text  │  text_edit  │  additional_text_edits  │
+╰─────────┴────────────────┴─────────────────────┴─────────────┴───────────────┴─────────────┴─────────────────────────╯

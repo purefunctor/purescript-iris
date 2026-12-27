@@ -15,7 +15,7 @@ use crate::nominal::NamedItem;
 use crate::{AnalyzerError, type_search};
 
 use super::edit;
-use super::filter::{NoFilter, PerfectSegmentFuzzy};
+use super::filter::{NoFilter, Qualifier};
 use super::item::CompletionItemSpec;
 use super::prelude::{CompletionContext, CompletionSource, Filter};
 use super::resolve::CompletionResolveData;
@@ -880,10 +880,7 @@ impl<N: Namespace> CompletionSource for QualifiedSuggestions<'_, N> {
         for import_id in file_ids {
             let indexed = context.language.queries().indexed(import_id)?;
 
-            if indexed.name.as_ref().is_some_and(|module_name| {
-                let filter = PerfectSegmentFuzzy(module_name);
-                !filter.matches(prefix)
-            }) {
+            if !indexed.name.as_ref().is_some_and(|name| Qualifier(prefix).matches(name)) {
                 continue;
             }
 

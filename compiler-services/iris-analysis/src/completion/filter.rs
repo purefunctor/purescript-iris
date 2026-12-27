@@ -30,15 +30,10 @@ impl Filter for FuzzyMatch<'_> {
 }
 
 #[derive(Debug, Default, Clone, Copy)]
-pub struct PerfectSegmentFuzzy<'a>(pub &'a str);
+pub struct Qualifier<'a>(pub &'a str);
 
-impl Filter for PerfectSegmentFuzzy<'_> {
-    fn matches(&self, name: &str) -> bool {
-        let mut segments = self.0.split('.');
-
-        let perfect = segments.any(|segment| segment.starts_with(name));
-        let fuzzy = jaro_winkler(self.0, name) >= 0.5;
-
-        perfect || fuzzy
+impl Filter for Qualifier<'_> {
+    fn matches(&self, module_name: &str) -> bool {
+        module_name == self.0 || module_name.split('.').any(|segment| segment.starts_with(self.0))
     }
 }

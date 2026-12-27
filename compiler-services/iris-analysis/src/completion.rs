@@ -205,7 +205,7 @@ fn collect(
 
             let namespaces = suggestion_namespaces(context);
             if !namespaces.is_empty() {
-                let query = format!("name:{n}");
+                let query = format!("name:{n}").to_lowercase();
                 let suggestions = SuggestionSelection { prefix: None, namespaces: &namespaces };
                 collect_suggestions(cache, &query, context, suggestions, StartsWith(n), into)?;
             }
@@ -268,7 +268,6 @@ fn collect_suggestions<F: Filter>(
     filter: F,
     items: &mut Vec<CompletionItem>,
 ) -> Result<(), AnalyzerError> {
-    let query = query.to_lowercase();
     let prefix = suggestions.prefix;
 
     for &namespace in suggestions.namespaces {
@@ -278,13 +277,15 @@ fn collect_suggestions<F: Filter>(
             ImportNamespace::Class => &mut cache.classes,
         };
 
-        if let Some(cached) = cache.get(&query) {
+        if let Some(cached) = cache.get(query) {
             tracing::debug!("Found exact match for '{query}'");
             items.extend(collect_entries(cached, &filter, prefix, context, namespace));
             continue;
         }
 
-        let entry = if let Some(cached) = cache.get_ancestor_value(&query) {
+        let entry = if prefix.is_none()
+            && let Some(cached) = cache.get_ancestor_value(query)
+        {
             tracing::debug!("Found prefix match for '{query}'");
             collect_entries(cached, &filter, prefix, context, namespace)
         } else {
@@ -293,7 +294,7 @@ fn collect_suggestions<F: Filter>(
         };
 
         items.extend(entry.iter().cloned());
-        cache.insert(query.clone(), Arc::new(entry));
+        cache.insert(query.to_owned(), Arc::new(entry));
     }
 
     Ok(())
