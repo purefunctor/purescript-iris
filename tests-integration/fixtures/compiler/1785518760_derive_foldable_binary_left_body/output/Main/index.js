@@ -1,6 +1,6 @@
+import * as $runtime from "../runtime.js";
 import * as Data_Bifoldable from "../Data.Bifoldable/index.js";
 import * as Data_Monoid from "../Data.Monoid/index.js";
-import * as $runtime from "../runtime.js";
 export const LeftDuplicate = ($value0) => ({
   tag: "LeftDuplicate",
   _1: $value0

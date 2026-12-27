@@ -1,6 +1,6 @@
+import * as $runtime from "../runtime.js";
 import * as Data_Generic_Rep from "../Data.Generic.Rep/index.js";
 import "../Data.Newtype/index.js";
-import * as $runtime from "../runtime.js";
 export const Empty = "Empty";
 export const Single = ($value0) => ({
   tag: "Single",

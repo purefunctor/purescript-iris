@@ -1,4 +1,5 @@
 import * as $runtime from "../runtime.js";
+import * as $foreign from "./foreign.js";
 export const Empty = "Empty";
 export const One = ($value0) => ({
   tag: "One",
@@ -82,3 +83,4 @@ export function partialBind(partialDict) {
     })(choice);
   };
 }
+export const initialFailure = $foreign["initialFailure"];

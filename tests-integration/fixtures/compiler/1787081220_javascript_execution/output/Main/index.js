@@ -1,6 +1,6 @@
+import * as $runtime from "../runtime.js";
 import * as Library from "../Library/index.js";
 import * as $foreign from "./foreign.js";
-import * as $runtime from "../runtime.js";
 export const None = "None";
 export const Pair = ($value0) => ($value1) => ({
   tag: "Pair",

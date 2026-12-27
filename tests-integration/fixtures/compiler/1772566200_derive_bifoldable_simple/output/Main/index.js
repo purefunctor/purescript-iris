@@ -1,6 +1,6 @@
+import * as $runtime from "../runtime.js";
 import * as Data_Monoid from "../Data.Monoid/index.js";
 import * as Data_Semigroup from "../Data.Semigroup/index.js";
-import * as $runtime from "../runtime.js";
 export const Left = ($value0) => ({
   tag: "Left",
   _1: $value0

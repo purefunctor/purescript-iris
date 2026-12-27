@@ -1,5 +1,5 @@
-import * as Data_Semigroup from "../Data.Semigroup/index.js";
 import * as $runtime from "../runtime.js";
+import * as Data_Semigroup from "../Data.Semigroup/index.js";
 export const Product = ($value0) => ($value1) => ($value2) => ($value3) => ({
   tag: "Product",
   _1: $value0,

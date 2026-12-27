@@ -1,3 +1,4 @@
+import * as $runtime from "../runtime.js";
 import * as Control_Apply from "../Control.Apply/index.js";
 import * as Control_Bind from "../Control.Bind/index.js";
 import * as Control_Parallel_Class from "../Control.Parallel.Class/index.js";
@@ -7,7 +8,6 @@ import * as Effect from "../Effect/index.js";
 import * as Effect_Exception from "../Effect.Exception/index.js";
 import * as Iris_Effect_Eff from "../Iris.Effect.Eff/index.js";
 import * as Iris_Effect_Fiber from "../Iris.Effect.Fiber/index.js";
-import * as $runtime from "../runtime.js";
 function $Run($value0) {
   return {
     tag: "Run",

@@ -1,10 +1,10 @@
 ---
 source: tests-integration/src/fixtures.rs
 ---
- 1 | import * as Data_Boolean from "../Data.Boolean/index.js";
-   | ^ 3:1 import Prelude
- 2 | import * as $runtime from "../runtime.js";
+ 1 | import * as $runtime from "../runtime.js";
    | ^ unmapped
+ 2 | import * as Data_Boolean from "../Data.Boolean/index.js";
+   | ^ 3:1 import Prelude
  3 | export function first(left) {
    | ^ 8:1 first left right
    |        ^ (first) 8:1 first left right

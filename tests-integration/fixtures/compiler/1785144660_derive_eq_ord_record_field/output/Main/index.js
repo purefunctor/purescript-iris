@@ -1,6 +1,6 @@
+import * as $runtime from "../runtime.js";
 import "../Data.Eq/index.js";
 import * as Data_Ord from "../Data.Ord/index.js";
-import * as $runtime from "../runtime.js";
 export const Box = ($value0) => ({
   tag: "Box",
   _1: $value0

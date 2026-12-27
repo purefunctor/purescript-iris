@@ -1,5 +1,5 @@
-import * as Data_Traversable from "../Data.Traversable/index.js";
 import * as $runtime from "../runtime.js";
+import * as Data_Traversable from "../Data.Traversable/index.js";
 export const functorProxyType = /* @__PURE__ */ (() => {
   return { map: ($function) => {
     return (value) => {

@@ -1,3 +1,4 @@
+import * as $runtime from "../runtime.js";
 import * as Data_Functor from "../Data.Functor/index.js";
 import * as Data_Semigroup from "../Data.Semigroup/index.js";
 import "../Data.Show/index.js";
@@ -8,7 +9,6 @@ import * as Effect_Exception_Unsafe from "../Effect.Exception.Unsafe/index.js";
 import * as Iris_Effect_Eff from "../Iris.Effect.Eff/index.js";
 import { showIntImpl as Data_Show_showIntImpl } from "../Data.Show/foreign.js";
 import * as $foreign from "./foreign.js";
-import * as $runtime from "../runtime.js";
 function $Bind($value0, $value1) {
   return {
     tag: "Bind",

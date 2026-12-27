@@ -1,3 +1,4 @@
+import * as $runtime from "../runtime.js";
 import * as Control_Apply from "../Control.Apply/index.js";
 import * as Control_Category from "../Control.Category/index.js";
 import "../Data.Bifoldable/index.js";
@@ -10,7 +11,6 @@ import "../Data.Monoid/index.js";
 import * as Data_Semigroup from "../Data.Semigroup/index.js";
 import "../Data.Show/index.js";
 import { showIntImpl as Data_Show_showIntImpl } from "../Data.Show/foreign.js";
-import * as $runtime from "../runtime.js";
 function $Pair($value0, $value1) {
   return {
     tag: "Pair",

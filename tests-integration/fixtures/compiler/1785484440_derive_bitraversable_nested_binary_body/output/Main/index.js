@@ -1,8 +1,8 @@
+import * as $runtime from "../runtime.js";
 import * as Data_Bifoldable from "../Data.Bifoldable/index.js";
 import * as Data_Bifunctor from "../Data.Bifunctor/index.js";
 import * as Data_Bitraversable from "../Data.Bitraversable/index.js";
 import * as Data_Functor from "../Data.Functor/index.js";
-import * as $runtime from "../runtime.js";
 export const Nested = ($value0) => ({
   tag: "Nested",
   _1: $value0

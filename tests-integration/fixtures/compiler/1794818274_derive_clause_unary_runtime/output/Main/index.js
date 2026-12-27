@@ -1,3 +1,4 @@
+import * as $runtime from "../runtime.js";
 import * as Control_Applicative from "../Control.Applicative/index.js";
 import * as Control_Apply from "../Control.Apply/index.js";
 import * as Data_Eq from "../Data.Eq/index.js";
@@ -11,7 +12,6 @@ import * as Data_Semigroup from "../Data.Semigroup/index.js";
 import "../Data.Show/index.js";
 import * as Data_Traversable from "../Data.Traversable/index.js";
 import { showIntImpl as Data_Show_showIntImpl } from "../Data.Show/foreign.js";
-import * as $runtime from "../runtime.js";
 function $Cons($value0, $value1) {
   return {
     tag: "Cons",

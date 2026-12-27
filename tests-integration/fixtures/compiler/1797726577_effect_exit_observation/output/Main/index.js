@@ -1,3 +1,4 @@
+import * as $runtime from "../runtime.js";
 import * as Control_Apply from "../Control.Apply/index.js";
 import * as Data_Functor from "../Data.Functor/index.js";
 import * as Data_Unit from "../Data.Unit/index.js";
@@ -5,7 +6,6 @@ import * as Effect from "../Effect/index.js";
 import * as Effect_Exception from "../Effect.Exception/index.js";
 import * as Iris_Effect_Deferred from "../Iris.Effect.Deferred/index.js";
 import * as Iris_Effect_Eff from "../Iris.Effect.Eff/index.js";
-import * as $runtime from "../runtime.js";
 function $Bind($value0, $value1) {
   return {
     tag: "Bind",

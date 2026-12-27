@@ -1,7 +1,7 @@
+import * as $runtime from "../runtime.js";
 import * as Data_Foldable from "../Data.Foldable/index.js";
 import * as Data_Functor from "../Data.Functor/index.js";
 import * as Data_Traversable from "../Data.Traversable/index.js";
-import * as $runtime from "../runtime.js";
 export const Compose = ($value0) => ({
   tag: "Compose",
   _1: $value0

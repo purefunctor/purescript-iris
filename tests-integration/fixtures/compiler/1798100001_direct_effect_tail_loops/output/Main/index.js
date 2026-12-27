@@ -1,9 +1,9 @@
+import * as $runtime from "../runtime.js";
 import "../Data.Show/index.js";
 import * as Data_Unit from "../Data.Unit/index.js";
 import * as Effect_Exception from "../Effect.Exception/index.js";
 import { showIntImpl as Data_Show_showIntImpl } from "../Data.Show/foreign.js";
 import * as $foreign from "./foreign.js";
-import * as $runtime from "../runtime.js";
 export function countdown(counter) {
   return (n) => {
     const $tail_countdown = ($state, $argument0, $argument1) => {

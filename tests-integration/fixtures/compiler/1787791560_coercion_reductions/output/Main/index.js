@@ -1,5 +1,5 @@
-import * as Lookalike from "../Lookalike/index.js";
 import * as $runtime from "../runtime.js";
+import * as Lookalike from "../Lookalike/index.js";
 export const Box = ($value0) => ({
   tag: "Box",
   _1: $value0

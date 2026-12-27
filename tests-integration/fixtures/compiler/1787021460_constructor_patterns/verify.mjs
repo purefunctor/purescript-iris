@@ -14,6 +14,7 @@ strictEqual(Main.ordinaryBind(9), 9);
 const partialBind = Main.partialBind({});
 strictEqual(partialBind(Main.One(10)), 10);
 throws(() => partialBind(Main.Empty), { message: "Pattern match failure" });
+strictEqual(Main.initialFailure, "Error: Pattern match failure");
 
 const inapplicableOuterPattern = new Proxy(
   { tag: "One" },

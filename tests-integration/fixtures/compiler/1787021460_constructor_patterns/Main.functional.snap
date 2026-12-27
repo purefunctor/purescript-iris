@@ -45,3 +45,5 @@ source: tests-integration/src/fixtures.rs
 @export partialBind = \partialDict%18:Heap ->
   \choice%15:Heap ->
     (\$choice%17:Heap@(One value%16:Unboxed(Int)) -> value%16:Unboxed(Int)) choice%15:Heap
+
+@export foreign initialFailure

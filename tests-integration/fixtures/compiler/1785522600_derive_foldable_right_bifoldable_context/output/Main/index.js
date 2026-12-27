@@ -1,6 +1,6 @@
+import * as $runtime from "../runtime.js";
 import * as Data_Bifoldable from "../Data.Bifoldable/index.js";
 import * as Data_Monoid from "../Data.Monoid/index.js";
-import * as $runtime from "../runtime.js";
 export const RightNested = ($value0) => ({
   tag: "RightNested",
   _1: $value0

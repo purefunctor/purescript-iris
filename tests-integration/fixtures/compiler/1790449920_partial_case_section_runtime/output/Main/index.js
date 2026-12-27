@@ -1,6 +1,6 @@
+import * as $runtime from "../runtime.js";
 import * as Data_Functor from "../Data.Functor/index.js";
 import * as Effect from "../Effect/index.js";
-import * as $runtime from "../runtime.js";
 export const Blob = "Blob";
 export const ArrayBuffer = "ArrayBuffer";
 export function test(source) {

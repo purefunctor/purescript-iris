@@ -1,6 +1,6 @@
+import * as $runtime from "../runtime.js";
 import * as Data_Eq from "../Data.Eq/index.js";
 import { eqArrayImpl as Data_Eq_eqArrayImpl } from "../Data.Eq/foreign.js";
-import * as $runtime from "../runtime.js";
 export function compareTwice(eqADict) {
   return (left) => (right) => /* @__PURE__ */ Data_Eq.eq(eqADict)(left)(right) ? /* @__PURE__ */ Data_Eq.eq(eqADict)(right)(left) : false;
 }

@@ -1,8 +1,8 @@
+import * as $runtime from "../runtime.js";
 import * as Data_Map_Internal from "../Data.Map.Internal/index.js";
 import * as Data_Ord from "../Data.Ord/index.js";
 import * as Data_Unit from "../Data.Unit/index.js";
 import * as Iris_Effect_Eff from "../Iris.Effect.Eff/index.js";
-import * as $runtime from "../runtime.js";
 function $Pure($value0) {
   return {
     tag: "Pure",

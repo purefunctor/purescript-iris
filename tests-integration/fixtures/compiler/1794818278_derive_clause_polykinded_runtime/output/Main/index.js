@@ -1,3 +1,4 @@
+import * as $runtime from "../runtime.js";
 import * as Control_Applicative from "../Control.Applicative/index.js";
 import * as Data_Eq from "../Data.Eq/index.js";
 import "../Data.Foldable/index.js";
@@ -9,7 +10,6 @@ import * as Data_Ord from "../Data.Ord/index.js";
 import * as Data_Ordering from "../Data.Ordering/index.js";
 import "../Data.Ring/index.js";
 import * as Data_Traversable from "../Data.Traversable/index.js";
-import * as $runtime from "../runtime.js";
 function $Phantom($value0) {
   return {
     tag: "Phantom",

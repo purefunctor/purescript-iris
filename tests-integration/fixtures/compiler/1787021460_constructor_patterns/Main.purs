@@ -32,3 +32,5 @@ ordinaryBind identity = bind identity (\(Identity value) -> value)
 
 partialBind :: Partial => Choice Int -> Int
 partialBind choice = bind choice (\(One value) -> value)
+
+foreign import initialFailure :: String

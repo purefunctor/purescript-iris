@@ -1,5 +1,5 @@
-import * as Data_Foldable from "../Data.Foldable/index.js";
 import * as $runtime from "../runtime.js";
+import * as Data_Foldable from "../Data.Foldable/index.js";
 export const RightNested = ($value0) => ({
   tag: "RightNested",
   _1: $value0

@@ -1,5 +1,5 @@
-import * as Data_Functor from "../Data.Functor/index.js";
 import * as $runtime from "../runtime.js";
+import * as Data_Functor from "../Data.Functor/index.js";
 export const Function = ($value0) => ({
   tag: "Function",
   _1: $value0

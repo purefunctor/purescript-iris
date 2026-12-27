@@ -1,6 +1,6 @@
+import * as $runtime from "../runtime.js";
 import * as Data_Eq from "../Data.Eq/index.js";
 import * as Data_Ord from "../Data.Ord/index.js";
-import * as $runtime from "../runtime.js";
 export const Wrap = ($value0) => ({
   tag: "Wrap",
   _1: $value0

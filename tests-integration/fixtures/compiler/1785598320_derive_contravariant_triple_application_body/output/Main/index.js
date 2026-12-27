@@ -1,5 +1,5 @@
-import * as Data_Functor_Contravariant from "../Data.Functor.Contravariant/index.js";
 import * as $runtime from "../runtime.js";
+import * as Data_Functor_Contravariant from "../Data.Functor.Contravariant/index.js";
 export const Predicate = ($value0) => ({
   tag: "Predicate",
   _1: $value0

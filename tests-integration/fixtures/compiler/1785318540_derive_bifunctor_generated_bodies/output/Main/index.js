@@ -1,6 +1,6 @@
+import * as $runtime from "../runtime.js";
 import * as Data_Bifunctor from "../Data.Bifunctor/index.js";
 import * as Data_Functor from "../Data.Functor/index.js";
-import * as $runtime from "../runtime.js";
 function $Tuple($value0, $value1) {
   return {
     tag: "Tuple",

@@ -1,3 +1,4 @@
+import * as $runtime from "../runtime.js";
 import "../Control.Bind/index.js";
 import * as Data_Foldable from "../Data.Foldable/index.js";
 import * as Data_Functor from "../Data.Functor/index.js";
@@ -9,7 +10,6 @@ import * as Iris_Effect_Environment from "../Iris.Effect.Environment/index.js";
 import { bindE as Effect_bindE } from "../Effect/foreign.js";
 import { insertKey as Iris_Effect_Environment_insertKey } from "../Iris.Effect.Environment/foreign.js";
 import * as $foreign from "./foreign.js";
-import * as $runtime from "../runtime.js";
 function $Bind($value0, $value1) {
   return {
     tag: "Bind",

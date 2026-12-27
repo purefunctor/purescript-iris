@@ -1,8 +1,8 @@
+import * as $runtime from "../runtime.js";
 import * as Control_Applicative from "../Control.Applicative/index.js";
 import * as Control_Apply from "../Control.Apply/index.js";
 import * as Control_Bind from "../Control.Bind/index.js";
 import * as Data_Functor from "../Data.Functor/index.js";
-import * as $runtime from "../runtime.js";
 export const Box = ($value0) => ({
   tag: "Box",
   _1: $value0

@@ -1,5 +1,5 @@
-import * as Data_Eq from "../Data.Eq/index.js";
 import * as $runtime from "../runtime.js";
+import * as Data_Eq from "../Data.Eq/index.js";
 export const Hours = "Hours";
 export const Minutes = "Minutes";
 export const Seconds = "Seconds";

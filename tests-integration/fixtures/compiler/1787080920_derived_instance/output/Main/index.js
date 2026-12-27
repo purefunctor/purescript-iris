@@ -1,7 +1,7 @@
+import * as $runtime from "../runtime.js";
 import "../Data.Eq/index.js";
 import "../Data.Show/index.js";
 import { showIntImpl as Data_Show_showIntImpl } from "../Data.Show/foreign.js";
-import * as $runtime from "../runtime.js";
 export const Box = "Box";
 export function showIdentity(showADict) {
   return showADict;

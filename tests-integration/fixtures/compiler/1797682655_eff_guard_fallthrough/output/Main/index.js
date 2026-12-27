@@ -1,8 +1,8 @@
+import * as $runtime from "../runtime.js";
 import "../Data.Boolean/index.js";
 import * as Data_Functor from "../Data.Functor/index.js";
 import * as Effect from "../Effect/index.js";
 import * as Iris_Effect_Eff from "../Iris.Effect.Eff/index.js";
-import * as $runtime from "../runtime.js";
 function $Pure($value0) {
   return {
     tag: "Pure",

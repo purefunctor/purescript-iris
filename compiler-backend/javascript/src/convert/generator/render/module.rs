@@ -308,6 +308,12 @@ fn render_imports(renderer: &mut ModuleRenderer<'_, '_, '_>) {
         render_stylex_import(generator, tree, writer);
         return;
     }
+
+    if generator.requires_runtime.get() {
+        let path = format!("../{}", runtime_filename());
+        writer.import_namespace(&generator.runtime_namespace, &path);
+    }
+
     let rendered_module_namespaces = generator.rendered_module_namespaces.borrow();
     let dependencies = &generator.module.dependencies;
     let original = dependencies.iter().filter(|d| d.runtime);
@@ -356,10 +362,6 @@ fn render_imports(renderer: &mut ModuleRenderer<'_, '_, '_>) {
         let _origin = tree.enter_origin(first_foreign_declaration);
         let path = format!("./{}", foreign_filename(foreign_import.kind));
         writer.import_namespace(&foreign_import.namespace, &path);
-    }
-    if generator.requires_runtime.get() {
-        let path = format!("../{}", runtime_filename());
-        writer.import_namespace(&generator.runtime_namespace, &path);
     }
 }
 

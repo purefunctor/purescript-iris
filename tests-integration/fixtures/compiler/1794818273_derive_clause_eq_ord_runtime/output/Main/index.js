@@ -1,6 +1,6 @@
+import * as $runtime from "../runtime.js";
 import * as Data_Eq from "../Data.Eq/index.js";
 import "../Data.Ord/index.js";
-import * as $runtime from "../runtime.js";
 export const Red = "Red";
 export const Green = "Green";
 export const Blue = "Blue";

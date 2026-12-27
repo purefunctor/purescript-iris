@@ -1,5 +1,5 @@
-import * as Data_Functor_Contravariant from "../Data.Functor.Contravariant/index.js";
 import * as $runtime from "../runtime.js";
+import * as Data_Functor_Contravariant from "../Data.Functor.Contravariant/index.js";
 export const Nested = ($value0) => ({
   tag: "Nested",
   _1: $value0

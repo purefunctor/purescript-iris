@@ -1,5 +1,5 @@
-import * as $foreign from "./foreign.js";
 import * as $runtime from "../runtime.js";
+import * as $foreign from "./foreign.js";
 export const M = ($value0) => ({
   tag: "M",
   _1: $value0

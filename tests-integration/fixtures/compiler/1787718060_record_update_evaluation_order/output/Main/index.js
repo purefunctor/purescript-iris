@@ -1,5 +1,5 @@
-import * as $foreign from "./foreign.js";
 import * as $runtime from "../runtime.js";
+import * as $foreign from "./foreign.js";
 export function updateLocal(source) {
   return {
     ...source,

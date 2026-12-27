@@ -1,3 +1,4 @@
+import * as $runtime from "../runtime.js";
 import * as Control_Applicative from "../Control.Applicative/index.js";
 import * as Data_Bifoldable from "../Data.Bifoldable/index.js";
 import * as Data_Bifunctor from "../Data.Bifunctor/index.js";
@@ -5,7 +6,6 @@ import * as Data_Bitraversable from "../Data.Bitraversable/index.js";
 import * as Data_Functor from "../Data.Functor/index.js";
 import * as Data_Monoid from "../Data.Monoid/index.js";
 import * as Data_Traversable from "../Data.Traversable/index.js";
-import * as $runtime from "../runtime.js";
 export const RightNested = ($value0) => ({
   tag: "RightNested",
   _1: $value0

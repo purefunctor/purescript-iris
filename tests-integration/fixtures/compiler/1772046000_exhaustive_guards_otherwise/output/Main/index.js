@@ -1,5 +1,5 @@
-import "../Data.Boolean/index.js";
 import * as $runtime from "../runtime.js";
+import "../Data.Boolean/index.js";
 export const Just = ($value0) => ({
   tag: "Just",
   _1: $value0

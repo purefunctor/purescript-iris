@@ -1,9 +1,9 @@
+import * as $runtime from "../runtime.js";
 import "../Data.Functor/index.js";
 import * as Data_Generic_Rep from "../Data.Generic.Rep/index.js";
 import "../Data.Show/index.js";
 import { arrayMap as Data_Functor_arrayMap } from "../Data.Functor/foreign.js";
 import { showIntImpl as Data_Show_showIntImpl } from "../Data.Show/foreign.js";
-import * as $runtime from "../runtime.js";
 function $Inl($value0) {
   return {
     tag: "Inl",

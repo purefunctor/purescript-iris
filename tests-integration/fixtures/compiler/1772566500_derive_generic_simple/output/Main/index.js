@@ -1,5 +1,5 @@
-import * as Data_Generic_Rep from "../Data.Generic.Rep/index.js";
 import * as $runtime from "../runtime.js";
+import * as Data_Generic_Rep from "../Data.Generic.Rep/index.js";
 export const MyUnit = "MyUnit";
 export const Identity = ($value0) => ({
   tag: "Identity",

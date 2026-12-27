@@ -1,9 +1,9 @@
+import * as $runtime from "../runtime.js";
 import * as Data_Unit from "../Data.Unit/index.js";
 import * as Iris_Effect_Assembly from "../Iris.Effect.Assembly/index.js";
 import * as Iris_Effect_Eff from "../Iris.Effect.Eff/index.js";
 import * as Pool from "../Pool/index.js";
 import { insertKey as Iris_Effect_Environment_insertKey } from "../Iris.Effect.Environment/foreign.js";
-import * as $runtime from "../runtime.js";
 function $Pure($value0) {
   return {
     tag: "Pure",

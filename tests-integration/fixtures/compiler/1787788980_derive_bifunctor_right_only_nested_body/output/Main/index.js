@@ -1,5 +1,5 @@
-import "../Data.Bifunctor/index.js";
 import * as $runtime from "../runtime.js";
+import "../Data.Bifunctor/index.js";
 export const RightOnly = ($value0) => ({
   tag: "RightOnly",
   _1: $value0

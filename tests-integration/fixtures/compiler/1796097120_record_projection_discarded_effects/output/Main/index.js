@@ -1,6 +1,6 @@
+import * as $runtime from "../runtime.js";
 import "../Partial.Unsafe/index.js";
 import { _crashWith as Partial__crashWith } from "../Partial/foreign.js";
-import * as $runtime from "../runtime.js";
 export function crashing(x) {
   return {
     kept: x,

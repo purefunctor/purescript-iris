@@ -1,5 +1,5 @@
-import * as $foreign from "./foreign.js";
 import * as $runtime from "../runtime.js";
+import * as $foreign from "./foreign.js";
 export function applicationRecursive(token) {
   let $lazy_first;
   let $lazy_second;

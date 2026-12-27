@@ -1,5 +1,5 @@
-import * as Data_Bifoldable from "../Data.Bifoldable/index.js";
 import * as $runtime from "../runtime.js";
+import * as Data_Bifoldable from "../Data.Bifoldable/index.js";
 export const Duplicate = ($value0) => ({
   tag: "Duplicate",
   _1: $value0
