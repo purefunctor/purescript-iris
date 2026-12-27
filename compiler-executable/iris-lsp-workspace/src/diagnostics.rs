@@ -1,28 +1,25 @@
 //! Diagnostic scheduling.
 //!
-//! Each source has at most one running diagnostic task and one queued collection. A change that
-//! invalidates a source advances its generation, so a running task's result is published only
-//! if its generation, file, and document version still match when it finishes.
+//! Each source has at most one running diagnostic task and one queued collection. Cancelling
+//! workspace queries advances the generation and requeues pending requests for unchanged sources.
+//! A result is published only if its generation, file, and document version still match.
 
 use std::collections::hash_map::Entry;
 
 use building::QueryError;
-use building::lifecycle::{AnalysisInvalidation, FileLifecycle, LifecycleChange};
 use files::FileId;
 use iris_analysis::AnalyzerError;
 use iris_analysis::diagnostics::CollectedDiagnostics;
-use itertools::Itertools;
 use rustc_hash::FxHashMap;
 use tokio::sync::mpsc;
 use tokio::task;
 
 use crate::analysis::{Snapshot, Workers};
 use crate::service::Background;
-use crate::state::SourceMetadata;
 
 #[derive(Default)]
 pub(crate) struct DiagnosticScheduler {
-    generations: FxHashMap<FileId, u64>,
+    generation: u64,
     jobs: FxHashMap<FileId, DiagnosticJob>,
 }
 
@@ -39,38 +36,20 @@ pub(crate) struct DiagnosticTicket {
 }
 
 impl DiagnosticScheduler {
-    pub(crate) fn invalidate(
-        &mut self,
-        change: &LifecycleChange,
-        files: &FileLifecycle<i32, SourceMetadata>,
-    ) {
-        match change.analysis() {
-            AnalysisInvalidation::None => {}
-            AnalysisInvalidation::Sources(sources) => {
-                for file_id in sources {
-                    self.invalidate_source(*file_id);
-                }
-            }
-            AnalysisInvalidation::Workspace => {
-                let source_ids = files.source_ids();
-                let source_ids = source_ids.collect_vec();
-                for file_id in source_ids {
-                    self.invalidate_source(file_id);
-                }
+    pub(crate) fn invalidate(&mut self, changed: impl IntoIterator<Item = FileId>) {
+        let previous = self.generation;
+        self.generation =
+            previous.checked_add(1).expect("invariant violated: diagnostic generation overflowed");
+        for job in self.jobs.values_mut() {
+            let latest = job.queued.unwrap_or(job.running);
+            if latest.generation == previous {
+                job.queued = Some(DiagnosticTicket { generation: self.generation, ..latest });
             }
         }
-        for removed in change.removed_sources() {
-            self.invalidate_source(removed.file_id);
-        }
-    }
-
-    fn invalidate_source(&mut self, file_id: FileId) {
-        let generation = self.generations.entry(file_id).or_default();
-        *generation = generation
-            .checked_add(1)
-            .expect("invariant violated: diagnostic generation overflowed");
-        if let Some(job) = self.jobs.get_mut(&file_id) {
-            job.queued = None;
+        for file_id in changed {
+            if let Some(job) = self.jobs.get_mut(&file_id) {
+                job.queued = None;
+            }
         }
     }
 
@@ -81,8 +60,7 @@ impl DiagnosticScheduler {
         file_id: FileId,
         version: Option<i32>,
     ) -> Option<DiagnosticTicket> {
-        let generation = self.generations.get(&file_id).copied().unwrap_or_default();
-        let ticket = DiagnosticTicket { file_id, generation, version };
+        let ticket = DiagnosticTicket { file_id, generation: self.generation, version };
         match self.jobs.entry(file_id) {
             Entry::Vacant(entry) => {
                 entry.insert(DiagnosticJob { running: ticket, queued: None });
@@ -103,7 +81,7 @@ impl DiagnosticScheduler {
     }
 
     pub(crate) fn is_current(&self, ticket: DiagnosticTicket) -> bool {
-        self.generations.get(&ticket.file_id).copied().unwrap_or_default() == ticket.generation
+        self.generation == ticket.generation
     }
 
     /// Records that the task for `ticket` finished and returns the queued collection to start.
@@ -177,7 +155,8 @@ mod tests {
     };
     use files::Files;
 
-    use super::{DiagnosticScheduler, SourceMetadata};
+    use super::DiagnosticScheduler;
+    use crate::state::SourceMetadata;
 
     fn file_id() -> files::FileId {
         let mut files = Files::default();
@@ -190,10 +169,12 @@ mod tests {
         let mut scheduler = DiagnosticScheduler::default();
         let first = scheduler.schedule(file_id, Some(1)).unwrap();
 
-        scheduler.invalidate_source(file_id);
+        scheduler.invalidate([file_id]);
         assert_eq!(scheduler.schedule(file_id, Some(2)), None);
+        scheduler.invalidate([]);
         let queued = scheduler.jobs[&file_id].queued.unwrap();
         assert_eq!(queued.version, Some(2));
+        assert!(scheduler.is_current(queued));
 
         assert_eq!(scheduler.complete(first), Some(queued));
         assert!(scheduler.is_running(queued));
@@ -204,10 +185,11 @@ mod tests {
         let file_id = file_id();
         let mut scheduler = DiagnosticScheduler::default();
         let first = scheduler.schedule(file_id, Some(1)).unwrap();
-        scheduler.invalidate_source(file_id);
+        scheduler.invalidate([file_id]);
         scheduler.schedule(file_id, Some(2));
 
-        scheduler.invalidate_source(file_id);
+        scheduler.invalidate([file_id]);
+        scheduler.invalidate([]);
         assert_eq!(scheduler.jobs[&file_id].queued, None);
         assert_eq!(scheduler.complete(first), None);
         assert!(!scheduler.is_current(first));
@@ -216,7 +198,7 @@ mod tests {
     #[test]
     fn workspace_change_invalidates_unrelated_running_diagnostics() {
         let engine = QueryEngine::default();
-        let mut lifecycle = FileLifecycle::default();
+        let mut lifecycle = FileLifecycle::<i32, SourceMetadata>::default();
         let first_unit = SourceUnitKey::new("file:///src/Main.purs", "file:///src/Main.js");
         let event = LifecycleEvent::Source {
             unit: first_unit,
@@ -239,8 +221,10 @@ mod tests {
             },
         };
         let change = lifecycle.apply(&engine, event);
-        scheduler.invalidate(&change, &lifecycle);
+        scheduler.invalidate(change.changed_sources());
 
         assert!(!scheduler.is_current(ticket));
+        let next = scheduler.complete(ticket).unwrap();
+        assert!(scheduler.is_current(next));
     }
 }
