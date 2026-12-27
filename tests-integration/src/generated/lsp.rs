@@ -64,6 +64,7 @@ enum CursorKind {
     HoverPlainText,
     Completion,
     CompletionCached,
+    CompletionDocumentation,
     References,
     Rename,
     PrepareRename,
@@ -73,7 +74,7 @@ enum CursorKind {
 }
 
 impl CursorKind {
-    const CHARACTERS: &[char] = &['@', '$', '*', '^', '~', '%', '/', '?', '!', '&', '.'];
+    const CHARACTERS: &[char] = &['@', '$', '*', '^', '~', '+', '%', '/', '?', '!', '&', '.'];
 
     fn parse(text: &str) -> Option<CursorKind> {
         match text {
@@ -82,6 +83,7 @@ impl CursorKind {
             "*" => Some(CursorKind::HoverPlainText),
             "^" => Some(CursorKind::Completion),
             "~" => Some(CursorKind::CompletionCached),
+            "+" => Some(CursorKind::CompletionDocumentation),
             "%" => Some(CursorKind::References),
             "/" => Some(CursorKind::Rename),
             "?" => Some(CursorKind::PrepareRename),
@@ -230,7 +232,7 @@ pub fn report(engine: &QueryEngine, files: &Files, id: FileId, prim_directory: &
                 }
                 writeln!(result).unwrap();
 
-                if matches!(cursor, CursorKind::Completion) {
+                if matches!(cursor, CursorKind::Completion | CursorKind::CompletionDocumentation) {
                     suggestions_cache = SuggestionsCache::default();
                 }
 
@@ -634,7 +636,9 @@ fn dispatch_cursor(
                 writeln!(result, "{}", render_code_action_response(response)).unwrap();
             }
         }
-        CursorKind::Completion | CursorKind::CompletionCached => {
+        CursorKind::Completion
+        | CursorKind::CompletionCached
+        | CursorKind::CompletionDocumentation => {
             let response = analyzer::completion::implementation(&context, cache, uri, position);
             if let Some(response) = answered(result, response) {
                 match response {
@@ -649,6 +653,14 @@ fn dispatch_cursor(
                             }
                         });
                         let items = items.collect_vec();
+
+                        if matches!(cursor, CursorKind::CompletionDocumentation) {
+                            for item in items.into_iter().sorted_by(|a, b| a.label.cmp(&b.label)) {
+                                let docs = serde_json::to_string(&item.documentation).unwrap();
+                                writeln!(result, "{}: {docs}", item.label).unwrap();
+                            }
+                            return;
+                        }
 
                         let has_values =
                             items.iter().any(|item| item.kind == Some(CompletionItemKind::Value));
