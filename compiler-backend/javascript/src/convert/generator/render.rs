@@ -51,6 +51,7 @@ pub(crate) struct Generator<'m> {
     lazy_global_names: FxHashMap<GlobalId, SmolStr>,
     direct_instances: FxHashSet<GlobalId>,
     pure_partials: FxHashSet<FunctionalExpressionId>,
+    foreign_forwarders: FxHashMap<GlobalId, usize>,
     global_tail_call_groups: Vec<TailCallGroup>,
     global_tail_call_group_positions: FxHashMap<GlobalId, usize>,
     reserved_module_names: Rc<FxHashSet<SmolStr>>,

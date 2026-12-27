@@ -60,6 +60,12 @@ impl<'m> Generator<'m> {
         }
 
         let external_references = collect_module_references(module);
+        let mut foreign_forwarders = FxHashMap::default();
+        let referenced_files = external_references.iter().map(|global| global_file(global.id));
+        for file in referenced_files.unique().chain(foreign_kind.map(|_| module.file_id)) {
+            foreign_forwarders.extend(queries.foreign_forwarders(file)?);
+        }
+
         let reachable = ReachableExpressions::new(module);
         let has_stylex = reachable.any(|kind| matches!(kind, ExpressionKind::StyleX(_)));
         let stylex_references =
@@ -183,6 +189,7 @@ impl<'m> Generator<'m> {
             lazy_global_names,
             direct_instances,
             pure_partials,
+            foreign_forwarders,
             global_tail_call_groups,
             global_tail_call_group_positions,
             reserved_module_names,

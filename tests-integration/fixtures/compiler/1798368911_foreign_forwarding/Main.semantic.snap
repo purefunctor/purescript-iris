@@ -1,0 +1,11 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+direct :: Main.Operation -> Prim.Int -> Prim.Int -> Prim.Int
+direct = \f -> \x -> \y -> forward f (observe x) (observe y)
+
+member :: { op :: Main.Operation } -> Prim.Int -> Prim.Int -> Prim.Int
+member = \r -> \x -> \y -> forward r.op (observe x) (observe y)
+
+partial :: Main.Operation -> Prim.Int -> Prim.Int -> Prim.Int
+partial = \f -> \x -> forward f (observe x)

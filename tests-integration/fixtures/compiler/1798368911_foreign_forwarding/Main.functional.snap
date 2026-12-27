@@ -1,0 +1,10 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+@export direct = \f%0:Uniform x%1:Unboxed(Int) y%2:Unboxed(Int) ->
+  forward f%0:Uniform (observe x%1:Unboxed(Int)) (observe y%2:Unboxed(Int))
+
+@export member = \r%3:Heap x%4:Unboxed(Int) y%5:Unboxed(Int) ->
+  forward r%3:Heap.op (observe x%4:Unboxed(Int)) (observe y%5:Unboxed(Int))
+
+@export partial = \f%6:Uniform x%7:Unboxed(Int) -> forward f%6:Uniform (observe x%7:Unboxed(Int))

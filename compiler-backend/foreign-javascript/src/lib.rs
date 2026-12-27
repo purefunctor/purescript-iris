@@ -20,6 +20,7 @@ use smol_str::SmolStr;
 pub struct ForeignModule {
     pub exports: BTreeSet<SmolStr>,
     pub pure_prefixes: BTreeMap<SmolStr, usize>,
+    pub forwarders: BTreeMap<SmolStr, usize>,
     pub errors: Arc<[Arc<str>]>,
 }
 
@@ -62,7 +63,12 @@ pub fn parse_module(kind: ForeignSourceKind, content: &str) -> ForeignModule {
     let errors = parsed.diagnostics.into_iter().map(|diagnostic| diagnostic.to_string().into());
     let errors: Arc<[_]> = errors.collect();
     if !errors.is_empty() {
-        return ForeignModule { exports: BTreeSet::new(), pure_prefixes: BTreeMap::new(), errors };
+        return ForeignModule {
+            exports: BTreeSet::new(),
+            pure_prefixes: BTreeMap::new(),
+            forwarders: BTreeMap::new(),
+            errors,
+        };
     }
 
     let local_exports = parsed.module_record.local_export_entries.iter();
@@ -75,6 +81,7 @@ pub fn parse_module(kind: ForeignSourceKind, content: &str) -> ForeignModule {
     let mut aliases = BTreeMap::new();
     let mut variables = BTreeSet::new();
     let mut pure_prefixes = BTreeMap::new();
+    let mut forwarders = BTreeMap::new();
 
     for statement in &parsed.program.body {
         let declaration = match statement {
@@ -124,6 +131,12 @@ pub fn parse_module(kind: ForeignSourceKind, content: &str) -> ForeignModule {
                 variables.insert(id.name.as_str());
             }
 
+            let exported = matches!(statement, Statement::ExportDeclaration(_))
+                && declaration.kind == VariableDeclarationKind::Const;
+            if exported && let Some(arity) = forwarding_arity(value) {
+                forwarders.insert(SmolStr::new(id.name.as_str()), arity);
+            }
+
             let prefix = match value.without_parentheses() {
                 Expression::Identifier(reference) => {
                     aliases.get(reference.name.as_str()).copied().unwrap_or(0)
@@ -137,9 +150,7 @@ pub fn parse_module(kind: ForeignSourceKind, content: &str) -> ForeignModule {
 
             let name = SmolStr::new(id.name.as_str());
             aliases.insert(name.clone(), prefix);
-            if matches!(statement, Statement::ExportDeclaration(_))
-                && declaration.kind == VariableDeclarationKind::Const
-            {
+            if exported {
                 pure_prefixes.insert(name, prefix);
             }
         }
@@ -150,7 +161,7 @@ pub fn parse_module(kind: ForeignSourceKind, content: &str) -> ForeignModule {
         pure_prefixes.extend(functions);
     }
 
-    ForeignModule { exports, pure_prefixes, errors }
+    ForeignModule { exports, pure_prefixes, forwarders, errors }
 }
 
 struct StableFunctions<'a>(&'a mut BTreeMap<SmolStr, usize>);
@@ -191,6 +202,48 @@ fn is_closure(value: &Expression<'_>) -> bool {
         value.without_parentheses(),
         Expression::FunctionExpression(_) | Expression::ArrowFunctionExpression(_)
     )
+}
+
+fn forwarding_arity(mut value: &Expression<'_>) -> Option<usize> {
+    let mut names = Vec::new();
+    loop {
+        let (params, body, expression) = match value.without_parentheses() {
+            Expression::FunctionExpression(f) if !f.r#async && !f.generator && f.id.is_none() => {
+                (&f.params, f.body.as_deref(), None)
+            }
+            Expression::ArrowFunctionExpression(f) if !f.r#async => {
+                (&f.params, f.body.as_function_body(), f.get_expression())
+            }
+            _ => return None,
+        };
+
+        let [parameter] = params.items.as_slice() else { return None };
+        if !simple_parameters(params) {
+            return None;
+        }
+        let BindingPattern::BindingIdentifier(id) = &parameter.pattern else { return None };
+        if names.contains(&id.name.as_str()) {
+            return None;
+        }
+        names.push(id.name.as_str());
+
+        value = expression.or_else(|| {
+            let [Statement::ReturnStatement(ret)] = body?.statements.as_slice() else {
+                return None;
+            };
+            ret.argument.as_ref()
+        })?;
+        let Expression::CallExpression(call) = value.without_parentheses() else { continue };
+        let Expression::Identifier(callee) = &call.callee else { return None };
+        if call.optional || callee.name != names[0] || call.arguments.len() + 1 != names.len() {
+            return None;
+        }
+
+        let forwarded = call.arguments.iter().zip(&names[1..]).all(|(arg, name)| {
+            matches!(arg.as_expression(), Some(Expression::Identifier(id)) if id.name == *name)
+        });
+        return forwarded.then_some(names.len());
+    }
 }
 
 fn pure_prefix(mut value: &Expression<'_>, variables: &BTreeSet<&str>) -> usize {
@@ -339,6 +392,9 @@ mod tests {
             export const defaults = (x = observe()) => y => x;
             export const destructure = ([x]) => y => x;
             export let mutable = x => y => y;
+            export const force = f => f();
+            export const optional = f => f?.();
+            export const asyncForce = async f => f();
         "#,
         );
 
@@ -346,6 +402,9 @@ mod tests {
         assert_eq!(module.pure_prefixes.len(), 2);
         assert_eq!(module.pure_prefixes["curry"], 2);
         assert_eq!(module.pure_prefixes["nested"], 1);
+        assert_eq!(module.forwarders.len(), 2);
+        assert_eq!(module.forwarders["curry"], 3);
+        assert_eq!(module.forwarders["force"], 1);
     }
 
     #[test]

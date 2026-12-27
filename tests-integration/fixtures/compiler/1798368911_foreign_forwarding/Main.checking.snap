@@ -1,0 +1,13 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Terms
+direct :: Main.Operation -> Prim.Int -> Prim.Int -> Prim.Int
+member :: { op :: Main.Operation } -> Prim.Int -> Prim.Int -> Prim.Int
+partial :: Main.Operation -> Prim.Int -> Prim.Int -> Prim.Int
+
+Types
+Operation :: Prim.Type
+
+Synonyms
+type Operation = Data.Function.Uncurried.Fn2 Prim.Int Prim.Int Prim.Int

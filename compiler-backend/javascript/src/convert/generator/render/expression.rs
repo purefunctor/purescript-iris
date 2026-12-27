@@ -338,6 +338,14 @@ impl Generator<'_> {
                 Ok(RenderedExpression { value, pending_evaluation: false })
             }
             ExpressionKind::Application { function, arguments, synthetic } => {
+                if let Some((target, args, 0)) = self.forwarded_call(expression, context)
+                    && args.is_empty()
+                {
+                    let function = self.expression_value(tree, writer, target, context)?;
+                    let value = tree.call(function, Vec::new());
+                    return Ok(RenderedExpression { value, pending_evaluation: true });
+                }
+
                 let pure = *synthetic || self.pure_partials.contains(&expression);
                 let mut function = self.rendered_expression(tree, writer, *function, context)?;
                 if pure {
