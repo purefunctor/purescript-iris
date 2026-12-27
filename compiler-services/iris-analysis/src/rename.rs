@@ -12,7 +12,7 @@ use lsp_types::*;
 use references::ImportersCache;
 use rustc_hash::FxHashSet;
 use syntax::ast::{AstNode, AstPtr};
-use syntax::{SyntaxToken, TextRange, TextSize, TokenAtOffset, cst};
+use syntax::{SyntaxToken, TextRange, TextSize, TokenAtOffset, cst, names};
 
 use crate::nominal::NamedItem;
 use crate::{AnalyzerContext, AnalyzerError, common, locate, position, references};
@@ -573,6 +573,13 @@ fn rename_range(
         let token_text = token.text(&content);
         if token_text == old_name {
             return Some(token.text_range());
+        }
+        if names::OPERATOR_NAME.contains(token.kind())
+            && token_text.strip_prefix('(')?.strip_suffix(')') == Some(old_name)
+        {
+            let range = token.text_range();
+            let one = TextSize::from(1);
+            return Some(TextRange::new(range.start() + one, range.end() - one));
         }
         if token_text.strip_suffix('.') == Some(old_name) {
             let range = token.text_range();

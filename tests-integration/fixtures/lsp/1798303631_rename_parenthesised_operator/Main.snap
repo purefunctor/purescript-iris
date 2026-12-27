@@ -1,0 +1,189 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+PrepareRename at Position { line: 2, character: 13 }
+
+```
+import Lib (value, (<?>))
+--           ?      ?/
+```
+
+2:12..2:17 value
+
+
+PrepareRename at Position { line: 2, character: 20 }
+
+```
+import Lib (value, (<?>))
+--           ?      ?/
+```
+
+2:20..2:23 <?>
+
+
+Rename at Position { line: 2, character: 21 }
+
+```
+import Lib (value, (<?>))
+--           ?      ?/
+```
+
+```diff
+--- Lib.purs
++++ Lib.purs
+@@ -1,6 +1,6 @@
+-module Lib (value, (<?>)) where
++module Lib (value, (<~>)) where
+
+ value :: Int -> Int -> Int
+ value a _ = a
+
+-infix 5 value as <?>
++infix 5 value as <~>
+```
+
+```diff
+--- Main.purs
++++ Main.purs
+@@ -1,14 +1,14 @@
+ module Main where
+
+-import Lib (value, (<?>))
++import Lib (value, (<~>))
+ --           ?      ?/
+ import Lib as L
+
+-x = (<?>) 1 2
++x = (<~>) 1 2
+ --   ?/
+
+-y = 1 <?> 2
++y = 1 <~> 2
+ --    ?/
+
+-z = L.(<?>) 1 2
++z = L.(<~>) 1 2
+ --     ?
+```
+
+
+PrepareRename at Position { line: 6, character: 5 }
+
+```
+x = (<?>) 1 2
+--   ?/
+```
+
+6:5..6:8 <?>
+
+
+Rename at Position { line: 6, character: 6 }
+
+```
+x = (<?>) 1 2
+--   ?/
+```
+
+```diff
+--- Lib.purs
++++ Lib.purs
+@@ -1,6 +1,6 @@
+-module Lib (value, (<?>)) where
++module Lib (value, (<~>)) where
+
+ value :: Int -> Int -> Int
+ value a _ = a
+
+-infix 5 value as <?>
++infix 5 value as <~>
+```
+
+```diff
+--- Main.purs
++++ Main.purs
+@@ -1,14 +1,14 @@
+ module Main where
+
+-import Lib (value, (<?>))
++import Lib (value, (<~>))
+ --           ?      ?/
+ import Lib as L
+
+-x = (<?>) 1 2
++x = (<~>) 1 2
+ --   ?/
+
+-y = 1 <?> 2
++y = 1 <~> 2
+ --    ?/
+
+-z = L.(<?>) 1 2
++z = L.(<~>) 1 2
+ --     ?
+```
+
+
+PrepareRename at Position { line: 9, character: 6 }
+
+```
+y = 1 <?> 2
+--    ?/
+```
+
+9:6..9:9 <?>
+
+
+Rename at Position { line: 9, character: 7 }
+
+```
+y = 1 <?> 2
+--    ?/
+```
+
+```diff
+--- Lib.purs
++++ Lib.purs
+@@ -1,6 +1,6 @@
+-module Lib (value, (<?>)) where
++module Lib (value, (<~>)) where
+
+ value :: Int -> Int -> Int
+ value a _ = a
+
+-infix 5 value as <?>
++infix 5 value as <~>
+```
+
+```diff
+--- Main.purs
++++ Main.purs
+@@ -1,14 +1,14 @@
+ module Main where
+
+-import Lib (value, (<?>))
++import Lib (value, (<~>))
+ --           ?      ?/
+ import Lib as L
+
+-x = (<?>) 1 2
++x = (<~>) 1 2
+ --   ?/
+
+-y = 1 <?> 2
++y = 1 <~> 2
+ --    ?/
+
+-z = L.(<?>) 1 2
++z = L.(<~>) 1 2
+ --     ?
+```
+
+
+PrepareRename at Position { line: 12, character: 7 }
+
+```
+z = L.(<?>) 1 2
+--     ?
+```
+
+12:7..12:10 <?>

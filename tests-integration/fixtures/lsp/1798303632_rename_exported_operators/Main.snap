@@ -1,0 +1,91 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+PrepareRename at Position { line: 0, character: 14 }
+
+```
+module Main ((<?>), type (<?>)) where
+--            ?/          ?/
+```
+
+0:14..0:17 <?>
+
+
+Rename at Position { line: 0, character: 15 }
+
+```
+module Main ((<?>), type (<?>)) where
+--            ?/          ?/
+```
+
+```diff
+--- Main.purs
++++ Main.purs
+@@ -1,9 +1,9 @@
+-module Main ((<?>), type (<?>)) where
++module Main ((<~>), type (<?>)) where
+ --            ?/          ?/
+
+ first a _ = a
+
+-infix 5 first as <?>
++infix 5 first as <~>
+ --               ?
+
+ data Pair a b = Pair a b
+@@ -11,4 +11,4 @@
+ infixr 5 type Pair as <?>
+
+ example :: Int <?> Int
+-example = Pair (1 <?> 2) 3
++example = Pair (1 <~> 2) 3
+```
+
+
+PrepareRename at Position { line: 0, character: 26 }
+
+```
+module Main ((<?>), type (<?>)) where
+--            ?/          ?/
+```
+
+0:26..0:29 <?>
+
+
+Rename at Position { line: 0, character: 27 }
+
+```
+module Main ((<?>), type (<?>)) where
+--            ?/          ?/
+```
+
+```diff
+--- Main.purs
++++ Main.purs
+@@ -1,4 +1,4 @@
+-module Main ((<?>), type (<?>)) where
++module Main ((<?>), type (<~>)) where
+ --            ?/          ?/
+
+ first a _ = a
+@@ -8,7 +8,7 @@
+
+ data Pair a b = Pair a b
+
+-infixr 5 type Pair as <?>
++infixr 5 type Pair as <~>
+
+-example :: Int <?> Int
++example :: Int <~> Int
+ example = Pair (1 <?> 2) 3
+```
+
+
+PrepareRename at Position { line: 5, character: 17 }
+
+```
+infix 5 first as <?>
+--               ?
+```
+
+5:17..5:20 <?>
