@@ -11,6 +11,11 @@ export function integerEqual(left) {
     return left === right;
   };
 }
+export function multiply(left) {
+  return (right) => {
+    return left * right | 0;
+  };
+}
 export function numberEqual(left) {
   return (right) => {
     return left === right;
@@ -125,6 +130,7 @@ export function comparisonCaseOrder(left) {
 }
 export const observe = $foreign["observe"];
 export const readTrace = $foreign["readTrace"];
+export const products = [-67153024 | 0, 0 | 0];
 export const literalChars = [
   "𐀀" < "",
   "" < "𐀀",

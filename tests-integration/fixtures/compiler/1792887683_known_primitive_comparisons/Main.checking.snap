@@ -6,6 +6,8 @@ observe :: forall value. Prim.String -> value -> value
 readTrace :: Prim.Boolean -> Prim.Array Prim.String
 booleanEqual :: Prim.Boolean -> Prim.Boolean -> Prim.Boolean
 integerEqual :: Prim.Int -> Prim.Int -> Prim.Boolean
+multiply :: Prim.Int -> Prim.Int -> Prim.Int
+products :: Prim.Array Prim.Int
 numberEqual :: Prim.Number -> Prim.Number -> Prim.Boolean
 charNotEqual :: Prim.Char -> Prim.Char -> Prim.Boolean
 stringNotEqual :: Prim.String -> Prim.String -> Prim.Boolean

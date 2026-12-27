@@ -11,6 +11,12 @@ booleanEqual = \left -> \right -> eq {eqBoolean} left right
 integerEqual :: Prim.Int -> Prim.Int -> Prim.Boolean
 integerEqual = \left -> \right -> eq {eqInt} left right
 
+multiply :: Prim.Int -> Prim.Int -> Prim.Int
+multiply = \left -> \right -> mul {semiringInt} left right
+
+products :: Prim.Array Prim.Int
+products = [multiply 123456789 987654321, multiply 2147483647 2147483647]
+
 numberEqual :: Prim.Number -> Prim.Number -> Prim.Boolean
 numberEqual = \left -> \right -> eq {eqNumber} left right
 

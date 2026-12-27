@@ -11,6 +11,12 @@ booleanEqual left right = left == right
 integerEqual :: Int -> Int -> Boolean
 integerEqual left right = left == right
 
+multiply :: Int -> Int -> Int
+multiply left right = left * right
+
+products :: Array Int
+products = [ multiply 123456789 987654321, multiply 2147483647 2147483647 ]
+
 numberEqual :: Number -> Number -> Boolean
 numberEqual left right = left == right
 

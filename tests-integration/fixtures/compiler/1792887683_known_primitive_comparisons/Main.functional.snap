@@ -11,66 +11,71 @@ source: tests-integration/src/fixtures.rs
 @export integerEqual = \left%2:Unboxed(Int) right%3:Unboxed(Int) ->
   integer.equal left%2:Unboxed(Int) right%3:Unboxed(Int)
 
-@export numberEqual = \left%4:Unboxed(Number) right%5:Unboxed(Number) ->
-  number.equal left%4:Unboxed(Number) right%5:Unboxed(Number)
+@export multiply = \left%4:Unboxed(Int) right%5:Unboxed(Int) ->
+  integer.multiply left%4:Unboxed(Int) right%5:Unboxed(Int)
 
-@export charNotEqual = \left%6:Unboxed(Char) right%7:Unboxed(Char) ->
-  char.not_equal left%6:Unboxed(Char) right%7:Unboxed(Char)
+@export products = [-67153024, 0]
 
-@export stringNotEqual = \left%8:Heap right%9:Heap -> string.not_equal left%8:Heap right%9:Heap
+@export numberEqual = \left%6:Unboxed(Number) right%7:Unboxed(Number) ->
+  number.equal left%6:Unboxed(Number) right%7:Unboxed(Number)
 
-@export booleanLessThan = \left%10:Unboxed(Boolean) right%11:Unboxed(Boolean) ->
-  boolean.less_than left%10:Unboxed(Boolean) right%11:Unboxed(Boolean)
+@export charNotEqual = \left%8:Unboxed(Char) right%9:Unboxed(Char) ->
+  char.not_equal left%8:Unboxed(Char) right%9:Unboxed(Char)
 
-@export integerLessThanOrEqual = \left%12:Unboxed(Int) right%13:Unboxed(Int) ->
-  integer.less_than_or_equal left%12:Unboxed(Int) right%13:Unboxed(Int)
+@export stringNotEqual = \left%10:Heap right%11:Heap -> string.not_equal left%10:Heap right%11:Heap
 
-@export charGreaterThan = \left%14:Unboxed(Char) right%15:Unboxed(Char) ->
-  char.greater_than left%14:Unboxed(Char) right%15:Unboxed(Char)
+@export booleanLessThan = \left%12:Unboxed(Boolean) right%13:Unboxed(Boolean) ->
+  boolean.less_than left%12:Unboxed(Boolean) right%13:Unboxed(Boolean)
+
+@export integerLessThanOrEqual = \left%14:Unboxed(Int) right%15:Unboxed(Int) ->
+  integer.less_than_or_equal left%14:Unboxed(Int) right%15:Unboxed(Int)
+
+@export charGreaterThan = \left%16:Unboxed(Char) right%17:Unboxed(Char) ->
+  char.greater_than left%16:Unboxed(Char) right%17:Unboxed(Char)
 
 @export literalChars = [char.less_than '𐀀' '\u{e000}', char.less_than '\u{e000}' '𐀀', true, true]
 
-@export stringGreaterThanOrEqual = \left%16:Heap right%17:Heap ->
-  string.greater_than_or_equal left%16:Heap right%17:Heap
+@export stringGreaterThanOrEqual = \left%18:Heap right%19:Heap ->
+  string.greater_than_or_equal left%18:Heap right%19:Heap
 
-@export numberNotEqual = \left%18:Unboxed(Number) right%19:Unboxed(Number) ->
-  number.not_equal left%18:Unboxed(Number) right%19:Unboxed(Number)
+@export numberNotEqual = \left%20:Unboxed(Number) right%21:Unboxed(Number) ->
+  number.not_equal left%20:Unboxed(Number) right%21:Unboxed(Number)
 
-@export numberLessThan = \left%20:Unboxed(Number) right%21:Unboxed(Number) ->
-  number.less_than left%20:Unboxed(Number) right%21:Unboxed(Number)
+@export numberLessThan = \left%22:Unboxed(Number) right%23:Unboxed(Number) ->
+  number.less_than left%22:Unboxed(Number) right%23:Unboxed(Number)
 
-@export numberLessThanOrEqual = \left%22:Unboxed(Number) right%23:Unboxed(Number) ->
-  number.less_than_or_equal left%22:Unboxed(Number) right%23:Unboxed(Number)
+@export numberLessThanOrEqual = \left%24:Unboxed(Number) right%25:Unboxed(Number) ->
+  number.less_than_or_equal left%24:Unboxed(Number) right%25:Unboxed(Number)
 
-@export numberGreaterThan = \left%24:Unboxed(Number) right%25:Unboxed(Number) ->
-  boolean.not (number.less_than_or_equal left%24:Unboxed(Number) right%25:Unboxed(Number))
+@export numberGreaterThan = \left%26:Unboxed(Number) right%27:Unboxed(Number) ->
+  boolean.not (number.less_than_or_equal left%26:Unboxed(Number) right%27:Unboxed(Number))
 
-@export numberGreaterThanOrEqual = \left%26:Unboxed(Number) right%27:Unboxed(Number) ->
-  boolean.not (number.less_than left%26:Unboxed(Number) right%27:Unboxed(Number))
+@export numberGreaterThanOrEqual = \left%28:Unboxed(Number) right%29:Unboxed(Number) ->
+  boolean.not (number.less_than left%28:Unboxed(Number) right%29:Unboxed(Number))
 
-@export numberNotGreaterThan = \left%28:Unboxed(Number) right%29:Unboxed(Number) ->
-  number.less_than_or_equal left%28:Unboxed(Number) right%29:Unboxed(Number)
+@export numberNotGreaterThan = \left%30:Unboxed(Number) right%31:Unboxed(Number) ->
+  number.less_than_or_equal left%30:Unboxed(Number) right%31:Unboxed(Number)
 
-@export numberMin = \left%30:Unboxed(Number) right%31:Unboxed(Number) ->
-  if number.less_than_or_equal left%30:Unboxed(Number) right%31:Unboxed(Number)
-    then left%30:Unboxed(Number)
-    else right%31:Unboxed(Number)
+@export numberMin = \left%32:Unboxed(Number) right%33:Unboxed(Number) ->
+  if number.less_than_or_equal left%32:Unboxed(Number) right%33:Unboxed(Number)
+    then left%32:Unboxed(Number)
+    else right%33:Unboxed(Number)
 
-@export numberMax = \left%32:Unboxed(Number) right%33:Unboxed(Number) ->
-  if number.less_than left%32:Unboxed(Number) right%33:Unboxed(Number)
-    then right%33:Unboxed(Number)
-    else left%32:Unboxed(Number)
+@export numberMax = \left%34:Unboxed(Number) right%35:Unboxed(Number) ->
+  if number.less_than left%34:Unboxed(Number) right%35:Unboxed(Number)
+    then right%35:Unboxed(Number)
+    else left%34:Unboxed(Number)
 
-@export integerBetween = \low%34:Unboxed(Int) high%36:Unboxed(Int) value%35:Unboxed(Int) ->
-  boolean.and (integer.less_than_or_equal low%34:Unboxed(Int) value%35:Unboxed(Int)) (integer.less_than value%35:Unboxed(Int) high%36:Unboxed(Int))
+@export integerBetween = \low%36:Unboxed(Int) high%38:Unboxed(Int) value%37:Unboxed(Int) ->
+  boolean.and (integer.less_than_or_equal low%36:Unboxed(Int) value%37:Unboxed(Int)) (integer.less_than value%37:Unboxed(Int) high%38:Unboxed(Int))
 
-@export comparisonOrder = \$boolean%37:Unboxed(Boolean)@(_) ->
+@export comparisonOrder = \$boolean%39:Unboxed(Boolean)@(_) ->
   integer.less_than (observe "left" 1) (observe "right" 2)
 
-@export comparisonCaseOrder = \left%38:Unboxed(Number) flag%39:Unboxed(Boolean) ->
-  boolean.not (number.less_than_or_equal (observe "left" left%38:Unboxed(Number)) (case observe
+@export comparisonCaseOrder = \left%40:Unboxed(Number) flag%41:Unboxed(Boolean) ->
+  boolean.not (number.less_than_or_equal (observe "left" left%40:Unboxed(Number)) (case observe
     "flag"
-    flag%39:Unboxed(Boolean) of
+    flag%41:Unboxed(Boolean) of
     true ->
       observe "right" 1.0
     false ->
