@@ -1742,11 +1742,11 @@ function Data.Array.ST.Iterator.iterate(v0: &Heap, v1: &Uniform, v2: &Heap) -> U
     v34: Uniform = unit
     return v34
   b4():
-    v26: Int = tag v11
+    v25: Int = tag v11
     drop v11
-    v27: Int = 0
-    v28: Boolean = integer.equal v26, v27
-    branch v28 b7 b6
+    v26: Int = 0
+    v27: Boolean = integer.equal v25, v26
+    branch v27 b7 b6
   b5():
     v15: Uniform = field v11.0
     unpack v11/1 keep [0]
@@ -1762,20 +1762,20 @@ function Data.Array.ST.Iterator.iterate(v0: &Heap, v1: &Uniform, v2: &Heap) -> U
     v23: Uniform = convert v22
     v24: Int = foreign Data_Array_ST__pushImpl(v23, v1) unwind [v5, v23]
     drop v23
-    v25: Uniform = call Data.Function.const$2(v24) unwind [v5]
-    jump b8(v25)
+    v32: Uniform = unit
+    jump b8(v32)
   b6():
     drop v5
     fail "pattern match failure"
   b7():
-    v29: Heap = convert v5
-    v30: Boolean = true
-    v31: Uniform = convert v30
-    write v29 := v31
-    v32: Uniform = call Data.Function.const$3(v31) unwind [v5]
-    jump b8(v32)
-  b8(v33: Uniform):
-    drop v33
+    v28: Heap = convert v5
+    v29: Boolean = true
+    v30: Uniform = convert v29
+    write v28 := v30
+    v33: Uniform = unit
+    jump b8(v33)
+  b8(v31: Uniform):
+    drop v31
     jump b1()
 
 function Data.Array.ST.Iterator.next(v0: &Heap) -> Uniform
@@ -1838,8 +1838,8 @@ function Data.Array.ST.Iterator.pushWhile(v0: &Heap, v1: &Uniform, v2: &Uniform)
     v24: Boolean = true
     v25: Uniform = convert v24
     write v23 := v25
-    v26: Uniform = call Data.Function.const$3(v25) unwind [v5]
-    jump b8(v26)
+    v27: Uniform = unit
+    jump b8(v27)
   b5():
     v15: Uniform = field v11.0
     unpack v11/1 keep [0]
@@ -1856,25 +1856,15 @@ function Data.Array.ST.Iterator.pushWhile(v0: &Heap, v1: &Uniform, v2: &Uniform)
     v19: Uniform = call Data.Array.ST.Iterator.next$2(v0) unwind [v5]
     v20: Heap = convert v19
     v21: Uniform = apply v20() unwind [v5]
-    v22: Uniform = call Data.Function.const$3(v21) unwind [v5, v21]
+    v22: Uniform = call Data.Function.const$2(v21) unwind [v5, v21]
     drop v21
     jump b8(v22)
-  b8(v27: Uniform):
-    drop v27
+  b8(v26: Uniform):
+    drop v26
     jump b1()
   b9():
     drop v11
     jump b4()
-
-function Data.Function.const$2(v0: Int) -> Uniform
-  b0():
-    v1: Uniform = unit
-    return v1
-
-function Data.Function.const$3(v0: &Uniform) -> Uniform
-  b0():
-    v1: Uniform = unit
-    return v1
 
 function Data.Array.ST.Iterator.peek(v0: &Heap) -> Uniform
   b0():
@@ -1936,6 +1926,11 @@ function Data.Array.ST.Iterator.next$2(v0: &Heap) -> Uniform
     v8: Heap = closure Data.Array.ST.Iterator.next$closure/0 [v6, v7]
     v9: Uniform = convert v8
     return v9
+
+function Data.Function.const$2(v0: &Uniform) -> Uniform
+  b0():
+    v1: Uniform = unit
+    return v1
 
 function Data.Array.ST.Iterator.next$closure(v0: Heap) -> Uniform closure/0
   b0():
@@ -2122,7 +2117,7 @@ function Data.Array.lambda$3(v0: &Uniform, v1: Uniform) -> Uniform
     v22: Uniform = convert v2
     v23: Int = foreign Data_Array_ST__pushImpl(v22, v1) unwind [v1]
     drop v1
-    v24: Uniform = call Data.Function.const$2(v23)
+    v24: Uniform = call Data.Function.const$3(v23)
     drop v24
     jump b10()
   b9():
@@ -2206,6 +2201,11 @@ function Data.Eq.notEq(v0: Heap) -> Boolean
     v3: Boolean = false
     v4: Boolean = boolean.equal v2, v3
     return v4
+
+function Data.Function.const$3(v0: Int) -> Uniform
+  b0():
+    v1: Uniform = unit
+    return v1
 
 function Data.Array.lambda$5(v0: &Uniform) -> Uniform
   b0():

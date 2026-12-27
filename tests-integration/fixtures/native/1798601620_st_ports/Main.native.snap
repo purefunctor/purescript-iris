@@ -163,19 +163,15 @@ function Main.joined(v0: &Heap) -> Uniform
     v14: Heap = string.append v11, v13
     drop v11
     v15: Uniform = convert v14
-    dup v15
     write v12 := v15
-    v16: Uniform = call Data.Function.const(v15) unwind [v3, v15]
-    drop v15
-    drop v16
-    v17: Int = 1
-    v18: Int = integer.add v6, v17
-    jump b1(v18)
+    v16: Int = 1
+    v17: Int = integer.add v6, v16
+    jump b1(v17)
   b3():
-    v19: Heap = convert v3
-    v20: Uniform = ref.read v19
-    drop v19
-    return v20
+    v18: Heap = convert v3
+    v19: Uniform = ref.read v18
+    drop v18
+    return v19
 
 function Main.stored$init() -> Uniform initializer
   b0():
@@ -210,33 +206,29 @@ function Main.stored$init() -> Uniform initializer
     drop v18
     drop v21
     v23: Uniform = convert v22
-    dup v23
     write v19 := v23
-    v24: Uniform = call Data.Function.const(v23) unwind [v5, v7, v23]
-    drop v23
-    drop v24
-    v25: Int = 1
-    v26: Int = integer.add v10, v25
-    jump b1(v26)
+    v24: Int = 1
+    v25: Int = integer.add v10, v24
+    jump b1(v25)
   b3():
     drop v7
-    v27: Heap = convert v5
-    v28: Uniform = ref.read v27
-    drop v27
-    v29: Heap = convert v28
-    v30: Int = array.length v29
-    v31: Int = 1000
-    v32: Int = integer.multiply v30, v31
-    v33: Heap = constant 10
-    v34: Int = 0
-    v35: Uniform = convert v34
-    v36: Uniform = foreign Data_Foldable__foldlArray(v33, v35, v29) unwind [v29]
-    drop v29
-    v37: Int = convert v36
-    drop v36
-    v38: Int = integer.add v32, v37
-    v39: Uniform = convert v38
-    return v39
+    v26: Heap = convert v5
+    v27: Uniform = ref.read v26
+    drop v26
+    v28: Heap = convert v27
+    v29: Int = array.length v28
+    v30: Int = 1000
+    v31: Int = integer.multiply v29, v30
+    v32: Heap = constant 10
+    v33: Int = 0
+    v34: Uniform = convert v33
+    v35: Uniform = foreign Data_Foldable__foldlArray(v32, v34, v28) unwind [v28]
+    drop v28
+    v36: Int = convert v35
+    drop v35
+    v37: Int = integer.add v31, v36
+    v38: Uniform = convert v37
+    return v38
 
 function closure(v0: Heap, v1: Uniform) -> Uniform closure/1
   b0():
@@ -294,11 +286,6 @@ function Main.counters(v0: Uniform) -> Uniform
     drop v8
     v10: Uniform = convert v9
     return v10
-
-function Data.Function.const(v0: &Uniform) -> Uniform
-  b0():
-    v1: Uniform = unit
-    return v1
 
 function closure$2(v0: Heap, v1: Uniform, v2: Uniform) -> Uniform closure/2
   b0():

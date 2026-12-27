@@ -851,6 +851,23 @@ where
                 _ => (),
             }
         }
+        if known == KnownTerm::DataFunctorVoid
+            && let [dictionary, action] = *arguments
+            && matches!(self.storage[action].kind, ExpressionKind::Effect { .. })
+            && self.known_thunk_instance(dictionary, None)
+            && let Some(unit) = self.unit_value()?
+        {
+            for id in [function, dictionary] {
+                if let ExpressionKind::Global { global } = &self.storage[id].kind {
+                    self.runtime_references.insert(global.id);
+                }
+            }
+
+            let parameter = self.fresh_parameter("ignored".into(), Representation::Uniform)?;
+            let effect = EffectExpression::Pure(unit);
+            let body = self.expression(ExpressionKind::Effect { effect });
+            return Ok(Some(EffectExpression::Bind { action, parameter, body }));
+        }
         if let Some((action, continuation)) =
             self.known_discard_arguments(known, arguments, |context, dictionary| {
                 context.known_thunk_instance(dictionary, None)

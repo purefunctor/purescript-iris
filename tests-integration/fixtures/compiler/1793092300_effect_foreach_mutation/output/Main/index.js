@@ -1,5 +1,5 @@
 import * as Control_Monad_ST_Internal from "../Control.Monad.ST.Internal/index.js";
-import * as Data_Functor from "../Data.Functor/index.js";
+import "../Data.Functor/index.js";
 import * as Data_Unit from "../Data.Unit/index.js";
 import * as $foreign from "./foreign.js";
 export function visit(values) {
@@ -52,12 +52,9 @@ export function sumState(values) {
     const $length = values.length;
     for (let $index = 0; $index < $length; $index++) {
       const value = values[$index];
-      const $function$1 = Data_Functor.void(Control_Monad_ST_Internal.functorST);
-      (/* @__PURE__ */ $function$1(() => {
-        const section256 = total;
-        const $value = section256 + value | 0;
-        return total = $value;
-      }))();
+      const section256 = total;
+      const $value = section256 + value | 0;
+      total = $value;
     }
     return total;
   });

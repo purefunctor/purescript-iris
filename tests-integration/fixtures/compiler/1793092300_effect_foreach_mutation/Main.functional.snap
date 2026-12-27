@@ -35,9 +35,9 @@ source: tests-integration/src/fixtures.rs
       \total%13:Uniform -> effect.bind (effect.forEach
         values%14:Heap
         (\value%15:Unboxed(Int) ->
-          void functorST
-            (effect.bind (reference.read total%13:Uniform)
-              \section256%16:Unboxed(Int) -> reference.write
-                total%13:Uniform
-                (integer.add section256%16:Unboxed(Int) value%15:Unboxed(Int)))))
-        \$unit%17:Uniform -> reference.read total%13:Uniform)
+          effect.bind (effect.bind (reference.read total%13:Uniform)
+            \section256%16:Unboxed(Int) -> reference.write
+              total%13:Uniform
+              (integer.add section256%16:Unboxed(Int) value%15:Unboxed(Int)))
+            \ignored%17:Uniform -> effect.pure unit))
+        \$unit%18:Uniform -> reference.read total%13:Uniform)

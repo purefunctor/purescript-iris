@@ -27,5 +27,5 @@ source: tests-integration/src/fixtures.rs
     (effect.bind (reference.new count%7:Unboxed(Int))
       \ref%8:Uniform -> effect.bind (effect.when
         (boolean.not (integer.greater_than count%7:Unboxed(Int) 0))
-        (void functorST (reference.write ref%8:Uniform 0)))
-        \$unit%9:Uniform -> reference.read ref%8:Uniform)
+        (effect.bind (reference.write ref%8:Uniform 0) \ignored%9:Uniform -> effect.pure unit))
+        \$unit%10:Uniform -> reference.read ref%8:Uniform)
