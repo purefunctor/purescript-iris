@@ -6,15 +6,19 @@ import * as Effect_Exception from "../Effect.Exception/index.js";
 import * as Iris_Effect_Deferred from "../Iris.Effect.Deferred/index.js";
 import * as Iris_Effect_Eff from "../Iris.Effect.Eff/index.js";
 import * as $runtime from "../runtime.js";
-const $Bind = ($value0, $value1) => ({
-  tag: "Bind",
-  _1: $value0,
-  _2: $value1
-});
-const $Run = ($value0) => ({
-  tag: "Run",
-  _1: $value0
-});
+function $Bind($value0, $value1) {
+  return {
+    tag: "Bind",
+    _1: $value0,
+    _2: $value1
+  };
+}
+function $Run($value0) {
+  return {
+    tag: "Run",
+    _1: $value0
+  };
+}
 function describe(section72) {
   if (section72.tag === "Died") {
     const { _1: defect } = section72;

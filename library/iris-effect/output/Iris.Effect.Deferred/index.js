@@ -3,10 +3,12 @@ import * as Data_Ord from "../Data.Ord/index.js";
 import * as Data_Unit from "../Data.Unit/index.js";
 import * as Iris_Effect_Eff from "../Iris.Effect.Eff/index.js";
 import * as $runtime from "../runtime.js";
-const $Pure = ($value0) => ({
-  tag: "Pure",
-  _1: $value0
-});
+function $Pure($value0) {
+  return {
+    tag: "Pure",
+    _1: $value0
+  };
+}
 const Waiting = ($value0) => ($value1) => ({
   tag: "Waiting",
   _1: $value0,

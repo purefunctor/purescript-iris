@@ -1,11 +1,13 @@
 import * as Data_Bifunctor from "../Data.Bifunctor/index.js";
 import * as Data_Functor from "../Data.Functor/index.js";
 import * as $runtime from "../runtime.js";
-const $Tuple = ($value0, $value1) => ({
-  tag: "Tuple",
-  _1: $value0,
-  _2: $value1
-});
+function $Tuple($value0, $value1) {
+  return {
+    tag: "Tuple",
+    _1: $value0,
+    _2: $value1
+  };
+}
 export const Left = ($value0) => ({
   tag: "Left",
   _1: $value0

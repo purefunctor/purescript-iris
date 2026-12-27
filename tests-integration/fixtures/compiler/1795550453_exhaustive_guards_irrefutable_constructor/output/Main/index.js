@@ -1,9 +1,11 @@
 import * as $runtime from "../runtime.js";
-const $Pair = ($value0, $value1) => ({
-  tag: "Pair",
-  _1: $value0,
-  _2: $value1
-});
+function $Pair($value0, $value1) {
+  return {
+    tag: "Pair",
+    _1: $value0,
+    _2: $value1
+  };
+}
 export const Just = ($value0) => ({
   tag: "Just",
   _1: $value0

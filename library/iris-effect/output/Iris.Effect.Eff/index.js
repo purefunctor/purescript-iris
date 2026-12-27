@@ -9,23 +9,31 @@ import * as Effect_Exception from "../Effect.Exception/index.js";
 import * as Iris_Effect_Environment from "../Iris.Effect.Environment/index.js";
 import * as Iris_Effect_Fiber from "../Iris.Effect.Fiber/index.js";
 import * as $runtime from "../runtime.js";
-const $Bind = ($value0, $value1) => ({
-  tag: "Bind",
-  _1: $value0,
-  _2: $value1
-});
-const $Pure = ($value0) => ({
-  tag: "Pure",
-  _1: $value0
-});
-const $Right = ($value0) => ({
-  tag: "Right",
-  _1: $value0
-});
-const $Run = ($value0) => ({
-  tag: "Run",
-  _1: $value0
-});
+function $Bind($value0, $value1) {
+  return {
+    tag: "Bind",
+    _1: $value0,
+    _2: $value1
+  };
+}
+function $Pure($value0) {
+  return {
+    tag: "Pure",
+    _1: $value0
+  };
+}
+function $Right($value0) {
+  return {
+    tag: "Right",
+    _1: $value0
+  };
+}
+function $Run($value0) {
+  return {
+    tag: "Run",
+    _1: $value0
+  };
+}
 function toStep(environment) {
   return (program) => {
     return program(environment);

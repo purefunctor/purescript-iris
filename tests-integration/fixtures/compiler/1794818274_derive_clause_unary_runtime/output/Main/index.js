@@ -12,11 +12,13 @@ import "../Data.Show/index.js";
 import * as Data_Traversable from "../Data.Traversable/index.js";
 import { showIntImpl as Data_Show_showIntImpl } from "../Data.Show/foreign.js";
 import * as $runtime from "../runtime.js";
-const $Cons = ($value0, $value1) => ({
-  tag: "Cons",
-  _1: $value0,
-  _2: $value1
-});
+function $Cons($value0, $value1) {
+  return {
+    tag: "Cons",
+    _1: $value0,
+    _2: $value1
+  };
+}
 export const Nil = "Nil";
 export const Cons = ($value0) => ($value1) => ({
   tag: "Cons",

@@ -7,19 +7,25 @@ import * as Iris_Effect_Eff from "../Iris.Effect.Eff/index.js";
 import { rangeImpl as Data_Array_rangeImpl } from "../Data.Array/foreign.js";
 import { foldlArray as Data_Foldable_foldlArray } from "../Data.Foldable/foreign.js";
 import { showIntImpl as Data_Show_showIntImpl } from "../Data.Show/foreign.js";
-const $Bind = ($value0, $value1) => ({
-  tag: "Bind",
-  _1: $value0,
-  _2: $value1
-});
-const $Pure = ($value0) => ({
-  tag: "Pure",
-  _1: $value0
-});
-const $Run = ($value0) => ({
-  tag: "Run",
-  _1: $value0
-});
+function $Bind($value0, $value1) {
+  return {
+    tag: "Bind",
+    _1: $value0,
+    _2: $value1
+  };
+}
+function $Pure($value0) {
+  return {
+    tag: "Pure",
+    _1: $value0
+  };
+}
+function $Run($value0) {
+  return {
+    tag: "Run",
+    _1: $value0
+  };
+}
 export function run(report) {
   return /* @__PURE__ */ Data_Functor.void(Effect.functorEffect)(Iris_Effect_Eff.launch({ onUncaught: (failure) => report("uncaught " + failure) })((environment) => {
     return /* @__PURE__ */ $Run(() => {

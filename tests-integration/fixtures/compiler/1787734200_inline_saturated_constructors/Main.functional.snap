@@ -14,6 +14,8 @@ source: tests-integration/src/fixtures.rs
     Local (f%0:Heap 3) (f%0:Heap 4),
     Local (f%0:Heap 5) (f%0:Heap 6)]
 
+@export foreign duringInitialization
+
 @export empty = Empty
 
 @export external = External "external"

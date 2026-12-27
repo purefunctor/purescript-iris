@@ -1,6 +1,8 @@
 import { deepStrictEqual, notStrictEqual } from "node:assert/strict";
 import * as Main from "./output/Main/index.js";
 
+deepStrictEqual(Main.duringInitialization, { tag: "Local", _1: 10, _2: 12 });
+
 if (Main.local.tag !== "Local" || Main.local._1 !== 1 || Main.local._2 !== "local") {
   throw new Error("expected the local constructor application to retain its representation");
 }

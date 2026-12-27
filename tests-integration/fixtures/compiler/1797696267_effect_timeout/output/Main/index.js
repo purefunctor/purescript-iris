@@ -4,14 +4,18 @@ import * as Effect_Exception from "../Effect.Exception/index.js";
 import * as Iris_Effect_Eff from "../Iris.Effect.Eff/index.js";
 import * as Iris_Effect_Time from "../Iris.Effect.Time/index.js";
 import * as $runtime from "../runtime.js";
-const $Pure = ($value0) => ({
-  tag: "Pure",
-  _1: $value0
-});
-const $Run = ($value0) => ({
-  tag: "Run",
-  _1: $value0
-});
+function $Pure($value0) {
+  return {
+    tag: "Pure",
+    _1: $value0
+  };
+}
+function $Run($value0) {
+  return {
+    tag: "Run",
+    _1: $value0
+  };
+}
 export function deadline(milliseconds) {
   return (action) => {
     return (report) => {

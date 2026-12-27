@@ -10,23 +10,31 @@ import { bindE as Effect_bindE } from "../Effect/foreign.js";
 import { insertKey as Iris_Effect_Environment_insertKey } from "../Iris.Effect.Environment/foreign.js";
 import * as $foreign from "./foreign.js";
 import * as $runtime from "../runtime.js";
-const $Bind = ($value0, $value1) => ({
-  tag: "Bind",
-  _1: $value0,
-  _2: $value1
-});
-const $Pure = ($value0) => ({
-  tag: "Pure",
-  _1: $value0
-});
-const $Right = ($value0) => ({
-  tag: "Right",
-  _1: $value0
-});
-const $Run = ($value0) => ({
-  tag: "Run",
-  _1: $value0
-});
+function $Bind($value0, $value1) {
+  return {
+    tag: "Bind",
+    _1: $value0,
+    _2: $value1
+  };
+}
+function $Pure($value0) {
+  return {
+    tag: "Pure",
+    _1: $value0
+  };
+}
+function $Right($value0) {
+  return {
+    tag: "Right",
+    _1: $value0
+  };
+}
+function $Run($value0) {
+  return {
+    tag: "Run",
+    _1: $value0
+  };
+}
 function say(report, message) {
   const effArgument = report(message);
   return (environment) => {

@@ -8,10 +8,12 @@ import * as Effect_Exception from "../Effect.Exception/index.js";
 import * as Iris_Effect_Eff from "../Iris.Effect.Eff/index.js";
 import * as Iris_Effect_Fiber from "../Iris.Effect.Fiber/index.js";
 import * as $runtime from "../runtime.js";
-const $Run = ($value0) => ({
-  tag: "Run",
-  _1: $value0
-});
+function $Run($value0) {
+  return {
+    tag: "Run",
+    _1: $value0
+  };
+}
 export function concurrent(left) {
   return (right) => {
     return (use) => {

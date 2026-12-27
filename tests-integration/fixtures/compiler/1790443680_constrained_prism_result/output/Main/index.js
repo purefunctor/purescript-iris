@@ -7,18 +7,24 @@ import * as Data_Lens_Prism_Maybe from "../Data.Lens.Prism.Maybe/index.js";
 import * as Data_Maybe from "../Data.Maybe/index.js";
 import * as Data_Traversable from "../Data.Traversable/index.js";
 import * as Data_Unit from "../Data.Unit/index.js";
-const $Just = ($value0) => ({
-  tag: "Just",
-  _1: $value0
-});
-const $Left = ($value0) => ({
-  tag: "Left",
-  _1: $value0
-});
-const $Right = ($value0) => ({
-  tag: "Right",
-  _1: $value0
-});
+function $Just($value0) {
+  return {
+    tag: "Just",
+    _1: $value0
+  };
+}
+function $Left($value0) {
+  return {
+    tag: "Left",
+    _1: $value0
+  };
+}
+function $Right($value0) {
+  return {
+    tag: "Right",
+    _1: $value0
+  };
+}
 export function test(choicePDict) {
   return /* @__PURE__ */ Data_Lens_Prism.prism(Data_Maybe.Just)(Data_Maybe.maybe(/* @__PURE__ */ $Left("Nothing"))(Data_Either.Right))(choicePDict);
 }

@@ -4,15 +4,19 @@ import * as Data_Unit from "../Data.Unit/index.js";
 import * as Effect from "../Effect/index.js";
 import * as Iris_Effect_Deferred from "../Iris.Effect.Deferred/index.js";
 import * as Iris_Effect_Eff from "../Iris.Effect.Eff/index.js";
-const $Bind = ($value0, $value1) => ({
-  tag: "Bind",
-  _1: $value0,
-  _2: $value1
-});
-const $Run = ($value0) => ({
-  tag: "Run",
-  _1: $value0
-});
+function $Bind($value0, $value1) {
+  return {
+    tag: "Bind",
+    _1: $value0,
+    _2: $value1
+  };
+}
+function $Run($value0) {
+  return {
+    tag: "Run",
+    _1: $value0
+  };
+}
 function waiters(environment) {
   return /* @__PURE__ */ $Run(() => {
     return /* @__PURE__ */ $Bind(Iris_Effect_Deferred.new(environment), (gate) => {

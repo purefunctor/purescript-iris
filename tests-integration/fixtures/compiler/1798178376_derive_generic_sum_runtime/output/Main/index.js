@@ -4,14 +4,18 @@ import "../Data.Show/index.js";
 import { arrayMap as Data_Functor_arrayMap } from "../Data.Functor/foreign.js";
 import { showIntImpl as Data_Show_showIntImpl } from "../Data.Show/foreign.js";
 import * as $runtime from "../runtime.js";
-const $Inl = ($value0) => ({
-  tag: "Inl",
-  _1: $value0
-});
-const $Inr = ($value0) => ({
-  tag: "Inr",
-  _1: $value0
-});
+function $Inl($value0) {
+  return {
+    tag: "Inl",
+    _1: $value0
+  };
+}
+function $Inr($value0) {
+  return {
+    tag: "Inr",
+    _1: $value0
+  };
+}
 export const Empty = "Empty";
 export const Point = ($value0) => ({
   tag: "Point",

@@ -4,14 +4,18 @@ import * as Iris_Effect_Eff from "../Iris.Effect.Eff/index.js";
 import * as Pool from "../Pool/index.js";
 import { insertKey as Iris_Effect_Environment_insertKey } from "../Iris.Effect.Environment/foreign.js";
 import * as $runtime from "../runtime.js";
-const $Pure = ($value0) => ({
-  tag: "Pure",
-  _1: $value0
-});
-const $Run = ($value0) => ({
-  tag: "Run",
-  _1: $value0
-});
+function $Pure($value0) {
+  return {
+    tag: "Pure",
+    _1: $value0
+  };
+}
+function $Run($value0) {
+  return {
+    tag: "Run",
+    _1: $value0
+  };
+}
 function users(hasPoolServicesDict) {
   return (log) => {
     return (environment) => {

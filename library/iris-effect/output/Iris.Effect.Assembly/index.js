@@ -7,10 +7,12 @@ import * as Iris_Effect_Environment from "../Iris.Effect.Environment/index.js";
 import * as Data_Symbol from "../Data.Symbol/index.js";
 import { insertKey as Iris_Effect_Environment_insertKey, unionUnsafe as Iris_Effect_Environment_unionUnsafe } from "../Iris.Effect.Environment/foreign.js";
 import * as $runtime from "../runtime.js";
-const $Run = ($value0) => ({
-  tag: "Run",
-  _1: $value0
-});
+function $Run($value0) {
+  return {
+    tag: "Run",
+    _1: $value0
+  };
+}
 export const Both = ($value0) => ($value1) => ({
   tag: "Both",
   _1: $value0,

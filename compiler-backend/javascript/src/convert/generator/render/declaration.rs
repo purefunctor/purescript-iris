@@ -6,7 +6,7 @@ use crate::writer::BindingCallTarget;
 
 use super::function::render_named_function;
 use super::inline::is_abstraction;
-use super::syntax::constructor_expression;
+use super::syntax::constructor_body;
 use super::tail_call::render_global_tail_call_group;
 use super::{Destination, FunctionContext, ModuleRenderer, declaration_source_name};
 
@@ -15,8 +15,10 @@ const INITIALIZER_CYCLE_MESSAGE: &str = "Top-level value initializer cycle";
 pub(super) fn render_constructors(renderer: &mut ModuleRenderer<'_, '_, '_>) {
     let ModuleRenderer { generator, tree, writer, file } = renderer;
     for (&(name, arity), worker) in &generator.constructor_workers {
-        let expression = constructor_expression(tree, name, arity, false);
-        writer.constant(tree, worker, expression, false);
+        let (arguments, body) = constructor_body(tree, name, arity);
+        writer.function(worker, None, arguments, false, |writer| {
+            writer.return_expression(tree, body);
+        });
     }
 
     for declaration in generator.module.declarations.iter() {
@@ -26,7 +28,11 @@ pub(super) fn render_constructors(renderer: &mut ModuleRenderer<'_, '_, '_>) {
         let _origin = tree.enter_origin(declaration.origin);
         let name = generator.global_name(declaration.global.id);
         let exported = file.declaration_is_inline_exported(generator, declaration);
-        let expression = constructor_expression(tree, &declaration.global.item_name, arity, true);
+        let (arguments, mut expression) =
+            constructor_body(tree, &declaration.global.item_name, arity);
+        for argument in arguments.into_iter().rev() {
+            expression = tree.arrow(None, vec![argument], expression);
+        }
         writer.constant(tree, name, expression, exported);
     }
 }

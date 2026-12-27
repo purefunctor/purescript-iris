@@ -215,27 +215,18 @@ fn constructor_object(tree: &mut Tree, name: &str, values: Vec<ExpressionId>) ->
     tree.object(properties)
 }
 
-pub(super) fn constructor_expression(
+pub(super) fn constructor_body(
     tree: &mut Tree,
     name: &str,
     arity: usize,
-    curried: bool,
-) -> ExpressionId {
+) -> (Vec<SmolStr>, ExpressionId) {
     if arity == 0 {
-        return tree.string(name);
+        return (Vec::new(), tree.string(name));
     }
 
     let arguments = (0..arity).map(|index| format_smolstr!("$value{index}")).collect_vec();
     let values = arguments.iter().map(|arg| tree.identifier(arg)).collect();
-    let mut expression = constructor_object(tree, name, values);
-    if !curried {
-        return tree.arrow(None, arguments, expression);
-    }
-
-    for argument in arguments.into_iter().rev() {
-        expression = tree.arrow(None, vec![argument], expression);
-    }
-    expression
+    (arguments, constructor_object(tree, name, values))
 }
 
 pub(super) fn synthesized_evidence_expression(

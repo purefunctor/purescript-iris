@@ -6,32 +6,44 @@ import * as Iris_Effect_Eff from "../Iris.Effect.Eff/index.js";
 import { showIntImpl as Data_Show_showIntImpl } from "../Data.Show/foreign.js";
 import * as $foreign from "./foreign.js";
 import * as $runtime from "../runtime.js";
-const $Bind = ($value0, $value1) => ({
-  tag: "Bind",
-  _1: $value0,
-  _2: $value1
-});
-const $Catch = ($value0, $value1) => ({
-  tag: "Catch",
-  _1: $value0,
-  _2: $value1
-});
-const $Pure = ($value0) => ({
-  tag: "Pure",
-  _1: $value0
-});
-const $Right = ($value0) => ({
-  tag: "Right",
-  _1: $value0
-});
-const $Run = ($value0) => ({
-  tag: "Run",
-  _1: $value0
-});
-const $Throw = ($value0) => ({
-  tag: "Throw",
-  _1: $value0
-});
+function $Bind($value0, $value1) {
+  return {
+    tag: "Bind",
+    _1: $value0,
+    _2: $value1
+  };
+}
+function $Catch($value0, $value1) {
+  return {
+    tag: "Catch",
+    _1: $value0,
+    _2: $value1
+  };
+}
+function $Pure($value0) {
+  return {
+    tag: "Pure",
+    _1: $value0
+  };
+}
+function $Right($value0) {
+  return {
+    tag: "Right",
+    _1: $value0
+  };
+}
+function $Run($value0) {
+  return {
+    tag: "Run",
+    _1: $value0
+  };
+}
+function $Throw($value0) {
+  return {
+    tag: "Throw",
+    _1: $value0
+  };
+}
 function delay(milliseconds) {
   return Iris_Effect_Eff.async((callback) => {
     const $action = setTimeout(milliseconds)(callback(/* @__PURE__ */ $Right(Data_Unit.unit)));

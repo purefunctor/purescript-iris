@@ -3,14 +3,18 @@ import * as Data_Functor from "../Data.Functor/index.js";
 import * as Effect from "../Effect/index.js";
 import * as Iris_Effect_Eff from "../Iris.Effect.Eff/index.js";
 import * as $runtime from "../runtime.js";
-const $Pure = ($value0) => ({
-  tag: "Pure",
-  _1: $value0
-});
-const $Run = ($value0) => ({
-  tag: "Run",
-  _1: $value0
-});
+function $Pure($value0) {
+  return {
+    tag: "Pure",
+    _1: $value0
+  };
+}
+function $Run($value0) {
+  return {
+    tag: "Run",
+    _1: $value0
+  };
+}
 function guardThenFail(action) {
   return (environment) => {
     return /* @__PURE__ */ $Run(() => {

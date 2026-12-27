@@ -11,11 +11,13 @@ import * as Data_Semigroup from "../Data.Semigroup/index.js";
 import "../Data.Show/index.js";
 import { showIntImpl as Data_Show_showIntImpl } from "../Data.Show/foreign.js";
 import * as $runtime from "../runtime.js";
-const $Pair = ($value0, $value1) => ({
-  tag: "Pair",
-  _1: $value0,
-  _2: $value1
-});
+function $Pair($value0, $value1) {
+  return {
+    tag: "Pair",
+    _1: $value0,
+    _2: $value1
+  };
+}
 export const Pair = ($value0) => ($value1) => ({
   tag: "Pair",
   _1: $value0,

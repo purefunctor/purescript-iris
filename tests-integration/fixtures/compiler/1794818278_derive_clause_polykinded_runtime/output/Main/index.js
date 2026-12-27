@@ -10,10 +10,12 @@ import * as Data_Ordering from "../Data.Ordering/index.js";
 import "../Data.Ring/index.js";
 import * as Data_Traversable from "../Data.Traversable/index.js";
 import * as $runtime from "../runtime.js";
-const $Phantom = ($value0) => ({
-  tag: "Phantom",
-  _1: $value0
-});
+function $Phantom($value0) {
+  return {
+    tag: "Phantom",
+    _1: $value0
+  };
+}
 export const Phantom = ($value0) => ({
   tag: "Phantom",
   _1: $value0

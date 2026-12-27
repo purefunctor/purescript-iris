@@ -3,11 +3,13 @@ import * as Data_Functor from "../Data.Functor/index.js";
 import * as Data_Functor_Contravariant from "../Data.Functor.Contravariant/index.js";
 import * as Data_Profunctor from "../Data.Profunctor/index.js";
 import * as $runtime from "../runtime.js";
-const $Pair = ($value0, $value1) => ({
-  tag: "Pair",
-  _1: $value0,
-  _2: $value1
-});
+function $Pair($value0, $value1) {
+  return {
+    tag: "Pair",
+    _1: $value0,
+    _2: $value1
+  };
+}
 export const Predicate = ($value0) => ({
   tag: "Predicate",
   _1: $value0

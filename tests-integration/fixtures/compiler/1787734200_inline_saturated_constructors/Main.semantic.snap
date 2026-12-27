@@ -18,6 +18,8 @@ partial = Local 2
 repeated :: (Prim.Int -> Prim.Int) -> Prim.Array (Main.Local Prim.Int Prim.Int)
 repeated = \f -> [Local (f 3) (f 4), Local (f 3) (f 4), Local (f 5) (f 6)]
 
+foreign import duringInitialization :: Main.Local Prim.Int Prim.Int
+
 empty :: Main.Empty
 empty = Empty
 
