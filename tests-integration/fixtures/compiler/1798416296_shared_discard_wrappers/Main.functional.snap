@@ -7,15 +7,14 @@ source: tests-integration/src/fixtures.rs
       \arr%0:Uniform -> effect.bind (effect.forEach
         xs%1:Heap
         (\x%2:Unboxed(Int) ->
-          let
-            action%16:Heap = effect.uncurried.call pushImpl(x%2:Unboxed(Int), arr%0:Uniform)
-          in effect.bind action%16:Heap \ignored%17:Uniform -> effect.pure unit))
-        \$unit%3:Uniform -> effect.bind (let
-          action%13:Heap = effect.uncurried.call pushImpl(3, arr%0:Uniform)
-        in effect.bind action%13:Heap \ignored%14:Uniform -> effect.pure unit)
-          \$unit%4:Uniform -> effect.bind (let
-            action%10:Heap = effect.uncurried.call pushImpl(7, arr%0:Uniform)
-          in effect.bind action%10:Heap \ignored%11:Uniform -> effect.pure unit)
+          effect.bind (effect.uncurried.call pushImpl(x%2:Unboxed(Int), arr%0:Uniform))
+            \ignored%23:Uniform -> effect.pure unit))
+        \$unit%3:Uniform -> effect.bind (effect.bind (effect.uncurried.call pushImpl(3,
+          arr%0:Uniform))
+          \ignored%18:Uniform -> effect.pure unit)
+          \$unit%4:Uniform -> effect.bind (effect.bind (effect.uncurried.call pushImpl(7,
+            arr%0:Uniform))
+            \ignored%13:Uniform -> effect.pure unit)
             \$unit%5:Uniform -> effect.uncurried.call unsafeFreezeImpl(arr%0:Uniform))
 
 @export callbacks = \f%6:Heap ->

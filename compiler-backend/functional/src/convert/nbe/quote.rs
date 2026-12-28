@@ -351,6 +351,12 @@ where
                         let Some(value) = Rc::get_mut(position) else { break };
                         let next = match value {
                             Value::Void(Some(first), call) if call == origin => Some(first),
+                            Value::Bind(first, ..)
+                                if bound(first)
+                                    && matches!(rhs.as_ref(), Value::EffectCall(..)) =>
+                            {
+                                Some(first)
+                            }
                             Value::Let(LocalBinding { value: first, .. }, _)
                             | Value::Project(first, _)
                             | Value::Unary(_, first)

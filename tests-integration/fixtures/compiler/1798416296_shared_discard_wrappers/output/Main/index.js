@@ -12,19 +12,10 @@ export function append(xs) {
     const $length = xs.length;
     for (let $index = 0; $index < $length; $index++) {
       const x = xs[$index];
-      const action = () => {
-        return Data_Array_ST_pushImpl(x, arr);
-      };
-      action();
+      Data_Array_ST_pushImpl(x, arr);
     }
-    const action$1 = () => {
-      return Data_Array_ST_pushImpl(3 | 0, arr);
-    };
-    action$1();
-    const action$2 = () => {
-      return Data_Array_ST_pushImpl(7 | 0, arr);
-    };
-    action$2();
+    Data_Array_ST_pushImpl(3 | 0, arr);
+    Data_Array_ST_pushImpl(7 | 0, arr);
     return Data_Array_ST_unsafeFreezeImpl(arr);
   });
 }
