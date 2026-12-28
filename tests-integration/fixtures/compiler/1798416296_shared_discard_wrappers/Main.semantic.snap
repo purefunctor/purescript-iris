@@ -55,3 +55,13 @@ messages = \action -> \emit ->
         (append {semigroupString} (prefix name)
           (append {semigroupString} (prefix (append {semigroupString} name ".js"))
             (prefix (append {semigroupString} name ".purs"))))
+
+report :: (Prim.String -> Effect.Effect Prim.String) ->
+(Prim.String -> Effect.Effect Data.Unit.Unit) ->
+Effect.Effect Data.Unit.Unit
+report = \lookup -> \emit ->
+  step {bindEffect} (lookup "index.js") \path ->
+    emit
+      (append {semigroupString}
+        "Cannot find a matching entry in the current directory. Run the build command first: "
+        path)

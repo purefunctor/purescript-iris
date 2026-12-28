@@ -10,5 +10,9 @@ messages ::
   Effect.Effect Prim.String ->
   (Prim.String -> Effect.Effect Data.Unit.Unit) ->
   Effect.Effect Data.Unit.Unit
+report ::
+  (Prim.String -> Effect.Effect Prim.String) ->
+  (Prim.String -> Effect.Effect Data.Unit.Unit) ->
+  Effect.Effect Data.Unit.Unit
 
 Types

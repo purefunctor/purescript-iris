@@ -4,34 +4,45 @@ fn case_cost(arms: usize) -> usize {
     6 + 4 * arms
 }
 
-fn literal_cost(literal: &Literal) -> usize {
-    match literal {
-        Literal::String(text) => 1 + text.as_utf16().len().saturating_sub(16) / 3,
-        _ => 1,
+#[derive(Default)]
+struct Cost {
+    structure: usize,
+    text: usize,
+}
+
+impl Cost {
+    fn add_literal(&mut self, literal: &Literal) {
+        self.structure += 1;
+        if let Literal::String(text) = literal {
+            self.text += text.as_utf16().len().saturating_sub(16) / 3;
+        }
     }
 }
 
-fn cost(storage: &Storage, root: ExpressionId) -> usize {
+fn cost(storage: &Storage, root: ExpressionId) -> Cost {
     let mut pending = vec![root];
-    let mut cost = 0;
+    let mut cost = Cost::default();
     while let Some(id) = pending.pop() {
         let kind = &storage[id].kind;
-        cost += match kind {
+        match kind {
             ExpressionKind::Application { arguments, .. }
             | ExpressionKind::UncurriedApplication { arguments, synthetic: true, .. } => {
-                2 * arguments.len().max(1)
+                cost.structure += 2 * arguments.len().max(1);
             }
-            ExpressionKind::Abstraction { parameters, .. } => 3 * parameters.len(),
-            ExpressionKind::Let { bindings, .. } => 4 * bindings.len(),
-            ExpressionKind::Literal { literal } => literal_cost(literal),
-            ExpressionKind::Record { fields } => 1 + fields.len() * 3,
-            ExpressionKind::Project { field, .. } => 1 + field.name.len() / 3,
-            ExpressionKind::SynthesizedEvidence { .. } => 8,
-            _ => 1,
-        };
+            ExpressionKind::Abstraction { parameters, .. } => {
+                cost.structure += 3 * parameters.len()
+            }
+            ExpressionKind::Let { bindings, .. } => cost.structure += 4 * bindings.len(),
+            ExpressionKind::Literal { literal } => cost.add_literal(literal),
+            ExpressionKind::Record { fields } => cost.structure += 1 + fields.len() * 3,
+            ExpressionKind::Project { field, .. } => cost.structure += 1 + field.name.len() / 3,
+            ExpressionKind::SynthesizedEvidence { .. } => cost.structure += 8,
+            _ => cost.structure += 1,
+        }
 
-        if cost >= 96 {
-            return 96;
+        if cost.structure >= 96 {
+            cost.structure = 96;
+            break;
         }
 
         for_each_expression_child(kind, |child| pending.push(child));
@@ -87,7 +98,7 @@ where
             return None;
         }
 
-        let mut score = 0;
+        let mut score = Cost::default();
         if let Some(global) = generated
             && let Value::Closure(env, _, _, body, _) = value.as_ref()
             && env.module.is_some()
@@ -98,27 +109,34 @@ where
             self.reify_method = true;
             self.shared.borrow_mut().remove(&Rc::as_ptr(&value));
             let normal = self.quote(&value, &mut score, 0)?;
-            return (score <= 60).then_some(normal);
+            return (score.structure + score.text <= 60).then_some(normal);
         }
 
         let normal = self.quote(&value, &mut score, 0)?;
 
         if position == EffectPosition::Executed && matches!(normal.as_ref(), Value::EffectCall(..))
         {
-            score = score.saturating_sub(2);
+            score.structure = score.structure.saturating_sub(2);
         }
+
+        let costs = || {
+            let original = cost(storage, id);
+            let extra_text = score.text.saturating_sub(original.text);
+            (score.structure + extra_text, original.structure)
+        };
 
         if let ExpressionKind::Case { alternatives, .. } = &storage[id].kind {
             if !self.simplified_match.get() {
                 return None;
             }
 
-            let original = cost(storage, id) - 1 + case_cost(alternatives.len());
-            return (score < original).then_some(normal);
+            let (score, original) = costs();
+            return (score < original - 1 + case_cost(alternatives.len())).then_some(normal);
         }
 
         if !first {
-            return (score < cost(storage, id)).then_some(normal);
+            let (score, original) = costs();
+            return (score < original).then_some(normal);
         }
 
         let mut result = normal.as_ref();
@@ -146,11 +164,9 @@ where
         } else {
             0
         };
-        if score > cost(storage, id) + growth {
-            return None;
-        }
 
-        Some(normal)
+        let (score, original) = costs();
+        (score <= original + growth).then_some(normal)
     }
 
     fn removed_function_cost(&self, root: ExpressionId) -> usize {
@@ -173,7 +189,7 @@ where
             return 0;
         }
 
-        cost(storage, value)
+        cost(storage, value).structure
     }
 
     fn can_extract_method(&self, root: ExpressionId, method: GlobalId, value: &V) -> bool {
@@ -266,9 +282,9 @@ where
         }
     }
 
-    fn quote(&self, v: &V, score: &mut usize, depth: usize) -> Option<V> {
+    fn quote(&self, v: &V, score: &mut Cost, depth: usize) -> Option<V> {
         self.tick()?;
-        if depth > 48 || *score > 176 {
+        if depth > 48 || score.structure > 176 {
             return None;
         }
 
@@ -279,30 +295,32 @@ where
             *level = usize::MAX;
         }
 
-        let initial_score = *score;
+        let initial_score = score.structure;
         let mut child = |v: &V| self.quote(v, score, depth + 1);
         let (normal, cost) = match v.as_ref() {
             Value::Saved(original, _) => return child(original),
             Value::Original(id) => {
-                *score += cost(&self.context.storage, *id);
+                let original = cost(&self.context.storage, *id);
+                score.structure += original.structure;
+                score.text += original.text;
                 return Some(v.clone());
             }
             Value::Global(g) => {
                 self.visible(g)?;
-                *score += 1;
+                score.structure += 1;
                 return Some(v.clone());
             }
             Value::Local(p, _) => {
                 *self.uses.borrow_mut().entry(p.id).or_default() += 1;
-                *score += 1;
+                score.structure += 1;
                 return Some(v.clone());
             }
             Value::Literal(literal, _) => {
-                *score += literal_cost(literal);
+                score.add_literal(literal);
                 return Some(v.clone());
             }
             Value::Trivial | Value::Evidence(_) => {
-                *score += 1;
+                score.structure += 1;
                 return Some(v.clone());
             }
             Value::Closure(env, patterns, offset, body, kind) => {
@@ -353,7 +371,7 @@ where
                 let mut body = child(body)?;
 
                 if self.uses.borrow().get(&p.id) == Some(&1) {
-                    let small_bind = *score - initial_score <= 32;
+                    let small_bind = score.structure - initial_score <= 32;
                     let demanded = |v: &&mut V| bound(v) || !self.stable(v);
                     let effect = |v: &V| match v.as_ref() {
                         Value::Original(id) => {
@@ -367,7 +385,7 @@ where
                     loop {
                         if bound(position) {
                             *position = rhs;
-                            *score -= 1;
+                            score.structure -= 1;
                             return Some(body);
                         }
 
@@ -520,7 +538,7 @@ where
             }
         };
 
-        *score += cost;
+        score.structure += cost;
         Some(Rc::new(normal))
     }
 }

@@ -73,4 +73,13 @@ export function messages(action) {
     };
   };
 }
+export function report(lookup) {
+  return (emit) => {
+    const $action = lookup("index.js");
+    return () => {
+      const path = $action();
+      return emit("Cannot find a matching entry in the current directory. Run the build command first: " + path)();
+    };
+  };
+}
 const $specialized1 = /* @__PURE__ */ Library.ignore(Data_Functor.functorFn);
