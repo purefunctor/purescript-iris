@@ -465,9 +465,17 @@ where
                         };
                         let [pattern] = parameters.as_ref() else { return None };
 
-                        let parameter = self.fresh("bindValue".into(), Representation::Uniform)?;
+                        let (parameter, pattern) = match &self.context.storage[*pattern].kind {
+                            PatternKind::Named { parameter, pattern } => {
+                                (parameter.clone(), *pattern)
+                            }
+                            _ => {
+                                (self.fresh("bindValue".into(), Representation::Uniform)?, *pattern)
+                            }
+                        };
+
                         let body =
-                            Value::LetPattern(*pattern, parameter.clone(), *body, lambda.origin);
+                            Value::LetPattern(pattern, parameter.clone(), *body, lambda.origin);
                         (parameter, Rc::new(body), 1)
                     }
                     Value::Lambda(parameters, body, Lambda::Curried) => {

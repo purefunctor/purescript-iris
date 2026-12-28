@@ -56,10 +56,9 @@ export function indexed(xs) {
 }
 export function destructure(action) {
   return () => {
-    const bindValue = action();
-    const $record = bindValue;
-    const left = bindValue.left;
-    const right = bindValue.right;
+    const $record = action();
+    const left = $record.left;
+    const right = $record.right;
     return left - right | 0;
   };
 }
