@@ -1,4 +1,4 @@
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 use std::iter;
 use std::sync::Arc;
 
@@ -6,14 +6,23 @@ use building_types::{QueryResult, Severity};
 use files::{FileId, ForeignFileCandidates, ForeignSourceKind};
 use indexing::{IndexedModule, IndexedTermItemKind, TermItemId};
 use oxc_allocator::Allocator;
+use oxc_ast::ast::{
+    ArrowFunctionExpression, AssignmentTargetPropertyIdentifier, BindingPattern, Declaration,
+    Expression, FormalParameters, Function, IdentifierReference, SimpleAssignmentTarget, Statement,
+    VariableDeclarationKind,
+};
+use oxc_ast_visit::{Visit, walk};
 use oxc_parser::Parser;
 use oxc_span::SourceType;
-use oxc_syntax::module_record::{ExportEntry, ExportExportName};
+use oxc_syntax::module_record::{ExportEntry, ExportExportName, ExportLocalName};
 use smol_str::SmolStr;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ForeignModule {
     pub exports: BTreeSet<SmolStr>,
+    pub constants: BTreeSet<SmolStr>,
+    pub pure_prefixes: BTreeMap<SmolStr, usize>,
+    pub forwarders: BTreeMap<SmolStr, usize>,
     pub errors: Arc<[Arc<str>]>,
 }
 
@@ -56,7 +65,13 @@ pub fn parse_module(kind: ForeignSourceKind, content: &str) -> ForeignModule {
     let errors = parsed.diagnostics.into_iter().map(|diagnostic| diagnostic.to_string().into());
     let errors: Arc<[_]> = errors.collect();
     if !errors.is_empty() {
-        return ForeignModule { exports: BTreeSet::new(), errors };
+        return ForeignModule {
+            exports: BTreeSet::new(),
+            constants: BTreeSet::new(),
+            pure_prefixes: BTreeMap::new(),
+            forwarders: BTreeMap::new(),
+            errors,
+        };
     }
 
     let local_exports = parsed.module_record.local_export_entries.iter();
@@ -65,7 +80,271 @@ pub fn parse_module(kind: ForeignSourceKind, content: &str) -> ForeignModule {
     let exports = entries.filter_map(export_name);
     let exports = exports.collect();
 
-    ForeignModule { exports, errors }
+    let mut functions = BTreeMap::new();
+    let mut aliases = BTreeMap::new();
+    let mut variables = BTreeSet::new();
+    let mut locals = BTreeMap::new();
+
+    for statement in &parsed.program.body {
+        let declaration = match statement {
+            Statement::ExportDeclaration(export) => Some(&export.declaration),
+            _ => statement.as_declaration(),
+        };
+        let declaration = match declaration {
+            Some(Declaration::VariableDeclaration(declaration)) => declaration,
+            Some(Declaration::FunctionDeclaration(function)) => {
+                let Some(id) = &function.id else { continue };
+                let prefix = if simple_function(function)
+                    && let Some(body) = &function.body
+                    && let [Statement::ReturnStatement(return_statement)] =
+                        body.statements.as_slice()
+                    && let Some(value) = &return_statement.argument
+                    && is_closure(value)
+                {
+                    1 + pure_prefix(value, &variables)
+                } else {
+                    0
+                };
+
+                functions.insert(SmolStr::new(id.name.as_str()), prefix);
+                continue;
+            }
+            _ => {
+                aliases.clear();
+                continue;
+            }
+        };
+
+        if declaration.kind.is_using() {
+            aliases.clear();
+            continue;
+        }
+
+        for variable in &declaration.declarations {
+            let (BindingPattern::BindingIdentifier(id), Some(value)) =
+                (&variable.id, &variable.init)
+            else {
+                aliases.clear();
+                continue;
+            };
+
+            if declaration.kind == VariableDeclarationKind::Var {
+                variables.insert(id.name.as_str());
+            }
+
+            let prefix = match value.without_parentheses() {
+                Expression::Identifier(reference) => {
+                    aliases.get(reference.name.as_str()).copied().unwrap_or(0)
+                }
+                value => pure_prefix(value, &variables),
+            };
+
+            if declaration.kind == VariableDeclarationKind::Const {
+                locals.insert(id.name.as_str(), (prefix, forwarding_arity(value)));
+            }
+
+            if prefix == 0 {
+                aliases.clear();
+            } else {
+                aliases.insert(id.name.as_str(), prefix);
+            }
+        }
+    }
+
+    if !functions.is_empty() {
+        StableFunctions { inner: &mut functions }.visit_program(&parsed.program);
+    }
+
+    let mut constants = BTreeSet::new();
+    let mut pure_prefixes = BTreeMap::new();
+    let mut forwarders = BTreeMap::new();
+
+    for entry in &parsed.module_record.local_export_entries {
+        let ExportLocalName::Name(local) = &entry.local_name else { continue };
+        let Some(name) = export_name(entry) else { continue };
+        let local = local.name.as_str();
+        let Some((prefix, arity)) = locals
+            .get(local)
+            .copied()
+            .or_else(|| functions.get(local).map(|prefix| (*prefix, None)))
+        else {
+            continue;
+        };
+
+        constants.insert(SmolStr::clone(&name));
+        if prefix > 0 {
+            pure_prefixes.insert(SmolStr::clone(&name), prefix);
+        }
+        if let Some(arity) = arity {
+            forwarders.insert(name, arity);
+        }
+    }
+
+    ForeignModule { exports, constants, pure_prefixes, forwarders, errors }
+}
+
+struct StableFunctions<'a> {
+    inner: &'a mut BTreeMap<SmolStr, usize>,
+}
+
+impl<'a> Visit<'a> for StableFunctions<'_> {
+    fn visit_identifier_reference(&mut self, reference: &IdentifierReference<'a>) {
+        if reference.name == "eval" {
+            self.inner.clear();
+        }
+    }
+
+    fn visit_simple_assignment_target(&mut self, target: &SimpleAssignmentTarget<'a>) {
+        if let SimpleAssignmentTarget::AssignmentTargetIdentifier(id) = target {
+            self.inner.remove(id.name.as_str());
+        }
+        walk::walk_simple_assignment_target(self, target);
+    }
+
+    fn visit_assignment_target_property_identifier(
+        &mut self,
+        target: &AssignmentTargetPropertyIdentifier<'a>,
+    ) {
+        self.inner.remove(target.binding.name.as_str());
+        walk::walk_assignment_target_property_identifier(self, target);
+    }
+}
+
+fn simple_function(function: &Function<'_>) -> bool {
+    !function.r#async && !function.generator && simple_parameters(&function.params)
+}
+
+fn simple_arrow(arrow: &ArrowFunctionExpression<'_>) -> bool {
+    !arrow.r#async && simple_parameters(&arrow.params)
+}
+
+fn simple_parameters(parameters: &FormalParameters<'_>) -> bool {
+    parameters.rest.is_none()
+        && parameters.items.iter().all(|parameter| {
+            parameter.initializer.is_none()
+                && matches!(parameter.pattern, BindingPattern::BindingIdentifier(_))
+        })
+}
+
+fn is_closure(value: &Expression<'_>) -> bool {
+    matches!(
+        value.without_parentheses(),
+        Expression::FunctionExpression(_) | Expression::ArrowFunctionExpression(_)
+    )
+}
+
+fn forwarding_arity(mut value: &Expression<'_>) -> Option<usize> {
+    let mut names = Vec::new();
+    loop {
+        let (parameters, body, expression) = match value.without_parentheses() {
+            Expression::FunctionExpression(function)
+                if function.id.is_none() && simple_function(function) =>
+            {
+                (&function.params, function.body.as_deref(), None)
+            }
+            Expression::ArrowFunctionExpression(arrow) if simple_arrow(arrow) => {
+                (&arrow.params, arrow.body.as_function_body(), arrow.get_expression())
+            }
+            _ => return None,
+        };
+
+        let [parameter] = parameters.items.as_slice() else { return None };
+        let BindingPattern::BindingIdentifier(id) = &parameter.pattern else { return None };
+        if names.contains(&id.name.as_str()) {
+            return None;
+        }
+        names.push(id.name.as_str());
+
+        value = expression.or_else(|| {
+            let [Statement::ReturnStatement(return_statement)] = body?.statements.as_slice() else {
+                return None;
+            };
+            return_statement.argument.as_ref()
+        })?;
+
+        let Expression::CallExpression(call) = value.without_parentheses() else { continue };
+        let Expression::Identifier(callee) = &call.callee else { return None };
+        let (function, parameters) = names.split_first()?;
+        if call.optional || callee.name != *function || call.arguments.len() != parameters.len() {
+            return None;
+        }
+
+        let forwarded = call.arguments.iter().zip(parameters).all(|(argument, name)| {
+            matches!(argument.as_expression(), Some(Expression::Identifier(id)) if id.name == *name)
+        });
+        return forwarded.then_some(names.len());
+    }
+}
+
+fn pure_prefix(mut value: &Expression<'_>, variables: &BTreeSet<&str>) -> usize {
+    let mut prefix = 0;
+    let mut arguments = Vec::new();
+
+    loop {
+        let (parameters, body, expression) = match value.without_parentheses() {
+            Expression::FunctionExpression(function) if simple_function(function) => {
+                (&function.params, function.body.as_deref(), None)
+            }
+            Expression::ArrowFunctionExpression(arrow) if simple_arrow(arrow) => {
+                (&arrow.params, arrow.body.as_function_body(), arrow.get_expression())
+            }
+            _ => return prefix,
+        };
+
+        for parameter in &parameters.items {
+            if let BindingPattern::BindingIdentifier(id) = &parameter.pattern {
+                arguments.push(id.name.as_str());
+            }
+        }
+
+        let inert = |expression: &Expression<'_>| {
+            is_closure(expression)
+                || matches!(
+                    expression.without_parentheses(),
+                    Expression::Identifier(id) if arguments.contains(&id.name.as_str())
+                )
+        };
+        let known = |expression: &Expression<'_>| {
+            matches!(
+                expression.without_parentheses(),
+                Expression::Identifier(id) if variables.contains(id.name.as_str())
+            )
+        };
+
+        let statements = body.map(|body| body.statements.as_slice()).unwrap_or_default();
+        if let [Statement::IfStatement(branch), Statement::ReturnStatement(fallback)] = statements
+            && branch.alternate.is_none()
+            && known(&branch.test)
+            && let Statement::BlockStatement(block) = &branch.consequent
+            && let [Statement::ReturnStatement(return_statement)] = block.body.as_slice()
+            && return_statement.argument.as_ref().is_some_and(inert)
+            && fallback.argument.as_ref().is_some_and(inert)
+        {
+            return prefix + 1;
+        }
+
+        let returned = expression.or_else(|| {
+            let [Statement::ReturnStatement(return_statement)] = statements else {
+                return None;
+            };
+            return_statement.argument.as_ref()
+        });
+        let Some(next) = returned else { return prefix };
+
+        if let Expression::ConditionalExpression(branch) = next.without_parentheses()
+            && known(&branch.test)
+            && inert(&branch.consequent)
+            && inert(&branch.alternate)
+        {
+            return prefix + 1;
+        }
+
+        if !is_closure(next) {
+            return prefix;
+        }
+        prefix += 1;
+        value = next;
+    }
 }
 
 fn export_name(entry: &ExportEntry<'_>) -> Option<SmolStr> {
@@ -134,6 +413,104 @@ mod tests {
     use files::ForeignSourceKind;
 
     use super::parse_module;
+
+    #[test]
+    fn pure_prefix_stops_before_eager_code_or_parameter_binding() {
+        let module = parse_module(
+            ForeignSourceKind::JavaScript,
+            r#"
+            export const curry = x => function (y) { return z => x(y, z); };
+            export const nested = x => ({ y }) => z => z;
+            export const eager = x => { observe(x); return y => y; };
+            export const defaults = (x = observe()) => y => x;
+            export const destructure = ([x]) => y => x;
+            export let mutable = x => y => y;
+            export const force = f => f();
+            export const optional = f => f?.();
+            export const asyncForce = async f => f();
+        "#,
+        );
+
+        assert!(module.errors.is_empty());
+        assert_eq!(module.pure_prefixes.len(), 2);
+        assert_eq!(module.pure_prefixes["curry"], 2);
+        assert_eq!(module.pure_prefixes["nested"], 1);
+        assert_eq!(module.forwarders.len(), 2);
+        assert_eq!(module.forwarders["curry"], 3);
+        assert_eq!(module.forwarders["force"], 1);
+    }
+
+    #[test]
+    fn only_stable_closure_exports_have_pure_prefixes() {
+        let module = parse_module(
+            ForeignSourceKind::JavaScript,
+            r#"
+            var shared = x => y => z => x(y, z);
+            export const first = shared, second = shared;
+            shared = observe;
+            export const replaced = shared;
+            export function stable(x) { return y => x(y); }
+            const applied = stable(f);
+            export function mutable(x) { return y => x(y); }
+            export function destructured(x) { return y => x(y); }
+            export function reassigned(x) { return x; }
+            function local(x) { return y => x(y); }
+            const privateForce = f => f();
+            export { local as renamed, mutable as changed, privateForce as force };
+            export { external } from "other";
+            export function replace() {
+                mutable = observe;
+                ({ destructured } = source);
+                (reassigned) = observe;
+            }
+        "#,
+        );
+
+        assert!(module.errors.is_empty());
+        assert!(module.constants.contains("stable"));
+        assert!(module.constants.contains("replace"));
+        assert!(!module.constants.contains("mutable"));
+        assert!(!module.constants.contains("destructured"));
+        assert!(!module.constants.contains("reassigned"));
+        assert!(module.constants.contains("renamed"));
+        assert!(!module.constants.contains("local"));
+        assert!(!module.constants.contains("changed"));
+        assert!(!module.constants.contains("external"));
+        assert_eq!(module.forwarders["force"], 1);
+        assert_eq!(module.pure_prefixes.len(), 4);
+        assert_eq!(module.pure_prefixes["renamed"], 1);
+        assert_eq!(module.pure_prefixes["first"], 2);
+        assert_eq!(module.pure_prefixes["second"], 2);
+        assert_eq!(module.pure_prefixes["stable"], 1);
+
+        let module = parse_module(
+            ForeignSourceKind::JavaScript,
+            "export function f(x) { return y => x(y); } eval('f = observe');",
+        );
+        assert!(module.errors.is_empty());
+        assert!(module.constants.is_empty());
+        assert!(module.pure_prefixes.is_empty());
+    }
+
+    #[test]
+    fn conditional_closure_selection_requires_inert_tests_and_branches() {
+        let module = parse_module(
+            ForeignSourceKind::JavaScript,
+            r#"
+            var enabled = detect();
+            export const select = fallback => enabled ? x => x : fallback;
+            export const nested = fallback => f => { if (enabled) { return x => f(x); } return fallback; };
+            export const eager = fallback => enabled ? fallback() : x => x;
+            export const getter = fallback => enabled ? object.method : fallback;
+            export const unknown = fallback => missing ? x => x : fallback;
+        "#,
+        );
+
+        assert!(module.errors.is_empty());
+        assert_eq!(module.pure_prefixes.len(), 2);
+        assert_eq!(module.pure_prefixes["select"], 1);
+        assert_eq!(module.pure_prefixes["nested"], 2);
+    }
 
     #[test]
     fn jsx_modules_are_parsed_with_jsx_syntax_enabled() {
