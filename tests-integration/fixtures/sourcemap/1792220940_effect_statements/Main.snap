@@ -127,7 +127,8 @@ source: tests-integration/src/fixtures.rs
    |   ^ (bound) 51:6 Library.ignore action
    |                ^ 51:6 Library.ignore action
 47 |     measure(name);
-   |     ^ 50:16 runEffectFn1 measure name
+   |     ^ 50:29 measure name
+   |             ^ 50:37 name
    |                 ^ 51:6 Library.ignore action
 48 |     return Data_Unit.unit;
    |     ^ 51:6 Library.ignore action

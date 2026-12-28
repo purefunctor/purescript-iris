@@ -69,6 +69,7 @@ enum Value {
     Case(Vec<V>, Vec<(Vec<Match>, V, Option<Origin>)>),
     Pure(V),
     Void(Option<V>, Option<Origin>),
+    BindWith(V, V, Option<Origin>),
     Bind(V, Parameter, V, Option<Origin>),
     EffectCall(V, Vec<V>, Option<Origin>),
     Getter(Field),
@@ -261,10 +262,6 @@ where
         let kind = &context.storage[id].kind;
         if let ExpressionKind::Let { recursive: false, bindings, body } = kind
             && let [binding] = bindings.as_ref()
-            && matches!(
-                context.storage[*body].kind,
-                ExpressionKind::Effect { effect: EffectExpression::Bind { .. } }
-            )
         {
             captures.push((id, binding.expression, *body, binding.parameter.id));
         }
@@ -297,7 +294,8 @@ where
             first = action;
         }
 
-        if matches!(&storage[first].kind, ExpressionKind::Local { parameter } if parameter.id == local)
+        if first != bind
+            && matches!(&storage[first].kind, ExpressionKind::Local { parameter } if parameter.id == local)
             && crate::optimize::local_uses(storage, bind, local) == 1
         {
             storage.replace_expression(first, value);
@@ -832,7 +830,7 @@ where
             }
             E::Effect {
                 effect: EffectExpression::UncurriedApplication { function, arguments },
-            } => {
+            } if !input => {
                 let f = self.eval(env, *function)?;
                 let args = arguments.iter().map(|id| self.eval(env, *id)).collect::<Option<_>>()?;
                 Value::EffectCall(f, args, self.local_origin(env, storage[id].origin))

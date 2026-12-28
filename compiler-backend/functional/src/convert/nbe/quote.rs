@@ -271,6 +271,7 @@ where
             *level = usize::MAX;
         }
 
+        let initial_score = *score;
         let mut child = |v: &V| self.quote(v, score, depth + 1);
         let (normal, cost) = match v.as_ref() {
             Value::Saved(original, _) => return child(original),
@@ -339,6 +340,7 @@ where
                 let mut body = child(body)?;
 
                 if self.uses.borrow().get(&p.id) == Some(&1) {
+                    let small = *score - initial_score <= 20;
                     let demanded = |v: &&mut V| bound(v) || !self.stable(v);
                     let effect = |v: &V| match v.as_ref() {
                         Value::Original(id) => {
@@ -365,7 +367,8 @@ where
                             }
                             Value::Bind(first, _, then, call)
                                 if bound(first)
-                                    && (effect(&rhs) || (call == origin && effect(then))) =>
+                                    && (effect(&rhs)
+                                        || (call == origin && (effect(then) || small))) =>
                             {
                                 Some(first)
                             }
@@ -436,6 +439,29 @@ where
             Value::Pure(a) => (Value::Pure(child(a)?), 2),
             Value::Void(Some(action), origin) => (Value::Void(Some(child(action)?), *origin), 3),
             Value::Void(None, _) => return None,
+            Value::BindWith(action, continuation, origin) => {
+                let action = child(action)?;
+                let continuation = child(continuation)?;
+                let (parameter, body, cost) = match continuation.as_ref() {
+                    Value::Original(id) => {
+                        let (parameter, body) = self.context.effect_lambda(*id)?;
+                        (parameter, Rc::new(Value::Original(body)), 1)
+                    }
+                    Value::Lambda(parameters, body, Lambda::Curried) => {
+                        let [parameter] = parameters.as_slice() else { return None };
+                        (parameter.clone(), body.clone(), 1)
+                    }
+                    Value::Global(_) | Value::Local(_) => {
+                        let parameter = self.fresh("bindValue".into(), Representation::Uniform)?;
+                        let value = Rc::new(Value::Local(parameter.clone()));
+                        let body = Value::Call(continuation, vec![value], false, false, *origin);
+                        (parameter, Rc::new(body), 4)
+                    }
+                    _ => return None,
+                };
+
+                (Value::Bind(action, parameter, body, *origin), cost)
+            }
             Value::Bind(action, p, body, origin) => {
                 let action = child(action)?;
                 let level = self.level.get();
@@ -607,6 +633,7 @@ where
             },
         },
         Value::Closure(..)
+        | Value::BindWith(..)
         | Value::Void(None, _)
         | Value::Saved(..)
         | Value::Getter(_)

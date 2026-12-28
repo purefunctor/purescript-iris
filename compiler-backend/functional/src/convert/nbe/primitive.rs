@@ -364,14 +364,10 @@ where
                         self.call_origin.get(),
                     )));
                 }
-                (K::ControlBindBind, [action, continuation]) => {
-                    let Value::Saved(original, _) = continuation.as_ref() else { return None };
-                    let Value::Original(id) = original.as_ref() else { return None };
-                    let (parameter, body) = self.context.effect_lambda(*id)?;
-                    return Some(Rc::new(Value::Bind(
+                (K::ControlBindBind, [action, continuation]) if self.stable(continuation) => {
+                    return Some(Rc::new(Value::BindWith(
                         action.clone(),
-                        parameter,
-                        Rc::new(Value::Original(body)),
+                        continuation.clone(),
                         self.call_origin.get(),
                     )));
                 }

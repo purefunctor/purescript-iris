@@ -20,12 +20,19 @@ indexed = \xs ->
     (bind {bindST} new \arr ->
       discard {discardUnit} {bindST}
         (foreach xs \x ->
-          step {bindST} (push x arr) \len ->
-            let
-              action :: Control.Monad.ST.Internal.ST r Prim.Int
-              action = push (mul {semiringInt} len 10) arr
-            in
-              ignore {functorST} action) \_ ->
+          let
+            first :: Control.Monad.ST.Internal.ST r Prim.Int
+            first = push x arr
+          in
+            step {bindST} first \len ->
+              let
+                action :: Control.Monad.ST.Internal.ST r Prim.Int
+                action = push (mul {semiringInt} len 10) arr
+              in
+                ignore {functorST} action) \_ ->
         discard {discardUnit} {bindST}
           (ignore {functorST} (step {bindST} (push 7 arr) \len -> push len arr)) \_ ->
-          unsafeFreeze arr)
+          discard {discardUnit} {bindST}
+            (ignore {functorST}
+              (twice {bindST} (push 8 arr) \len -> push (add {semiringInt} len 10) arr)) \_ ->
+            unsafeFreeze arr)

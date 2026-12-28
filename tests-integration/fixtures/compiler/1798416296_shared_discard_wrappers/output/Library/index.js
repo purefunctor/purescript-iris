@@ -6,3 +6,6 @@ export function ignore(functorFDict) {
 export function step(bindMDict) {
   return (action) => (next) => /* @__PURE__ */ Control_Bind.bind(bindMDict)(action)(next);
 }
+export function twice(bindMDict) {
+  return (action) => (next) => /* @__PURE__ */ Control_Bind.bind(bindMDict)(/* @__PURE__ */ Control_Bind.bind(bindMDict)(action)(next))(next);
+}

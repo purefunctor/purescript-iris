@@ -40,6 +40,16 @@ export function indexed(xs) {
     }
     const len$1 = Data_Array_ST_pushImpl(7 | 0, arr);
     Data_Array_ST_pushImpl(len$1, arr);
+    const $function$1 = Library.twice(Control_Monad_ST_Internal.bindST);
+    const action = /* @__PURE__ */ $function$1(() => {
+      return Data_Array_ST_pushImpl(8 | 0, arr);
+    })((len$2) => {
+      const $argument$1 = len$2 + (10 | 0) | 0;
+      return () => {
+        return Data_Array_ST_pushImpl($argument$1, arr);
+      };
+    });
+    action();
     return Data_Array_ST_unsafeFreezeImpl(arr);
   });
 }
