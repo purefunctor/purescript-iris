@@ -6,8 +6,8 @@ export function both(hasBundleFirstSecondServicesDict) {
 export function reading(bothServicesDict) {
   return (services) => {
     const Has0Dict = /* @__PURE__ */ bothServicesDict.Has0();
-    const $scrutinee = Has0Dict.service0.getService(services);
-    const $scrutinee$1 = Has0Dict.service1.getService(services);
+    const $scrutinee = (0, Has0Dict.service0.getService)(services);
+    const $scrutinee$1 = (0, Has0Dict.service1.getService)(services);
     const first = $scrutinee;
     const second = $scrutinee$1;
     return (first * (100 | 0) | 0) + second | 0;

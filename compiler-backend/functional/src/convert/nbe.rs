@@ -138,6 +138,7 @@ struct Evaluator<'a, 'c, Q> {
     forced: Cell<bool>,
     reductions: Cell<usize>,
     callbacks: Cell<usize>,
+    recursive_worker: bool,
     reify_method: bool,
     expand_matches: bool,
     expanded_match: Cell<bool>,
@@ -184,7 +185,8 @@ where
             let id = declaration.global.id;
             let generated =
                 (!declaration.exported && matches!(id, GlobalId::Generated(..))).then_some(id);
-            pending.push((root, 0, generated, EffectPosition::Constructed));
+            let recursive = declaration.recursive_group.is_some();
+            pending.push((root, 0, generated, EffectPosition::Constructed, recursive));
         }
     }
 
@@ -197,7 +199,7 @@ where
     let uses = RefCell::default();
     let mut captures = Vec::new();
 
-    while let Some((id, mut round, generated, position)) = pending.pop() {
+    while let Some((id, mut round, generated, position, recursive_worker)) = pending.pop() {
         if !visited.insert(&context.storage, id) {
             continue;
         }
@@ -244,6 +246,7 @@ where
                 forced: Cell::new(false),
                 reductions: Cell::new(0),
                 callbacks: Cell::new(0),
+                recursive_worker,
                 reify_method: false,
                 expand_matches,
                 expanded_match: Cell::new(false),
@@ -287,6 +290,11 @@ where
             ExpressionKind::Effect { .. } => EffectPosition::Executed,
             _ => position,
         };
+        let recursive_binding = match kind {
+            ExpressionKind::Let { recursive: true, body, .. } => Some(*body),
+            _ => None,
+        };
+
         for_each_evaluated_child(kind, position, |child, evaluation| {
             let original = (child.into_raw().into_u32() as usize) < original_count;
             pending.push((
@@ -294,6 +302,7 @@ where
                 if original { 0 } else { round },
                 None,
                 evaluation.effect_position,
+                recursive_worker || recursive_binding.is_some_and(|body| child != body),
             ));
         });
     }

@@ -20,6 +20,11 @@ where
         self.tick()?;
 
         match record.as_ref() {
+            Value::Local(..)
+                if self.recursive_worker && matches!(field.identity, FieldIdentity::Member(..)) =>
+            {
+                return Some(Rc::new(Value::Project(record, Field::clone(field))));
+            }
             Value::Saved(_, value) => return self.project(Rc::clone(value), field),
             Value::Let(binding, body) => {
                 let projected = self.project(Rc::clone(body), field)?;

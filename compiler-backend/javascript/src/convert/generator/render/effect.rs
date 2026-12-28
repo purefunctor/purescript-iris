@@ -127,6 +127,7 @@ impl Generator<'_> {
         }
 
         let effect = self.expression_value(tree, writer, expression, context)?;
+        let effect = self.call_target(tree, expression, effect);
         let value = tree.call(effect, Vec::new());
         self.render_destination(tree, writer, value, destination);
         Ok(())

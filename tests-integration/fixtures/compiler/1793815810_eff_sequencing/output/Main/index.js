@@ -14,7 +14,7 @@ function program(hasCounterServicesDict) {
       return {
         tag: "Run",
         _1: () => {
-          const offset = hasCounterServicesDict.getService(environment);
+          const offset = (0, hasCounterServicesDict.getService)(environment);
           const effArgument = step("first")(input);
           const first = effArgument();
           const $function = throughMonad(Iris_Effect_Eff.monadEff);

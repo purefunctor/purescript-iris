@@ -349,7 +349,8 @@ impl Generator<'_> {
                 }
 
                 let pure = *synthetic || self.pure_partials.contains(&expression);
-                let mut function = self.rendered_expression(tree, writer, *function, context)?;
+                let mut function = self.render_call_target(tree, writer, *function, context)?;
+
                 if pure {
                     tree.clear_call_purity(&function.value);
                 }
@@ -393,7 +394,7 @@ impl Generator<'_> {
                     return self.render_zip_fold(tree, writer, context, fold);
                 }
 
-                let mut function = self.rendered_expression(tree, writer, *function, context)?;
+                let mut function = self.render_call_target(tree, writer, *function, context)?;
                 if *synthetic {
                     tree.clear_call_purity(&function.value);
                 }
@@ -484,6 +485,34 @@ impl Generator<'_> {
                 unreachable!("invariant violated: atomic functional expression was not inlineable")
             }
         }
+    }
+
+    fn render_call_target<'t>(
+        &self,
+        tree: &mut Tree<'t>,
+        writer: &mut Writer<'t>,
+        function: FunctionalExpressionId,
+        context: &mut FunctionContext,
+    ) -> ModuleResult<RenderedExpression> {
+        let mut target = self.rendered_expression(tree, writer, function, context)?;
+        target.value = self.call_target(tree, function, target.value);
+
+        Ok(target)
+    }
+
+    pub fn call_target(
+        &self,
+        tree: &mut Tree,
+        function: FunctionalExpressionId,
+        value: ExpressionId,
+    ) -> ExpressionId {
+        if let ExpressionKind::Project { field, .. } = &self.module.storage[function].kind
+            && matches!(field.identity, FieldIdentity::Member(..))
+        {
+            return tree.unbound(value);
+        }
+
+        value
     }
 
     fn render_zip_fold<'t>(

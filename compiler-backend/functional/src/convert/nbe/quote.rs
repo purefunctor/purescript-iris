@@ -159,6 +159,13 @@ where
             result = body.as_ref();
         }
 
+        if generated.is_some()
+            && let Value::Lambda(_, body, _) = result
+            && matches!(body.as_ref(), Value::Recursive(..))
+        {
+            return (score.structure + score.text <= 60).then_some(normal);
+        }
+
         let growth = if self.forced.get() {
             80
         } else if matches!(result, Value::Recursive(..)) {

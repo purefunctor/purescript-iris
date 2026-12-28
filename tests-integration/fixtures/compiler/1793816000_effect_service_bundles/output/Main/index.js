@@ -2,8 +2,8 @@ import * as Iris_Effect_Environment from "../Iris.Effect.Environment/index.js";
 import { insertKey as Iris_Effect_Environment_insertKey } from "../Iris.Effect.Environment/foreign.js";
 export function reading(hasBundleFirstSecondServicesDict) {
   return (services) => {
-    const $scrutinee = hasBundleFirstSecondServicesDict.service0.getService(services);
-    const $scrutinee$1 = hasBundleFirstSecondServicesDict.service1.getService(services);
+    const $scrutinee = (0, hasBundleFirstSecondServicesDict.service0.getService)(services);
+    const $scrutinee$1 = (0, hasBundleFirstSecondServicesDict.service1.getService)(services);
     const first = $scrutinee;
     const second = $scrutinee$1;
     return (first * (100 | 0) | 0) + second | 0;
@@ -20,7 +20,7 @@ export function ranked(hasShopServicesDict) {
 }
 export function tagged(hasBundleFirstBundleTaggedDict) {
   return (services) => {
-    const $scrutinee = hasBundleFirstBundleTaggedDict.service1.getService(services);
+    const $scrutinee = (0, hasBundleFirstBundleTaggedDict.service1.getService)(services);
     const value = $scrutinee;
     return value;
   };

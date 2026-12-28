@@ -5,4 +5,4 @@ source: tests-integration/src/fixtures.rs
 
 @export recursive[1] test = \semigroupADict%1:Heap ->
   \value%2:Uniform ->
-    append semigroupADict%1:Heap value%2:Uniform (test semigroupADict%1:Heap value%2:Uniform)
+    semigroupADict%1:Heap.append value%2:Uniform (test semigroupADict%1:Heap value%2:Uniform)

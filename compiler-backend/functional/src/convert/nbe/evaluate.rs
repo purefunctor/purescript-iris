@@ -5,7 +5,8 @@ use smol_str::SmolStr;
 
 use crate::tree::{
     ArrayElement, BinaryOperator, EffectExpression, ExpressionId, ExpressionKind, Field, Global,
-    Literal, Origin, Parameter, RecordUpdate, Representation, SynthesizedEvidence, UnaryOperator,
+    GlobalId, Literal, Origin, Parameter, RecordUpdate, Representation, SynthesizedEvidence,
+    UnaryOperator,
 };
 
 use super::{Environment, Evaluator, Lambda, LocalBinding, SharedValue, Value};
@@ -264,11 +265,15 @@ where
                     return None;
                 }
 
-                let callback = environment.bindings.iter().any(|(_, value)| {
-                    let Value::Saved(_, inner) = value.as_ref() else { return false };
-                    matches!(inner.as_ref(), Value::Closure(..))
-                });
-                if !callback && !self.reify_method {
+                let specializable =
+                    environment.bindings.iter().any(|(_, value)| match value.as_ref() {
+                        Value::Saved(_, inner) => matches!(inner.as_ref(), Value::Closure(..)),
+                        Value::Global(Global { id: GlobalId::Instance(instance), .. }) => {
+                            self.context.functional_core.known_instances.contains_key(instance)
+                        }
+                        _ => false,
+                    });
+                if !specializable && !self.reify_method {
                     return None;
                 }
 

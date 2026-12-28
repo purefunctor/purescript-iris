@@ -11,7 +11,7 @@ function record(hasMetricsServicesDict) {
     return {
       tag: "Run",
       _1: () => {
-        const lookups = hasMetricsServicesDict.getService(environment);
+        const lookups = (0, hasMetricsServicesDict.getService)(environment);
         const effArgument = () => {
           const section114 = lookups.value;
           const $value = section114 + (1 | 0) | 0;
@@ -33,7 +33,7 @@ function lookup(hasPoolServicesDict) {
       return {
         tag: "Run",
         _1: () => {
-          const name = hasPoolServicesDict.getService(environment);
+          const name = (0, hasPoolServicesDict.getService)(environment);
           const $result = name + ("#" + /* @__PURE__ */ Data_Show_showIntImpl(bookId));
           return {
             tag: "Pure",
@@ -50,8 +50,8 @@ function live(hasBundlePoolMetricsServicesDict) {
     return {
       tag: "Run",
       _1: () => {
-        const pool = effArgument.getService(environment);
-        const metrics = hasBundlePoolMetricsServicesDict.service1.getService(environment);
+        const pool = (0, effArgument.getService)(environment);
+        const metrics = (0, hasBundlePoolMetricsServicesDict.service1.getService)(environment);
         const services = /* @__PURE__ */ Iris_Effect_Environment.join($specialized1)(pool)(metrics);
         const $result$2 = { title: (bookId) => {
           const effArgument$1 = /* @__PURE__ */ record({ getService: (environment$1) => environment$1["Main.Metrics"] });

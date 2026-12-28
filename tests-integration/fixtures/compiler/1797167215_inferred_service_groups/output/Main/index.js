@@ -7,9 +7,9 @@ export function combined(hasBundleClockLoggerServicesDict) {
     return {
       tag: "Run",
       _1: () => {
-        const first = effArgument.getService(environment);
-        const offset = hasBundleClockLoggerServicesDict.service1.getService(environment);
-        const second = hasBundleClockLoggerServicesDict.service0.getService(environment);
+        const first = (0, effArgument.getService)(environment);
+        const offset = (0, hasBundleClockLoggerServicesDict.service1.getService)(environment);
+        const second = (0, hasBundleClockLoggerServicesDict.service0.getService)(environment);
         const $result$2 = (first + offset | 0) + second | 0;
         const $result$1 = $result$2;
         const $result = $result$1;
@@ -30,7 +30,7 @@ export function separate(hasClockServicesDict) {
           _1: () => {
             return {
               tag: "Pure",
-              _1: hasClockServicesDict.getService(environment)
+              _1: (0, hasClockServicesDict.getService)(environment)
             };
           }
         };
@@ -41,7 +41,7 @@ export function separate(hasClockServicesDict) {
           _1: () => {
             return {
               tag: "Pure",
-              _1: hasTimeServicesDict.getService(environment$1)
+              _1: (0, hasTimeServicesDict.getService)(environment$1)
             };
           }
         };

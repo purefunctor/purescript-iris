@@ -14,16 +14,16 @@ source: tests-integration/src/fixtures.rs
         if integer.less_than_or_equal n%6:Unboxed(Int) 0
           then value%7:Uniform
           else go%3:Heap (integer.subtract n%6:Unboxed(Int) 1)
-            (step stepADict%8:Heap value%7:Uniform)
+            (stepADict%8:Heap.step value%7:Uniform)
     in go%3:Heap count%4:Unboxed(Int) start%5:Uniform
 
 @export recursive[4] reduce = \stepADict%10:Heap ->
   \n%9:Unboxed(Int) value%12:Uniform ->
     if integer.less_than_or_equal n%9:Unboxed(Int) 0
-      then finish stepADict%10:Heap
-      else effect.bind (finish stepADict%10:Heap)
+      then stepADict%10:Heap.finish
+      else effect.bind stepADict%10:Heap.finish
         \next%11:Uniform -> reduce stepADict%10:Heap (integer.subtract n%9:Unboxed(Int) 1)
-          (uncurried.call combine stepADict%10:Heap(value%12:Uniform, next%11:Uniform))
+          (uncurried.call stepADict%10:Heap.combine(value%12:Uniform, next%11:Uniform))
 
 @export sumCopies = \semiringADict%18:Heap ->
   \count%14:Unboxed(Int) amount%19:Uniform start%15:Uniform ->
@@ -32,8 +32,15 @@ source: tests-integration/src/fixtures.rs
         if integer.less_than_or_equal n%16:Unboxed(Int) 0
           then value%17:Uniform
           else go%13:Heap (integer.subtract n%16:Unboxed(Int) 1)
-            (add semiringADict%18:Heap value%17:Uniform amount%19:Uniform)
+            (semiringADict%18:Heap.add value%17:Uniform amount%19:Uniform)
     in go%13:Heap count%14:Unboxed(Int) start%15:Uniform
 
 @export sumInts = \count%20:Unboxed(Int) amount%21:Unboxed(Int) start%22:Unboxed(Int) ->
-  sumCopies semiringInt count%20:Unboxed(Int) amount%21:Unboxed(Int) start%22:Unboxed(Int)
+  let
+    rec go%23:Heap = \n%24:Unboxed(Int) value%25:Uniform ->
+      if integer.less_than_or_equal n%24:Unboxed(Int) 0
+        then value%25:Uniform
+        else go%23:Heap
+          (integer.subtract n%24:Unboxed(Int) 1)
+          (integer.add value%25:Uniform amount%21:Unboxed(Int))
+  in go%23:Heap count%20:Unboxed(Int) start%22:Unboxed(Int)

@@ -21,7 +21,7 @@ source: tests-integration/src/fixtures.rs
    |       ^ 24:3 Offset offset <- Eff.service @Offset
  8 |       _1: () => {
    |       ^ 24:3 Offset offset <- Eff.service @Offset
- 9 |         const offset = hasOffsetServicesDict.getService(environment);
+ 9 |         const offset = (0, hasOffsetServicesDict.getService)(environment);
    |         ^ 24:3 Offset offset <- Eff.service @Offset
 10 |         const effArgument = record(offset);
    |         ^ 25:28 record offset)

@@ -10,7 +10,7 @@ function users(hasPoolServicesDict) {
       return {
         tag: "Run",
         _1: () => {
-          const pool = hasPoolServicesDict.getService(environment);
+          const pool = (0, hasPoolServicesDict.getService)(environment);
           const effArgument = Pool.say(log)("users " + pool);
           return {
             tag: "Bind",
@@ -31,7 +31,7 @@ function orders(hasPoolServicesDict) {
       return {
         tag: "Run",
         _1: () => {
-          const pool = hasPoolServicesDict.getService(environment);
+          const pool = (0, hasPoolServicesDict.getService)(environment);
           const effArgument = Pool.say(log)("orders " + pool);
           return {
             tag: "Bind",
@@ -53,8 +53,8 @@ function summary(hasBundleUsersOrdersServicesDict) {
       return {
         tag: "Run",
         _1: () => {
-          const fromUsers = effArgument.getService(environment);
-          const fromOrders = hasBundleUsersOrdersServicesDict.service1.getService(environment);
+          const fromUsers = (0, effArgument.getService)(environment);
+          const fromOrders = (0, hasBundleUsersOrdersServicesDict.service1.getService)(environment);
           const $result$1 = fromUsers + ("+" + fromOrders);
           const $result = $result$1;
           return {
@@ -112,7 +112,7 @@ function use(hasSummaryServicesDict) {
       return {
         tag: "Run",
         _1: () => {
-          const value = hasSummaryServicesDict.getService(environment);
+          const value = (0, hasSummaryServicesDict.getService)(environment);
           return Pool.say(log)("report " + value)(environment);
         }
       };

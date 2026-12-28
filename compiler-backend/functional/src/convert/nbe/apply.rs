@@ -60,12 +60,13 @@ where
 
         let (value, remaining) = match function.as_ref() {
             Value::Saved(_, value) => {
+                let callbacks = self.callbacks.get();
                 let result = self.apply_inner(value, arguments, uncurried, synthetic)?;
                 if let Value::Closure(_, patterns, offset, ..) = value.as_ref()
                     && let Some(parameters) = patterns.get(*offset..)
                     && arguments.len() >= parameters.len()
                 {
-                    self.callbacks.set(self.callbacks.get() + parameters.len());
+                    self.callbacks.set(callbacks + parameters.len());
                 }
                 return Some(result);
             }
@@ -225,6 +226,7 @@ where
             }
             Value::Primitive(operator) if !uncurried => {
                 let [left, right, remaining @ ..] = arguments else { return None };
+                self.callbacks.set(self.callbacks.get() + 2);
                 (self.binary(*operator, Rc::clone(left), Rc::clone(right)), remaining)
             }
             _ => return None,
