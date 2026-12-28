@@ -4,6 +4,7 @@ import Prelude
 
 import Control.Monad.ST as ST
 import Data.Array.ST as Array
+import Effect (Effect)
 import Library (ignore, step, twice)
 
 append :: Array Int -> Array Int
@@ -28,3 +29,6 @@ indexed xs = ST.run do
   ignore (step (Array.push 7 arr) \len -> Array.push len arr)
   ignore (twice (Array.push 8 arr) \len -> Array.push (len + 10) arr)
   Array.unsafeFreeze arr
+
+destructure :: Effect { left :: Int, right :: Int } -> Effect Int
+destructure action = step action \{ left, right } -> pure (left - right)

@@ -56,6 +56,7 @@ enum Value {
     Closure(Env, Arc<[PatternId]>, usize, ExpressionId, Lambda),
     Lambda(Vec<Parameter>, V, Lambda),
     Let(LocalBinding, V),
+    LetPattern(PatternId, Parameter, ExpressionId, Option<Origin>),
     Recursive(LocalBinding, V),
     Call(V, Vec<V>, bool, bool, Option<Origin>),
     Record(Vec<(Field, V)>),

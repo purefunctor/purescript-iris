@@ -2,6 +2,7 @@ import * as Control_Monad_ST_Internal from "../Control.Monad.ST.Internal/index.j
 import * as Data_Array_ST from "../Data.Array.ST/index.js";
 import * as Data_Functor from "../Data.Functor/index.js";
 import "../Data.Unit/index.js";
+import "../Effect/index.js";
 import * as Library from "../Library/index.js";
 import { pushImpl as Data_Array_ST_pushImpl, unsafeFreezeImpl as Data_Array_ST_unsafeFreezeImpl } from "../Data.Array.ST/foreign.js";
 export function append(xs) {
@@ -52,5 +53,14 @@ export function indexed(xs) {
     action();
     return Data_Array_ST_unsafeFreezeImpl(arr);
   });
+}
+export function destructure(action) {
+  return () => {
+    const bindValue = action();
+    const $record = bindValue;
+    const left = bindValue.left;
+    const right = bindValue.right;
+    return left - right | 0;
+  };
 }
 const $specialized1 = /* @__PURE__ */ Library.ignore(Data_Functor.functorFn);

@@ -36,3 +36,7 @@ indexed = \xs ->
             (ignore {functorST}
               (twice {bindST} (push 8 arr) \len -> push (add {semiringInt} len 10) arr)) \_ ->
             unsafeFreeze arr)
+
+destructure :: Effect.Effect { left :: Prim.Int, right :: Prim.Int } -> Effect.Effect Prim.Int
+destructure = \action ->
+  step {bindEffect} action \{ left, right } -> pure {applicativeEffect} (sub {ringInt} left right)

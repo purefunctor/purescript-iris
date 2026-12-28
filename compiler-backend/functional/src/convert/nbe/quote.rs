@@ -452,9 +452,23 @@ where
                 let action = child(action)?;
                 let continuation = child(continuation)?;
                 let (parameter, body, cost) = match continuation.as_ref() {
-                    Value::Original(id) => {
-                        let (parameter, body) = self.context.effect_lambda(*id)?;
+                    Value::Original(id)
+                        if let Some((parameter, body)) = self.context.effect_lambda(*id) =>
+                    {
                         (parameter, Rc::new(Value::Original(body)), 1)
+                    }
+                    Value::Original(id) => {
+                        let lambda = &self.context.storage[*id];
+                        let ExpressionKind::Abstraction { parameters, body, .. } = &lambda.kind
+                        else {
+                            return None;
+                        };
+                        let [pattern] = parameters.as_ref() else { return None };
+
+                        let parameter = self.fresh("bindValue".into(), Representation::Uniform)?;
+                        let body =
+                            Value::LetPattern(*pattern, parameter.clone(), *body, lambda.origin);
+                        (parameter, Rc::new(body), 1)
                     }
                     Value::Lambda(parameters, body, Lambda::Curried) => {
                         let [parameter] = parameters.as_slice() else { return None };
@@ -485,7 +499,11 @@ where
                 let actual = args.iter().map(child).collect::<Option<_>>()?;
                 (Value::EffectCall(f, actual, *origin), 3)
             }
-            Value::Reflect(_) | Value::Getter(_) | Value::Primitive(_) | Value::Lambda(..) => {
+            Value::Reflect(_)
+            | Value::Getter(_)
+            | Value::Primitive(_)
+            | Value::Lambda(..)
+            | Value::LetPattern(..) => {
                 return None;
             }
         };
@@ -502,6 +520,7 @@ where
     let origin = match v.as_ref() {
         Value::Call(_, _, _, _, origin)
         | Value::EffectCall(_, _, origin)
+        | Value::LetPattern(_, _, _, origin)
         | Value::Void(_, origin)
         | Value::Bind(_, _, _, origin) => *origin,
         _ => None,
@@ -522,6 +541,11 @@ where
             E::Global { global: global.clone() }
         }
         Value::Local(p) => E::Local { parameter: p.clone() },
+        Value::LetPattern(pattern, parameter, body, _) => E::LetPattern {
+            pattern: *pattern,
+            value: context.expression(E::Local { parameter: parameter.clone() }),
+            body: *body,
+        },
         Value::Literal(literal) => E::Literal { literal: literal.clone() },
         Value::Evidence(evidence) => E::SynthesizedEvidence { evidence: evidence.clone() },
         Value::Trivial => E::TrivialEvidence,
