@@ -21,7 +21,7 @@ export function fromContentLambdaPartial(dictionary) {
 export const contentOverloadString = /* @__PURE__ */ (() => {
   return {
     fromContent: (composeArgument) => {
-      return /* @__PURE__ */ Partial_Unsafe__unsafePartial(/* @__PURE__ */ ((section54) => {
+      return (/* @__PURE__ */ ((section54) => {
         return (partialDict) => {
           if (section54.tag === "Sentence") {
             const { _1: content } = section54;
@@ -29,7 +29,7 @@ export const contentOverloadString = /* @__PURE__ */ (() => {
           }
           throw $runtime.patternFailure();
         };
-      })(composeArgument));
+      })(composeArgument))();
     },
     fromContentPartialLambda: (content$1) => {
       if (content$1.tag === "Sentence") {
@@ -50,7 +50,7 @@ export const contentOverloadString = /* @__PURE__ */ (() => {
 export const contentOverloadArrayString = /* @__PURE__ */ (() => {
   return {
     fromContent: (composeArgument) => {
-      return /* @__PURE__ */ Partial_Unsafe__unsafePartial(/* @__PURE__ */ ((section120) => {
+      return (/* @__PURE__ */ ((section120) => {
         return (partialDict) => {
           if (section120.tag === "Paragraph") {
             const { _1: content } = section120;
@@ -58,7 +58,7 @@ export const contentOverloadArrayString = /* @__PURE__ */ (() => {
           }
           throw $runtime.patternFailure();
         };
-      })(composeArgument));
+      })(composeArgument))();
     },
     fromContentPartialLambda: (content$1) => {
       if (content$1.tag === "Paragraph") {

@@ -1,19 +1,5 @@
 import * as $runtime from "../runtime.js";
 import * as Data_Traversable from "../Data.Traversable/index.js";
-const $lazy_traversableProxyType = $runtime.binding("traversableProxyType", () => {
-  return {
-    Functor0: () => functorProxyType,
-    Foldable1: () => foldableProxyType,
-    traverse: (applicativeMDict) => {
-      return ($function) => {
-        return (value) => {
-          throw $runtime.patternFailure();
-        };
-      };
-    },
-    sequence: (applicativeMDict$1) => (value$1) => /* @__PURE__ */ Data_Traversable.traverse($lazy_traversableProxyType())(applicativeMDict$1)((effect0) => effect0)(value$1)
-  };
-});
 export const functorProxyType = /* @__PURE__ */ (() => {
   return { map: ($function) => {
     return (value) => {
@@ -46,4 +32,17 @@ export const foldableProxyType = /* @__PURE__ */ (() => {
     }
   };
 })();
-export const traversableProxyType = $lazy_traversableProxyType();
+export const traversableProxyType = /* @__PURE__ */ (() => {
+  return {
+    Functor0: () => functorProxyType,
+    Foldable1: () => foldableProxyType,
+    traverse: (applicativeMDict) => {
+      return ($function) => {
+        return (value) => {
+          throw $runtime.patternFailure();
+        };
+      };
+    },
+    sequence: (applicativeMDict$1) => (value$1) => /* @__PURE__ */ Data_Traversable.traverse(traversableProxyType)(applicativeMDict$1)((effect0) => effect0)(value$1)
+  };
+})();

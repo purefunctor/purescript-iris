@@ -27,6 +27,11 @@ use files::{FileId, ForeignFileId};
 
 pub trait ExternalQueries: functional::ExternalQueries {
     fn foreign_file(&self, file_id: FileId) -> QueryResult<Option<ForeignFileId>>;
+    fn foreign_pure_prefix(&self, file_id: FileId, name: &str) -> QueryResult<usize>;
+    fn foreign_forwarders(
+        &self,
+        file_id: FileId,
+    ) -> QueryResult<Vec<(functional::tree::GlobalId, usize)>>;
 }
 
 pub trait ModuleQueries: ExternalQueries {

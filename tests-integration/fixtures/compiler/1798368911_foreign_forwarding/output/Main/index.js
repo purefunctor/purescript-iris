@@ -5,7 +5,7 @@ export function indirect(x) {
 export function direct(f) {
   return (x) => {
     return (y) => {
-      return Library.forward(f)(Library.observe(x))(Library.observe(y));
+      return f(Library.observe(x), Library.observe(y));
     };
   };
 }

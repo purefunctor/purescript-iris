@@ -100,9 +100,9 @@ source: tests-integration/src/fixtures.rs
    | ^ 18:1 pause = Eff.async \callback -> do
    |              ^ (pause) 18:1 pause = Eff.async \callback -> do
    |                                             ^ 18:1 pause = Eff.async \callback -> do
-41 |   return Iris_Effect_Eff.async((callback) => {
+41 |   return /* @__PURE__ */ Iris_Effect_Eff.async((callback) => {
    |   ^ 18:9 Eff.async \callback -> do
-   |                                 ^ 18:19 \callback -> do
+   |                                                 ^ 18:19 \callback -> do
 42 |     const $action = later((composeArgument) => /* @__PURE__ */ callback({
    |     ^ 19:3 later (callback <<< Right)
    |                            ^ 19:10 callback <<< Right)

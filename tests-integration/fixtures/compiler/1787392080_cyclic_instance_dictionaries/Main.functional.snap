@@ -34,3 +34,41 @@ source: tests-integration/src/fixtures.rs
 @export result = case map functorBox (\value%11:Unboxed(Int) -> value%11:Unboxed(Int)) (Box 42) of
   Box value%12:Unboxed(Int) ->
     value%12:Unboxed(Int)
+
+@export seed = \dictionary%13:Heap -> dictionary%13:Heap.seed
+
+@export step = \dictionary%14:Heap -> dictionary%14:Heap.step
+
+@export instance seedBox = { seed: step stepBox (Box result) }
+
+@export instance stepBox = {
+  "Seed0": \() -> seedBox,
+  step:
+    \$box%15:Heap ->
+      case $box%15:Heap of
+        Box 0 ->
+          seed seedBox
+        Box _ ->
+          Box 7
+}
+
+@export check = \dictionary%16:Heap -> dictionary%16:Heap.check
+
+@export initialized = use result
+
+@export use = \n%17:Unboxed(Int) ->
+  case n%17:Unboxed(Int) of
+    0 ->
+      1
+    _ ->
+      check testInt n%17:Unboxed(Int)
+
+@export instance testInt = {
+  check:
+    \$int%18:Unboxed(Int) ->
+      case $int%18:Unboxed(Int) of
+        0 ->
+          initialized
+        _ ->
+          19
+}

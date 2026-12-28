@@ -109,10 +109,12 @@ its own implementation.
   shape or its declared PureScript type.
 - Top-level functions can appear apart from the ordered top-level values. A value initializer is a
   direct expression or an immediately invoked function.
-- If every initializer in a top-level cycle is an instance dictionary, Iris uses memoizing lazy
-  bindings from `runtime.js`. Recursive local non-function values use them too. Any other top-level
-  cycle produces a diagnostic and an initializer that throws when the module loads. Only modules
-  that need `runtime.js` import it.
+- Iris can initialize a cyclic instance dictionary directly when its fields need no values that
+  are still unavailable. A superclass thunk, for example, can refer to a dictionary declared later.
+  In the [cyclic dictionary fixture](../tests-integration/fixtures/compiler/1787392080_cyclic_instance_dictionaries/output/Main/index.js),
+  `applicativeBox` initializes directly, while `seedBox` uses a memoizing binding from `runtime.js`.
+  Recursive local non-function values also use memoizing bindings. A strict top-level cycle involving
+  a non-instance value produces a diagnostic and an initializer that throws when the module loads.
 - Cases and guards become branches and pattern tests. A non-exhaustive match can throw a
   pattern-match error at run time. Tail-recursive functions can become loops or state dispatch. Iris
   can bind intermediate values to keep evaluation order, even when neighboring expressions are

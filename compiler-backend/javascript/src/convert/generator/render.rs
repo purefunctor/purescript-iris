@@ -8,6 +8,7 @@ mod expression;
 mod function;
 mod inline;
 mod module;
+mod partial;
 mod pattern;
 mod references;
 mod structure;
@@ -49,6 +50,9 @@ pub(crate) struct Generator<'m> {
     runtime_namespace: SmolStr,
     requires_runtime: Cell<bool>,
     lazy_global_names: FxHashMap<GlobalId, SmolStr>,
+    direct_instances: FxHashSet<GlobalId>,
+    pure_partials: FxHashSet<FunctionalExpressionId>,
+    foreign_forwarders: FxHashMap<GlobalId, usize>,
     global_tail_call_groups: Vec<TailCallGroup>,
     global_tail_call_group_positions: FxHashMap<GlobalId, usize>,
     reserved_module_names: Rc<FxHashSet<SmolStr>>,
@@ -73,7 +77,7 @@ enum LocalBinding {
     Reference(SmolStr),
 }
 
-struct FunctionContext {
+pub struct FunctionContext {
     allocator: NameAllocator,
     locals: FxHashMap<LocalId, LocalBinding>,
     tail_calls: Option<TailCallContext>,

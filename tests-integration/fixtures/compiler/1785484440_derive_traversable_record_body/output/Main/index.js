@@ -7,37 +7,6 @@ export const Record = ($value0) => ({
   tag: "Record",
   _1: $value0
 });
-const $lazy_traversableRecord = $runtime.binding("traversableRecord", () => {
-  return {
-    Functor0: () => functorRecord,
-    Foldable1: () => foldableRecord,
-    traverse: (applicativeMDict) => {
-      return ($function) => {
-        return (value) => {
-          const Apply0Dict = /* @__PURE__ */ applicativeMDict.Apply0();
-          const Functor0Dict = /* @__PURE__ */ Apply0Dict.Functor0();
-          if (value.tag === "Record") {
-            const { _1: field0 } = value;
-            return /* @__PURE__ */ Data_Functor.map(Functor0Dict)((field0Result) => ({
-              tag: "Record",
-              _1: field0Result
-            }))(/* @__PURE__ */ Control_Apply.apply(Apply0Dict)(/* @__PURE__ */ Data_Functor.map(Functor0Dict)((recordField0) => {
-              return (recordField1) => {
-                return {
-                  ...field0,
-                  alpha: recordField0,
-                  zeta: recordField1
-                };
-              };
-            })($function(field0.alpha)))($function(field0.zeta)));
-          }
-          throw $runtime.patternFailure();
-        };
-      };
-    },
-    sequence: (applicativeMDict$1) => (value$1) => /* @__PURE__ */ Data_Traversable.traverse($lazy_traversableRecord())(applicativeMDict$1)((effect0) => effect0)(value$1)
-  };
-});
 export const functorRecord = /* @__PURE__ */ (() => {
   return { map: ($function) => {
     return (value) => {
@@ -93,4 +62,34 @@ export const foldableRecord = /* @__PURE__ */ (() => {
     }
   };
 })();
-export const traversableRecord = $lazy_traversableRecord();
+export const traversableRecord = /* @__PURE__ */ (() => {
+  return {
+    Functor0: () => functorRecord,
+    Foldable1: () => foldableRecord,
+    traverse: (applicativeMDict) => {
+      return ($function) => {
+        return (value) => {
+          const Apply0Dict = /* @__PURE__ */ applicativeMDict.Apply0();
+          const Functor0Dict = /* @__PURE__ */ Apply0Dict.Functor0();
+          if (value.tag === "Record") {
+            const { _1: field0 } = value;
+            return /* @__PURE__ */ Data_Functor.map(Functor0Dict)((field0Result) => ({
+              tag: "Record",
+              _1: field0Result
+            }))(/* @__PURE__ */ Control_Apply.apply(Apply0Dict)(/* @__PURE__ */ Data_Functor.map(Functor0Dict)((recordField0) => {
+              return (recordField1) => {
+                return {
+                  ...field0,
+                  alpha: recordField0,
+                  zeta: recordField1
+                };
+              };
+            })($function(field0.alpha)))($function(field0.zeta)));
+          }
+          throw $runtime.patternFailure();
+        };
+      };
+    },
+    sequence: (applicativeMDict$1) => (value$1) => /* @__PURE__ */ Data_Traversable.traverse(traversableRecord)(applicativeMDict$1)((effect0) => effect0)(value$1)
+  };
+})();

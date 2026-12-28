@@ -6,7 +6,7 @@ use functional::tree::{
     Declaration, DeclarationKind, EffectExpression, ExpressionKind, GlobalId,
     Module as FunctionalModule, Origin,
 };
-use itertools::Itertools;
+use itertools::{Itertools, izip};
 use oxc_allocator::Allocator;
 use rustc_hash::{FxHashMap, FxHashSet};
 use smol_str::{SmolStr, format_smolstr};
@@ -29,8 +29,8 @@ use super::declaration::{
 };
 use super::references::GlobalTraversal;
 use super::structure::{
-    ReachableExpressions, collect_module_references, cyclic_instance_initializers,
-    has_local_lazy_initializers, has_runtime_operators,
+    ReachableExpressions, collect_module_references, has_local_lazy_initializers,
+    has_runtime_operators, instance_initializers,
 };
 use super::stylex::{collect_stylex_references, collect_stylex_theme};
 use super::tail_call::{TailCallIdentity, TailCallProfile, global_profiles, tail_call_groups};
@@ -61,6 +61,12 @@ impl<'m> Generator<'m> {
         }
 
         let external_references = collect_module_references(module);
+        let mut foreign_forwarders = FxHashMap::default();
+        let referenced_files = external_references.iter().map(|global| global_file(global.id));
+        for file in referenced_files.unique().chain(foreign_kind.map(|_| module.file_id)) {
+            foreign_forwarders.extend(queries.foreign_forwarders(file)?);
+        }
+
         let results = module.storage.expressions().filter_map(|(_, expression)| {
             let ExpressionKind::Effect { effect: EffectExpression::Bind { parameter, .. } } =
                 &expression.kind
@@ -137,7 +143,17 @@ impl<'m> Generator<'m> {
             kind: foreign_kind.unwrap_or(ForeignSourceKind::JavaScript),
         });
 
-        let lazy_globals = cyclic_instance_initializers(module);
+        let mut pure_partials = Default::default();
+        let (lazy_globals, direct_instances) =
+            instance_initializers(queries, module, &mut pure_partials)?;
+        super::partial::pure_partials(
+            queries,
+            module,
+            &lazy_globals,
+            &direct_instances,
+            &mut pure_partials,
+        )?;
+
         let requires_runtime = !lazy_globals.is_empty()
             || has_local_lazy_initializers(module, &reachable)
             || has_runtime_operators(&reachable);
@@ -190,6 +206,9 @@ impl<'m> Generator<'m> {
             runtime_namespace,
             requires_runtime: Cell::new(requires_runtime),
             lazy_global_names,
+            direct_instances,
+            pure_partials,
+            foreign_forwarders,
             global_tail_call_groups,
             global_tail_call_group_positions,
             reserved_module_names,
@@ -410,7 +429,8 @@ fn sorted_value_declarations<'m>(generator: &'m Generator<'_>) -> Vec<(&'m Decla
     let mut dependencies = vec![Vec::new(); values.len()];
     let mut lexical_dependencies = vec![Vec::new(); values.len()];
     let mut traversal = GlobalTraversal::default();
-    for (position, declaration) in values.iter().enumerate() {
+    let entries = izip!(&values, &mut dependencies, &mut lexical_dependencies);
+    for (declaration, strict, lexical) in entries {
         let DeclarationKind::Value(expression) = declaration.kind else {
             unreachable!("invariant violated: expected value declaration")
         };
@@ -420,26 +440,29 @@ fn sorted_value_declarations<'m>(generator: &'m Generator<'_>) -> Vec<(&'m Decla
                 return;
             };
             if !source_is_lazy || !generator.lazy_global_names.contains_key(&global.id) {
-                dependencies[position].push(dependency);
+                strict.push(dependency);
             }
         });
-        dependencies[position].sort_unstable();
-        dependencies[position].dedup();
+        strict.sort_unstable();
+        strict.dedup();
 
         traversal.visit(generator.module, expression, true, |global| {
             if let Some(&dependency) = positions.get(&global.id) {
-                lexical_dependencies[position].push(dependency);
+                lexical.push(dependency);
             }
         });
-        lexical_dependencies[position].sort_unstable();
-        lexical_dependencies[position].dedup();
+        lexical.sort_unstable();
+        lexical.dedup();
     }
 
     let cyclic = cyclic_initializers(&dependencies);
     let ordered = initializer_postorder(&dependencies);
     let mut strict_positions = vec![0; values.len()];
     for (rank, &position) in ordered.iter().enumerate() {
-        strict_positions[position] = rank;
+        let Some(slot) = strict_positions.get_mut(position) else {
+            unreachable!("invariant violated: postorder must refer to a value")
+        };
+        *slot = rank;
     }
 
     // A hoisted function can read another group's values when an initializer calls it.
@@ -447,13 +470,23 @@ fn sorted_value_declarations<'m>(generator: &'m Generator<'_>) -> Vec<(&'m Decla
     // references establish group membership, not proof of an eager initializer cycle.
     let mut components = initializer_components(&lexical_dependencies);
     for component in &mut components {
-        component.sort_unstable_by_key(|&position| strict_positions[position]);
+        component.sort_unstable_by_key(|&position| {
+            let Some((value, &rank)) = values.get(position).zip(strict_positions.get(position))
+            else {
+                unreachable!("invariant violated: component must refer to a ranked value")
+            };
+            let direct = generator.direct_instances.contains(&value.global.id);
+            (!direct, rank)
+        });
     }
-    components
-        .into_iter()
-        .flatten()
-        .map(|position| (values[position], cyclic[position]))
-        .collect_vec()
+
+    let declarations = components.into_iter().flatten().map(|position| {
+        let Some((&value, &cyclic)) = values.get(position).zip(cyclic.get(position)) else {
+            unreachable!("invariant violated: component must refer to a value")
+        };
+        (value, cyclic)
+    });
+    declarations.collect_vec()
 }
 
 fn render_exports(renderer: &mut ModuleRenderer<'_, '_, '_>) {

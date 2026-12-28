@@ -570,7 +570,7 @@ export const superviseChildDefect = /* @__PURE__ */ (() => {
   };
 })();
 const throwingCanceler = /* @__PURE__ */ (() => {
-  return Iris_Effect_Eff.async(($function) => {
+  return /* @__PURE__ */ Iris_Effect_Eff.async(($function) => {
     const $value = die("canceler");
     return () => {
       return $value;

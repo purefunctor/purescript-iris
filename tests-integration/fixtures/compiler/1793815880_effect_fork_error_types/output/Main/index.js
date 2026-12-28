@@ -494,7 +494,7 @@ const innerRelease = /* @__PURE__ */ (() => {
   });
 })();
 const innerCanceler = /* @__PURE__ */ (() => {
-  return Iris_Effect_Eff.async(($function) => {
+  return /* @__PURE__ */ Iris_Effect_Eff.async(($function) => {
     const $value = (environment) => ({
       tag: "Throw",
       _1: "cleanup"

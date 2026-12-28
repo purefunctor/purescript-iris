@@ -197,6 +197,6 @@ export const pair = {
 };
 export const crossModule = unwrapWrapped(Library.wrapped);
 export const forwardReference = Library.forward;
-export const measureInt = { measure: addInt(1 | 0) };
+export const measureInt = { measure: /* @__PURE__ */ addInt(1 | 0) };
 export const evidenceValue = /* @__PURE__ */ measure(measureInt)(41 | 0);
 export { $await as "await" };

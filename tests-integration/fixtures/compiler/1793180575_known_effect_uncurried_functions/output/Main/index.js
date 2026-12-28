@@ -38,4 +38,4 @@ export function logTwice(log) {
     };
   };
 }
-export const add = Effect_Uncurried.runEffectFn2(addToReference);
+export const add = /* @__PURE__ */ Effect_Uncurried.runEffectFn2(addToReference);

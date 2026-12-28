@@ -42,3 +42,31 @@ instance monadBox :: Monad Box
 result :: Int
 result = case map (\value -> value) (Box 42) of
   Box value -> value
+
+class Seed a where
+  seed :: a
+
+class Seed a <= Step a where
+  step :: a -> a
+
+instance seedBox :: Seed (Box Int) where
+  seed = step (Box result)
+
+instance stepBox :: Step (Box Int) where
+  step (Box 0) = seed
+  step (Box _) = Box 7
+
+class Test a where
+  check :: a -> Int
+
+initialized :: Int
+initialized = use result
+
+use :: Int -> Int
+use n = case n of
+  0 -> 1
+  _ -> check n
+
+instance testInt :: Test Int where
+  check 0 = initialized
+  check _ = 19

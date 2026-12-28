@@ -175,16 +175,13 @@ export function equationScope($boolean) {
 }
 export function compareRecursiveTwice(left) {
   return (right) => {
-    if (/* @__PURE__ */ Data_Eq.eq($lazy_eqRecursive())(left)(right)) {
-      return /* @__PURE__ */ Data_Eq.eq($lazy_eqRecursive())(right)(left);
+    if (/* @__PURE__ */ Data_Eq.eq(eqRecursive)(left)(right)) {
+      return /* @__PURE__ */ Data_Eq.eq(eqRecursive)(right)(left);
     } else {
       return false;
     }
   };
 }
-const $lazy_eqRecursive = $runtime.binding("eqRecursive", () => {
-  return { eq: (left) => (right) => /* @__PURE__ */ Data_Eq.eq($lazy_eqRecursive())(left)(right) };
-});
 const eqArrayIntDict = /* @__PURE__ */ Data_Eq.eqArray(Data_Eq.eqInt);
 const eqArrayBooleanDict = /* @__PURE__ */ Data_Eq.eqArray(Data_Eq.eqBoolean);
 const eqArrayIntDictEq = /* @__PURE__ */ Data_Eq.eq(eqArrayIntDict);
@@ -193,4 +190,4 @@ const eqArrayBooleanDictEq = /* @__PURE__ */ Data_Eq.eq(eqArrayBooleanDict);
 const eqArrayArrayIntDictEq = /* @__PURE__ */ Data_Eq.eq(eqArrayArrayIntDict);
 export const firstComparison = false;
 export const secondComparison = false;
-export const eqRecursive = $lazy_eqRecursive();
+export const eqRecursive = { eq: (left) => (right) => /* @__PURE__ */ Data_Eq.eq(eqRecursive)(left)(right) };

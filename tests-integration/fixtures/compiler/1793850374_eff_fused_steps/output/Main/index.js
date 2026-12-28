@@ -44,7 +44,7 @@ const record = $foreign["record"];
 const later = $foreign["later"];
 const complete = $foreign["complete"];
 const pause = /* @__PURE__ */ (() => {
-  return Iris_Effect_Eff.async((callback) => {
+  return /* @__PURE__ */ Iris_Effect_Eff.async((callback) => {
     const $action = later((composeArgument) => /* @__PURE__ */ callback({
       tag: "Right",
       _1: composeArgument

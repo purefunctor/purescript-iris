@@ -1764,6 +1764,35 @@ impl javascript::ExternalQueries for QueryEngine {
     fn foreign_file(&self, file_id: FileId) -> QueryResult<Option<ForeignFileId>> {
         Ok(QueryEngine::foreign_file(self, file_id))
     }
+
+    fn foreign_pure_prefix(&self, file_id: FileId, name: &str) -> QueryResult<usize> {
+        let Some(id) = self.foreign_file(file_id) else { return Ok(0) };
+        let Some(module) = self.foreign_module(id)? else { return Ok(0) };
+
+        Ok(module.pure_prefixes.get(name).copied().unwrap_or_default())
+    }
+
+    fn foreign_forwarders(
+        &self,
+        file_id: FileId,
+    ) -> QueryResult<Vec<(functional::tree::GlobalId, usize)>> {
+        let Some(id) = self.foreign_file(file_id) else { return Ok(Vec::new()) };
+        let Some(module) = self.foreign_module(id)? else { return Ok(Vec::new()) };
+        if module.forwarders.is_empty() {
+            return Ok(Vec::new());
+        }
+
+        let indexed = self.indexed(file_id)?;
+        let forwarders = indexed.items.iter_terms().filter_map(|(term, item)| {
+            if !matches!(item.kind, indexing::IndexedTermItemKind::Foreign { .. }) {
+                return None;
+            }
+
+            let arity = module.forwarders.get(item.name.as_ref()?)?;
+            Some((functional::tree::GlobalId::Term(file_id, term), *arity))
+        });
+        Ok(forwarders.collect())
+    }
 }
 
 impl javascript::ModuleQueries for QueryEngine {

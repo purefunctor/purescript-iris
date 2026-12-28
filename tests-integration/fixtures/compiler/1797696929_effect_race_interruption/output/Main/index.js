@@ -97,7 +97,7 @@ export function duringStartup(report) {
   })(report);
 }
 export const beforeResume = /* @__PURE__ */ (() => {
-  return observe((environment) => {
+  return /* @__PURE__ */ observe((environment) => {
     return {
       tag: "Run",
       _1: () => {

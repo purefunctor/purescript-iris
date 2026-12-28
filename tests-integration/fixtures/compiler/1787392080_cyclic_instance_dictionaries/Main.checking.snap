@@ -16,9 +16,25 @@ applyMonad ::
     (monad :: Prim.Type -> Prim.Type) value ->
     (monad :: Prim.Type -> Prim.Type) result
 result :: Prim.Int
+seed :: forall @a. Main.Seed a => a
+step :: forall @a. Main.Step a => a -> a
+check :: forall @a. Main.Test a => a -> Prim.Int
+initialized :: Prim.Int
+use :: Prim.Int -> Prim.Int
 
 Types
 Box :: Prim.Type -> Prim.Type
+Seed :: Prim.Type -> Prim.Constraint
+Step :: Prim.Type -> Prim.Constraint
+Test :: Prim.Type -> Prim.Constraint
+
+Classes
+class forall (a :: Prim.Type). Main.Seed a
+  seed :: forall @a. Main.Seed a => a
+class forall (a :: Prim.Type). Main.Seed a <= Main.Step a
+  step :: forall @a. Main.Step a => a -> a
+class forall (a :: Prim.Type). Main.Test a
+  check :: forall @a. Main.Test a => a -> Prim.Int
 
 Instances
 instance Data.Functor.Functor Main.Box
@@ -26,6 +42,9 @@ instance Control.Apply.Apply Main.Box
 instance Control.Applicative.Applicative Main.Box
 instance Control.Bind.Bind Main.Box
 instance Control.Monad.Monad Main.Box
+instance Main.Seed (Main.Box Prim.Int)
+instance Main.Step (Main.Box Prim.Int)
+instance Main.Test Prim.Int
 
 Roles
 Box = [Representational]
