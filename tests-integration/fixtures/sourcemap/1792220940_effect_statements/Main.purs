@@ -56,5 +56,5 @@ continued emit name =
       suffix = name <> "!"
   in Library.step first \r -> Library.step (emit r) \s -> record (s <> suffix)
 
-destructured :: Effect { name :: String } -> Effect Unit
-destructured action = Library.step action \{ name } -> record name
+destructured :: Effect { name :: String, suffix :: String } -> Effect Unit
+destructured action = Library.step action \row@{ name } -> record (name <> row.suffix)

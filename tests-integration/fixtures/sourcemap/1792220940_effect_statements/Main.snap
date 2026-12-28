@@ -181,24 +181,25 @@ source: tests-integration/src/fixtures.rs
 62 | }
    | ^ 54:1 continued emit name =
 63 | export function destructured(action) {
-   | ^ 60:1 destructured action = Library.step action \{ name } -> record name
-   |        ^ (destructured) 60:1 destructured action = Library.step action \{ name } -> record name
-   |                                      ^ 60:1 destructured action = Library.step action \{ name } -> record name
+   | ^ 60:1 destructured action = Library.step action \row@{ name } -> record (name <> row.suffix)
+   |        ^ (destructured) 60:1 destructured action = Library.step action \row@{ name } -> record (name <> row.suffix)
+   |                                      ^ 60:1 destructured action = Library.step action \row@{ name } -> record (name <> row.suffix)
 64 |   return () => {
-   |   ^ (destructured) 60:23 Library.step action \{ name } -> record name
-   |                ^ 60:23 Library.step action \{ name } -> record name
-65 |     const $record = action();
-   |     ^ 60:36 action \{ name } -> record name
-66 |     const name = $record.name;
-   |     ^ 60:43 \{ name } -> record name
-67 |     return record(name)();
-   |     ^ 60:56 record name
-   |                   ^ 60:63 name
-   |                       ^ 60:56 record name
+   |   ^ (destructured) 60:23 Library.step action \row@{ name } -> record (name <> row.suffix)
+   |                ^ 60:23 Library.step action \row@{ name } -> record (name <> row.suffix)
+65 |     const row = action();
+   |     ^ 60:36 action \row@{ name } -> record (name <> row.suffix)
+66 |     const name = row.name;
+   |     ^ 60:43 \row@{ name } -> record (name <> row.suffix)
+67 |     return record(name + row.suffix)();
+   |     ^ 60:60 record (name <> row.suffix)
+   |                   ^ 60:68 name <> row.suffix)
+   |                          ^ 60:76 row.suffix)
+   |                                    ^ 60:60 record (name <> row.suffix)
 68 |   };
-   |   ^ 60:23 Library.step action \{ name } -> record name
+   |   ^ 60:23 Library.step action \row@{ name } -> record (name <> row.suffix)
 69 | }
-   | ^ 60:1 destructured action = Library.step action \{ name } -> record name
+   | ^ 60:1 destructured action = Library.step action \row@{ name } -> record (name <> row.suffix)
 70 | export const record = $foreign["record"];
    | ^ 9:1 foreign import record :: String -> Effect Unit
 71 | export const measure = $foreign["measure"];
