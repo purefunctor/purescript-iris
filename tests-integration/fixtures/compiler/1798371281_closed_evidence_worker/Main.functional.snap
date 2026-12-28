@@ -7,12 +7,12 @@ source: tests-integration/src/fixtures.rs
 
 @export escaped = pair markTypeInt
 
-wrap = \lacksRDict%6:Heap lacksRDict%7:Heap ->
-  \f%3:Heap n%4:Unboxed(Int) r%5:Heap -> { n: f%3:Heap n%4:Unboxed(Int), r: r%5:Heap }
+wrap = uncurried \f%3:Heap, n%4:Unboxed(Int), r%5:Heap ->
+  { n: f%3:Heap n%4:Unboxed(Int), r: r%5:Heap }
 
 @export records = \f%8:Heap ->
-  [wrap <trivial evidence> <trivial evidence> f%8:Heap (f%8:Heap 2) { z: f%8:Heap 7 },
-    wrap <trivial evidence> <trivial evidence> f%8:Heap (f%8:Heap 3) { z: f%8:Heap 8 }]
+  [uncurried.call wrap(f%8:Heap, (f%8:Heap 2), { z: f%8:Heap 7 }),
+    uncurried.call wrap(f%8:Heap, (f%8:Heap 3), { z: f%8:Heap 8 })]
 
 keep = \lacksRDict%11:Heap -> \n%9:Unboxed(Int) r%10:Heap -> { n: n%9:Unboxed(Int), r: r%10:Heap }
 

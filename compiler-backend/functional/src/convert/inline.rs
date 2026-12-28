@@ -437,7 +437,7 @@ pub fn call(
 pub fn inline_imports<Q>(
     context: &mut Context<'_, Q>,
     declarations: &mut Vec<Declaration>,
-) -> ConversionResult<()>
+) -> ConversionResult<FxHashSet<GlobalId>>
 where
     Q: checking::ExternalQueries + crate::ExternalQueries,
 {
@@ -631,7 +631,7 @@ where
         }
     }
 
-    let groups = groups.into_iter().map(|((global, _), mut group)| {
+    let groups = groups.into_iter().map(|((global, arguments), mut group)| {
         let summary = imported(global, context.file_id)
             .and_then(|file| imports.get(&file))
             .and_then(Option::as_ref)
@@ -645,17 +645,21 @@ where
             }
         }
 
-        group
+        let closure = matches!(summary, Some(Body::Delayed))
+            && !arguments.iter().any(|argument| matches!(argument, Argument::Constructed(_)));
+        (group, closure)
     });
 
-    let mut groups = groups.filter(|group| group.len() > 1).collect_vec();
+    let mut closures = FxHashSet::default();
+    let mut groups = groups.filter(|(group, _)| group.len() > 1).collect_vec();
     if groups.is_empty() {
-        return factor_evidence(context, declarations, &imports);
+        factor_evidence(context, declarations, &imports)?;
+        return Ok(closures);
     }
 
-    groups.sort_by_key(|group| group.first().copied());
+    groups.sort_by_key(|(group, _)| group.first().copied());
     let reachable = reachable_expressions(&context.storage, value_roots(declarations));
-    for group in &mut groups {
+    for (group, _) in &mut groups {
         group.retain(|id| {
             reachable.contains(id)
                 && matches!(context.storage[*id].kind, ExpressionKind::Application { .. })
@@ -670,7 +674,7 @@ where
     }
 
     let reachable = reachable_expressions(&context.storage, value_roots(declarations));
-    for mut group in groups {
+    for (mut group, closure) in groups {
         group.retain(|id| reachable.contains(id));
         let Some((&first, rest)) = group.split_first() else { continue };
         if rest.is_empty() {
@@ -688,6 +692,10 @@ where
             context.storage.replace_expression_kind(id, ExpressionKind::clone(&kind));
         }
 
+        if closure {
+            closures.insert(global.id);
+        }
+
         declarations.push(Declaration {
             global,
             exported: false,
@@ -697,5 +705,7 @@ where
         });
     }
 
-    factor_evidence(context, declarations, &imports)
+    factor_evidence(context, declarations, &imports)?;
+
+    Ok(closures)
 }

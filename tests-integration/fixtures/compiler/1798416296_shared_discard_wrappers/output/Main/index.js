@@ -2,7 +2,7 @@ import * as Control_Monad_ST_Internal from "../Control.Monad.ST.Internal/index.j
 import * as Data_Array_ST from "../Data.Array.ST/index.js";
 import * as Data_Functor from "../Data.Functor/index.js";
 import "../Data.Unit/index.js";
-import * as Effect from "../Effect/index.js";
+import "../Effect/index.js";
 import * as Library from "../Library/index.js";
 import { pushImpl as Data_Array_ST_pushImpl, unsafeFreezeImpl as Data_Array_ST_unsafeFreezeImpl } from "../Data.Array.ST/foreign.js";
 export function append(xs) {
@@ -82,6 +82,4 @@ export function report(lookup) {
     };
   };
 }
-const $specialized0 = /* @__PURE__ */ Library.ignore(Control_Monad_ST_Internal.functorST);
 const $specialized1 = /* @__PURE__ */ Library.ignore(Data_Functor.functorFn);
-const $specialized2 = /* @__PURE__ */ Library.step(Effect.bindEffect);

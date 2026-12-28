@@ -1,6 +1,7 @@
 //! Conversion from the checked semantic tree into the owned functional tree.
 
 mod application;
+mod arity;
 mod declaration;
 mod eff;
 mod eff_operands;
@@ -220,7 +221,7 @@ where
     }
 
     validate_runtime_exports(&context, &declarations, &surface)?;
-    inline::inline_imports(&mut context, &mut declarations)?;
+    let closures = inline::inline_imports(&mut context, &mut declarations)?;
     context.lower_eff_programs(&declarations)?;
 
     let recursive_globals = declarations
@@ -242,6 +243,13 @@ where
     let directives = inline::directives(&context.queries.content(context.file_id)?, &declarations);
     let foreign_references = nbe::normalize(&mut context, &declarations, &directives)?;
     let inline = inline::closed_workers(&mut context, &mut declarations, &directives)?;
+    arity::optimize(
+        &mut context.storage,
+        &mut declarations,
+        &directives,
+        &foreign_references,
+        closures,
+    );
 
     let resolved = context.queries.resolved(context.file_id)?;
     let import_statements = import_statements(&context, &resolved)?;

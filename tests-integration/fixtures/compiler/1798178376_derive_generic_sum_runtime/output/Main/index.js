@@ -43,7 +43,6 @@ export function describe(section67) {
   }
   throw $runtime.patternFailure();
 }
-const showIntDictShow = Data_Show_showIntImpl;
 export const genericShapeSumConstructorNoArgumentsSumConstructorArgumentSumConstructorProductArgumentArgumentSumConstructorArgumentRecordRowConstructorNoArguments = /* @__PURE__ */ (() => {
   return {
     to: (representation) => {

@@ -51,52 +51,50 @@ function countdown(remaining) {
     };
   }
 }
-function program(report) {
-  const effArgument = nestedForks(1e4 | 0);
-  return (environment) => {
-    return {
-      tag: "Run",
-      _1: () => {
-        return {
-          tag: "Bind",
-          _1: effArgument(environment),
-          _2: (forked) => {
-            return {
-              tag: "Run",
-              _1: () => {
-                const effArgument$1 = report("nested forks " + /* @__PURE__ */ Data_Show_showIntImpl(forked));
-                effArgument$1();
-                const effArgument$2 = countdown(1e5 | 0);
-                return {
-                  tag: "Bind",
-                  _1: effArgument$2(environment),
-                  _2: (counted) => {
-                    return {
-                      tag: "Run",
-                      _1: () => {
-                        const effArgument$3 = report("binds " + /* @__PURE__ */ Data_Show_showIntImpl(counted));
-                        const value = effArgument$3();
-                        return {
-                          tag: "Pure",
-                          _1: value
-                        };
-                      }
-                    };
-                  }
-                };
-              }
-            };
-          }
-        };
-      }
-    };
-  };
-}
 export function run(report) {
-  const $action = Iris_Effect_Eff.launch({ onUncaught: (error) => report("uncaught " + error) })(program(report));
+  const $action = Iris_Effect_Eff.launch({ onUncaught: (error) => report("uncaught " + error) })(((report$1) => {
+    const effArgument = nestedForks(1e4 | 0);
+    return (environment) => {
+      return {
+        tag: "Run",
+        _1: () => {
+          return {
+            tag: "Bind",
+            _1: effArgument(environment),
+            _2: (forked) => {
+              return {
+                tag: "Run",
+                _1: () => {
+                  const effArgument$1 = report$1("nested forks " + /* @__PURE__ */ Data_Show_showIntImpl(forked));
+                  effArgument$1();
+                  const effArgument$2 = countdown(1e5 | 0);
+                  return {
+                    tag: "Bind",
+                    _1: effArgument$2(environment),
+                    _2: (counted) => {
+                      return {
+                        tag: "Run",
+                        _1: () => {
+                          const effArgument$3 = report$1("binds " + /* @__PURE__ */ Data_Show_showIntImpl(counted));
+                          const value = effArgument$3();
+                          return {
+                            tag: "Pure",
+                            _1: value
+                          };
+                        }
+                      };
+                    }
+                  };
+                }
+              };
+            }
+          };
+        }
+      };
+    };
+  })(report));
   return () => {
     $action();
     return Data_Unit.unit;
   };
 }
-const showIntDictShow = Data_Show_showIntImpl;

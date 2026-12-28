@@ -13,119 +13,78 @@ function worker(cleanup) {
     };
   });
 }
-function scoped(first) {
-  return (second) => {
-    return (body) => {
-      const $function = Iris_Effect_Eff.supervise;
-      const effArgument = Iris_Effect_Eff.fork(worker(first));
-      const $result = (environment) => {
+function mark(report, label) {
+  const effArgument = report(label);
+  return (environment) => {
+    return {
+      tag: "Run",
+      _1: () => {
+        const value = effArgument();
         return {
-          tag: "Run",
-          _1: () => {
-            return {
-              tag: "Bind",
-              _1: effArgument(environment),
-              _2: ($fiber) => {
-                return {
-                  tag: "Run",
-                  _1: () => {
-                    const effArgument$1 = Iris_Effect_Eff.fork(Iris_Effect_Eff.fork(worker(second)));
-                    return {
-                      tag: "Bind",
-                      _1: effArgument$1(environment),
-                      _2: ($fiber$1) => body(environment)
-                    };
-                  }
-                };
-              }
-            };
-          }
+          tag: "Pure",
+          _1: value
         };
-      };
-      return $function($result);
+      }
     };
   };
-}
-function nested(outer) {
-  return (inner) => {
-    return (between) => {
-      const $function = Iris_Effect_Eff.supervise;
-      const effArgument = Iris_Effect_Eff.fork(worker(outer));
-      const $result = (environment) => {
-        return {
-          tag: "Run",
-          _1: () => {
-            return {
-              tag: "Bind",
-              _1: effArgument(environment),
-              _2: ($fiber) => {
-                return {
-                  tag: "Run",
-                  _1: () => {
-                    const effArgument$1 = Iris_Effect_Eff.supervise(Iris_Effect_Eff.fork(worker(inner)));
-                    return {
-                      tag: "Bind",
-                      _1: effArgument$1(environment),
-                      _2: ($fiber$1) => between(environment)
-                    };
-                  }
-                };
-              }
-            };
-          }
-        };
-      };
-      return $function($result);
-    };
-  };
-}
-function mark(report) {
-  return (label) => {
-    const effArgument = report(label);
-    return (environment) => {
-      return {
-        tag: "Run",
-        _1: () => {
-          const value = effArgument();
-          return {
-            tag: "Pure",
-            _1: value
-          };
-        }
-      };
-    };
-  };
-}
-function describeExit(section244) {
-  if (section244.tag === "Succeeded") {
-    return "Succeeded";
-  }
-  if (section244.tag === "Failed") {
-    return "Failed";
-  }
-  if (section244.tag === "Died") {
-    return "Died";
-  }
-  if (section244 === "Cancelled") {
-    return "Cancelled";
-  }
-  throw $runtime.patternFailure();
 }
 function reportExit(report) {
   return (exit) => {
-    return report(describeExit(exit));
+    return report(((section244) => {
+      if (section244.tag === "Succeeded") {
+        return "Succeeded";
+      }
+      if (section244.tag === "Failed") {
+        return "Failed";
+      }
+      if (section244.tag === "Died") {
+        return "Died";
+      }
+      if (section244 === "Cancelled") {
+        return "Cancelled";
+      }
+      throw $runtime.patternFailure();
+    })(exit));
   };
 }
 function pending(report) {
   return Iris_Effect_Eff.async(($function) => {
-    const $value = mark(report)("body");
+    const $value = mark(report, "body");
     return () => {
       return $value;
     };
   });
 }
 export function nestedSupervision(report) {
-  const $action = Iris_Effect_Eff.run(nested(mark(report)("outer"))(mark(report)("inner"))(mark(report)("between")))(reportExit(report));
+  const $action = Iris_Effect_Eff.run(((outer, inner, between) => {
+    const $function = Iris_Effect_Eff.supervise;
+    const effArgument = Iris_Effect_Eff.fork(worker(outer));
+    const $result = (environment) => {
+      return {
+        tag: "Run",
+        _1: () => {
+          return {
+            tag: "Bind",
+            _1: effArgument(environment),
+            _2: ($fiber) => {
+              return {
+                tag: "Run",
+                _1: () => {
+                  const effArgument$1 = Iris_Effect_Eff.supervise(Iris_Effect_Eff.fork(worker(inner)));
+                  return {
+                    tag: "Bind",
+                    _1: effArgument$1(environment),
+                    _2: ($fiber$1) => between(environment)
+                  };
+                }
+              };
+            }
+          };
+        }
+      };
+    };
+    return $function($result);
+  })(mark(report, "outer"), mark(report, "inner"), mark(report, "between")))(reportExit(report));
   return () => {
     $action();
     return Data_Unit.unit;
@@ -169,7 +128,7 @@ export function killDetached(report) {
 }
 export function forkDuringCleanup(report) {
   const forking = Iris_Effect_Eff.async(($function) => {
-    const $value = /* @__PURE__ */ Data_Functor.void(Iris_Effect_Eff.functorEff)(Iris_Effect_Eff.fork(mark(report)("escaped")));
+    const $value = /* @__PURE__ */ Data_Functor.void(Iris_Effect_Eff.functorEff)(Iris_Effect_Eff.fork(mark(report, "escaped")));
     return () => {
       return $value;
     };
@@ -180,93 +139,108 @@ export function forkDuringCleanup(report) {
     return Data_Unit.unit;
   };
 }
-function cleanupAwaitingRelease(report) {
-  return (releaseReference) => {
-    return Iris_Effect_Eff.async((done) => {
-      const $value = {
-        tag: "Just",
-        _1: done({
-          tag: "Right",
-          _1: Data_Unit.unit
-        })
-      };
-      return () => {
-        releaseReference.value = $value;
-        return mark(report)("interrupted cleanup");
-      };
-    });
-  };
-}
-function release(report) {
-  return (label) => {
-    return (releaseReference) => {
-      const $action = report("releasing " + label);
-      return () => {
-        $action();
-        const stored = releaseReference.value;
-        if (stored.tag === "Just") {
-          const { _1: releaseEffect } = stored;
-          return releaseEffect();
-        }
-        if (stored === "Nothing") {
-          return report("missing release for " + label)();
-        }
-        throw $runtime.patternFailure();
-      };
+function cleanupAwaitingRelease(report, releaseReference) {
+  return Iris_Effect_Eff.async((done) => {
+    const $value = {
+      tag: "Just",
+      _1: done({
+        tag: "Right",
+        _1: Data_Unit.unit
+      })
     };
-  };
-}
-function registered(label) {
-  return (releaseReference) => {
     return () => {
-      const stored = releaseReference.value;
-      if (stored.tag === "Just") {
-        return [label];
-      }
-      if (stored === "Nothing") {
-        return [];
-      }
-      throw $runtime.patternFailure();
+      releaseReference.value = $value;
+      return mark(report, "interrupted cleanup");
     };
+  });
+}
+function release(report, label, releaseReference) {
+  const $action = report("releasing " + label);
+  return () => {
+    $action();
+    const stored = releaseReference.value;
+    if (stored.tag === "Just") {
+      const { _1: releaseEffect } = stored;
+      return releaseEffect();
+    }
+    if (stored === "Nothing") {
+      return report("missing release for " + label)();
+    }
+    throw $runtime.patternFailure();
   };
 }
-function scopedScenario(report) {
-  return (killParent) => {
-    return (body) => {
-      return () => {
-        const childRelease = { value: "Nothing" };
-        const grandchildRelease = { value: "Nothing" };
-        const program = scoped(cleanupAwaitingRelease(report)(childRelease))(cleanupAwaitingRelease(report)(grandchildRelease))(body);
-        const $action = Iris_Effect_Eff.run(program)(reportExit(report));
-        const parent = $action();
-        const $action$1 = Iris_Effect_Eff.run(Iris_Effect_Eff.kill(parent))(reportExit(report));
-        if (killParent) {
-          $action$1();
-        }
-        const $action$2 = registered("child")(childRelease);
-        const childLabels = $action$2();
-        const $action$3 = registered("grandchild")(grandchildRelease);
-        const grandchildLabels = $action$3();
-        const $action$4 = report("registered " + /* @__PURE__ */ Data_Show_showArrayImpl(Data_Show_showStringImpl)([...childLabels, ...grandchildLabels]));
-        $action$4();
-        const $action$5 = release(report)("child")(childRelease);
-        $action$5();
-        return release(report)("grandchild")(grandchildRelease)();
+function registered(label, releaseReference) {
+  return () => {
+    const stored = releaseReference.value;
+    if (stored.tag === "Just") {
+      return [label];
+    }
+    if (stored === "Nothing") {
+      return [];
+    }
+    throw $runtime.patternFailure();
+  };
+}
+function scopedScenario(report, killParent, body) {
+  return () => {
+    const childRelease = { value: "Nothing" };
+    const grandchildRelease = { value: "Nothing" };
+    const program = ((first, second, body$1) => {
+      const $function = Iris_Effect_Eff.supervise;
+      const effArgument = Iris_Effect_Eff.fork(worker(first));
+      const $result = (environment) => {
+        return {
+          tag: "Run",
+          _1: () => {
+            return {
+              tag: "Bind",
+              _1: effArgument(environment),
+              _2: ($fiber) => {
+                return {
+                  tag: "Run",
+                  _1: () => {
+                    const effArgument$1 = Iris_Effect_Eff.fork(Iris_Effect_Eff.fork(worker(second)));
+                    return {
+                      tag: "Bind",
+                      _1: effArgument$1(environment),
+                      _2: ($fiber$1) => body$1(environment)
+                    };
+                  }
+                };
+              }
+            };
+          }
+        };
       };
-    };
+      return $function($result);
+    })(cleanupAwaitingRelease(report, childRelease), cleanupAwaitingRelease(report, grandchildRelease), body);
+    const $action = Iris_Effect_Eff.run(program)(reportExit(report));
+    const parent = $action();
+    const $action$1 = Iris_Effect_Eff.run(Iris_Effect_Eff.kill(parent))(reportExit(report));
+    if (killParent) {
+      $action$1();
+    }
+    const $action$2 = registered("child", childRelease);
+    const childLabels = $action$2();
+    const $action$3 = registered("grandchild", grandchildRelease);
+    const grandchildLabels = $action$3();
+    const $action$4 = report("registered " + /* @__PURE__ */ Data_Show_showArrayImpl(Data_Show_showStringImpl)([...childLabels, ...grandchildLabels]));
+    $action$4();
+    const $action$5 = release(report, "child", childRelease);
+    $action$5();
+    return release(report, "grandchild", grandchildRelease)();
   };
 }
 export function scopedSucceeded(report) {
-  return scopedScenario(report)(false)(mark(report)("body"));
+  return scopedScenario(report, false, mark(report, "body"));
 }
 export function scopedFailed(report) {
-  return scopedScenario(report)(false)((environment) => ({
+  return scopedScenario(report, false, (environment) => ({
     tag: "Throw",
     _1: "error"
   }));
 }
 export function scopedDied(report) {
-  const $function = scopedScenario(report)(false);
   const effArgument = Effect_Exception.throwException(Effect_Exception.error("broken"));
   const $result = (environment) => {
     return {
@@ -280,8 +254,8 @@ export function scopedDied(report) {
       }
     };
   };
-  return $function($result);
+  return scopedScenario(report, false, $result);
 }
 export function scopedCancelled(report) {
-  return scopedScenario(report)(true)(pending(report));
+  return scopedScenario(report, true, pending(report));
 }

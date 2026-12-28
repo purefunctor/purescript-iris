@@ -8,18 +8,16 @@ greeting = \hasNameServicesDict%0:Heap ->
         name%2:Heap = hasNameServicesDict%0:Heap.getService environment%5:Heap
       in string.append "hello " name%2:Heap))())
 
-say = \report%6:Heap message%7:Heap ->
-  let
-    effArgument%8:Uniform = report%6:Heap message%7:Heap
-  in \environment%9:Heap ->
-    Run (uncurried \ ->
-      uncurried.call effect.bind effArgument%8:Uniform
-        \value%58:Uniform -> effect.pure (Pure value%58:Uniform)())
-
 program = \hasBundleNameCountServicesDict%12:Heap ->
   \report%10:Heap ->
     let
-      effArgument%45:Uniform = say report%10:Heap "start"
+      effArgument%45:Uniform = uncurried.call (uncurried \report%6:Heap, message%7:Heap ->
+        let
+          effArgument%8:Uniform = report%6:Heap message%7:Heap
+        in \environment%9:Heap ->
+          Run (uncurried \ ->
+            uncurried.call effect.bind effArgument%8:Uniform
+              \value%58:Uniform -> effect.pure (Pure value%58:Uniform)()))(report%10:Heap, "start")
     in \environment%46:Heap ->
       Run (uncurried \ ->
         uncurried.call effect.pure (Bind (effArgument%45:Uniform

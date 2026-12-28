@@ -11,24 +11,6 @@ counted = foldlArray
   (\environment%6:Heap -> Pure 0)
   (uncurried.call rangeImpl(1, 100000))
 
-sequenced = \effects%10:Uniform ->
-  foldlArray
-    (\action%7:Heap $int%8:Unboxed(Int)@(_) ->
-      let
-        effArgument%11:Uniform = effect.bind (reference.read effects%10:Uniform)
-          \section133%9:Unboxed(Int) -> reference.write
-            effects%10:Uniform
-            (integer.add section133%9:Unboxed(Int) 1)
-      in \environment%13:Heap ->
-        Run (uncurried \ ->
-          uncurried.call effect.pure (Bind (action%7:Heap
-            environment%13:Heap) (\firstValue%14:Uniform ->
-            Run (uncurried \ ->
-              uncurried.call effect.bind effArgument%11:Uniform
-                \secondValue%15:Uniform -> effect.pure (Pure secondValue%15:Uniform)())))()))
-    (\environment%16:Heap -> Pure 0)
-    (uncurried.call rangeImpl(1, 100000))
-
 mapped = foldlArray
   (\action%17:Heap $int%18:Unboxed(Int)@(_) ->
     \environment%20:Heap ->
@@ -67,7 +49,24 @@ applied = foldlArray
             in uncurried.call effect.bind effArgument%36:Uniform
               \$unit%38:Uniform -> effect.bind (reference.new 0)
                 \effects%41:Uniform -> let
-                  effArgument%61:Uniform = sequenced effects%41:Uniform
+                  effArgument%61:Uniform = uncurried.call (uncurried \effects%10:Uniform ->
+                    foldlArray
+                      (\action%7:Heap $int%8:Unboxed(Int)@(_) ->
+                        let
+                          effArgument%11:Uniform = effect.bind (reference.read effects%10:Uniform)
+                            \section133%9:Unboxed(Int) -> reference.write
+                              effects%10:Uniform
+                              (integer.add section133%9:Unboxed(Int) 1)
+                        in \environment%13:Heap ->
+                          Run (uncurried \ ->
+                            uncurried.call effect.pure (Bind (action%7:Heap
+                              environment%13:Heap) (\firstValue%14:Uniform ->
+                              Run (uncurried \ ->
+                                uncurried.call effect.bind effArgument%11:Uniform
+                                  \secondValue%15:Uniform -> effect.pure (Pure secondValue%15:Uniform)(
+                                ))))()))
+                      (\environment%16:Heap -> Pure 0)
+                      (uncurried.call rangeImpl(1, 100000)))(effects%41:Uniform)
                 in effect.pure (Bind (effArgument%61:Uniform
                   environment%65:Heap) (\last%42:Unboxed(Int) ->
                   Run (uncurried \ ->
@@ -98,5 +97,3 @@ applied = foldlArray
                                     \value%67:Uniform -> effect.pure (Pure value%67:Uniform)())))(
                             ))))())))())))())))
     \ignored%66:Uniform -> effect.pure unit
-
-showIntDictShow = showIntImpl

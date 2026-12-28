@@ -8,16 +8,14 @@ export function direct(a) {
 export function partial(a) {
   return /* @__PURE__ */ Library.$closed0(a);
 }
-function wrap(lacksRDict) {
-  return (lacksRDict$1) => {
-    return (f) => (n) => (r) => ({
-      n: f(n),
-      r
-    });
+function wrap(f, n, r) {
+  return {
+    n: f(n),
+    r
   };
 }
 export function records(f) {
-  return [/* @__PURE__ */ wrap({})({})(f)(f(2 | 0))({ z: f(7 | 0) }), /* @__PURE__ */ wrap({})({})(f)(f(3 | 0))({ z: f(8 | 0) })];
+  return [/* @__PURE__ */ wrap(f, f(2 | 0), { z: f(7 | 0) }), /* @__PURE__ */ wrap(f, f(3 | 0), { z: f(8 | 0) })];
 }
 function keep(lacksRDict) {
   return (n) => (r) => ({

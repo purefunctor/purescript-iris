@@ -63,20 +63,18 @@ export function serial(left) {
     };
   };
 }
-function mark(report) {
-  return (label) => {
-    const effArgument = report(label);
-    return (environment) => {
-      return {
-        tag: "Run",
-        _1: () => {
-          const value = effArgument();
-          return {
-            tag: "Pure",
-            _1: value
-          };
-        }
-      };
+function mark(report, label) {
+  const effArgument = report(label);
+  return (environment) => {
+    return {
+      tag: "Run",
+      _1: () => {
+        const value = effArgument();
+        return {
+          tag: "Pure",
+          _1: value
+        };
+      }
     };
   };
 }
@@ -95,44 +93,39 @@ function die(defect) {
     };
   };
 }
-function describeExit(section207) {
-  if (section207.tag === "Succeeded") {
-    return "Succeeded";
-  }
-  if (section207.tag === "Failed") {
-    return "Failed";
-  }
-  if (section207 === "Cancelled") {
-    return "Cancelled";
-  }
-  if (section207.tag === "Died") {
-    const { _1: defect } = section207;
-    return Effect_Exception.message(defect);
-  }
-  throw $runtime.patternFailure();
+function start(report, program) {
+  return Iris_Effect_Eff.run(program)((composeArgument) => {
+    return /* @__PURE__ */ report(/* @__PURE__ */ ((section207) => {
+      if (section207.tag === "Succeeded") {
+        return "Succeeded";
+      }
+      if (section207.tag === "Failed") {
+        return "Failed";
+      }
+      if (section207 === "Cancelled") {
+        return "Cancelled";
+      }
+      if (section207.tag === "Died") {
+        const { _1: defect } = section207;
+        return Effect_Exception.message(defect);
+      }
+      throw $runtime.patternFailure();
+    })(composeArgument));
+  });
 }
-function start(report) {
-  return (program) => {
-    return Iris_Effect_Eff.run(program)((composeArgument) => /* @__PURE__ */ report(/* @__PURE__ */ describeExit(composeArgument)));
-  };
-}
-function pending(report) {
-  return (resumeReference) => {
-    return (cleanup) => {
-      return Iris_Effect_Eff.async((callback) => {
-        const $action = report("waiting");
-        return () => {
-          $action();
-          const $value = callback({
-            tag: "Right",
-            _1: Data_Unit.unit
-          });
-          resumeReference.value = $value;
-          return cleanup;
-        };
+function pending(report, resumeReference, cleanup) {
+  return Iris_Effect_Eff.async((callback) => {
+    const $action = report("waiting");
+    return () => {
+      $action();
+      const $value = callback({
+        tag: "Right",
+        _1: Data_Unit.unit
       });
+      resumeReference.value = $value;
+      return cleanup;
     };
-  };
+  });
 }
 function resumeWith(combine) {
   return (report) => {
@@ -142,8 +135,8 @@ function resumeWith(combine) {
     };
     return () => {
       const resumeReference = { value: $value$1 };
-      const waiting = pending(report)(resumeReference)(mark(report)("cancel"));
-      const $action = start(report)(combine(waiting)(mark(report)("ready"))(mark(report)("use")));
+      const waiting = pending(report, resumeReference, mark(report, "cancel"));
+      const $action = start(report, combine(waiting)(mark(report, "ready"))(mark(report, "use")));
       $action();
       const $action$1 = report("resume");
       $action$1();
@@ -163,9 +156,9 @@ function waitingBeside(waitingOnLeft) {
       };
       return () => {
         const resumeReference = { value: $value$1 };
-        const waiting = pending(report)(resumeReference)(mark(report)("cancel"));
-        const use = mark(report)("use");
-        const $action = start(report)(waitingOnLeft ? concurrent(waiting)(failure)(use) : concurrent(failure)(waiting)(use));
+        const waiting = pending(report, resumeReference, mark(report, "cancel"));
+        const use = mark(report, "use");
+        const $action = start(report, waitingOnLeft ? concurrent(waiting)(failure)(use) : concurrent(failure)(waiting)(use));
         $action();
         return Data_Unit.unit;
       };
@@ -179,11 +172,11 @@ export function failingCanceler(report) {
   };
   return () => {
     const resumeReference = { value: $value$1 };
-    const waiting = pending(report)(resumeReference)(die("cleanup"));
-    const $action = start(report)(concurrent(waiting)((environment) => ({
+    const waiting = pending(report, resumeReference, die("cleanup"));
+    const $action = start(report, concurrent(waiting)((environment) => ({
       tag: "Throw",
       _1: "bad"
-    }))(mark(report)("use")));
+    }))(mark(report, "use")));
     $action();
     return Data_Unit.unit;
   };
@@ -207,11 +200,11 @@ export function asyncLeftFailure(report) {
       });
       return () => {
         failLeftReference = $value$4;
-        return mark(report)("cancel left");
+        return mark(report, "cancel left");
       };
     });
-    const waiting = pending(report)(resumeReference)(mark(report)("cancel"));
-    const $action = start(report)(concurrent(left)(waiting)(mark(report)("use")));
+    const waiting = pending(report, resumeReference, mark(report, "cancel"));
+    const $action = start(report, concurrent(left)(waiting)(mark(report, "use")));
     $action();
     const $action$1 = report("fail left");
     $action$1();
@@ -228,9 +221,9 @@ export function killPendingBranches(report) {
   };
   return () => {
     const resumeReference = { value: $value$1 };
-    const first = pending(report)(resumeReference)(mark(report)("cancel first"));
-    const second = pending(report)(resumeReference)(mark(report)("cancel second"));
-    const $action = start(report)(concurrent(first)(second)(mark(report)("use")));
+    const first = pending(report, resumeReference, mark(report, "cancel first"));
+    const second = pending(report, resumeReference, mark(report, "cancel second"));
+    const $action = start(report, concurrent(first)(second)(mark(report, "use")));
     const fiber = $action();
     const $action$1 = report("kill");
     $action$1();

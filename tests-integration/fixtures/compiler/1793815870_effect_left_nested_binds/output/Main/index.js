@@ -8,43 +8,6 @@ import * as Iris_Effect_Eff from "../Iris.Effect.Eff/index.js";
 import { rangeImpl as Data_Array_rangeImpl } from "../Data.Array/foreign.js";
 import { foldlArray as Data_Foldable_foldlArray } from "../Data.Foldable/foreign.js";
 import { showIntImpl as Data_Show_showIntImpl } from "../Data.Show/foreign.js";
-function sequenced(effects) {
-  return Data_Foldable_foldlArray((action) => {
-    return ($int) => {
-      const effArgument = () => {
-        const section133 = effects.value;
-        const $value = section133 + (1 | 0) | 0;
-        return effects.value = $value;
-      };
-      return (environment) => {
-        return {
-          tag: "Run",
-          _1: () => {
-            return {
-              tag: "Bind",
-              _1: action(environment),
-              _2: (firstValue) => {
-                return {
-                  tag: "Run",
-                  _1: () => {
-                    const secondValue = effArgument();
-                    return {
-                      tag: "Pure",
-                      _1: secondValue
-                    };
-                  }
-                };
-              }
-            };
-          }
-        };
-      };
-    };
-  })((environment$1) => ({
-    tag: "Pure",
-    _1: 0 | 0
-  }))(Data_Array_rangeImpl(1 | 0, 1e5 | 0));
-}
 export function run(report) {
   const $action = Iris_Effect_Eff.launch({ onUncaught: (failure) => report("uncaught " + failure) })((environment) => {
     return {
@@ -60,7 +23,43 @@ export function run(report) {
                 const effArgument = report("total " + /* @__PURE__ */ Data_Show_showIntImpl(total));
                 effArgument();
                 const effects = { value: 0 | 0 };
-                const effArgument$1 = sequenced(effects);
+                const effArgument$1 = ((effects$1) => {
+                  return Data_Foldable_foldlArray((action) => {
+                    return ($int) => {
+                      const effArgument$2 = () => {
+                        const section133 = effects$1.value;
+                        const $value = section133 + (1 | 0) | 0;
+                        return effects$1.value = $value;
+                      };
+                      return (environment$1) => {
+                        return {
+                          tag: "Run",
+                          _1: () => {
+                            return {
+                              tag: "Bind",
+                              _1: action(environment$1),
+                              _2: (firstValue) => {
+                                return {
+                                  tag: "Run",
+                                  _1: () => {
+                                    const secondValue = effArgument$2();
+                                    return {
+                                      tag: "Pure",
+                                      _1: secondValue
+                                    };
+                                  }
+                                };
+                              }
+                            };
+                          }
+                        };
+                      };
+                    };
+                  })((environment$2) => ({
+                    tag: "Pure",
+                    _1: 0 | 0
+                  }))(Data_Array_rangeImpl(1 | 0, 1e5 | 0));
+                })(effects);
                 return {
                   tag: "Bind",
                   _1: effArgument$1(environment),
@@ -68,12 +67,12 @@ export function run(report) {
                     return {
                       tag: "Run",
                       _1: () => {
-                        const effArgument$2 = () => {
+                        const effArgument$3 = () => {
                           return effects.value;
                         };
-                        const performed = effArgument$2();
-                        const effArgument$3 = report("effects " + (/* @__PURE__ */ Data_Show_showIntImpl(last) + (" " + /* @__PURE__ */ Data_Show_showIntImpl(performed))));
-                        effArgument$3();
+                        const performed = effArgument$3();
+                        const effArgument$4 = report("effects " + (/* @__PURE__ */ Data_Show_showIntImpl(last) + (" " + /* @__PURE__ */ Data_Show_showIntImpl(performed))));
+                        effArgument$4();
                         return {
                           tag: "Bind",
                           _1: mapped(environment),
@@ -81,8 +80,8 @@ export function run(report) {
                             return {
                               tag: "Run",
                               _1: () => {
-                                const effArgument$4 = report("mapped " + /* @__PURE__ */ Data_Show_showIntImpl(mappedTotal));
-                                effArgument$4();
+                                const effArgument$5 = report("mapped " + /* @__PURE__ */ Data_Show_showIntImpl(mappedTotal));
+                                effArgument$5();
                                 return {
                                   tag: "Bind",
                                   _1: applied(environment),
@@ -90,8 +89,8 @@ export function run(report) {
                                     return {
                                       tag: "Run",
                                       _1: () => {
-                                        const effArgument$5 = report("applied " + /* @__PURE__ */ Data_Show_showIntImpl(appliedTotal));
-                                        const value = effArgument$5();
+                                        const effArgument$6 = report("applied " + /* @__PURE__ */ Data_Show_showIntImpl(appliedTotal));
+                                        const value = effArgument$6();
                                         return {
                                           tag: "Pure",
                                           _1: value
@@ -120,7 +119,6 @@ export function run(report) {
     return Data_Unit.unit;
   };
 }
-const showIntDictShow = Data_Show_showIntImpl;
 const counted = /* @__PURE__ */ (() => {
   return Data_Foldable_foldlArray((action) => {
     return ($int) => {

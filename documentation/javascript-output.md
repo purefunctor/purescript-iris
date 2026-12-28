@@ -70,11 +70,15 @@ its own implementation.
 
 ### Functions, dictionaries, and effects
 
-- PureScript functions and applications are curried, so output usually has one call or arrow per
-  argument. Recognized `Data.Function.Uncurried` `mkFn` and `runFn` uses emit multi-argument
-  functions and calls instead. Some standard-library applications become direct expressions: the
-  operations above, composition, identity, and coercions. Do not expect one emitted call per
-  source-level call.
+- PureScript functions and applications are curried. Iris can emit a multi-argument function for a
+  private binding when every use supplies exactly its parameters. If every call supplies trivial
+  evidence for all implicit parameters and the function uses none of them, Iris drops those
+  parameters and arguments. Recognized
+  `Data.Function.Uncurried` `mkFn` and `runFn` uses also emit multi-argument functions and calls.
+  When an application disappears, check where its arguments run. For example, `partial` in the
+  [cross-module fixture](../tests-integration/fixtures/compiler/1798309739_cross_module_specialization/output/Main/index.js)
+  evaluates `observe` once and uses the result twice. `discarded` still evaluates `observe` in the
+  selected branch even though the result is unused.
 - A class instance dictionary is an object with one property per member. A superclass entry is a
   zero-argument function that returns the superclass dictionary. A class member selector reads a
   property from a dictionary. Synthesized `IsSymbol` and `Reflectable` evidence has `reflectSymbol`

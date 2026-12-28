@@ -5,7 +5,7 @@ foreign setTimeout
 
 foreign clearTimeout
 
-say = \report%0:Heap message%1:Heap ->
+say = uncurried \report%0:Heap, message%1:Heap ->
   let
     effArgument%2:Uniform = report%0:Heap message%1:Heap
   in \environment%3:Heap ->
@@ -13,12 +13,12 @@ say = \report%0:Heap message%1:Heap ->
       uncurried.call effect.bind effArgument%2:Uniform
         \value%117:Uniform -> effect.pure (Pure value%117:Uniform)())
 
-sleep = \report%7:Heap milliseconds%5:Unboxed(Int) ->
+sleep = uncurried \report%7:Heap, milliseconds%5:Unboxed(Int) ->
   async
     (\callback%4:Heap ->
       effect.bind (setTimeout milliseconds%5:Unboxed(Int) (callback%4:Heap (Right unit)))
         \identifier%6:Unboxed(Int) -> effect.pure (let
-          effArgument%10:Uniform = say report%7:Heap "canceler"
+          effArgument%10:Uniform = uncurried.call say(report%7:Heap, "canceler")
           effArgument%8:Uniform = clearTimeout identifier%6:Unboxed(Int)
         in \environment%11:Heap ->
           Run (uncurried \ ->
@@ -39,100 +39,91 @@ describe = \section206%14:Heap ->
     Died _ ->
       "died"
 
-program = \report%16:Heap ->
-  let
-    effArgument%57:Uniform = fork
-      (let
-        effArgument%17:Uniform = sleep report%16:Heap 1000
-        effArgument%18:Uniform = say report%16:Heap "woke"
-      in \environment%19:Heap ->
-        Run (uncurried \ ->
-          uncurried.call effect.pure (Bind (effArgument%17:Uniform
-            environment%19:Heap) (\firstValue%20:Uniform ->
-            Bind (effArgument%18:Uniform environment%19:Heap) (\secondValue%21:Uniform ->
-              Pure secondValue%21:Uniform)))()))
-  in \environment%58:Heap ->
-    Run (uncurried \ ->
-      uncurried.call effect.pure (Bind (effArgument%57:Uniform
-        environment%58:Heap) (\sleeping%22:Uniform ->
-        Run (uncurried \ ->
-          let
-            effArgument%55:Uniform = say report%16:Heap "forked"
-          in uncurried.call effect.pure (Bind (effArgument%55:Uniform
-            environment%58:Heap) (\$unit%23:Uniform ->
-            Run (uncurried \ ->
-              let
-                effArgument%53:Uniform = kill sleeping%22:Uniform
-              in uncurried.call effect.pure (Bind (effArgument%53:Uniform
-                environment%58:Heap) (\$unit%24:Uniform ->
-                Run (uncurried \ ->
-                  let
-                    effArgument%51:Uniform = say report%16:Heap "killed"
-                  in uncurried.call effect.pure (Bind (effArgument%51:Uniform
-                    environment%58:Heap) (\$unit%25:Uniform ->
-                    Run (uncurried \ ->
-                      let
-                        effArgument%49:Uniform = await sleeping%22:Uniform
-                      in uncurried.call effect.pure (Bind (effArgument%49:Uniform
-                        environment%58:Heap) (\sleepingExit%26:Heap ->
-                        Run (uncurried \ ->
-                          let
-                            effArgument%47:Uniform = say report%16:Heap
-                              (string.append "sleeping " (describe sleepingExit%26:Heap))
-                          in uncurried.call effect.pure (Bind (effArgument%47:Uniform
-                            environment%58:Heap) (\$unit%27:Uniform ->
-                            Run (uncurried \ ->
-                              let
-                                effArgument%45:Uniform = fork (\environment%28:Heap -> Pure unit)
-                              in uncurried.call effect.pure (Bind (effArgument%45:Uniform
-                                environment%58:Heap) (\finished%29:Uniform ->
-                                Run (uncurried \ ->
-                                  let
-                                    effArgument%43:Uniform = await finished%29:Uniform
-                                  in uncurried.call effect.pure (Bind (effArgument%43:Uniform
-                                    environment%58:Heap) (\$exit%30:Heap ->
-                                    Run (uncurried \ ->
-                                      let
-                                        effArgument%41:Uniform = kill finished%29:Uniform
-                                      in uncurried.call effect.pure (Bind (effArgument%41:Uniform
-                                        environment%58:Heap) (\$unit%31:Uniform ->
-                                        Run (uncurried \ ->
-                                          let
-                                            effArgument%39:Uniform = await finished%29:Uniform
-                                          in uncurried.call effect.pure (Bind (effArgument%39:Uniform
-                                            environment%58:Heap) (\finishedExit%32:Heap ->
-                                            Run (uncurried \ ->
-                                              let
-                                                effArgument%37:Uniform = say report%16:Heap
-                                                  (string.append "finished " (describe
-                                                    finishedExit%32:Heap))
-                                              in uncurried.call effect.pure (Bind (effArgument%37:Uniform
-                                                environment%58:Heap) (\$unit%33:Uniform ->
-                                                Run (uncurried \ ->
-                                                  let
-                                                    effArgument%35:Uniform = sleep report%16:Heap 20
-                                                  in uncurried.call effect.pure (Bind (effArgument%35:Uniform
-                                                    environment%58:Heap) (\$unit%34:Uniform ->
-                                                    say report%16:Heap "done" environment%58:Heap))(
-                                                  ))))())))())))())))())))())))())))())))())))())))(
-          ))))())
-
 @export run = \report%60:Heap ->
   effect.bind (launch
     { onUncaught: \error%59:Heap -> report%60:Heap (string.append "uncaught " error%59:Heap) }
-    (program report%60:Heap))
+    (uncurried.call (uncurried \report%16:Heap ->
+      let
+        effArgument%57:Uniform = fork
+          (let
+            effArgument%17:Uniform = uncurried.call sleep(report%16:Heap, 1000)
+            effArgument%18:Uniform = uncurried.call say(report%16:Heap, "woke")
+          in \environment%19:Heap ->
+            Run (uncurried \ ->
+              uncurried.call effect.pure (Bind (effArgument%17:Uniform
+                environment%19:Heap) (\firstValue%20:Uniform ->
+                Bind (effArgument%18:Uniform environment%19:Heap) (\secondValue%21:Uniform ->
+                  Pure secondValue%21:Uniform)))()))
+      in \environment%58:Heap ->
+        Run (uncurried \ ->
+          uncurried.call effect.pure (Bind (effArgument%57:Uniform
+            environment%58:Heap) (\sleeping%22:Uniform ->
+            Run (uncurried \ ->
+              let
+                effArgument%55:Uniform = uncurried.call say(report%16:Heap, "forked")
+              in uncurried.call effect.pure (Bind (effArgument%55:Uniform
+                environment%58:Heap) (\$unit%23:Uniform ->
+                Run (uncurried \ ->
+                  let
+                    effArgument%53:Uniform = kill sleeping%22:Uniform
+                  in uncurried.call effect.pure (Bind (effArgument%53:Uniform
+                    environment%58:Heap) (\$unit%24:Uniform ->
+                    Run (uncurried \ ->
+                      let
+                        effArgument%51:Uniform = uncurried.call say(report%16:Heap, "killed")
+                      in uncurried.call effect.pure (Bind (effArgument%51:Uniform
+                        environment%58:Heap) (\$unit%25:Uniform ->
+                        Run (uncurried \ ->
+                          let
+                            effArgument%49:Uniform = await sleeping%22:Uniform
+                          in uncurried.call effect.pure (Bind (effArgument%49:Uniform
+                            environment%58:Heap) (\sleepingExit%26:Heap ->
+                            Run (uncurried \ ->
+                              let
+                                effArgument%47:Uniform = uncurried.call say(report%16:Heap,
+                                  (string.append "sleeping " (describe sleepingExit%26:Heap)))
+                              in uncurried.call effect.pure (Bind (effArgument%47:Uniform
+                                environment%58:Heap) (\$unit%27:Uniform ->
+                                Run (uncurried \ ->
+                                  let
+                                    effArgument%45:Uniform = fork
+                                      (\environment%28:Heap -> Pure unit)
+                                  in uncurried.call effect.pure (Bind (effArgument%45:Uniform
+                                    environment%58:Heap) (\finished%29:Uniform ->
+                                    Run (uncurried \ ->
+                                      let
+                                        effArgument%43:Uniform = await finished%29:Uniform
+                                      in uncurried.call effect.pure (Bind (effArgument%43:Uniform
+                                        environment%58:Heap) (\$exit%30:Heap ->
+                                        Run (uncurried \ ->
+                                          let
+                                            effArgument%41:Uniform = kill finished%29:Uniform
+                                          in uncurried.call effect.pure (Bind (effArgument%41:Uniform
+                                            environment%58:Heap) (\$unit%31:Uniform ->
+                                            Run (uncurried \ ->
+                                              let
+                                                effArgument%39:Uniform = await finished%29:Uniform
+                                              in uncurried.call effect.pure (Bind (effArgument%39:Uniform
+                                                environment%58:Heap) (\finishedExit%32:Heap ->
+                                                Run (uncurried \ ->
+                                                  let
+                                                    effArgument%37:Uniform = uncurried.call say(
+                                                      report%16:Heap,
+                                                      (string.append "finished " (describe
+                                                        finishedExit%32:Heap)))
+                                                  in uncurried.call effect.pure (Bind (effArgument%37:Uniform
+                                                    environment%58:Heap) (\$unit%33:Uniform ->
+                                                    Run (uncurried \ ->
+                                                      let
+                                                        effArgument%35:Uniform = uncurried.call sleep(
+                                                          report%16:Heap,
+                                                          20)
+                                                      in uncurried.call effect.pure (Bind (effArgument%35:Uniform
+                                                        environment%58:Heap) (\$unit%34:Uniform ->
+                                                        uncurried.call say(report%16:Heap, "done")
+                                                          environment%58:Heap))())))())))())))())))(
+                                      ))))())))())))())))())))())))())))()))(report%60:Heap)))
     \ignored%61:Uniform -> effect.pure unit
-
-exitTag = \section434%62:Heap ->
-  case section434%62:Heap of
-    Succeeded _ ->
-      "Succeeded"
-    Failed _ ->
-      "Failed"
-    Cancelled ->
-      "Cancelled"
-    Died _ ->
-      "Died"
 
 serviceCanceler = \environment%67:Heap ->
   Run (uncurried \ ->
@@ -141,7 +132,7 @@ serviceCanceler = \environment%67:Heap ->
     in uncurried.call effect.bind cancel%65:Heap
       \value%118:Uniform -> effect.pure (Pure value%118:Uniform)())
 
-runWithCanceler = \report%72:Heap observe%71:Heap program%69:Heap ->
+runWithCanceler = uncurried \report%72:Heap, observe%71:Heap, program%69:Heap ->
   let
     environment%68:Heap = let
       service%120:Uniform = report%72:Heap "cancel"
@@ -152,7 +143,18 @@ runWithCanceler = \report%72:Heap observe%71:Heap program%69:Heap ->
     observe%71:Heap
 
 recordExit = \report%73:Heap ->
-  \composeArgument%74:Uniform -> report%73:Heap (exitTag composeArgument%74:Uniform)
+  \composeArgument%74:Uniform ->
+    report%73:Heap
+      (uncurried.call (uncurried \section434%62:Heap ->
+        case section434%62:Heap of
+          Succeeded _ ->
+            "Succeeded"
+          Failed _ ->
+            "Failed"
+          Cancelled ->
+            "Cancelled"
+          Died _ ->
+            "Died")(composeArgument%74:Uniform))
 
 waitForResume = \resume%76:Uniform ->
   async
@@ -164,23 +166,28 @@ resumeWaiting = \resume%78:Uniform ->
   bindE (reference.read resume%78:Uniform) (sequence_ applicativeEffect foldableMaybe)
 
 @export runServiceCanceler = \report%79:Heap ->
-  effect.bind (runWithCanceler report%79:Heap (recordExit report%79:Heap)
+  effect.bind (uncurried.call runWithCanceler(report%79:Heap,
+    (recordExit report%79:Heap),
     (async
       (\callback%80:Heap ->
-        effect.bind (callback%80:Heap (Right 42))
-          \$unit%81:Uniform -> effect.pure serviceCanceler)))
-    \$fiber%82:Uniform -> effect.bind (runWithCanceler report%79:Heap (recordExit report%79:Heap)
-      (async (\$function%83:Heap@(_) -> effect.pure serviceCanceler)))
+        effect.bind (callback%80:Heap (Right 42)) \$unit%81:Uniform -> effect.pure serviceCanceler))
+  ))
+    \$fiber%82:Uniform -> effect.bind (uncurried.call runWithCanceler(report%79:Heap,
+      (recordExit report%79:Heap),
+      (async (\$function%83:Heap@(_) -> effect.pure serviceCanceler))))
       \pending%84:Uniform -> effect.bind (report%79:Heap "killing")
-        \$unit%85:Uniform -> effect.bind (runWithCanceler report%79:Heap (recordExit report%79:Heap)
-          (kill pending%84:Uniform))
+        \$unit%85:Uniform -> effect.bind (uncurried.call runWithCanceler(report%79:Heap,
+          (recordExit report%79:Heap),
+          (kill pending%84:Uniform)))
           \ignored%86:Uniform -> effect.pure unit
 
 @export runThrowingObserver = \report%87:Heap ->
-  effect.bind (runWithCanceler report%87:Heap (\$exit%88:Heap@(_) -> throw "observer")
-    (async (\$function%89:Heap@(_) -> effect.pure serviceCanceler)))
-    \target%90:Uniform -> effect.bind (runWithCanceler report%87:Heap (recordExit report%87:Heap)
-      (kill target%90:Uniform))
+  effect.bind (uncurried.call runWithCanceler(report%87:Heap,
+    (\$exit%88:Heap@(_) -> throw "observer"),
+    (async (\$function%89:Heap@(_) -> effect.pure serviceCanceler))))
+    \target%90:Uniform -> effect.bind (uncurried.call runWithCanceler(report%87:Heap,
+      (recordExit report%87:Heap),
+      (kill target%90:Uniform)))
       \ignored%91:Uniform -> effect.pure unit
 
 @export runSelfKill = \report%94:Heap ->
@@ -193,11 +200,13 @@ resumeWaiting = \resume%78:Uniform ->
               \$unit%103:Uniform -> effect.bind (reference.read self%93:Uniform)
                 \fiber%104:Heap -> effect.bind (for_ applicativeEffect foldableMaybe fiber%104:Heap
                   (\target%105:Uniform ->
-                    runWithCanceler report%94:Heap (recordExit report%94:Heap)
-                      (kill target%105:Uniform)))
+                    uncurried.call runWithCanceler(report%94:Heap,
+                      (recordExit report%94:Heap),
+                      (kill target%105:Uniform))))
                   \$unit%106:Uniform -> effect.bind (report%94:Heap "registered")
                     \$unit%107:Uniform -> effect.pure serviceCanceler)
-      in effect.bind (runWithCanceler report%94:Heap (recordExit report%94:Heap)
+      in effect.bind (uncurried.call runWithCanceler(report%94:Heap,
+        (recordExit report%94:Heap),
         (let
           effArgument%96:Uniform = waitForResume resume%92:Uniform
         in \environment%97:Heap ->
@@ -205,7 +214,7 @@ resumeWaiting = \resume%78:Uniform ->
             uncurried.call effect.pure (Bind (effArgument%96:Uniform
               environment%97:Heap) (\firstValue%98:Uniform ->
               Bind (killSelf%95:Heap environment%97:Heap) (\secondValue%99:Uniform ->
-                Pure secondValue%99:Uniform)))())))
+                Pure secondValue%99:Uniform)))()))))
         \fiber%100:Uniform -> effect.bind (reference.write.unit
           self%93:Uniform
           (Just fiber%100:Uniform))
@@ -213,16 +222,19 @@ resumeWaiting = \resume%78:Uniform ->
 
 @export runFinallyDoubleKill = \report%109:Heap ->
   effect.bind (reference.new Nothing)
-    \resume%108:Uniform -> effect.bind (runWithCanceler report%109:Heap (recordExit report%109:Heap)
+    \resume%108:Uniform -> effect.bind (uncurried.call runWithCanceler(report%109:Heap,
+      (recordExit report%109:Heap),
       (finally (waitForResume resume%108:Uniform)
-        (async (\$function%110:Heap@(_) -> effect.pure serviceCanceler))))
-      \guarded%111:Uniform -> effect.bind (effect.bind (runWithCanceler report%109:Heap
-        (recordExit report%109:Heap)
-        (kill guarded%111:Uniform))
+        (async (\$function%110:Heap@(_) -> effect.pure serviceCanceler)))))
+      \guarded%111:Uniform -> effect.bind (effect.bind (uncurried.call runWithCanceler(
+        report%109:Heap,
+        (recordExit report%109:Heap),
+        (kill guarded%111:Uniform)))
         \ignored%112:Uniform -> effect.pure unit)
-        \$unit%113:Uniform -> effect.bind (effect.bind (runWithCanceler report%109:Heap
-          (recordExit report%109:Heap)
-          (kill guarded%111:Uniform))
+        \$unit%113:Uniform -> effect.bind (effect.bind (uncurried.call runWithCanceler(
+          report%109:Heap,
+          (recordExit report%109:Heap),
+          (kill guarded%111:Uniform)))
           \ignored%114:Uniform -> effect.pure unit)
           \$unit%115:Uniform -> effect.bind (report%109:Heap "resuming")
             \$unit%116:Uniform -> resumeWaiting resume%108:Uniform

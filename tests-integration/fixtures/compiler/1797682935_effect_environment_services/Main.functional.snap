@@ -94,6 +94,4 @@ title = \hasCatalogueServicesDict%19:Heap ->
             (string.append "lookups " (showIntImpl count%29:Unboxed(Int)))))
       \ignored%31:Uniform -> effect.pure unit
 
-showIntDictShow = showIntImpl
-
 $symbol = \name%51:Heap -> { reflectSymbol: \_ -> name%51:Heap }

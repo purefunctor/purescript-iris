@@ -3,9 +3,9 @@ source: tests-integration/src/fixtures.rs
 ---
  1 | import * as Control_Apply from "../Control.Apply/index.js";
    | ^ 3:1 import Prelude
- 2 | import * as Effect from "../Effect/index.js";
+ 2 | import "../Effect/index.js";
    | ^ 5:1 import Effect (Effect)
- 3 | import * as Library from "../Library/index.js";
+ 3 | import "../Library/index.js";
    | ^ 7:1 import Library as Library
  4 | import * as Data_Unit from "../Data.Unit/index.js";
    | ^ 3:1 import Prelude
@@ -204,29 +204,25 @@ source: tests-integration/src/fixtures.rs
    | ^ 9:1 foreign import record :: String -> Effect Unit
 71 | export const measure = $foreign["measure"];
    | ^ 41:1 foreign import measure :: EffectFn1 String Int
-72 | const $specialized0 = /* @__PURE__ */ Library.ignore(Effect.functorEffect);
-   | ^ 29:6 Library.ignore action
-73 | const $specialized1 = /* @__PURE__ */ Library.step(Effect.bindEffect);
-   | ^ 57:6 Library.step first \r -> Library.step (emit r) \s -> record (s <> suffix)
-74 | export const main = /* @__PURE__ */ (() => {
+72 | export const main = /* @__PURE__ */ (() => {
    | ^ 12:1 main = do
    |              ^ (main) 12:1 main = do
    |                                            ^ 12:1 main = do
-75 |   const $action = record("start");
+73 |   const $action = record("start");
    |   ^ 13:3 record "start"
    |                          ^ 13:10 "start"
    |                                 ^ 13:3 record "start"
-76 |   return () => {
+74 |   return () => {
    |   ^ (main) 13:3 record "start"
    |                ^ 13:3 record "start"
-77 |     $action();
+75 |     $action();
    |     ^ 13:3 record "start"
-78 |     return record("Iris")();
+76 |     return record("Iris")();
    |     ^ 15:3 record name
    |                   ^ 14:16 "Iris"
    |                         ^ 15:3 record name
-79 |   };
+77 |   };
    |   ^ 13:3 record "start"
-80 | })();
+78 | })();
    | ^ 12:1 main = do
    |   ^ (main) 12:1 main = do

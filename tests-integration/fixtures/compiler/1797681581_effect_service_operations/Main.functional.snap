@@ -99,8 +99,6 @@ title = \hasCatalogueServicesDict%33:Heap ->
             (string.append "lookups " (showIntImpl count%39:Unboxed(Int)))))
       \ignored%41:Uniform -> effect.pure unit
 
-showIntDictShow = showIntImpl
-
 $specialized1 = join1
   <trivial evidence>
   ($symbol "Main.Pool")
