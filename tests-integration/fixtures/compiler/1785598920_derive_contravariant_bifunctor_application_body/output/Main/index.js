@@ -1,3 +1,4 @@
+import * as $runtime from "../runtime.js";
 import * as Data_Bifunctor from "../Data.Bifunctor/index.js";
 export const Pair = ($value0) => ($value1) => ({
   tag: "Pair",
@@ -20,7 +21,7 @@ export const bifunctorPair = /* @__PURE__ */ (() => {
             _2: secondFunction(field1)
           };
         }
-        throw new Error("Pattern match failure");
+        throw $runtime.patternFailure();
       };
     };
   } };
@@ -35,7 +36,7 @@ export const contravariantNested = /* @__PURE__ */ (() => {
           _1: /* @__PURE__ */ Data_Bifunctor.bimap(bifunctorPair)((element) => (argument) => element($function(argument)))((unchanged) => unchanged)(field0)
         };
       }
-      throw new Error("Pattern match failure");
+      throw $runtime.patternFailure();
     };
   } };
 })();

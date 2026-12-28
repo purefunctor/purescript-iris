@@ -9,7 +9,7 @@ use itertools::Itertools;
 use oxc_allocator::Allocator;
 use rustc_hash::{FxHashMap, FxHashSet};
 use smol_str::format_smolstr;
-use std::cell::RefCell;
+use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 
 use crate::convert::generator::names::NameAllocator;
@@ -97,17 +97,19 @@ impl<'m> Generator<'m> {
             namespace: allocator.allocate("$foreign"),
             kind: foreign_kind.unwrap_or(ForeignSourceKind::JavaScript),
         });
+
         let lazy_globals = cyclic_instance_initializers(module);
         let requires_runtime = !lazy_globals.is_empty()
             || has_local_lazy_initializers(module, &reachable)
             || has_runtime_operators(&reachable);
-        let runtime_namespace = requires_runtime.then(|| allocator.allocate("$runtime"));
+        let runtime_namespace = allocator.allocate("$runtime");
         let lazy_global_names = lazy_globals.into_iter().map(|id| {
             let global_name = &global_names[&id];
             let lazy_name = allocator.allocate(format_smolstr!("$lazy_{global_name}"));
             (id, lazy_name)
         });
         let lazy_global_names = lazy_global_names.collect();
+
         let mut global_tail_call_groups = Vec::new();
         let mut global_tail_call_group_positions = FxHashMap::default();
         for profiles in global_profiles(module) {
@@ -146,6 +148,7 @@ impl<'m> Generator<'m> {
             stylex_theme,
             foreign_import,
             runtime_namespace,
+            requires_runtime: Cell::new(requires_runtime),
             lazy_global_names,
             global_tail_call_groups,
             global_tail_call_group_positions,
@@ -212,7 +215,7 @@ impl<'m> Generator<'m> {
         } else {
             vec![ModuleDiagnostic::InitializerCycle { declarations: initializer_cycle }]
         };
-        let requires_runtime = self.runtime_namespace.is_some();
+        let requires_runtime = self.requires_runtime.get();
         let foreign_kind = self.foreign_import.as_ref().map(|foreign_import| foreign_import.kind);
         let (index_source, index_mappings) = writer.finish_with_mappings();
         let files =
@@ -244,6 +247,12 @@ fn render_imports(renderer: &mut ModuleRenderer<'_, '_, '_>) {
         render_stylex_import(generator, tree, writer);
         return;
     }
+
+    if generator.requires_runtime.get() {
+        let path = format!("../{}", runtime_filename());
+        writer.import_namespace(&generator.runtime_namespace, &path);
+    }
+
     let rendered_module_namespaces = generator.rendered_module_namespaces.borrow();
     let mut dependencies = rendered_module_namespaces
         .iter()
@@ -284,10 +293,6 @@ fn render_imports(renderer: &mut ModuleRenderer<'_, '_, '_>) {
         let _origin = tree.enter_origin(first_foreign_declaration);
         let path = format!("./{}", foreign_filename(foreign_import.kind));
         writer.import_namespace(&foreign_import.namespace, &path);
-    }
-    if let Some(namespace) = &generator.runtime_namespace {
-        let path = format!("../{}", runtime_filename());
-        writer.import_namespace(namespace, &path);
     }
 }
 

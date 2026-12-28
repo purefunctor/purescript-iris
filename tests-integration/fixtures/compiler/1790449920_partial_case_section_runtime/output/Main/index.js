@@ -1,3 +1,4 @@
+import * as $runtime from "../runtime.js";
 import * as Data_Functor from "../Data.Functor/index.js";
 import * as Effect from "../Effect/index.js";
 export const Blob = "Blob";
@@ -10,7 +11,7 @@ export function test(source) {
     if (section48 === "arraybuffer") {
       return "ArrayBuffer";
     }
-    throw new Error("Pattern match failure");
+    throw $runtime.patternFailure();
   });
 }
 function test_(partialDict) {
@@ -21,7 +22,7 @@ function test_(partialDict) {
     if (value === "arraybuffer") {
       return "ArrayBuffer";
     }
-    throw new Error("Pattern match failure");
+    throw $runtime.patternFailure();
   };
 }
 export function test2(partialDict) {
@@ -29,7 +30,7 @@ export function test2(partialDict) {
     if ($binaryType === "Blob") {
       return 17 | 0;
     } else {
-      throw new Error("Pattern match failure");
+      throw $runtime.patternFailure();
     }
   };
 }
@@ -44,7 +45,7 @@ export function test5(source) {
     if ($binaryType === "Blob") {
       return 17 | 0;
     } else {
-      throw new Error("Pattern match failure");
+      throw $runtime.patternFailure();
     }
   });
 }
@@ -53,7 +54,7 @@ export function test6(value) {
     if ($binaryType === "Blob") {
       return 23 | 0;
     } else {
-      throw new Error("Pattern match failure");
+      throw $runtime.patternFailure();
     }
   })(value);
 }

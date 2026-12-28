@@ -134,7 +134,7 @@ impl Generator<'_> {
                 return Ok(());
             }
         }
-        self.render_pattern_failure(writer);
+        self.render_pattern_failure(tree, writer);
         Ok(())
     }
 
@@ -181,7 +181,7 @@ pub(super) fn render_guarded(
                 destination,
                 context,
             )?;
-            generator.render_pattern_failure(writer);
+            generator.render_pattern_failure(tree, writer);
             Ok(())
         }
         Destination::Assign(_)
@@ -197,7 +197,7 @@ pub(super) fn render_guarded(
                     destination.and_break(&label),
                     context,
                 )?;
-                generator.render_pattern_failure(writer);
+                generator.render_pattern_failure(tree, writer);
                 Ok(())
             })
         }

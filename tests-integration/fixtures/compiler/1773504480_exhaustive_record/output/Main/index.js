@@ -1,3 +1,4 @@
+import * as $runtime from "../runtime.js";
 export const Just = ($value0) => ({
   tag: "Just",
   _1: $value0
@@ -13,7 +14,7 @@ export function test2($record) {
     const { _1: n } = $record.x;
     return n;
   } else {
-    throw new Error("Pattern match failure");
+    throw $runtime.patternFailure();
   }
 }
 export function test3($record) {
@@ -26,7 +27,7 @@ export function test4($record) {
     const { _1: n } = $record.a;
     return n;
   } else {
-    throw new Error("Pattern match failure");
+    throw $runtime.patternFailure();
   }
 }
 export function test5($record) {

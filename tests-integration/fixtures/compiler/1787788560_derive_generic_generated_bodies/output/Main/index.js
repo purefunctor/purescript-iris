@@ -1,5 +1,5 @@
-import * as Data_Generic_Rep from "../Data.Generic.Rep/index.js";
 import * as $runtime from "../runtime.js";
+import * as Data_Generic_Rep from "../Data.Generic.Rep/index.js";
 export const Unit = "Unit";
 export const Identity = ($value0) => ({
   tag: "Identity",
@@ -35,13 +35,13 @@ export const genericUnitConstructorNoArguments = /* @__PURE__ */ (() => {
       if (representation === "NoArguments") {
         return "Unit";
       }
-      throw new Error("Pattern match failure");
+      throw $runtime.patternFailure();
     },
     from: (value) => {
       if (value === "Unit") {
         return "NoArguments";
       }
-      throw new Error("Pattern match failure");
+      throw $runtime.patternFailure();
     }
   };
 })();
@@ -59,7 +59,7 @@ export const genericIdentityConstructorArgument = /* @__PURE__ */ (() => {
         const { _1: field0$1 } = value;
         return field0$1;
       }
-      throw new Error("Pattern match failure");
+      throw $runtime.patternFailure();
     }
   };
 })();
@@ -74,7 +74,7 @@ export const genericPairConstructorProductArgumentArgument = /* @__PURE__ */ (()
           _2: field1
         };
       }
-      throw new Error("Pattern match failure");
+      throw $runtime.patternFailure();
     },
     from: (value) => {
       if (value.tag === "Pair") {
@@ -85,7 +85,7 @@ export const genericPairConstructorProductArgumentArgument = /* @__PURE__ */ (()
           _2: field1$1
         };
       }
-      throw new Error("Pattern match failure");
+      throw $runtime.patternFailure();
     }
   };
 })();
@@ -106,7 +106,7 @@ export const genericEitherSumConstructorArgumentConstructorArgument = /* @__PURE
           _1: field0$1
         };
       }
-      throw new Error("Pattern match failure");
+      throw $runtime.patternFailure();
     },
     from: (value) => {
       if (value.tag === "Left") {
@@ -123,7 +123,7 @@ export const genericEitherSumConstructorArgumentConstructorArgument = /* @__PURE
           _1: field0$3
         };
       }
-      throw new Error("Pattern match failure");
+      throw $runtime.patternFailure();
     }
   };
 })();

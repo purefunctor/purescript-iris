@@ -1,3 +1,4 @@
+import * as $runtime from "../runtime.js";
 export const Predicate = ($value0) => ({
   tag: "Predicate",
   _1: $value0
@@ -20,7 +21,7 @@ export const contravariantPredicate = /* @__PURE__ */ (() => {
           _1: (argument) => field0($function(argument))
         };
       }
-      throw new Error("Pattern match failure");
+      throw $runtime.patternFailure();
     };
   } };
 })();
@@ -34,7 +35,7 @@ export const contravariantComparison = /* @__PURE__ */ (() => {
           _1: (argument) => (argument1) => field0($function(argument))($function(argument1))
         };
       }
-      throw new Error("Pattern match failure");
+      throw $runtime.patternFailure();
     };
   } };
 })();
@@ -48,7 +49,7 @@ export const contravariantOp = /* @__PURE__ */ (() => {
           _1: (argument) => field0($function(argument))
         };
       }
-      throw new Error("Pattern match failure");
+      throw $runtime.patternFailure();
     };
   } };
 })();

@@ -1,3 +1,4 @@
+import * as $runtime from "../runtime.js";
 export const Empty = "Empty";
 export const One = ($value0) => ({
   tag: "One",
@@ -10,7 +11,7 @@ export function booleanGuard(value) {
   if (true) {
     return 0 | 0;
   }
-  throw new Error("Pattern match failure");
+  throw $runtime.patternFailure();
 }
 export function patternGuard(choice) {
   if (choice.tag === "One") {
@@ -20,7 +21,7 @@ export function patternGuard(choice) {
   if (true) {
     return 0 | 0;
   }
-  throw new Error("Pattern match failure");
+  throw $runtime.patternFailure();
 }
 export function caseBooleanGuard(value) {
   {

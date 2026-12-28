@@ -15,7 +15,7 @@ mod stylex;
 mod syntax;
 mod tail_call;
 
-use std::cell::RefCell;
+use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 
 use files::{FileId, ForeignSourceKind};
@@ -45,7 +45,8 @@ pub(crate) struct Generator<'m> {
     stylex_namespace: Option<SmolStr>,
     stylex_theme: Option<StyleXTheme>,
     foreign_import: Option<ForeignImport>,
-    runtime_namespace: Option<SmolStr>,
+    runtime_namespace: SmolStr,
+    requires_runtime: Cell<bool>,
     lazy_global_names: FxHashMap<GlobalId, SmolStr>,
     global_tail_call_groups: Vec<TailCallGroup>,
     global_tail_call_group_positions: FxHashMap<GlobalId, usize>,

@@ -1,3 +1,4 @@
+import * as $runtime from "../runtime.js";
 import * as Data_Functor from "../Data.Functor/index.js";
 import * as Data_Show from "../Data.Show/index.js";
 import * as Data_Unit from "../Data.Unit/index.js";
@@ -12,7 +13,7 @@ function describe(section58) {
     const { _1: value } = section58;
     return "succeeded " + /* @__PURE__ */ Data_Show.show(Data_Show.showInt)(value);
   }
-  throw new Error("Pattern match failure");
+  throw $runtime.patternFailure();
 }
 function guarded(release) {
   return (body) => {

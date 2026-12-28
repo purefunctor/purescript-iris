@@ -1,3 +1,4 @@
+import * as $runtime from "../runtime.js";
 export const Box = ($value0) => ({
   tag: "Box",
   _1: $value0
@@ -11,7 +12,7 @@ export function routeCase(routeRouteDict) {
     const { _1: value } = $scrutinee;
     return value;
   }
-  throw new Error("Pattern match failure");
+  throw $runtime.patternFailure();
 }
 export function routeLet(routeRouteDict) {
   const $scrutinee = /* @__PURE__ */ method(routeRouteDict);
@@ -19,7 +20,7 @@ export function routeLet(routeRouteDict) {
     const { _1: value } = $scrutinee;
     return value;
   } else {
-    throw new Error("Pattern match failure");
+    throw $runtime.patternFailure();
   }
 }
 export function routeGuard(routeRouteDict) {

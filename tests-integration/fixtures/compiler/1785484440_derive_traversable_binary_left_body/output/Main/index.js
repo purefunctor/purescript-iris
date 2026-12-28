@@ -1,3 +1,4 @@
+import * as $runtime from "../runtime.js";
 import * as Control_Applicative from "../Control.Applicative/index.js";
 import * as Data_Bifoldable from "../Data.Bifoldable/index.js";
 import * as Data_Bifunctor from "../Data.Bifunctor/index.js";
@@ -19,7 +20,7 @@ export function functorLeftDuplicateType(bifunctorPDict) {
           _1: /* @__PURE__ */ Data_Bifunctor.bimap(bifunctorPDict)($function)((fixed) => fixed)(value)
         };
       } else {
-        throw new Error("Pattern match failure");
+        throw $runtime.patternFailure();
       }
     };
   } };
@@ -33,7 +34,7 @@ export function foldableLeftDuplicateType(bifoldablePDict) {
             const { _1: value } = $leftDuplicate;
             return /* @__PURE__ */ Data_Bifoldable.bifoldr(bifoldablePDict)($function)(($int) => (accumulated) => accumulated)(initial)(value);
           } else {
-            throw new Error("Pattern match failure");
+            throw $runtime.patternFailure();
           }
         };
       };
@@ -45,7 +46,7 @@ export function foldableLeftDuplicateType(bifoldablePDict) {
             const { _1: value$1 } = $leftDuplicate$1;
             return /* @__PURE__ */ Data_Bifoldable.bifoldl(bifoldablePDict)($function$1)((accumulated$1) => ($int$1) => accumulated$1)(initial$1)(value$1);
           } else {
-            throw new Error("Pattern match failure");
+            throw $runtime.patternFailure();
           }
         };
       };
@@ -57,7 +58,7 @@ export function foldableLeftDuplicateType(bifoldablePDict) {
             const { _1: value$2 } = $leftDuplicate$2;
             return /* @__PURE__ */ Data_Bifoldable.bifoldMap(bifoldablePDict)(monoidMDict)($function$2)(($int$2) => /* @__PURE__ */ Data_Monoid.mempty(monoidMDict))(value$2);
           } else {
-            throw new Error("Pattern match failure");
+            throw $runtime.patternFailure();
           }
         };
       };
@@ -78,7 +79,7 @@ export function traversableLeftDuplicateType(bitraversablePDict) {
               _1: field0Result
             }))(/* @__PURE__ */ Data_Bitraversable.bitraverse(bitraversablePDict)(applicativeMDict)((element) => $function(element))((unchanged) => /* @__PURE__ */ Control_Applicative.pure(applicativeMDict)(unchanged))(field0));
           }
-          throw new Error("Pattern match failure");
+          throw $runtime.patternFailure();
         };
       };
     },

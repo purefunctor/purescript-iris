@@ -1,5 +1,5 @@
-import * as Data_Traversable from "../Data.Traversable/index.js";
 import * as $runtime from "../runtime.js";
+import * as Data_Traversable from "../Data.Traversable/index.js";
 const $lazy_traversableProxyType = $runtime.binding("traversableProxyType", () => {
   return {
     Functor0: () => functorProxyType,
@@ -7,7 +7,7 @@ const $lazy_traversableProxyType = $runtime.binding("traversableProxyType", () =
     traverse: (applicativeMDict) => {
       return ($function) => {
         return (value) => {
-          throw new Error("Pattern match failure");
+          throw $runtime.patternFailure();
         };
       };
     },
@@ -17,7 +17,7 @@ const $lazy_traversableProxyType = $runtime.binding("traversableProxyType", () =
 export const functorProxyType = /* @__PURE__ */ (() => {
   return { map: ($function) => {
     return (value) => {
-      throw new Error("Pattern match failure");
+      throw $runtime.patternFailure();
     };
   } };
 })();
@@ -26,21 +26,21 @@ export const foldableProxyType = /* @__PURE__ */ (() => {
     foldr: ($function) => {
       return (accumulator) => {
         return (value) => {
-          throw new Error("Pattern match failure");
+          throw $runtime.patternFailure();
         };
       };
     },
     foldl: ($function$1) => {
       return (accumulator$1) => {
         return (value$1) => {
-          throw new Error("Pattern match failure");
+          throw $runtime.patternFailure();
         };
       };
     },
     foldMap: (monoidMDict) => {
       return ($function$2) => {
         return (value$2) => {
-          throw new Error("Pattern match failure");
+          throw $runtime.patternFailure();
         };
       };
     }

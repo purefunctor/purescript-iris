@@ -1,3 +1,4 @@
+import * as $runtime from "../runtime.js";
 import * as Data_Map_Internal from "../Data.Map.Internal/index.js";
 import * as Data_Ord from "../Data.Ord/index.js";
 import * as Data_Unit from "../Data.Unit/index.js";
@@ -60,7 +61,7 @@ export function completeEffect(state) {
               $condition = false;
               break $case;
             }
-            throw new Error("Pattern match failure");
+            throw $runtime.patternFailure();
           }
           if ($condition) {
             break;
@@ -68,7 +69,7 @@ export function completeEffect(state) {
         }
         return true;
       }
-      throw new Error("Pattern match failure");
+      throw $runtime.patternFailure();
     };
   };
 }
@@ -132,7 +133,7 @@ function $await(state) {
           };
         };
       }
-      throw new Error("Pattern match failure");
+      throw $runtime.patternFailure();
     };
   });
 }

@@ -1,3 +1,4 @@
+import * as $runtime from "../runtime.js";
 export function integer($int) {
   if ($int === (0 | 0)) {
     return true;
@@ -35,6 +36,6 @@ export function boolean($boolean) {
   if ($boolean === false) {
     return false;
   }
-  throw new Error("Pattern match failure");
+  throw $runtime.patternFailure();
 }
 export const escapedDoubleQuote = "\"";

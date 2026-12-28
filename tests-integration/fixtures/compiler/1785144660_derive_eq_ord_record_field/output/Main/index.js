@@ -1,3 +1,4 @@
+import * as $runtime from "../runtime.js";
 import * as Data_Eq from "../Data.Eq/index.js";
 import * as Data_Ord from "../Data.Ord/index.js";
 export const Box = ($value0) => ({
@@ -16,7 +17,7 @@ export const eqBox = /* @__PURE__ */ (() => {
           return false;
         }
       }
-      throw new Error("Pattern match failure");
+      throw $runtime.patternFailure();
     };
   } };
 })();
@@ -35,7 +36,7 @@ export const ordBox = /* @__PURE__ */ (() => {
           const ordering = $scrutinee;
           return ordering;
         }
-        throw new Error("Pattern match failure");
+        throw $runtime.patternFailure();
       };
     }
   };

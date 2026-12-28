@@ -1,3 +1,4 @@
+import * as $runtime from "../runtime.js";
 import * as Control_Apply from "../Control.Apply/index.js";
 import * as Control_Parallel_Class from "../Control.Parallel.Class/index.js";
 import * as Data_Functor from "../Data.Functor/index.js";
@@ -143,7 +144,7 @@ export function groupBoth(groupLeftInputErrorLeftAddedDict) {
           const { _1: left, _2: right } = $both;
           return /* @__PURE__ */ Control_Apply.apply(Iris_Effect_Eff.applyParEff)(/* @__PURE__ */ functorParEffInputErrorDictMap(/* @__PURE__ */ Iris_Effect_Environment.union(extendLeftAddedRightAddedAddedDict))(/* @__PURE__ */ group(groupLeftInputErrorLeftAddedDict)(left)))(/* @__PURE__ */ group(groupRightInputErrorRightAddedDict)(right));
         } else {
-          throw new Error("Pattern match failure");
+          throw $runtime.patternFailure();
         }
       } };
     };

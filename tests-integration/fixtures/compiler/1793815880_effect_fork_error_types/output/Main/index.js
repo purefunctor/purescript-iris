@@ -1,3 +1,4 @@
+import * as $runtime from "../runtime.js";
 import * as Data_Functor from "../Data.Functor/index.js";
 import * as Data_Show from "../Data.Show/index.js";
 import * as Data_Unit from "../Data.Unit/index.js";
@@ -37,7 +38,7 @@ function describe(section137) {
     const { _1: value } = section137;
     return "succeeded " + /* @__PURE__ */ showIntDictShow(value);
   }
-  throw new Error("Pattern match failure");
+  throw $runtime.patternFailure();
 }
 function describeExit(section179) {
   if (section179 === "Cancelled") {
@@ -52,7 +53,7 @@ function describeExit(section179) {
   if (section179.tag === "Died") {
     return "died";
   }
-  throw new Error("Pattern match failure");
+  throw $runtime.patternFailure();
 }
 function children(report) {
   const effArgument = Iris_Effect_Eff.fork((environment) => ({

@@ -1,3 +1,4 @@
+import * as $runtime from "../runtime.js";
 import * as Data_Boolean from "../Data.Boolean/index.js";
 export const Just = ($value0) => ({
   tag: "Just",
@@ -11,7 +12,7 @@ export function test1(partialDict) {
         return 1 | 0;
       }
     }
-    throw new Error("Pattern match failure");
+    throw $runtime.patternFailure();
   };
 }
 export function test2(partialDict) {
@@ -21,6 +22,6 @@ export function test2(partialDict) {
         return 2 | 0;
       }
     }
-    throw new Error("Pattern match failure");
+    throw $runtime.patternFailure();
   };
 }

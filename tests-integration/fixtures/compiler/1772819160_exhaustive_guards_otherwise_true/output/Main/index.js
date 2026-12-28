@@ -1,3 +1,4 @@
+import * as $runtime from "../runtime.js";
 import * as Data_Boolean from "../Data.Boolean/index.js";
 import * as $foreign from "./foreign.js";
 export function test(x) {
@@ -10,7 +11,7 @@ export function test(x) {
       return n;
     }
   }
-  throw new Error("Pattern match failure");
+  throw $runtime.patternFailure();
 }
 function test_(x) {
   {
@@ -22,7 +23,7 @@ function test_(x) {
       return n;
     }
   }
-  throw new Error("Pattern match failure");
+  throw $runtime.patternFailure();
 }
 export function test2(x) {
   {
@@ -34,7 +35,7 @@ export function test2(x) {
       return n;
     }
   }
-  throw new Error("Pattern match failure");
+  throw $runtime.patternFailure();
 }
 function test2_(x) {
   {
@@ -46,7 +47,7 @@ function test2_(x) {
       return n;
     }
   }
-  throw new Error("Pattern match failure");
+  throw $runtime.patternFailure();
 }
 export const lessThan = $foreign["lessThan"];
 export { test_ as "test'" };

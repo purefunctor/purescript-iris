@@ -1,3 +1,4 @@
+import * as $runtime from "../runtime.js";
 export function singleton(dictionary) {
   return dictionary.singleton;
 }
@@ -23,7 +24,7 @@ export function test(buildFDict) {
           return /* @__PURE__ */ produce(buildFDict)(identity)(false);
         }
       }
-      throw new Error("Pattern match failure");
+      throw $runtime.patternFailure();
     };
   };
 }

@@ -1,3 +1,4 @@
+import * as $runtime from "../runtime.js";
 import * as Data_Functor from "../Data.Functor/index.js";
 import * as Data_Show from "../Data.Show/index.js";
 import * as Data_Unit from "../Data.Unit/index.js";
@@ -107,7 +108,7 @@ function describeExit(section244) {
   if (section244 === "Cancelled") {
     return "Cancelled";
   }
-  throw new Error("Pattern match failure");
+  throw $runtime.patternFailure();
 }
 function reportExit(report) {
   return (exit) => {
@@ -156,7 +157,7 @@ export function killDetached(report) {
     if (detached === "Nothing") {
       return report("missing detached fiber")();
     }
-    throw new Error("Pattern match failure");
+    throw $runtime.patternFailure();
   };
 }
 export function forkDuringCleanup(report) {
@@ -201,7 +202,7 @@ function release(report) {
         if (stored === "Nothing") {
           return report("missing release for " + label)();
         }
-        throw new Error("Pattern match failure");
+        throw $runtime.patternFailure();
       };
     };
   };
@@ -216,7 +217,7 @@ function registered(label) {
       if (stored === "Nothing") {
         return [];
       }
-      throw new Error("Pattern match failure");
+      throw $runtime.patternFailure();
     };
   };
 }

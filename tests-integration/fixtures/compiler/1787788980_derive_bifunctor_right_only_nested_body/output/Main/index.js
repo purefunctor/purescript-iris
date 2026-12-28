@@ -1,3 +1,4 @@
+import * as $runtime from "../runtime.js";
 import * as Data_Bifunctor from "../Data.Bifunctor/index.js";
 export const RightOnly = ($value0) => ({
   tag: "RightOnly",
@@ -18,7 +19,7 @@ export const bifunctorRightOnlyType = /* @__PURE__ */ (() => {
             _1: secondFunction(field0)
           };
         }
-        throw new Error("Pattern match failure");
+        throw $runtime.patternFailure();
       };
     };
   } };
@@ -34,7 +35,7 @@ export const bifunctorNestedRightOnlyType = /* @__PURE__ */ (() => {
             _1: /* @__PURE__ */ Data_Bifunctor.bimap(bifunctorRightOnlyType)((unchanged) => unchanged)((element) => secondFunction(element))(field0)
           };
         }
-        throw new Error("Pattern match failure");
+        throw $runtime.patternFailure();
       };
     };
   } };

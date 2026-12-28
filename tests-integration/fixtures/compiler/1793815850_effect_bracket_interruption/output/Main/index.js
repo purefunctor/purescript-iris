@@ -1,3 +1,4 @@
+import * as $runtime from "../runtime.js";
 import * as Data_Functor from "../Data.Functor/index.js";
 import * as Data_Unit from "../Data.Unit/index.js";
 import * as Effect from "../Effect/index.js";
@@ -74,7 +75,7 @@ function describe(section177) {
   if (section177.tag === "Died") {
     return "died";
   }
-  throw new Error("Pattern match failure");
+  throw $runtime.patternFailure();
 }
 function killed(report) {
   return (label) => {

@@ -1,8 +1,8 @@
+import * as $runtime from "../runtime.js";
 import * as Control_Apply from "../Control.Apply/index.js";
 import * as Data_Functor from "../Data.Functor/index.js";
 import * as Data_Semigroup from "../Data.Semigroup/index.js";
 import * as Data_Traversable from "../Data.Traversable/index.js";
-import * as $runtime from "../runtime.js";
 export const Record = ($value0) => ({
   tag: "Record",
   _1: $value0
@@ -31,7 +31,7 @@ const $lazy_traversableRecord = $runtime.binding("traversableRecord", () => {
               };
             })($function(field0.alpha)))($function(field0.zeta)));
           }
-          throw new Error("Pattern match failure");
+          throw $runtime.patternFailure();
         };
       };
     },
@@ -52,7 +52,7 @@ export const functorRecord = /* @__PURE__ */ (() => {
           }
         };
       }
-      throw new Error("Pattern match failure");
+      throw $runtime.patternFailure();
     };
   } };
 })();
@@ -65,7 +65,7 @@ export const foldableRecord = /* @__PURE__ */ (() => {
             const { _1: field0 } = value;
             return $function(field0.alpha)($function(field0.zeta)(accumulator));
           }
-          throw new Error("Pattern match failure");
+          throw $runtime.patternFailure();
         };
       };
     },
@@ -76,7 +76,7 @@ export const foldableRecord = /* @__PURE__ */ (() => {
             const { _1: field0$1 } = value$1;
             return $function$1($function$1(accumulator$1)(field0$1.alpha))(field0$1.zeta);
           }
-          throw new Error("Pattern match failure");
+          throw $runtime.patternFailure();
         };
       };
     },
@@ -87,7 +87,7 @@ export const foldableRecord = /* @__PURE__ */ (() => {
             const { _1: field0$2 } = value$2;
             return /* @__PURE__ */ Data_Semigroup.append(/* @__PURE__ */ monoidMDict.Semigroup0())($function$2(field0$2.alpha))($function$2(field0$2.zeta));
           }
-          throw new Error("Pattern match failure");
+          throw $runtime.patternFailure();
         };
       };
     }

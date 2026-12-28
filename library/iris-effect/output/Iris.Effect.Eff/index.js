@@ -1,3 +1,4 @@
+import * as $runtime from "../runtime.js";
 import * as Control_Applicative from "../Control.Applicative/index.js";
 import * as Control_Apply from "../Control.Apply/index.js";
 import * as Control_Category from "../Control.Category/index.js";
@@ -150,7 +151,7 @@ export function async(register) {
   return (environment) => {
     return {
       tag: "Async",
-      _1: ($runtime) => {
+      _1: ($runtime$1) => {
         return (callback) => {
           const $action = register(callback);
           return () => {
@@ -202,7 +203,7 @@ function exitStep(section898) {
       _1: Effect_Exception.throwException(defect)
     };
   }
-  throw new Error("Pattern match failure");
+  throw $runtime.patternFailure();
 }
 function $await(fiber) {
   return ($environment) => awaitStep(fiber);
@@ -210,7 +211,7 @@ function $await(fiber) {
 function awaitStep(fiber) {
   return Iris_Effect_Fiber.bindStep({
     tag: "Async",
-    _1: ($runtime) => {
+    _1: ($runtime$1) => {
       return (callback) => {
         const $action = Iris_Effect_Fiber.watchFiber(fiber)((composeArgument) => /* @__PURE__ */ callback({
           tag: "Right",
@@ -408,7 +409,7 @@ export const applyParEff = /* @__PURE__ */ (() => {
                                         _1: Data_Unit.unit
                                       });
                                     }
-                                    throw new Error("Pattern match failure");
+                                    throw $runtime.patternFailure();
                                   };
                                   const $action$1 = Iris_Effect_Fiber.joinFiber(left)((composeArgument) => /* @__PURE__ */ settle(/* @__PURE__ */ isSucceeded(composeArgument)));
                                   const detachLeft = $action$1();

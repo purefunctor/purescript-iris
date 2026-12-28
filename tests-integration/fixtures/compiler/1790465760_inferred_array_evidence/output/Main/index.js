@@ -1,3 +1,4 @@
+import * as $runtime from "../runtime.js";
 export const Chosen = ($value0) => ({
   tag: "Chosen",
   _1: $value0
@@ -9,13 +10,13 @@ export function test(partialDict) {
       const { _1: value } = $choice;
       return value;
     } else {
-      throw new Error("Pattern match failure");
+      throw $runtime.patternFailure();
     }
   }, ($choice$1) => {
     if ($choice$1.tag === "Chosen") {
       return 23 | 0;
     } else {
-      throw new Error("Pattern match failure");
+      throw $runtime.patternFailure();
     }
   }];
 }
@@ -25,13 +26,13 @@ function test_(partialDict) {
       const { _1: value } = $choice;
       return value;
     } else {
-      throw new Error("Pattern match failure");
+      throw $runtime.patternFailure();
     }
   }, ($choice$1) => {
     if ($choice$1.tag === "Chosen") {
       return 23 | 0;
     } else {
-      throw new Error("Pattern match failure");
+      throw $runtime.patternFailure();
     }
   }];
 }
@@ -43,7 +44,7 @@ export function test2(partialDict) {
     if ($choice.tag === "Chosen") {
       return 29 | 0;
     } else {
-      throw new Error("Pattern match failure");
+      throw $runtime.patternFailure();
     }
   }];
 }
@@ -56,7 +57,7 @@ export const extractChoice = /* @__PURE__ */ (() => {
     if ($choice === "Other") {
       return 41 | 0;
     }
-    throw new Error("Pattern match failure");
+    throw $runtime.patternFailure();
   } };
 })();
 export { test_ as "test'" };

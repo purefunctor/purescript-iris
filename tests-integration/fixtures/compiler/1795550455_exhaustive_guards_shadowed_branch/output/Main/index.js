@@ -1,3 +1,4 @@
+import * as $runtime from "../runtime.js";
 export const Just = ($value0) => ({
   tag: "Just",
   _1: $value0
@@ -16,5 +17,5 @@ export function shadowedBranch(section25) {
   if (section25 === "Nothing") {
     return 0 | 0;
   }
-  throw new Error("Pattern match failure");
+  throw $runtime.patternFailure();
 }

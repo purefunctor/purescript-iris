@@ -1,3 +1,4 @@
+import * as $runtime from "../runtime.js";
 import * as $foreign from "./foreign.js";
 export const Just = ($value0) => ({
   tag: "Just",
@@ -13,7 +14,7 @@ export function test(partialDict) {
     const { _1: x } = $scrutinee;
     return x;
   } else {
-    throw new Error("Pattern match failure");
+    throw $runtime.patternFailure();
   }
 }
 export function consumed(partialDict) {

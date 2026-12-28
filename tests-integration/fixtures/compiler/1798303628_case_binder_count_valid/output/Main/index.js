@@ -1,3 +1,4 @@
+import * as $runtime from "../runtime.js";
 export const Pair = ($value0) => ($value1) => ({
   tag: "Pair",
   _1: $value0,
@@ -12,6 +13,6 @@ export function select(pair) {
     if (flag === false) {
       return "";
     }
-    throw new Error("Pattern match failure");
+    throw $runtime.patternFailure();
   };
 }

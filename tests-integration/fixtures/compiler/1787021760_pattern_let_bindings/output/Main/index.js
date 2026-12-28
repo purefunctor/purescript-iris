@@ -1,3 +1,4 @@
+import * as $runtime from "../runtime.js";
 export const Empty = "Empty";
 export const One = ($value0) => ({
   tag: "One",
@@ -18,7 +19,7 @@ export function unwrapOne(partialDict) {
       const { _1: value } = choice;
       return value;
     } else {
-      throw new Error("Pattern match failure");
+      throw $runtime.patternFailure();
     }
   };
 }

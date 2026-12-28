@@ -1,3 +1,4 @@
+import * as $runtime from "../runtime.js";
 import * as Data_Eq from "../Data.Eq/index.js";
 export const Hours = "Hours";
 export const Minutes = "Minutes";
@@ -39,7 +40,7 @@ export const eqDuration = /* @__PURE__ */ (() => {
           return false;
         }
       }
-      throw new Error("Pattern match failure");
+      throw $runtime.patternFailure();
     };
   } };
 })();

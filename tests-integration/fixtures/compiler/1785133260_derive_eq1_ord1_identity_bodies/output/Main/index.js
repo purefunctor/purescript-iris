@@ -1,3 +1,4 @@
+import * as $runtime from "../runtime.js";
 import * as Data_Eq from "../Data.Eq/index.js";
 import * as Data_Ord from "../Data.Ord/index.js";
 export const Identity = ($value0) => ({
@@ -16,7 +17,7 @@ export function eqIdentity(eqADict) {
           return false;
         }
       }
-      throw new Error("Pattern match failure");
+      throw $runtime.patternFailure();
     };
   } };
 }
@@ -35,7 +36,7 @@ export function ordIdentity(ordADict) {
           const ordering = $scrutinee;
           return ordering;
         }
-        throw new Error("Pattern match failure");
+        throw $runtime.patternFailure();
       };
     }
   };

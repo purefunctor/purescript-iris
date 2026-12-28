@@ -1,3 +1,4 @@
+import * as $runtime from "../runtime.js";
 export const Nothing = "Nothing";
 export const Just = ($value0) => ({
   tag: "Just",
@@ -9,7 +10,7 @@ export function checked(partialDict) {
       const { _1: value } = $maybe;
       return value;
     } else {
-      throw new Error("Pattern match failure");
+      throw $runtime.patternFailure();
     }
   };
 }
@@ -19,7 +20,7 @@ export function inferred(partialDict) {
       const { _1: value } = $maybe;
       return value;
     } else {
-      throw new Error("Pattern match failure");
+      throw $runtime.patternFailure();
     }
   };
 }

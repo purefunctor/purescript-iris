@@ -1,3 +1,4 @@
+import * as $runtime from "../runtime.js";
 import * as Data_Functor from "../Data.Functor/index.js";
 import * as Effect from "../Effect/index.js";
 import * as Effect_Exception from "../Effect.Exception/index.js";
@@ -21,7 +22,7 @@ export function describe(section74) {
   if (section74 === "Cancelled") {
     return "cancelled";
   }
-  throw new Error("Pattern match failure");
+  throw $runtime.patternFailure();
 }
 export function run(action) {
   return (report) => {

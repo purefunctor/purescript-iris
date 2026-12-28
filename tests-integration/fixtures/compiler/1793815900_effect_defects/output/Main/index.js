@@ -1,3 +1,4 @@
+import * as $runtime from "../runtime.js";
 import * as Data_Functor from "../Data.Functor/index.js";
 import * as Data_Semigroup from "../Data.Semigroup/index.js";
 import * as Data_Show from "../Data.Show/index.js";
@@ -61,7 +62,7 @@ function describe(section200) {
     const { _1: defect } = section200;
     return "died " + Effect_Exception.message(defect);
   }
-  throw new Error("Pattern match failure");
+  throw $runtime.patternFailure();
 }
 function describeAwaited(section258) {
   if (section258.tag === "Succeeded") {
@@ -526,7 +527,7 @@ function resumeAfterCallback(report) {
         if (escaped.tag === "Right") {
           return Data_Unit.unit;
         }
-        throw new Error("Pattern match failure");
+        throw $runtime.patternFailure();
       };
     };
   };

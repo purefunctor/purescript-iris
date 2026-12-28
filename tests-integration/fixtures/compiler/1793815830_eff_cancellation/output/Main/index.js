@@ -1,3 +1,4 @@
+import * as $runtime from "../runtime.js";
 import * as Control_Bind from "../Control.Bind/index.js";
 import * as Data_Foldable from "../Data.Foldable/index.js";
 import * as Data_Functor from "../Data.Functor/index.js";
@@ -76,7 +77,7 @@ function describe(section206) {
   if (section206.tag === "Died") {
     return "died";
   }
-  throw new Error("Pattern match failure");
+  throw $runtime.patternFailure();
 }
 function program(report) {
   const $function = Iris_Effect_Eff.fork;
@@ -266,7 +267,7 @@ function exitTag(section434) {
   if (section434.tag === "Died") {
     return "Died";
   }
-  throw new Error("Pattern match failure");
+  throw $runtime.patternFailure();
 }
 function serviceCanceler(environment) {
   return {

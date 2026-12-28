@@ -1,5 +1,5 @@
-import * as Data_Eq from "../Data.Eq/index.js";
 import * as $runtime from "../runtime.js";
+import * as Data_Eq from "../Data.Eq/index.js";
 export function compareTwice(eqADict) {
   return (left) => (right) => /* @__PURE__ */ Data_Eq.eq(eqADict)(left)(right) ? /* @__PURE__ */ Data_Eq.eq(eqADict)(right)(left) : false;
 }
@@ -168,7 +168,7 @@ export function equationScope($boolean) {
         const right$1 = $array$1;
         return /* @__PURE__ */ eqArrayIntDictEq(right$1)(left$1);
       }
-      throw new Error("Pattern match failure");
+      throw $runtime.patternFailure();
     };
   };
 }

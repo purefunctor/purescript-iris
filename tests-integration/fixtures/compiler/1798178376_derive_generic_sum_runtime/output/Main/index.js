@@ -1,3 +1,4 @@
+import * as $runtime from "../runtime.js";
 import * as Data_Functor from "../Data.Functor/index.js";
 import * as Data_Generic_Rep from "../Data.Generic.Rep/index.js";
 import * as Data_Show from "../Data.Show/index.js";
@@ -38,7 +39,7 @@ export function describe(section67) {
   if (section67 === "Full") {
     return "Full";
   }
-  throw new Error("Pattern match failure");
+  throw $runtime.patternFailure();
 }
 const showIntDictShow = /* @__PURE__ */ Data_Show.show(Data_Show.showInt);
 export const genericShapeSumConstructorNoArgumentsSumConstructorArgumentSumConstructorProductArgumentArgumentSumConstructorArgumentRecordRowConstructorNoArguments = /* @__PURE__ */ (() => {
@@ -72,7 +73,7 @@ export const genericShapeSumConstructorNoArgumentsSumConstructorArgumentSumConst
       if (representation.tag === "Inr" && representation._1.tag === "Inr" && representation._1._1.tag === "Inr" && representation._1._1._1.tag === "Inr" && representation._1._1._1._1 === "NoArguments") {
         return "Full";
       }
-      throw new Error("Pattern match failure");
+      throw $runtime.patternFailure();
     },
     from: (value) => {
       if (value === "Empty") {
@@ -139,7 +140,7 @@ export const genericShapeSumConstructorNoArgumentsSumConstructorArgumentSumConst
           }
         };
       }
-      throw new Error("Pattern match failure");
+      throw $runtime.patternFailure();
     }
   };
 })();

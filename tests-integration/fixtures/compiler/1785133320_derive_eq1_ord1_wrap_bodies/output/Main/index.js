@@ -1,3 +1,4 @@
+import * as $runtime from "../runtime.js";
 import * as Data_Eq from "../Data.Eq/index.js";
 import * as Data_Ord from "../Data.Ord/index.js";
 export const Wrap = ($value0) => ({
@@ -17,7 +18,7 @@ export function eqWrapType(eq1FDict) {
             return false;
           }
         }
-        throw new Error("Pattern match failure");
+        throw $runtime.patternFailure();
       };
     } };
   };
@@ -41,7 +42,7 @@ export function ordWrapType(ord1FDict) {
             const ordering = $scrutinee;
             return ordering;
           }
-          throw new Error("Pattern match failure");
+          throw $runtime.patternFailure();
         };
       }
     };

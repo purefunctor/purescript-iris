@@ -1,3 +1,4 @@
+import * as $runtime from "../runtime.js";
 import * as Data_Array from "../Data.Array/index.js";
 import * as Data_Function from "../Data.Function/index.js";
 import * as Data_Show from "../Data.Show/index.js";
@@ -18,7 +19,7 @@ export function describe(section75) {
       _1: value
     };
   }
-  throw new Error("Pattern match failure");
+  throw $runtime.patternFailure();
 }
 export function observe(body) {
   const $value = [];

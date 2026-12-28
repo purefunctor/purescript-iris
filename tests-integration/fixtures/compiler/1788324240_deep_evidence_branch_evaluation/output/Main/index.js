@@ -1,3 +1,4 @@
+import * as $runtime from "../runtime.js";
 import * as $foreign from "./foreign.js";
 export const Proxy = "Proxy";
 export function built(dictionary) {
@@ -31,7 +32,7 @@ export function evaluateCase(condition) {
   if (condition === false) {
     return 0 | 0;
   }
-  throw new Error("Pattern match failure");
+  throw $runtime.patternFailure();
 }
 export function evaluateGuard(condition) {
   if (condition) {
@@ -43,7 +44,7 @@ export function evaluateGuard(condition) {
   if (true) {
     return 0 | 0;
   }
-  throw new Error("Pattern match failure");
+  throw $runtime.patternFailure();
 }
 export const crash = $foreign["crash"];
 export const buildZero = { built: 0 | 0 };

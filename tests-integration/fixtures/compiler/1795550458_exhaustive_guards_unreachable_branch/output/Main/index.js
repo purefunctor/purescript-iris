@@ -1,3 +1,4 @@
+import * as $runtime from "../runtime.js";
 export const Just = ($value0) => ({
   tag: "Just",
   _1: $value0
@@ -25,7 +26,7 @@ export function conditionGuardAfterSamePattern(section122) {
   if (section122 === "Nothing") {
     return 2 | 0;
   }
-  throw new Error("Pattern match failure");
+  throw $runtime.patternFailure();
 }
 export function conditionGuardEquation($maybe) {
   return 0 | 0;

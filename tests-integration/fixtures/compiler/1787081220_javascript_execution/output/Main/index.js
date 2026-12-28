@@ -1,3 +1,4 @@
+import * as $runtime from "../runtime.js";
 import * as Library from "../Library/index.js";
 import * as $foreign from "./foreign.js";
 export const None = "None";
@@ -36,7 +37,7 @@ export function nestedJoin(outer) {
           $result = 2 | 0;
           break $case;
         }
-        throw new Error("Pattern match failure");
+        throw $runtime.patternFailure();
       }
       const result = $result;
       return addInt(foreignValue)(result);
@@ -102,7 +103,7 @@ export function capturedMutual(captured) {
               $state = 1;
               continue;
             }
-            throw new Error("Pattern match failure");
+            throw $runtime.patternFailure();
           }
           // localFirst
           case 1: {
@@ -115,7 +116,7 @@ export function capturedMutual(captured) {
               $state = 0;
               continue;
             }
-            throw new Error("Pattern match failure");
+            throw $runtime.patternFailure();
           }
         }
       }
@@ -137,14 +138,14 @@ export function first(choice) {
     const { _1: left } = choice;
     return left;
   }
-  throw new Error("Pattern match failure");
+  throw $runtime.patternFailure();
 }
 export function partialPattern($choice) {
   if ($choice.tag === "Pair") {
     const { _1: left } = $choice;
     return left;
   } else {
-    throw new Error("Pattern match failure");
+    throw $runtime.patternFailure();
   }
 }
 export function unwrapWrapped($wrapped) {
@@ -152,7 +153,7 @@ export function unwrapWrapped($wrapped) {
     const { _1: value } = $wrapped;
     return value;
   } else {
-    throw new Error("Pattern match failure");
+    throw $runtime.patternFailure();
   }
 }
 export function measure(dictionary) {

@@ -1,3 +1,4 @@
+import * as $runtime from "../runtime.js";
 import * as Data_Show from "../Data.Show/index.js";
 import * as Partial from "../Partial/index.js";
 export function positive(partialDict) {
@@ -5,7 +6,7 @@ export function positive(partialDict) {
     if (value > (0 | 0)) {
       return value;
     }
-    throw new Error("Pattern match failure");
+    throw $runtime.patternFailure();
   };
 }
 export function unusedDictionary(value) {

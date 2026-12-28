@@ -1,3 +1,4 @@
+import * as $runtime from "../runtime.js";
 export const Left = ($value0) => ({
   tag: "Left",
   _1: $value0
@@ -33,7 +34,7 @@ export const bifunctorEither = /* @__PURE__ */ (() => {
             _1: secondFunction(field0$1)
           };
         }
-        throw new Error("Pattern match failure");
+        throw $runtime.patternFailure();
       };
     };
   } };
@@ -50,7 +51,7 @@ export const bifunctorPair = /* @__PURE__ */ (() => {
             _2: secondFunction(field1)
           };
         }
-        throw new Error("Pattern match failure");
+        throw $runtime.patternFailure();
       };
     };
   } };
@@ -66,7 +67,7 @@ export const bifunctorConst2TypeType = /* @__PURE__ */ (() => {
             _1: field0
           };
         }
-        throw new Error("Pattern match failure");
+        throw $runtime.patternFailure();
       };
     };
   } };

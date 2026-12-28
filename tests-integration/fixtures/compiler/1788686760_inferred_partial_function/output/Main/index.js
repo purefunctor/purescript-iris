@@ -1,3 +1,4 @@
+import * as $runtime from "../runtime.js";
 import * as $foreign from "./foreign.js";
 export const Just = ($value0) => ({
   tag: "Just",
@@ -10,7 +11,7 @@ export function inferred(partialDict) {
       const { _1: value } = choice;
       return value;
     } else {
-      throw new Error("Pattern match failure");
+      throw $runtime.patternFailure();
     }
   };
 }

@@ -29,8 +29,8 @@ impl Generator<'_> {
                     self.render_pattern_bindings(tree, writer, plan.bindings);
                     render(tree, writer, context)
                 },
-                |_, writer| {
-                    self.render_pattern_failure(writer);
+                |tree, writer| {
+                    self.render_pattern_failure(tree, writer);
                     Ok(())
                 },
             )
@@ -58,8 +58,12 @@ impl Generator<'_> {
         }
     }
 
-    pub(super) fn render_pattern_failure(&self, writer: &mut Writer<'_>) {
-        writer.throw_error("Pattern match failure");
+    pub fn render_pattern_failure<'t>(&self, tree: &mut Tree<'t>, writer: &mut Writer<'t>) {
+        self.requires_runtime.set(true);
+        let runtime = tree.identifier(&self.runtime_namespace);
+        let failure = tree.member(runtime, "patternFailure");
+        let error = tree.call(failure, Vec::new());
+        writer.throw(tree.expression(error));
     }
 
     pub(super) fn pattern_plan(

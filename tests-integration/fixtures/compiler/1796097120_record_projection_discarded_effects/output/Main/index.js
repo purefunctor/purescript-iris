@@ -1,5 +1,5 @@
-import * as Partial_Unsafe from "../Partial.Unsafe/index.js";
 import * as $runtime from "../runtime.js";
+import * as Partial_Unsafe from "../Partial.Unsafe/index.js";
 export function crashing(x) {
   return {
     kept: x,

@@ -1,3 +1,4 @@
+import * as $runtime from "../runtime.js";
 import * as Control_Applicative from "../Control.Applicative/index.js";
 import * as Data_Eq from "../Data.Eq/index.js";
 import * as Data_Foldable from "../Data.Foldable/index.js";
@@ -9,7 +10,6 @@ import * as Data_Ord from "../Data.Ord/index.js";
 import * as Data_Ordering from "../Data.Ordering/index.js";
 import * as Data_Ring from "../Data.Ring/index.js";
 import * as Data_Traversable from "../Data.Traversable/index.js";
-import * as $runtime from "../runtime.js";
 export const Phantom = ($value0) => ({
   tag: "Phantom",
   _1: $value0
@@ -28,7 +28,7 @@ const $lazy_traversablePhantomType = $runtime.binding("traversablePhantomType", 
               _1: field0
             });
           }
-          throw new Error("Pattern match failure");
+          throw $runtime.patternFailure();
         };
       };
     },
@@ -47,7 +47,7 @@ export const eqPhantom = /* @__PURE__ */ (() => {
           return false;
         }
       }
-      throw new Error("Pattern match failure");
+      throw $runtime.patternFailure();
     };
   } };
 })();
@@ -67,7 +67,7 @@ export const ordPhantom = /* @__PURE__ */ (() => {
           const ordering = $scrutinee;
           return ordering;
         }
-        throw new Error("Pattern match failure");
+        throw $runtime.patternFailure();
       };
     }
   };
@@ -86,7 +86,7 @@ export const functorPhantomType = /* @__PURE__ */ (() => {
           _1: field0
         };
       }
-      throw new Error("Pattern match failure");
+      throw $runtime.patternFailure();
     };
   } };
 })();
@@ -99,7 +99,7 @@ export const foldablePhantomType = /* @__PURE__ */ (() => {
             const { _1: field0 } = value;
             return accumulator;
           }
-          throw new Error("Pattern match failure");
+          throw $runtime.patternFailure();
         };
       };
     },
@@ -110,7 +110,7 @@ export const foldablePhantomType = /* @__PURE__ */ (() => {
             const { _1: field0$1 } = value$1;
             return accumulator$1;
           }
-          throw new Error("Pattern match failure");
+          throw $runtime.patternFailure();
         };
       };
     },
@@ -121,7 +121,7 @@ export const foldablePhantomType = /* @__PURE__ */ (() => {
             const { _1: field0$2 } = value$2;
             return /* @__PURE__ */ Data_Monoid.mempty(monoidMDict);
           }
-          throw new Error("Pattern match failure");
+          throw $runtime.patternFailure();
         };
       };
     }
@@ -138,7 +138,7 @@ export const contravariantPhantomType = /* @__PURE__ */ (() => {
           _1: field0
         };
       }
-      throw new Error("Pattern match failure");
+      throw $runtime.patternFailure();
     };
   } };
 })();
@@ -151,7 +151,7 @@ export const mapped = (() => {
     const { _1: n } = $scrutinee;
     return n;
   }
-  throw new Error("Pattern match failure");
+  throw $runtime.patternFailure();
 })();
 export const folded = /* @__PURE__ */ Data_Foldable.foldl(foldablePhantomType)(/* @__PURE__ */ Data_Ring.sub(Data_Ring.ringInt))(17 | 0)({
   tag: "Phantom",
@@ -172,7 +172,7 @@ export const traversed = (() => {
   if ($scrutinee === "Nothing") {
     return 0 | 0;
   }
-  throw new Error("Pattern match failure");
+  throw $runtime.patternFailure();
 })();
 export const contramapped = (() => {
   const $scrutinee = /* @__PURE__ */ Data_Functor_Contravariant.cmap(contravariantPhantomType)((section183) => section183 + (2 | 0) | 0)({
@@ -183,7 +183,7 @@ export const contramapped = (() => {
     const { _1: n } = $scrutinee;
     return n;
   }
-  throw new Error("Pattern match failure");
+  throw $runtime.patternFailure();
 })();
 export const equal = /* @__PURE__ */ Data_Eq.eq1(eq1PhantomType)(Data_Eq.eqInt)({
   tag: "Phantom",

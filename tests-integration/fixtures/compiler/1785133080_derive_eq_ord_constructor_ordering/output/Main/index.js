@@ -1,3 +1,4 @@
+import * as $runtime from "../runtime.js";
 export const First = "First";
 export const Second = "Second";
 export const Third = "Third";
@@ -54,7 +55,7 @@ export const ordOrdering = /* @__PURE__ */ (() => {
         if (left === "Third" && right === "Third") {
           return "EQ";
         }
-        throw new Error("Pattern match failure");
+        throw $runtime.patternFailure();
       };
     }
   };

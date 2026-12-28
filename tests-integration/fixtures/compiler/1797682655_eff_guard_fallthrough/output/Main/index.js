@@ -1,3 +1,4 @@
+import * as $runtime from "../runtime.js";
 import * as Data_Boolean from "../Data.Boolean/index.js";
 import * as Data_Functor from "../Data.Functor/index.js";
 import * as Effect from "../Effect/index.js";
@@ -67,7 +68,7 @@ function guardThenJust(action) {
                     value = effArgument();
                     break $case;
                   }
-                  throw new Error("Pattern match failure");
+                  throw $runtime.patternFailure();
                 }
                 return {
                   tag: "Pure",
@@ -103,7 +104,7 @@ function guardThenContinue(action) {
                     $result = "small";
                     break $guard;
                   }
-                  throw new Error("Pattern match failure");
+                  throw $runtime.patternFailure();
                 }
                 const size = $result;
                 const join = (label) => {
@@ -151,7 +152,7 @@ function describe(section287) {
   if (section287.tag === "Died") {
     return "died";
   }
-  throw new Error("Pattern match failure");
+  throw $runtime.patternFailure();
 }
 export function run(report) {
   const check = (program) => {

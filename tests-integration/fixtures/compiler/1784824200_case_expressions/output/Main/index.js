@@ -1,3 +1,4 @@
+import * as $runtime from "../runtime.js";
 export const Empty = "Empty";
 export const One = ($value0) => ({
   tag: "One",
@@ -20,7 +21,7 @@ export function checked(choice) {
     const { _1: left } = choice;
     return left;
   }
-  throw new Error("Pattern match failure");
+  throw $runtime.patternFailure();
 }
 export function inferred(choice) {
   if (choice === "Empty") {
@@ -34,7 +35,7 @@ export function inferred(choice) {
     const { _1: left } = choice;
     return left;
   }
-  throw new Error("Pattern match failure");
+  throw $runtime.patternFailure();
 }
 export function multiple(first) {
   return (second) => {
@@ -59,6 +60,6 @@ export function partial(partialDict) {
       const { _1: value } = choice;
       return value;
     }
-    throw new Error("Pattern match failure");
+    throw $runtime.patternFailure();
   };
 }

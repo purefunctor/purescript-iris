@@ -1,3 +1,4 @@
+import * as $runtime from "../runtime.js";
 import * as Control_Apply from "../Control.Apply/index.js";
 import * as Control_Bind from "../Control.Bind/index.js";
 import * as Control_Parallel_Class from "../Control.Parallel.Class/index.js";
@@ -110,7 +111,7 @@ function describeExit(section207) {
     const { _1: defect } = section207;
     return Effect_Exception.message(defect);
   }
-  throw new Error("Pattern match failure");
+  throw $runtime.patternFailure();
 }
 function start(report) {
   return (program) => {

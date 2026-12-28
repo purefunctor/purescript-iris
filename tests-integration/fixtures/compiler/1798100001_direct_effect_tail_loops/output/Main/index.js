@@ -1,8 +1,8 @@
+import * as $runtime from "../runtime.js";
 import * as Data_Show from "../Data.Show/index.js";
 import * as Data_Unit from "../Data.Unit/index.js";
 import * as Effect_Exception from "../Effect.Exception/index.js";
 import * as $foreign from "./foreign.js";
-import * as $runtime from "../runtime.js";
 export function countdown(counter) {
   return (n) => {
     const $tail_countdown = ($state, $argument0, $argument1) => {
@@ -304,7 +304,7 @@ export function optional(counter) {
             ];
           };
         }
-        throw new Error("Pattern match failure");
+        throw $runtime.patternFailure();
       }
     };
     const $initialStep = $tail_optional(0, counter, m);
@@ -335,7 +335,7 @@ export function optional(counter) {
           };
           continue;
         }
-        throw new Error("Pattern match failure");
+        throw $runtime.patternFailure();
       }
     };
   };

@@ -1,3 +1,4 @@
+import * as $runtime from "../runtime.js";
 import * as Data_Functor from "../Data.Functor/index.js";
 import * as Data_Show from "../Data.Show/index.js";
 import * as Effect from "../Effect/index.js";
@@ -28,7 +29,7 @@ function describe(section88) {
     const { _1: value } = section88;
     return "right " + /* @__PURE__ */ showIntDictShow(value);
   }
-  throw new Error("Pattern match failure");
+  throw $runtime.patternFailure();
 }
 function program(report) {
   const effArgument = say(report)("before fail");

@@ -1,3 +1,4 @@
+import * as $runtime from "../runtime.js";
 export const RecordPro = ($value0) => ({
   tag: "RecordPro",
   _1: $value0
@@ -17,7 +18,7 @@ export const profunctorRecordPro = /* @__PURE__ */ (() => {
             }
           };
         }
-        throw new Error("Pattern match failure");
+        throw $runtime.patternFailure();
       };
     };
   } };

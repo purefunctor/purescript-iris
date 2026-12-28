@@ -1,3 +1,4 @@
+import * as $runtime from "../runtime.js";
 export const North = "North";
 export const South = "South";
 export const Pair = ($value0) => ($value1) => ({
@@ -14,7 +15,7 @@ export const genericDirectionSumConstructorNoArgumentsConstructorNoArguments = /
       if (representation.tag === "Inr" && representation._1 === "NoArguments") {
         return "South";
       }
-      throw new Error("Pattern match failure");
+      throw $runtime.patternFailure();
     },
     from: (value) => {
       if (value === "North") {
@@ -29,7 +30,7 @@ export const genericDirectionSumConstructorNoArgumentsConstructorNoArguments = /
           _1: "NoArguments"
         };
       }
-      throw new Error("Pattern match failure");
+      throw $runtime.patternFailure();
     }
   };
 })();
@@ -44,7 +45,7 @@ export const genericPairConstructorProductArgumentArgument = /* @__PURE__ */ (()
           _2: field1
         };
       }
-      throw new Error("Pattern match failure");
+      throw $runtime.patternFailure();
     },
     from: (value) => {
       if (value.tag === "Pair") {
@@ -55,7 +56,7 @@ export const genericPairConstructorProductArgumentArgument = /* @__PURE__ */ (()
           _2: field1$1
         };
       }
-      throw new Error("Pattern match failure");
+      throw $runtime.patternFailure();
     }
   };
 })();

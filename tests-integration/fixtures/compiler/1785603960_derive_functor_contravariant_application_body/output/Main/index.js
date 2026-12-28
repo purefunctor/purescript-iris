@@ -1,3 +1,4 @@
+import * as $runtime from "../runtime.js";
 import * as Data_Functor_Contravariant from "../Data.Functor.Contravariant/index.js";
 export const Predicate = ($value0) => ({
   tag: "Predicate",
@@ -17,7 +18,7 @@ export const contravariantPredicate = /* @__PURE__ */ (() => {
           _1: (argument) => field0($function(argument))
         };
       }
-      throw new Error("Pattern match failure");
+      throw $runtime.patternFailure();
     };
   } };
 })();
@@ -32,7 +33,7 @@ export const functorDoubleNegative = /* @__PURE__ */ (() => {
           _1: /* @__PURE__ */ contravariantPredicateDictCmap((element) => /* @__PURE__ */ contravariantPredicateDictCmap((element$1) => $function(element$1))(element))(field0)
         };
       }
-      throw new Error("Pattern match failure");
+      throw $runtime.patternFailure();
     };
   } };
 })();

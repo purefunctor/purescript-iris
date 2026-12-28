@@ -1,3 +1,4 @@
+import * as $runtime from "../runtime.js";
 import * as Data_Eq from "../Data.Eq/index.js";
 import * as Data_Ord from "../Data.Ord/index.js";
 export const Red = "Red";
@@ -45,7 +46,7 @@ export const ordColour = /* @__PURE__ */ (() => {
         if (left === "Blue" && right === "Blue") {
           return "EQ";
         }
-        throw new Error("Pattern match failure");
+        throw $runtime.patternFailure();
       };
     }
   };

@@ -1,3 +1,4 @@
+import * as $runtime from "../runtime.js";
 import * as Data_Functor from "../Data.Functor/index.js";
 export const Identity = ($value0) => ({
   tag: "Identity",
@@ -50,7 +51,7 @@ export function functorWrapType(functorFDict) {
           _1: /* @__PURE__ */ Data_Functor.map(functorFDict)((element) => $function(element))(field0)
         };
       }
-      throw new Error("Pattern match failure");
+      throw $runtime.patternFailure();
     };
   } };
 }
@@ -65,7 +66,7 @@ export function functorComposeTypeType(functorFDict) {
             _1: /* @__PURE__ */ Data_Functor.map(functorFDict)((element) => /* @__PURE__ */ Data_Functor.map(functorGDict)((element$1) => $function(element$1))(element))(field0)
           };
         }
-        throw new Error("Pattern match failure");
+        throw $runtime.patternFailure();
       };
     } };
   };
@@ -80,7 +81,7 @@ export const functorIdentity = /* @__PURE__ */ (() => {
           _1: $function(field0)
         };
       }
-      throw new Error("Pattern match failure");
+      throw $runtime.patternFailure();
     };
   } };
 })();
@@ -94,7 +95,7 @@ export const functorConstType = /* @__PURE__ */ (() => {
           _1: field0
         };
       }
-      throw new Error("Pattern match failure");
+      throw $runtime.patternFailure();
     };
   } };
 })();
@@ -111,7 +112,7 @@ export const functorMaybe = /* @__PURE__ */ (() => {
           _1: $function(field0)
         };
       }
-      throw new Error("Pattern match failure");
+      throw $runtime.patternFailure();
     };
   } };
 })();
@@ -125,7 +126,7 @@ export const functorReader = /* @__PURE__ */ (() => {
           _1: (argument) => $function(field0(argument))
         };
       }
-      throw new Error("Pattern match failure");
+      throw $runtime.patternFailure();
     };
   } };
 })();
@@ -139,7 +140,7 @@ export const functorNestedReader = /* @__PURE__ */ (() => {
           _1: (argument) => (argument1) => $function(field0(argument)(argument1))
         };
       }
-      throw new Error("Pattern match failure");
+      throw $runtime.patternFailure();
     };
   } };
 })();
@@ -153,7 +154,7 @@ export const functorCont = /* @__PURE__ */ (() => {
           _1: (argument) => field0((argument1) => argument($function(argument1)))
         };
       }
-      throw new Error("Pattern match failure");
+      throw $runtime.patternFailure();
     };
   } };
 })();
@@ -170,7 +171,7 @@ export const functorRecord = /* @__PURE__ */ (() => {
           }
         };
       }
-      throw new Error("Pattern match failure");
+      throw $runtime.patternFailure();
     };
   } };
 })();
@@ -187,7 +188,7 @@ export const functorOpenRecord = /* @__PURE__ */ (() => {
           }
         };
       }
-      throw new Error("Pattern match failure");
+      throw $runtime.patternFailure();
     };
   } };
 })();

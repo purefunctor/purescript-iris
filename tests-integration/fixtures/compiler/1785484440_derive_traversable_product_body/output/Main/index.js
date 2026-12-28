@@ -1,8 +1,8 @@
+import * as $runtime from "../runtime.js";
 import * as Control_Apply from "../Control.Apply/index.js";
 import * as Data_Functor from "../Data.Functor/index.js";
 import * as Data_Semigroup from "../Data.Semigroup/index.js";
 import * as Data_Traversable from "../Data.Traversable/index.js";
-import * as $runtime from "../runtime.js";
 export const Product = ($value0) => ($value1) => ($value2) => ({
   tag: "Product",
   _1: $value0,
@@ -26,7 +26,7 @@ const $lazy_traversableProduct = $runtime.binding("traversableProduct", () => {
               _3: field2Result
             }))($function(field0)))($function(field2));
           }
-          throw new Error("Pattern match failure");
+          throw $runtime.patternFailure();
         };
       };
     },
@@ -45,7 +45,7 @@ export const functorProduct = /* @__PURE__ */ (() => {
           _3: $function(field2)
         };
       }
-      throw new Error("Pattern match failure");
+      throw $runtime.patternFailure();
     };
   } };
 })();
@@ -58,7 +58,7 @@ export const foldableProduct = /* @__PURE__ */ (() => {
             const { _1: field0, _2: field1, _3: field2 } = value;
             return $function(field0)($function(field2)(accumulator));
           }
-          throw new Error("Pattern match failure");
+          throw $runtime.patternFailure();
         };
       };
     },
@@ -69,7 +69,7 @@ export const foldableProduct = /* @__PURE__ */ (() => {
             const { _1: field0$1, _2: field1$1, _3: field2$1 } = value$1;
             return $function$1($function$1(accumulator$1)(field0$1))(field2$1);
           }
-          throw new Error("Pattern match failure");
+          throw $runtime.patternFailure();
         };
       };
     },
@@ -80,7 +80,7 @@ export const foldableProduct = /* @__PURE__ */ (() => {
             const { _1: field0$2, _2: field1$2, _3: field2$2 } = value$2;
             return /* @__PURE__ */ Data_Semigroup.append(/* @__PURE__ */ monoidMDict.Semigroup0())($function$2(field0$2))($function$2(field2$2));
           }
-          throw new Error("Pattern match failure");
+          throw $runtime.patternFailure();
         };
       };
     }

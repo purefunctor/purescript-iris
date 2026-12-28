@@ -1,3 +1,4 @@
+import * as $runtime from "../runtime.js";
 export const Fn = ($value0) => ({
   tag: "Fn",
   _1: $value0
@@ -25,7 +26,7 @@ export const profunctorFn = /* @__PURE__ */ (() => {
             _1: (argument) => secondFunction(field0(firstFunction(argument)))
           };
         }
-        throw new Error("Pattern match failure");
+        throw $runtime.patternFailure();
       };
     };
   } };
@@ -41,7 +42,7 @@ export const profunctorConstRType = /* @__PURE__ */ (() => {
             _1: (argument) => field0(firstFunction(argument))
           };
         }
-        throw new Error("Pattern match failure");
+        throw $runtime.patternFailure();
       };
     };
   } };
@@ -64,7 +65,7 @@ export const profunctorChoice = /* @__PURE__ */ (() => {
             _1: secondFunction(field0$1)
           };
         }
-        throw new Error("Pattern match failure");
+        throw $runtime.patternFailure();
       };
     };
   } };

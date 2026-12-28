@@ -1,3 +1,4 @@
+import * as $runtime from "../runtime.js";
 export const Box = ($value0) => ({
   tag: "Box",
   _1: $value0
@@ -11,7 +12,7 @@ export function showBox(showADict) {
       const { _1: x } = $box;
       return /* @__PURE__ */ show(showADict)(x);
     } else {
-      throw new Error("Pattern match failure");
+      throw $runtime.patternFailure();
     }
   } };
 }

@@ -1,3 +1,4 @@
+import * as $runtime from "../runtime.js";
 import * as Data_Functor from "../Data.Functor/index.js";
 import * as Data_Functor_Contravariant from "../Data.Functor.Contravariant/index.js";
 export const Box = ($value0) => ({
@@ -22,7 +23,7 @@ export const functorBox = /* @__PURE__ */ (() => {
           _1: $function(field0)
         };
       }
-      throw new Error("Pattern match failure");
+      throw $runtime.patternFailure();
     };
   } };
 })();
@@ -36,7 +37,7 @@ export const contravariantPredicate = /* @__PURE__ */ (() => {
           _1: (argument) => field0($function(argument))
         };
       }
-      throw new Error("Pattern match failure");
+      throw $runtime.patternFailure();
     };
   } };
 })();
@@ -50,7 +51,7 @@ export const contravariantBoxedInput = /* @__PURE__ */ (() => {
           _1: /* @__PURE__ */ Data_Functor_Contravariant.cmap(contravariantPredicate)((element) => /* @__PURE__ */ Data_Functor.map(functorBox)((element$1) => $function(element$1))(element))(field0)
         };
       }
-      throw new Error("Pattern match failure");
+      throw $runtime.patternFailure();
     };
   } };
 })();

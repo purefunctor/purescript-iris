@@ -1,3 +1,4 @@
+import * as $runtime from "../runtime.js";
 import * as Control_Category from "../Control.Category/index.js";
 import * as Data_Eq from "../Data.Eq/index.js";
 import * as Data_Lens_Iso from "../Data.Lens.Iso/index.js";
@@ -20,7 +21,7 @@ export function branches($boolean) {
         const value$1 = $a;
         return /* @__PURE__ */ after("false=")(showADict)(value$1);
       }
-      throw new Error("Pattern match failure");
+      throw $runtime.patternFailure();
     };
   };
 }

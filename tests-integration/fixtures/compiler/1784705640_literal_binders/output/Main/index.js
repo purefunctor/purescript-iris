@@ -1,3 +1,4 @@
+import * as $runtime from "../runtime.js";
 export function integer($int) {
   return ($a) => {
     if ($int === (-1 | 0)) {
@@ -48,6 +49,6 @@ export function boolean($boolean) {
       const value$1 = $a;
       return value$1;
     }
-    throw new Error("Pattern match failure");
+    throw $runtime.patternFailure();
   };
 }

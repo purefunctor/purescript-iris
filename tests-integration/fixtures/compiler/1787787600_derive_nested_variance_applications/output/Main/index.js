@@ -1,3 +1,4 @@
+import * as $runtime from "../runtime.js";
 import * as Data_Bifunctor from "../Data.Bifunctor/index.js";
 import * as Data_Functor from "../Data.Functor/index.js";
 import * as Data_Functor_Contravariant from "../Data.Functor.Contravariant/index.js";
@@ -55,7 +56,7 @@ export const bifunctorPair = /* @__PURE__ */ (() => {
             _2: secondFunction(field1)
           };
         }
-        throw new Error("Pattern match failure");
+        throw $runtime.patternFailure();
       };
     };
   } };
@@ -71,7 +72,7 @@ export const contravariantPredicate = /* @__PURE__ */ (() => {
           _1: (argument) => field0($function(argument))
         };
       }
-      throw new Error("Pattern match failure");
+      throw $runtime.patternFailure();
     };
   } };
 })();
@@ -85,7 +86,7 @@ export const contravariantUnaryContravariant = /* @__PURE__ */ (() => {
           _1: /* @__PURE__ */ Data_Functor_Contravariant.cmap(contravariantPredicate)((element) => $function(element))(field0)
         };
       }
-      throw new Error("Pattern match failure");
+      throw $runtime.patternFailure();
     };
   } };
 })();
@@ -99,7 +100,7 @@ export const functorBox = /* @__PURE__ */ (() => {
           _1: $function(field0)
         };
       }
-      throw new Error("Pattern match failure");
+      throw $runtime.patternFailure();
     };
   } };
 })();
@@ -113,7 +114,7 @@ export const contravariantUnaryCovariant = /* @__PURE__ */ (() => {
           _1: /* @__PURE__ */ Data_Functor.map(functorBox)((element) => (argument) => element($function(argument)))(field0)
         };
       }
-      throw new Error("Pattern match failure");
+      throw $runtime.patternFailure();
     };
   } };
 })();
@@ -128,7 +129,7 @@ export const functorPair = /* @__PURE__ */ (() => {
           _2: $function(field1)
         };
       }
-      throw new Error("Pattern match failure");
+      throw $runtime.patternFailure();
     };
   } };
 })();
@@ -142,7 +143,7 @@ export const contravariantBinaryFirst = /* @__PURE__ */ (() => {
           _1: /* @__PURE__ */ bifunctorPairDictBimap((element) => (argument) => element($function(argument)))((unchanged) => unchanged)(field0)
         };
       }
-      throw new Error("Pattern match failure");
+      throw $runtime.patternFailure();
     };
   } };
 })();
@@ -156,7 +157,7 @@ export const contravariantBinarySecond = /* @__PURE__ */ (() => {
           _1: /* @__PURE__ */ Data_Functor.map(functorPair)((element) => (argument) => element($function(argument)))(field0)
         };
       }
-      throw new Error("Pattern match failure");
+      throw $runtime.patternFailure();
     };
   } };
 })();
@@ -170,7 +171,7 @@ export const contravariantBinaryBoth = /* @__PURE__ */ (() => {
           _1: /* @__PURE__ */ bifunctorPairDictBimap((element) => (argument) => element($function(argument)))((element$1) => (argument$1) => element$1($function(argument$1)))(field0)
         };
       }
-      throw new Error("Pattern match failure");
+      throw $runtime.patternFailure();
     };
   } };
 })();
@@ -185,7 +186,7 @@ export const profunctorFunctionLike = /* @__PURE__ */ (() => {
             _1: (argument) => secondFunction(field0(firstFunction(argument)))
           };
         }
-        throw new Error("Pattern match failure");
+        throw $runtime.patternFailure();
       };
     };
   } };
@@ -201,7 +202,7 @@ export const profunctorNestedProfunctor = /* @__PURE__ */ (() => {
             _1: /* @__PURE__ */ Data_Profunctor.dimap(profunctorFunctionLike)((element) => firstFunction(element))((element$1) => secondFunction(element$1))(field0)
           };
         }
-        throw new Error("Pattern match failure");
+        throw $runtime.patternFailure();
       };
     };
   } };

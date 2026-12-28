@@ -1,3 +1,4 @@
+import * as $runtime from "../runtime.js";
 import * as Data_Functor from "../Data.Functor/index.js";
 import * as Data_Show from "../Data.Show/index.js";
 import * as Data_Unit from "../Data.Unit/index.js";
@@ -20,7 +21,7 @@ function describe(section59) {
   if (section59 === "Cancelled") {
     return "cancelled";
   }
-  throw new Error("Pattern match failure");
+  throw $runtime.patternFailure();
 }
 function transaction(report) {
   return (cleanup) => {

@@ -1,3 +1,4 @@
+import * as $runtime from "../runtime.js";
 export const Wrapped = ($value0) => ({
   tag: "Wrapped",
   _1: $value0
@@ -17,11 +18,11 @@ export function selectWrapped(selectADict) {
             _1: /* @__PURE__ */ select(selectADict)(first)(second)
           };
         } else {
-          throw new Error("Pattern match failure");
+          throw $runtime.patternFailure();
         }
       };
     } else {
-      throw new Error("Pattern match failure");
+      throw $runtime.patternFailure();
     }
   } };
 }

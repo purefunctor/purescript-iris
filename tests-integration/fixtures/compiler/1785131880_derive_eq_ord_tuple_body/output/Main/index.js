@@ -1,3 +1,4 @@
+import * as $runtime from "../runtime.js";
 import * as Data_Eq from "../Data.Eq/index.js";
 import * as Data_Ord from "../Data.Ord/index.js";
 export const Tuple = ($value0) => ($value1) => ({
@@ -22,7 +23,7 @@ export function eqTuple(eqADict) {
             return false;
           }
         }
-        throw new Error("Pattern match failure");
+        throw $runtime.patternFailure();
       };
     } };
   };
@@ -48,7 +49,7 @@ export function ordTuple(ordADict) {
             const ordering$1 = $scrutinee;
             return ordering$1;
           }
-          throw new Error("Pattern match failure");
+          throw $runtime.patternFailure();
         };
       }
     };

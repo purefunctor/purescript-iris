@@ -1,3 +1,4 @@
+import * as $runtime from "../runtime.js";
 import * as Data_Foldable from "../Data.Foldable/index.js";
 import * as Data_Functor from "../Data.Functor/index.js";
 import * as Data_Traversable from "../Data.Traversable/index.js";
@@ -16,7 +17,7 @@ export function functorComposeTypeType(functorFDict) {
             _1: /* @__PURE__ */ Data_Functor.map(functorFDict)((element) => /* @__PURE__ */ Data_Functor.map(functorGDict)((element$1) => $function(element$1))(element))(field0)
           };
         }
-        throw new Error("Pattern match failure");
+        throw $runtime.patternFailure();
       };
     } };
   };
@@ -31,7 +32,7 @@ export function foldableComposeTypeType(foldableFDict) {
               const { _1: field0 } = value;
               return /* @__PURE__ */ Data_Foldable.foldr(foldableFDict)((element) => (accumulator$1) => /* @__PURE__ */ Data_Foldable.foldr(foldableGDict)((element$1) => (accumulator$2) => $function(element$1)(accumulator$2))(accumulator$1)(element))(accumulator)(field0);
             }
-            throw new Error("Pattern match failure");
+            throw $runtime.patternFailure();
           };
         };
       },
@@ -42,7 +43,7 @@ export function foldableComposeTypeType(foldableFDict) {
               const { _1: field0$1 } = value$1;
               return /* @__PURE__ */ Data_Foldable.foldl(foldableFDict)((accumulator$4) => (element$2) => /* @__PURE__ */ Data_Foldable.foldl(foldableGDict)((accumulator$5) => (element$3) => $function$1(accumulator$5)(element$3))(accumulator$4)(element$2))(accumulator$3)(field0$1);
             }
-            throw new Error("Pattern match failure");
+            throw $runtime.patternFailure();
           };
         };
       },
@@ -53,7 +54,7 @@ export function foldableComposeTypeType(foldableFDict) {
               const { _1: field0$2 } = value$2;
               return /* @__PURE__ */ Data_Foldable.foldMap(foldableFDict)(monoidMDict)((element$4) => /* @__PURE__ */ Data_Foldable.foldMap(foldableGDict)(monoidMDict)((element$5) => $function$2(element$5))(element$4))(field0$2);
             }
-            throw new Error("Pattern match failure");
+            throw $runtime.patternFailure();
           };
         };
       }
@@ -75,7 +76,7 @@ export function traversableComposeTypeType(traversableFDict) {
                 _1: field0Result
               }))(/* @__PURE__ */ Data_Traversable.traverse(traversableFDict)(applicativeMDict)((element) => /* @__PURE__ */ Data_Traversable.traverse(traversableGDict)(applicativeMDict)((element$1) => $function(element$1))(element))(field0));
             }
-            throw new Error("Pattern match failure");
+            throw $runtime.patternFailure();
           };
         };
       },

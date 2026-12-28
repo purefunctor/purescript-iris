@@ -1,6 +1,6 @@
+import * as $runtime from "../runtime.js";
 import * as Data_Generic_Rep from "../Data.Generic.Rep/index.js";
 import * as Data_Newtype from "../Data.Newtype/index.js";
-import * as $runtime from "../runtime.js";
 export const Empty = "Empty";
 export const Single = ($value0) => ({
   tag: "Single",
@@ -48,7 +48,7 @@ export const genericChoiceSumConstructorNoArgumentsSumConstructorArgumentIntCons
           _2: field1
         };
       }
-      throw new Error("Pattern match failure");
+      throw $runtime.patternFailure();
     },
     from: (value) => {
       if (value === "Empty") {
@@ -81,7 +81,7 @@ export const genericChoiceSumConstructorNoArgumentsSumConstructorArgumentIntCons
           }
         };
       }
-      throw new Error("Pattern match failure");
+      throw $runtime.patternFailure();
     }
   };
 })();

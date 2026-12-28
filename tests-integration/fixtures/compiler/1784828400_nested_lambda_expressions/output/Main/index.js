@@ -1,3 +1,4 @@
+import * as $runtime from "../runtime.js";
 export const Nothing = "Nothing";
 export const Just = ($value0) => ({
   tag: "Just",
@@ -14,5 +15,5 @@ export function caseBody(maybe) {
     const { _1: value } = maybe;
     return value;
   }
-  throw new Error("Pattern match failure");
+  throw $runtime.patternFailure();
 }

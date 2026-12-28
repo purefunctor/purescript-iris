@@ -1,3 +1,4 @@
+import * as $runtime from "../runtime.js";
 import * as Data_Functor from "../Data.Functor/index.js";
 import * as Data_Show from "../Data.Show/index.js";
 import * as Data_Unit from "../Data.Unit/index.js";
@@ -90,7 +91,7 @@ function withSelf(report) {
                         if (found === "Nothing") {
                           return say(report)("missing fiber")(environment$2);
                         }
-                        throw new Error("Pattern match failure");
+                        throw $runtime.patternFailure();
                       }
                     };
                   }
@@ -140,7 +141,7 @@ function withSelf(report) {
                           $result$2 = "died";
                           break $case;
                         }
-                        throw new Error("Pattern match failure");
+                        throw $runtime.patternFailure();
                       }
                       return $function$3($result$2)(environment);
                     }

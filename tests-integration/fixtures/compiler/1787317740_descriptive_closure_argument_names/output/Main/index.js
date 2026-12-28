@@ -1,3 +1,4 @@
+import * as $runtime from "../runtime.js";
 export const None = "None";
 export const Some = ($value0) => ({
   tag: "Some",
@@ -15,7 +16,7 @@ export function multiEquation($choice) {
     const { _1: value } = $choice;
     return value;
   }
-  throw new Error("Pattern match failure");
+  throw $runtime.patternFailure();
 }
 export function multiArgument($boolean) {
   return ($int) => {
@@ -26,7 +27,7 @@ export function multiArgument($boolean) {
     if ($boolean === false) {
       return 0 | 0;
     }
-    throw new Error("Pattern match failure");
+    throw $runtime.patternFailure();
   };
 }
 export function singleConstructor($box) {
@@ -34,7 +35,7 @@ export function singleConstructor($box) {
     const { _1: value } = $box;
     return value;
   } else {
-    throw new Error("Pattern match failure");
+    throw $runtime.patternFailure();
   }
 }
 export function singleWildcards($int) {

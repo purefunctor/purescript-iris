@@ -1,3 +1,4 @@
+import * as $runtime from "../runtime.js";
 function $tail_first_second($state, $argument0) {
   while (true) {
     switch ($state) {
@@ -12,7 +13,7 @@ function $tail_first_second($state, $argument0) {
           $state = 1;
           continue;
         }
-        throw new Error("Pattern match failure");
+        throw $runtime.patternFailure();
       }
       // second
       case 1: {
@@ -25,7 +26,7 @@ function $tail_first_second($state, $argument0) {
           $state = 0;
           continue;
         }
-        throw new Error("Pattern match failure");
+        throw $runtime.patternFailure();
       }
     }
   }

@@ -1,3 +1,4 @@
+import * as $runtime from "../runtime.js";
 import * as Control_Apply from "../Control.Apply/index.js";
 import * as Data_Functor from "../Data.Functor/index.js";
 import * as Data_Unit from "../Data.Unit/index.js";
@@ -20,7 +21,7 @@ function describe(section72) {
     const { _1: error } = section72;
     return error;
   }
-  throw new Error("Pattern match failure");
+  throw $runtime.patternFailure();
 }
 function interrupt(wait) {
   return (another) => {

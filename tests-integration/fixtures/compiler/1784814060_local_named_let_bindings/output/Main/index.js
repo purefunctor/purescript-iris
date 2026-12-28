@@ -1,3 +1,4 @@
+import * as $runtime from "../runtime.js";
 export const Identity = ($value0) => ({
   tag: "Identity",
   _1: $value0
@@ -19,6 +20,6 @@ export function unIdentity(value) {
     const { _1: inner } = value;
     return inner;
   } else {
-    throw new Error("Pattern match failure");
+    throw $runtime.patternFailure();
   }
 }

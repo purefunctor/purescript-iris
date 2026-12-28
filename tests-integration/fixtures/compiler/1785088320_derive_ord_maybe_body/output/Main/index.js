@@ -1,3 +1,4 @@
+import * as $runtime from "../runtime.js";
 import * as Data_Eq from "../Data.Eq/index.js";
 import * as Data_Ord from "../Data.Ord/index.js";
 export const Nothing = "Nothing";
@@ -48,7 +49,7 @@ export function ordMaybe(ordADict) {
           const ordering = $scrutinee;
           return ordering;
         }
-        throw new Error("Pattern match failure");
+        throw $runtime.patternFailure();
       };
     }
   };

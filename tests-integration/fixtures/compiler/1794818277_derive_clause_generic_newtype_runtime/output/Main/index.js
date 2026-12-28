@@ -1,3 +1,4 @@
+import * as $runtime from "../runtime.js";
 import * as Data_Generic_Rep from "../Data.Generic.Rep/index.js";
 import * as Data_Newtype from "../Data.Newtype/index.js";
 export const Phantom = ($value0) => ({
@@ -21,7 +22,7 @@ export const genericPhantomConstructorArgumentInt = /* @__PURE__ */ (() => {
         const { _1: field0$1 } = value;
         return field0$1;
       }
-      throw new Error("Pattern match failure");
+      throw $runtime.patternFailure();
     }
   };
 })();
@@ -48,5 +49,5 @@ export const observed = (() => {
     const { _1: value } = $scrutinee;
     return value;
   }
-  throw new Error("Pattern match failure");
+  throw $runtime.patternFailure();
 })();

@@ -1,3 +1,4 @@
+import * as $runtime from "../runtime.js";
 import * as Data_Unit from "../Data.Unit/index.js";
 import * as Iris_Effect_Assembly from "../Iris.Effect.Assembly/index.js";
 import * as Iris_Effect_Eff from "../Iris.Effect.Eff/index.js";
@@ -135,7 +136,7 @@ function describeExit(section465) {
   if (section465.tag === "Died") {
     return "Died";
   }
-  throw new Error("Pattern match failure");
+  throw $runtime.patternFailure();
 }
 function runReported(reportEvent) {
   return (start) => {

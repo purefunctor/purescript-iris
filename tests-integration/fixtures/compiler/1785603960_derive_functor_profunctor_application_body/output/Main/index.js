@@ -1,3 +1,4 @@
+import * as $runtime from "../runtime.js";
 import * as Data_Profunctor from "../Data.Profunctor/index.js";
 export const Function = ($value0) => ({
   tag: "Function",
@@ -18,7 +19,7 @@ export const profunctorFunction = /* @__PURE__ */ (() => {
             _1: (argument) => secondFunction(field0(firstFunction(argument)))
           };
         }
-        throw new Error("Pattern match failure");
+        throw $runtime.patternFailure();
       };
     };
   } };
@@ -34,7 +35,7 @@ export const functorDoubleInput = /* @__PURE__ */ (() => {
           _1: /* @__PURE__ */ profunctorFunctionDictDimap((element) => /* @__PURE__ */ profunctorFunctionDictDimap((element$1) => $function(element$1))((unchanged) => unchanged)(element))((unchanged$1) => unchanged$1)(field0)
         };
       }
-      throw new Error("Pattern match failure");
+      throw $runtime.patternFailure();
     };
   } };
 })();

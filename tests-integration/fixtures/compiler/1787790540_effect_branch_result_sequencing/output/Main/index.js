@@ -1,3 +1,4 @@
+import * as $runtime from "../runtime.js";
 import * as $foreign from "./foreign.js";
 export const First = "First";
 export const Second = "Second";
@@ -13,7 +14,7 @@ export function branchResult(condition) {
         $result = constructEffect("branch-else")(seed);
         break $case;
       }
-      throw new Error("Pattern match failure");
+      throw $runtime.patternFailure();
     }
     return () => {
       const selected = $result();
@@ -33,7 +34,7 @@ export function caseResult(choice) {
         $result = constructEffect("case-second")(seed);
         break $case;
       }
-      throw new Error("Pattern match failure");
+      throw $runtime.patternFailure();
     }
     return () => {
       const selected = $result();
