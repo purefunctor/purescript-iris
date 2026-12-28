@@ -32,7 +32,12 @@ function Main.main() -> Uniform
     v15: Uniform = global Main.counter
     v16: Heap = convert v15
     v17: Uniform = ref.read v16
-    tail call Main.lambda(v17)
+    v18: Int = convert v17
+    drop v17
+    v19: Heap = foreign Data_Show__showIntImpl(v18)
+    v20: Uniform = foreign Effect_Console__log(v19) unwind [v19]
+    drop v19
+    return v20
 
 function Main.announced$init() -> Uniform initializer
   b0():
@@ -61,15 +66,6 @@ function Main.counter$init() -> Uniform initializer
     v3: Uniform = convert v2
     v4: Uniform = ref.new v3
     return v4
-
-function Main.lambda(v0: Uniform) -> Uniform
-  b0():
-    v1: Int = convert v0
-    drop v0
-    v2: Heap = foreign Data_Show__showIntImpl(v1)
-    v3: Uniform = foreign Effect_Console__log(v2) unwind [v2]
-    drop v2
-    return v3
 
 
 -- stdout

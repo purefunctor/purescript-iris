@@ -25,4 +25,7 @@ indexed = \xs ->
               action :: Control.Monad.ST.Internal.ST r Prim.Int
               action = push (mul {semiringInt} len 10) arr
             in
-              ignore {functorST} action) \_ -> unsafeFreeze arr)
+              ignore {functorST} action) \_ ->
+        discard {discardUnit} {bindST}
+          (ignore {functorST} (step {bindST} (push 7 arr) \len -> push len arr)) \_ ->
+          unsafeFreeze arr)

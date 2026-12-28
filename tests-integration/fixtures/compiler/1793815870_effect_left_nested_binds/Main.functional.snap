@@ -47,9 +47,7 @@ applied = foldlArray
               effArgument%36:Uniform = report%34:Heap
                 (string.append "total " (showIntImpl total%35:Unboxed(Int)))
             in uncurried.call effect.bind effArgument%36:Uniform
-              \$unit%38:Uniform -> let
-                effArgument%39:Uniform = reference.new 0
-              in effect.bind effArgument%39:Uniform
+              \$unit%38:Uniform -> effect.bind (reference.new 0)
                 \effects%41:Uniform -> let
                   effArgument%61:Uniform = uncurried.call (uncurried \effects%10:Uniform ->
                     foldlArray

@@ -3,7 +3,7 @@ import { append, callbacks, indexed } from "./output/Main/index.js";
 
 deepStrictEqual(append([9, 1]), [9, 1, 3, 7]);
 deepStrictEqual(append([]), [3, 7]);
-deepStrictEqual(indexed([9, 1]), [9, 10, 1, 30]);
+deepStrictEqual(indexed([9, 1]), [9, 10, 1, 30, 7, 5]);
 
 const events = [];
 const actions = callbacks((x) => events.push(x));

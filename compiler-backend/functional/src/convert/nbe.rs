@@ -177,6 +177,7 @@ where
     let active = RefCell::default();
     let shared = RefCell::default();
     let uses = RefCell::default();
+    let mut captures = Vec::new();
 
     while let Some((id, mut round, generated, position)) = pending.pop() {
         if !visited.insert(&context.storage, id) {
@@ -258,6 +259,16 @@ where
         }
 
         let kind = &context.storage[id].kind;
+        if let ExpressionKind::Let { recursive: false, bindings, body } = kind
+            && let [binding] = bindings.as_ref()
+            && matches!(
+                context.storage[*body].kind,
+                ExpressionKind::Effect { effect: EffectExpression::Bind { .. } }
+            )
+        {
+            captures.push((id, binding.expression, *body, binding.parameter.id));
+        }
+
         let position = match kind {
             ExpressionKind::Effect { .. } => EffectPosition::Executed,
             _ => position,
@@ -271,6 +282,27 @@ where
                 evaluation.effect_position,
             ));
         });
+    }
+
+    let storage = &mut context.storage;
+    for (id, value, bind, local) in captures.into_iter().rev() {
+        if !matches!(storage[value].kind, ExpressionKind::Effect { .. }) {
+            continue;
+        }
+
+        let mut first = bind;
+        while let ExpressionKind::Effect { effect: EffectExpression::Bind { action, .. } } =
+            storage[first].kind
+        {
+            first = action;
+        }
+
+        if matches!(&storage[first].kind, ExpressionKind::Local { parameter } if parameter.id == local)
+            && crate::optimize::local_uses(storage, bind, local) == 1
+        {
+            storage.replace_expression(first, value);
+            storage.replace_expression(id, bind);
+        }
     }
 
     Ok(defs.foreign.into_inner())

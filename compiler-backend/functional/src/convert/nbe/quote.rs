@@ -340,8 +340,14 @@ where
 
                 if self.uses.borrow().get(&p.id) == Some(&1) {
                     let demanded = |v: &&mut V| bound(v) || !self.stable(v);
-                    let direct_action =
-                        |v: &V| bound(v) && matches!(rhs.as_ref(), Value::EffectCall(..));
+                    let effect = |v: &V| match v.as_ref() {
+                        Value::Original(id) => {
+                            matches!(self.context.storage[*id].kind, ExpressionKind::Effect { .. })
+                        }
+                        Value::EffectCall(..) | Value::Bind(..) => true,
+                        _ => false,
+                    };
+
                     let mut position = &mut body;
                     loop {
                         if bound(position) {
@@ -353,11 +359,16 @@ where
                         let Some(value) = Rc::get_mut(position) else { break };
                         let next = match value {
                             Value::Void(Some(first), call)
-                                if call == origin || direct_action(first) =>
+                                if call == origin || (bound(first) && effect(&rhs)) =>
                             {
                                 Some(first)
                             }
-                            Value::Bind(first, ..) if direct_action(first) => Some(first),
+                            Value::Bind(first, _, then, call)
+                                if bound(first)
+                                    && (effect(&rhs) || (call == origin && effect(then))) =>
+                            {
+                                Some(first)
+                            }
                             Value::Let(LocalBinding { value: first, .. }, _)
                             | Value::Project(first, _)
                             | Value::Unary(_, first)

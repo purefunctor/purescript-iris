@@ -34,14 +34,11 @@ export function run(report) {
         return /* @__PURE__ */ $Run(() => {
           const effArgument = report("total " + /* @__PURE__ */ Data_Show_showIntImpl(total));
           effArgument();
-          const effArgument$1 = () => {
-            return { value: 0 | 0 };
-          };
-          const effects = effArgument$1();
-          const effArgument$2 = ((effects$1) => {
+          const effects = { value: 0 | 0 };
+          const effArgument$1 = ((effects$1) => {
             return Data_Foldable_foldlArray((action) => {
               return ($int) => {
-                const effArgument$3 = () => {
+                const effArgument$2 = () => {
                   const section133 = effects$1.value;
                   const $value = section133 + (1 | 0) | 0;
                   return effects$1.value = $value;
@@ -50,7 +47,7 @@ export function run(report) {
                   return /* @__PURE__ */ $Run(() => {
                     return /* @__PURE__ */ $Bind(action(environment$1), (firstValue) => {
                       return /* @__PURE__ */ $Run(() => {
-                        const secondValue = effArgument$3();
+                        const secondValue = effArgument$2();
                         return /* @__PURE__ */ $Pure(secondValue);
                       });
                     });
@@ -59,22 +56,22 @@ export function run(report) {
               };
             })((environment$2) => /* @__PURE__ */ $Pure(0 | 0))(Data_Array_rangeImpl(1 | 0, 1e5 | 0));
           })(effects);
-          return /* @__PURE__ */ $Bind(effArgument$2(environment), (last) => {
+          return /* @__PURE__ */ $Bind(effArgument$1(environment), (last) => {
             return /* @__PURE__ */ $Run(() => {
-              const effArgument$4 = () => {
+              const effArgument$3 = () => {
                 return effects.value;
               };
-              const performed = effArgument$4();
-              const effArgument$5 = report("effects " + (/* @__PURE__ */ Data_Show_showIntImpl(last) + (" " + /* @__PURE__ */ Data_Show_showIntImpl(performed))));
-              effArgument$5();
+              const performed = effArgument$3();
+              const effArgument$4 = report("effects " + (/* @__PURE__ */ Data_Show_showIntImpl(last) + (" " + /* @__PURE__ */ Data_Show_showIntImpl(performed))));
+              effArgument$4();
               return /* @__PURE__ */ $Bind(mapped(environment), (mappedTotal) => {
                 return /* @__PURE__ */ $Run(() => {
-                  const effArgument$6 = report("mapped " + /* @__PURE__ */ Data_Show_showIntImpl(mappedTotal));
-                  effArgument$6();
+                  const effArgument$5 = report("mapped " + /* @__PURE__ */ Data_Show_showIntImpl(mappedTotal));
+                  effArgument$5();
                   return /* @__PURE__ */ $Bind(applied(environment), (appliedTotal) => {
                     return /* @__PURE__ */ $Run(() => {
-                      const effArgument$7 = report("applied " + /* @__PURE__ */ Data_Show_showIntImpl(appliedTotal));
-                      const value = effArgument$7();
+                      const effArgument$6 = report("applied " + /* @__PURE__ */ Data_Show_showIntImpl(appliedTotal));
+                      const value = effArgument$6();
                       return /* @__PURE__ */ $Pure(value);
                     });
                   });

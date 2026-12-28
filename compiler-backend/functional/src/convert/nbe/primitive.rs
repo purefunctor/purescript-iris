@@ -350,7 +350,7 @@ where
             return Some(self.binary(op, a.clone(), b.clone()));
         }
 
-        if matches!(known, K::DataFunctorVoid | K::ControlApplyApplySecond)
+        if matches!(known, K::DataFunctorVoid | K::ControlApplyApplySecond | K::ControlBindBind)
             && let [dictionary, rest @ ..] = args
             && let Value::Global(global) = dictionary.as_ref()
             && let GlobalId::Instance(InstanceIdentity::Declared(file, id)) = global.id
@@ -361,6 +361,17 @@ where
                     self.context.functional_core.known_unit_term?;
                     return Some(Rc::new(Value::Void(
                         rest.first().cloned(),
+                        self.call_origin.get(),
+                    )));
+                }
+                (K::ControlBindBind, [action, continuation]) => {
+                    let Value::Saved(original, _) = continuation.as_ref() else { return None };
+                    let Value::Original(id) = original.as_ref() else { return None };
+                    let (parameter, body) = self.context.effect_lambda(*id)?;
+                    return Some(Rc::new(Value::Bind(
+                        action.clone(),
+                        parameter,
+                        Rc::new(Value::Original(body)),
                         self.call_origin.get(),
                     )));
                 }

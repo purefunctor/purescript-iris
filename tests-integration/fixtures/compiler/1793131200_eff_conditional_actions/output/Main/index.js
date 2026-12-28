@@ -91,10 +91,7 @@ export function step(reference) {
         if (!(current < limit)) {
           effArgument$2();
         } else {}
-        const effArgument$3 = () => {
-          return reference.value;
-        };
-        const value = effArgument$3();
+        const value = reference.value;
         return /* @__PURE__ */ $Pure(value);
       });
     };

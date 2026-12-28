@@ -1148,10 +1148,10 @@ where
         Ok(local)
     }
 
-    pub(super) fn effect_continuation(
-        &mut self,
+    pub(super) fn effect_lambda(
+        &self,
         continuation: ExpressionId,
-    ) -> ConversionResult<Option<(Parameter, ExpressionId)>> {
+    ) -> Option<(Parameter, ExpressionId)> {
         if let ExpressionKind::Abstraction { parameters, body, .. } =
             &self.storage[continuation].kind
             && let [pattern] = parameters.as_ref()
@@ -1171,8 +1171,19 @@ where
                 | PatternKind::Constructor { .. } => None,
             };
             if let Some(parameter) = parameter {
-                return Ok(Some((parameter, *body)));
+                return Some((parameter, *body));
             }
+        }
+
+        None
+    }
+
+    pub(super) fn effect_continuation(
+        &mut self,
+        continuation: ExpressionId,
+    ) -> ConversionResult<Option<(Parameter, ExpressionId)>> {
+        if let Some(lambda) = self.effect_lambda(continuation) {
+            return Ok(Some(lambda));
         }
 
         if !matches!(

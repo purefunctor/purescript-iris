@@ -23,4 +23,5 @@ indexed xs = ST.run do
   ST.foreach xs \x -> step (Array.push x arr) \len ->
     let action = Array.push (len * 10) arr
     in ignore action
+  ignore (step (Array.push 7 arr) \len -> Array.push len arr)
   Array.unsafeFreeze arr
