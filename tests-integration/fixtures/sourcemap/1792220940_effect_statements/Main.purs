@@ -49,3 +49,8 @@ bound :: String -> Effect Unit
 bound name =
   let action = runEffectFn1 measure name
   in Library.ignore action
+
+continued :: (String -> Effect String) -> String -> Effect Unit
+continued emit name =
+  let first = emit name
+  in Library.step first \r -> record (r <> name)

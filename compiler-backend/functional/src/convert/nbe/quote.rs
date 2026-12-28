@@ -95,6 +95,15 @@ where
 
         let normal = self.quote(&value, &mut score, 0)?;
 
+        if let ExpressionKind::Let { recursive: false, bindings, .. } = &storage[id].kind
+            && bindings.len() == 1
+            && let Value::Let(binding, body) = normal.as_ref()
+            && let Value::Bind(action, ..) = body.as_ref()
+            && matches!(action.as_ref(), Value::Local(p) if p.id == binding.parameter.id)
+        {
+            return None;
+        }
+
         if position == EffectPosition::Executed && matches!(normal.as_ref(), Value::EffectCall(..))
         {
             score = score.saturating_sub(2);

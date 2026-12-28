@@ -136,29 +136,57 @@ source: tests-integration/src/fixtures.rs
    |   ^ 51:6 Library.ignore action
 50 | }
    | ^ 49:1 bound name =
-51 | export const record = $foreign["record"];
+51 | export function continued(emit) {
+   | ^ 54:1 continued emit name =
+   |        ^ (continued) 54:1 continued emit name =
+   |                                 ^ 54:1 continued emit name =
+52 |   return (name) => {
+   |   ^ (continued) 54:1 continued emit name =
+   |                    ^ 54:1 continued emit name =
+53 |     const first = emit(name);
+   |     ^ 55:7 first = emit name
+   |                   ^ 55:15 emit name
+   |                        ^ 55:20 name
+   |                            ^ 55:15 emit name
+54 |     return () => {
+   |     ^ (continued) 56:6 Library.step first \r -> record (r <> name)
+   |                  ^ 56:6 Library.step first \r -> record (r <> name)
+55 |       const r = first();
+   |       ^ 56:6 Library.step first \r -> record (r <> name)
+56 |       return record(r + name)();
+   |       ^ 56:31 record (r <> name)
+   |                     ^ 56:39 r <> name)
+   |                         ^ 56:44 name)
+   |                             ^ 56:31 record (r <> name)
+57 |     };
+   |     ^ 56:6 Library.step first \r -> record (r <> name)
+58 |   };
+   |   ^ 54:1 continued emit name =
+59 | }
+   | ^ 54:1 continued emit name =
+60 | export const record = $foreign["record"];
    | ^ 9:1 foreign import record :: String -> Effect Unit
-52 | export const measure = $foreign["measure"];
+61 | export const measure = $foreign["measure"];
    | ^ 41:1 foreign import measure :: EffectFn1 String Int
-53 | export const main = /* @__PURE__ */ (() => {
+62 | export const main = /* @__PURE__ */ (() => {
    | ^ 12:1 main = do
    |              ^ (main) 12:1 main = do
    |                                            ^ 12:1 main = do
-54 |   const $action = record("start");
+63 |   const $action = record("start");
    |   ^ 13:3 record "start"
    |                          ^ 13:10 "start"
    |                                 ^ 13:3 record "start"
-55 |   return () => {
+64 |   return () => {
    |   ^ (main) 13:3 record "start"
    |                ^ 13:3 record "start"
-56 |     $action();
+65 |     $action();
    |     ^ 13:3 record "start"
-57 |     return record("Iris")();
+66 |     return record("Iris")();
    |     ^ 15:3 record name
    |                   ^ 14:16 "Iris"
    |                         ^ 15:3 record name
-58 |   };
+67 |   };
    |   ^ 13:3 record "start"
-59 | })();
+68 | })();
    | ^ 12:1 main = do
    |   ^ (main) 12:1 main = do
