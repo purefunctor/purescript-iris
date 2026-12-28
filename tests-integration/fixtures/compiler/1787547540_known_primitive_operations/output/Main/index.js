@@ -150,7 +150,7 @@ export function lookalikeAdd(left) {
   };
 }
 export function lookalikeNegate(value) {
-  return Lookalike.negate(value);
+  return value;
 }
 export const observe = $foreign["observe"];
 export const readTrace = $foreign["readTrace"];

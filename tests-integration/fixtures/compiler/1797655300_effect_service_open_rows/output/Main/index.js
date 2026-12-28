@@ -10,9 +10,13 @@ export function http(hasHttpServicesDict) {
 }
 export function segment(freshConsoleInputDict) {
   return (hasHttpInputDict) => {
-    return (environment) => /* @__PURE__ */ http(hasHttpInputDict)(/* @__PURE__ */ Iris_Effect_Environment.insert({})({ reflectSymbol: ($proxy) => "Main.Console" })({})({})(1 | 0)(environment));
+    return (environment) => /* @__PURE__ */ http(hasHttpInputDict)(/* @__PURE__ */ Iris_Effect_Environment.insert({})(/* @__PURE__ */ $symbol("Main.Console"))({})({})(1 | 0)(environment));
   };
 }
-export const closed = /* @__PURE__ */ segment({})({ getService: (environment) => environment["Main.Http"] })(/* @__PURE__ */ Iris_Effect_Environment.singleton({})({ reflectSymbol: ($proxy) => "Main.Http" })({})(2 | 0));
-export const fromTail = /* @__PURE__ */ delegated({ getService: (environment) => environment["Main.Http"] })(/* @__PURE__ */ Iris_Effect_Environment.join(/* @__PURE__ */ Iris_Effect_Environment.join1({})({ reflectSymbol: ($proxy) => "Main.Console" })({})({})({ reflectSymbol: ($proxy) => "Main.Http" })({})({}))(3 | 0)(4 | 0));
-export const fromVisible = visible(/* @__PURE__ */ Iris_Effect_Environment.join(/* @__PURE__ */ Iris_Effect_Environment.join1({})({ reflectSymbol: ($proxy) => "Main.Console" })({})({})({ reflectSymbol: ($proxy) => "Main.Http" })({})({}))(5 | 0)(6 | 0));
+function $symbol(name) {
+  return { reflectSymbol: ($argument) => name };
+}
+const $specialized0 = /* @__PURE__ */ Iris_Effect_Environment.join1({})(/* @__PURE__ */ $symbol("Main.Console"))({})({})(/* @__PURE__ */ $symbol("Main.Http"))({})({});
+export const closed = /* @__PURE__ */ segment({})({ getService: (environment) => environment["Main.Http"] })(/* @__PURE__ */ Iris_Effect_Environment.singleton({})(/* @__PURE__ */ $symbol("Main.Http"))({})(2 | 0));
+export const fromTail = /* @__PURE__ */ delegated({ getService: (environment) => environment["Main.Http"] })(/* @__PURE__ */ Iris_Effect_Environment.join($specialized0)(3 | 0)(4 | 0));
+export const fromVisible = visible(/* @__PURE__ */ Iris_Effect_Environment.join($specialized0)(5 | 0)(6 | 0));

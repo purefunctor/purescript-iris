@@ -5,8 +5,8 @@ source: tests-integration/src/fixtures.rs
 
 @export constructor Just/1
 
-@export coerceMaybe = coerce <trivial evidence>
+@export coerceMaybe = unsafeCoerce
 
-@export coerceMaybeReverse = coerce <trivial evidence>
+@export coerceMaybeReverse = unsafeCoerce
 
-@export coerceNested = coerce <trivial evidence>
+@export coerceNested = unsafeCoerce

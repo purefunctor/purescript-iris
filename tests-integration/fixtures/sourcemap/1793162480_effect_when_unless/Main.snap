@@ -1,46 +1,48 @@
 ---
 source: tests-integration/src/fixtures.rs
 ---
- 1 | export function counter(flag) {
+ 1 | import "../Data.Unit/index.js";
+   | ^ 3:1 import Prelude
+ 2 | export function counter(flag) {
    | ^ 9:1 counter flag = do
    |        ^ (counter) 9:1 counter flag = do
    |                               ^ 9:1 counter flag = do
- 2 |   return () => {
+ 3 |   return () => {
    |   ^ (counter) 10:3 count <- Ref.new 0
    |                ^ 10:3 count <- Ref.new 0
- 3 |     let count = 0 | 0;
+ 4 |     let count = 0 | 0;
    |     ^ 10:3 count <- Ref.new 0
    |                 ^ 10:20 0
- 4 |     if (flag) {
+ 5 |     if (flag) {
    |     ^ 11:3 when flag do
    |         ^ 11:8 flag do
    |               ^ 11:3 when flag do
- 5 |       const section52 = count;
+ 6 |       const section52 = count;
    |       ^ 12:5 Ref.modify_ (_ + 1) count
    |                         ^ 12:25 count
- 6 |       const $value = section52 + (1 | 0) | 0;
+ 7 |       const $value = section52 + (1 | 0) | 0;
    |       ^ 12:18 _ + 1) count
    |                                   ^ 12:22 1) count
    |                                            ^ 12:18 _ + 1) count
- 7 |       count = $value;
+ 8 |       count = $value;
    |       ^ 12:5 Ref.modify_ (_ + 1) count
    |               ^ 12:18 _ + 1) count
- 8 |     }
+ 9 |     }
    |     ^ 11:3 when flag do
- 9 |     const $condition = !flag;
+10 |     const $condition = !flag;
    |     ^ 13:3 unless flag (Ref.write 10 count)
    |                         ^ 13:10 flag (Ref.write 10 count)
-10 |     if ($condition) {
+11 |     if ($condition) {
    |     ^ 13:3 unless flag (Ref.write 10 count)
-11 |       count = 10 | 0;
+12 |       count = 10 | 0;
    |       ^ 13:29 count)
    |               ^ 13:26 10 count)
-12 |     }
+13 |     }
    |     ^ 13:3 unless flag (Ref.write 10 count)
-13 |     return count;
+14 |     return count;
    |     ^ 14:3 Ref.read count
    |            ^ 14:12 count
-14 |   };
+15 |   };
    |   ^ 10:3 count <- Ref.new 0
-15 | }
+16 | }
    | ^ 9:1 counter flag = do

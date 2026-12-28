@@ -5,6 +5,6 @@ source: tests-integration/src/fixtures.rs
 
 @export constructor Nothing/0
 
-@export coerceContainer = coerce <trivial evidence>
+@export coerceContainer = unsafeCoerce
 
-@export coerceContainerReverse = coerce <trivial evidence>
+@export coerceContainerReverse = unsafeCoerce

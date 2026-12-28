@@ -28,3 +28,5 @@ source: tests-integration/src/fixtures.rs
 
 @export testMulti2 = \nubRowR4Dict%20:Heap unionR4RowR6Dict%19:Heap ->
   multiMerge <trivial evidence> nubRowR4Dict%20:Heap unionR4RowR6Dict%19:Heap { a: 1 } { b: 2 }
+
+@export $closed0 = fromUnion <trivial evidence>

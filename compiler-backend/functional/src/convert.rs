@@ -6,6 +6,7 @@ mod eff;
 mod eff_operands;
 mod evidence;
 mod expression;
+mod inline;
 mod known;
 mod representation;
 mod stylex;
@@ -37,6 +38,7 @@ use crate::tree::{
 use self::declaration::{derive_declaration, instance_declaration, term_declaration};
 use self::evidence::{EvidenceHoisting, EvidenceKeys, EvidenceScope};
 
+pub use self::inline::Summary as InlineSummary;
 pub use self::known::FunctionalCore;
 
 type ConversionResult<T> = Result<T, ConversionError>;
@@ -63,13 +65,14 @@ struct Dependency {
     indexed: Option<Arc<indexing::IndexedModule>>,
 }
 
-pub fn convert_module(
-    queries: &impl checking::ExternalQueries<FunctionalCore = Arc<FunctionalCore>>,
-    file_id: FileId,
-) -> QueryResult<ModuleResult<Module>> {
+pub fn convert_module<Q>(queries: &Q, file_id: FileId) -> QueryResult<ModuleResult<Module>>
+where
+    Q: checking::ExternalQueries<FunctionalCore = Arc<FunctionalCore>> + crate::ExternalQueries,
+{
     if checking::has_frontend_errors(queries, file_id)? {
         return Ok(Err(ModuleError::SourceErrors { file_id }));
     }
+
     match convert_module_inner(queries, file_id) {
         Ok(module) => Ok(Ok(module)),
         Err(ConversionError::Query(error)) => Err(error),
@@ -77,10 +80,10 @@ pub fn convert_module(
     }
 }
 
-fn convert_module_inner(
-    queries: &impl checking::ExternalQueries<FunctionalCore = Arc<FunctionalCore>>,
-    file_id: FileId,
-) -> ConversionResult<Module> {
+fn convert_module_inner<Q>(queries: &Q, file_id: FileId) -> ConversionResult<Module>
+where
+    Q: checking::ExternalQueries<FunctionalCore = Arc<FunctionalCore>> + crate::ExternalQueries,
+{
     let functional_core = queries.functional_core()?;
     let checked = queries.checked(file_id)?;
     let context = Context::new(queries, file_id, functional_core, &checked)?;
@@ -99,6 +102,7 @@ struct Context<'c, Q> {
     recursive_groups: FxHashMap<TermItemId, RecursiveGroupId>,
     record_pun_names: FxHashMap<lowering::RecordPunId, SmolStr>,
     dependencies: FxHashMap<FileId, Dependency>,
+    runtime_references: FxHashSet<GlobalId>,
     indexed_dependencies: RefCell<FxHashMap<FileId, Arc<indexing::IndexedModule>>>,
     /// The virtual StyleX modules whose terms were referenced, the only source of StyleX
     /// intrinsics and expressions.
@@ -171,6 +175,7 @@ where
             recursive_groups,
             record_pun_names,
             dependencies: FxHashMap::default(),
+            runtime_references: FxHashSet::default(),
             indexed_dependencies: RefCell::default(),
             referenced_stylex_modules: FxHashSet::default(),
 
@@ -189,7 +194,10 @@ where
     }
 }
 
-fn convert(mut context: Context<'_, impl checking::ExternalQueries>) -> ConversionResult<Module> {
+fn convert<Q>(mut context: Context<'_, Q>) -> ConversionResult<Module>
+where
+    Q: checking::ExternalQueries + crate::ExternalQueries,
+{
     let exported = context.queries.exported(context.file_id)?;
     let RuntimeExports { local, surface } = runtime_exports(&mut context, &exported)?;
     let ordered_terms = context.indexed.items.ordered_terms().iter().copied();
@@ -209,8 +217,9 @@ fn convert(mut context: Context<'_, impl checking::ExternalQueries>) -> Conversi
         };
         declarations.extend(declaration);
     }
+
     validate_runtime_exports(&context, &declarations, &surface)?;
-    context.hoist_closed_evidence(&mut declarations)?;
+    inline::inline_imports(&mut context, &mut declarations)?;
     context.lower_eff_programs(&declarations)?;
 
     let recursive_globals = declarations
@@ -222,8 +231,15 @@ fn convert(mut context: Context<'_, impl checking::ExternalQueries>) -> Conversi
         DeclarationKind::Constructor { .. } | DeclarationKind::Foreign { .. } => None,
     });
     inline_simple_bindings(&mut context.storage, roots, &recursive_globals);
+
     // StyleX consumes the emitted expressions, including literals substituted for local bindings.
     let stylex_theme_imports = context.validate_stylex_uses(&declarations)?;
+    let runtime_imports = context.runtime_references.difference(&stylex_theme_imports);
+    let runtime_imports = runtime_imports.filter_map(|&id| inline::imported(id, context.file_id));
+    let runtime_imports = runtime_imports.collect::<FxHashSet<_>>();
+
+    let directives = inline::directives(&context.queries.content(context.file_id)?, &declarations);
+    let inline = inline::closed_workers(&mut context, &mut declarations, &directives)?;
 
     let resolved = context.queries.resolved(context.file_id)?;
     let import_statements = import_statements(&context, &resolved)?;
@@ -237,22 +253,27 @@ fn convert(mut context: Context<'_, impl checking::ExternalQueries>) -> Conversi
         file_id,
         module_name: SmolStr::clone(&dependency.module_name),
         import: import_statements.get(&file_id).copied(),
+        runtime: runtime_imports.contains(&file_id),
     });
     let mut dependencies = dependencies.collect_vec();
     dependencies.sort_by(|left, right| {
         left.module_name.cmp(&right.module_name).then_with(|| left.file_id.cmp(&right.file_id))
     });
 
-    Ok(Module {
+    let module = Module {
         file_id: context.file_id,
         name: context.module_name,
         dependencies: dependencies.into(),
         surface,
         declarations: declarations.into(),
+        inline,
+        directives,
         stylex_theme_imports,
         stylex_import,
         storage: context.storage,
-    })
+    };
+
+    Ok(inline::summarize_exports(module, &context.functional_core))
 }
 
 fn import_statements(

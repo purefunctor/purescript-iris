@@ -1,3 +1,4 @@
-import * as Safe_Coerce from "../Safe.Coerce/index.js";
-export const coerceQualified = /* @__PURE__ */ Safe_Coerce.coerce({});
-export const unwrapQualified = /* @__PURE__ */ Safe_Coerce.coerce({});
+import "../Safe.Coerce/index.js";
+import * as Unsafe_Coerce from "../Unsafe.Coerce/index.js";
+export const coerceQualified = Unsafe_Coerce.unsafeCoerce;
+export const unwrapQualified = Unsafe_Coerce.unsafeCoerce;

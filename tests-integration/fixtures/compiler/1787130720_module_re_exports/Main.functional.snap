@@ -9,7 +9,7 @@ source: tests-integration/src/fixtures.rs
 
 @export constructorValue = Just 42
 
-@export operatorValue = append (visible 23) 9
+@export operatorValue = append 23 9
 
 @export localCollision = append
 

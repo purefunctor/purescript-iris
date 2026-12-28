@@ -69,11 +69,11 @@ function services(hasPoolServicesDict) {
   return (freshOrdersServicesDict) => {
     return (freshUsersServicesDict) => {
       return (freshSummaryServicesDict) => {
-        return (log) => Iris_Effect_Assembly.discard(/* @__PURE__ */ Iris_Effect_Assembly.parallel(/* @__PURE__ */ Iris_Effect_Assembly.groupBoth(/* @__PURE__ */ Iris_Effect_Assembly.groupEff({})({ reflectSymbol: ($proxy) => "Main.Users" })({}))(/* @__PURE__ */ Iris_Effect_Assembly.groupEff({})({ reflectSymbol: ($proxy) => "Main.Orders" })({}))({}))({})({
+        return (log) => Iris_Effect_Assembly.discard(/* @__PURE__ */ Iris_Effect_Assembly.parallel(/* @__PURE__ */ Iris_Effect_Assembly.groupBoth(/* @__PURE__ */ Iris_Effect_Assembly.groupEff({})(/* @__PURE__ */ $symbol("Main.Users"))({}))(/* @__PURE__ */ Iris_Effect_Assembly.groupEff({})(/* @__PURE__ */ $symbol("Main.Orders"))({}))({}))({})({
           tag: "Both",
           _1: /* @__PURE__ */ users(hasPoolServicesDict)(log),
           _2: /* @__PURE__ */ orders(hasPoolServicesDict)(log)
-        }))(($unit) => /* @__PURE__ */ Iris_Effect_Assembly.service({})({ reflectSymbol: ($proxy) => "Main.Summary" })({})({})(/* @__PURE__ */ summary({
+        }))(($unit) => /* @__PURE__ */ Iris_Effect_Assembly.service({})(/* @__PURE__ */ $symbol("Main.Summary"))({})({})(/* @__PURE__ */ summary({
           service0: { getService: (environment) => environment["Main.Users"] },
           service1: { getService: (environment$1) => environment$1["Main.Orders"] }
         })(log)));
@@ -82,10 +82,10 @@ function services(hasPoolServicesDict) {
   };
 }
 function app(log) {
-  return Iris_Effect_Assembly.closed(Iris_Effect_Assembly.discard(/* @__PURE__ */ Iris_Effect_Assembly.resource({})({ reflectSymbol: ($proxy) => "Pool.Pool" })({})({})(Pool.acquire(log))(Pool.release(log)))(($unit) => /* @__PURE__ */ services({ getService: (environment) => environment["Pool.Pool"] })({})({})({})(log)));
+  return Iris_Effect_Assembly.discard(/* @__PURE__ */ Iris_Effect_Assembly.resource({})(/* @__PURE__ */ $symbol("Pool.Pool"))({})({})(Pool.acquire(log))(Pool.release(log)))(($unit) => /* @__PURE__ */ services({ getService: (environment) => environment["Pool.Pool"] })({})({})({})(log));
 }
 function test(log) {
-  return Iris_Effect_Assembly.closed(Iris_Effect_Assembly.discard(/* @__PURE__ */ Iris_Effect_Assembly.provide({})({ reflectSymbol: ($proxy) => "Pool.Pool" })({})({})("mock"))(($unit) => /* @__PURE__ */ services({ getService: (environment) => environment["Pool.Pool"] })({})({})({})(log)));
+  return Iris_Effect_Assembly.discard(/* @__PURE__ */ Iris_Effect_Assembly.provide({})(/* @__PURE__ */ $symbol("Pool.Pool"))({})({})("mock"))(($unit) => /* @__PURE__ */ services({ getService: (environment) => environment["Pool.Pool"] })({})({})({})(log));
 }
 function use(hasSummaryServicesDict) {
   return (log) => {
@@ -152,4 +152,7 @@ export function runProgram(reportEvent) {
 }
 export function runTestProgram(reportEvent) {
   return runReported(reportEvent)(testProgram);
+}
+function $symbol(name) {
+  return { reflectSymbol: ($argument) => name };
 }

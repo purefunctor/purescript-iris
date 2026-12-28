@@ -40,7 +40,7 @@ source: tests-integration/src/fixtures.rs
 
 @export leftWins = \report%19:Heap ->
   let
-    winner%18:Heap = voidRight functorEff "left" (fork (pending report%19:Heap "child"))
+    winner%18:Heap = $specialized0 "left" (fork (pending report%19:Heap "child"))
   in run (race winner%18:Heap (pending report%19:Heap "right")) report%19:Heap
 
 @export rightWins = \report%20:Heap ->
@@ -73,12 +73,12 @@ source: tests-integration/src/fixtures.rs
       Run (uncurried \ ->
         uncurried.call effect.bind effArgument%30:Uniform
           \value%45:Uniform -> effect.pure (Pure value%45:Uniform)()))
-    (voidRight functorEff "late" (sleep 60000))
+    ($specialized0 "late" (sleep 60000))
 in run (race (\environment%28:Heap -> Pure "first") loser%29:Heap)
 
 @export cancelled = run
   (let
-    effArgument%36:Uniform = fork (voidRight functorEff "late" (sleep 60000))
+    effArgument%36:Uniform = fork ($specialized0 "late" (sleep 60000))
   in \environment%37:Heap ->
     Run (uncurried \ ->
       uncurried.call effect.pure (Bind (effArgument%36:Uniform
@@ -88,8 +88,8 @@ in run (race (\environment%28:Heap -> Pure "first") loser%29:Heap)
             effArgument%34:Uniform = kill fiber%32:Uniform
           in uncurried.call effect.pure (Bind (effArgument%34:Uniform
             environment%37:Heap) (\$unit%33:Uniform ->
-            race (join fiber%32:Uniform) (voidRight functorEff "late" (sleep 60000))
-              environment%37:Heap))())))()))
+            race (join fiber%32:Uniform) ($specialized0 "late" (sleep 60000)) environment%37:Heap))(
+          ))))()))
 
 @export interrupt = \report%39:Heap ->
   let
@@ -97,3 +97,5 @@ in run (race (\environment%28:Heap -> Pure "first") loser%29:Heap)
   in effect.bind (run action%38:Heap
     (\composeArgument%40:Uniform -> report%39:Heap (describe composeArgument%40:Uniform)))
     \fiber%41:Uniform -> void functorEffect (killFiber fiber%41:Uniform (report%39:Heap "done"))
+
+$specialized0 = voidRight functorEff

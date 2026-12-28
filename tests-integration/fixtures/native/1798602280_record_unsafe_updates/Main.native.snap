@@ -128,7 +128,7 @@ function Main.extended$init() -> Uniform initializer
     v4: Uniform = convert v3
     return v4
 
-function closure(v0: Heap, v1: Uniform) -> Uniform closure/1
+function Main.lambda$closure(v0: Heap, v1: Uniform) -> Uniform closure/1
   b0():
     drop v1
     v2: Heap = constant 6
@@ -191,7 +191,7 @@ function Main.replaced$init() -> Uniform initializer
     v4: Uniform = convert v3
     return v4
 
-function closure$2(v0: Heap, v1: Uniform) -> Uniform closure/1
+function Main.lambda$closure$2(v0: Heap, v1: Uniform) -> Uniform closure/1
   b0():
     drop v1
     v2: Heap = constant 34
@@ -199,7 +199,7 @@ function closure$2(v0: Heap, v1: Uniform) -> Uniform closure/1
     drop v0
     return v3
 
-function closure$3(v0: Heap, v1: Uniform) -> Uniform closure/1
+function Main.lambda$closure$3(v0: Heap, v1: Uniform) -> Uniform closure/1
   b0():
     drop v1
     v2: Heap = constant 33
@@ -258,7 +258,7 @@ function Record.insert(v0: Int, v1: Int, v2: Int, v3: &Heap) -> Uniform
     v9: Uniform = convert v8
     return v9
 
-function closure$4(v0: Heap, v1: Uniform) -> Uniform closure/1
+function Main.lambda$closure$4(v0: Heap, v1: Uniform) -> Uniform closure/1
   b0():
     drop v1
     v2: Heap = constant 15
@@ -304,7 +304,7 @@ function Record.set(v0: &Heap, v1: Int, v2: Int, v3: &Heap) -> Uniform
     v9: Uniform = convert v8
     return v9
 
-function closure$5(v0: Heap, v1: Uniform) -> Uniform closure/1
+function Main.lambda$closure$5(v0: Heap, v1: Uniform) -> Uniform closure/1
   b0():
     drop v1
     v2: Heap = constant 23

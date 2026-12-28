@@ -1,7 +1,8 @@
-import * as Safe_Coerce from "../Safe.Coerce/index.js";
-export const unwrapCompany = /* @__PURE__ */ Safe_Coerce.coerce({});
-export const fullyUnwrap = /* @__PURE__ */ Safe_Coerce.coerce({});
-export const fullyWrap = /* @__PURE__ */ Safe_Coerce.coerce({});
-export const unwrapPerson = /* @__PURE__ */ Safe_Coerce.coerce({});
-export const nestedFieldCoerce = /* @__PURE__ */ Safe_Coerce.coerce({});
-export const arrayOfRecords = /* @__PURE__ */ Safe_Coerce.coerce({});
+import "../Safe.Coerce/index.js";
+import * as Unsafe_Coerce from "../Unsafe.Coerce/index.js";
+export const unwrapCompany = Unsafe_Coerce.unsafeCoerce;
+export const fullyUnwrap = Unsafe_Coerce.unsafeCoerce;
+export const fullyWrap = Unsafe_Coerce.unsafeCoerce;
+export const unwrapPerson = Unsafe_Coerce.unsafeCoerce;
+export const nestedFieldCoerce = Unsafe_Coerce.unsafeCoerce;
+export const arrayOfRecords = Unsafe_Coerce.unsafeCoerce;

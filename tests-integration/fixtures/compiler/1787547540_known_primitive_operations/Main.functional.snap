@@ -99,4 +99,4 @@ source: tests-integration/src/fixtures.rs
 @export lookalikeAdd = \left%39:Unboxed(Int) right%40:Unboxed(Int) ->
   add semiringInt left%39:Unboxed(Int) right%40:Unboxed(Int)
 
-@export lookalikeNegate = \value%41:Unboxed(Int) -> negate value%41:Unboxed(Int)
+@export lookalikeNegate = \value%41:Unboxed(Int) -> value%41:Unboxed(Int)

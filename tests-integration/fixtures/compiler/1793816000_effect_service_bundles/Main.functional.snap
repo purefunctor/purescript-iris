@@ -32,34 +32,14 @@ source: tests-integration/src/fixtures.rs
     service0: { getService: \environment%11:Heap -> environment%11:Heap."Services.First" },
     service1: { getService: \environment%12:Heap -> environment%12:Heap."Services.Second" }
   }
-  (join
-    (join1
-      <trivial evidence>
-      (symbol "Services.First")
-      <trivial evidence>
-      <trivial evidence>
-      (symbol "Services.Second")
-      <trivial evidence>
-      <trivial evidence>)
-    3
-    7)
+  (join $specialized0 3 7)
 
 @export inferredValue = inferred
   {
     service0: { getService: \environment%13:Heap -> environment%13:Heap."Services.First" },
     service1: { getService: \environment%14:Heap -> environment%14:Heap."Services.Second" }
   }
-  (join
-    (join1
-      <trivial evidence>
-      (symbol "Services.First")
-      <trivial evidence>
-      <trivial evidence>
-      (symbol "Services.Second")
-      <trivial evidence>
-      <trivial evidence>)
-    11
-    13)
+  (join $specialized0 11 13)
 
 @export rankedValue = ranked
   {
@@ -70,10 +50,10 @@ source: tests-integration/src/fixtures.rs
   (join
     (join1
       <trivial evidence>
-      (symbol "Services.Second")
+      ($symbol "Services.Second")
       <trivial evidence>
       <trivial evidence>
-      (symbol "Services.First")
+      ($symbol "Services.First")
       <trivial evidence>
       <trivial evidence>)
     2
@@ -88,18 +68,29 @@ source: tests-integration/src/fixtures.rs
   (join
     (joinEnvironment1
       <trivial evidence>
-      (symbol "Services.First")
+      ($symbol "Services.First")
       <trivial evidence>
       <trivial evidence>)
     0
     (join
       (join1
         <trivial evidence>
-        (symbol "Services.Second")
+        ($symbol "Services.Second")
         <trivial evidence>
         <trivial evidence>
-        (symbol "Services.Tagged")
+        ($symbol "Services.Tagged")
         <trivial evidence>
         <trivial evidence>)
       0
       "tagged"))
+
+$specialized0 = join1
+  <trivial evidence>
+  ($symbol "Services.First")
+  <trivial evidence>
+  <trivial evidence>
+  ($symbol "Services.Second")
+  <trivial evidence>
+  <trivial evidence>
+
+$symbol = \name%21:Heap -> { reflectSymbol: \_ -> name%21:Heap }

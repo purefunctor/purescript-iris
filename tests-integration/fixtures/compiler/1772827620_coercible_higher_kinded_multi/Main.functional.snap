@@ -5,4 +5,4 @@ source: tests-integration/src/fixtures.rs
 
 @export constructor Right/1
 
-@export coerceContainer = coerce <trivial evidence>
+@export coerceContainer = unsafeCoerce

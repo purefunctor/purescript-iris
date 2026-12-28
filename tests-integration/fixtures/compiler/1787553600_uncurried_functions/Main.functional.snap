@@ -32,7 +32,6 @@ source: tests-integration/src/fixtures.rs
 @export chooseSecondCurried = \first%14:Unboxed(Int) second%13:Unboxed(Int) ->
   second%13:Unboxed(Int)
 
-@export lookalikeMade = mkFn2
-  (\first%15:Unboxed(Int) second%16:Unboxed(Int) -> second%16:Unboxed(Int))
+@export lookalikeMade = \first%15:Unboxed(Int) second%16:Unboxed(Int) -> second%16:Unboxed(Int)
 
-@export lookalikeRun = runFn2 lookalikeMade 1 42
+@export lookalikeRun = lookalikeMade 1 42

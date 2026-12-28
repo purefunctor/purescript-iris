@@ -20,7 +20,7 @@ source: tests-integration/src/fixtures.rs
 
 @export inferredValue = inferred
   { getService: \environment%7:Heap -> environment%7:Heap."Services.Console" }
-  (singleton <trivial evidence> (symbol "Services.Console") <trivial evidence> 37)
+  (singleton <trivial evidence> ($symbol "Services.Console") <trivial evidence> 37)
 
 @export multipleValue = multiple
   {
@@ -30,10 +30,10 @@ source: tests-integration/src/fixtures.rs
   (join
     (join1
       <trivial evidence>
-      (symbol "Services.Console")
+      ($symbol "Services.Console")
       <trivial evidence>
       <trivial evidence>
-      (symbol "Services.Http")
+      ($symbol "Services.Http")
       <trivial evidence>
       <trivial evidence>)
     19
@@ -44,11 +44,13 @@ source: tests-integration/src/fixtures.rs
   (join
     (join1
       <trivial evidence>
-      (symbol "Services.Http")
+      ($symbol "Services.Http")
       <trivial evidence>
       <trivial evidence>
-      (symbol "Services.Console")
+      ($symbol "Services.Console")
       <trivial evidence>
       <trivial evidence>)
     4
     61)
+
+$symbol = \name%11:Heap -> { reflectSymbol: \_ -> name%11:Heap }

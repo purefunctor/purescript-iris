@@ -84,7 +84,7 @@ function title(hasCatalogueServicesDict) {
 export function run(report) {
   return () => {
     const lookups = { value: 0 | 0 };
-    const effArgument = /* @__PURE__ */ Iris_Effect_Environment.join(/* @__PURE__ */ Iris_Effect_Environment.joinEnvironment1({})({ reflectSymbol: ($proxy) => "Main.Pool" })({})({}))("primary")(/* @__PURE__ */ Iris_Effect_Environment.join(/* @__PURE__ */ Iris_Effect_Environment.join1({})({ reflectSymbol: ($proxy) => "Main.Metrics" })({})({})({ reflectSymbol: ($proxy) => "Main.Unrelated" })({})({}))(lookups)(0 | 0));
+    const effArgument = /* @__PURE__ */ Iris_Effect_Environment.join(/* @__PURE__ */ Iris_Effect_Environment.joinEnvironment1({})(/* @__PURE__ */ $symbol("Main.Pool"))({})({}))("primary")(/* @__PURE__ */ Iris_Effect_Environment.join(/* @__PURE__ */ Iris_Effect_Environment.join1({})(/* @__PURE__ */ $symbol("Main.Metrics"))({})({})(/* @__PURE__ */ $symbol("Main.Unrelated"))({})({}))(lookups)(0 | 0));
     const effArgument$1 = /* @__PURE__ */ live({
       service0: { getService: (environment) => environment["Main.Pool"] },
       service1: { getService: (environment$1) => environment$1["Main.Metrics"] }
@@ -100,7 +100,7 @@ export function run(report) {
               return {
                 tag: "Run",
                 _1: () => {
-                  const effArgument$2 = /* @__PURE__ */ Iris_Effect_Environment.join(/* @__PURE__ */ Iris_Effect_Environment.join1({})({ reflectSymbol: ($proxy) => "Main.Catalogue" })({})({})({ reflectSymbol: ($proxy) => "Main.Pool" })({})({}))(catalogue)("shadow");
+                  const effArgument$2 = /* @__PURE__ */ Iris_Effect_Environment.join(/* @__PURE__ */ Iris_Effect_Environment.join1({})(/* @__PURE__ */ $symbol("Main.Catalogue"))({})({})(/* @__PURE__ */ $symbol("Main.Pool"))({})({}))(catalogue)("shadow");
                   const effArgument$3 = /* @__PURE__ */ title({ getService: (environment$3) => environment$3["Main.Catalogue"] })(1 | 0);
                   return {
                     tag: "Bind",
@@ -145,6 +145,9 @@ export function run(report) {
       };
     })))();
   };
+}
+function $symbol(name) {
+  return { reflectSymbol: ($argument) => name };
 }
 const showIntDictShow = /* @__PURE__ */ Data_Show.show(Data_Show.showInt);
 export const newtypeCatalogueEnvironmentServices = { Coercible0: () => ({}) };

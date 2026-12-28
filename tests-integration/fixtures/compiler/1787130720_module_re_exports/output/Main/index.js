@@ -5,7 +5,7 @@ export const constructorValue = {
   tag: "Just",
   _1: 42 | 0
 };
-export const operatorValue = Origin.append(Origin.visible(23 | 0))(9 | 0);
+export const operatorValue = Origin.append(23 | 0)(9 | 0);
 export const localCollision = Direct.append;
 export const foreignResult = Origin.foreignValue;
 export const hostileResult = Origin.await;

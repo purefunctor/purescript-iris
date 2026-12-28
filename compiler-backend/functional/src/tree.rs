@@ -10,12 +10,14 @@ use indexing::{
 };
 use la_arena::{Arena, Idx};
 use lowering::TypeId as SourceTypeId;
-use rustc_hash::FxHashSet;
+use rustc_hash::{FxHashMap, FxHashSet};
 use smol_str::SmolStr;
 use stabilizing::StabilizedModule;
 use syntax::SyntaxNodePtr;
 
 use crate::stylex::StyleXExpression;
+
+pub use crate::convert::InlineSummary;
 
 pub type ExpressionId = Idx<Expression>;
 pub type PatternId = Idx<Pattern>;
@@ -27,6 +29,8 @@ pub struct Module {
     pub dependencies: Arc<[ModuleDependency]>,
     pub surface: ModuleSurface,
     pub declarations: Arc<[Declaration]>,
+    pub inline: FxHashMap<GlobalId, InlineSummary>,
+    pub directives: FxHashMap<GlobalId, usize>,
     /// Imported `defineVars`, `defineConsts`, and `defineMarker` values that StyleX evaluates
     /// statically, which it resolves only through imports of the defining module's theme file.
     pub stylex_theme_imports: FxHashSet<GlobalId>,
@@ -50,6 +54,7 @@ pub struct ModuleDependency {
     pub file_id: FileId,
     pub module_name: SmolStr,
     pub import: Option<ImportId>,
+    pub runtime: bool,
 }
 
 #[derive(Debug, Default, PartialEq, Eq)]

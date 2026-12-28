@@ -1,10 +1,10 @@
 ---
 source: tests-integration/src/fixtures.rs
 ---
-@export coerceTransitive = coerce <trivial evidence>
+@export coerceTransitive = unsafeCoerce
 
-@export unwrapTransitive = coerce <trivial evidence>
+@export unwrapTransitive = unsafeCoerce
 
-@export step1 = coerce <trivial evidence>
+@export step1 = unsafeCoerce
 
-@export step2 = coerce <trivial evidence>
+@export step2 = unsafeCoerce

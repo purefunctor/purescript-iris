@@ -52,7 +52,7 @@ function live(hasBundlePoolMetricsServicesDict) {
       _1: () => {
         const pool = effArgument.getService(environment);
         const metrics = hasBundlePoolMetricsServicesDict.service1.getService(environment);
-        const services = /* @__PURE__ */ Iris_Effect_Environment.join(/* @__PURE__ */ Iris_Effect_Environment.join1({})({ reflectSymbol: ($proxy) => "Main.Pool" })({})({})({ reflectSymbol: ($proxy) => "Main.Metrics" })({})({}))(pool)(metrics);
+        const services = /* @__PURE__ */ Iris_Effect_Environment.join($specialized1)(pool)(metrics);
         const $result$2 = { title: (bookId) => {
           const effArgument$1 = /* @__PURE__ */ record({ getService: (environment$1) => environment$1["Main.Metrics"] });
           return (environment$2) => {
@@ -84,7 +84,7 @@ function title(hasCatalogueServicesDict) {
 export function run(report) {
   return () => {
     const lookups = { value: 0 | 0 };
-    const effArgument = /* @__PURE__ */ Iris_Effect_Environment.join(/* @__PURE__ */ Iris_Effect_Environment.join1({})({ reflectSymbol: ($proxy) => "Main.Pool" })({})({})({ reflectSymbol: ($proxy) => "Main.Metrics" })({})({}))("primary")(lookups);
+    const effArgument = /* @__PURE__ */ Iris_Effect_Environment.join($specialized1)("primary")(lookups);
     const effArgument$1 = /* @__PURE__ */ live({
       service0: { getService: (environment) => environment["Main.Pool"] },
       service1: { getService: (environment$1) => environment$1["Main.Metrics"] }
@@ -100,7 +100,7 @@ export function run(report) {
               return {
                 tag: "Run",
                 _1: () => {
-                  const effArgument$2 = /* @__PURE__ */ Iris_Effect_Environment.join(/* @__PURE__ */ Iris_Effect_Environment.join1({})({ reflectSymbol: ($proxy) => "Main.Catalogue" })({})({})({ reflectSymbol: ($proxy) => "Main.Unrelated" })({})({}))(catalogue)(0 | 0);
+                  const effArgument$2 = /* @__PURE__ */ Iris_Effect_Environment.join(/* @__PURE__ */ Iris_Effect_Environment.join1({})(/* @__PURE__ */ $symbol("Main.Catalogue"))({})({})(/* @__PURE__ */ $symbol("Main.Unrelated"))({})({}))(catalogue)(0 | 0);
                   const effArgument$3 = /* @__PURE__ */ title({ getService: (environment$3) => environment$3["Main.Catalogue"] })(1 | 0);
                   return {
                     tag: "Bind",
@@ -146,4 +146,8 @@ export function run(report) {
     })))();
   };
 }
+function $symbol(name) {
+  return { reflectSymbol: ($argument) => name };
+}
 const showIntDictShow = /* @__PURE__ */ Data_Show.show(Data_Show.showInt);
+const $specialized1 = /* @__PURE__ */ Iris_Effect_Environment.join1({})(/* @__PURE__ */ $symbol("Main.Pool"))({})({})(/* @__PURE__ */ $symbol("Main.Metrics"))({})({});

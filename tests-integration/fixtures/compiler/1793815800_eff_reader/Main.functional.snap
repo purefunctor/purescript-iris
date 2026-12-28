@@ -14,7 +14,7 @@ say = \report%6:Heap message%7:Heap ->
   in \environment%9:Heap ->
     Run (uncurried \ ->
       uncurried.call effect.bind effArgument%8:Uniform
-        \value%56:Uniform -> effect.pure (Pure value%56:Uniform)())
+        \value%57:Uniform -> effect.pure (Pure value%57:Uniform)())
 
 program = \hasBundleNameCountServicesDict%12:Heap ->
   \report%10:Heap ->
@@ -31,7 +31,7 @@ program = \hasBundleNameCountServicesDict%12:Heap ->
               environment%46:Heap) (\outer%13:Heap ->
               Run (uncurried \ ->
                 let
-                  effArgument%15:Uniform = singleton <trivial evidence> (symbol "Main.Name")
+                  effArgument%15:Uniform = singleton <trivial evidence> ($symbol "Main.Name")
                     <trivial evidence>
                     "inner"
                 in let
@@ -44,7 +44,7 @@ program = \hasBundleNameCountServicesDict%12:Heap ->
                       service0Dict%20:Heap = hasBundleNameCountServicesDict%12:Heap.service0
                     in let
                       effArgument%40:Uniform = local service0Dict%20:Heap <trivial evidence>
-                        (symbol "Main.Name")
+                        ($symbol "Main.Name")
                         (\name%19:Heap -> string.append name%19:Heap "!")
                         (greeting service0Dict%20:Heap)
                     in uncurried.call effect.pure (Bind (effArgument%40:Uniform
@@ -82,10 +82,10 @@ program = \hasBundleNameCountServicesDict%12:Heap ->
           effArgument%53:Uniform = join
             (join1
               <trivial evidence>
-              (symbol "Main.Name")
+              ($symbol "Main.Name")
               <trivial evidence>
               <trivial evidence>
-              (symbol "Main.Count")
+              ($symbol "Main.Count")
               <trivial evidence>
               <trivial evidence>)
             "outer"
@@ -101,3 +101,5 @@ program = \hasBundleNameCountServicesDict%12:Heap ->
             uncurried.call effect.pure (effArgument%54:Uniform effArgument%53:Uniform)())))
   in effect.bind (report%47:Heap "built")
     \$unit%48:Uniform -> effect.bind action%49:Heap \$unit%50:Uniform -> action%49:Heap
+
+$symbol = \name%56:Heap -> { reflectSymbol: \_ -> name%56:Heap }

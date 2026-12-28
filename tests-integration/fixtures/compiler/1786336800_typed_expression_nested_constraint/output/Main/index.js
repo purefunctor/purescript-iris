@@ -4,3 +4,4 @@ export function constrainedIdentity(valueADict) {
 export function test(valueADict) {
   return /* @__PURE__ */ constrainedIdentity(valueADict);
 }
+export const $closed0 = /* @__PURE__ */ constrainedIdentity({});

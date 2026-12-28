@@ -5,6 +5,6 @@ source: tests-integration/src/fixtures.rs
 
 @export safelyCoerced = 42
 
-@export lookalikeUnsafeCoerce = unsafeCoerce 42
+@export lookalikeUnsafeCoerce = 42
 
-@export lookalikeSafeCoerce = coerce 42
+@export lookalikeSafeCoerce = 42

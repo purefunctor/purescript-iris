@@ -4,4 +4,5 @@ function worker(markADict) {
 export function pair(markADict) {
   return /* @__PURE__ */ worker(markADict);
 }
+export const $closed0 = /* @__PURE__ */ worker({});
 export const markTypeInt = {};

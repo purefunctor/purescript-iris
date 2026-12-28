@@ -11,7 +11,8 @@ export function reordered(environment) {
 export function aliased(environment) {
   return environment["Services.Console"];
 }
-export const consoleValue = console(/* @__PURE__ */ Iris_Effect_Environment.join(/* @__PURE__ */ Iris_Effect_Environment.join1({})({ reflectSymbol: ($proxy) => "Services.Console" })({})({})({ reflectSymbol: ($proxy) => "Services.Http" })({})({}))(19 | 0)(23 | 0));
-export const httpValue = http(/* @__PURE__ */ Iris_Effect_Environment.join(/* @__PURE__ */ Iris_Effect_Environment.join1({})({ reflectSymbol: ($proxy) => "Services.Console" })({})({})({ reflectSymbol: ($proxy) => "Services.Http" })({})({}))(19 | 0)(23 | 0));
-export const reorderedValue = reordered(/* @__PURE__ */ Iris_Effect_Environment.join(/* @__PURE__ */ Iris_Effect_Environment.join1({})({ reflectSymbol: ($proxy) => "Services.Console" })({})({})({ reflectSymbol: ($proxy) => "Services.Http" })({})({}))(42 | 0)(9 | 0));
+const $specialized0 = /* @__PURE__ */ Iris_Effect_Environment.join1({})({ reflectSymbol: ($proxy) => "Services.Console" })({})({})({ reflectSymbol: ($proxy) => "Services.Http" })({})({});
+export const consoleValue = console(/* @__PURE__ */ Iris_Effect_Environment.join($specialized0)(19 | 0)(23 | 0));
+export const httpValue = http(/* @__PURE__ */ Iris_Effect_Environment.join($specialized0)(19 | 0)(23 | 0));
+export const reorderedValue = reordered(/* @__PURE__ */ Iris_Effect_Environment.join($specialized0)(42 | 0)(9 | 0));
 export const aliasedValue = aliased(/* @__PURE__ */ Iris_Effect_Environment.singleton({})({ reflectSymbol: ($proxy) => "Services.Console" })({})(51 | 0));

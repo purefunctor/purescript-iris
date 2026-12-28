@@ -624,9 +624,9 @@ where
 
             // Evidence construction is shareable by compiler contract, but forcing
             // a local recursive initializer during module initialization is not.
-            let repeated = occurrences.expressions.len() >= 2;
-            let safe = !key.contains_unsafe_instance(&self.evidence_keys, &unsafe_instances);
-            if !repeated || !safe {
+            if occurrences.expressions.is_empty()
+                || key.contains_unsafe_instance(&self.evidence_keys, &unsafe_instances)
+            {
                 continue;
             }
 
@@ -634,24 +634,36 @@ where
         }
 
         candidates.sort_by_key(|(key, occurrences)| {
-            let first = occurrences.expressions[0].into_raw().into_u32();
-            (key.dependency_order(&self.evidence_keys), first)
+            (key.dependency_order(&self.evidence_keys), occurrences.expressions.first().copied())
         });
 
         for (key, occurrences) in candidates {
+            let Some((&first, remaining)) = occurrences.expressions.split_first() else {
+                continue;
+            };
+
+            if let ClosedEvidenceKey::Member { member, .. } = key
+                && let Some(worker) = self.local_worker(declarations, first, member)?
+            {
+                for selection in occurrences.expressions {
+                    let kind = ExpressionKind::Global { global: Global::clone(&worker) };
+                    self.storage.replace_expression_kind(selection, kind);
+                }
+                continue;
+            }
+
+            if remaining.is_empty() {
+                continue;
+            }
+
             let name = match occurrences.constraint_name {
                 Some(name) => name,
                 None => self.closed_evidence_name(&key)?,
             };
             let global = self.fresh_generated_global(name)?;
             let replacement = ExpressionKind::Global { global: Global::clone(&global) };
-
-            let (first, remaining) = occurrences
-                .expressions
-                .split_first()
-                .expect("invariant violated: repeated evidence has no occurrence");
             let initializer =
-                self.storage.relocate_expression(*first, ExpressionKind::clone(&replacement));
+                self.storage.relocate_expression(first, ExpressionKind::clone(&replacement));
             let origin = self.storage[initializer].origin;
 
             for &expression in remaining {
@@ -670,6 +682,74 @@ where
         }
 
         Ok(())
+    }
+
+    fn local_worker(
+        &mut self,
+        declarations: &mut Vec<Declaration>,
+        selection: ExpressionId,
+        (member_file, member_id): (files::FileId, indexing::TermItemId),
+    ) -> ConversionResult<Option<Global>> {
+        let ExpressionKind::Application { arguments, .. } = &self.storage[selection].kind else {
+            return Ok(None);
+        };
+        let [argument] = arguments.as_ref() else {
+            return Ok(None);
+        };
+
+        let ExpressionKind::Global { global } = &self.storage[*argument].kind else {
+            return Ok(None);
+        };
+        let GlobalId::Instance(InstanceIdentity::Declared(file, _)) = global.id else {
+            return Ok(None);
+        };
+        if file != self.file_id {
+            return Ok(None);
+        }
+
+        let Some(instance) =
+            declarations.iter().find(|declaration| declaration.global.id == global.id)
+        else {
+            return Ok(None);
+        };
+        let DeclarationKind::Value(root) = instance.kind else {
+            return Ok(None);
+        };
+        let ExpressionKind::Record { fields } = &self.storage[root].kind else {
+            return Ok(None);
+        };
+
+        let identity = FieldIdentity::Member(member_file, member_id);
+        let Some(field) = fields.iter().find(|field| field.field.identity == identity) else {
+            return Ok(None);
+        };
+
+        let id = field.expression;
+        let mut result = id;
+        while let ExpressionKind::Abstraction { body, .. } = self.storage[result].kind {
+            result = body;
+        }
+
+        if result == id
+            || !matches!(self.storage[result].kind, ExpressionKind::Let { recursive: true, .. })
+        {
+            return Ok(None);
+        }
+
+        let name = format_smolstr!("{}_{}", global.item_name, field.field.name);
+        let worker = self.fresh_generated_global(name)?;
+        let reference = ExpressionKind::Global { global: Global::clone(&worker) };
+        let function = self.storage.relocate_expression(id, reference);
+
+        declarations.push(Declaration {
+            global: Global::clone(&worker),
+            exported: false,
+            recursive_group: None,
+            kind: DeclarationKind::Value(function),
+            origin: self.storage[function].origin,
+        });
+
+        Ok(Some(worker))
     }
 
     pub(super) fn record_closed_member_selection(
