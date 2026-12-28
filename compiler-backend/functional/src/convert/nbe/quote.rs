@@ -4,6 +4,13 @@ fn case_cost(arms: usize) -> usize {
     6 + 4 * arms
 }
 
+fn literal_cost(literal: &Literal) -> usize {
+    match literal {
+        Literal::String(text) => 1 + text.as_utf16().len().saturating_sub(16) / 3,
+        _ => 1,
+    }
+}
+
 fn cost(storage: &Storage, root: ExpressionId) -> usize {
     let mut pending = vec![root];
     let mut cost = 0;
@@ -16,6 +23,7 @@ fn cost(storage: &Storage, root: ExpressionId) -> usize {
             }
             ExpressionKind::Abstraction { parameters, .. } => 3 * parameters.len(),
             ExpressionKind::Let { bindings, .. } => 4 * bindings.len(),
+            ExpressionKind::Literal { literal } => literal_cost(literal),
             ExpressionKind::Record { fields } => 1 + fields.len() * 3,
             ExpressionKind::Project { field, .. } => 1 + field.name.len() / 3,
             ExpressionKind::SynthesizedEvidence { .. } => 8,
@@ -289,7 +297,11 @@ where
                 *score += 1;
                 return Some(v.clone());
             }
-            Value::Literal(..) | Value::Trivial | Value::Evidence(_) => {
+            Value::Literal(literal, _) => {
+                *score += literal_cost(literal);
+                return Some(v.clone());
+            }
+            Value::Trivial | Value::Evidence(_) => {
                 *score += 1;
                 return Some(v.clone());
             }

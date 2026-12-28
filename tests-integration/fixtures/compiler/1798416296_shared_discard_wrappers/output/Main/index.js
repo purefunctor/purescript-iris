@@ -62,4 +62,15 @@ export function destructure(action) {
     return left - right | 0;
   };
 }
+export function messages(action) {
+  return (emit) => {
+    const prefix = (value) => {
+      return "Cannot find a matching entry in the current directory: " + value;
+    };
+    return () => {
+      const name = action();
+      return emit(prefix(name) + (prefix(name + ".js") + prefix(name + ".purs")))();
+    };
+  };
+}
 const $specialized1 = /* @__PURE__ */ Library.ignore(Data_Functor.functorFn);

@@ -8,13 +8,13 @@ source: tests-integration/src/fixtures.rs
         xs%1:Heap
         (\x%2:Unboxed(Int) ->
           effect.bind (effect.uncurried.call pushImpl(x%2:Unboxed(Int), arr%0:Uniform))
-            \ignored%54:Uniform -> effect.pure unit))
+            \ignored%59:Uniform -> effect.pure unit))
         \$unit%3:Uniform -> effect.bind (effect.bind (effect.uncurried.call pushImpl(3,
           arr%0:Uniform))
-          \ignored%49:Uniform -> effect.pure unit)
+          \ignored%54:Uniform -> effect.pure unit)
           \$unit%4:Uniform -> effect.bind (effect.bind (effect.uncurried.call pushImpl(7,
             arr%0:Uniform))
-            \ignored%44:Uniform -> effect.pure unit)
+            \ignored%49:Uniform -> effect.pure unit)
             \$unit%5:Uniform -> effect.uncurried.call unsafeFreezeImpl(arr%0:Uniform))
 
 @export callbacks = \f%6:Heap ->
@@ -29,27 +29,36 @@ source: tests-integration/src/fixtures.rs
         xs%10:Heap
         (\x%11:Unboxed(Int) ->
           effect.bind (effect.uncurried.call pushImpl(x%11:Unboxed(Int), arr%9:Uniform))
-            \len%37:Unboxed(Int) -> effect.bind (effect.uncurried.call pushImpl(
-              (integer.multiply len%37:Unboxed(Int) 10),
+            \len%42:Unboxed(Int) -> effect.bind (effect.uncurried.call pushImpl(
+              (integer.multiply len%42:Unboxed(Int) 10),
               arr%9:Uniform))
-              \ignored%39:Uniform -> effect.pure unit))
+              \ignored%44:Uniform -> effect.pure unit))
         \$unit%15:Uniform -> effect.bind (effect.bind (effect.bind (effect.uncurried.call pushImpl(
           7,
           arr%9:Uniform))
           \len%16:Unboxed(Int) -> effect.uncurried.call pushImpl(len%16:Unboxed(Int),
             arr%9:Uniform))
-          \ignored%35:Uniform -> effect.pure unit)
+          \ignored%40:Uniform -> effect.pure unit)
           \$unit%17:Uniform -> effect.bind (let
-            action%27:Heap = twice bindST (effect.uncurried.call pushImpl(8, arr%9:Uniform))
+            action%32:Heap = twice bindST (effect.uncurried.call pushImpl(8, arr%9:Uniform))
               (\len%18:Unboxed(Int) ->
                 effect.uncurried.call pushImpl((integer.add len%18:Unboxed(Int) 10), arr%9:Uniform))
-          in effect.bind action%27:Heap \ignored%28:Uniform -> effect.pure unit)
-            \$unit%26:Uniform -> effect.uncurried.call unsafeFreezeImpl(arr%9:Uniform))
+          in effect.bind action%32:Heap \ignored%33:Uniform -> effect.pure unit)
+            \$unit%31:Uniform -> effect.uncurried.call unsafeFreezeImpl(arr%9:Uniform))
 
 @export destructure = \action%20:Heap ->
   effect.bind action%20:Heap
     \$record%23:Heap -> let
       { left: left%21:Unboxed(Int), right: right%22:Unboxed(Int) } = $record%23:Heap
     in effect.pure (integer.subtract left%21:Unboxed(Int) right%22:Unboxed(Int))
+
+@export messages = \action%24:Heap emit%26:Heap ->
+  let
+    prefix%27:Heap = \value%28:Heap ->
+      string.append "Cannot find a matching entry in the current directory: " value%28:Heap
+  in effect.bind action%24:Heap
+    \name%25:Heap -> emit%26:Heap
+      (string.append (prefix%27:Heap name%25:Heap) (string.append (prefix%27:Heap
+        (string.append name%25:Heap ".js")) (prefix%27:Heap (string.append name%25:Heap ".purs"))))
 
 $specialized1 = ignore functorFn

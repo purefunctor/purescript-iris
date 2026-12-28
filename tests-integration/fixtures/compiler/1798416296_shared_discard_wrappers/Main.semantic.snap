@@ -40,3 +40,18 @@ indexed = \xs ->
 destructure :: Effect.Effect { left :: Prim.Int, right :: Prim.Int } -> Effect.Effect Prim.Int
 destructure = \action ->
   step {bindEffect} action \{ left, right } -> pure {applicativeEffect} (sub {ringInt} left right)
+
+messages :: Effect.Effect Prim.String ->
+(Prim.String -> Effect.Effect Data.Unit.Unit) ->
+Effect.Effect Data.Unit.Unit
+messages = \action -> \emit ->
+  let
+    prefix :: Prim.String -> Prim.String
+    prefix = \value ->
+      append {semigroupString} "Cannot find a matching entry in the current directory: " value
+  in
+    step {bindEffect} action \name ->
+      emit
+        (append {semigroupString} (prefix name)
+          (append {semigroupString} (prefix (append {semigroupString} name ".js"))
+            (prefix (append {semigroupString} name ".purs"))))

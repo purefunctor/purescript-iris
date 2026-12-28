@@ -32,3 +32,8 @@ indexed xs = ST.run do
 
 destructure :: Effect { left :: Int, right :: Int } -> Effect Int
 destructure action = step action \{ left, right } -> pure (left - right)
+
+messages :: Effect String -> (String -> Effect Unit) -> Effect Unit
+messages action emit =
+  let prefix value = "Cannot find a matching entry in the current directory: " <> value
+  in step action \name -> emit (prefix name <> prefix (name <> ".js") <> prefix (name <> ".purs"))
