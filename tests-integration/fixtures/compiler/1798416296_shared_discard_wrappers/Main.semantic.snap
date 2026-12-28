@@ -13,3 +13,16 @@ callbacks :: (Prim.Int -> Prim.Int) -> Prim.Array (Prim.Int -> Data.Unit.Unit)
 callbacks = \f ->
   [ignore {functorFn} f, ignore {functorFn} \x ->
     f (add {semiringInt} x 1), ignore {functorFn} \x -> f (add {semiringInt} x 2)]
+
+indexed :: Prim.Array Prim.Int -> Prim.Array Prim.Int
+indexed = \xs ->
+  run
+    (bind {bindST} new \arr ->
+      discard {discardUnit} {bindST}
+        (foreach xs \x ->
+          step {bindST} (push x arr) \len ->
+            let
+              action :: Control.Monad.ST.Internal.ST r Prim.Int
+              action = push (mul {semiringInt} len 10) arr
+            in
+              ignore {functorST} action) \_ -> unsafeFreeze arr)

@@ -3,6 +3,7 @@ module Main where
 import Prelude
 
 import Effect (Effect)
+import Effect.Uncurried (EffectFn1, runEffectFn1)
 import Library as Library
 
 foreign import record :: String -> Effect Unit
@@ -36,3 +37,15 @@ repeated name =
 
 direct :: String -> Effect Unit
 direct name = Library.ignoreResult (record name)
+
+foreign import measure :: EffectFn1 String Int
+
+uncurried :: String -> Effect Unit
+uncurried name =
+  Library.ignore
+    (runEffectFn1 measure name)
+
+bound :: String -> Effect Unit
+bound name =
+  let action = runEffectFn1 measure name
+  in Library.ignore action

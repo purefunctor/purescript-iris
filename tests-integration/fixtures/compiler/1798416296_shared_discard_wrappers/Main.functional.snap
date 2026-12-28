@@ -8,18 +8,34 @@ source: tests-integration/src/fixtures.rs
         xs%1:Heap
         (\x%2:Unboxed(Int) ->
           effect.bind (effect.uncurried.call pushImpl(x%2:Unboxed(Int), arr%0:Uniform))
-            \ignored%23:Uniform -> effect.pure unit))
+            \ignored%32:Uniform -> effect.pure unit))
         \$unit%3:Uniform -> effect.bind (effect.bind (effect.uncurried.call pushImpl(3,
           arr%0:Uniform))
-          \ignored%18:Uniform -> effect.pure unit)
+          \ignored%27:Uniform -> effect.pure unit)
           \$unit%4:Uniform -> effect.bind (effect.bind (effect.uncurried.call pushImpl(7,
             arr%0:Uniform))
-            \ignored%13:Uniform -> effect.pure unit)
+            \ignored%22:Uniform -> effect.pure unit)
             \$unit%5:Uniform -> effect.uncurried.call unsafeFreezeImpl(arr%0:Uniform))
 
 @export callbacks = \f%6:Heap ->
   [$specialized1 f%6:Heap,
     $specialized1 (\x%7:Unboxed(Int) -> f%6:Heap (integer.add x%7:Unboxed(Int) 1)),
     $specialized1 (\x%8:Unboxed(Int) -> f%6:Heap (integer.add x%8:Unboxed(Int) 2))]
+
+@export indexed = \xs%10:Heap ->
+  run
+    (effect.bind new
+      \arr%9:Uniform -> effect.bind (effect.forEach
+        xs%10:Heap
+        (\x%11:Unboxed(Int) ->
+          bind_
+            (effect.uncurried.call pushImpl(x%11:Unboxed(Int), arr%9:Uniform))
+            (\len%12:Unboxed(Int) ->
+              let
+                action%16:Heap = effect.uncurried.call pushImpl(
+                  (integer.multiply len%12:Unboxed(Int) 10),
+                  arr%9:Uniform)
+              in effect.bind action%16:Heap \ignored%17:Uniform -> effect.pure unit)))
+        \$unit%14:Uniform -> effect.uncurried.call unsafeFreezeImpl(arr%9:Uniform))
 
 $specialized1 = ignore functorFn

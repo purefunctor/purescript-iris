@@ -4,7 +4,7 @@ import Prelude
 
 import Control.Monad.ST as ST
 import Data.Array.ST as Array
-import Library (ignore)
+import Library (ignore, step)
 
 append :: Array Int -> Array Int
 append xs = ST.run do
@@ -16,3 +16,11 @@ append xs = ST.run do
 
 callbacks :: (Int -> Int) -> Array (Int -> Unit)
 callbacks f = [ ignore f, ignore (\x -> f (x + 1)), ignore (\x -> f (x + 2)) ]
+
+indexed :: Array Int -> Array Int
+indexed xs = ST.run do
+  arr <- Array.new
+  ST.foreach xs \x -> step (Array.push x arr) \len ->
+    let action = Array.push (len * 10) arr
+    in ignore action
+  Array.unsafeFreeze arr
