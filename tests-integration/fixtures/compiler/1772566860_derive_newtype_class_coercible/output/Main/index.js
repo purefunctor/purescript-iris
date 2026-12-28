@@ -1,7 +1,8 @@
-import * as Data_Newtype from "../Data.Newtype/index.js";
+import "../Data.Newtype/index.js";
+import * as Unsafe_Coerce from "../Unsafe.Coerce/index.js";
 export const newtypeUserIdInt = { Coercible0: () => ({}) };
-export const wrapUserId = /* @__PURE__ */ Data_Newtype.wrap(newtypeUserIdInt);
-export const unwrapUserId = /* @__PURE__ */ Data_Newtype.unwrap(newtypeUserIdInt);
+export const wrapUserId = Unsafe_Coerce.unsafeCoerce;
+export const unwrapUserId = Unsafe_Coerce.unsafeCoerce;
 export const newtypeWrapper = { Coercible0: () => ({}) };
-export const wrapWrapper = /* @__PURE__ */ Data_Newtype.wrap(newtypeWrapper);
-export const unwrapWrapper = /* @__PURE__ */ Data_Newtype.unwrap(newtypeWrapper);
+export const wrapWrapper = Unsafe_Coerce.unsafeCoerce;
+export const unwrapWrapper = Unsafe_Coerce.unsafeCoerce;

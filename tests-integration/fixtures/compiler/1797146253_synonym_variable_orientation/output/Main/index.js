@@ -18,7 +18,10 @@ export function unbox($box) {
   }
 }
 export function result(x) {
-  return unbox(wrap(x));
+  return unbox({
+    tag: "Box",
+    _1: x
+  });
 }
 export function unwrap($box) {
   if ($box.tag === "Box") {
@@ -29,8 +32,5 @@ export function unwrap($box) {
   }
 }
 export function reverse(x) {
-  return unwrap({
-    tag: "Box",
-    _1: x
-  });
+  return x;
 }

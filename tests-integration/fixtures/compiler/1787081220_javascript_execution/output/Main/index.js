@@ -189,7 +189,7 @@ export const updated = /* @__PURE__ */ (() => {
     }
   };
 })();
-export const curried = apply(addCaptured(2 | 0))(40 | 0);
+export const curried = addCaptured(2 | 0)(40 | 0);
 export const pair = {
   tag: "Pair",
   _1: 7 | 0,

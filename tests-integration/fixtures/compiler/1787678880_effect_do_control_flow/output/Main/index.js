@@ -16,9 +16,7 @@ export function patternLet(seed) {
   const $action = constructEffect("pattern-action")(seed);
   return () => {
     const value = $action();
-    const $scrutinee = { selected: value };
-    const selected = $scrutinee.selected;
-    return constructEffect("pattern-result")(selected)();
+    return constructEffect("pattern-result")(value)();
   };
 }
 export const constructEffect = $foreign["constructEffect"];

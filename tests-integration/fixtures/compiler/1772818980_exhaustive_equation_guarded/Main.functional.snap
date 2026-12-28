@@ -11,6 +11,6 @@ source: tests-integration/src/fixtures.rs
 @export testGuardedBoth = \$boolean%1:Unboxed(Boolean) ->
   case $boolean%1:Unboxed(Boolean) of
     true ->
-      | true -> 1
+      1
     false ->
-      | true -> 0
+      0

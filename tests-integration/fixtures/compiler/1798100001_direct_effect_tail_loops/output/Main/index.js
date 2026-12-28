@@ -1,7 +1,8 @@
 import * as $runtime from "../runtime.js";
-import * as Data_Show from "../Data.Show/index.js";
+import "../Data.Show/index.js";
 import * as Data_Unit from "../Data.Unit/index.js";
 import * as Effect_Exception from "../Effect.Exception/index.js";
+import { showIntImpl as Data_Show_showIntImpl } from "../Data.Show/foreign.js";
 import * as $foreign from "./foreign.js";
 export function countdown(counter) {
   return (n) => {
@@ -9,7 +10,7 @@ export function countdown(counter) {
       while (true) {
         const $currentArgument0 = $argument0;
         const $currentArgument1 = $argument1;
-        const $scrutinee = mark("pure " + /* @__PURE__ */ Data_Show.show(Data_Show.showInt)($currentArgument1))($currentArgument1);
+        const $scrutinee = mark("pure " + /* @__PURE__ */ Data_Show_showIntImpl($currentArgument1))($currentArgument1);
         if ($scrutinee === (0 | 0)) {
           return () => {
             return [false, $currentArgument0.value];
@@ -17,11 +18,9 @@ export function countdown(counter) {
         }
         const k = $scrutinee;
         return () => {
-          let $unit;
           const section134 = $currentArgument0.value;
           const $value = section134 + k | 0;
           $currentArgument0.value = $value;
-          $unit = Data_Unit.unit;
           const $tailArgument = k - (1 | 0) | 0;
           return [
             true,
@@ -43,16 +42,14 @@ export function countdown(counter) {
       while (true) {
         const $currentArgument0$1 = $argument0$1;
         const $currentArgument1$1 = $argument1$1;
-        const $scrutinee$1 = mark("pure " + /* @__PURE__ */ Data_Show.show(Data_Show.showInt)($currentArgument1$1))($currentArgument1$1);
+        const $scrutinee$1 = mark("pure " + /* @__PURE__ */ Data_Show_showIntImpl($currentArgument1$1))($currentArgument1$1);
         if ($scrutinee$1 === (0 | 0)) {
           return $currentArgument0$1.value;
         }
         const k$1 = $scrutinee$1;
-        let $unit$1;
         const section134$1 = $currentArgument0$1.value;
         const $value$1 = section134$1 + k$1 | 0;
         $currentArgument0$1.value = $value$1;
-        $unit$1 = Data_Unit.unit;
         $argument0$1 = $currentArgument0$1;
         $argument1$1 = k$1 - (1 | 0) | 0;
         continue;
@@ -73,11 +70,9 @@ export function capture(store) {
           };
         } else {
           return () => {
-            let $unit;
             const section196 = $currentArgument0.value;
-            const $value$1 = [...section196, ($unit$1) => $currentArgument1];
+            const $value$1 = [...section196, ($unit) => $currentArgument1];
             $currentArgument0.value = $value$1;
-            $unit = Data_Unit.unit;
             const $tailArgument = $currentArgument1 - (1 | 0) | 0;
             return [
               true,
@@ -103,11 +98,9 @@ export function capture(store) {
         if ($currentArgument1$1 <= (0 | 0)) {
           return Data_Unit.unit;
         } else {
-          let $unit$2;
           const section196$1 = $currentArgument0$1.value;
-          const $value$2 = [...section196$1, ($unit$3) => $currentArgument1$1];
+          const $value$2 = [...section196$1, ($unit$1) => $currentArgument1$1];
           $currentArgument0$1.value = $value$2;
-          $unit$2 = Data_Unit.unit;
           $argument0$1 = $currentArgument0$1;
           $argument1$1 = $currentArgument1$1 - (1 | 0) | 0;
           continue;
@@ -133,11 +126,9 @@ export function swap(counter) {
               };
             } else {
               return () => {
-                let $unit;
                 const section270 = $currentArgument0.value;
                 const $value$1 = section270 + (1 | 0) | 0;
                 $currentArgument0.value = $value$1;
-                $unit = Data_Unit.unit;
                 const $tailArgument = $currentArgument3 - (1 | 0) | 0;
                 return [
                   true,
@@ -169,11 +160,9 @@ export function swap(counter) {
             if ($currentArgument3$1 <= (0 | 0)) {
               return ($currentArgument1$1 * (10 | 0) | 0) + $currentArgument2$1 | 0;
             } else {
-              let $unit$1;
               const section270$1 = $currentArgument0$1.value;
               const $value$2 = section270$1 + (1 | 0) | 0;
               $currentArgument0$1.value = $value$2;
-              $unit$1 = Data_Unit.unit;
               $argument0$1 = $currentArgument0$1;
               $argument1$1 = $currentArgument2$1;
               $argument2$1 = $currentArgument1$1;
@@ -198,11 +187,9 @@ export function branches(counter) {
           if ($condition) {
             $action();
           }
-          let $unit;
           const section333 = $currentArgument0.value;
           const $value = section333 + (1 | 0) | 0;
           $currentArgument0.value = $value;
-          $unit = Data_Unit.unit;
           const $scrutinee = /* @__PURE__ */ $runtime.intMod($currentArgument1, 3 | 0);
           if ($scrutinee === (0 | 0)) {
             if ($currentArgument1 === (0 | 0)) {
@@ -247,11 +234,9 @@ export function branches(counter) {
         if ($condition$1) {
           $action$1();
         }
-        let $unit$1;
         const section333$1 = $currentArgument0$1.value;
         const $value$1 = section333$1 + (1 | 0) | 0;
         $currentArgument0$1.value = $value$1;
-        $unit$1 = Data_Unit.unit;
         const $scrutinee$1 = /* @__PURE__ */ $runtime.intMod($currentArgument1$1, 3 | 0);
         if ($scrutinee$1 === (0 | 0)) {
           if ($currentArgument1$1 === (0 | 0)) {
@@ -287,11 +272,9 @@ export function optional(counter) {
         if ($currentArgument1.tag === "Just") {
           const { _1: n } = $currentArgument1;
           return () => {
-            let $unit;
             const section467 = $currentArgument0.value;
             const $value = section467 + n | 0;
             $currentArgument0.value = $value;
-            $unit = Data_Unit.unit;
             const $tailArgument = n <= (1 | 0) ? "Nothing" : {
               tag: "Just",
               _1: n - (1 | 0) | 0
@@ -323,11 +306,9 @@ export function optional(counter) {
         }
         if ($currentArgument1$1.tag === "Just") {
           const { _1: n$1 } = $currentArgument1$1;
-          let $unit$1;
           const section467$1 = $currentArgument0$1.value;
           const $value$1 = section467$1 + n$1 | 0;
           $currentArgument0$1.value = $value$1;
-          $unit$1 = Data_Unit.unit;
           $argument0$1 = $currentArgument0$1;
           $argument1$1 = n$1 <= (1 | 0) ? "Nothing" : {
             tag: "Just",

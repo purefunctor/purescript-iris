@@ -1,7 +1,9 @@
 import * as $runtime from "../runtime.js";
-import * as Data_Functor from "../Data.Functor/index.js";
+import "../Data.Functor/index.js";
 import * as Data_Generic_Rep from "../Data.Generic.Rep/index.js";
-import * as Data_Show from "../Data.Show/index.js";
+import "../Data.Show/index.js";
+import { arrayMap as Data_Functor_arrayMap } from "../Data.Functor/foreign.js";
+import { showIntImpl as Data_Show_showIntImpl } from "../Data.Show/foreign.js";
 export const Empty = "Empty";
 export const Point = ($value0) => ({
   tag: "Point",
@@ -26,11 +28,11 @@ export function describe(section67) {
   }
   if (section67.tag === "Point") {
     const { _1: x } = section67;
-    return "Point " + /* @__PURE__ */ showIntDictShow(x);
+    return "Point " + /* @__PURE__ */ Data_Show_showIntImpl(x);
   }
   if (section67.tag === "Line") {
     const { _1: x$1, _2: y } = section67;
-    return "Line " + (/* @__PURE__ */ showIntDictShow(x$1) + (" " + /* @__PURE__ */ showIntDictShow(y)));
+    return "Line " + (/* @__PURE__ */ Data_Show_showIntImpl(x$1) + (" " + /* @__PURE__ */ Data_Show_showIntImpl(y)));
   }
   if (section67.tag === "Named") {
     const { _1: record } = section67;
@@ -41,7 +43,7 @@ export function describe(section67) {
   }
   throw $runtime.patternFailure();
 }
-const showIntDictShow = /* @__PURE__ */ Data_Show.show(Data_Show.showInt);
+const showIntDictShow = Data_Show_showIntImpl;
 export const genericShapeSumConstructorNoArgumentsSumConstructorArgumentSumConstructorProductArgumentArgumentSumConstructorArgumentRecordRowConstructorNoArguments = /* @__PURE__ */ (() => {
   return {
     to: (representation) => {
@@ -144,7 +146,7 @@ export const genericShapeSumConstructorNoArgumentsSumConstructorArgumentSumConst
     }
   };
 })();
-export const observed = /* @__PURE__ */ Data_Functor.map(Data_Functor.functorArray)((composeArgument) => /* @__PURE__ */ describe(/* @__PURE__ */ roundtrip(composeArgument)))([
+export const observed = /* @__PURE__ */ Data_Functor_arrayMap((composeArgument) => /* @__PURE__ */ describe(/* @__PURE__ */ roundtrip(composeArgument)))([
   "Empty",
   {
     tag: "Point",

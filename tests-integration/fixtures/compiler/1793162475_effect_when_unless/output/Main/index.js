@@ -1,5 +1,5 @@
 import * as Control_Monad_ST_Internal from "../Control.Monad.ST.Internal/index.js";
-import * as Data_Functor from "../Data.Functor/index.js";
+import "../Data.Functor/index.js";
 import * as Data_Unit from "../Data.Unit/index.js";
 import * as $foreign from "./foreign.js";
 export function statementWhen(flag) {
@@ -20,7 +20,7 @@ export function statementWhen(flag) {
 export function finalWhen(flag) {
   const $action = record("before");
   return () => {
-    const $unit = $action();
+    $action();
     const $action$1 = record("inside");
     if (flag) {
       $action$1();
@@ -33,12 +33,8 @@ export function stateUnless(count) {
   return $function(() => {
     let ref = count;
     const $condition = !(count > (0 | 0));
-    const $function$1 = Data_Functor.void(Control_Monad_ST_Internal.functorST);
-    const $action = /* @__PURE__ */ $function$1(() => {
-      return ref = 0 | 0;
-    });
     if ($condition) {
-      $action();
+      ref = 0 | 0;
     }
     return ref;
   });

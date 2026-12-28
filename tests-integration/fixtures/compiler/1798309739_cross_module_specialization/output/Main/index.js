@@ -1,25 +1,24 @@
-import * as $runtime from "../runtime.js";
-import * as Data_Boolean from "../Data.Boolean/index.js";
-import * as Data_Eq from "../Data.Eq/index.js";
-import * as Data_Maybe from "../Data.Maybe/index.js";
+import "../Data.Boolean/index.js";
+import "../Data.Eq/index.js";
+import "../Data.Maybe/index.js";
 import * as Library from "../Library/index.js";
+import { observe as Library_observe } from "../Library/foreign.js";
 export const Empty = "Empty";
 export const Item = ($value0) => ({
   tag: "Item",
   _1: $value0
 });
 export function partial(n) {
-  const f = Library.capture(n);
-  return [f(2 | 0), f(3 | 0)];
+  const a = Library_observe(n);
+  return [a, a];
 }
 export function discarded(b) {
   if (b) {
-    return Library.keep(42 | 0)(Library.capture(-1 | 0)(0 | 0));
-  }
-  if (Data_Boolean.otherwise) {
+    const a = Library_observe(-1 | 0);
+    return 42 | 0;
+  } else {
     return 7 | 0;
   }
-  throw $runtime.patternFailure();
 }
 export function shared(n) {
   return Library.twice({ value: n });
@@ -29,7 +28,36 @@ export function captured(n) {
 }
 export function same(x) {
   return (y) => {
-    return /* @__PURE__ */ Data_Eq.eq(/* @__PURE__ */ Data_Eq.eqRec({})(/* @__PURE__ */ Data_Eq.eqRowCons(/* @__PURE__ */ Data_Eq.eqRowCons(/* @__PURE__ */ Data_Eq.eqRowCons(Data_Eq.eqRowNil)({})({ reflectSymbol: ($proxy) => "middle" })(/* @__PURE__ */ Data_Maybe.eqMaybe(eqMiddle)))({})({ reflectSymbol: ($proxy) => "last" })(Data_Eq.eqString))({})({ reflectSymbol: ($proxy) => "first" })(Data_Eq.eqInt)))(x)(y);
+    let $result;
+    const $scrutinee = x.middle;
+    const $scrutinee$1 = y.middle;
+    $case: {
+      if ($scrutinee === "Nothing" && $scrutinee$1 === "Nothing") {
+        $result = true;
+        break $case;
+      }
+      if ($scrutinee.tag === "Just" && $scrutinee$1.tag === "Just") {
+        const { _1: left0 } = $scrutinee;
+        const { _1: right0 } = $scrutinee$1;
+        if (left0 === "Empty" && right0 === "Empty") {
+          $result = true;
+          break $case;
+        }
+        if (left0.tag === "Item" && right0.tag === "Item") {
+          const { _1: left0$1 } = left0;
+          const { _1: right0$1 } = right0;
+          $result = left0$1 === right0$1;
+          break $case;
+        }
+        $result = false;
+        break $case;
+      }
+      $result = false;
+      break $case;
+    }
+    const tail = $result;
+    const tail$1 = x.last === y.last && tail;
+    return x.first === y.first && tail$1;
   };
 }
 export function four(f) {
@@ -38,14 +66,14 @@ export function four(f) {
   };
 }
 export function large(n) {
-  const sixteen = four(four((i) => Library.capture(i)(0 | 0) + (1 | 0) | 0));
+  const sixteen = four(four((i) => Library_observe(i) + (1 | 0) | 0));
   const run = four(four(four(sixteen)));
-  const seed = Library.capture(n);
+  const a = Library_observe(n);
   return [
-    run(seed(3 | 0)),
-    run(seed(4 | 0) + (1 | 0) | 0),
-    run(seed(5 | 0) + (2 | 0) | 0),
-    run(seed(6 | 0) + (3 | 0) | 0)
+    run(a),
+    run(a + (1 | 0) | 0),
+    run(a + (2 | 0) | 0),
+    run(a + (3 | 0) | 0)
   ];
 }
 export const eqMiddle = /* @__PURE__ */ (() => {
@@ -57,11 +85,7 @@ export const eqMiddle = /* @__PURE__ */ (() => {
       if (left.tag === "Item" && right.tag === "Item") {
         const { _1: left0 } = left;
         const { _1: right0 } = right;
-        if (left0 === right0) {
-          return true;
-        } else {
-          return false;
-        }
+        return left0 === right0;
       }
       return false;
     };

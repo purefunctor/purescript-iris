@@ -19,7 +19,7 @@ use super::{Context, ConversionResult};
 
 mod builder;
 
-const BINARY_INSTANCE_MEMBERS: &[(KnownTerm, KnownInstance, BinaryOperator)] = &[
+pub const BINARY_INSTANCE_MEMBERS: &[(KnownTerm, KnownInstance, BinaryOperator)] = &[
     (
         KnownTerm::DataHeytingAlgebraConj,
         KnownInstance::HeytingAlgebraBoolean,
@@ -54,7 +54,7 @@ const BINARY_INSTANCE_MEMBERS: &[(KnownTerm, KnownInstance, BinaryOperator)] = &
     (KnownTerm::DataSemigroupAppend, KnownInstance::SemigroupString, BinaryOperator::StringAppend),
 ];
 
-const BINARY_FUNCTIONS: &[(KnownTerm, BinaryOperator)] = &[
+pub const BINARY_FUNCTIONS: &[(KnownTerm, BinaryOperator)] = &[
     (KnownTerm::DataIntBitsAnd, BinaryOperator::IntegerAnd),
     (KnownTerm::DataIntBitsOr, BinaryOperator::IntegerOr),
     (KnownTerm::DataIntBitsXor, BinaryOperator::IntegerXor),
@@ -68,7 +68,7 @@ const UNARY_FUNCTIONS: &[(KnownTerm, UnaryOperator)] = &[
     (KnownTerm::DataArrayLength, UnaryOperator::ArrayLength),
 ];
 
-const EQ_INSTANCES: &[(KnownInstance, PrimitiveType)] = &[
+pub const EQ_INSTANCES: &[(KnownInstance, PrimitiveType)] = &[
     (KnownInstance::EqBoolean, PrimitiveType::Boolean),
     (KnownInstance::EqInt, PrimitiveType::Integer),
     (KnownInstance::EqNumber, PrimitiveType::Number),
@@ -76,7 +76,7 @@ const EQ_INSTANCES: &[(KnownInstance, PrimitiveType)] = &[
     (KnownInstance::EqString, PrimitiveType::String),
 ];
 
-const ORD_INSTANCES: &[(KnownInstance, PrimitiveType)] = &[
+pub const ORD_INSTANCES: &[(KnownInstance, PrimitiveType)] = &[
     (KnownInstance::OrdBoolean, PrimitiveType::Boolean),
     (KnownInstance::OrdInt, PrimitiveType::Integer),
     (KnownInstance::OrdNumber, PrimitiveType::Number),
@@ -84,7 +84,7 @@ const ORD_INSTANCES: &[(KnownInstance, PrimitiveType)] = &[
     (KnownInstance::OrdString, PrimitiveType::String),
 ];
 
-const ORD_FUNCTIONS: &[(KnownTerm, Comparison)] = &[
+pub const ORD_FUNCTIONS: &[(KnownTerm, Comparison)] = &[
     (KnownTerm::DataOrdLessThan, Comparison::LessThan),
     (KnownTerm::DataOrdLessThanOrEq, Comparison::LessThanOrEqual),
     (KnownTerm::DataOrdGreaterThan, Comparison::GreaterThan),
@@ -863,6 +863,20 @@ where
                 _ => (),
             }
         }
+        if known == KnownTerm::DataFunctorVoid
+            && let [dictionary, action] = *arguments
+            && self.known_thunk_instance(dictionary, None)
+            && let Some(unit) = self.unit_value()?
+        {
+            for id in [function, dictionary] {
+                if let ExpressionKind::Global { global } = &self.storage[id].kind {
+                    self.runtime_references.insert(global.id);
+                }
+            }
+
+            return self.void_effect(action, unit).map(Some);
+        }
+
         if let Some((action, continuation)) =
             self.known_discard_arguments(known, arguments, |context, dictionary| {
                 context.known_thunk_instance(dictionary, None)
@@ -932,6 +946,17 @@ where
             bindings: bindings.into(),
             body: traversal,
         })))
+    }
+
+    pub fn void_effect(
+        &mut self,
+        action: ExpressionId,
+        unit: ExpressionId,
+    ) -> ConversionResult<EffectExpression> {
+        let parameter = self.fresh_parameter("ignored".into(), Representation::Uniform)?;
+        let effect = EffectExpression::Pure(unit);
+        let body = self.expression(ExpressionKind::Effect { effect });
+        Ok(EffectExpression::Bind { action, parameter, body })
     }
 
     pub(super) fn unit_statement(
@@ -1121,7 +1146,7 @@ where
         }))
     }
 
-    fn let_bound_local(
+    pub fn let_bound_local(
         &mut self,
         expression: ExpressionId,
         name: &str,
@@ -1135,10 +1160,7 @@ where
         Ok(local)
     }
 
-    pub(super) fn effect_continuation(
-        &mut self,
-        continuation: ExpressionId,
-    ) -> ConversionResult<Option<(Parameter, ExpressionId)>> {
+    pub fn effect_lambda(&self, continuation: ExpressionId) -> Option<(Parameter, ExpressionId)> {
         if let ExpressionKind::Abstraction { parameters, body, .. } =
             &self.storage[continuation].kind
             && let [pattern] = parameters.as_ref()
@@ -1158,8 +1180,19 @@ where
                 | PatternKind::Constructor { .. } => None,
             };
             if let Some(parameter) = parameter {
-                return Ok(Some((parameter, *body)));
+                return Some((parameter, *body));
             }
+        }
+
+        None
+    }
+
+    pub fn effect_continuation(
+        &mut self,
+        continuation: ExpressionId,
+    ) -> ConversionResult<Option<(Parameter, ExpressionId)>> {
+        if let Some(lambda) = self.effect_lambda(continuation) {
+            return Ok(Some(lambda));
         }
 
         if !matches!(

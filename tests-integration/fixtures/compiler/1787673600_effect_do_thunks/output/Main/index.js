@@ -15,7 +15,7 @@ export function chained(seed) {
 export function discarded(seed) {
   const $action = constructEffect("discard-first")(Data_Unit.unit);
   return () => {
-    const $unit = $action();
+    $action();
     const result = mark("discard-let")(seed);
     return constructEffect("discard-second")(result)();
   };

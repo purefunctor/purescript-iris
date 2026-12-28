@@ -1,5 +1,5 @@
 import * as $runtime from "../runtime.js";
-import * as Data_Foldable from "../Data.Foldable/index.js";
+import "../Data.Foldable/index.js";
 import * as Data_Semigroup from "../Data.Semigroup/index.js";
 export const Product = ($value0) => ($value1) => ({
   tag: "Product",
@@ -97,18 +97,26 @@ export const foldableRightNested = /* @__PURE__ */ (() => {
         return (value) => {
           if (value.tag === "RightNested") {
             const { _1: field0 } = value;
-            return /* @__PURE__ */ Data_Foldable.foldr(foldableProductInt)((element) => (accumulator$1) => $function(element)(accumulator$1))(accumulator)(field0);
+            if (field0.tag === "Product") {
+              const { _1: field0$1, _2: field1 } = field0;
+              return $function(field1)(accumulator);
+            }
+            throw $runtime.patternFailure();
           }
           throw $runtime.patternFailure();
         };
       };
     },
     foldl: ($function$1) => {
-      return (accumulator$2) => {
+      return (accumulator$1) => {
         return (value$1) => {
           if (value$1.tag === "RightNested") {
-            const { _1: field0$1 } = value$1;
-            return /* @__PURE__ */ Data_Foldable.foldl(foldableProductInt)((accumulator$3) => (element$1) => $function$1(accumulator$3)(element$1))(accumulator$2)(field0$1);
+            const { _1: field0$2 } = value$1;
+            if (field0$2.tag === "Product") {
+              const { _1: field0$3, _2: field1$1 } = field0$2;
+              return $function$1(accumulator$1)(field1$1);
+            }
+            throw $runtime.patternFailure();
           }
           throw $runtime.patternFailure();
         };
@@ -118,8 +126,12 @@ export const foldableRightNested = /* @__PURE__ */ (() => {
       return ($function$2) => {
         return (value$2) => {
           if (value$2.tag === "RightNested") {
-            const { _1: field0$2 } = value$2;
-            return /* @__PURE__ */ Data_Foldable.foldMap(foldableProductInt)(monoidMDict)((element$2) => $function$2(element$2))(field0$2);
+            const { _1: field0$4 } = value$2;
+            if (field0$4.tag === "Product") {
+              const { _1: field0$5, _2: field1$2 } = field0$4;
+              return $function$2(field1$2);
+            }
+            throw $runtime.patternFailure();
           }
           throw $runtime.patternFailure();
         };

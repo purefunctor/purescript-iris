@@ -1,6 +1,6 @@
 import * as $runtime from "../runtime.js";
-import * as Data_Boolean from "../Data.Boolean/index.js";
-import * as Data_Unit from "../Data.Unit/index.js";
+import "../Data.Boolean/index.js";
+import "../Data.Unit/index.js";
 export const Literal = ($value0) => ({
   tag: "Literal",
   _1: $value0
@@ -56,13 +56,11 @@ export function sumTerms($int) {
       const $currentArgument0 = $argument0;
       const $currentArgument1 = $argument1;
       if ($currentArgument1 === "Nil") {
-        const total = $currentArgument0;
-        return total;
+        return $currentArgument0;
       }
       if ($currentArgument1.tag === "Cons") {
-        const total$1 = $currentArgument0;
         const { _1: expression, _2: rest } = $currentArgument1;
-        $argument0 = total$1 + evaluate(expression) | 0;
+        $argument0 = $currentArgument0 + evaluate(expression) | 0;
         $argument1 = rest;
         continue;
       }
@@ -76,7 +74,7 @@ export function countToZero(counter) {
       const count = counter.value;
       if (count < (0 | 0)) {
         const $action = advance(step);
-        const $int = $action();
+        $action();
         return count;
       } else {
         return count;
@@ -85,11 +83,9 @@ export function countToZero(counter) {
   };
   const advance = (step$1) => {
     return () => {
-      let $unit;
       const section160 = counter.value;
       const $value = section160 + step$1 | 0;
       counter.value = $value;
-      $unit = Data_Unit.unit;
       return settle(step$1)();
     };
   };
@@ -103,18 +99,14 @@ export function skipToZero(counter) {
       if ($currentArgument0 > (0 | 0)) {
         $argument0 = $currentArgument0 - (1 | 0) | 0;
         continue;
-      }
-      if (Data_Boolean.otherwise) {
+      } else {
         return () => {
-          let $unit;
           const section263 = counter.value;
           const $value = section263 + (1 | 0) | 0;
           counter.value = $value;
-          $unit = Data_Unit.unit;
           return settle($currentArgument0)();
         };
       }
-      throw $runtime.patternFailure();
     }
   };
   const settle = (depth$1) => {
@@ -122,7 +114,7 @@ export function skipToZero(counter) {
       const count = counter.value;
       if (count < (0 | 0)) {
         const $action = skip(depth$1);
-        const $int = $action();
+        $action();
         return count;
       } else {
         return count;

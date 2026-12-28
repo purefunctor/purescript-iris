@@ -9,16 +9,23 @@ source: tests-integration/src/fixtures.rs
 
 @export paired = \make%6:Heap ->
   let
-    first%4:Heap = make%6:Heap 1
+    first%32:Heap = make%6:Heap 1
   in let
-    second%5:Heap = make%6:Heap 2
-  in andThen applyEffect first%4:Heap second%5:Heap
+    second%33:Heap = make%6:Heap 2
+  in effect.bind first%32:Heap \ignored%34:Uniform -> second%33:Heap
 
-@export ignored = \make%7:Heap -> ignore functorEffect (make%7:Heap 3)
+@export ignored = \make%7:Heap ->
+  let
+    action%30:Heap = make%7:Heap 3
+  in effect.bind action%30:Heap \ignored%31:Uniform -> effect.pure unit
 
 @export sequenced = \make%8:Heap ->
-  effect.bind (ignore functorEffect (make%8:Heap 4))
-    \$unit%9:Uniform -> ignore functorEffect (make%8:Heap 5)
+  effect.bind (let
+    action%26:Heap = make%8:Heap 4
+  in effect.bind action%26:Heap \ignored%27:Uniform -> effect.pure unit)
+    \$unit%25:Uniform -> let
+      action%28:Heap = make%8:Heap 5
+    in effect.bind action%28:Heap \ignored%29:Uniform -> effect.pure unit
 
 @export accumulate = \n%11:Unboxed(Int) ->
   run
@@ -27,11 +34,11 @@ source: tests-integration/src/fixtures.rs
         0
         n%11:Unboxed(Int)
         (\i%12:Unboxed(Int) ->
-          ignore functorST
-            (effect.bind (reference.read ref%10:Uniform)
-              \section214%13:Unboxed(Int) -> reference.write
-                ref%10:Uniform
-                (integer.add section214%13:Unboxed(Int) i%12:Unboxed(Int)))))
+          effect.bind (effect.bind (reference.read ref%10:Uniform)
+            \section214%13:Unboxed(Int) -> reference.write
+              ref%10:Uniform
+              (integer.add section214%13:Unboxed(Int) i%12:Unboxed(Int)))
+            \ignored%24:Uniform -> effect.pure unit))
         \$unit%14:Uniform -> reference.read ref%10:Uniform)
 
 @export twice = \n%15:Unboxed(Int) ->
@@ -43,5 +50,7 @@ source: tests-integration/src/fixtures.rs
             ref%16:Uniform
             (integer.add section259%19:Unboxed(Int) 1)
       in let
-        read%18:Heap = reference.read ref%16:Uniform
-      in andThen applyST step%17:Heap (andThen applyST step%17:Heap read%18:Heap))
+        read%20:Heap = reference.read ref%16:Uniform
+      in let
+        second%22:Uniform = effect.bind step%17:Heap \ignored%21:Uniform -> read%20:Heap
+      in effect.bind step%17:Heap \ignored%23:Uniform -> second%22:Uniform)

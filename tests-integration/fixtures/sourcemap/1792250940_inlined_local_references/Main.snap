@@ -49,19 +49,15 @@ source: tests-integration/src/fixtures.rs
    | ^ 16:1 count values =
    |        ^ (count) 16:1 count values =
    |                               ^ 16:1 count values =
-20 |   return size(values);
+20 |   return 0 | 0;
    |   ^ 20:5 measure values
-   |               ^ 20:13 values
-   |                     ^ 20:5 measure values
 21 | }
    | ^ 16:1 count values =
 22 | export function distance(composeArgument) {
    | ^ 27:1 distance = Meters >>> Distance
    |        ^ (distance) 27:1 distance = Meters >>> Distance
    |                                           ^ 27:1 distance = Meters >>> Distance
-23 |   return /* @__PURE__ */ ((value) => value)(/* @__PURE__ */ ((value$1) => value$1)(composeArgument));
+23 |   return composeArgument;
    |   ^ 27:12 Meters >>> Distance
-   |                            ^ 27:23 Distance
-   |                                             ^ 27:12 Meters >>> Distance
 24 | }
    | ^ 27:1 distance = Meters >>> Distance

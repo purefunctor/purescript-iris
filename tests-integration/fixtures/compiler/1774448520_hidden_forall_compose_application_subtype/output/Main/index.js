@@ -4,5 +4,7 @@ export function compose(dictionary) {
 export function make(n) {
   return n;
 }
+export function test(x) {
+  return x;
+}
 export const semigroupoidFn = { compose: (f) => (g) => (x) => f(g(x)) };
-export const test = /* @__PURE__ */ compose(semigroupoidFn)((value) => value)(make);

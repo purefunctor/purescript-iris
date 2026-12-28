@@ -5,7 +5,6 @@ source: tests-integration/src/fixtures.rs
 
 @export instance semigroupString = { append: \left%1:Heap right%2:Heap -> left%1:Heap }
 
-@export ordinaryConstrainedOperatorChain = semigroupStringDictAppend "first"
-  (semigroupStringDictAppend "second" "third")
+@export ordinaryConstrainedOperatorChain = "first"
 
 semigroupStringDictAppend = append semigroupString

@@ -19,6 +19,4 @@ source: tests-integration/src/fixtures.rs
 
 @export runComparison = \comparison%3:Uniform -> comparison%3:Uniform beforeMarker Left Right
 
-@export result = runComparison
-  (\beforeValueDict%4:Heap ->
-    \left%5:Uniform right%6:Uniform -> before beforeValueDict%4:Heap left%5:Uniform right%6:Uniform)
+@export result = true

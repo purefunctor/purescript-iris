@@ -40,20 +40,12 @@ export function compareNumbers(left) {
 }
 export function numberIsGreater(left) {
   return (right) => {
-    if (!(left <= right)) {
-      return true;
-    } else {
-      return false;
-    }
+    return !(left <= right);
   };
 }
 export function computedIsLess(left) {
   return (right) => {
-    if ((left + (1 | 0) | 0) < (right * (2 | 0) | 0)) {
-      return true;
-    } else {
-      return false;
-    }
+    return (left + (1 | 0) | 0) < (right * (2 | 0) | 0);
   };
 }
 export function arrayIsLess(left) {

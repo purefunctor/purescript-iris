@@ -13,4 +13,4 @@ source: tests-integration/src/fixtures.rs
 
 @export consume = \$record%1:Heap@({ value: inner%0:Unboxed(Int) }) -> inner%0:Unboxed(Int)
 
-@export application = consume { value: 1 }
+@export application = 1

@@ -8,14 +8,14 @@ source: tests-integration/src/fixtures.rs
 @export nestedRecordUpdate = \section29%2:Heap -> section29%2:Heap { a { b { c = 42 } } }
 
 @export updateWithValueSection = \section41%3:Heap ->
-  section41%3:Heap { a = \section46%4:Unboxed(Int) -> add section46%4:Unboxed(Int) 1 }
+  section41%3:Heap { a = \section46%4:Unboxed(Int) -> section46%4:Unboxed(Int) }
 
 @export updateWithSectionInteraction = \section54%5:Heap section57%6:Uniform ->
   section54%5:Heap { a = section57%6:Uniform }
 
 @export polymorphicRecordUpdate = \section62%7:Heap -> section62%7:Heap { foo = 0 }
 
-@export higherOrderContext = map (\section74%8:Heap -> section74%8:Heap { x = 10 })
+@export higherOrderContext = \x%23:Heap -> []
 
 @export multipleSectionsInteraction = \section82%9:Heap section85%10:Uniform section87%11:Uniform ->
   section82%9:Heap { x = section85%10:Uniform, y = section87%11:Uniform }
@@ -24,7 +24,7 @@ source: tests-integration/src/fixtures.rs
   section92%12:Heap { a { b = section97%13:Uniform } }
 
 @export mixedSections = \section102%14:Heap ->
-  section102%14:Heap { a = \section106%15:Unboxed(Int) -> add section106%15:Unboxed(Int) 1, b = 2 }
+  section102%14:Heap { a = \section106%15:Unboxed(Int) -> section106%15:Unboxed(Int), b = 2 }
 
 @export recordAccessSectionUpdate = \section116%16:Heap ->
   section116%16:Heap { a = \section120%17:Heap -> section120%17:Heap.b }

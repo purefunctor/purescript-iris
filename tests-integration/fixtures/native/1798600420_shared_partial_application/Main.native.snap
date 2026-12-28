@@ -24,72 +24,61 @@ function Main.main$init() -> Uniform initializer
     v10: Uniform = convert v9
     v11: Uniform = convert v8
     v12: Heap = construct 1 [v10, v11]
-    v13: Heap = constant 1
-    v14: Int = 3
-    v15: Uniform = convert v13
-    v16: Uniform = convert v14
-    v17: Uniform = convert v12
-    v18: Heap = closure Main.lambda$closure/0 [v15, v16, v17]
-    v19: Uniform = convert v18
-    return v19
+    v13: Uniform = convert v12
+    v14: Heap = closure Main.lambda$closure/0 [v13]
+    v15: Uniform = convert v14
+    return v15
 
 function Main.lambda$closure(v0: Heap) -> Uniform closure/0
   b0():
     v1: Uniform = capture v0.0
     v2: Heap = convert v1
-    v3: Uniform = capture v0.1
-    v4: Int = convert v3
-    v5: Uniform = capture v0.2
-    v6: Heap = convert v5
-    dup v6
-    v7: Uniform = call Main.applyTwice(v2, v4, v6) unwind [v0]
-    v8: Heap = convert v7
-    v38: Int = call Main.sumList(v8) unwind [v0, v8]
+    dup v2
+    v3: Uniform = call Main.applyTwice(v2) unwind [v0]
+    v4: Heap = convert v3
+    v31: Int = call Main.sumList(v4) unwind [v0, v4]
+    drop v4
+    v5: Uniform = convert v31
+    v6: Int = convert v5
+    v7: Heap = foreign Data_Show__showIntImpl(v6) unwind [v0]
+    v8: Uniform = foreign Effect_Console__log(v7) unwind [v0, v7]
+    drop v7
     drop v8
-    v9: Uniform = convert v38
+    v32: Int = call Main.sumList(v2) unwind [v0]
+    v9: Uniform = convert v32
     v10: Int = convert v9
     v11: Heap = foreign Data_Show__showIntImpl(v10) unwind [v0]
-    v12: Uniform = foreign Effect_Console__log(v11) unwind [v0, v11]
-    drop v11
-    drop v12
-    v39: Int = call Main.sumList(v6) unwind [v0]
-    v13: Uniform = convert v39
-    v14: Int = convert v13
-    v15: Heap = foreign Data_Show__showIntImpl(v14) unwind [v0]
-    v16: Heap = constant 2
-    v17: Uniform = convert v16
-    v18: Uniform = convert v14
+    v12: Heap = constant 1
+    v13: Uniform = convert v12
+    v14: Heap = constant 0
+    v15: Uniform = convert v14
+    v16: Heap = construct 1 [v13, v15]
+    v17: Uniform = convert v11
+    v18: Uniform = convert v10
     v19: Heap = closure Main.scale$closure/1 [v17, v18]
     v20: Uniform = convert v19
-    v21: Heap = constant 0
-    v22: Uniform = convert v21
-    v23: Heap = construct 1 [v20, v22]
-    v24: Uniform = convert v15
-    v25: Uniform = convert v14
-    v26: Heap = closure Main.scale$closure/1 [v24, v25]
-    v27: Uniform = convert v26
-    v28: Uniform = convert v23
-    dup v27
-    v29: Heap = construct 1 [v27, v28]
-    v30: Uniform = convert v26
-    v31: Uniform = convert v29
-    v32: Heap = construct 1 [v30, v31]
-    v33: Int = 5
-    v40: Int = call Main.applyEach(v32, v33) unwind [v0, v32]
-    drop v32
-    v34: Uniform = convert v40
-    v35: Int = convert v34
-    v36: Heap = foreign Data_Show__showIntImpl(v35) unwind [v0]
-    v37: Uniform = foreign Effect_Console__log(v36) unwind [v0, v36]
-    drop v36
+    v21: Uniform = convert v16
+    dup v20
+    v22: Heap = construct 1 [v20, v21]
+    v23: Uniform = convert v19
+    v24: Uniform = convert v22
+    v25: Heap = construct 1 [v23, v24]
+    v26: Int = 5
+    v33: Int = call Main.applyEach(v25, v26) unwind [v0, v25]
+    drop v25
+    v27: Uniform = convert v33
+    v28: Int = convert v27
+    v29: Heap = foreign Data_Show__showIntImpl(v28) unwind [v0]
+    v30: Uniform = foreign Effect_Console__log(v29) unwind [v0, v29]
+    drop v29
     drop v0
-    return v37
+    return v30
 
-function Main.applyTwice(v0: &Heap, v1: Int, v2: Heap) -> Uniform
+function Main.applyTwice(v0: Heap) -> Uniform
   b0():
-    v3: Uniform = call Main.mapList(v0, v1, v2)
-    v4: Heap = convert v3
-    tail call Main.mapList(v0, v1, v4)
+    v1: Uniform = call Main.mapList(v0)
+    v2: Heap = convert v1
+    tail call Main.mapList(v2)
 
 function Main.sumList(v0: &Heap) -> Int
   b0():
@@ -117,6 +106,11 @@ function Main.sumList(v0: &Heap) -> Int
     v14: Int = convert v13
     v15: Int = integer.add v10, v14
     return v15
+
+function Main.lambda$closure$2(v0: Heap, v1: Uniform) -> Uniform closure/1
+  b0():
+    drop v0
+    return v1
 
 function Main.scale$closure(v0: Heap, v1: Uniform) -> Uniform closure/1
   b0():
@@ -166,49 +160,44 @@ function Main.applyEach(v0: &Heap, v1: Int) -> Int
     drop v14
     tail call Main.applyEach(v12, v15)
 
-function Main.mapList(v0: &Heap, v1: Int, v2: Heap) -> Uniform
+function Main.mapList(v0: Heap) -> Uniform
   b0():
-    v3: Int = tag v2
-    v4: Int = 0
-    v5: Boolean = integer.equal v3, v4
-    branch v5 b2 b1
+    v1: Int = tag v0
+    v2: Int = 0
+    v3: Boolean = integer.equal v1, v2
+    branch v3 b2 b1
   b1():
-    v8: Int = tag v2
-    v9: Int = 1
-    v10: Boolean = integer.equal v8, v9
-    branch v10 b4 b3
+    v6: Int = tag v0
+    v7: Int = 1
+    v8: Boolean = integer.equal v6, v7
+    branch v8 b4 b3
   b2():
-    drop v2
-    v6: Heap = constant 0
-    v7: Uniform = convert v6
-    return v7
+    drop v0
+    v4: Heap = constant 0
+    v5: Uniform = convert v4
+    return v5
   b3():
-    drop v2
+    drop v0
     fail "pattern match failure"
   b4():
-    v11: Uniform = field v2.0
-    v12: Uniform = field v2.1
-    unpack v2/2 keep [0, 1] reuse v20
-    v13: Heap = convert v12
-    v14: Int = convert v11
-    drop v11
-    v19: Int = call Main.scale(v0, v1, v14) unwind [v13, token v20]
-    v15: Uniform = convert v19
-    v16: Uniform = call Main.mapList(v0, v1, v13) unwind [token v20]
-    v17: Heap = construct 1 [v15, v16] reusing v20
-    v18: Uniform = convert v17
-    return v18
+    v9: Uniform = field v0.0
+    v10: Uniform = field v0.1
+    unpack v0/2 keep [0, 1] reuse v18
+    v11: Heap = convert v10
+    v12: Int = convert v9
+    drop v9
+    v17: Int = call Main.scaler(v12) unwind [v11, token v18]
+    v13: Uniform = convert v17
+    v14: Uniform = call Main.mapList(v11) unwind [token v18]
+    v15: Heap = construct 1 [v13, v14] reusing v18
+    v16: Uniform = convert v15
+    return v16
 
-function Main.scale(v0: &Heap, v1: Int, v2: Int) -> Int
+function Main.scaler(v0: Int) -> Int
   b0():
-    v3: Heap = constant 2
-    v4: Boolean = string.equal v0, v3
-    branch v4 b1 b2
-  b1():
+    v1: Int = 3
+    v2: Int = integer.multiply v1, v0
     return v2
-  b2():
-    v6: Int = integer.multiply v1, v2
-    return v6
 
 
 -- stdout
@@ -216,4 +205,4 @@ function Main.scale(v0: &Heap, v1: Int, v2: Int) -> Int
 180
 
 -- statistics
-allocations=15 reuses=3 peak_bytes=160 immortal_bytes=112 live_bytes=0 live_objects=0
+allocations=14 reuses=3 peak_bytes=128 immortal_bytes=96 live_bytes=0 live_objects=0

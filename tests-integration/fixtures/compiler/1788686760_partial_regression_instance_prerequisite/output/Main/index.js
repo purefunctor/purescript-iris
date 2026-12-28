@@ -27,10 +27,7 @@ export function selectWrapped(selectADict) {
   } };
 }
 export const selectInt = { select: (first) => (second) => second };
-export const ordinaryPrerequisite = /* @__PURE__ */ select(/* @__PURE__ */ selectWrapped(selectInt))({
-  tag: "Wrapped",
-  _1: 10 | 0
-})({
+export const ordinaryPrerequisite = {
   tag: "Wrapped",
   _1: 20 | 0
-});
+};

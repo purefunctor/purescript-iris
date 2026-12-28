@@ -11,4 +11,4 @@ export const handlerInt = { handle: (valueIntDict) => ($int) => (otherIntDict) =
 const handlerIntDictHandle = /* @__PURE__ */ handle(handlerInt);
 export const valueInt = { value: 42 | 0 };
 export const otherInt = { other: 1 | 0 };
-export const handled = [/* @__PURE__ */ handlerIntDictHandle(valueInt)(7 | 0)(otherInt)(true), /* @__PURE__ */ handlerIntDictHandle(valueInt)(7 | 0)(otherInt)(false)];
+export const handled = [42 | 0, 1 | 0];

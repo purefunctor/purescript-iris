@@ -45,7 +45,11 @@ export function nested(first) {
   };
 }
 export function asArgument(condition) {
-  return identity(condition ? 1 | 0 : 2 | 0);
+  if (condition) {
+    return 1 | 0;
+  } else {
+    return 2 | 0;
+  }
 }
 export function identity(value) {
   return value;

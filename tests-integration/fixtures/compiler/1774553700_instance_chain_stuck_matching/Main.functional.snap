@@ -13,8 +13,8 @@ source: tests-integration/src/fixtures.rs
 
 @export foreign action
 
-@export test = it convertAction "do" action
+@export test = Spec
 
-@export test2 = it convertFunction "function" (\$int%3:Unboxed(Int)@(_) -> action)
+@export test2 = Spec
 
-@export test3 = it convertAction "variable" action
+@export test3 = Spec

@@ -36,10 +36,10 @@ Iris JavaScript targets ES2022 and Node.js 22 or newer.
 
 ### Inlined primitive operations
 
-Iris emits a JavaScript operator instead of a call when a Prelude operation is applied directly to
-all of its arguments and the canonical Prelude instance. A partial application, an operator bound
-with `let` or passed through `flip`, and a generic or custom dictionary still call the Prelude
-function or class member.
+Iris can emit a JavaScript operator when it knows the Prelude operation, its arguments and the
+canonical instance. Inlining can expose these through a local binding, a partial application or an
+imported function. If the dictionary is still unknown, Iris keeps the call. A custom instance uses
+its own implementation.
 
 | PureScript          | Operand types                                | JavaScript                            |
 | ------------------- | -------------------------------------------- | ------------------------------------- |
@@ -98,9 +98,10 @@ function or class member.
 
 ## Modules, control flow, and integrations
 
-- Iris emits each PureScript module as an ES module at `<Module>/index.js`. References to other
-  modules become imports, and exports can be forwarded. Foreign declarations read exports from the
-  adjacent `foreign.js` or `foreign.jsx`. Iris validates export names, not a foreign value's runtime
+- Iris emits each PureScript module as an ES module at `<Module>/index.js`. A bare import can remain
+  after inlining removes the last reference, so the imported module still initializes. Foreign
+  declarations read exports from the adjacent `foreign.js` or `foreign.jsx`. Inlined callers can
+  import a foreign constant directly. Iris validates export names, not a foreign value's runtime
   shape or its declared PureScript type.
 - Top-level functions can appear apart from the ordered top-level values. A value initializer is a
   direct expression or an immediately invoked function.
@@ -172,6 +173,8 @@ When output is surprising, read the implementation.
 | Dictionary creation                          | [convert/declaration.rs](../compiler-backend/functional/src/convert/declaration.rs)             |
 | Evidence sharing                             | [convert/evidence.rs](../compiler-backend/functional/src/convert/evidence.rs)                   |
 | Let inlining and literal folding             | [optimize.rs](../compiler-backend/functional/src/optimize.rs)                                   |
+| Cross-module inlining                        | [convert/inline.rs](../compiler-backend/functional/src/convert/inline.rs)                       |
+| Normalization by evaluation                  | [convert/nbe.rs](../compiler-backend/functional/src/convert/nbe.rs)                             |
 | Call and primitive operation recognition     | [convert/application.rs](../compiler-backend/functional/src/convert/application.rs)             |
 | Initializers, patterns, effects, and exports | [render.rs](../compiler-backend/javascript/src/convert/generator/render.rs)                     |
 | Cycle selection                              | [render/structure.rs](../compiler-backend/javascript/src/convert/generator/render/structure.rs) |

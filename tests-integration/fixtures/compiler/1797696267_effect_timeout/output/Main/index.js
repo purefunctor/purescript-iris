@@ -1,13 +1,14 @@
 import * as $runtime from "../runtime.js";
 import * as Data_Functor from "../Data.Functor/index.js";
-import * as Effect from "../Effect/index.js";
+import * as Data_Unit from "../Data.Unit/index.js";
+import "../Effect/index.js";
 import * as Effect_Exception from "../Effect.Exception/index.js";
 import * as Iris_Effect_Eff from "../Iris.Effect.Eff/index.js";
 import * as Iris_Effect_Time from "../Iris.Effect.Time/index.js";
 export function deadline(milliseconds) {
   return (action) => {
     return (report) => {
-      return /* @__PURE__ */ Data_Functor.void(Effect.functorEffect)(Iris_Effect_Eff.run(Iris_Effect_Time.timeout(milliseconds)(action))((section96) => {
+      const $action = Iris_Effect_Eff.run(Iris_Effect_Time.timeout(milliseconds)(action))((section96) => {
         if (section96.tag === "Succeeded" && section96._1 === "Nothing") {
           return report("expired");
         }
@@ -27,7 +28,11 @@ export function deadline(milliseconds) {
           return report("cancelled");
         }
         throw $runtime.patternFailure();
-      }));
+      });
+      return () => {
+        $action();
+        return Data_Unit.unit;
+      };
     };
   };
 }

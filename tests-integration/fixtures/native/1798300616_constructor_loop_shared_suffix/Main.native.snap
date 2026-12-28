@@ -245,30 +245,19 @@ function Main.ordered$2(v0: Int, v1: &Heap) -> Boolean
 function Main.label(v0: Int, v1: Int) -> Uniform
   b0():
     v2: Boolean = integer.equal v1, v0
-    branch v2 b3 b2
+    branch v2 b1 b2
   b1():
-    fail "guard failure"
-  b2():
-    v6: Boolean = true
-    branch v6 b5 b4
-  b3():
     v3: Heap = constant 4
     v4: Heap = foreign Data_Show__showIntImpl(v1)
     v5: Heap = string.append v3, v4
     drop v4
-    tail call Partial.Unsafe.unsafeCrashWith(v5)
-  b4():
-    jump b1()
-  b5():
+    v6: Uniform = foreign Partial___crashWith(v5) unwind [v5]
+    drop v5
+    return v6
+  b2():
     v7: Heap = foreign Data_Show__showIntImpl(v1)
     v8: Uniform = convert v7
     return v8
-
-function Partial.Unsafe.unsafeCrashWith(v0: Heap) -> Uniform
-  b0():
-    v1: Uniform = foreign Partial___crashWith(v0) unwind [v0]
-    drop v0
-    return v1
 
 function Effect.Console.log$closure(v0: Heap) -> Uniform closure/0
   b0():

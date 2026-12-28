@@ -21,12 +21,12 @@ source: tests-integration/src/fixtures.rs
 
 @export forceSolve = \unionRestRowDict%8:Heap unionRestRowDict%9:Heap ->
   {
-    closedLeftOpenRight: closedLeftOpenRight <trivial evidence>,
-    closedLeftKnownFields: closedLeftKnownFields <trivial evidence>,
-    closedLeftEmpty: closedLeftEmpty <trivial evidence>,
-    closedRightOutputOpenLeft: closedRightOutputOpenLeft <trivial evidence>,
-    closedRightOutputKnownLeft: closedRightOutputKnownLeft <trivial evidence>,
-    closedRightOutputDuplicate: closedRightOutputDuplicate <trivial evidence>,
-    openLeftPrefixOne: openLeftPrefixOne <trivial evidence>,
-    openLeftPrefixMany: openLeftPrefixMany <trivial evidence>
+    closedLeftOpenRight: Proxy,
+    closedLeftKnownFields: Proxy,
+    closedLeftEmpty: Proxy,
+    closedRightOutputOpenLeft: Proxy,
+    closedRightOutputKnownLeft: Proxy,
+    closedRightOutputDuplicate: Proxy,
+    openLeftPrefixOne: Proxy,
+    openLeftPrefixMany: Proxy
   }

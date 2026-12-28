@@ -14,7 +14,7 @@ source: tests-integration/src/fixtures.rs
 @export multiply = \left%4:Unboxed(Int) right%5:Unboxed(Int) ->
   integer.multiply left%4:Unboxed(Int) right%5:Unboxed(Int)
 
-@export products = [multiply 123456789 987654321, multiply 2147483647 2147483647]
+@export products = [-67153024, 0]
 
 @export numberEqual = \left%6:Unboxed(Number) right%7:Unboxed(Number) ->
   number.equal left%6:Unboxed(Number) right%7:Unboxed(Number)
@@ -33,10 +33,7 @@ source: tests-integration/src/fixtures.rs
 @export charGreaterThan = \left%16:Unboxed(Char) right%17:Unboxed(Char) ->
   char.greater_than left%16:Unboxed(Char) right%17:Unboxed(Char)
 
-@export literalChars = [char.less_than '𐀀' '\u{e000}',
-  char.less_than '\u{e000}' '𐀀',
-  char.equal '𐀀' '𐀀',
-  char.less_than 'a' 'b']
+@export literalChars = [char.less_than '𐀀' '\u{e000}', char.less_than '\u{e000}' '𐀀', true, true]
 
 @export stringGreaterThanOrEqual = \left%18:Heap right%19:Heap ->
   string.greater_than_or_equal left%18:Heap right%19:Heap
@@ -60,10 +57,14 @@ source: tests-integration/src/fixtures.rs
   number.less_than_or_equal left%30:Unboxed(Number) right%31:Unboxed(Number)
 
 @export numberMin = \left%32:Unboxed(Number) right%33:Unboxed(Number) ->
-  min ordNumber left%32:Unboxed(Number) right%33:Unboxed(Number)
+  if number.less_than_or_equal left%32:Unboxed(Number) right%33:Unboxed(Number)
+    then left%32:Unboxed(Number)
+    else right%33:Unboxed(Number)
 
 @export numberMax = \left%34:Unboxed(Number) right%35:Unboxed(Number) ->
-  max ordNumber left%34:Unboxed(Number) right%35:Unboxed(Number)
+  if number.less_than left%34:Unboxed(Number) right%35:Unboxed(Number)
+    then right%35:Unboxed(Number)
+    else left%34:Unboxed(Number)
 
 @export integerBetween = \low%36:Unboxed(Int) high%38:Unboxed(Int) value%37:Unboxed(Int) ->
   boolean.and (integer.less_than_or_equal low%36:Unboxed(Int) value%37:Unboxed(Int)) (integer.less_than value%37:Unboxed(Int) high%38:Unboxed(Int))

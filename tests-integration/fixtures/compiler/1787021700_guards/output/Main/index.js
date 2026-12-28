@@ -7,11 +7,9 @@ export const One = ($value0) => ({
 export function booleanGuard(value) {
   if (value) {
     return 1 | 0;
-  }
-  if (true) {
+  } else {
     return 0 | 0;
   }
-  throw $runtime.patternFailure();
 }
 export function patternGuard(choice) {
   if (choice.tag === "One") {
@@ -42,14 +40,12 @@ export function casePatternGuard(choice) {
 }
 export function nestedCaseGuard(value) {
   if (value === true) {
-    if (true) {
-      {
-        if (false) {
-          return 1 | 0;
-        }
+    {
+      if (false) {
+        return 1 | 0;
       }
-      return 2 | 0;
     }
+    return 2 | 0;
   }
   return 3 | 0;
 }

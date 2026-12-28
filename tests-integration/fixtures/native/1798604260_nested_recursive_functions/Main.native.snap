@@ -12,23 +12,19 @@ function iris.entry() -> Uniform entry
 function Main.main$init() -> Uniform initializer
   b0():
     v0: Int = 2
-    v2: Int = call Main.nested(v0)
-    v1: Uniform = convert v2
-    tail call Effect.Console.logShow(v1)
+    v7: Int = call Main.nested(v0)
+    v1: Uniform = convert v7
+    v2: Int = convert v1
+    v3: Heap = foreign Data_Show__showIntImpl(v2)
+    v4: Uniform = convert v3
+    v5: Heap = closure Effect.Console.log$closure/0 [v4]
+    v6: Uniform = convert v5
+    return v6
 
 function Main.nested(v0: Int) -> Int
   b0():
     v1: Int = 3
     tail call Main.step13(v1, v0, v0, v0, v0, v0, v0, v0, v0, v0, v0, v0, v0, v0, v0, v0)
-
-function Effect.Console.logShow(v0: &Uniform) -> Uniform
-  b0():
-    v1: Int = convert v0
-    v2: Heap = foreign Data_Show__showIntImpl(v1)
-    v3: Uniform = convert v2
-    v4: Heap = closure Effect.Console.log$closure/0 [v3]
-    v5: Uniform = convert v4
-    return v5
 
 function Effect.Console.log$closure(v0: Heap) -> Uniform closure/0
   b0():

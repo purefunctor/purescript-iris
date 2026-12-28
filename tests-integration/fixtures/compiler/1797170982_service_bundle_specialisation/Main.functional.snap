@@ -20,19 +20,6 @@ source: tests-integration/src/fixtures.rs
       }
       env%4:Heap
 
-@export result = reordered
-  {
-    service0: { getService: \environment%5:Heap -> environment%5:Heap."Main.Clock" },
-    service1: { getService: \environment%6:Heap -> environment%6:Heap."Main.Tag" }
-  }
-  (join
-    (join1
-      <trivial evidence>
-      (symbol "Main.Tag")
-      <trivial evidence>
-      <trivial evidence>
-      (symbol "Main.Clock")
-      <trivial evidence>
-      <trivial evidence>)
-    7
-    31)
+@export result = let
+  env%8:Heap = insertKey "Main.Tag" 7 (insertKey "Main.Clock" 31 none)
+in { tag: env%8:Heap."Main.Tag", clock: env%8:Heap."Main.Clock" }

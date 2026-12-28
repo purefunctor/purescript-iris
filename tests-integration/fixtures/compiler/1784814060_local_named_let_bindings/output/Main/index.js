@@ -11,8 +11,8 @@ export function whereBinding(value) {
 }
 export function siblingPolymorphicBindings(value) {
   return {
-    first: ((inner) => inner)(value),
-    second: ((inner$1) => inner$1)(value)
+    first: value,
+    second: value
   };
 }
 export function unIdentity(value) {

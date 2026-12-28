@@ -9,16 +9,13 @@ source: tests-integration/src/fixtures.rs
 
 @export segment = \freshConsoleInputDict%5:Heap hasHttpInputDict%3:Heap ->
   \environment%4:Heap ->
-    http hasHttpInputDict%3:Heap
-      (insert <trivial evidence> ($symbol "Main.Console") <trivial evidence> <trivial evidence> 1
-        environment%4:Heap)
+    http hasHttpInputDict%3:Heap (insertKey "Main.Console" 1 environment%4:Heap)
 
-@export closed = segment <trivial evidence>
-  { getService: \environment%6:Heap -> environment%6:Heap."Main.Http" }
-  (singleton <trivial evidence> ($symbol "Main.Http") <trivial evidence> 2)
+@export closed = let
+  environment%12:Heap = insertKey "Main.Http" 2 none
+in (insertKey "Main.Console" 1 environment%12:Heap)."Main.Http"
 
-@export fromTail = delegated { getService: \environment%7:Heap -> environment%7:Heap."Main.Http" }
-  (join $specialized0 3 4)
+@export fromTail = (join $specialized0 3 4)."Main.Http"
 
 @export fromVisible = visible (join $specialized0 5 6)
 

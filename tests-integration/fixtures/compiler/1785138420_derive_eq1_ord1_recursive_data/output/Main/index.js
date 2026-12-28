@@ -26,11 +26,7 @@ export function eqList(eqADict) {
         const { _1: left0, _2: left1 } = left;
         const { _1: right0, _2: right1 } = right;
         if (/* @__PURE__ */ Data_Eq.eq(eqADict)(left0)(right0)) {
-          if (/* @__PURE__ */ Data_Eq.eq(/* @__PURE__ */ eqList(eqADict))(left1)(right1)) {
-            return true;
-          } else {
-            return false;
-          }
+          return /* @__PURE__ */ Data_Eq.eq(/* @__PURE__ */ eqList(eqADict))(left1)(right1);
         } else {
           return false;
         }
@@ -58,15 +54,10 @@ export function ordList(ordADict) {
           const { _1: right0, _2: right1 } = right;
           const $scrutinee = /* @__PURE__ */ Data_Ord.compare(ordADict)(left0)(right0);
           if ($scrutinee === "EQ") {
-            const $scrutinee$1 = /* @__PURE__ */ Data_Ord.compare(/* @__PURE__ */ ordList(ordADict))(left1)(right1);
-            if ($scrutinee$1 === "EQ") {
-              return "EQ";
-            }
-            const ordering = $scrutinee$1;
-            return ordering;
+            return /* @__PURE__ */ Data_Ord.compare(/* @__PURE__ */ ordList(ordADict))(left1)(right1);
           }
-          const ordering$1 = $scrutinee;
-          return ordering$1;
+          const ordering = $scrutinee;
+          return ordering;
         }
         throw $runtime.patternFailure();
       };
@@ -80,21 +71,13 @@ export function eqTree(eqADict) {
       if (left.tag === "Leaf" && right.tag === "Leaf") {
         const { _1: left0 } = left;
         const { _1: right0 } = right;
-        if (/* @__PURE__ */ Data_Eq.eq(eqADict)(left0)(right0)) {
-          return true;
-        } else {
-          return false;
-        }
+        return /* @__PURE__ */ Data_Eq.eq(eqADict)(left0)(right0);
       }
       if (left.tag === "Branch" && right.tag === "Branch") {
         const { _1: left0$1, _2: left1 } = left;
         const { _1: right0$1, _2: right1 } = right;
         if (/* @__PURE__ */ Data_Eq.eq(eqTreeDict)(left0$1)(right0$1)) {
-          if (/* @__PURE__ */ Data_Eq.eq(eqTreeDict)(left1)(right1)) {
-            return true;
-          } else {
-            return false;
-          }
+          return /* @__PURE__ */ Data_Eq.eq(eqTreeDict)(left1)(right1);
         } else {
           return false;
         }
@@ -112,12 +95,7 @@ export function ordTree(ordADict) {
         if (left.tag === "Leaf" && right.tag === "Leaf") {
           const { _1: left0 } = left;
           const { _1: right0 } = right;
-          const $scrutinee = /* @__PURE__ */ Data_Ord.compare(ordADict)(left0)(right0);
-          if ($scrutinee === "EQ") {
-            return "EQ";
-          }
-          const ordering = $scrutinee;
-          return ordering;
+          return /* @__PURE__ */ Data_Ord.compare(ordADict)(left0)(right0);
         }
         if (left.tag === "Leaf") {
           return "LT";
@@ -128,17 +106,12 @@ export function ordTree(ordADict) {
         if (left.tag === "Branch" && right.tag === "Branch") {
           const { _1: left0$1, _2: left1 } = left;
           const { _1: right0$1, _2: right1 } = right;
-          const $scrutinee$1 = /* @__PURE__ */ Data_Ord.compare(ordTreeDict)(left0$1)(right0$1);
-          if ($scrutinee$1 === "EQ") {
-            const $scrutinee$2 = /* @__PURE__ */ Data_Ord.compare(ordTreeDict)(left1)(right1);
-            if ($scrutinee$2 === "EQ") {
-              return "EQ";
-            }
-            const ordering$1 = $scrutinee$2;
-            return ordering$1;
+          const $scrutinee = /* @__PURE__ */ Data_Ord.compare(ordTreeDict)(left0$1)(right0$1);
+          if ($scrutinee === "EQ") {
+            return /* @__PURE__ */ Data_Ord.compare(ordTreeDict)(left1)(right1);
           }
-          const ordering$2 = $scrutinee$1;
-          return ordering$2;
+          const ordering = $scrutinee;
+          return ordering;
         }
         throw $runtime.patternFailure();
       };

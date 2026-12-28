@@ -49,28 +49,22 @@ function closure(v0: Heap) -> Uniform closure/0
 
 function Effect.Aff.launchAff(v0: &Uniform) -> Uniform
   b0():
-    v1: Uniform = call Effect.Aff.makeFiber(v0)
-    v2: Heap = convert v1
-    v3: Uniform = v2.run
+    v1: Heap = constant 7
+    v2: Heap = foreign Effect_Aff___makeFiber(v1, v0)
+    v3: Uniform = apply v2()
     v4: Heap = convert v3
-    dup v4
-    v5: Uniform = apply v4() unwind [v2]
-    jump b1(v5)
-  b1(v6: Uniform):
-    drop v6
-    v7: Uniform = convert v2
-    return v7
+    v5: Uniform = v4.run
+    v6: Heap = convert v5
+    dup v6
+    v7: Uniform = apply v6() unwind [v4]
+    drop v7
+    v8: Uniform = convert v4
+    return v8
 
 function Data.Function.const(v0: &Uniform) -> Uniform
   b0():
     v1: Uniform = unit
     return v1
-
-function Effect.Aff.makeFiber(v0: &Uniform) -> Uniform
-  b0():
-    v1: Heap = constant 7
-    v2: Heap = foreign Effect_Aff___makeFiber(v1, v0)
-    tail apply v2()
 
 function Effect.Aff.lambda$closure(v0: Heap, v1: Uniform) -> Uniform closure/1
   b0():
@@ -121,8 +115,9 @@ function Effect.Aff.lambda$closure$2(v0: Heap, v1: Uniform) -> Uniform closure/1
     fail "pattern match failure"
   b4():
     v10: Heap = constant 9
+    v11: Uniform = foreign Partial___crashWith(v10) unwind [v0]
     drop v0
-    tail call Partial.Unsafe.unsafeCrashWith(v10)
+    return v11
 
 function Effect.Aff.lambda$closure$3(v0: Heap, v1: Uniform) -> Uniform closure/1
   b0():
@@ -146,8 +141,9 @@ function Effect.Aff.lambda$closure$3(v0: Heap, v1: Uniform) -> Uniform closure/1
     fail "pattern match failure"
   b4():
     v10: Heap = constant 8
+    v11: Uniform = foreign Partial___crashWith(v10) unwind [v0]
     drop v0
-    tail call Partial.Unsafe.unsafeCrashWith(v10)
+    return v11
 
 function Data.Either.Left$closure(v0: Heap, v1: Uniform) -> Uniform closure/1
   b0():
@@ -162,11 +158,6 @@ function Data.Either.Right$closure(v0: Heap, v1: Uniform) -> Uniform closure/1
     v3: Uniform = convert v2
     drop v0
     return v3
-
-function Partial.Unsafe.unsafeCrashWith(v0: &Heap) -> Uniform
-  b0():
-    v1: Uniform = foreign Partial___crashWith(v0)
-    return v1
 
 function Effect.Aff.delay(v0: Number) -> Uniform
   b0():

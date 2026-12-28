@@ -16,14 +16,13 @@ source: tests-integration/src/fixtures.rs
 
 @export directRun = uncurried.call chooseSecond(1, 42)
 
-@export directMadeRun = uncurried.call (uncurried \first%11:Unboxed(Int), second%12:Unboxed(Int) ->
-  second%12:Unboxed(Int))(1, 42)
+@export directMadeRun = 42
 
-@export directNestedRun = uncurried.call madeNested(1, 2, 42)
+@export directNestedRun = 42
 
-@export directCapturedRun = uncurried.call madeCaptured 42(1, 2)
+@export directCapturedRun = 42
 
-@export directCurriedResultRun = uncurried.call madeWithCurriedResult(1, 2) 42
+@export directCurriedResultRun = 42
 
 @export partialRun = runFn2 chooseSecond 1
 
@@ -34,4 +33,4 @@ source: tests-integration/src/fixtures.rs
 
 @export lookalikeMade = \first%15:Unboxed(Int) second%16:Unboxed(Int) -> second%16:Unboxed(Int)
 
-@export lookalikeRun = lookalikeMade 1 42
+@export lookalikeRun = 42

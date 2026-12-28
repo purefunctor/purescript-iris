@@ -20,13 +20,13 @@ source: tests-integration/src/fixtures.rs
 @export deriveString = \toStringSDict%9:Heap -> Proxy
 
 @export forceSolve = {
-  deriveSum: deriveSum <trivial evidence>,
-  deriveRight: deriveRight <trivial evidence>,
-  deriveLeft: deriveLeft <trivial evidence>,
-  deriveMul: deriveMul <trivial evidence>,
-  compareLT: compareLT <trivial evidence>,
-  compareEQ: compareEQ <trivial evidence>,
-  compareGT: compareGT <trivial evidence>,
-  deriveString: deriveString <trivial evidence>,
-  keepStuck: stuckAdd <trivial evidence> Proxy
+  deriveSum: Proxy,
+  deriveRight: Proxy,
+  deriveLeft: Proxy,
+  deriveMul: Proxy,
+  compareLT: Proxy,
+  compareEQ: Proxy,
+  compareGT: Proxy,
+  deriveString: Proxy,
+  keepStuck: Proxy
 }

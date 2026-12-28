@@ -13,12 +13,9 @@ function Main.main() -> Uniform
     v3: Uniform = foreign Effect_Console__log(v2) unwind [v2]
     drop v2
     drop v3
-    v4: Int = -2
-    v5: Uniform = call Main.describe(v4)
-    v6: Heap = convert v5
-    v7: Uniform = foreign Effect_Console__log(v6) unwind [v6]
-    drop v6
-    return v7
+    v4: Heap = constant 0
+    v5: Uniform = foreign Effect_Console__log(v4)
+    return v5
 
 function Main.describe(v0: Int) -> Uniform
   b0():
@@ -30,7 +27,7 @@ function Main.describe(v0: Int) -> Uniform
     branch v5 b2 b1
   b1():
     drop v2
-    v16: Heap = constant 1
+    v16: Heap = constant 0
     v17: Uniform = convert v16
     return v17
   b2():
@@ -41,7 +38,7 @@ function Main.describe(v0: Int) -> Uniform
     v9: Int = convert v8
     drop v8
     v10: Heap = foreign Data_Show__showIntImpl(v7)
-    v11: Heap = constant 0
+    v11: Heap = constant 1
     v12: Heap = foreign Data_Show__showIntImpl(v9) unwind [v10]
     v13: Heap = string.append v11, v12
     drop v12
@@ -79,4 +76,4 @@ function Main.choose(v0: Int) -> Uniform
 backward
 
 -- statistics
-allocations=6 reuses=0 peak_bytes=88 immortal_bytes=0 live_bytes=0 live_objects=0
+allocations=5 reuses=0 peak_bytes=88 immortal_bytes=0 live_bytes=0 live_objects=0

@@ -15,13 +15,12 @@ source: tests-integration/src/fixtures.rs
 @export combine = \collectItemsDict%12:Heap unionRowPartialRowDict%9:Heap nubRowDedupedDict%8:Heap unionDedupedDeduped_RequiredDict%6:Heap ->
   \provided%10:Heap $items%11:Uniform@(_) ->
     let
-      merged%7:Heap = merge unionRowPartialRowDict%9:Heap nubRowDedupedDict%8:Heap { key: "value" }
-        provided%10:Heap
-    in consume unionDedupedDeduped_RequiredDict%6:Heap merged%7:Heap
+      merged%15:Heap = unsafeCoerce {  }
+    in consume unionDedupedDeduped_RequiredDict%6:Heap merged%15:Heap
 
 @export combine' = \collectItemsDict%13:Heap ->
   combine collectItemsDict%13:Heap <trivial evidence> <trivial evidence> <trivial evidence> {  }
 
-@export repro = combine collectArrayString <trivial evidence> <trivial evidence> <trivial evidence>
-  {  }
-  []
+@export repro = let
+  merged%14:Heap = unsafeCoerce {  }
+in consume <trivial evidence> merged%14:Heap

@@ -69,18 +69,18 @@ export function bind(value) {
   };
 }
 export function ordinaryBind(identity) {
-  return bind(identity)((value) => value);
+  return identity;
 }
 export function partialBind(partialDict) {
   return (choice) => {
-    return bind(choice)(($choice) => {
+    return (($choice) => {
       if ($choice.tag === "One") {
         const { _1: value } = $choice;
         return value;
       } else {
         throw $runtime.patternFailure();
       }
-    });
+    })(choice);
   };
 }
 export const initialFailure = $foreign["initialFailure"];

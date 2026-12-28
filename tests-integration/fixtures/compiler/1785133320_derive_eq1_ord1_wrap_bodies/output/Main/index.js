@@ -12,11 +12,7 @@ export function eqWrapType(eq1FDict) {
         if (left.tag === "Wrap" && right.tag === "Wrap") {
           const { _1: left0 } = left;
           const { _1: right0 } = right;
-          if (/* @__PURE__ */ Data_Eq.eq1(eq1FDict)(eqADict)(left0)(right0)) {
-            return true;
-          } else {
-            return false;
-          }
+          return /* @__PURE__ */ Data_Eq.eq1(eq1FDict)(eqADict)(left0)(right0);
         }
         throw $runtime.patternFailure();
       };
@@ -35,12 +31,7 @@ export function ordWrapType(ord1FDict) {
           if (left.tag === "Wrap" && right.tag === "Wrap") {
             const { _1: left0 } = left;
             const { _1: right0 } = right;
-            const $scrutinee = /* @__PURE__ */ Data_Ord.compare1(ord1FDict)(ordADict)(left0)(right0);
-            if ($scrutinee === "EQ") {
-              return "EQ";
-            }
-            const ordering = $scrutinee;
-            return ordering;
+            return /* @__PURE__ */ Data_Ord.compare1(ord1FDict)(ordADict)(left0)(right0);
           }
           throw $runtime.patternFailure();
         };

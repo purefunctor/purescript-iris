@@ -1,6 +1,6 @@
 import * as $runtime from "../runtime.js";
 import * as Data_Eq from "../Data.Eq/index.js";
-import * as Data_Ord from "../Data.Ord/index.js";
+import "../Data.Ord/index.js";
 export const Red = "Red";
 export const Green = "Green";
 export const Blue = "Blue";
@@ -89,7 +89,7 @@ export const ordControl = /* @__PURE__ */ (() => {
     }
   };
 })();
-export const equal = /* @__PURE__ */ eqColourDictEq("Red")("Red");
-export const unequal = /* @__PURE__ */ eqColourDictEq("Red")("Blue");
-export const ordered = /* @__PURE__ */ Data_Ord.lessThan(ordColour)("Red")("Green") && /* @__PURE__ */ Data_Ord.lessThan(ordColour)("Green")("Blue") && !/* @__PURE__ */ Data_Ord.lessThan(ordColour)("Blue")("Red");
-export const control = /* @__PURE__ */ Data_Eq.notEq(eqControl)("First")("Second") && /* @__PURE__ */ Data_Ord.lessThan(ordControl)("First")("Second");
+export const equal = true;
+export const unequal = false;
+export const ordered = true;
+export const control = true;

@@ -17,9 +17,5 @@ source: tests-integration/src/fixtures.rs
     \pab%11:Uniform -> dimap profunctorPDict%8:Heap unpack%9:Heap pack%10:Heap pab%11:Uniform
 
 @export wrapped = \profunctorPDict%12:Heap ->
-  apply (lens (\value%13:Uniform -> value%13:Uniform))
-    (\section183%14:Uniform ->
-      case section183%14:Uniform of
-        a%15:Uniform ->
-          a%15:Uniform)
+  lens (\value%13:Uniform -> value%13:Uniform) (\section183%14:Uniform -> section183%14:Uniform)
     profunctorPDict%12:Heap

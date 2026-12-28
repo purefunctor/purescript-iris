@@ -1,9 +1,10 @@
 import * as $runtime from "../runtime.js";
-import * as Data_Functor from "../Data.Functor/index.js";
-import * as Data_Show from "../Data.Show/index.js";
+import "../Data.Functor/index.js";
+import "../Data.Show/index.js";
 import * as Data_Unit from "../Data.Unit/index.js";
-import * as Effect from "../Effect/index.js";
+import "../Effect/index.js";
 import * as Iris_Effect_Eff from "../Iris.Effect.Eff/index.js";
+import { showIntImpl as Data_Show_showIntImpl } from "../Data.Show/foreign.js";
 import * as $foreign from "./foreign.js";
 function delay(milliseconds) {
   return Iris_Effect_Eff.async((callback) => {
@@ -36,7 +37,7 @@ function describe(section137) {
   }
   if (section137.tag === "Right") {
     const { _1: value } = section137;
-    return "succeeded " + /* @__PURE__ */ showIntDictShow(value);
+    return "succeeded " + /* @__PURE__ */ Data_Show_showIntImpl(value);
   }
   throw $runtime.patternFailure();
 }
@@ -255,7 +256,7 @@ function children(report) {
                                                                                       tag: "Run",
                                                                                       _1: () => {
                                                                                         const effArgument$13 = report(describe(joinedFailing) + (", " + (describe(joinedSucceeding) + (", " + describeExit(joinedGuarded)))));
-                                                                                        const $unit$2 = effArgument$13();
+                                                                                        effArgument$13();
                                                                                         return {
                                                                                           tag: "Throw",
                                                                                           _1: "parent failure"
@@ -394,7 +395,7 @@ function program(report) {
                                                               tag: "Run",
                                                               _1: () => {
                                                                 const effArgument$7 = report(describeExit(joinedMapped) + (", " + describeExit(joinedCancelled)));
-                                                                const $unit$3 = effArgument$7();
+                                                                effArgument$7();
                                                                 const effArgument$8 = children(report);
                                                                 return {
                                                                   tag: "Bind",
@@ -406,7 +407,7 @@ function program(report) {
                                                                         tag: "Run",
                                                                         _1: () => {
                                                                           const effArgument$9 = report("caught " + caughtError$2);
-                                                                          const $unit$4 = effArgument$9();
+                                                                          effArgument$9();
                                                                           return {
                                                                             tag: "Throw",
                                                                             _1: 99 | 0
@@ -453,11 +454,15 @@ function program(report) {
   };
 }
 export function run(report) {
-  return /* @__PURE__ */ Data_Functor.void(Effect.functorEffect)(Iris_Effect_Eff.launch({ onUncaught: (code) => report("uncaught " + /* @__PURE__ */ showIntDictShow(code)) })(program(report)));
+  const $action = Iris_Effect_Eff.launch({ onUncaught: (code) => report("uncaught " + /* @__PURE__ */ Data_Show_showIntImpl(code)) })(program(report));
+  return () => {
+    $action();
+    return Data_Unit.unit;
+  };
 }
 const setTimeout = $foreign["setTimeout"];
 const clearTimeout = $foreign["clearTimeout"];
-const showIntDictShow = /* @__PURE__ */ Data_Show.show(Data_Show.showInt);
+const showIntDictShow = Data_Show_showIntImpl;
 const innerRelease = /* @__PURE__ */ (() => {
   return Iris_Effect_Eff.bracket((environment) => ({
     tag: "Pure",

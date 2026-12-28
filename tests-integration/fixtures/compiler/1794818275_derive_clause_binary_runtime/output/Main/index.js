@@ -1,15 +1,16 @@
 import * as $runtime from "../runtime.js";
 import * as Control_Apply from "../Control.Apply/index.js";
 import * as Control_Category from "../Control.Category/index.js";
-import * as Data_Bifoldable from "../Data.Bifoldable/index.js";
-import * as Data_Bifunctor from "../Data.Bifunctor/index.js";
+import "../Data.Bifoldable/index.js";
+import "../Data.Bifunctor/index.js";
 import * as Data_Bitraversable from "../Data.Bitraversable/index.js";
 import * as Data_Eq from "../Data.Eq/index.js";
 import * as Data_Functor from "../Data.Functor/index.js";
 import * as Data_Maybe from "../Data.Maybe/index.js";
-import * as Data_Monoid from "../Data.Monoid/index.js";
+import "../Data.Monoid/index.js";
 import * as Data_Semigroup from "../Data.Semigroup/index.js";
-import * as Data_Show from "../Data.Show/index.js";
+import "../Data.Show/index.js";
+import { showIntImpl as Data_Show_showIntImpl } from "../Data.Show/foreign.js";
 export const Pair = ($value0) => ($value1) => ({
   tag: "Pair",
   _1: $value0,
@@ -23,11 +24,7 @@ export function eqPair(eqADict) {
           const { _1: left0, _2: left1 } = left;
           const { _1: right0, _2: right1 } = right;
           if (/* @__PURE__ */ Data_Eq.eq(eqADict)(left0)(right0)) {
-            if (/* @__PURE__ */ Data_Eq.eq(eqBDict)(left1)(right1)) {
-              return true;
-            } else {
-              return false;
-            }
+            return /* @__PURE__ */ Data_Eq.eq(eqBDict)(left1)(right1);
           } else {
             return false;
           }
@@ -124,20 +121,11 @@ export const bifoldablePair = /* @__PURE__ */ (() => {
   };
 })();
 export const bitraversablePair = $lazy_bitraversablePair();
-export const mapped = /* @__PURE__ */ Data_Eq.eq(eqPairIntStringDict)(/* @__PURE__ */ Data_Bifunctor.bimap(bifunctorPair)((section65) => section65 + (7 | 0) | 0)((section72) => section72 + "!")({
-  tag: "Pair",
-  _1: 3 | 0,
-  _2: "right"
-}))({
-  tag: "Pair",
-  _1: 10 | 0,
-  _2: "right!"
-});
-export const folded = /* @__PURE__ */ Data_Bifoldable.bifoldMap(bifoldablePair)(Data_Monoid.monoidString)(/* @__PURE__ */ Data_Show.show(Data_Show.showInt))(/* @__PURE__ */ Control_Category.identity(Control_Category.categoryFn))({
-  tag: "Pair",
-  _1: 3 | 0,
-  _2: "right"
-});
+export const mapped = true;
+export const folded = /* @__PURE__ */ (() => {
+  const secondFunction = /* @__PURE__ */ Control_Category.identity(Control_Category.categoryFn);
+  return Data_Show_showIntImpl(3 | 0) + secondFunction("right");
+})();
 export const traversed = /* @__PURE__ */ Data_Eq.eq(/* @__PURE__ */ Data_Maybe.eqMaybe(eqPairIntStringDict))(/* @__PURE__ */ Data_Bitraversable.bitraverse($lazy_bitraversablePair())(Data_Maybe.applicativeMaybe)((a) => ({
   tag: "Just",
   _1: a + (7 | 0) | 0

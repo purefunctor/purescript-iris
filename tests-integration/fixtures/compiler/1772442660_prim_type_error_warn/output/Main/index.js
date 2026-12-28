@@ -23,11 +23,11 @@ export function warnQuoteLabelQuote(warnBesideTextQuoteLabelDict) {
 export function warnQuoteLabelRaw(warnBesideTextQuoteLabelDict) {
   return (x) => x;
 }
-export const useWarnBasic = /* @__PURE__ */ warnBasic({})(42 | 0);
-export const useWarnBeside = /* @__PURE__ */ warnBeside({})(42 | 0);
-export const useWarnAbove = /* @__PURE__ */ warnAbove({})(42 | 0);
-export const useWarnQuote = /* @__PURE__ */ warnQuote({})("Proxy");
-export const useWarnQuoteLabel = /* @__PURE__ */ warnQuoteLabel({})(42 | 0);
-export const useWarnQuoteLabelSpaces = /* @__PURE__ */ warnQuoteLabelSpaces({})(42 | 0);
-export const useWarnQuoteLabelQuote = /* @__PURE__ */ warnQuoteLabelQuote({})(42 | 0);
-export const useWarnQuoteLabelRaw = /* @__PURE__ */ warnQuoteLabelRaw({})(42 | 0);
+export const useWarnBasic = 42 | 0;
+export const useWarnBeside = 42 | 0;
+export const useWarnAbove = 42 | 0;
+export const useWarnQuote = "Proxy";
+export const useWarnQuoteLabel = 42 | 0;
+export const useWarnQuoteLabelSpaces = 42 | 0;
+export const useWarnQuoteLabelQuote = 42 | 0;
+export const useWarnQuoteLabelRaw = 42 | 0;

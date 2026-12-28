@@ -27,6 +27,6 @@ source: tests-integration/src/fixtures.rs
       \$superclass%8:Heap@(_) $c%9:Uniform@(_) -> parent (childBDict%7:Heap."Parent0"())
 }
 
-@export reordered = handle handlerReordered parentInt childInt Reordered 0
+@export reordered = 6
 
-@export superclass = handle handlerSuperclass parentInt childInt Superclass 0
+@export superclass = 5

@@ -38,16 +38,8 @@ source: tests-integration/src/fixtures.rs
 }
 
 @export instance genericWrapperConstructorArgument = {
-  to:
-    \representation%8:Uniform ->
-      case representation%8:Uniform of
-        field0%9:Uniform ->
-          field0%9:Uniform,
-  from:
-    \value%10:Uniform ->
-      case value%10:Uniform of
-        field0%11:Uniform ->
-          field0%11:Uniform
+  to: \representation%8:Uniform -> representation%8:Uniform,
+  from: \value%10:Uniform -> value%10:Uniform
 }
 
 @export instance newtypeWrapper = { "Coercible0": \() -> <trivial evidence> }

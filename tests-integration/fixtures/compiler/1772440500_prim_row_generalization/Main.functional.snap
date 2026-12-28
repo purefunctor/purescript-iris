@@ -8,7 +8,7 @@ source: tests-integration/src/fixtures.rs
 
 @export a = \nubRowR4Dict%4:Heap -> merge <trivial evidence> nubRowR4Dict%4:Heap { a: 123 }
 
-@export b = a <trivial evidence> { b: 123 }
+@export b = unsafeCoerce {  }
 
 @export fromUnion = \unionR1R2R3Dict%6:Heap -> \$record%5:Heap@(_) -> unsafeCoerce 0
 
@@ -17,8 +17,7 @@ source: tests-integration/src/fixtures.rs
 @export chainedUnion = \unionR1R2R3Dict%9:Heap unionR3R4R5Dict%10:Heap ->
   \$record%8:Heap@(_) -> unsafeCoerce {  }
 
-@export testChained = \unionR2R4Dict%11:Heap ->
-  chainedUnion <trivial evidence> <trivial evidence> { x: 1 }
+@export testChained = \unionR2R4Dict%11:Heap -> unsafeCoerce {  }
 
 @export multiMerge = \unionR1R2R3Dict%14:Heap nubR3R4Dict%15:Heap unionR4R5R6Dict%16:Heap ->
   \$record%12:Heap@(_) $record%13:Heap@(_) -> unsafeCoerce {  }
@@ -26,7 +25,6 @@ source: tests-integration/src/fixtures.rs
 @export testMulti1 = \unionR4R5R6Dict%17:Heap nubRowR4Dict%18:Heap ->
   multiMerge <trivial evidence> nubRowR4Dict%18:Heap unionR4R5R6Dict%17:Heap { a: 1 }
 
-@export testMulti2 = \nubRowR4Dict%20:Heap unionR4RowR6Dict%19:Heap ->
-  multiMerge <trivial evidence> nubRowR4Dict%20:Heap unionR4RowR6Dict%19:Heap { a: 1 } { b: 2 }
+@export testMulti2 = \nubRowR4Dict%20:Heap unionR4RowR6Dict%19:Heap -> unsafeCoerce {  }
 
 @export $closed0 = fromUnion <trivial evidence>

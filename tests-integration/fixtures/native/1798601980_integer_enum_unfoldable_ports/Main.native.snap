@@ -558,21 +558,16 @@ function Data.Enum.defaultPred(v0: Char) -> Uniform
 function Data.Enum.lambda(v0: Char, v1: Char, v2: Boolean, v3: Boolean) -> Uniform
   b0():
     v4: Boolean = char.equal v0, v1
-    branch v4 b3 b2
+    branch v4 b1 b2
   b1():
-    fail "pattern match failure"
-  b2():
-    v39: Boolean = call Data.Ord.lessThan$2(v0, v1)
-    v6: Uniform = convert v39
-    v7: Boolean = convert v6
-    branch v7 b5 b4
-  b3():
     v5: Int = 1
     tail call Data.Unfoldable1.replicate1$2(v5, v0, v2, v3)
-  b4():
-    v23: Boolean = true
-    branch v23 b7 b6
-  b5():
+  b2():
+    v38: Boolean = call Data.Ord.lessThan$2(v0, v1)
+    v6: Uniform = convert v38
+    v7: Boolean = convert v6
+    branch v7 b3 b4
+  b3():
     v8: Uniform = convert v2
     v9: Uniform = convert v3
     v10: Heap = closure Data.Maybe.maybe$closure$2/1 [v8, v9]
@@ -591,27 +586,25 @@ function Data.Enum.lambda(v0: Char, v1: Char, v2: Boolean, v3: Boolean) -> Unifo
     drop v19
     v22: Uniform = convert v21
     return v22
-  b6():
-    jump b1()
-  b7():
-    v24: Uniform = convert v2
-    v25: Uniform = convert v3
-    v26: Heap = closure Data.Maybe.maybe$closure$2/1 [v24, v25]
-    v27: Uniform = convert v26
-    v28: Heap = constant 16
-    v29: Uniform = convert v28
-    v30: Heap = constant 17
-    v31: Uniform = convert v30
-    v32: Heap = constant 18
-    v33: Uniform = convert v32
-    v34: Uniform = convert v1
-    v35: Heap = closure Data.Enum.lambda$closure$4/1 [v34]
-    v36: Uniform = convert v0
-    v37: Heap = foreign Data_Unfoldable1__unfoldr1ArrayImpl(v27, v29, v31, v33, v35, v36) unwind [v27, v35]
-    drop v27
-    drop v35
-    v38: Uniform = convert v37
-    return v38
+  b4():
+    v23: Uniform = convert v2
+    v24: Uniform = convert v3
+    v25: Heap = closure Data.Maybe.maybe$closure$2/1 [v23, v24]
+    v26: Uniform = convert v25
+    v27: Heap = constant 16
+    v28: Uniform = convert v27
+    v29: Heap = constant 17
+    v30: Uniform = convert v29
+    v31: Heap = constant 18
+    v32: Uniform = convert v31
+    v33: Uniform = convert v1
+    v34: Heap = closure Data.Enum.lambda$closure$4/1 [v33]
+    v35: Uniform = convert v0
+    v36: Heap = foreign Data_Unfoldable1__unfoldr1ArrayImpl(v26, v28, v30, v32, v34, v35) unwind [v26, v34]
+    drop v26
+    drop v34
+    v37: Uniform = convert v36
+    return v37
 
 function Data.Show.showCharImpl$closure(v0: Heap, v1: Uniform) -> Uniform closure/1
   b0():
@@ -625,21 +618,16 @@ function Data.Show.showCharImpl$closure(v0: Heap, v1: Uniform) -> Uniform closur
 function Data.Enum.lambda$2(v0: Int, v1: Int, v2: Boolean, v3: Boolean) -> Uniform
   b0():
     v4: Boolean = integer.equal v0, v1
-    branch v4 b3 b2
+    branch v4 b1 b2
   b1():
-    fail "pattern match failure"
-  b2():
-    v39: Boolean = call Data.Ord.lessThan(v0, v1)
-    v6: Uniform = convert v39
-    v7: Boolean = convert v6
-    branch v7 b5 b4
-  b3():
     v5: Int = 1
     tail call Data.Unfoldable1.replicate1(v5, v0, v2, v3)
-  b4():
-    v23: Boolean = true
-    branch v23 b7 b6
-  b5():
+  b2():
+    v38: Boolean = call Data.Ord.lessThan(v0, v1)
+    v6: Uniform = convert v38
+    v7: Boolean = convert v6
+    branch v7 b3 b4
+  b3():
     v8: Uniform = convert v2
     v9: Uniform = convert v3
     v10: Heap = closure Data.Maybe.maybe$closure$2/1 [v8, v9]
@@ -658,27 +646,25 @@ function Data.Enum.lambda$2(v0: Int, v1: Int, v2: Boolean, v3: Boolean) -> Unifo
     drop v19
     v22: Uniform = convert v21
     return v22
-  b6():
-    jump b1()
-  b7():
-    v24: Uniform = convert v2
-    v25: Uniform = convert v3
-    v26: Heap = closure Data.Maybe.maybe$closure$2/1 [v24, v25]
-    v27: Uniform = convert v26
-    v28: Heap = constant 16
-    v29: Uniform = convert v28
-    v30: Heap = constant 17
-    v31: Uniform = convert v30
-    v32: Heap = constant 18
-    v33: Uniform = convert v32
-    v34: Uniform = convert v1
-    v35: Heap = closure Data.Enum.lambda$closure$2/1 [v34]
-    v36: Uniform = convert v0
-    v37: Heap = foreign Data_Unfoldable1__unfoldr1ArrayImpl(v27, v29, v31, v33, v35, v36) unwind [v27, v35]
-    drop v27
-    drop v35
-    v38: Uniform = convert v37
-    return v38
+  b4():
+    v23: Uniform = convert v2
+    v24: Uniform = convert v3
+    v25: Heap = closure Data.Maybe.maybe$closure$2/1 [v23, v24]
+    v26: Uniform = convert v25
+    v27: Heap = constant 16
+    v28: Uniform = convert v27
+    v29: Heap = constant 17
+    v30: Uniform = convert v29
+    v31: Heap = constant 18
+    v32: Uniform = convert v31
+    v33: Uniform = convert v1
+    v34: Heap = closure Data.Enum.lambda$closure$2/1 [v33]
+    v35: Uniform = convert v0
+    v36: Heap = foreign Data_Unfoldable1__unfoldr1ArrayImpl(v26, v28, v30, v32, v34, v35) unwind [v26, v34]
+    drop v26
+    drop v34
+    v37: Uniform = convert v36
+    return v37
 
 function Data.Show.showIntImpl$closure(v0: Heap, v1: Uniform) -> Uniform closure/1
   b0():
@@ -869,8 +855,8 @@ function Data.Unfoldable1.range(v0: Int, v1: Int, v2: Boolean, v3: Boolean) -> U
     v15: Uniform = convert v14
     v16: Heap = constant 18
     v17: Uniform = convert v16
-    v18: Uniform = convert v5
-    v19: Uniform = convert v1
+    v18: Uniform = convert v1
+    v19: Uniform = convert v5
     v20: Heap = closure Data.Unfoldable1.lambda$closure/1 [v18, v19]
     v21: Uniform = convert v0
     v22: Heap = foreign Data_Unfoldable1__unfoldr1ArrayImpl(v11, v13, v15, v17, v20, v21) unwind [v11, v20]
@@ -1062,13 +1048,13 @@ function Data.Unfoldable1.lambda$closure(v0: Heap, v1: Uniform) -> Uniform closu
     v5: Int = convert v4
     v6: Int = convert v1
     drop v1
-    v7: Boolean = integer.equal v6, v5
+    v7: Boolean = integer.equal v6, v3
     branch v7 b1 b2
   b1():
     v12: Heap = constant 1
     jump b3(v12)
   b2():
-    v8: Int = integer.add v6, v3
+    v8: Int = integer.add v6, v5
     v9: Uniform = convert v8
     v10: Heap = construct 1 [v9]
     jump b3(v10)
@@ -1430,13 +1416,8 @@ function Data.Unfoldable1.lambda$closure$2(v0: Heap, v1: Uniform) -> Uniform clo
     drop v1
     v5: Int = 0
     v6: Boolean = integer.less_than_or_equal v4, v5
-    branch v6 b3 b2
+    branch v6 b1 b2
   b1():
-    fail "guard failure"
-  b2():
-    v12: Boolean = true
-    branch v12 b5 b4
-  b3():
     v7: Uniform = convert v3
     v8: Heap = constant 1
     v9: Uniform = convert v8
@@ -1444,19 +1425,17 @@ function Data.Unfoldable1.lambda$closure$2(v0: Heap, v1: Uniform) -> Uniform clo
     v11: Uniform = convert v10
     drop v0
     return v11
-  b4():
-    jump b1()
-  b5():
-    v13: Int = 1
-    v14: Int = integer.subtract v4, v13
-    v15: Uniform = convert v14
-    v16: Heap = construct 1 [v15]
-    v17: Uniform = convert v3
-    v18: Uniform = convert v16
-    v19: Heap = construct 0 [v17, v18]
-    v20: Uniform = convert v19
+  b2():
+    v12: Int = 1
+    v13: Int = integer.subtract v4, v12
+    v14: Uniform = convert v13
+    v15: Heap = construct 1 [v14]
+    v16: Uniform = convert v3
+    v17: Uniform = convert v15
+    v18: Heap = construct 0 [v16, v17]
+    v19: Uniform = convert v18
     drop v0
-    return v20
+    return v19
 
 function Data.Unfoldable1.replicate1$2(v0: Int, v1: Char, v2: Boolean, v3: Boolean) -> Uniform
   b0():
@@ -1739,13 +1718,8 @@ function Data.Unfoldable1.lambda$closure$3(v0: Heap, v1: Uniform) -> Uniform clo
     drop v1
     v5: Int = 0
     v6: Boolean = integer.less_than_or_equal v4, v5
-    branch v6 b3 b2
+    branch v6 b1 b2
   b1():
-    fail "guard failure"
-  b2():
-    v12: Boolean = true
-    branch v12 b5 b4
-  b3():
     v7: Uniform = convert v3
     v8: Heap = constant 1
     v9: Uniform = convert v8
@@ -1753,19 +1727,17 @@ function Data.Unfoldable1.lambda$closure$3(v0: Heap, v1: Uniform) -> Uniform clo
     v11: Uniform = convert v10
     drop v0
     return v11
-  b4():
-    jump b1()
-  b5():
-    v13: Int = 1
-    v14: Int = integer.subtract v4, v13
-    v15: Uniform = convert v14
-    v16: Heap = construct 1 [v15]
-    v17: Uniform = convert v3
-    v18: Uniform = convert v16
-    v19: Heap = construct 0 [v17, v18]
-    v20: Uniform = convert v19
+  b2():
+    v12: Int = 1
+    v13: Int = integer.subtract v4, v12
+    v14: Uniform = convert v13
+    v15: Heap = construct 1 [v14]
+    v16: Uniform = convert v3
+    v17: Uniform = convert v15
+    v18: Heap = construct 0 [v16, v17]
+    v19: Uniform = convert v18
     drop v0
-    return v20
+    return v19
 
 function Data.Enum.lambda$closure$5(v0: Heap) -> Uniform closure/0
   b0():

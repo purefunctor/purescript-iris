@@ -6,6 +6,6 @@ export function mulBeyondInt128(mulProductDict) {
 }
 export const literalBeyondInt128 = "Proxy";
 export const forceSolve = {
-  addBeyondInt128: /* @__PURE__ */ addBeyondInt128({}),
-  mulBeyondInt128: /* @__PURE__ */ mulBeyondInt128({})
+  addBeyondInt128: "Proxy",
+  mulBeyondInt128: "Proxy"
 };

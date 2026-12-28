@@ -10,13 +10,10 @@ function stepInt_advance(start) {
         const $currentArgument0 = $argument0;
         const $currentArgument1 = $argument1;
         if ($currentArgument1 === (0 | 0)) {
-          const value = $currentArgument0;
-          return value;
+          return $currentArgument0;
         }
-        const value$1 = $currentArgument0;
-        const n = $currentArgument1;
-        $argument0 = value$1 + (3 | 0) | 0;
-        $argument1 = n - (1 | 0) | 0;
+        $argument0 = $currentArgument0 + (3 | 0) | 0;
+        $argument1 = $currentArgument1 - (1 | 0) | 0;
         continue;
       }
     };

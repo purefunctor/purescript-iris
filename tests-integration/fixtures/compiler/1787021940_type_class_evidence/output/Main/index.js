@@ -18,5 +18,5 @@ export const orderedInt = {
   Equal0: () => equalInt1,
   lessThan: lessThanInt
 };
-export const concreteEqual = /* @__PURE__ */ equal(equalInt1)(1 | 0)(2 | 0);
-export const concreteLessThan = /* @__PURE__ */ lessThan(orderedInt)(1 | 0)(2 | 0);
+export const concreteEqual = /* @__PURE__ */ equalInt(1 | 0)(2 | 0);
+export const concreteLessThan = /* @__PURE__ */ lessThanInt(1 | 0)(2 | 0);

@@ -5,6 +5,6 @@ source: tests-integration/src/fixtures.rs
 
 @export nested = \x%2:Unboxed(Int) -> x%2:Unboxed(Int)
 
-@export projectedCall = \x%3:Unboxed(Int) -> show showInt x%3:Unboxed(Int)
+@export projectedCall = \x%3:Unboxed(Int) -> showIntImpl x%3:Unboxed(Int)
 
 @export discardedOperators = \x%4:Unboxed(Int) y%5:Unboxed(Int) -> x%4:Unboxed(Int)

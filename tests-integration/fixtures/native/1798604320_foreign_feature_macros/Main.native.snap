@@ -13,15 +13,11 @@ function Main.main$init() -> Uniform initializer
   b0():
     v0: Int = 20
     v1: Int = foreign Main__extended(v0)
-    tail call Effect.Console.logShow(v1)
-
-function Effect.Console.logShow(v0: Int) -> Uniform
-  b0():
-    v1: Heap = foreign Data_Show__showIntImpl(v0)
-    v2: Uniform = convert v1
-    v3: Heap = closure Effect.Console.log$closure/0 [v2]
-    v4: Uniform = convert v3
-    return v4
+    v2: Heap = foreign Data_Show__showIntImpl(v1)
+    v3: Uniform = convert v2
+    v4: Heap = closure Effect.Console.log$closure/0 [v3]
+    v5: Uniform = convert v4
+    return v5
 
 function Effect.Console.log$closure(v0: Heap) -> Uniform closure/0
   b0():

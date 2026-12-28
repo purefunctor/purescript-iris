@@ -12,7 +12,7 @@ use crate::tree::{ExpressionId, ObjectProperty, Tree};
 use crate::writer::Writer;
 
 use super::effect_loop::{CapturedLoop, capture_loop, execute_loop};
-use super::expression::rendered_expression_is_reusable;
+use super::expression::{render_let, rendered_expression_is_reusable};
 use super::{Destination, FunctionContext, FunctionRenderer, Generator, LocalBinding};
 
 pub(super) enum CapturedEffectAction {
@@ -73,7 +73,7 @@ impl Generator<'_> {
                 | ExpressionKind::Case { .. }
                 | ExpressionKind::Guarded { .. }
         ) {
-            if local_uses(&self.module.storage, body, parameter.id) == 0 {
+            if self.unused_effect_results.contains(&parameter.id) {
                 return self.render_expression(
                     tree,
                     writer,
@@ -377,6 +377,14 @@ pub(super) fn capture_effect_action(
     preferred_name: &str,
 ) -> ModuleResult<CapturedEffectAction> {
     let generator = renderer.generator;
+    if let ExpressionKind::Let { recursive: false, bindings, body } =
+        &generator.module.storage[expression].kind
+        && matches!(generator.module.storage[*body].kind, ExpressionKind::Effect { .. })
+    {
+        render_let(renderer, false, bindings)?;
+        return capture_effect_action(renderer, *body, preferred_name);
+    }
+
     if let ExpressionKind::Effect { effect } = &generator.module.storage[expression].kind {
         let effect = capture_effect(renderer, effect)?;
         return Ok(CapturedEffectAction::Effect(Box::new(effect)));
@@ -432,15 +440,13 @@ fn execute_bind(
         let value = renderer.tree.duplicate(value);
         renderer.writer.mutable_value(renderer.tree, &name, value);
         renderer.context.bind_reference(parameter, name);
+    } else if renderer.generator.unused_effect_results.contains(&parameter.id) {
+        execute_effect_action_destination(renderer, action, Destination::Discard)?;
     } else if let CapturedEffectAction::Effect(effect) = &action
         && let CapturedEffect::Statement { .. } = effect.as_ref()
     {
-        if local_uses(&renderer.generator.module.storage, body, parameter.id) == 0 {
-            execute_effect_action_destination(renderer, action, Destination::Discard)?;
-        } else {
-            let result = execute_effect_action_value(renderer, action, &parameter.name)?;
-            renderer.context.bind_inline(parameter, result);
-        }
+        let result = execute_effect_action_value(renderer, action, &parameter.name)?;
+        renderer.context.bind_inline(parameter, result);
     } else {
         let (_, parameter_name) = execute_effect_action(renderer, action, &parameter.name)?;
         renderer.context.bind_direct(parameter, parameter_name);

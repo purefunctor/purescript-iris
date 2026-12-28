@@ -2,6 +2,4 @@
 source: tests-integration/src/fixtures.rs
 ---
 @export sharedFunction = \offset%3:Unboxed(Int) ->
-  \value%0:Unboxed(Int) ->
-    (\value%2:Unboxed(Int) -> integer.add value%2:Unboxed(Int) offset%3:Unboxed(Int))
-      value%0:Unboxed(Int)
+  \value%0:Unboxed(Int) -> integer.add value%0:Unboxed(Int) offset%3:Unboxed(Int)

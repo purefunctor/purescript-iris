@@ -1,5 +1,5 @@
 import * as $runtime from "../runtime.js";
-import * as Data_Bifunctor from "../Data.Bifunctor/index.js";
+import "../Data.Bifunctor/index.js";
 export const Pair = ($value0) => ($value1) => ({
   tag: "Pair",
   _1: $value0,
@@ -31,9 +31,22 @@ export const contravariantNested = /* @__PURE__ */ (() => {
     return (value) => {
       if (value.tag === "Nested") {
         const { _1: field0 } = value;
+        let $result;
+        $case: {
+          if (field0.tag === "Pair") {
+            const { _1: field0$1, _2: field1 } = field0;
+            $result = {
+              tag: "Pair",
+              _1: (argument) => field0$1($function(argument)),
+              _2: field1
+            };
+            break $case;
+          }
+          throw $runtime.patternFailure();
+        }
         return {
           tag: "Nested",
-          _1: /* @__PURE__ */ Data_Bifunctor.bimap(bifunctorPair)((element) => (argument) => element($function(argument)))((unchanged) => unchanged)(field0)
+          _1: $result
         };
       }
       throw $runtime.patternFailure();

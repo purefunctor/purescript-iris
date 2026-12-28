@@ -13,4 +13,4 @@ source: tests-integration/src/fixtures.rs
 
 @export consume = \$box%4:Heap@(Box x%3:Unboxed(Int)) -> x%3:Unboxed(Int)
 
-@export argument = \x%5:Unboxed(Int) -> consume (box x%5:Unboxed(Int))
+@export argument = \x%5:Unboxed(Int) -> consume (Box x%5:Unboxed(Int))

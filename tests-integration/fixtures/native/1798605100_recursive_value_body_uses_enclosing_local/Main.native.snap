@@ -23,10 +23,14 @@ function Main.main() -> Uniform
     drop v9
     v11: Heap = convert v10
     v12: Int = 1
-    v14: Int = call Main.total(v5, v12, v11) unwind [v11]
+    v17: Int = call Main.total(v5, v12, v11) unwind [v11]
     drop v11
-    v13: Uniform = convert v14
-    tail call Effect.Console.logShow(v13)
+    v13: Uniform = convert v17
+    v14: Int = convert v13
+    v15: Heap = foreign Data_Show__showIntImpl(v14)
+    v16: Uniform = foreign Effect_Console__log(v15) unwind [v15]
+    drop v15
+    return v16
 
 function Main.lambda$closure(v0: Heap, v1: Uniform, v2: Uniform) -> Uniform closure/2
   b0():
@@ -57,14 +61,6 @@ function Main.total(v0: Int, v1: Int, v2: &Heap) -> Int
     v12: Int = convert v11
     drop v11
     return v12
-
-function Effect.Console.logShow(v0: &Uniform) -> Uniform
-  b0():
-    v1: Int = convert v0
-    v2: Heap = foreign Data_Show__showIntImpl(v1)
-    v3: Uniform = foreign Effect_Console__log(v2) unwind [v2]
-    drop v2
-    return v3
 
 function Main.result$closure(v0: Heap) -> Uniform closure/0
   b0():

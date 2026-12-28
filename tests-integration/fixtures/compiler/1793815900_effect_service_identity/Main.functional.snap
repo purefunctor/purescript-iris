@@ -15,14 +15,10 @@ source: tests-integration/src/fixtures.rs
 
 @export reorderedValue = reordered (join $specialized0 42 9)
 
-@export aliasedValue = aliased
-  (singleton <trivial evidence> (symbol "Services.Console") <trivial evidence> 51)
+@export aliasedValue = aliased (insertKey "Services.Console" 51 none)
 
-$specialized0 = join1
-  <trivial evidence>
-  (symbol "Services.Console")
-  <trivial evidence>
-  <trivial evidence>
-  (symbol "Services.Http")
-  <trivial evidence>
-  <trivial evidence>
+$specialized0 = {
+  join:
+    \left%4:Uniform right%5:Uniform ->
+      insertKey "Services.Console" left%4:Uniform (insertKey "Services.Http" right%5:Uniform none)
+}

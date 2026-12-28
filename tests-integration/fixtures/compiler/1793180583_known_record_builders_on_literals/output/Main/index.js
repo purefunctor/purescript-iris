@@ -20,7 +20,7 @@ export function fromScratch(value) {
 }
 export const composedBackwards = {
   x: 1 | 0,
-  y: (4 | 0) * (10 | 0) | 0
+  y: 40 | 0
 };
 export const merged = {
   x: 1 | 0,

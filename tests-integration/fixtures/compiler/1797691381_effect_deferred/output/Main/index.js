@@ -1,7 +1,7 @@
 import * as Data_Function from "../Data.Function/index.js";
-import * as Data_Functor from "../Data.Functor/index.js";
+import "../Data.Functor/index.js";
 import * as Data_Unit from "../Data.Unit/index.js";
-import * as Effect from "../Effect/index.js";
+import "../Effect/index.js";
 import * as Iris_Effect_Deferred from "../Iris.Effect.Deferred/index.js";
 import * as Iris_Effect_Eff from "../Iris.Effect.Eff/index.js";
 function waiters(environment) {
@@ -157,12 +157,15 @@ function waiters(environment) {
   };
 }
 export function run(report) {
-  return /* @__PURE__ */ Data_Functor.void(Effect.functorEffect)(Iris_Effect_Eff.run(waiters)(report));
+  const $action = Iris_Effect_Eff.run(waiters)(report);
+  return () => {
+    $action();
+    return Data_Unit.unit;
+  };
 }
 export function register(save) {
   return (report) => {
-    const $function = Data_Functor.void(Effect.functorEffect);
-    const $function$1 = Iris_Effect_Eff.run((environment) => {
+    const $function = Iris_Effect_Eff.run((environment) => {
       return {
         tag: "Run",
         _1: () => {
@@ -174,7 +177,7 @@ export function register(save) {
                 tag: "Run",
                 _1: () => {
                   const effArgument = save(Iris_Effect_Deferred.completeEffect(gate)(42 | 0));
-                  const $unit = effArgument();
+                  effArgument();
                   const effArgument$1 = Iris_Effect_Deferred.await(gate);
                   const wait = (environment$1) => {
                     return {
@@ -213,10 +216,14 @@ export function register(save) {
         }
       };
     });
-    const $function$2 = Data_Function.const;
+    const $function$1 = Data_Function.const;
     const $value = Data_Unit.unit;
-    return /* @__PURE__ */ $function($function$1($function$2(() => {
+    const $action = $function($function$1(() => {
       return $value;
-    })));
+    }));
+    return () => {
+      $action();
+      return Data_Unit.unit;
+    };
   };
 }

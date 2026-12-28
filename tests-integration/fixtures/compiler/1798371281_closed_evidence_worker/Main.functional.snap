@@ -1,7 +1,7 @@
 ---
 source: tests-integration/src/fixtures.rs
 ---
-@export direct = \a%0:Unboxed(Int) b%1:Unboxed(Int) -> $closed0 a%0:Unboxed(Int) b%1:Unboxed(Int)
+@export direct = \a%0:Unboxed(Int) b%1:Unboxed(Int) -> [a%0:Unboxed(Int), b%1:Unboxed(Int)]
 
 @export partial = \a%2:Unboxed(Int) -> $closed0 a%2:Unboxed(Int)
 

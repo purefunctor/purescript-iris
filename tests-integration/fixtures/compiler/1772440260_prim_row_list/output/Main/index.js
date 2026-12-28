@@ -14,9 +14,9 @@ export function stuckOpenRow(rowToListRowListDict) {
   return ($proxy) => "Proxy";
 }
 export const forceSolve = {
-  rowToListSimple: /* @__PURE__ */ rowToListSimple({}),
-  rowToListMultiple: /* @__PURE__ */ rowToListMultiple({}),
-  rowToListEmpty: /* @__PURE__ */ rowToListEmpty({}),
-  rowToListThree: /* @__PURE__ */ rowToListThree({}),
-  nowSolved: /* @__PURE__ */ stuckOpenRow({})("Proxy")
+  rowToListSimple: "Proxy",
+  rowToListMultiple: "Proxy",
+  rowToListEmpty: "Proxy",
+  rowToListThree: "Proxy",
+  nowSolved: "Proxy"
 };

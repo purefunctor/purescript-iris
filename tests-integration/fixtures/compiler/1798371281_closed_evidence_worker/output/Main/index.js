@@ -1,7 +1,7 @@
 import * as Library from "../Library/index.js";
 export function direct(a) {
   return (b) => {
-    return /* @__PURE__ */ Library.$closed0(a)(b);
+    return [a, b];
   };
 }
 export function partial(a) {

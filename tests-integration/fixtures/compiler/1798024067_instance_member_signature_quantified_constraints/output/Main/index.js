@@ -16,5 +16,5 @@ export const childInt = {
 };
 export const handlerReordered = { handle: (parentIntDict) => (childBDict) => ($reordered) => ($c) => /* @__PURE__ */ child(childBDict) };
 export const handlerSuperclass = { handle: (parentIntDict) => (childBDict) => ($superclass) => ($c) => /* @__PURE__ */ parent(/* @__PURE__ */ childBDict.Parent0()) };
-export const reordered = /* @__PURE__ */ handle(handlerReordered)(parentInt)(childInt)("Reordered")(0 | 0);
-export const superclass = /* @__PURE__ */ handle(handlerSuperclass)(parentInt)(childInt)("Superclass")(0 | 0);
+export const reordered = 6 | 0;
+export const superclass = 5 | 0;

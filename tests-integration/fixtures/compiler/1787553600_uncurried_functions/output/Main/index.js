@@ -25,10 +25,10 @@ export function lookalikeMade(first) {
 }
 export const chooseSecond = $foreign["chooseSecond"];
 export const directRun = chooseSecond(1 | 0, 42 | 0);
-export const directMadeRun = ((first, second) => second)(1 | 0, 42 | 0);
-export const directNestedRun = madeNested(1 | 0, 2 | 0, 42 | 0);
-export const directCapturedRun = madeCaptured(42 | 0)(1 | 0, 2 | 0);
-export const directCurriedResultRun = madeWithCurriedResult(1 | 0, 2 | 0)(42 | 0);
-export const partialRun = Data_Function_Uncurried.runFn2(chooseSecond)(1 | 0);
+export const directMadeRun = 42 | 0;
+export const directNestedRun = 42 | 0;
+export const directCapturedRun = 42 | 0;
+export const directCurriedResultRun = 42 | 0;
+export const partialRun = (/* @__PURE__ */ Data_Function_Uncurried.runFn2(chooseSecond))(1 | 0);
 export const indirectMake = Data_Function_Uncurried.mkFn2(chooseSecondCurried);
-export const lookalikeRun = lookalikeMade(1 | 0)(42 | 0);
+export const lookalikeRun = 42 | 0;

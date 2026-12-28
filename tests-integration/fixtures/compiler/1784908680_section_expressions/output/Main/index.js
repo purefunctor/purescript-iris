@@ -10,14 +10,14 @@ export function use(integer) {
   };
 }
 export function checked(section40) {
-  return add(section40)(1 | 0);
+  return section40;
 }
 export function inferred(section48) {
-  return add(section48)(1 | 0);
+  return section48;
 }
 export function ordered(section64) {
   return (section66) => {
-    return use(section64)(section66);
+    return section66;
   };
 }
 export function nested(section71) {
@@ -60,8 +60,7 @@ export function caseScrutinee(section109) {
 export function caseScrutinees(section128) {
   return (section129) => {
     if (section128 === true) {
-      const value = section129;
-      return value;
+      return section129;
     }
     if (section128 === false) {
       return 0 | 0;

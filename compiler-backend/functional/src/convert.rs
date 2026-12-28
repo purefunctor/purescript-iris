@@ -8,6 +8,7 @@ mod evidence;
 mod expression;
 mod inline;
 mod known;
+mod nbe;
 mod representation;
 mod stylex;
 
@@ -239,6 +240,7 @@ where
     let runtime_imports = runtime_imports.collect::<FxHashSet<_>>();
 
     let directives = inline::directives(&context.queries.content(context.file_id)?, &declarations);
+    let foreign_references = nbe::normalize(&mut context, &declarations, &directives)?;
     let inline = inline::closed_workers(&mut context, &mut declarations, &directives)?;
 
     let resolved = context.queries.resolved(context.file_id)?;
@@ -268,6 +270,7 @@ where
         declarations: declarations.into(),
         inline,
         directives,
+        foreign_references,
         stylex_theme_imports,
         stylex_import,
         storage: context.storage,

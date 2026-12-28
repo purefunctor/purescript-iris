@@ -1,5 +1,5 @@
-import * as Control_Monad_ST_Internal from "../Control.Monad.ST.Internal/index.js";
-import * as Data_Functor from "../Data.Functor/index.js";
+import "../Control.Monad.ST.Internal/index.js";
+import "../Data.Functor/index.js";
 import "../Data.Unit/index.js";
 export function delayedRead(value) {
   return () => {
@@ -23,16 +23,12 @@ export function countDown(start) {
       if (!$condition) {
         break;
       }
-      let $int;
       const section183 = remaining;
       const $value = section183 - (1 | 0) | 0;
-      $int = remaining = $value;
-      const $function$1 = Data_Functor.void(Control_Monad_ST_Internal.functorST);
-      (/* @__PURE__ */ $function$1(() => {
-        const section200 = steps;
-        const $value$1 = section200 + (1 | 0) | 0;
-        return steps = $value$1;
-      }))();
+      remaining = $value;
+      const section200 = steps;
+      const $value$1 = section200 + (1 | 0) | 0;
+      steps = $value$1;
     }
     return steps;
   };
@@ -45,8 +41,8 @@ export const closureWrites = /* @__PURE__ */ (() => {
       const $value = section104 + (1 | 0) | 0;
       return reference = $value;
     };
-    const $int = increment();
-    const $int$1 = increment();
+    increment();
+    increment();
     return reference;
   };
 })();

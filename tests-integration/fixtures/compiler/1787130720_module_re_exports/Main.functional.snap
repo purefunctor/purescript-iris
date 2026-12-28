@@ -9,7 +9,7 @@ source: tests-integration/src/fixtures.rs
 
 @export constructorValue = Just 42
 
-@export operatorValue = append 23 9
+@export operatorValue = 23
 
 @export localCollision = append
 
@@ -17,6 +17,6 @@ source: tests-integration/src/fixtures.rs
 
 @export hostileResult = await
 
-@export measured = measure measureInt 41
+@export measured = 41
 
 @export transitiveMarker = marker

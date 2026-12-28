@@ -7,8 +7,7 @@ source: tests-integration/src/fixtures.rs
 
 @export lastValue = \values%4:Heap -> values%4:Heap[integer.subtract (array.length values%4:Heap) 1]
 
-@export indexWith = \partialDict%5:Heap ->
-  \values%6:Heap -> unsafeIndex partialDict%5:Heap values%6:Heap
+@export indexWith = \partialDict%5:Heap -> \values%6:Heap -> runFn2 unsafeIndexImpl values%6:Heap
 
 @export readTwice = \values%7:Heap i%8:Unboxed(Int) ->
   if boolean.or (integer.less_than i%8:Unboxed(Int) 0) (integer.greater_than_or_equal i%8:Unboxed(Int) (array.length values%7:Heap))

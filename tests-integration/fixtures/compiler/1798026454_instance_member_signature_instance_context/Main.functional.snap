@@ -12,4 +12,4 @@ source: tests-integration/src/fixtures.rs
 @export instance extractBox = \valueADict%2:Heap ->
   { extract: \$box%3:Heap@(_) -> value valueADict%2:Heap }
 
-@export extracted = extract (extractBox valueInt) (Box 7)
+@export extracted = 42

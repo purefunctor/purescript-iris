@@ -3,12 +3,15 @@ source: tests-integration/src/fixtures.rs
 ---
 @export partial = \n%1:Unboxed(Int) ->
   let
-    f%0:Heap = capture n%1:Unboxed(Int)
-  in [f%0:Heap 2, f%0:Heap 3]
+    a%31:Uniform = observe n%1:Unboxed(Int)
+  in [a%31:Uniform, a%31:Uniform]
 
 @export discarded = \b%2:Unboxed(Boolean) ->
-  | b%2:Unboxed(Boolean) -> keep 42 (capture -1 0)
-  | otherwise -> 7
+  if b%2:Unboxed(Boolean)
+    then let
+      a%30:Uniform = observe -1
+    in 42
+    else 7
 
 @export shared = \n%3:Unboxed(Int) -> twice { value: n%3:Unboxed(Int) }
 
@@ -25,39 +28,41 @@ source: tests-integration/src/fixtures.rs
         Empty, Empty ->
           true
         Item left0%7:Unboxed(Int), Item right0%8:Unboxed(Int) ->
-          if integer.equal left0%7:Unboxed(Int) right0%8:Unboxed(Int) then true else false
+          integer.equal left0%7:Unboxed(Int) right0%8:Unboxed(Int)
         _, _ ->
           false
 }
 
 @export same = \x%9:Heap y%10:Heap ->
-  eq
-    (eqRec
-      <trivial evidence>
-      (eqRowCons
-        (eqRowCons
-          (eqRowCons eqRowNil <trivial evidence> (symbol "middle") (eqMaybe eqMiddle))
-          <trivial evidence>
-          (symbol "last")
-          eqString)
-        <trivial evidence>
-        (symbol "first")
-        eqInt))
-    x%9:Heap
-    y%10:Heap
+  let
+    tail%27:Unboxed(Boolean) = case x%9:Heap.middle, y%10:Heap.middle of
+      Nothing, Nothing ->
+        true
+      Just left0%23:Uniform, Just right0%24:Uniform ->
+        case left0%23:Uniform, right0%24:Uniform of
+          Empty, Empty ->
+            true
+          Item left0%25:Unboxed(Int), Item right0%26:Unboxed(Int) ->
+            integer.equal left0%25:Unboxed(Int) right0%26:Unboxed(Int)
+          _, _ ->
+            false
+      _, _ ->
+        false
+  in let
+    tail%28:Unboxed(Boolean) = boolean.and (string.equal x%9:Heap.last y%10:Heap.last) tail%27:Unboxed(Boolean)
+  in boolean.and (integer.equal x%9:Heap.first y%10:Heap.first) tail%28:Unboxed(Boolean)
 
 @export four = \f%11:Heap i%12:Unboxed(Int) ->
   f%11:Heap (f%11:Heap (f%11:Heap (f%11:Heap i%12:Unboxed(Int))))
 
 @export large = \n%15:Unboxed(Int) ->
   let
-    sixteen%16:Heap = four
-      (four (\i%18:Unboxed(Int) -> integer.add (capture i%18:Unboxed(Int) 0) 1))
+    sixteen%16:Heap = four (four (\i%18:Unboxed(Int) -> integer.add (observe i%18:Unboxed(Int)) 1))
   in let
     run%13:Heap = four (four (four sixteen%16:Heap))
   in let
-    seed%14:Heap = capture n%15:Unboxed(Int)
-  in [run%13:Heap (seed%14:Heap 3),
-    run%13:Heap (integer.add (seed%14:Heap 4) 1),
-    run%13:Heap (integer.add (seed%14:Heap 5) 2),
-    run%13:Heap (integer.add (seed%14:Heap 6) 3)]
+    a%19:Uniform = observe n%15:Unboxed(Int)
+  in [run%13:Heap a%19:Uniform,
+    run%13:Heap (integer.add a%19:Uniform 1),
+    run%13:Heap (integer.add a%19:Uniform 2),
+    run%13:Heap (integer.add a%19:Uniform 3)]

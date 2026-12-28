@@ -6,8 +6,8 @@ source: tests-integration/src/fixtures.rs
 @export constructor Nothing/0
 
 @export fromMaybe = \$a%0:Uniform $maybe%1:Heap ->
-  case $a%0:Uniform, $maybe%1:Heap of
-    default%2:Uniform, Just value%3:Uniform ->
-      value%3:Uniform
-    default%4:Uniform, Nothing ->
-      default%4:Uniform
+  case $maybe%1:Heap of
+    Just value%5:Uniform ->
+      value%5:Uniform
+    Nothing ->
+      $a%0:Uniform

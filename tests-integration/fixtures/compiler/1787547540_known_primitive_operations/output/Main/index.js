@@ -146,7 +146,7 @@ export function integerAddOrder($boolean) {
 }
 export function lookalikeAdd(left) {
   return (right) => {
-    return /* @__PURE__ */ Lookalike.add(Lookalike.semiringInt)(left)(right);
+    return /* @__PURE__ */ Lookalike.intAdd(left)(right);
   };
 }
 export function lookalikeNegate(value) {

@@ -2,17 +2,21 @@ import * as Data_Ord from "../Data.Ord/index.js";
 import * as Keys from "../Keys/index.js";
 export function after(left) {
   return (right) => {
-    return /* @__PURE__ */ Data_Ord.greaterThan(Keys.ordKey)(left)(right);
+    return left > right;
   };
 }
 export function before(left) {
   return (right) => {
-    return /* @__PURE__ */ Data_Ord.lessThan(Keys.ordFlag)(left)(right);
+    return left < right;
   };
 }
 export function earlier(left) {
   return (right) => {
-    return /* @__PURE__ */ Data_Ord.min(Keys.ordKey)(left)(right);
+    if (left <= right) {
+      return left;
+    } else {
+      return right;
+    }
   };
 }
 export function afterDescending(left) {
@@ -22,7 +26,7 @@ export function afterDescending(left) {
 }
 export function afterFlag(left) {
   return (right) => {
-    return /* @__PURE__ */ Data_Ord.greaterThan(Keys.ordNestedFlag)(left)(right);
+    return left > right;
   };
 }
 export function afterReverse(left) {

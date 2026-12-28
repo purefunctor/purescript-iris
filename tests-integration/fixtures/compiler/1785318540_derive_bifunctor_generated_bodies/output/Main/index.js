@@ -184,9 +184,22 @@ export const bifunctorBoth = /* @__PURE__ */ (() => {
       return (value) => {
         if (value.tag === "Both") {
           const { _1: field0 } = value;
+          let $result;
+          $case: {
+            if (field0.tag === "Tuple") {
+              const { _1: field0$1, _2: field1 } = field0;
+              $result = {
+                tag: "Tuple",
+                _1: firstFunction(field0$1),
+                _2: secondFunction(field1)
+              };
+              break $case;
+            }
+            throw $runtime.patternFailure();
+          }
           return {
             tag: "Both",
-            _1: /* @__PURE__ */ bifunctorTupleDictBimap((element) => firstFunction(element))((element$1) => secondFunction(element$1))(field0)
+            _1: $result
           };
         }
         throw $runtime.patternFailure();
@@ -200,16 +213,29 @@ export const bifunctorOneSided = /* @__PURE__ */ (() => {
       return (value) => {
         if (value.tag === "OneSidedFirst") {
           const { _1: field0 } = value;
+          let $result;
+          $case: {
+            if (field0.tag === "Tuple") {
+              const { _1: field0$1, _2: field1 } = field0;
+              $result = {
+                tag: "Tuple",
+                _1: firstFunction(field0$1),
+                _2: field1
+              };
+              break $case;
+            }
+            throw $runtime.patternFailure();
+          }
           return {
             tag: "OneSidedFirst",
-            _1: /* @__PURE__ */ bifunctorTupleDictBimap((element) => firstFunction(element))((unchanged) => unchanged)(field0)
+            _1: $result
           };
         }
         if (value.tag === "OneSidedSecond") {
-          const { _1: field0$1 } = value;
+          const { _1: field0$2 } = value;
           return {
             tag: "OneSidedSecond",
-            _1: /* @__PURE__ */ Data_Functor.map(functorTuple)((element$1) => secondFunction(element$1))(field0$1)
+            _1: /* @__PURE__ */ Data_Functor.map(functorTuple)((element) => secondFunction(element))(field0$2)
           };
         }
         throw $runtime.patternFailure();
@@ -237,9 +263,34 @@ export const bifunctorNested = /* @__PURE__ */ (() => {
       return (value) => {
         if (value.tag === "Nested") {
           const { _1: field0 } = value;
+          let $result;
+          $case: {
+            if (field0.tag === "Box") {
+              const { _1: field0$1 } = field0;
+              let $result$1;
+              $case$1: {
+                if (field0$1.tag === "Tuple") {
+                  const { _1: field0$2, _2: field1 } = field0$1;
+                  $result$1 = {
+                    tag: "Tuple",
+                    _1: firstFunction(field0$2),
+                    _2: secondFunction(field1)
+                  };
+                  break $case$1;
+                }
+                throw $runtime.patternFailure();
+              }
+              $result = {
+                tag: "Box",
+                _1: $result$1
+              };
+              break $case;
+            }
+            throw $runtime.patternFailure();
+          }
           return {
             tag: "Nested",
-            _1: /* @__PURE__ */ Data_Functor.map(functorBox)((element) => /* @__PURE__ */ bifunctorTupleDictBimap((element$1) => firstFunction(element$1))((element$2) => secondFunction(element$2))(element))(field0)
+            _1: $result
           };
         }
         throw $runtime.patternFailure();
@@ -287,9 +338,23 @@ export const bifunctorNestedTriple = /* @__PURE__ */ (() => {
       return (value) => {
         if (value.tag === "NestedTriple") {
           const { _1: field0 } = value;
+          let $result;
+          $case: {
+            if (field0.tag === "Triple") {
+              const { _1: field0$1, _2: field1, _3: field2 } = field0;
+              $result = {
+                tag: "Triple",
+                _1: field0$1,
+                _2: firstFunction(field1),
+                _3: secondFunction(field2)
+              };
+              break $case;
+            }
+            throw $runtime.patternFailure();
+          }
           return {
             tag: "NestedTriple",
-            _1: /* @__PURE__ */ Data_Bifunctor.bimap(bifunctorTriple)((element) => firstFunction(element))((element$1) => secondFunction(element$1))(field0)
+            _1: $result
           };
         }
         throw $runtime.patternFailure();
@@ -321,7 +386,18 @@ export const bifunctorReaderPair = /* @__PURE__ */ (() => {
           const { _1: field0 } = value;
           return {
             tag: "ReaderPair",
-            _1: (argument) => /* @__PURE__ */ bifunctorTupleDictBimap((element) => firstFunction(element))((element$1) => secondFunction(element$1))(field0(argument))
+            _1: (argument) => {
+              const $scrutinee = field0(argument);
+              if ($scrutinee.tag === "Tuple") {
+                const { _1: field0$1, _2: field1 } = $scrutinee;
+                return {
+                  tag: "Tuple",
+                  _1: firstFunction(field0$1),
+                  _2: secondFunction(field1)
+                };
+              }
+              throw $runtime.patternFailure();
+            }
           };
         }
         throw $runtime.patternFailure();

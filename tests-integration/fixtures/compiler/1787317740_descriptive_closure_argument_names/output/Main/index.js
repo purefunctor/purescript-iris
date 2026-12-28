@@ -21,8 +21,7 @@ export function multiEquation($choice) {
 export function multiArgument($boolean) {
   return ($int) => {
     if ($boolean === true) {
-      const value = $int;
-      return value;
+      return $int;
     }
     if ($boolean === false) {
       return 0 | 0;

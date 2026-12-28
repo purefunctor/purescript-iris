@@ -13,8 +13,8 @@ source: tests-integration/src/fixtures.rs
 
 @export nested = record { nested { value = 3 } }
 
-@export accessValue = record { first = record.nested.value }
+@export accessValue = record { first = 2 }
 
-@export applicationBase = (identity record) { first = 2 }
+@export applicationBase = record { first = 2 }
 
-@export argument = identity (record { first = 2 })
+@export argument = record { first = 2 }

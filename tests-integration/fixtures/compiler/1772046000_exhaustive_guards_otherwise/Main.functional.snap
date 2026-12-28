@@ -9,10 +9,10 @@ source: tests-integration/src/fixtures.rs
   \section21%0:Heap ->
     case section21%0:Heap of
       Just _ ->
-        | otherwise -> 1
+        1
 
 @export test2 = \partialDict%4:Heap ->
   \section38%3:Heap ->
     case section38%3:Heap of
       Nothing ->
-        | true -> 2
+        2

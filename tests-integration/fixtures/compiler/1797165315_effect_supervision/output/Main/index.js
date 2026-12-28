@@ -1,10 +1,11 @@
 import * as $runtime from "../runtime.js";
 import * as Data_Functor from "../Data.Functor/index.js";
-import * as Data_Show from "../Data.Show/index.js";
+import "../Data.Show/index.js";
 import * as Data_Unit from "../Data.Unit/index.js";
-import * as Effect from "../Effect/index.js";
+import "../Effect/index.js";
 import * as Effect_Exception from "../Effect.Exception/index.js";
 import * as Iris_Effect_Eff from "../Iris.Effect.Eff/index.js";
+import { showArrayImpl as Data_Show_showArrayImpl, showStringImpl as Data_Show_showStringImpl } from "../Data.Show/foreign.js";
 function worker(cleanup) {
   return Iris_Effect_Eff.async(($function) => {
     return () => {
@@ -124,7 +125,11 @@ function pending(report) {
   });
 }
 export function nestedSupervision(report) {
-  return /* @__PURE__ */ Data_Functor.void(Effect.functorEffect)(Iris_Effect_Eff.run(nested(mark(report)("outer"))(mark(report)("inner"))(mark(report)("between")))(reportExit(report)));
+  const $action = Iris_Effect_Eff.run(nested(mark(report)("outer"))(mark(report)("inner"))(mark(report)("between")))(reportExit(report));
+  return () => {
+    $action();
+    return Data_Unit.unit;
+  };
 }
 export function killDetached(report) {
   return () => {
@@ -146,13 +151,15 @@ export function killDetached(report) {
         return $value$1;
       };
     });
-    const $fiber = $action();
+    $action();
     const $action$1 = report("killing detached");
-    const $unit = $action$1();
+    $action$1();
     const detached = detachedReference;
     if (detached.tag === "Just") {
       const { _1: fiber$1 } = detached;
-      return (/* @__PURE__ */ Data_Functor.void(Effect.functorEffect)(Iris_Effect_Eff.run(Iris_Effect_Eff.kill(fiber$1))(reportExit(report))))();
+      const $action$2 = Iris_Effect_Eff.run(Iris_Effect_Eff.kill(fiber$1))(reportExit(report));
+      $action$2();
+      return Data_Unit.unit;
     }
     if (detached === "Nothing") {
       return report("missing detached fiber")();
@@ -161,15 +168,17 @@ export function killDetached(report) {
   };
 }
 export function forkDuringCleanup(report) {
-  const $function = Data_Functor.void(Effect.functorEffect);
-  const forking = Iris_Effect_Eff.async(($function$1) => {
+  const forking = Iris_Effect_Eff.async(($function) => {
     const $value = /* @__PURE__ */ Data_Functor.void(Iris_Effect_Eff.functorEff)(Iris_Effect_Eff.fork(mark(report)("escaped")));
     return () => {
       return $value;
     };
   });
   const $result = Iris_Effect_Eff.run(Iris_Effect_Eff.supervise(/* @__PURE__ */ Data_Functor.void(Iris_Effect_Eff.functorEff)(Iris_Effect_Eff.fork(forking))))(reportExit(report));
-  return /* @__PURE__ */ $function($result);
+  return () => {
+    $result();
+    return Data_Unit.unit;
+  };
 }
 function cleanupAwaitingRelease(report) {
   return (releaseReference) => {
@@ -193,7 +202,7 @@ function release(report) {
     return (releaseReference) => {
       const $action = report("releasing " + label);
       return () => {
-        const $unit = $action();
+        $action();
         const stored = releaseReference.value;
         if (stored.tag === "Just") {
           const { _1: releaseEffect } = stored;
@@ -230,7 +239,7 @@ function scopedScenario(report) {
         const program = scoped(cleanupAwaitingRelease(report)(childRelease))(cleanupAwaitingRelease(report)(grandchildRelease))(body);
         const $action = Iris_Effect_Eff.run(program)(reportExit(report));
         const parent = $action();
-        const $action$1 = /* @__PURE__ */ Data_Functor.void(Effect.functorEffect)(Iris_Effect_Eff.run(Iris_Effect_Eff.kill(parent))(reportExit(report)));
+        const $action$1 = Iris_Effect_Eff.run(Iris_Effect_Eff.kill(parent))(reportExit(report));
         if (killParent) {
           $action$1();
         }
@@ -238,10 +247,10 @@ function scopedScenario(report) {
         const childLabels = $action$2();
         const $action$3 = registered("grandchild")(grandchildRelease);
         const grandchildLabels = $action$3();
-        const $action$4 = report("registered " + /* @__PURE__ */ Data_Show.show(/* @__PURE__ */ Data_Show.showArray(Data_Show.showString))([...childLabels, ...grandchildLabels]));
-        const $unit = $action$4();
+        const $action$4 = report("registered " + /* @__PURE__ */ Data_Show_showArrayImpl(Data_Show_showStringImpl)([...childLabels, ...grandchildLabels]));
+        $action$4();
         const $action$5 = release(report)("child")(childRelease);
-        const $unit$1 = $action$5();
+        $action$5();
         return release(report)("grandchild")(grandchildRelease)();
       };
     };

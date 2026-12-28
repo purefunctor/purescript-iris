@@ -17,22 +17,18 @@ function Main.main() -> Uniform
     drop v4
     v6: Heap = constant 0
     v7: Heap = constant 1
-    v9: Int = call Main.count(v6, v7, v5)
-    v8: Uniform = convert v9
-    tail call Effect.Console.logShow(v8)
+    v12: Int = call Main.count(v6, v7, v5)
+    v8: Uniform = convert v12
+    v9: Int = convert v8
+    v10: Heap = foreign Data_Show__showIntImpl(v9)
+    v11: Uniform = foreign Effect_Console__log(v10) unwind [v10]
+    drop v10
+    return v11
 
 function Main.count(v0: &Heap, v1: &Heap, v2: Int) -> Int
   b0():
     v3: Heap = constant 4
     tail call Main.go(v2, v3, v0, v1, v0, v1)
-
-function Effect.Console.logShow(v0: &Uniform) -> Uniform
-  b0():
-    v1: Int = convert v0
-    v2: Heap = foreign Data_Show__showIntImpl(v1)
-    v3: Uniform = foreign Effect_Console__log(v2) unwind [v2]
-    drop v2
-    return v3
 
 function Data.Ord.lambda$closure(v0: Heap) -> Uniform closure/0
   b0():

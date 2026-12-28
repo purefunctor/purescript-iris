@@ -1,4 +1,5 @@
 import * as Iris_Effect_Environment from "../Iris.Effect.Environment/index.js";
+import { insertKey as Iris_Effect_Environment_insertKey } from "../Iris.Effect.Environment/foreign.js";
 export function read(hasBundleTagABundleDict) {
   return (env) => ({
     tag: hasBundleTagABundleDict.service1.getService(env),
@@ -15,7 +16,10 @@ export function reordered(hasBundleClockTagIntDict) {
     })(env);
   };
 }
-export const result = /* @__PURE__ */ reordered({
-  service0: { getService: (environment) => environment["Main.Clock"] },
-  service1: { getService: (environment$1) => environment$1["Main.Tag"] }
-})(/* @__PURE__ */ Iris_Effect_Environment.join(/* @__PURE__ */ Iris_Effect_Environment.join1({})({ reflectSymbol: ($proxy) => "Main.Tag" })({})({})({ reflectSymbol: ($proxy) => "Main.Clock" })({})({}))(7 | 0)(31 | 0));
+export const result = /* @__PURE__ */ (() => {
+  const env = /* @__PURE__ */ Iris_Effect_Environment_insertKey("Main.Tag")(7 | 0)(Iris_Effect_Environment_insertKey("Main.Clock")(31 | 0)(Iris_Effect_Environment.none));
+  return {
+    tag: env["Main.Tag"],
+    clock: env["Main.Clock"]
+  };
+})();

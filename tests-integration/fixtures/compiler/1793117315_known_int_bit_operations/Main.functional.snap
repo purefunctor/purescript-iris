@@ -22,6 +22,6 @@ source: tests-integration/src/fixtures.rs
 @export bitComplement = \value%12:Unboxed(Int) -> integer.complement value%12:Unboxed(Int)
 
 @export lowByte = \value%13:Unboxed(Int) ->
-  integer.or (integer.and value%13:Unboxed(Int) 255) (integer.and (integer.complement 0) 0)
+  integer.or (integer.and value%13:Unboxed(Int) 255) (integer.and -1 0)
 
 @export partiallyAppliedAnd = and 15

@@ -1,4 +1,5 @@
 import * as Iris_Effect_Environment from "../Iris.Effect.Environment/index.js";
+import { insertKey as Iris_Effect_Environment_insertKey } from "../Iris.Effect.Environment/foreign.js";
 export function reading(hasBundleFirstSecondServicesDict) {
   return (services) => {
     const $scrutinee = hasBundleFirstSecondServicesDict.service0.getService(services);
@@ -39,9 +40,8 @@ export const inferredValue = /* @__PURE__ */ inferred({
 export const rankedValue = /* @__PURE__ */ ranked({
   service0: { getService: (environment) => environment["Services.First"] },
   service1: { getService: (environment$1) => environment$1["Services.Second"] }
-})((hasBundleFirstSecondOtherDict) => /* @__PURE__ */ reading(hasBundleFirstSecondOtherDict))(/* @__PURE__ */ Iris_Effect_Environment.join(/* @__PURE__ */ Iris_Effect_Environment.join1({})(/* @__PURE__ */ $symbol("Services.Second"))({})({})(/* @__PURE__ */ $symbol("Services.First"))({})({}))(2 | 0)(5 | 0));
-export const taggedValue = /* @__PURE__ */ tagged({
-  service0: { getService: (environment) => environment["Services.First"] },
-  service1: { getService: (environment$1) => environment$1["Services.Tagged"] },
-  service2: { getService: (environment$2) => environment$2["Services.Second"] }
-})(/* @__PURE__ */ Iris_Effect_Environment.join(/* @__PURE__ */ Iris_Effect_Environment.joinEnvironment1({})(/* @__PURE__ */ $symbol("Services.First"))({})({}))(0 | 0)(/* @__PURE__ */ Iris_Effect_Environment.join(/* @__PURE__ */ Iris_Effect_Environment.join1({})(/* @__PURE__ */ $symbol("Services.Second"))({})({})(/* @__PURE__ */ $symbol("Services.Tagged"))({})({}))(0 | 0)("tagged")));
+})((hasBundleFirstSecondOtherDict) => /* @__PURE__ */ reading(hasBundleFirstSecondOtherDict))(/* @__PURE__ */ Iris_Effect_Environment_insertKey("Services.Second")(2 | 0)(Iris_Effect_Environment_insertKey("Services.First")(5 | 0)(Iris_Effect_Environment.none)));
+export const taggedValue = /* @__PURE__ */ (() => {
+  const environment = /* @__PURE__ */ Iris_Effect_Environment_insertKey("Services.Second")(0 | 0)(Iris_Effect_Environment_insertKey("Services.Tagged")("tagged")(Iris_Effect_Environment.none));
+  return (/* @__PURE__ */ Iris_Effect_Environment_insertKey("Services.First")(0 | 0)(environment))["Services.Tagged"];
+})();

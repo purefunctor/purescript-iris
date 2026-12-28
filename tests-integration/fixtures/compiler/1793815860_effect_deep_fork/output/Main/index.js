@@ -1,7 +1,9 @@
-import * as Data_Functor from "../Data.Functor/index.js";
-import * as Data_Show from "../Data.Show/index.js";
-import * as Effect from "../Effect/index.js";
+import "../Data.Functor/index.js";
+import "../Data.Show/index.js";
+import * as Data_Unit from "../Data.Unit/index.js";
+import "../Effect/index.js";
 import * as Iris_Effect_Eff from "../Iris.Effect.Eff/index.js";
+import { showIntImpl as Data_Show_showIntImpl } from "../Data.Show/foreign.js";
 function nestedForks(depth) {
   return (environment) => {
     return {
@@ -62,8 +64,8 @@ function program(report) {
             return {
               tag: "Run",
               _1: () => {
-                const effArgument$1 = report("nested forks " + /* @__PURE__ */ showIntDictShow(forked));
-                const $unit = effArgument$1();
+                const effArgument$1 = report("nested forks " + /* @__PURE__ */ Data_Show_showIntImpl(forked));
+                effArgument$1();
                 const effArgument$2 = countdown(1e5 | 0);
                 return {
                   tag: "Bind",
@@ -72,7 +74,7 @@ function program(report) {
                     return {
                       tag: "Run",
                       _1: () => {
-                        const effArgument$3 = report("binds " + /* @__PURE__ */ showIntDictShow(counted));
+                        const effArgument$3 = report("binds " + /* @__PURE__ */ Data_Show_showIntImpl(counted));
                         const value = effArgument$3();
                         return {
                           tag: "Pure",
@@ -91,6 +93,10 @@ function program(report) {
   };
 }
 export function run(report) {
-  return /* @__PURE__ */ Data_Functor.void(Effect.functorEffect)(Iris_Effect_Eff.launch({ onUncaught: (error) => report("uncaught " + error) })(program(report)));
+  const $action = Iris_Effect_Eff.launch({ onUncaught: (error) => report("uncaught " + error) })(program(report));
+  return () => {
+    $action();
+    return Data_Unit.unit;
+  };
 }
-const showIntDictShow = /* @__PURE__ */ Data_Show.show(Data_Show.showInt);
+const showIntDictShow = Data_Show_showIntImpl;

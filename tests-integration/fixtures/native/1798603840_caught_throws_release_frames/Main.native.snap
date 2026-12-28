@@ -125,7 +125,7 @@ function Main.lambda$closure(v0: Heap) -> Uniform closure/0
 
 function Main.descend(v0: Int) -> Uniform
   b0():
-    v1: Heap = constant 88
+    v1: Heap = constant 89
     v2: Heap = foreign Data_Show__showIntImpl(v0)
     v3: Heap = string.append v1, v2
     drop v2
@@ -134,7 +134,7 @@ function Main.descend(v0: Int) -> Uniform
     branch v5 b1 b2
   b1():
     drop v3
-    v6: Heap = constant 89
+    v6: Heap = constant 90
     tail call Effect.Exception.throw(v6)
   b2():
     v7: Uniform = convert v0
@@ -426,7 +426,7 @@ function Main.report$6(v0: &Heap, v1: &Heap) -> Uniform
     v18: Uniform = field v6.0
     unpack v6/1 keep [0]
     v19: Heap = constant 31
-    v20: Heap = constant 70
+    v20: Heap = constant 71
     v21: Heap = convert v18
     v22: Heap = foreign Data_Show__showArrayImpl(v20, v21) unwind [v21]
     drop v21
@@ -476,7 +476,7 @@ function Main.report$7(v0: &Heap, v1: &Heap) -> Uniform
     v18: Uniform = field v6.0
     unpack v6/1 keep [0]
     v19: Heap = constant 31
-    v20: Heap = constant 70
+    v20: Heap = constant 71
     v21: Heap = convert v18
     v22: Heap = foreign Data_Show__showArrayImpl(v20, v21) unwind [v21]
     drop v21
@@ -676,7 +676,7 @@ function Main.report$11(v0: &Heap, v1: &Heap) -> Uniform
     v18: Uniform = field v6.0
     unpack v6/1 keep [0]
     v19: Heap = constant 31
-    v20: Heap = constant 70
+    v20: Heap = constant 71
     v21: Heap = convert v18
     v22: Heap = foreign Data_Show__showArrayImpl(v20, v21) unwind [v21]
     drop v21
@@ -768,7 +768,7 @@ function Main.lambda$closure$2(v0: Heap, v1: Uniform) -> Uniform closure/1
     v4: Boolean = integer.equal v2, v3
     branch v4 b1 b2
   b1():
-    v5: Heap = constant 67
+    v5: Heap = constant 68
     drop v0
     tail call Effect.Exception.throw(v5)
   b2():
@@ -829,7 +829,7 @@ function Main.report$13(v0: Uniform, v1: &Heap) -> Uniform
 function Main.report$14(v0: &Heap) -> Uniform
   b0():
     v1: Heap = constant 29
-    v2: Heap = constant 61
+    v2: Heap = constant 62
     v3: Uniform = foreign Effect_Exception__catchException(v1, v2)
     v4: Heap = convert v3
     v5: Int = tag v4
@@ -876,7 +876,7 @@ function Main.report$14(v0: &Heap) -> Uniform
 function Main.report$15(v0: &Heap) -> Uniform
   b0():
     v1: Heap = constant 29
-    v2: Heap = constant 60
+    v2: Heap = constant 61
     v3: Uniform = foreign Effect_Exception__catchException(v1, v2)
     v4: Heap = convert v3
     v5: Int = tag v4
@@ -922,27 +922,20 @@ function Main.report$15(v0: &Heap) -> Uniform
 function Data.List.range(v0: Int, v1: Int) -> Uniform
   b0():
     v2: Boolean = integer.equal v0, v1
-    branch v2 b3 b2
+    branch v2 b1 b2
   b1():
-    fail "guard failure"
-  b2():
-    v3: Boolean = true
-    branch v3 b5 b4
-  b3():
     tail call Data.List.singleton(v0)
+  b2():
+    v3: Boolean = integer.greater_than v0, v1
+    branch v3 b3 b4
+  b3():
+    v5: Int = 1
+    jump b5(v5)
   b4():
-    jump b1()
-  b5():
-    v4: Boolean = integer.greater_than v0, v1
-    branch v4 b6 b7
-  b6():
-    v6: Int = 1
-    jump b8(v6)
-  b7():
-    v7: Int = -1
-    jump b8(v7)
-  b8(v5: Int):
-    tail call Data.List.go(v1, v0, v5)
+    v6: Int = -1
+    jump b5(v6)
+  b5(v4: Int):
+    tail call Data.List.go(v1, v0, v4)
 
 function Data.List.Types.lambda(v0: &Heap, v1: Int) -> Uniform
   b0():
@@ -973,7 +966,7 @@ function Main.lambda$closure$3(v0: Heap, v1: Uniform) -> Uniform closure/1
   b0():
     v2: Int = convert v1
     drop v1
-    v3: Heap = constant 56
+    v3: Heap = constant 57
     v4: Heap = foreign Data_Show__showIntImpl(v2) unwind [v0]
     v5: Heap = string.append v3, v4
     drop v4
@@ -1490,33 +1483,22 @@ function Main.lambda$closure$6(v0: Heap, v1: Uniform) -> Uniform closure/1
 function Main.crashAt(v0: Int, v1: Int) -> Uniform
   b0():
     v2: Boolean = integer.equal v1, v0
-    branch v2 b3 b2
+    branch v2 b1 b2
   b1():
-    fail "guard failure"
-  b2():
-    v6: Boolean = true
-    branch v6 b5 b4
-  b3():
     v3: Heap = constant 38
     v4: Heap = foreign Data_Show__showIntImpl(v1)
     v5: Heap = string.append v3, v4
     drop v4
-    tail call Partial.Unsafe.unsafeCrashWith(v5)
-  b4():
-    jump b1()
-  b5():
+    v6: Uniform = foreign Partial___crashWith(v5) unwind [v5]
+    drop v5
+    return v6
+  b2():
     v7: Heap = constant 39
     v8: Heap = foreign Data_Show__showIntImpl(v1)
     v9: Heap = string.append v7, v8
     drop v8
     v10: Uniform = convert v9
     return v10
-
-function Partial.Unsafe.unsafeCrashWith(v0: Heap) -> Uniform
-  b0():
-    v1: Uniform = foreign Partial___crashWith(v0) unwind [v0]
-    drop v0
-    return v1
 
 function Effect.Exception.lambda$closure$5(v0: Heap) -> Uniform closure/0
   b0():
@@ -1575,18 +1557,12 @@ function Main.overApplied(v0: Int) -> Uniform
   b0():
     v1: Int = 0
     v2: Boolean = integer.equal v0, v1
-    branch v2 b3 b2
+    branch v2 b1 b2
   b1():
-    fail "guard failure"
-  b2():
-    v4: Boolean = true
-    branch v4 b5 b4
-  b3():
     v3: Heap = constant 43
-    tail call Partial.Unsafe.unsafeCrashWith(v3)
-  b4():
-    jump b1()
-  b5():
+    v4: Uniform = foreign Partial___crashWith(v3)
+    return v4
+  b2():
     v5: Uniform = convert v0
     v6: Heap = closure Main.lambda$closure$8/2 [v5]
     v7: Uniform = convert v6
@@ -1785,13 +1761,9 @@ function Main.pure'$4(v0: &Uniform) -> Uniform
 
 function Main.lambda$4(v0: &Uniform, v1: &Uniform) -> Uniform
   b0():
-    tail call Foreign.Object.mapWithKey(v1)
-
-function Foreign.Object.mapWithKey(v0: &Uniform) -> Uniform
-  b0():
-    v1: Heap = constant 54
-    v2: Uniform = foreign Foreign_Object___mapWithKey(v0, v1)
-    return v2
+    v2: Heap = constant 54
+    v3: Uniform = foreign Foreign_Object___mapWithKey(v1, v2)
+    return v3
 
 function Main.lambda$closure$11(v0: Heap, v1: Uniform, v2: Uniform) -> Uniform closure/2
   b0():
@@ -1830,54 +1802,41 @@ function Main.pure'$5(v0: &Uniform) -> Uniform
 
 function Main.lambda$5(v0: &Uniform, v1: &Uniform) -> Uniform
   b0():
-    v2: Int = 21
-    tail call Foreign.Object.lambda$2(v2, v1)
-
-function Foreign.Object.lambda$2(v0: Int, v1: &Uniform) -> Uniform
-  b0():
-    v2: Uniform = convert v0
-    v3: Heap = closure Main.crashAt$closure/1 [v2]
-    v4: Uniform = foreign Foreign_Object___fmapObject(v1, v3) unwind [v3]
-    drop v3
-    return v4
+    v2: Heap = constant 55
+    v3: Uniform = foreign Foreign_Object___fmapObject(v1, v2)
+    return v3
 
 function Main.crashAt$closure(v0: Heap, v1: Uniform) -> Uniform closure/1
   b0():
-    v2: Uniform = capture v0.0
-    v3: Int = convert v2
-    v4: Int = convert v1
+    v2: Int = convert v1
     drop v1
-    v5: Boolean = integer.equal v4, v3
-    branch v5 b3 b2
+    v3: Int = 21
+    v4: Boolean = integer.equal v2, v3
+    branch v4 b1 b2
   b1():
-    fail "guard failure"
-  b2():
-    v9: Boolean = true
-    branch v9 b5 b4
-  b3():
-    v6: Heap = constant 38
-    v7: Heap = foreign Data_Show__showIntImpl(v4) unwind [v0]
-    v8: Heap = string.append v6, v7
+    v5: Heap = constant 38
+    v6: Heap = foreign Data_Show__showIntImpl(v2) unwind [v0]
+    v7: Heap = string.append v5, v6
+    drop v6
+    v8: Uniform = foreign Partial___crashWith(v7) unwind [v0, v7]
     drop v7
     drop v0
-    tail call Partial.Unsafe.unsafeCrashWith(v8)
-  b4():
-    jump b1()
-  b5():
-    v10: Heap = constant 39
-    v11: Heap = foreign Data_Show__showIntImpl(v4) unwind [v0]
-    v12: Heap = string.append v10, v11
-    drop v11
-    v13: Uniform = convert v12
+    return v8
+  b2():
+    v9: Heap = constant 39
+    v10: Heap = foreign Data_Show__showIntImpl(v2) unwind [v0]
+    v11: Heap = string.append v9, v10
+    drop v10
+    v12: Uniform = convert v11
     drop v0
-    return v13
+    return v12
 
 function Foreign.Object.lambda$closure(v0: Heap) -> Uniform closure/0
   b0():
     v1: Uniform = capture v0.0
     v2: Heap = convert v1
     v3: Uniform = foreign Foreign_Object_ST__new() unwind [v0]
-    v4: Heap = constant 55
+    v4: Heap = constant 56
     v5: Uniform = convert v4
     v6: Uniform = convert v2
     v7: Heap = foreign Data_Array__fromFoldableImpl(v5, v6) unwind [v0, v3]
@@ -1889,7 +1848,7 @@ function Foreign.Object.lambda$closure(v0: Heap) -> Uniform closure/0
     branch v11 b2 b3
   b2():
     v12: Uniform = index v7[v10]
-    v13: Uniform = call Foreign.Object.lambda$3(v12, v3) unwind [v0, v3, v7]
+    v13: Uniform = call Foreign.Object.lambda$2(v12, v3) unwind [v0, v3, v7]
     drop v13
     v14: Int = 1
     v15: Int = integer.add v10, v14
@@ -1910,7 +1869,7 @@ function Data.Foldable.foldrArray$closure(v0: Heap, v1: Uniform, v2: Uniform, v3
     drop v0
     return v6
 
-function Foreign.Object.lambda$3(v0: &Uniform, v1: &Uniform) -> Uniform
+function Foreign.Object.lambda$2(v0: &Uniform, v1: &Uniform) -> Uniform
   b0():
     v2: Heap = convert v0
     v3: Heap = convert v0
@@ -1925,13 +1884,9 @@ function Foreign.Object.lambda$3(v0: &Uniform, v1: &Uniform) -> Uniform
     v8: Heap = convert v7
     v9: Uniform = field v3.1
     v10: Uniform = foreign Foreign_Object_ST__poke(v8, v9, v1)
-    tail call Data.Function.const(v10)
-
-function Data.Function.const(v0: Uniform) -> Uniform
-  b0():
-    drop v0
-    v1: Uniform = unit
-    return v1
+    drop v10
+    v11: Uniform = unit
+    return v11
 
 function closure$4(v0: Heap) -> Uniform closure/0
   b0():
@@ -2000,7 +1955,7 @@ function Data.List.Types.lambda$3(v0: &Heap, v1: Int, v2: Uniform, v3: Uniform) 
     v13: Uniform = field v0.0
     v14: Uniform = field v0.1
     v15: Heap = convert v14
-    v16: Heap = constant 57
+    v16: Heap = constant 58
     dup v13
     tail call Data.List.Types.lambda$4(v15, v1, v16, v2, v3, v13)
 
@@ -2027,7 +1982,7 @@ function Main.lambda$closure$12(v0: Heap, v1: Uniform, v2: Uniform) -> Uniform c
     v6: Boolean = integer.equal v4, v5
     branch v6 b1 b2
   b1():
-    v7: Heap = constant 58
+    v7: Heap = constant 59
     v8: Heap = foreign Data_Show__showIntImpl(v3) unwind [v0]
     v9: Heap = string.append v7, v8
     drop v8
@@ -2073,7 +2028,7 @@ function Data.List.Types.lambda$4(v0: &Heap, v1: Int, v2: &Heap, v3: Uniform, v4
     v21: Uniform = convert v2
     dup v21
     v22: Heap = closure Data.Function.flip$closure/1 [v21, v3]
-    v23: Heap = constant 57
+    v23: Heap = constant 58
     dup v16
     tail call Data.List.Types.lambda$5(v18, v20, v22, v23, v4, v5, v16)
 
@@ -2143,7 +2098,7 @@ function Data.List.Types.lambda$5(v0: &Heap, v1: Heap, v2: Heap, v3: &Heap, v4: 
     v24: Uniform = convert v3
     dup v24
     v25: Heap = closure Data.Function.flip$closure/1 [v24, v4]
-    v26: Heap = constant 57
+    v26: Heap = constant 58
     dup v18
     tail call Data.List.Types.lambda$5(v20, v23, v25, v26, v5, v6, v18)
 
@@ -2207,7 +2162,7 @@ function Main.lambda$6(v0: Int, v1: Int) -> Uniform
     v3: Boolean = integer.equal v1, v2
     branch v3 b1 b2
   b1():
-    v4: Heap = constant 58
+    v4: Heap = constant 59
     v5: Heap = foreign Data_Show__showIntImpl(v0)
     v6: Heap = string.append v4, v5
     drop v5
@@ -2251,7 +2206,7 @@ function Data.Function.flip$4(v0: &Uniform, v1: Int) -> Uniform
 function Data.List.singleton(v0: Int) -> Uniform
   b0():
     v1: Uniform = convert v0
-    v2: Heap = constant 59
+    v2: Heap = constant 60
     v3: Uniform = convert v2
     v4: Heap = construct 1 [v1, v3]
     v5: Uniform = convert v4
@@ -2260,53 +2215,38 @@ function Data.List.singleton(v0: Int) -> Uniform
 function Data.List.go(v0: Int, v1: Int, v2: Int) -> Uniform
   b0():
     v3: Boolean = integer.equal v0, v1
-    branch v3 b3 b2
+    branch v3 b1 b2
   b1():
-    fail "guard failure"
-  b2():
-    v9: Boolean = true
-    branch v9 b5 b4
-  b3():
     v4: Uniform = convert v0
-    v5: Heap = constant 59
+    v5: Heap = constant 60
     v6: Uniform = convert v5
     v7: Heap = construct 1 [v4, v6]
     v8: Uniform = convert v7
     return v8
-  b4():
-    jump b1()
-  b5():
-    v10: Int = integer.add v0, v2
-    v11: Uniform = convert v0
-    v12: Heap = constant 59
-    v13: Uniform = convert v12
-    v14: Heap = construct 1 [v11, v13]
-    tail call Data.List.go$2(v10, v1, v2, v14)
+  b2():
+    v9: Int = integer.add v0, v2
+    v10: Uniform = convert v0
+    v11: Heap = constant 60
+    v12: Uniform = convert v11
+    v13: Heap = construct 1 [v10, v12]
+    tail call Data.List.go$2(v9, v1, v2, v13)
 
 function Data.List.go$2(v0: Int, v1: Int, v2: Int, v3: Heap) -> Uniform
   b0():
     v4: Boolean = integer.equal v0, v1
-    branch v4 b3 b2
+    branch v4 b1 b2
   b1():
-    fail "guard failure"
-  b2():
-    v9: Boolean = true
-    branch v9 b5 b4
-  b3():
     v5: Uniform = convert v0
     v6: Uniform = convert v3
     v7: Heap = construct 1 [v5, v6]
     v8: Uniform = convert v7
     return v8
-  b4():
-    drop v3
-    jump b1()
-  b5():
-    v10: Int = integer.add v0, v2
-    v11: Uniform = convert v0
-    v12: Uniform = convert v3
-    v13: Heap = construct 1 [v11, v12]
-    tail call Data.List.go$2(v10, v1, v2, v13)
+  b2():
+    v9: Int = integer.add v0, v2
+    v10: Uniform = convert v0
+    v11: Uniform = convert v3
+    v12: Heap = construct 1 [v10, v11]
+    tail call Data.List.go$2(v9, v1, v2, v12)
 
 function Effect.Exception.lambda$closure$10(v0: Heap) -> Uniform closure/0
   b0():
@@ -2323,11 +2263,12 @@ function Main.pure'$6() -> Uniform
     v2: Heap = convert v1
     v3: Uniform = ref.read v2
     drop v2
-    v4: Uniform = call Main.lambda$7(v3) unwind [v3]
+    v5: Int = call Main.lambda$7(v3) unwind [v3]
     drop v3
+    v4: Uniform = convert v5
     return v4
 
-function Main.lambda$7(v0: &Uniform) -> Uniform
+function Main.lambda$7(v0: &Uniform) -> Int
   b0():
     v1: Int = 0
     v2: Int = 40
@@ -2337,7 +2278,7 @@ function Main.lambda$7(v0: &Uniform) -> Uniform
     v6: Uniform = call Main.mapList(v5, v4)
     v7: Heap = convert v6
     v8: Int = 0
-    tail call Data.List.Types.lambda$6(v7, v8)
+    tail call Data.List.lambda(v7, v8)
 
 function Main.mapList(v0: Int, v1: Heap) -> Uniform
   b0():
@@ -2352,7 +2293,7 @@ function Main.mapList(v0: Int, v1: Heap) -> Uniform
     branch v9 b4 b3
   b2():
     drop v1
-    v5: Heap = constant 59
+    v5: Heap = constant 60
     v6: Uniform = convert v5
     return v6
   b3():
@@ -2371,7 +2312,7 @@ function Main.mapList(v0: Int, v1: Heap) -> Uniform
     v17: Uniform = convert v16
     return v17
 
-function Data.List.Types.lambda$6(v0: Heap, v1: Int) -> Uniform
+function Data.List.lambda(v0: Heap, v1: Int) -> Int
   b0():
     v2: Int = tag v0
     v3: Int = 0
@@ -2384,56 +2325,18 @@ function Data.List.Types.lambda$6(v0: Heap, v1: Int) -> Uniform
     branch v8 b4 b3
   b2():
     drop v0
-    v5: Uniform = convert v1
-    return v5
+    return v1
   b3():
     drop v0
     fail "pattern match failure"
   b4():
     v9: Uniform = field v0.0
     v10: Uniform = field v0.1
-    unpack v0/2 keep [0, 1]
+    unpack v0/2 keep [1]
     v11: Heap = convert v10
-    v13: Int = call Data.List.lambda(v1, v9) unwind [v9, v11]
-    drop v9
-    v12: Uniform = convert v13
-    tail call Data.List.Types.lambda$7(v11, v12)
-
-function Data.List.lambda(v0: Int, v1: &Uniform) -> Int
-  b0():
-    v2: Int = 1
-    v3: Int = integer.add v0, v2
-    return v3
-
-function Data.List.Types.lambda$7(v0: Heap, v1: Uniform) -> Uniform
-  b0():
-    v2: Int = tag v0
-    v3: Int = 0
-    v4: Boolean = integer.equal v2, v3
-    branch v4 b2 b1
-  b1():
-    v5: Int = tag v0
-    v6: Int = 1
-    v7: Boolean = integer.equal v5, v6
-    branch v7 b4 b3
-  b2():
-    drop v0
-    return v1
-  b3():
-    drop v0
-    drop v1
-    fail "pattern match failure"
-  b4():
-    v8: Uniform = field v0.0
-    v9: Uniform = field v0.1
-    unpack v0/2 keep [0, 1]
-    v10: Heap = convert v9
-    v11: Int = convert v1
-    drop v1
-    v13: Int = call Data.List.lambda(v11, v8) unwind [v8, v10]
-    drop v8
-    v12: Uniform = convert v13
-    tail call Data.List.Types.lambda$7(v10, v12)
+    v12: Int = 1
+    v13: Int = integer.add v1, v12
+    tail call Data.List.lambda(v11, v13)
 
 function Effect.Exception.lambda$closure$11(v0: Heap) -> Uniform closure/0
   b0():
@@ -2456,15 +2359,15 @@ function Main.pure'$7() -> Uniform
 
 function Main.lambda$8(v0: &Uniform) -> Uniform
   b0():
-    v1: Heap = constant 62
+    v1: Heap = constant 63
     v2: Uniform = convert v1
-    v3: Heap = constant 63
+    v3: Heap = constant 64
     v4: Uniform = convert v3
-    v5: Heap = constant 64
+    v5: Heap = constant 65
     v6: Uniform = convert v5
-    v7: Heap = constant 65
+    v7: Heap = constant 66
     v8: Uniform = convert v7
-    v9: Heap = constant 66
+    v9: Heap = constant 67
     v10: Int = 0
     v11: Uniform = convert v10
     v12: Heap = foreign Data_Unfoldable__unfoldrArrayImpl(v2, v4, v6, v8, v9, v11)
@@ -2497,7 +2400,7 @@ function Data.Maybe.maybe$closure(v0: Heap, v1: Uniform) -> Uniform closure/1
     unpack v2/1 keep [0]
     v12: Boolean = false
     drop v0
-    tail call Data.Function.const$2(v12, v11)
+    tail call Data.Function.const(v12, v11)
 
 function Data.Maybe.fromJust$closure(v0: Heap, v1: Uniform) -> Uniform closure/1
   b0():
@@ -2566,7 +2469,7 @@ function Main.lambda$closure$14(v0: Heap, v1: Uniform) -> Uniform closure/1
     drop v0
     return v11
 
-function Data.Function.const$2(v0: Boolean, v1: Uniform) -> Uniform
+function Data.Function.const(v0: Boolean, v1: Uniform) -> Uniform
   b0():
     drop v1
     v2: Uniform = convert v0
@@ -2650,9 +2553,9 @@ function Main.pure'$8(v0: &Heap) -> Uniform
 
 function Main.lambda$9(v0: &Uniform, v1: &Heap) -> Uniform
   b0():
-    v2: Heap = constant 68
+    v2: Heap = constant 69
     v3: Heap = foreign Data_Functor__arrayMap(v2, v1)
-    v4: Heap = constant 69
+    v4: Heap = constant 70
     v5: Heap = foreign Data_Show__showArrayImpl(v4, v3) unwind [v3]
     drop v3
     v6: Uniform = convert v5
@@ -2705,8 +2608,8 @@ function Main.pure'$9(v0: Heap) -> Uniform
 function Main.lambda$10(v0: &Uniform, v1: Heap) -> Uniform
   b0():
     v2: Heap = foreign Data_Array__reverse(owned v1)
-    v3: Heap = constant 71
-    v4: Heap = constant 72
+    v3: Heap = constant 72
+    v4: Heap = constant 73
     v5: Heap = foreign Data_Array__sortByImpl(v3, v4, v2) unwind [v2]
     drop v2
     v6: Uniform = convert v5
@@ -2720,37 +2623,32 @@ function Main.compareUntil$closure(v0: Heap, v1: Uniform, v2: Uniform) -> Unifor
     drop v2
     v5: Int = 31
     v6: Boolean = integer.equal v3, v5
-    branch v6 b3 b2
+    branch v6 b1 b2
   b1():
-    fail "guard failure"
-  b2():
-    v10: Boolean = true
-    branch v10 b5 b4
-  b3():
-    v7: Heap = constant 73
+    v7: Heap = constant 74
     v8: Heap = foreign Data_Show__showIntImpl(v3) unwind [v0]
     v9: Heap = string.append v7, v8
     drop v8
+    v10: Uniform = foreign Partial___crashWith(v9) unwind [v0, v9]
+    drop v9
     drop v0
-    tail call Partial.Unsafe.unsafeCrashWith(v9)
-  b4():
-    jump b1()
-  b5():
+    return v10
+  b2():
     v11: Boolean = integer.less_than v3, v4
-    branch v11 b6 b7
-  b6():
-    v14: Heap = constant 74
-    jump b10(v14)
-  b7():
+    branch v11 b3 b4
+  b3():
+    v14: Heap = constant 75
+    jump b7(v14)
+  b4():
     v12: Boolean = integer.equal v3, v4
-    branch v12 b8 b9
-  b8():
-    v15: Heap = constant 75
-    jump b10(v15)
-  b9():
-    v16: Heap = constant 76
-    jump b10(v16)
-  b10(v13: Heap):
+    branch v12 b5 b6
+  b5():
+    v15: Heap = constant 76
+    jump b7(v15)
+  b6():
+    v16: Heap = constant 77
+    jump b7(v16)
+  b7(v13: Heap):
     v17: Uniform = convert v13
     drop v0
     return v17
@@ -2816,7 +2714,7 @@ function Main.pure'$10(v0: &Heap) -> Uniform
 
 function Main.lambda$11(v0: &Uniform, v1: &Heap) -> Uniform
   b0():
-    v2: Heap = constant 77
+    v2: Heap = constant 78
     v3: Heap = foreign Data_Array__zipWithImpl(v2, v1, v1)
     v4: Uniform = convert v3
     return v4
@@ -2861,7 +2759,7 @@ function Main.pure'$11(v0: &Heap) -> Uniform
 
 function Main.lambda$12(v0: &Uniform, v1: &Heap) -> Uniform
   b0():
-    v2: Heap = constant 78
+    v2: Heap = constant 79
     v3: Heap = constant 47
     v4: Uniform = convert v3
     v5: Heap = foreign Data_Array__scanrImpl(v2, v4, v1)
@@ -2906,7 +2804,7 @@ function Main.pure'$12(v0: &Heap) -> Uniform
 
 function Main.lambda$13(v0: &Uniform, v1: &Heap) -> Uniform
   b0():
-    v2: Heap = constant 79
+    v2: Heap = constant 80
     v3: Heap = constant 47
     v4: Uniform = convert v3
     v5: Heap = foreign Data_Array__scanlImpl(v2, v4, v1)
@@ -2951,7 +2849,7 @@ function Main.pure'$13(v0: &Heap) -> Uniform
 
 function Main.lambda$14(v0: &Uniform, v1: &Heap) -> Uniform
   b0():
-    v2: Heap = constant 80
+    v2: Heap = constant 81
     v3: Heap = foreign Data_Array__partitionImpl(v2, v1)
     v4: Uniform = v3.yes
     dup v4
@@ -2995,7 +2893,7 @@ function Main.pure'$14(v0: &Heap) -> Uniform
 
 function Main.lambda$15(v0: &Uniform, v1: &Heap) -> Uniform
   b0():
-    v2: Heap = constant 81
+    v2: Heap = constant 82
     v3: Heap = foreign Data_Array__filterImpl(v2, v1)
     v4: Uniform = convert v3
     return v4
@@ -3037,7 +2935,7 @@ function Main.pure'$15(v0: &Heap) -> Uniform
 
 function Main.lambda$16(v0: &Uniform, v1: &Heap) -> Uniform
   b0():
-    v2: Heap = constant 82
+    v2: Heap = constant 83
     v3: Heap = foreign Control_Bind__arrayBind(v1, v2)
     v4: Uniform = convert v3
     return v4
@@ -3048,7 +2946,7 @@ function Main.lambda$closure$23(v0: Heap, v1: Uniform) -> Uniform closure/1
     drop v1
     v3: Int = 12
     v4: Uniform = call Main.crashAt(v3, v2) unwind [v0]
-    v5: Heap = constant 83
+    v5: Heap = constant 84
     v6: Uniform = convert v5
     v7: Heap = array [v4, v6]
     v8: Uniform = convert v7
@@ -3078,9 +2976,9 @@ function Main.pure'$16(v0: &Heap) -> Uniform
 
 function Main.lambda$17(v0: &Uniform, v1: &Heap) -> Uniform
   b0():
-    v2: Heap = constant 84
+    v2: Heap = constant 85
     v3: Uniform = convert v2
-    v4: Heap = constant 85
+    v4: Heap = constant 86
     v5: Uniform = convert v4
     v6: Heap = array [v3, v5]
     v7: Heap = foreign Control_Apply__arrayApply(v6, v1) unwind [v6]
@@ -3094,22 +2992,17 @@ function Main.crashAt$closure$2(v0: Heap, v1: Uniform) -> Uniform closure/1
     drop v1
     v3: Int = 99
     v4: Boolean = integer.equal v2, v3
-    branch v4 b3 b2
+    branch v4 b1 b2
   b1():
-    fail "guard failure"
-  b2():
-    v8: Boolean = true
-    branch v8 b5 b4
-  b3():
     v5: Heap = constant 38
     v6: Heap = foreign Data_Show__showIntImpl(v2) unwind [v0]
     v7: Heap = string.append v5, v6
     drop v6
+    v8: Uniform = foreign Partial___crashWith(v7) unwind [v0, v7]
+    drop v7
     drop v0
-    tail call Partial.Unsafe.unsafeCrashWith(v7)
-  b4():
-    jump b1()
-  b5():
+    return v8
+  b2():
     v9: Heap = constant 39
     v10: Heap = foreign Data_Show__showIntImpl(v2) unwind [v0]
     v11: Heap = string.append v9, v10
@@ -3124,22 +3017,17 @@ function Main.crashAt$closure$3(v0: Heap, v1: Uniform) -> Uniform closure/1
     drop v1
     v3: Int = 3
     v4: Boolean = integer.equal v2, v3
-    branch v4 b3 b2
+    branch v4 b1 b2
   b1():
-    fail "guard failure"
-  b2():
-    v8: Boolean = true
-    branch v8 b5 b4
-  b3():
     v5: Heap = constant 38
     v6: Heap = foreign Data_Show__showIntImpl(v2) unwind [v0]
     v7: Heap = string.append v5, v6
     drop v6
+    v8: Uniform = foreign Partial___crashWith(v7) unwind [v0, v7]
+    drop v7
     drop v0
-    tail call Partial.Unsafe.unsafeCrashWith(v7)
-  b4():
-    jump b1()
-  b5():
+    return v8
+  b2():
     v9: Heap = constant 39
     v10: Heap = foreign Data_Show__showIntImpl(v2) unwind [v0]
     v11: Heap = string.append v9, v10
@@ -3171,7 +3059,7 @@ function Main.pure'$17(v0: &Heap) -> Uniform
 
 function Main.lambda$18(v0: &Uniform, v1: &Heap) -> Uniform
   b0():
-    v2: Heap = constant 86
+    v2: Heap = constant 87
     v3: Heap = foreign Data_FunctorWithIndex__mapWithIndexArray(v2, v1)
     v4: Uniform = convert v3
     return v4
@@ -3209,7 +3097,7 @@ function Main.pure'$18(v0: &Heap) -> Uniform
 
 function Main.lambda$19(v0: &Uniform, v1: &Heap) -> Uniform
   b0():
-    v2: Heap = constant 87
+    v2: Heap = constant 88
     v3: Heap = foreign Data_Functor__arrayMap(v2, v1)
     v4: Uniform = convert v3
     return v4
@@ -3220,22 +3108,17 @@ function Main.crashAt$closure$4(v0: Heap, v1: Uniform) -> Uniform closure/1
     drop v1
     v3: Int = 50
     v4: Boolean = integer.equal v2, v3
-    branch v4 b3 b2
+    branch v4 b1 b2
   b1():
-    fail "guard failure"
-  b2():
-    v8: Boolean = true
-    branch v8 b5 b4
-  b3():
     v5: Heap = constant 38
     v6: Heap = foreign Data_Show__showIntImpl(v2) unwind [v0]
     v7: Heap = string.append v5, v6
     drop v6
+    v8: Uniform = foreign Partial___crashWith(v7) unwind [v0, v7]
+    drop v7
     drop v0
-    tail call Partial.Unsafe.unsafeCrashWith(v7)
-  b4():
-    jump b1()
-  b5():
+    return v8
+  b2():
     v9: Heap = constant 39
     v10: Heap = foreign Data_Show__showIntImpl(v2) unwind [v0]
     v11: Heap = string.append v9, v10
@@ -3265,7 +3148,7 @@ function Main.lambda$closure$25(v0: Heap) -> Uniform closure/0
 
 function Main.descend$2(v0: Int) -> Uniform
   b0():
-    v1: Heap = constant 88
+    v1: Heap = constant 89
     v2: Heap = foreign Data_Show__showIntImpl(v0)
     v3: Heap = string.append v1, v2
     drop v2
@@ -3274,7 +3157,7 @@ function Main.descend$2(v0: Int) -> Uniform
     branch v5 b1 b2
   b1():
     drop v3
-    v6: Heap = constant 89
+    v6: Heap = constant 90
     tail call Effect.Exception.throw$2(v6)
   b2():
     v7: Int = 1
@@ -3318,4 +3201,4 @@ nested handlers threw rethrown bottom
 after everything returned 1830
 
 -- statistics
-allocations=1990 reuses=31 peak_bytes=8016 immortal_bytes=528 live_bytes=0 live_objects=0
+allocations=1989 reuses=31 peak_bytes=8016 immortal_bytes=528 live_bytes=0 live_objects=0

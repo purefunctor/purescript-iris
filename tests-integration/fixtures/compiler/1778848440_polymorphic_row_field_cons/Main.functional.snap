@@ -9,4 +9,4 @@ source: tests-integration/src/fixtures.rs
 
 @export slot = \consLabelSlotQueryOutputDict%2:Heap -> \$proxy%0:Heap@(_) $key%1:Uniform@(_) -> Html
 
-@export test = \key%3:Uniform -> slot <trivial evidence> _child key%3:Uniform
+@export test = \key%3:Uniform -> Html

@@ -14,14 +14,14 @@ delay = \milliseconds%1:Unboxed(Int) ->
         in \environment%4:Heap ->
           Run (uncurried \ ->
             uncurried.call effect.bind effArgument%3:Uniform
-              \value%125:Uniform -> effect.pure (Pure value%125:Uniform)())))
+              \value%126:Uniform -> effect.pure (Pure value%126:Uniform)())))
 
 describe = \section137%5:Heap ->
   case section137%5:Heap of
     Left error%6:Heap ->
       string.append "failed " error%6:Heap
     Right value%7:Unboxed(Int) ->
-      string.append "succeeded " (showIntDictShow value%7:Unboxed(Int))
+      string.append "succeeded " (showIntImpl value%7:Unboxed(Int))
 
 describeExit = \section179%8:Heap ->
   case section179%8:Heap of
@@ -203,13 +203,13 @@ program = \report%92:Heap ->
                       ))))())))())))())))())
 
 @export run = \report%124:Heap ->
-  void functorEffect
-    (launch
-      {
-        onUncaught:
-          \code%123:Unboxed(Int) ->
-            report%124:Heap (string.append "uncaught " (showIntDictShow code%123:Unboxed(Int)))
-      }
-      (program report%124:Heap))
+  effect.bind (launch
+    {
+      onUncaught:
+        \code%123:Unboxed(Int) ->
+          report%124:Heap (string.append "uncaught " (showIntImpl code%123:Unboxed(Int)))
+    }
+    (program report%124:Heap))
+    \ignored%125:Uniform -> effect.pure unit
 
-showIntDictShow = show showInt
+showIntDictShow = showIntImpl

@@ -24,9 +24,13 @@ function Main.main() -> Uniform
     v11: Int = convert v10
     drop v10
     v12: Int = 0
-    v14: Int = call Main.loop(v11, v5, v12)
-    v13: Uniform = convert v14
-    tail call Effect.Console.logShow(v13)
+    v17: Int = call Main.loop(v11, v5, v12)
+    v13: Uniform = convert v17
+    v14: Int = convert v13
+    v15: Heap = foreign Data_Show__showIntImpl(v14)
+    v16: Uniform = foreign Effect_Console__log(v15) unwind [v15]
+    drop v15
+    return v16
 
 function Main.loop(v0: Int, v1: Int, v2: Int) -> Int
   b0():
@@ -58,14 +62,6 @@ function Main.loop(v0: Int, v1: Int, v2: Int) -> Int
     v21: Int = 100003
     v22: Int = integer.modulo v20, v21
     tail call Main.loop(v0, v7, v22)
-
-function Effect.Console.logShow(v0: &Uniform) -> Uniform
-  b0():
-    v1: Int = convert v0
-    v2: Heap = foreign Data_Show__showIntImpl(v1)
-    v3: Uniform = foreign Effect_Console__log(v2) unwind [v2]
-    drop v2
-    return v3
 
 function Main.counter(v0: &Heap, v1: Int) -> Uniform
   b0():

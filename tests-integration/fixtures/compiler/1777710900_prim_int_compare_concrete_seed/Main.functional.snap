@@ -5,11 +5,10 @@ source: tests-integration/src/fixtures.rs
 
 @export assertLesser = \compareLRLTDict%1:Heap -> Proxy
 
-@export weakenZeroToNegOne = \compareHGTDict%2:Heap -> assertGreater <trivial evidence>
+@export weakenZeroToNegOne = \compareHGTDict%2:Heap -> Proxy
 
-@export weakenZeroToNegTwo = \compareHGTDict%3:Heap -> assertGreater <trivial evidence>
+@export weakenZeroToNegTwo = \compareHGTDict%3:Heap -> Proxy
 
-@export weakenZeroLT = \compareHLTDict%4:Heap -> assertLesser <trivial evidence>
+@export weakenZeroLT = \compareHLTDict%4:Heap -> Proxy
 
-@export chainAbstractAndConcrete = \compareHKGTDict%5:Heap compareKGTDict%6:Heap ->
-  assertGreater <trivial evidence>
+@export chainAbstractAndConcrete = \compareHKGTDict%5:Heap compareKGTDict%6:Heap -> Proxy

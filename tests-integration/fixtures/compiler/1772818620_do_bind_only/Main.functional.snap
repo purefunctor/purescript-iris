@@ -1,7 +1,7 @@
 ---
 source: tests-integration/src/fixtures.rs
 ---
-@export test = effect.bind (effect.pure 1) \x%0:Unboxed(Int) -> effect.pure x%0:Unboxed(Int)
+@export test = effect.pure 1
 
 @export test' = \bindMDict%1:Heap applicativeMDict%2:Heap ->
   bind bindMDict%1:Heap (pure applicativeMDict%2:Heap 1)

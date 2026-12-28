@@ -40,11 +40,10 @@ source: tests-integration/src/fixtures.rs
 
 @export bind = \value%12:Uniform continuation%11:Heap -> continuation%11:Heap value%12:Uniform
 
-@export ordinaryBind = \identity%13:Unboxed(Int) ->
-  bind identity%13:Unboxed(Int) (\value%14:Unboxed(Int) -> value%14:Unboxed(Int))
+@export ordinaryBind = \identity%13:Unboxed(Int) -> identity%13:Unboxed(Int)
 
 @export partialBind = \partialDict%18:Heap ->
   \choice%15:Heap ->
-    bind choice%15:Heap (\$choice%17:Heap@(One value%16:Unboxed(Int)) -> value%16:Unboxed(Int))
+    (\$choice%17:Heap@(One value%16:Unboxed(Int)) -> value%16:Unboxed(Int)) choice%15:Heap
 
 @export foreign initialFailure

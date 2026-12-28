@@ -1,0 +1,241 @@
+use std::rc::Rc;
+use std::sync::Arc;
+
+use crate::tree::{GlobalId, Literal, PatternKind, Representation};
+
+use super::{Evaluator, KnownTerm, Lambda, LocalBinding, SharedValue, Value};
+
+impl<Q> Evaluator<'_, '_, Q>
+where
+    Q: checking::ExternalQueries + crate::ExternalQueries,
+{
+    pub fn apply(
+        &self,
+        function: SharedValue,
+        arguments: Vec<SharedValue>,
+        uncurried: bool,
+        synthetic: bool,
+    ) -> Option<SharedValue> {
+        self.tick()?;
+        let depth = self.depth.get();
+        if depth >= 48 {
+            return None;
+        }
+
+        let reductions = self.reductions.get();
+        let callbacks = self.callbacks.get();
+        self.depth.set(depth + 1);
+        let result = self.apply_inner(&function, &arguments, uncurried, synthetic);
+        self.depth.set(depth);
+
+        if result.is_some() {
+            return result;
+        }
+
+        self.reductions.set(reductions);
+        self.callbacks.set(callbacks);
+        if matches!(function.as_ref(), Value::Closure(..))
+            && self.shared.borrow().contains_key(&Rc::as_ptr(&function))
+        {
+            return None;
+        }
+
+        Some(Rc::new(Value::Call {
+            function,
+            arguments,
+            uncurried,
+            synthetic,
+            origin: self.call_origin.get(),
+        }))
+    }
+
+    fn apply_inner(
+        &self,
+        function: &SharedValue,
+        arguments: &[SharedValue],
+        uncurried: bool,
+        synthetic: bool,
+    ) -> Option<SharedValue> {
+        let mut lets = Vec::new();
+
+        let (value, remaining) = match function.as_ref() {
+            Value::Saved(_, value) => {
+                let result = self.apply_inner(value, arguments, uncurried, synthetic)?;
+                if let Value::Closure(_, patterns, offset, ..) = value.as_ref()
+                    && let Some(parameters) = patterns.get(*offset..)
+                    && arguments.len() >= parameters.len()
+                {
+                    self.callbacks.set(self.callbacks.get() + parameters.len());
+                }
+                return Some(result);
+            }
+            Value::Let(binding, body) => {
+                let value =
+                    self.apply(Rc::clone(body), arguments.to_vec(), uncurried, synthetic)?;
+                return Some(Rc::new(Value::Let(LocalBinding::clone(binding), value)));
+            }
+            Value::Recursive(binding, body) => {
+                let value =
+                    self.apply(Rc::clone(body), arguments.to_vec(), uncurried, synthetic)?;
+                return Some(Rc::new(Value::Recursive(LocalBinding::clone(binding), value)));
+            }
+            Value::Global(global) => {
+                if let GlobalId::Term(file, term) = global.id
+                    && !uncurried
+                    && let Some(known) = self.context.functional_core.known_terms.get(&(file, term))
+                {
+                    if let Some(value) = self.foreign(*known, arguments) {
+                        return Some(self.reduce(value));
+                    }
+
+                    if matches!(known, KnownTerm::DataFunctionUncurriedRunFn(2..))
+                        && let [argument] = arguments
+                        && matches!(argument.as_ref(), Value::Global(_))
+                        && self.stable(argument)
+                    {
+                        return Some(self.reduce(Rc::new(Value::Call {
+                            function: Rc::clone(function),
+                            arguments: arguments.to_vec(),
+                            uncurried: false,
+                            synthetic: true,
+                            origin: self.call_origin.get(),
+                        })));
+                    }
+                }
+
+                let value = self.unfold(global, arguments.len())?;
+                match value.as_ref() {
+                    Value::Global(_) => {
+                        let call = self.apply(value, arguments.to_vec(), uncurried, synthetic)?;
+                        return Some(self.reduce(call));
+                    }
+                    Value::Closure(..) => {
+                        return self.apply_inner(&value, arguments, uncurried, synthetic);
+                    }
+                    Value::Call { function: head, arguments: prefix, uncurried: false, .. }
+                        if !uncurried =>
+                    {
+                        let actual = prefix.iter().chain(arguments).cloned().collect();
+                        return self.apply(Rc::clone(head), actual, false, synthetic);
+                    }
+                    _ => return None,
+                }
+            }
+            Value::Closure(environment, patterns, offset, body, kind) => {
+                let parameters = patterns.get(*offset..)?;
+                if (*kind == Lambda::Uncurried) != uncurried
+                    || (uncurried && parameters.len() != arguments.len())
+                {
+                    return None;
+                }
+
+                if let [argument] = arguments
+                    && parameters.len() == 1
+                {
+                    match argument.as_ref() {
+                        Value::Case(scrutinees, arms) => {
+                            let branches = arms.iter().map(|(arm_patterns, value, origin)| {
+                                let result = self.apply(
+                                    Rc::clone(function),
+                                    vec![Rc::clone(value)],
+                                    uncurried,
+                                    synthetic,
+                                )?;
+
+                                Some((arm_patterns.clone(), result, *origin))
+                            });
+                            let branches = branches.collect::<Option<_>>()?;
+
+                            return Some(Rc::new(Value::Case(scrutinees.clone(), branches)));
+                        }
+                        Value::Branch(condition, yes, no) => {
+                            let yes = self.apply(
+                                Rc::clone(function),
+                                vec![Rc::clone(yes)],
+                                uncurried,
+                                synthetic,
+                            )?;
+                            let no = self.apply(
+                                Rc::clone(function),
+                                vec![Rc::clone(no)],
+                                uncurried,
+                                synthetic,
+                            )?;
+                            return Some(Rc::new(Value::Branch(Rc::clone(condition), yes, no)));
+                        }
+                        _ => (),
+                    }
+                }
+
+                let storage = self.storage(environment);
+                let mut inner = environment.nested(parameters.len().min(arguments.len()));
+                for (&pattern, argument) in parameters.iter().zip(arguments) {
+                    let (name, representation) = match &storage[pattern].kind {
+                        PatternKind::Variable(parameter) => {
+                            (parameter.name.as_str(), parameter.representation)
+                        }
+                        _ => ("arg", Representation::Uniform),
+                    };
+                    let value = self.strict(
+                        Rc::clone(argument),
+                        name,
+                        representation,
+                        self.call_origin.get(),
+                        &mut lets,
+                    )?;
+
+                    if !self.match_pattern(storage, &mut inner.bindings, pattern, &value)? {
+                        return None;
+                    }
+                }
+
+                if arguments.len() < parameters.len() {
+                    let partial = Value::Closure(
+                        inner,
+                        Arc::clone(patterns),
+                        offset + arguments.len(),
+                        *body,
+                        *kind,
+                    );
+                    return Some(self.reduce(self.wrap(lets, Rc::new(partial))));
+                }
+
+                (self.evaluate(&inner, *body)?, arguments.get(parameters.len()..)?)
+            }
+            Value::Getter(field) if !uncurried => {
+                let (record, remaining) = arguments.split_first()?;
+                (self.project(Rc::clone(record), field)?, remaining)
+            }
+            Value::Void(None, _) if !uncurried => {
+                let [action] = arguments else { return None };
+                let value = Value::Void(Some(Rc::clone(action)), self.call_origin.get());
+                return Some(self.reduce(Rc::new(value)));
+            }
+            Value::Reflect(literal) if !uncurried => {
+                let (proxy, remaining) = arguments.split_first()?;
+                self.strict(
+                    Rc::clone(proxy),
+                    "proxy",
+                    Representation::Heap,
+                    self.call_origin.get(),
+                    &mut lets,
+                )?;
+                let value = Value::Literal(Literal::clone(literal), self.call_origin.get());
+                (Rc::new(value), remaining)
+            }
+            Value::Primitive(operator) if !uncurried => {
+                let [left, right, remaining @ ..] = arguments else { return None };
+                (self.binary(*operator, Rc::clone(left), Rc::clone(right)), remaining)
+            }
+            _ => return None,
+        };
+
+        let result = if remaining.is_empty() {
+            value
+        } else {
+            self.apply(value, remaining.to_vec(), false, synthetic)?
+        };
+
+        Some(self.reduce(self.wrap(lets, result)))
+    }
+}

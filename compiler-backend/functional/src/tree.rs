@@ -31,6 +31,7 @@ pub struct Module {
     pub declarations: Arc<[Declaration]>,
     pub inline: FxHashMap<GlobalId, InlineSummary>,
     pub directives: FxHashMap<GlobalId, usize>,
+    pub foreign_references: FxHashSet<GlobalId>,
     /// Imported `defineVars`, `defineConsts`, and `defineMarker` values that StyleX evaluates
     /// statically, which it resolves only through imports of the defining module's theme file.
     pub stylex_theme_imports: FxHashSet<GlobalId>,

@@ -7,216 +7,226 @@ source: tests-integration/src/fixtures.rs
    | ^ 5:1 import Effect (Effect)
  3 | import * as Library from "../Library/index.js";
    | ^ 7:1 import Library as Library
- 4 | import * as $foreign from "./foreign.js";
+ 4 | import * as Data_Unit from "../Data.Unit/index.js";
+   | ^ 3:1 import Prelude
+ 5 | import * as $foreign from "./foreign.js";
    | ^ 9:1 foreign import record :: String -> Effect Unit
- 5 | export function andThen(applyFDict) {
+ 6 | export function andThen(applyFDict) {
    | ^ 18:1 andThen first second = first *> second
    |        ^ (andThen) 18:1 andThen first second = first *> second
    |                                     ^ 18:1 andThen first second = first *> second
- 6 |   return (first) => (second) => /* @__PURE__ */ Control_Apply.applySecond(applyFDict)(first)(second);
+ 7 |   return (first) => (second) => /* @__PURE__ */ Control_Apply.applySecond(applyFDict)(first)(second);
    |   ^ (andThen) 18:1 andThen first second = first *> second
    |                                 ^ 18:24 first *> second
    |                                                                                              ^ 18:33 second
    |                                                                                                    ^ 18:24 first *> second
- 7 | }
+ 8 | }
    | ^ 18:1 andThen first second = first *> second
- 8 | export function paired(name) {
+ 9 | export function paired(name) {
    | ^ 21:1 paired name =
    |        ^ (paired) 21:1 paired name =
    |                              ^ 21:1 paired name =
- 9 |   const start = record("start");
+10 |   const start = record("start");
    |   ^ 22:7 start = record "start"
    |                 ^ 22:15 record "start"
    |                        ^ 22:22 "start"
    |                               ^ 22:15 record "start"
-10 |   const finish = record(name);
+11 |   const finish = record(name);
    |   ^ 23:7 finish = record name
    |                  ^ 23:16 record name
    |                         ^ 23:23 name
    |                             ^ 23:16 record name
-11 |   return /* @__PURE__ */ andThen(Effect.applyEffect)(start)(finish);
+12 |   return () => {
+   |   ^ (paired) 24:6 andThen start finish
+   |                ^ 24:6 andThen start finish
+13 |     start();
+   |     ^ 24:14 start finish
+14 |     return finish();
+   |     ^ 24:20 finish
+15 |   };
    |   ^ 24:6 andThen start finish
-   |                                                      ^ 24:14 start finish
-   |                                                           ^ 24:6 andThen start finish
-   |                                                             ^ 24:20 finish
-   |                                                                   ^ 24:6 andThen start finish
-12 | }
+16 | }
    | ^ 21:1 paired name =
-13 | export function ignored(name) {
+17 | export function ignored(name) {
    | ^ 27:1 ignored name =
    |        ^ (ignored) 27:1 ignored name =
    |                               ^ 27:1 ignored name =
-14 |   const action = record(name);
+18 |   const action = record(name);
    |   ^ 28:7 action = record name
    |                  ^ 28:16 record name
    |                         ^ 28:23 name
    |                             ^ 28:16 record name
-15 |   return /* @__PURE__ */ $specialized0(action);
+19 |   return () => {
+   |   ^ (ignored) 29:6 Library.ignore action
+   |                ^ 29:6 Library.ignore action
+20 |     action();
+   |     ^ 29:6 Library.ignore action
+21 |     return Data_Unit.unit;
+   |     ^ 29:6 Library.ignore action
+22 |   };
    |   ^ 29:6 Library.ignore action
-   |                                        ^ 29:21 action
-   |                                              ^ 29:6 Library.ignore action
-16 | }
+23 | }
    | ^ 27:1 ignored name =
-17 | export function repeated(name) {
+24 | export function repeated(name) {
    | ^ 32:1 repeated name =
    |        ^ (repeated) 32:1 repeated name =
    |                                ^ 32:1 repeated name =
-18 |   const action = record(name);
+25 |   const action = record(name);
    |   ^ 33:7 action = record name
    |                  ^ 33:16 record name
    |                         ^ 33:23 name
    |                             ^ 33:16 record name
-19 |   const $action = /* @__PURE__ */ $specialized0(action);
-   |   ^ 35:5 Library.ignore action
-   |                                                 ^ 35:20 action
-   |                                                       ^ 35:5 Library.ignore action
-20 |   return () => {
+26 |   return () => {
    |   ^ (repeated) 35:5 Library.ignore action
    |                ^ 35:5 Library.ignore action
-21 |     const $unit = $action();
+27 |     action();
    |     ^ 35:5 Library.ignore action
-22 |     return (/* @__PURE__ */ $specialized0(action))();
+28 |     action();
    |     ^ 36:5 Library.ignore action
-   |                                           ^ 36:20 action
-   |                                                 ^ 36:5 Library.ignore action
-23 |   };
+29 |     return Data_Unit.unit;
+   |     ^ 36:5 Library.ignore action
+30 |   };
    |   ^ 35:5 Library.ignore action
-24 | }
+31 | }
    | ^ 32:1 repeated name =
-25 | export function direct(name) {
+32 | export function direct(name) {
    | ^ 39:1 direct name = Library.ignoreResult (record name)
    |        ^ (direct) 39:1 direct name = Library.ignoreResult (record name)
    |                              ^ 39:1 direct name = Library.ignoreResult (record name)
-26 |   return /* @__PURE__ */ Library.ignoreResult(Effect.functorEffect)(record(name));
+33 |   const action = record(name);
+   |   ^ 39:37 record name)
+   |                         ^ 39:44 name)
+   |                             ^ 39:37 record name)
+34 |   return () => {
+   |   ^ (direct) 39:15 Library.ignoreResult (record name)
+   |                ^ 39:15 Library.ignoreResult (record name)
+35 |     action();
+   |     ^ 39:15 Library.ignoreResult (record name)
+36 |     return Data_Unit.unit;
+   |     ^ 39:15 Library.ignoreResult (record name)
+37 |   };
    |   ^ 39:15 Library.ignoreResult (record name)
-   |                                                                     ^ 39:37 record name)
-   |                                                                            ^ 39:44 name)
-   |                                                                                ^ 39:37 record name)
-   |                                                                                 ^ 39:15 Library.ignoreResult (record name)
-27 | }
+38 | }
    | ^ 39:1 direct name = Library.ignoreResult (record name)
-28 | export function uncurried(name) {
+39 | export function uncurried(name) {
    | ^ 44:1 uncurried name =
    |        ^ (uncurried) 44:1 uncurried name =
    |                                 ^ 44:1 uncurried name =
-29 |   return /* @__PURE__ */ $specialized0(() => {
+40 |   return () => {
+   |   ^ (uncurried) 45:3 Library.ignore
+   |                ^ 45:3 Library.ignore
+41 |     measure(name);
+   |     ^ 46:19 measure name)
+   |             ^ 46:27 name)
+   |                 ^ 45:3 Library.ignore
+42 |     return Data_Unit.unit;
+   |     ^ 45:3 Library.ignore
+43 |   };
    |   ^ 45:3 Library.ignore
-   |                                              ^ 46:6 runEffectFn1 measure name)
-30 |     return measure(name);
-   |     ^ 46:6 runEffectFn1 measure name)
-   |            ^ 46:19 measure name)
-   |                    ^ 46:27 name)
-   |                        ^ 46:6 runEffectFn1 measure name)
-31 |   });
-   |   ^ 46:6 runEffectFn1 measure name)
-   |    ^ 45:3 Library.ignore
-32 | }
+44 | }
    | ^ 44:1 uncurried name =
-33 | export function bound(name) {
+45 | export function bound(name) {
    | ^ 49:1 bound name =
    |        ^ (bound) 49:1 bound name =
    |                             ^ 49:1 bound name =
-34 |   const action = () => {
-   |   ^ 50:7 action = runEffectFn1 measure name
-   |                        ^ 50:16 runEffectFn1 measure name
-35 |     return measure(name);
-   |     ^ 50:16 runEffectFn1 measure name
-   |            ^ 50:29 measure name
-   |                    ^ 50:37 name
-   |                        ^ 50:16 runEffectFn1 measure name
-36 |   };
-   |   ^ 50:16 runEffectFn1 measure name
-37 |   return /* @__PURE__ */ $specialized0(action);
+46 |   return () => {
+   |   ^ (bound) 51:6 Library.ignore action
+   |                ^ 51:6 Library.ignore action
+47 |     measure(name);
+   |     ^ 50:29 measure name
+   |             ^ 50:37 name
+   |                 ^ 51:6 Library.ignore action
+48 |     return Data_Unit.unit;
+   |     ^ 51:6 Library.ignore action
+49 |   };
    |   ^ 51:6 Library.ignore action
-   |                                        ^ 51:21 action
-   |                                              ^ 51:6 Library.ignore action
-38 | }
+50 | }
    | ^ 49:1 bound name =
-39 | export function continued(emit) {
+51 | export function continued(emit) {
    | ^ 54:1 continued emit name =
    |        ^ (continued) 54:1 continued emit name =
    |                                 ^ 54:1 continued emit name =
-40 |   return (name) => {
+52 |   return (name) => {
    |   ^ (continued) 54:1 continued emit name =
    |                    ^ 54:1 continued emit name =
-41 |     const first = emit(name);
+53 |     const first = emit(name);
    |     ^ 55:7 first = emit name
    |                   ^ 55:15 emit name
    |                        ^ 55:20 name
    |                            ^ 55:15 emit name
-42 |     const suffix = name + "!";
+54 |     const suffix = name + "!";
    |     ^ 56:7 suffix = name <> "!"
    |                    ^ 56:16 name <> "!"
    |                           ^ 56:24 "!"
-43 |     return /* @__PURE__ */ $specialized1(first)((r) => /* @__PURE__ */ $specialized1(emit(r))((s) => record(s + suffix)));
+55 |     return () => {
+   |     ^ (continued) 57:6 Library.step first \r -> Library.step (emit r) \s -> record (s <> suffix)
+   |                  ^ 57:6 Library.step first \r -> Library.step (emit r) \s -> record (s <> suffix)
+56 |       const r = first();
+   |       ^ 57:19 first \r -> Library.step (emit r) \s -> record (s <> suffix)
+57 |       const $action = emit(r);
+   |       ^ 57:45 emit r) \s -> record (s <> suffix)
+   |                            ^ 57:50 r) \s -> record (s <> suffix)
+   |                             ^ 57:45 emit r) \s -> record (s <> suffix)
+58 |       const s = $action();
+   |       ^ 57:45 emit r) \s -> record (s <> suffix)
+59 |       return record(s + suffix)();
+   |       ^ 57:59 record (s <> suffix)
+   |                     ^ 57:67 s <> suffix)
+   |                         ^ 57:72 suffix)
+   |                               ^ 57:59 record (s <> suffix)
+60 |     };
    |     ^ 57:6 Library.step first \r -> Library.step (emit r) \s -> record (s <> suffix)
-   |                                          ^ 57:19 first \r -> Library.step (emit r) \s -> record (s <> suffix)
-   |                                               ^ 57:6 Library.step first \r -> Library.step (emit r) \s -> record (s <> suffix)
-   |                                                  ^ 57:25 \r -> Library.step (emit r) \s -> record (s <> suffix)
-   |                                                        ^ 57:31 Library.step (emit r) \s -> record (s <> suffix)
-   |                                                                                      ^ 57:45 emit r) \s -> record (s <> suffix)
-   |                                                                                           ^ 57:50 r) \s -> record (s <> suffix)
-   |                                                                                            ^ 57:45 emit r) \s -> record (s <> suffix)
-   |                                                                                             ^ 57:31 Library.step (emit r) \s -> record (s <> suffix)
-   |                                                                                                ^ 57:53 \s -> record (s <> suffix)
-   |                                                                                                      ^ 57:59 record (s <> suffix)
-   |                                                                                                             ^ 57:67 s <> suffix)
-   |                                                                                                                 ^ 57:72 suffix)
-   |                                                                                                                       ^ 57:59 record (s <> suffix)
-   |                                                                                                                        ^ 57:31 Library.step (emit r) \s -> record (s <> suffix)
-   |                                                                                                                         ^ 57:6 Library.step first \r -> Library.step (emit r) \s -> record (s <> suffix)
-44 |   };
+61 |   };
    |   ^ 54:1 continued emit name =
-45 | }
+62 | }
    | ^ 54:1 continued emit name =
-46 | export function destructured(action) {
+63 | export function destructured(action) {
    | ^ 60:1 destructured action = Library.step action \row@{ name } -> record (name <> row.suffix)
    |        ^ (destructured) 60:1 destructured action = Library.step action \row@{ name } -> record (name <> row.suffix)
    |                                      ^ 60:1 destructured action = Library.step action \row@{ name } -> record (name <> row.suffix)
-47 |   return /* @__PURE__ */ $specialized1(action)((row) => {
-   |   ^ 60:23 Library.step action \row@{ name } -> record (name <> row.suffix)
-   |                                        ^ 60:36 action \row@{ name } -> record (name <> row.suffix)
-   |                                              ^ 60:23 Library.step action \row@{ name } -> record (name <> row.suffix)
-   |                                                 ^ 60:43 \row@{ name } -> record (name <> row.suffix)
-48 |     const name = row.name;
+64 |   return () => {
+   |   ^ (destructured) 60:23 Library.step action \row@{ name } -> record (name <> row.suffix)
+   |                ^ 60:23 Library.step action \row@{ name } -> record (name <> row.suffix)
+65 |     const row = action();
+   |     ^ 60:36 action \row@{ name } -> record (name <> row.suffix)
+66 |     const name = row.name;
    |     ^ 60:43 \row@{ name } -> record (name <> row.suffix)
-49 |     return record(name + row.suffix);
+67 |     return record(name + row.suffix)();
    |     ^ 60:60 record (name <> row.suffix)
    |                   ^ 60:68 name <> row.suffix)
    |                          ^ 60:76 row.suffix)
    |                                    ^ 60:60 record (name <> row.suffix)
-50 |   });
-   |   ^ 60:43 \row@{ name } -> record (name <> row.suffix)
-   |    ^ 60:23 Library.step action \row@{ name } -> record (name <> row.suffix)
-51 | }
+68 |   };
+   |   ^ 60:23 Library.step action \row@{ name } -> record (name <> row.suffix)
+69 | }
    | ^ 60:1 destructured action = Library.step action \row@{ name } -> record (name <> row.suffix)
-52 | export const record = $foreign["record"];
+70 | export const record = $foreign["record"];
    | ^ 9:1 foreign import record :: String -> Effect Unit
-53 | export const measure = $foreign["measure"];
+71 | export const measure = $foreign["measure"];
    | ^ 41:1 foreign import measure :: EffectFn1 String Int
-54 | const $specialized0 = /* @__PURE__ */ Library.ignore(Effect.functorEffect);
+72 | const $specialized0 = /* @__PURE__ */ Library.ignore(Effect.functorEffect);
    | ^ 29:6 Library.ignore action
-55 | const $specialized1 = /* @__PURE__ */ Library.step(Effect.bindEffect);
+73 | const $specialized1 = /* @__PURE__ */ Library.step(Effect.bindEffect);
    | ^ 57:6 Library.step first \r -> Library.step (emit r) \s -> record (s <> suffix)
-56 | export const main = /* @__PURE__ */ (() => {
+74 | export const main = /* @__PURE__ */ (() => {
    | ^ 12:1 main = do
    |              ^ (main) 12:1 main = do
    |                                            ^ 12:1 main = do
-57 |   const $action = record("start");
+75 |   const $action = record("start");
    |   ^ 13:3 record "start"
    |                          ^ 13:10 "start"
    |                                 ^ 13:3 record "start"
-58 |   return () => {
+76 |   return () => {
    |   ^ (main) 13:3 record "start"
    |                ^ 13:3 record "start"
-59 |     const $unit = $action();
+77 |     $action();
    |     ^ 13:3 record "start"
-60 |     return record("Iris")();
+78 |     return record("Iris")();
    |     ^ 15:3 record name
    |                   ^ 14:16 "Iris"
    |                         ^ 15:3 record name
-61 |   };
+79 |   };
    |   ^ 13:3 record "start"
-62 | })();
+80 | })();
    | ^ 12:1 main = do
    |   ^ (main) 12:1 main = do

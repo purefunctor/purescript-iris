@@ -2,13 +2,7 @@ import * as $runtime from "../runtime.js";
 export const First = "First";
 export const Second = "Second";
 export const Third = "Third";
-export const eqVoid = /* @__PURE__ */ (() => {
-  return { eq: (left) => {
-    return (right) => {
-      return false;
-    };
-  } };
-})();
+export const eqVoid = { eq: (left) => (right) => false };
 export const ordVoid = {
   Eq0: () => eqVoid,
   compare: (left) => (right) => "EQ"

@@ -6,7 +6,7 @@ describe = \section58%0:Heap ->
     Left error%1:Heap ->
       string.append "failed " error%1:Heap
     Right value%2:Unboxed(Int) ->
-      string.append "succeeded " (show showInt value%2:Unboxed(Int))
+      string.append "succeeded " (showIntImpl value%2:Unboxed(Int))
 
 guarded = \release%5:Heap body%7:Heap ->
   let
@@ -28,7 +28,7 @@ program = \report%42:Heap ->
       in \environment%45:Heap ->
         Run (uncurried \ ->
           uncurried.call effect.bind effArgument%44:Uniform
-            \value%48:Uniform -> effect.pure (Pure value%48:Uniform)())
+            \value%49:Uniform -> effect.pure (Pure value%49:Uniform)())
   in let
     effArgument%40:Uniform = guarded (\environment%12:Heap -> Throw "release")
       (\environment%13:Heap -> Pure 1)
@@ -77,7 +77,7 @@ program = \report%42:Heap ->
                                   environment%41:Heap))())))())))())))())))())))())))())
 
 @export run = \report%47:Heap ->
-  void functorEffect
-    (launch
-      { onUncaught: \error%46:Heap -> report%47:Heap (string.append "uncaught " error%46:Heap) }
-      (program report%47:Heap))
+  effect.bind (launch
+    { onUncaught: \error%46:Heap -> report%47:Heap (string.append "uncaught " error%46:Heap) }
+    (program report%47:Heap))
+    \ignored%48:Uniform -> effect.pure unit

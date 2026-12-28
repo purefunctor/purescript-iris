@@ -6,10 +6,16 @@ source: tests-integration/src/fixtures.rs
     (effect.bind new
       \arr%0:Uniform -> effect.bind (effect.forEach
         xs%1:Heap
-        (\x%2:Unboxed(Int) -> $specialized0 (push x%2:Unboxed(Int) arr%0:Uniform)))
-        \$unit%3:Uniform -> effect.bind ($specialized0 (push 3 arr%0:Uniform))
-          \$unit%4:Uniform -> effect.bind ($specialized0 (push 7 arr%0:Uniform))
-            \$unit%5:Uniform -> unsafeFreeze arr%0:Uniform)
+        (\x%2:Unboxed(Int) ->
+          effect.bind (effect.uncurried.call pushImpl(x%2:Unboxed(Int), arr%0:Uniform))
+            \ignored%63:Uniform -> effect.pure unit))
+        \$unit%3:Uniform -> effect.bind (effect.bind (effect.uncurried.call pushImpl(3,
+          arr%0:Uniform))
+          \ignored%58:Uniform -> effect.pure unit)
+          \$unit%4:Uniform -> effect.bind (effect.bind (effect.uncurried.call pushImpl(7,
+            arr%0:Uniform))
+            \ignored%53:Uniform -> effect.pure unit)
+            \$unit%5:Uniform -> effect.uncurried.call unsafeFreezeImpl(arr%0:Uniform))
 
 @export callbacks = \f%6:Heap ->
   [$specialized1 f%6:Heap,
@@ -22,42 +28,43 @@ source: tests-integration/src/fixtures.rs
       \arr%9:Uniform -> effect.bind (effect.forEach
         xs%10:Heap
         (\x%11:Unboxed(Int) ->
-          let
-            first%12:Heap = push x%11:Unboxed(Int) arr%9:Uniform
-          in step bindST first%12:Heap
-            (\len%13:Unboxed(Int) ->
-              let
-                action%14:Heap = push (integer.multiply len%13:Unboxed(Int) 10) arr%9:Uniform
-              in $specialized0 action%14:Heap)))
-        \$unit%15:Uniform -> effect.bind ($specialized0
-          (step bindST (push 7 arr%9:Uniform)
-            (\len%16:Unboxed(Int) -> push len%16:Unboxed(Int) arr%9:Uniform)))
-          \$unit%17:Uniform -> effect.bind ($specialized0
-            (twice bindST (push 8 arr%9:Uniform)
-              (\len%18:Unboxed(Int) -> push (integer.add len%18:Unboxed(Int) 10) arr%9:Uniform)))
-            \$unit%19:Uniform -> unsafeFreeze arr%9:Uniform)
+          effect.bind (effect.uncurried.call pushImpl(x%11:Unboxed(Int), arr%9:Uniform))
+            \len%46:Unboxed(Int) -> effect.bind (effect.uncurried.call pushImpl(
+              (integer.multiply len%46:Unboxed(Int) 10),
+              arr%9:Uniform))
+              \ignored%48:Uniform -> effect.pure unit))
+        \$unit%15:Uniform -> effect.bind (effect.bind (effect.bind (effect.uncurried.call pushImpl(
+          7,
+          arr%9:Uniform))
+          \len%16:Unboxed(Int) -> effect.uncurried.call pushImpl(len%16:Unboxed(Int),
+            arr%9:Uniform))
+          \ignored%44:Uniform -> effect.pure unit)
+          \$unit%17:Uniform -> effect.bind (let
+            action%36:Heap = twice bindST (effect.uncurried.call pushImpl(8, arr%9:Uniform))
+              (\len%18:Unboxed(Int) ->
+                effect.uncurried.call pushImpl((integer.add len%18:Unboxed(Int) 10), arr%9:Uniform))
+          in effect.bind action%36:Heap \ignored%37:Uniform -> effect.pure unit)
+            \$unit%35:Uniform -> effect.uncurried.call unsafeFreezeImpl(arr%9:Uniform))
 
 @export destructure = \action%20:Heap ->
-  $specialized2 action%20:Heap
-    (\$record%23:Heap@({ left: left%21:Unboxed(Int), right: right%22:Unboxed(Int) }) ->
-      effect.pure (integer.subtract left%21:Unboxed(Int) right%22:Unboxed(Int)))
+  effect.bind action%20:Heap
+    \$record%23:Heap -> let
+      { left: left%21:Unboxed(Int), right: right%22:Unboxed(Int) } = $record%23:Heap
+    in effect.pure (integer.subtract left%21:Unboxed(Int) right%22:Unboxed(Int))
 
 @export messages = \action%24:Heap emit%26:Heap ->
   let
     prefix%27:Heap = \value%28:Heap ->
       string.append "Cannot find a matching entry in the current directory: " value%28:Heap
-  in $specialized2 action%24:Heap
-    (\name%25:Heap ->
-      emit%26:Heap
-        (string.append (prefix%27:Heap name%25:Heap) (string.append (prefix%27:Heap
-          (string.append name%25:Heap ".js")) (prefix%27:Heap
-          (string.append name%25:Heap ".purs")))))
+  in effect.bind action%24:Heap
+    \name%25:Heap -> emit%26:Heap
+      (string.append (prefix%27:Heap name%25:Heap) (string.append (prefix%27:Heap
+        (string.append name%25:Heap ".js")) (prefix%27:Heap (string.append name%25:Heap ".purs"))))
 
 @export report = \lookup%29:Heap emit%31:Heap ->
-  $specialized2 (lookup%29:Heap "index.js")
-    (\path%30:Heap ->
-      emit%31:Heap
-        (string.append "Cannot find a matching entry in the current directory. Run the build command first: " path%30:Heap))
+  effect.bind (lookup%29:Heap "index.js")
+    \path%30:Heap -> emit%31:Heap
+      (string.append "Cannot find a matching entry in the current directory. Run the build command first: " path%30:Heap)
 
 $specialized0 = ignore functorST
 

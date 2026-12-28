@@ -26,7 +26,10 @@ export function consume($box) {
   }
 }
 export function argument(x) {
-  return consume(box(x));
+  return consume({
+    tag: "Box",
+    _1: x
+  });
 }
 export const boxed = {
   tag: "Box",

@@ -14,7 +14,7 @@ export function use(match3FGHDict) {
 export function test(showADict) {
   return (showBDict) => {
     return (showCDict) => {
-      return /* @__PURE__ */ use(/* @__PURE__ */ match3TypeTypeType(typeEquals)(typeEquals)(typeEquals))((x) => /* @__PURE__ */ show(showADict)(x))((y) => /* @__PURE__ */ show(showBDict)(y))((z) => /* @__PURE__ */ show(showCDict)(z));
+      return 0 | 0;
     };
   };
 }

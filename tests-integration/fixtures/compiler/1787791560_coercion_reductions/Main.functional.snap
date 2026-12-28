@@ -22,7 +22,5 @@ source: tests-integration/src/fixtures.rs
 @export constructor Empty/0
 
 @export coercedBox = case Box 21 of
-  Box n%0:Unboxed(Int) ->
-    n%0:Unboxed(Int)
-  Empty ->
-    0
+  Box n%1:Unboxed(Int) ->
+    n%1:Unboxed(Int)

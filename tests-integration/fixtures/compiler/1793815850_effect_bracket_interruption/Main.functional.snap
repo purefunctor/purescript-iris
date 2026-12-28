@@ -11,7 +11,7 @@ say = \report%0:Heap message%1:Heap ->
   in \environment%3:Heap ->
     Run (uncurried \ ->
       uncurried.call effect.bind effArgument%2:Uniform
-        \value%61:Uniform -> effect.pure (Pure value%61:Uniform)())
+        \value%62:Uniform -> effect.pure (Pure value%62:Uniform)())
 
 sleep = \report%7:Heap label%8:Heap milliseconds%5:Unboxed(Int) ->
   async
@@ -114,7 +114,7 @@ program = \report%29:Heap ->
               environment%58:Heap))())))())
 
 @export run = \report%60:Heap ->
-  void functorEffect
-    (launch
-      { onUncaught: \error%59:Heap -> report%60:Heap (string.append "uncaught " error%59:Heap) }
-      (program report%60:Heap))
+  effect.bind (launch
+    { onUncaught: \error%59:Heap -> report%60:Heap (string.append "uncaught " error%59:Heap) }
+    (program report%60:Heap))
+    \ignored%61:Uniform -> effect.pure unit

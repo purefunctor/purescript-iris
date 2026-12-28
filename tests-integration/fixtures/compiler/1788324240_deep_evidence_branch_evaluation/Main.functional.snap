@@ -313,8 +313,8 @@ source: tests-integration/src/fixtures.rs
       0
 
 @export evaluateGuard = \condition%11:Unboxed(Boolean) ->
-  | condition%11:Unboxed(Boolean) ->
-    buildValue
+  if condition%11:Unboxed(Boolean)
+    then buildValue
       (let
         buildNextDict%12:Heap = buildNext
           <trivial evidence>
@@ -458,4 +458,4 @@ source: tests-integration/src/fixtures.rs
                   <trivial evidence>
                   (buildNext <trivial evidence> buildNextDict%13:Heap)))))))
       Proxy
-  | true -> 0
+    else 0

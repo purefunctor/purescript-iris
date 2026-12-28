@@ -4,9 +4,9 @@ source: tests-integration/src/fixtures.rs
 @export open = \showADict%0:Heap ->
   \value%2:Uniform ->
     (let
-      showBDict%3:Heap = showArray showADict%0:Heap
-    in \other%4:Uniform ->
-      string.append (show showBDict%3:Heap other%4:Uniform) (show showBDict%3:Heap other%4:Uniform))
+      show%12:Uniform = showArrayImpl (show showADict%0:Heap)
+    in \other%13:Uniform ->
+      string.append (show%12:Uniform other%13:Uniform) (show%12:Uniform other%13:Uniform))
       [value%2:Uniform]
 
 @export superclass = \ordADict%5:Heap ->

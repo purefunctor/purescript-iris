@@ -5,26 +5,11 @@ source: tests-integration/src/fixtures.rs
 
 @export constructor Nothing/0
 
-@export totalGuardAfterCatchAll = \section25%0:Heap ->
-  case section25%0:Heap of
-    _ ->
-      0
-    Just n%1:Unboxed(Int) ->
-      | m%2:Unboxed(Int) <- n%1:Unboxed(Int) -> m%2:Unboxed(Int)
+@export totalGuardAfterCatchAll = \section25%0:Heap -> 0
 
-@export conditionGuardAfterCatchAll = \section59%3:Heap ->
-  case section59%3:Heap of
-    _ ->
-      0
-    Just b%4:Unboxed(Boolean) ->
-      | b%4:Unboxed(Boolean) -> 1
+@export conditionGuardAfterCatchAll = \section59%3:Heap -> 0
 
-@export refutableGuardAfterCatchAll = \section91%5:Heap ->
-  case section91%5:Heap of
-    _ ->
-      0
-    Just m%6:Heap ->
-      | Just n%7:Unboxed(Int) <- m%6:Heap -> n%7:Unboxed(Int)
+@export refutableGuardAfterCatchAll = \section91%5:Heap -> 0
 
 @export conditionGuardAfterSamePattern = \section122%8:Heap ->
   case section122%8:Heap of
@@ -35,9 +20,4 @@ source: tests-integration/src/fixtures.rs
     Nothing ->
       2
 
-@export conditionGuardEquation = \$maybe%10:Heap ->
-  case $maybe%10:Heap of
-    _ ->
-      0
-    Just b%11:Unboxed(Boolean) ->
-      | b%11:Unboxed(Boolean) -> 1
+@export conditionGuardEquation = \$maybe%10:Heap -> 0

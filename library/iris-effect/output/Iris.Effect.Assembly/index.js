@@ -1,10 +1,12 @@
 import * as $runtime from "../runtime.js";
 import * as Control_Apply from "../Control.Apply/index.js";
-import * as Control_Parallel_Class from "../Control.Parallel.Class/index.js";
+import "../Control.Parallel.Class/index.js";
 import * as Data_Functor from "../Data.Functor/index.js";
 import * as Data_Unit from "../Data.Unit/index.js";
 import * as Iris_Effect_Eff from "../Iris.Effect.Eff/index.js";
 import * as Iris_Effect_Environment from "../Iris.Effect.Environment/index.js";
+import * as Data_Symbol from "../Data.Symbol/index.js";
+import { insertKey as Iris_Effect_Environment_insertKey, unionUnsafe as Iris_Effect_Environment_unionUnsafe } from "../Iris.Effect.Environment/foreign.js";
 export const Both = ($value0) => ($value1) => ({
   tag: "Both",
   _1: $value0,
@@ -53,7 +55,7 @@ export function resource(serviceKeyValueKeyDict) {
                 });
                 const composeOuter = Iris_Effect_Eff.provide(environment);
                 const $result = (composeArgument) => /* @__PURE__ */ composeOuter(/* @__PURE__ */ release(composeArgument));
-                return $function($result)((value) => $continue(/* @__PURE__ */ Iris_Effect_Environment.insert(serviceKeyValueKeyDict)(isSymbolKeyDict)(singletonValueAddedDict)(extendInputAddedOutputDict)(value)(environment)));
+                return $function($result)((value) => $continue(/* @__PURE__ */ Iris_Effect_Environment_insertKey(/* @__PURE__ */ Data_Symbol.reflectSymbol(isSymbolKeyDict)("Proxy"))(value)(environment)));
               };
             };
           };
@@ -76,7 +78,7 @@ export function service(serviceKeyValueKeyDict) {
                     return {
                       tag: "Bind",
                       _1: make(environment),
-                      _2: (value) => $continue(/* @__PURE__ */ Iris_Effect_Environment.insert(serviceKeyValueKeyDict)(isSymbolKeyDict)(singletonValueAddedDict)(extendInputAddedOutputDict)(value)(environment))(environment$1)
+                      _2: (value) => $continue(/* @__PURE__ */ Iris_Effect_Environment_insertKey(/* @__PURE__ */ Data_Symbol.reflectSymbol(isSymbolKeyDict)("Proxy"))(value)(environment))(environment$1)
                     };
                   }
                 };
@@ -92,7 +94,7 @@ export function provide(serviceKeyValueKeyDict) {
   return (isSymbolKeyDict) => {
     return (singletonValueAddedDict) => {
       return (extendInputAddedOutputDict) => {
-        return (value) => (environment) => ($continue) => $continue(/* @__PURE__ */ Iris_Effect_Environment.insert(serviceKeyValueKeyDict)(isSymbolKeyDict)(singletonValueAddedDict)(extendInputAddedOutputDict)(value)(environment));
+        return (value) => (environment) => ($continue) => $continue(/* @__PURE__ */ Iris_Effect_Environment_insertKey(/* @__PURE__ */ Data_Symbol.reflectSymbol(isSymbolKeyDict)("Proxy"))(value)(environment));
       };
     };
   };
@@ -102,15 +104,15 @@ export function parallel(groupServicesInputErrorAddedDict) {
     return (services) => {
       return (environment) => {
         return ($continue) => {
-          const effArgument = /* @__PURE__ */ Control_Parallel_Class.sequential(Iris_Effect_Eff.parallelEff)(/* @__PURE__ */ group(groupServicesInputErrorAddedDict)(services));
+          const program = /* @__PURE__ */ group(groupServicesInputErrorAddedDict)(services);
           return (environment$1) => {
             return {
               tag: "Run",
               _1: () => {
                 return {
                   tag: "Bind",
-                  _1: effArgument(environment),
-                  _2: (added) => $continue(/* @__PURE__ */ Iris_Effect_Environment.union(extendInputAddedOutputDict)(environment)(added))(environment$1)
+                  _1: program(environment),
+                  _2: (added) => $continue(/* @__PURE__ */ Iris_Effect_Environment_unionUnsafe(environment)(added))(environment$1)
                 };
               }
             };
@@ -142,7 +144,7 @@ export function groupBoth(groupLeftInputErrorLeftAddedDict) {
       return { group: ($both) => {
         if ($both.tag === "Both") {
           const { _1: left, _2: right } = $both;
-          return /* @__PURE__ */ Control_Apply.apply(Iris_Effect_Eff.applyParEff)(/* @__PURE__ */ functorParEffInputErrorDictMap(/* @__PURE__ */ Iris_Effect_Environment.union(extendLeftAddedRightAddedAddedDict))(/* @__PURE__ */ group(groupLeftInputErrorLeftAddedDict)(left)))(/* @__PURE__ */ group(groupRightInputErrorRightAddedDict)(right));
+          return /* @__PURE__ */ Control_Apply.apply(Iris_Effect_Eff.applyParEff)(/* @__PURE__ */ functorParEffInputErrorDictMap(Iris_Effect_Environment_unionUnsafe)(/* @__PURE__ */ group(groupLeftInputErrorLeftAddedDict)(left)))(/* @__PURE__ */ group(groupRightInputErrorRightAddedDict)(right));
         } else {
           throw $runtime.patternFailure();
         }
@@ -153,7 +155,7 @@ export function groupBoth(groupLeftInputErrorLeftAddedDict) {
 export function groupEff(serviceKeyValueKeyDict) {
   return (isSymbolKeyDict) => {
     return (singletonValueAddedDict) => {
-      return { group: (make) => /* @__PURE__ */ functorParEffInputErrorDictMap(/* @__PURE__ */ Iris_Effect_Environment.singleton(serviceKeyValueKeyDict)(isSymbolKeyDict)(singletonValueAddedDict))(/* @__PURE__ */ Control_Parallel_Class.parallel(Iris_Effect_Eff.parallelEff)(make)) };
+      return { group: (make) => /* @__PURE__ */ functorParEffInputErrorDictMap(/* @__PURE__ */ Iris_Effect_Environment.singleton(serviceKeyValueKeyDict)(isSymbolKeyDict)(singletonValueAddedDict))(make) };
     };
   };
 }

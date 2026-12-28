@@ -1,0 +1,298 @@
+use std::rc::Rc;
+
+use itertools::{Itertools, izip};
+use smol_str::SmolStr;
+
+use crate::tree::{
+    CaseAlternative, ExpressionId, ExpressionKind, Global, Literal, LocalId, Parameter, PatternId,
+    PatternKind, Storage,
+};
+
+use super::{Context, ConversionResult, Environment, Evaluator, SharedValue, Value, file};
+
+#[derive(Clone)]
+pub enum Match {
+    Bind(Parameter),
+    Ignore,
+    Literal(Literal),
+    Constructor(Global, Vec<Match>),
+}
+
+impl Match {
+    fn refinement(&self) -> Option<Value> {
+        match self {
+            Match::Constructor(global, arguments) => {
+                let fields = arguments.iter().map(|argument| {
+                    let Match::Bind(parameter) = argument else { return None };
+                    Some(Rc::new(Value::Local(Parameter::clone(parameter), None)))
+                });
+                Some(Value::Construct(Global::clone(global), fields.collect::<Option<_>>()?))
+            }
+            Match::Literal(literal) if !matches!(literal, Literal::Number(_)) => {
+                Some(Value::Literal(Literal::clone(literal), None))
+            }
+            _ => None,
+        }
+    }
+
+    pub fn emit<Q>(&self, context: &mut Context<'_, Q>) -> ConversionResult<PatternId>
+    where
+        Q: checking::ExternalQueries,
+    {
+        let kind = match self {
+            Match::Bind(parameter) => PatternKind::Variable(Parameter::clone(parameter)),
+            Match::Ignore => PatternKind::Wildcard,
+            Match::Literal(literal) => PatternKind::Literal(Literal::clone(literal)),
+            Match::Constructor(global, patterns) => {
+                context.register_dependency(file(global.id), None)?;
+                let arguments = patterns
+                    .iter()
+                    .map(|pattern| pattern.emit(context))
+                    .collect::<ConversionResult<_>>()?;
+                PatternKind::Constructor { global: Global::clone(global), arguments }
+            }
+        };
+
+        Ok(context.pattern(kind))
+    }
+}
+
+impl<Q> Evaluator<'_, '_, Q>
+where
+    Q: checking::ExternalQueries + crate::ExternalQueries,
+{
+    fn reflect_pattern(
+        &self,
+        storage: &Storage,
+        bindings: &mut Vec<(LocalId, SharedValue)>,
+        id: PatternId,
+        depth: usize,
+    ) -> Option<Match> {
+        self.tick()?;
+        if depth > 24 {
+            return None;
+        }
+
+        Some(match &storage[id].kind {
+            PatternKind::Variable(parameter) => {
+                let fresh =
+                    self.fresh(SmolStr::clone(&parameter.name), parameter.representation)?;
+                bindings
+                    .push((parameter.id, Rc::new(Value::Local(Parameter::clone(&fresh), None))));
+                Match::Bind(fresh)
+            }
+            PatternKind::Wildcard => Match::Ignore,
+            PatternKind::Literal(literal) => Match::Literal(Literal::clone(literal)),
+            PatternKind::Constructor { global, arguments } => {
+                self.visible(global)?;
+                let arguments = arguments
+                    .iter()
+                    .map(|pattern| self.reflect_pattern(storage, bindings, *pattern, depth + 1));
+
+                Match::Constructor(Global::clone(global), arguments.collect::<Option<_>>()?)
+            }
+            _ => return None,
+        })
+    }
+
+    pub fn case(
+        &self,
+        environment: &Environment,
+        scrutinees: &[ExpressionId],
+        alternatives: &[CaseAlternative],
+    ) -> Option<SharedValue> {
+        let values = scrutinees.iter().map(|id| self.evaluate(environment, *id));
+        let values = values.collect::<Option<Vec<_>>>()?;
+        let stable = values.iter().map(|value| self.stable(value)).collect_vec();
+
+        for (value, &stable) in values.iter().zip(&stable) {
+            if stable {
+                self.protect(value, self.level.get())?;
+            }
+        }
+
+        let storage = self.storage(environment);
+        let mut arms = Vec::new();
+        'arms: for arm in alternatives {
+            if arm.patterns.len() != scrutinees.len() {
+                return None;
+            }
+
+            let mut inner = environment.nested(arm.patterns.len());
+            let mut patterns = Vec::new();
+            let inputs = izip!(arm.patterns.iter(), scrutinees, &values, &stable);
+            for (&pattern, &id, value, &stable) in inputs {
+                if stable {
+                    let start = inner.bindings.len();
+                    match self.match_pattern(storage, &mut inner.bindings, pattern, value) {
+                        Some(false) => continue 'arms,
+                        Some(true) => {
+                            patterns.push(Match::Ignore);
+                            continue;
+                        }
+                        None => inner.bindings.truncate(start),
+                    }
+                }
+
+                let pattern = self.reflect_pattern(storage, &mut inner.bindings, pattern, 0)?;
+                if let ExpressionKind::Local { parameter } = &storage[id].kind
+                    && matches!(value.as_ref(), Value::Local(..))
+                    && let Some(known) = pattern.refinement()
+                {
+                    let refined = Value::Saved(Rc::clone(value), Rc::new(known));
+                    inner.bindings.push((parameter.id, Rc::new(refined)));
+                }
+                patterns.push(pattern);
+            }
+
+            if matches!(storage[arm.expression].kind, ExpressionKind::Guarded { .. }) {
+                return None;
+            }
+
+            let known = patterns.iter().all(|pattern| matches!(pattern, Match::Ignore));
+            if known && arms.is_empty() && stable.iter().all(|&is_stable| is_stable) {
+                self.simplified_match.set(true);
+                return Some(self.reduce(self.evaluate(&inner, arm.expression)?));
+            }
+
+            if arms.is_empty() && (values.len() > 1 || environment.module.is_some()) {
+                if !self.expand_matches || (alternatives.len() > 4 && !self.forced.get()) {
+                    return None;
+                }
+                self.expanded_match.set(true);
+            }
+
+            let origin = arm.origin.filter(|_| environment.module.is_none());
+            arms.push((patterns, self.evaluate(&inner, arm.expression)?, origin));
+            if known {
+                break;
+            }
+        }
+
+        if arms.is_empty() {
+            return None;
+        }
+
+        if let [value] = values.as_slice()
+            && let Some(((patterns, body, _), prefix)) = arms.split_last()
+            && let [Match::Bind(binding)] = patterns.as_slice()
+            && let Value::Local(local, _) = body.as_ref()
+            && binding.id == local.id
+            && prefix.iter().all(|(patterns, body, _)| {
+                matches!(
+                    (patterns.as_slice(), body.as_ref()),
+                    ([Match::Constructor(pattern, fields)], Value::Construct(result, arguments))
+                        if fields.is_empty() && arguments.is_empty() && pattern.id == result.id
+                )
+            })
+        {
+            self.simplified_match.set(true);
+            return Some(self.reduce(Rc::clone(value)));
+        }
+
+        let mut values = values;
+        for (i, stable) in stable.into_iter().enumerate().rev() {
+            if stable
+                && arms.iter().all(|(patterns, ..)| matches!(patterns.get(i), Some(Match::Ignore)))
+            {
+                values.remove(i);
+                for (patterns, ..) in &mut arms {
+                    patterns.remove(i);
+                }
+            }
+        }
+
+        let simplified = values.len() < scrutinees.len() || arms.len() < alternatives.len();
+        let result = Rc::new(Value::Case(values, arms));
+        if simplified {
+            self.simplified_match.set(true);
+            return Some(self.reduce(result));
+        }
+
+        Some(result)
+    }
+
+    pub fn match_pattern(
+        &self,
+        storage: &Storage,
+        bindings: &mut Vec<(LocalId, SharedValue)>,
+        id: PatternId,
+        value: &SharedValue,
+    ) -> Option<bool> {
+        self.tick()?;
+
+        let known = match value.as_ref() {
+            Value::Saved(_, value) => value,
+            _ => value,
+        };
+
+        match &storage[id].kind {
+            PatternKind::Wildcard => Some(true),
+            PatternKind::Variable(parameter) => {
+                bindings.push((parameter.id, Rc::clone(value)));
+                Some(true)
+            }
+            PatternKind::Named { parameter, pattern } => {
+                bindings.push((parameter.id, Rc::clone(value)));
+                self.match_pattern(storage, bindings, *pattern, value)
+            }
+            PatternKind::Literal(expected) => {
+                let Value::Literal(actual, _) = known.as_ref() else { return None };
+
+                if matches!(expected, Literal::Number(_))
+                    || std::mem::discriminant(expected) != std::mem::discriminant(actual)
+                {
+                    return None;
+                }
+
+                Some(expected == actual)
+            }
+            PatternKind::Constructor { global, arguments } => {
+                let Value::Construct(constructor, fields) = known.as_ref() else { return None };
+
+                if global.id != constructor.id {
+                    return (global.item_name != constructor.item_name).then_some(false);
+                }
+
+                for (pattern, argument) in arguments.iter().zip(fields) {
+                    if !self.match_pattern(storage, bindings, *pattern, argument)? {
+                        return Some(false);
+                    }
+                }
+
+                Some(true)
+            }
+            PatternKind::Array(patterns) => {
+                let Value::Array(items) = known.as_ref() else { return None };
+
+                if patterns.len() != items.len() {
+                    return Some(false);
+                }
+
+                for (pattern, item) in patterns.iter().zip(items) {
+                    if !self.match_pattern(storage, bindings, *pattern, item)? {
+                        return Some(false);
+                    }
+                }
+
+                Some(true)
+            }
+            PatternKind::Record(fields) => {
+                let Value::Record(items) = known.as_ref() else { return None };
+
+                for field_pattern in fields.iter() {
+                    let (_, argument) = items
+                        .iter()
+                        .rev()
+                        .find(|(field, _)| field.identity == field_pattern.field.identity)?;
+
+                    if !self.match_pattern(storage, bindings, field_pattern.pattern, argument)? {
+                        return Some(false);
+                    }
+                }
+
+                Some(true)
+            }
+        }
+    }
+}

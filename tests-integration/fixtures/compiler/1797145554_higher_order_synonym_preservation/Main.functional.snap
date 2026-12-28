@@ -5,4 +5,4 @@ source: tests-integration/src/fixtures.rs
 
 @export keep = \x%0:Uniform $record%1:Heap@(_) -> x%0:Uniform
 
-@export result = \x%2:Heap -> keep x%2:Heap x%2:Heap
+@export result = \x%2:Heap -> x%2:Heap

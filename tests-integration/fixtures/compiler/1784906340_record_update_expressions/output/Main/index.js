@@ -37,18 +37,18 @@ export const nested = /* @__PURE__ */ (() => {
 export const accessValue = /* @__PURE__ */ (() => {
   return {
     ...record,
-    first: record.nested.value
+    first: 2 | 0
   };
 })();
 export const applicationBase = /* @__PURE__ */ (() => {
   return {
-    ...identity(record),
+    ...record,
     first: 2 | 0
   };
 })();
 export const argument = /* @__PURE__ */ (() => {
-  return identity({
+  return {
     ...record,
     first: 2 | 0
-  });
+  };
 })();

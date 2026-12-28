@@ -1,12 +1,14 @@
 import * as $runtime from "../runtime.js";
-import * as Control_Bind from "../Control.Bind/index.js";
+import "../Control.Bind/index.js";
 import * as Data_Foldable from "../Data.Foldable/index.js";
-import * as Data_Functor from "../Data.Functor/index.js";
+import "../Data.Functor/index.js";
 import * as Data_Unit from "../Data.Unit/index.js";
 import * as Effect from "../Effect/index.js";
 import * as Effect_Exception from "../Effect.Exception/index.js";
 import * as Iris_Effect_Eff from "../Iris.Effect.Eff/index.js";
 import * as Iris_Effect_Environment from "../Iris.Effect.Environment/index.js";
+import { bindE as Effect_bindE } from "../Effect/foreign.js";
+import { insertKey as Iris_Effect_Environment_insertKey } from "../Iris.Effect.Environment/foreign.js";
 import * as $foreign from "./foreign.js";
 function say(report) {
   return (message) => {
@@ -252,7 +254,11 @@ function program(report) {
   };
 }
 export function run(report) {
-  return /* @__PURE__ */ Data_Functor.void(Effect.functorEffect)(Iris_Effect_Eff.launch({ onUncaught: (error) => report("uncaught " + error) })(program(report)));
+  const $action = Iris_Effect_Eff.launch({ onUncaught: (error) => report("uncaught " + error) })(program(report));
+  return () => {
+    $action();
+    return Data_Unit.unit;
+  };
 }
 function exitTag(section434) {
   if (section434.tag === "Succeeded") {
@@ -285,7 +291,8 @@ function serviceCanceler(environment) {
 function runWithCanceler(report) {
   return (observe) => {
     return (program$1) => {
-      const environment = /* @__PURE__ */ Iris_Effect_Environment.singleton({})({ reflectSymbol: ($proxy) => "Main.Canceler" })({})(report("cancel"));
+      const service = report("cancel");
+      const environment = Iris_Effect_Environment_insertKey("Main.Canceler")(service)(Iris_Effect_Environment.none);
       return Iris_Effect_Eff.run((environment$1) => {
         return {
           tag: "Run",
@@ -316,8 +323,7 @@ function waitForResume(resume) {
   });
 }
 function resumeWaiting(resume) {
-  const $function = Control_Bind.bind(Effect.bindEffect);
-  return /* @__PURE__ */ $function(() => {
+  return /* @__PURE__ */ Effect_bindE(() => {
     return resume.value;
   })(/* @__PURE__ */ Data_Foldable.sequence_(Effect.applicativeEffect)(Data_Foldable.foldableMaybe));
 }
@@ -328,12 +334,12 @@ export function runServiceCanceler(report) {
       _1: 42 | 0
     });
     return () => {
-      const $unit = $action();
+      $action();
       return serviceCanceler;
     };
   }));
   return () => {
-    const $fiber = $action$1();
+    $action$1();
     const $action$2 = runWithCanceler(report)(recordExit(report))(Iris_Effect_Eff.async(($function) => {
       return () => {
         return serviceCanceler;
@@ -341,8 +347,10 @@ export function runServiceCanceler(report) {
     }));
     const pending = $action$2();
     const $action$3 = report("killing");
-    const $unit$1 = $action$3();
-    return (/* @__PURE__ */ Data_Functor.void(Effect.functorEffect)(runWithCanceler(report)(recordExit(report))(Iris_Effect_Eff.kill(pending))))();
+    $action$3();
+    const $action$4 = runWithCanceler(report)(recordExit(report))(Iris_Effect_Eff.kill(pending));
+    $action$4();
+    return Data_Unit.unit;
   };
 }
 export function runThrowingObserver(report) {
@@ -353,7 +361,9 @@ export function runThrowingObserver(report) {
   }));
   return () => {
     const target = $action();
-    return (/* @__PURE__ */ Data_Functor.void(Effect.functorEffect)(runWithCanceler(report)(recordExit(report))(Iris_Effect_Eff.kill(target))))();
+    const $action$1 = runWithCanceler(report)(recordExit(report))(Iris_Effect_Eff.kill(target));
+    $action$1();
+    return Data_Unit.unit;
   };
 }
 export function runSelfKill(report) {
@@ -366,12 +376,12 @@ export function runSelfKill(report) {
         _1: Data_Unit.unit
       });
       return () => {
-        const $unit = $action();
+        $action();
         const fiber = self;
         const $action$1 = /* @__PURE__ */ Data_Foldable.for_(Effect.applicativeEffect)(Data_Foldable.foldableMaybe)(fiber)((target) => runWithCanceler(report)(recordExit(report))(Iris_Effect_Eff.kill(target)));
-        const $unit$1 = $action$1();
+        $action$1();
         const $action$2 = report("registered");
-        const $unit$2 = $action$2();
+        $action$2();
         return serviceCanceler;
       };
     });
@@ -415,12 +425,12 @@ export function runFinallyDoubleKill(report) {
       };
     })));
     const guarded = $action();
-    const $action$1 = /* @__PURE__ */ Data_Functor.void(Effect.functorEffect)(runWithCanceler(report)(recordExit(report))(Iris_Effect_Eff.kill(guarded)));
-    const $unit = $action$1();
-    const $action$2 = /* @__PURE__ */ Data_Functor.void(Effect.functorEffect)(runWithCanceler(report)(recordExit(report))(Iris_Effect_Eff.kill(guarded)));
-    const $unit$1 = $action$2();
+    const $action$1 = runWithCanceler(report)(recordExit(report))(Iris_Effect_Eff.kill(guarded));
+    $action$1();
+    const $action$2 = runWithCanceler(report)(recordExit(report))(Iris_Effect_Eff.kill(guarded));
+    $action$2();
     const $action$3 = report("resuming");
-    const $unit$2 = $action$3();
+    $action$3();
     return resumeWaiting(resume)();
   };
 }

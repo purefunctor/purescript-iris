@@ -10,14 +10,16 @@ source: tests-integration/src/fixtures.rs
 @export add = runEffectFn2 addToReference
 
 @export addTwice = \reference%3:Uniform ->
-  effect.bind (add reference%3:Uniform 2) \$int%4:Unboxed(Int) -> add reference%3:Uniform 3
+  effect.bind (effect.uncurried.call addToReference(reference%3:Uniform, 2))
+    \$int%4:Unboxed(Int) -> effect.uncurried.call addToReference(reference%3:Uniform, 3)
 
 @export increment = \amount%6:Heap reference%5:Uniform ->
-  void functorEffect (add reference%5:Uniform (amount%6:Heap 1))
+  effect.bind (effect.uncurried.call addToReference(reference%5:Uniform, (amount%6:Heap 1)))
+    \ignored%7:Uniform -> effect.pure unit
 
-@export addFive = \function%7:Uniform reference%8:Uniform ->
-  effect.uncurried.call function%7:Uniform(reference%8:Uniform, 5)
+@export addFive = \function%8:Uniform reference%9:Uniform ->
+  effect.uncurried.call function%8:Uniform(reference%9:Uniform, 5)
 
-@export logTwice = \log%9:Uniform message%10:Heap ->
-  effect.bind (effect.uncurried.call log%9:Uniform(message%10:Heap))
-    \$unit%11:Uniform -> effect.uncurried.call log%9:Uniform((string.append message%10:Heap "!"))
+@export logTwice = \log%10:Uniform message%11:Heap ->
+  effect.bind (effect.uncurried.call log%10:Uniform(message%11:Heap))
+    \$unit%12:Uniform -> effect.uncurried.call log%10:Uniform((string.append message%11:Heap "!"))

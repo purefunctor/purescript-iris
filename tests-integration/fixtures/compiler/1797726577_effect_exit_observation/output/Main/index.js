@@ -26,7 +26,7 @@ function describe(section72) {
 function interrupt(wait) {
   return (another) => {
     return (report) => {
-      return /* @__PURE__ */ Data_Functor.void(Effect.functorEffect)(Iris_Effect_Eff.run((environment) => {
+      const $action = Iris_Effect_Eff.run((environment) => {
         return {
           tag: "Run",
           _1: () => {
@@ -192,7 +192,11 @@ function interrupt(wait) {
             };
           }
         };
-      })((composeArgument$4) => /* @__PURE__ */ report(/* @__PURE__ */ describe(composeArgument$4))));
+      })((composeArgument$4) => /* @__PURE__ */ report(/* @__PURE__ */ describe(composeArgument$4)));
+      return () => {
+        $action();
+        return Data_Unit.unit;
+      };
     };
   };
 }

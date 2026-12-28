@@ -1,13 +1,7 @@
 ---
 source: tests-integration/src/fixtures.rs
 ---
-@export instance eqVoid = {
-  eq:
-    \left%0:Heap right%1:Heap ->
-      case left%0:Heap, right%1:Heap of
-        _, _ ->
-          false
-}
+@export instance eqVoid = { eq: \left%0:Heap right%1:Heap -> false }
 
 @export instance ordVoid = { "Eq0": \() -> eqVoid, compare: \left%2:Heap right%3:Heap -> EQ }
 

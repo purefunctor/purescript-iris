@@ -138,9 +138,22 @@ export const contravariantBinaryFirst = /* @__PURE__ */ (() => {
     return (value) => {
       if (value.tag === "BinaryFirst") {
         const { _1: field0 } = value;
+        let $result;
+        $case: {
+          if (field0.tag === "Pair") {
+            const { _1: field0$1, _2: field1 } = field0;
+            $result = {
+              tag: "Pair",
+              _1: (argument) => field0$1($function(argument)),
+              _2: field1
+            };
+            break $case;
+          }
+          throw $runtime.patternFailure();
+        }
         return {
           tag: "BinaryFirst",
-          _1: /* @__PURE__ */ bifunctorPairDictBimap((element) => (argument) => element($function(argument)))((unchanged) => unchanged)(field0)
+          _1: $result
         };
       }
       throw $runtime.patternFailure();
@@ -166,9 +179,22 @@ export const contravariantBinaryBoth = /* @__PURE__ */ (() => {
     return (value) => {
       if (value.tag === "BinaryBoth") {
         const { _1: field0 } = value;
+        let $result;
+        $case: {
+          if (field0.tag === "Pair") {
+            const { _1: field0$1, _2: field1 } = field0;
+            $result = {
+              tag: "Pair",
+              _1: (argument) => field0$1($function(argument)),
+              _2: (argument$1) => field1($function(argument$1))
+            };
+            break $case;
+          }
+          throw $runtime.patternFailure();
+        }
         return {
           tag: "BinaryBoth",
-          _1: /* @__PURE__ */ bifunctorPairDictBimap((element) => (argument) => element($function(argument)))((element$1) => (argument$1) => element$1($function(argument$1)))(field0)
+          _1: $result
         };
       }
       throw $runtime.patternFailure();

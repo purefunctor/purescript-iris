@@ -6,7 +6,7 @@ export const record = {
   nested: { value: 42 | 0 }
 };
 export const direct = record.nested;
-export const chained = record.nested.value;
-export const functionPosition = record.function(1 | 0);
-export const argument = identity(record.nested);
-export const applicationBase = identity(record).nested.value;
+export const chained = 42 | 0;
+export const functionPosition = 1 | 0;
+export const argument = record.nested;
+export const applicationBase = 42 | 0;

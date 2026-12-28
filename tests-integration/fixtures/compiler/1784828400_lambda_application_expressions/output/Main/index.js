@@ -3,5 +3,7 @@ export function apply($function) {
     return $function(value);
   };
 }
-export const argument = apply((value) => value);
-export const functionPosition = (($function) => $function)(apply);
+export function argument(value) {
+  return value;
+}
+export const functionPosition = apply;

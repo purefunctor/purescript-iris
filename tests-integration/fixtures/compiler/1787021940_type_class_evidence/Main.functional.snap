@@ -16,9 +16,9 @@ source: tests-integration/src/fixtures.rs
 @export genericEqual = \equalADict%2:Heap ->
   \left%3:Uniform right%4:Uniform -> equal equalADict%2:Heap left%3:Uniform right%4:Uniform
 
-@export concreteEqual = equal equalInt1 1 2
+@export concreteEqual = equalInt 1 2
 
-@export concreteLessThan = lessThan orderedInt 1 2
+@export concreteLessThan = lessThanInt 1 2
 
 @export superclassEqual = \orderedADict%5:Heap ->
   \left%6:Uniform right%7:Uniform ->

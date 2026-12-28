@@ -48,9 +48,7 @@ source: tests-integration/src/fixtures.rs
           in effect.bind (if boolean.not (integer.less_than current%18:Unboxed(Int) limit%19:Unboxed(Int))
             then effArgument%25:Uniform
             else effect.pure unit)
-            \$unit%29:Uniform -> let
-              effArgument%30:Uniform = reference.read reference%15:Uniform
-            in effect.bind effArgument%30:Uniform
+            \$unit%29:Uniform -> effect.bind (reference.read reference%15:Uniform)
               \value%37:Uniform -> effect.pure (Pure value%37:Uniform)())
 
 @export run = run

@@ -12,9 +12,9 @@ source: tests-integration/src/fixtures.rs
 @export stuckOpenRow = \rowToListRowListDict%5:Heap -> \$proxy%4:Heap@(_) -> Proxy
 
 @export forceSolve = {
-  rowToListSimple: rowToListSimple <trivial evidence>,
-  rowToListMultiple: rowToListMultiple <trivial evidence>,
-  rowToListEmpty: rowToListEmpty <trivial evidence>,
-  rowToListThree: rowToListThree <trivial evidence>,
-  nowSolved: stuckOpenRow <trivial evidence> Proxy
+  rowToListSimple: Proxy,
+  rowToListMultiple: Proxy,
+  rowToListEmpty: Proxy,
+  rowToListThree: Proxy,
+  nowSolved: Proxy
 }

@@ -33,7 +33,7 @@ export function test(rowToListOutputOutputListDict) {
         const output = /* @__PURE__ */ produce(produceContextInputOutputDict)(context)(input);
         return {
           tag: "M",
-          _1: /* @__PURE__ */ consume(rowToListOutputOutputListDict)(output)
+          _1: {}
         };
       });
     };

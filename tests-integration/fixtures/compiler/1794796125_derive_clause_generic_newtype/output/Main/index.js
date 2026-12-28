@@ -60,16 +60,8 @@ export const genericPairConstructorProductArgumentArgument = /* @__PURE__ */ (()
     }
   };
 })();
-export const genericWrapperConstructorArgument = /* @__PURE__ */ (() => {
-  return {
-    to: (representation) => {
-      const field0 = representation;
-      return field0;
-    },
-    from: (value) => {
-      const field0$1 = value;
-      return field0$1;
-    }
-  };
-})();
+export const genericWrapperConstructorArgument = {
+  to: (representation) => representation,
+  from: (value) => value
+};
 export const newtypeWrapper = { Coercible0: () => ({}) };

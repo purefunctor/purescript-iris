@@ -7,13 +7,11 @@ export const Nothing = "Nothing";
 export function fromMaybe($a) {
   return ($maybe) => {
     if ($maybe.tag === "Just") {
-      const $default = $a;
       const { _1: value } = $maybe;
       return value;
     }
     if ($maybe === "Nothing") {
-      const $default$1 = $a;
-      return $default$1;
+      return $a;
     }
     throw $runtime.patternFailure();
   };

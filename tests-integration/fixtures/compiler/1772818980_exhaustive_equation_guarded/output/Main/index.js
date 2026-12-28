@@ -12,14 +12,10 @@ export function testGuarded($boolean) {
 }
 export function testGuardedBoth($boolean) {
   if ($boolean === true) {
-    if (true) {
-      return 1 | 0;
-    }
+    return 1 | 0;
   }
   if ($boolean === false) {
-    if (true) {
-      return 0 | 0;
-    }
+    return 0 | 0;
   }
   throw $runtime.patternFailure();
 }

@@ -9,8 +9,9 @@ import * as Data_Monoid from "../Data.Monoid/index.js";
 import * as Data_Ord from "../Data.Ord/index.js";
 import * as Data_Ordering from "../Data.Ordering/index.js";
 import * as Data_Semigroup from "../Data.Semigroup/index.js";
-import * as Data_Show from "../Data.Show/index.js";
+import "../Data.Show/index.js";
 import * as Data_Traversable from "../Data.Traversable/index.js";
+import { showIntImpl as Data_Show_showIntImpl } from "../Data.Show/foreign.js";
 export const Nil = "Nil";
 export const Cons = ($value0) => ($value1) => ({
   tag: "Cons",
@@ -27,11 +28,7 @@ export function eqList(eqADict) {
         const { _1: left0, _2: left1 } = left;
         const { _1: right0, _2: right1 } = right;
         if (/* @__PURE__ */ Data_Eq.eq(eqADict)(left0)(right0)) {
-          if (/* @__PURE__ */ Data_Eq.eq(/* @__PURE__ */ eqList(eqADict))(left1)(right1)) {
-            return true;
-          } else {
-            return false;
-          }
+          return /* @__PURE__ */ Data_Eq.eq(/* @__PURE__ */ eqList(eqADict))(left1)(right1);
         } else {
           return false;
         }
@@ -59,15 +56,10 @@ export function ordList(ordADict) {
           const { _1: right0, _2: right1 } = right;
           const $scrutinee = /* @__PURE__ */ Data_Ord.compare(ordADict)(left0)(right0);
           if ($scrutinee === "EQ") {
-            const $scrutinee$1 = /* @__PURE__ */ Data_Ord.compare(/* @__PURE__ */ ordList(ordADict))(left1)(right1);
-            if ($scrutinee$1 === "EQ") {
-              return "EQ";
-            }
-            const ordering = $scrutinee$1;
-            return ordering;
+            return /* @__PURE__ */ Data_Ord.compare(/* @__PURE__ */ ordList(ordADict))(left1)(right1);
           }
-          const ordering$1 = $scrutinee;
-          return ordering$1;
+          const ordering = $scrutinee;
+          return ordering;
         }
         throw $runtime.patternFailure();
       };
@@ -172,24 +164,8 @@ export const ord1List = {
   Eq10: () => eq1List,
   compare1: (ordADict) => /* @__PURE__ */ Data_Ord.compare(/* @__PURE__ */ ordList(ordADict))
 };
-export const mapped = /* @__PURE__ */ Data_Eq.eq(/* @__PURE__ */ eqList(Data_Eq.eqInt))(/* @__PURE__ */ Data_Functor.map($lazy_functorList())((section82) => section82 + (4 | 0) | 0)({
-  tag: "Cons",
-  _1: 3 | 0,
-  _2: {
-    tag: "Cons",
-    _1: 8 | 0,
-    _2: "Nil"
-  }
-}))({
-  tag: "Cons",
-  _1: 7 | 0,
-  _2: {
-    tag: "Cons",
-    _1: 12 | 0,
-    _2: "Nil"
-  }
-});
-export const folded = /* @__PURE__ */ Data_Foldable.foldMap($lazy_foldableList())(Data_Monoid.monoidString)(/* @__PURE__ */ Data_Show.show(Data_Show.showInt))({
+export const mapped = true;
+export const folded = /* @__PURE__ */ Data_Foldable.foldMap($lazy_foldableList())(Data_Monoid.monoidString)(Data_Show_showIntImpl)({
   tag: "Cons",
   _1: 3 | 0,
   _2: {
@@ -233,30 +209,6 @@ export const rejected = /* @__PURE__ */ Data_Eq.eq(/* @__PURE__ */ Data_Maybe.eq
     _2: "Nil"
   }
 }))("Nothing");
-export const equal = /* @__PURE__ */ Data_Eq.eq1(eq1List)(Data_Eq.eqInt)({
-  tag: "Cons",
-  _1: 1 | 0,
-  _2: "Nil"
-})({
-  tag: "Cons",
-  _1: 1 | 0,
-  _2: "Nil"
-});
-export const unequal = /* @__PURE__ */ Data_Eq.eq1(eq1List)(Data_Eq.eqInt)({
-  tag: "Cons",
-  _1: 1 | 0,
-  _2: "Nil"
-})({
-  tag: "Cons",
-  _1: 2 | 0,
-  _2: "Nil"
-});
-export const ordered = /* @__PURE__ */ Data_Eq.eq(Data_Ordering.eqOrdering)(/* @__PURE__ */ Data_Ord.compare1(ord1List)(Data_Ord.ordInt)({
-  tag: "Cons",
-  _1: 1 | 0,
-  _2: "Nil"
-})({
-  tag: "Cons",
-  _1: 2 | 0,
-  _2: "Nil"
-}))("LT");
+export const equal = true;
+export const unequal = false;
+export const ordered = /* @__PURE__ */ Data_Eq.eq(Data_Ordering.eqOrdering)(/* @__PURE__ */ Data_Ord.compare(Data_Ord.ordInt)(1 | 0)(2 | 0))("LT");

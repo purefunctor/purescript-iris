@@ -17,11 +17,13 @@ export function choose(condition) {
     };
   };
 }
+export function partial(right) {
+  return 42 | 0;
+}
 export function literalCase(value) {
   if (value === (0 | 0)) {
     return "zero";
   }
   return "other";
 }
-export const partial = choose(true)(42 | 0);
-export const higherOrder = apply(capture(42 | 0))(0 | 0);
+export const higherOrder = 42 | 0;

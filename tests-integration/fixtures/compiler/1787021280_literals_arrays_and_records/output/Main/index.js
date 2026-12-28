@@ -12,4 +12,4 @@ export const record = {
   integer: 42 | 0,
   nested: { value: "nested" }
 };
-export const projection = record.nested.value;
+export const projection = "nested";

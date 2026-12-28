@@ -32,7 +32,7 @@ program = \report%19:Heap ->
         Run (uncurried \ ->
           let
             effArgument%20:Uniform = report%19:Heap
-              (string.append "nested forks " (showIntDictShow forked%18:Unboxed(Int)))
+              (string.append "nested forks " (showIntImpl forked%18:Unboxed(Int)))
           in uncurried.call effect.bind effArgument%20:Uniform
             \$unit%22:Uniform -> let
               effArgument%26:Uniform = countdown 100000
@@ -41,14 +41,14 @@ program = \report%19:Heap ->
               Run (uncurried \ ->
                 let
                   effArgument%24:Uniform = report%19:Heap
-                    (string.append "binds " (showIntDictShow counted%23:Unboxed(Int)))
+                    (string.append "binds " (showIntImpl counted%23:Unboxed(Int)))
                 in uncurried.call effect.bind effArgument%24:Uniform
-                  \value%33:Uniform -> effect.pure (Pure value%33:Uniform)())))())))())
+                  \value%34:Uniform -> effect.pure (Pure value%34:Uniform)())))())))())
 
 @export run = \report%32:Heap ->
-  void functorEffect
-    (launch
-      { onUncaught: \error%31:Heap -> report%32:Heap (string.append "uncaught " error%31:Heap) }
-      (program report%32:Heap))
+  effect.bind (launch
+    { onUncaught: \error%31:Heap -> report%32:Heap (string.append "uncaught " error%31:Heap) }
+    (program report%32:Heap))
+    \ignored%33:Uniform -> effect.pure unit
 
-showIntDictShow = show showInt
+showIntDictShow = showIntImpl

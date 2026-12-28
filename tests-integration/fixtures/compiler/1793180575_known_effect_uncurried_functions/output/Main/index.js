@@ -1,5 +1,6 @@
-import * as Data_Functor from "../Data.Functor/index.js";
-import * as Effect from "../Effect/index.js";
+import "../Data.Functor/index.js";
+import * as Data_Unit from "../Data.Unit/index.js";
+import "../Effect/index.js";
 import * as Effect_Uncurried from "../Effect.Uncurried/index.js";
 export function addToReference(reference, amount) {
   const section56 = reference.value;
@@ -7,15 +8,18 @@ export function addToReference(reference, amount) {
   return reference.value = $value;
 }
 export function addTwice(reference) {
-  const $action = add(reference)(2 | 0);
   return () => {
-    const $int = $action();
-    return add(reference)(3 | 0)();
+    addToReference(reference, 2 | 0);
+    return addToReference(reference, 3 | 0);
   };
 }
 export function increment(amount) {
   return (reference) => {
-    return /* @__PURE__ */ Data_Functor.void(Effect.functorEffect)(add(reference)(amount(1 | 0)));
+    const $argument = amount(1 | 0);
+    return () => {
+      addToReference(reference, $argument);
+      return Data_Unit.unit;
+    };
   };
 }
 export function addFive($function) {
@@ -28,7 +32,7 @@ export function addFive($function) {
 export function logTwice(log) {
   return (message) => {
     return () => {
-      const $unit = log(message);
+      log(message);
       const $argument = message + "!";
       return log($argument);
     };

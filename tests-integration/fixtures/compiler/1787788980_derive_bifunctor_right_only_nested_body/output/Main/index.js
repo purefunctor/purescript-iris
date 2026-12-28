@@ -1,5 +1,5 @@
 import * as $runtime from "../runtime.js";
-import * as Data_Bifunctor from "../Data.Bifunctor/index.js";
+import "../Data.Bifunctor/index.js";
 export const RightOnly = ($value0) => ({
   tag: "RightOnly",
   _1: $value0
@@ -30,9 +30,21 @@ export const bifunctorNestedRightOnlyType = /* @__PURE__ */ (() => {
       return (value) => {
         if (value.tag === "NestedRightOnly") {
           const { _1: field0 } = value;
+          let $result;
+          $case: {
+            if (field0.tag === "RightOnly") {
+              const { _1: field0$1 } = field0;
+              $result = {
+                tag: "RightOnly",
+                _1: secondFunction(field0$1)
+              };
+              break $case;
+            }
+            throw $runtime.patternFailure();
+          }
           return {
             tag: "NestedRightOnly",
-            _1: /* @__PURE__ */ Data_Bifunctor.bimap(bifunctorRightOnlyType)((unchanged) => unchanged)((element) => secondFunction(element))(field0)
+            _1: $result
           };
         }
         throw $runtime.patternFailure();

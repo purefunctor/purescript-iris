@@ -12,10 +12,10 @@ export function handle(dictionary) {
 }
 export const valueInt = { value: 42 | 0 };
 export const otherInt = { other: 1 | 0 };
+export const handlerAdded = { handle: (valueIntDict) => (otherIntDict) => ($added) => /* @__PURE__ */ value(valueIntDict) };
 export const valueBoolean = { value: true };
-export const handlerAdded = { handle: (valueIntDict) => (otherIntDict) => ($added) => /* @__PURE__ */ value(valueBoolean) ? /* @__PURE__ */ value(valueIntDict) : /* @__PURE__ */ other(otherIntDict) };
 export const handlerReordered = { handle: (valueIntDict) => (otherIntDict) => ($reordered) => /* @__PURE__ */ value(valueIntDict) };
 export const handlerOmitted = { handle: (valueIntDict) => (otherIntDict) => ($omitted) => 7 | 0 };
-export const added = /* @__PURE__ */ handle(handlerAdded)(valueInt)(otherInt)("Added");
-export const reordered = /* @__PURE__ */ handle(handlerReordered)(valueInt)(otherInt)("Reordered");
-export const omitted = /* @__PURE__ */ handle(handlerOmitted)(valueInt)(otherInt)("Omitted");
+export const added = 42 | 0;
+export const reordered = 42 | 0;
+export const omitted = 7 | 0;

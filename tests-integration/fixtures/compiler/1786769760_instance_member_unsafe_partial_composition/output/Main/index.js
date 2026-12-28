@@ -1,5 +1,6 @@
 import * as $runtime from "../runtime.js";
-import * as Partial_Unsafe from "../Partial.Unsafe/index.js";
+import "../Partial.Unsafe/index.js";
+import { _unsafePartial as Partial_Unsafe__unsafePartial } from "../Partial.Unsafe/foreign.js";
 export const Sentence = ($value0) => ({
   tag: "Sentence",
   _1: $value0
@@ -20,7 +21,7 @@ export function fromContentLambdaPartial(dictionary) {
 export const contentOverloadString = /* @__PURE__ */ (() => {
   return {
     fromContent: (composeArgument) => {
-      return /* @__PURE__ */ Partial_Unsafe.unsafePartial(/* @__PURE__ */ ((section54) => {
+      return /* @__PURE__ */ Partial_Unsafe__unsafePartial(/* @__PURE__ */ ((section54) => {
         return (partialDict) => {
           if (section54.tag === "Sentence") {
             const { _1: content } = section54;
@@ -49,7 +50,7 @@ export const contentOverloadString = /* @__PURE__ */ (() => {
 export const contentOverloadArrayString = /* @__PURE__ */ (() => {
   return {
     fromContent: (composeArgument) => {
-      return /* @__PURE__ */ Partial_Unsafe.unsafePartial(/* @__PURE__ */ ((section120) => {
+      return /* @__PURE__ */ Partial_Unsafe__unsafePartial(/* @__PURE__ */ ((section120) => {
         return (partialDict) => {
           if (section120.tag === "Paragraph") {
             const { _1: content } = section120;

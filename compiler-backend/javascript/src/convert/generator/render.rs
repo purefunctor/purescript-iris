@@ -39,6 +39,7 @@ pub(crate) struct Generator<'m> {
     module: &'m FunctionalModule,
     module_dependencies: FxHashMap<FileId, &'m ModuleDependency>,
     global_names: FxHashMap<GlobalId, SmolStr>,
+    unused_effect_results: FxHashSet<LocalId>,
     external_module_namespaces: FxHashMap<FileId, SmolStr>,
     rendered_module_namespaces: RefCell<FxHashSet<FileId>>,
     external_named_imports: FxHashMap<GlobalId, NamedImport>,
@@ -56,6 +57,7 @@ pub(crate) struct Generator<'m> {
 struct NamedImport {
     exported_name: SmolStr,
     local_binding_name: SmolStr,
+    foreign: Option<ForeignSourceKind>,
 }
 
 struct ForeignImport {

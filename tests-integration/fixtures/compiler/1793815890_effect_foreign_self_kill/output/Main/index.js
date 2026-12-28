@@ -1,10 +1,11 @@
 import * as $runtime from "../runtime.js";
-import * as Data_Functor from "../Data.Functor/index.js";
-import * as Data_Show from "../Data.Show/index.js";
+import "../Data.Functor/index.js";
+import "../Data.Show/index.js";
 import * as Data_Unit from "../Data.Unit/index.js";
-import * as Effect from "../Effect/index.js";
+import "../Effect/index.js";
 import * as Iris_Effect_Eff from "../Iris.Effect.Eff/index.js";
 import * as Iris_Effect_Fiber from "../Iris.Effect.Fiber/index.js";
+import { showIntImpl as Data_Show_showIntImpl } from "../Data.Show/foreign.js";
 import * as $foreign from "./foreign.js";
 function say(report) {
   return (message) => {
@@ -24,12 +25,15 @@ function say(report) {
   };
 }
 function killSelf(fiber) {
-  const $function = Data_Functor.void(Effect.functorEffect);
-  const $function$1 = Iris_Effect_Fiber.killFiber(fiber);
+  const $function = Iris_Effect_Fiber.killFiber(fiber);
   const $value = Data_Unit.unit;
-  const effArgument = /* @__PURE__ */ $function($function$1(() => {
+  const $action = $function(() => {
     return $value;
-  }));
+  });
+  const effArgument = () => {
+    $action();
+    return Data_Unit.unit;
+  };
   return (environment) => {
     return {
       tag: "Run",
@@ -45,8 +49,7 @@ function killSelf(fiber) {
 }
 function withSelf(report) {
   return (body) => {
-    const $function = Data_Functor.void(Effect.functorEffect);
-    const $function$1 = Iris_Effect_Eff.launch({ onUncaught: (failure) => report("uncaught " + failure) });
+    const $function = Iris_Effect_Eff.launch({ onUncaught: (failure) => report("uncaught " + failure) });
     const effArgument = () => {
       return { value: "Nothing" };
     };
@@ -55,14 +58,14 @@ function withSelf(report) {
         tag: "Run",
         _1: () => {
           const self = effArgument();
-          const $function$2 = Iris_Effect_Eff.fork;
+          const $function$1 = Iris_Effect_Eff.fork;
           const effArgument$2 = Iris_Effect_Eff.async((callback) => {
             const $action = later(callback({
               tag: "Right",
               _1: Data_Unit.unit
             }));
             return () => {
-              const $unit = $action();
+              $action();
               return (environment$1) => ({
                 tag: "Pure",
                 _1: Data_Unit.unit
@@ -76,7 +79,7 @@ function withSelf(report) {
                 return {
                   tag: "Bind",
                   _1: effArgument$2(environment$2),
-                  _2: ($unit$1) => {
+                  _2: ($unit) => {
                     return {
                       tag: "Run",
                       _1: () => {
@@ -99,7 +102,7 @@ function withSelf(report) {
               }
             };
           };
-          const effArgument$1 = $function$2($result$1);
+          const effArgument$1 = $function$1($result$1);
           return {
             tag: "Bind",
             _1: effArgument$1(environment),
@@ -115,13 +118,13 @@ function withSelf(report) {
                     self.value = $value;
                     return Data_Unit.unit;
                   };
-                  const $unit$2 = effArgument$4();
+                  effArgument$4();
                   const effArgument$5 = Iris_Effect_Eff.await(fiber);
                   return {
                     tag: "Bind",
                     _1: effArgument$5(environment),
                     _2: (exit) => {
-                      const $function$3 = say(report);
+                      const $function$2 = say(report);
                       let $result$2;
                       $case: {
                         if (exit.tag === "Succeeded") {
@@ -143,7 +146,7 @@ function withSelf(report) {
                         }
                         throw $runtime.patternFailure();
                       }
-                      return $function$3($result$2)(environment);
+                      return $function$2($result$2)(environment);
                     }
                   };
                 }
@@ -153,7 +156,11 @@ function withSelf(report) {
         }
       };
     };
-    return /* @__PURE__ */ $function($function$1($result));
+    const $action$1 = $function($result);
+    return () => {
+      $action$1();
+      return Data_Unit.unit;
+    };
   };
 }
 export function insideCatch(report) {
@@ -233,7 +240,7 @@ export function beforeImmediateCallback(report) {
                               _1: 5 | 0
                             });
                             return () => {
-                              const $unit$2 = $action();
+                              $action();
                               return (environment$1) => ({
                                 tag: "Pure",
                                 _1: Data_Unit.unit
@@ -243,7 +250,7 @@ export function beforeImmediateCallback(report) {
                           return {
                             tag: "Bind",
                             _1: effArgument$2(environment),
-                            _2: (value) => say(report)("after callback " + /* @__PURE__ */ Data_Show.show(Data_Show.showInt)(value))(environment)
+                            _2: (value) => say(report)("after callback " + /* @__PURE__ */ Data_Show_showIntImpl(value))(environment)
                           };
                         }
                       };

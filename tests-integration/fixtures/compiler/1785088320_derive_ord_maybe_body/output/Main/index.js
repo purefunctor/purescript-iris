@@ -15,11 +15,7 @@ export function eqMaybe(eqADict) {
       if (left.tag === "Just" && right.tag === "Just") {
         const { _1: left0 } = left;
         const { _1: right0 } = right;
-        if (/* @__PURE__ */ Data_Eq.eq(eqADict)(left0)(right0)) {
-          return true;
-        } else {
-          return false;
-        }
+        return /* @__PURE__ */ Data_Eq.eq(eqADict)(left0)(right0);
       }
       return false;
     };
@@ -42,12 +38,7 @@ export function ordMaybe(ordADict) {
         if (left.tag === "Just" && right.tag === "Just") {
           const { _1: left0 } = left;
           const { _1: right0 } = right;
-          const $scrutinee = /* @__PURE__ */ Data_Ord.compare(ordADict)(left0)(right0);
-          if ($scrutinee === "EQ") {
-            return "EQ";
-          }
-          const ordering = $scrutinee;
-          return ordering;
+          return /* @__PURE__ */ Data_Ord.compare(ordADict)(left0)(right0);
         }
         throw $runtime.patternFailure();
       };

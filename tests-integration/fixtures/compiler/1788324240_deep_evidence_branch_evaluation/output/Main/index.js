@@ -40,11 +40,9 @@ export function evaluateGuard(condition) {
     const buildNextDict$1 = /* @__PURE__ */ buildNext({})(/* @__PURE__ */ buildNext({})(/* @__PURE__ */ buildNext({})(/* @__PURE__ */ buildNext({})(/* @__PURE__ */ buildNext({})(/* @__PURE__ */ buildNext({})(/* @__PURE__ */ buildNext({})(/* @__PURE__ */ buildNext({})(/* @__PURE__ */ buildNext({})(/* @__PURE__ */ buildNext({})(/* @__PURE__ */ buildNext({})(/* @__PURE__ */ buildNext({})(/* @__PURE__ */ buildNext({})(/* @__PURE__ */ buildNext({})(/* @__PURE__ */ buildNext({})(/* @__PURE__ */ buildNext({})(/* @__PURE__ */ buildNext({})(/* @__PURE__ */ buildNext({})(/* @__PURE__ */ buildNext({})(/* @__PURE__ */ buildNext({})(/* @__PURE__ */ buildNext({})(/* @__PURE__ */ buildNext({})(/* @__PURE__ */ buildNext({})(/* @__PURE__ */ buildNext({})(/* @__PURE__ */ buildNext({})(/* @__PURE__ */ buildNext({})(/* @__PURE__ */ buildNext({})(/* @__PURE__ */ buildNext({})(/* @__PURE__ */ buildNext({})(/* @__PURE__ */ buildNext({})(/* @__PURE__ */ buildNext({})(/* @__PURE__ */ buildNext({})(buildNextDict))))))))))))))))))))))))))))))));
     const $result = /* @__PURE__ */ buildNext({})(/* @__PURE__ */ buildNext({})(/* @__PURE__ */ buildNext({})(/* @__PURE__ */ buildNext({})(/* @__PURE__ */ buildNext({})(/* @__PURE__ */ buildNext({})(/* @__PURE__ */ buildNext({})(buildNextDict$1)))))));
     return /* @__PURE__ */ buildValue($result)("Proxy");
-  }
-  if (true) {
+  } else {
     return 0 | 0;
   }
-  throw $runtime.patternFailure();
 }
 export const crash = $foreign["crash"];
 export const buildZero = { built: 0 | 0 };

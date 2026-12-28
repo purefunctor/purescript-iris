@@ -8,7 +8,7 @@ handle = \hasLoggerServicesDict%3:Heap hasClockServicesDict%0:Heap ->
         let
           now%2:Unboxed(Int) = hasClockServicesDict%0:Heap.getService environment%5:Heap
         in uncurried.call effect.pure (logLine hasLoggerServicesDict%3:Heap
-          (string.append (show showInt now%2:Unboxed(Int)) (string.append " " request%4:Heap))
+          (string.append (showIntImpl now%2:Unboxed(Int)) (string.append " " request%4:Heap))
           environment%5:Heap)())
 
 labelled = \showValueDict%10:Heap hasLabelValueServicesDict%6:Heap hasLoggerServicesDict%9:Heap ->
@@ -21,36 +21,24 @@ labelled = \showValueDict%10:Heap hasLabelValueServicesDict%6:Heap hasLoggerServ
         environment%11:Heap)())
 
 @export run = \write%12:Heap ->
-  void functorEffect
-    (launch { onUncaught: write%12:Heap }
-      (let
-        effArgument%20:Uniform = join
-          (joinEnvironment1
-            <trivial evidence>
-            (symbol "Main.Clock")
-            <trivial evidence>
-            <trivial evidence>)
-          12
-          (join
-            (join1
-              <trivial evidence>
-              (symbol "Logging.Logger")
-              <trivial evidence>
-              <trivial evidence>
-              (symbol "Main.Label")
-              <trivial evidence>
-              <trivial evidence>)
-            write%12:Heap
-            true)
-        effArgument%18:Uniform = handle
-          { getService: \environment%14:Heap -> environment%14:Heap."Logging.Logger" }
-          { getService: \environment%13:Heap -> environment%13:Heap."Main.Clock" }
-          "first"
-      in \environment%21:Heap ->
-        Run (uncurried \ ->
-          uncurried.call effect.pure (Bind (effArgument%18:Uniform
-            effArgument%20:Uniform) (\$unit%15:Uniform ->
-            labelled showBoolean
-              { getService: \environment%17:Heap -> environment%17:Heap."Main.Label" }
-              { getService: \environment%16:Heap -> environment%16:Heap."Logging.Logger" }
-              effArgument%20:Uniform))())))
+  effect.bind (launch { onUncaught: write%12:Heap }
+    (let
+      effArgument%20:Uniform = let
+        environment%24:Heap = insertKey
+          "Logging.Logger"
+          write%12:Heap
+          (insertKey "Main.Label" true none)
+      in insertKey "Main.Clock" 12 environment%24:Heap
+      effArgument%18:Uniform = handle
+        { getService: \environment%14:Heap -> environment%14:Heap."Logging.Logger" }
+        { getService: \environment%13:Heap -> environment%13:Heap."Main.Clock" }
+        "first"
+    in \environment%21:Heap ->
+      Run (uncurried \ ->
+        uncurried.call effect.pure (Bind (effArgument%18:Uniform
+          effArgument%20:Uniform) (\$unit%15:Uniform ->
+          labelled showBoolean
+            { getService: \environment%17:Heap -> environment%17:Heap."Main.Label" }
+            { getService: \environment%16:Heap -> environment%16:Heap."Logging.Logger" }
+            effArgument%20:Uniform))())))
+    \ignored%22:Uniform -> effect.pure unit

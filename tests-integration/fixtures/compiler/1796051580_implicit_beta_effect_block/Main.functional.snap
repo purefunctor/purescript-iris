@@ -15,5 +15,5 @@ source: tests-integration/src/fixtures.rs
         \$unit%4:Uniform -> effect.bind (effect.bind (reference.read log%0:Uniform)
           \section94%7:Heap -> reference.write.unit
             log%0:Uniform
-            (string.append section94%7:Heap (show showInt 1)))
+            (string.append section94%7:Heap (showIntImpl 1)))
           \$unit%6:Uniform -> reference.read log%0:Uniform
