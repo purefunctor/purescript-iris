@@ -2,8 +2,8 @@
 
 use functional::tree::{
     ArrayElement as FunctionalArrayElement, DeclarationKind,
-    ExpressionId as FunctionalExpressionId, ExpressionKind, Parameter, PatternId, PatternKind,
-    Storage,
+    ExpressionId as FunctionalExpressionId, ExpressionKind, GlobalId, Parameter, PatternId,
+    PatternKind, Storage,
 };
 use smol_str::{SmolStr, format_smolstr};
 
@@ -35,7 +35,88 @@ pub(super) fn pattern_parameter(storage: &Storage, pattern: PatternId) -> Option
     }
 }
 
+pub struct ZipFold {
+    pub all: bool,
+    pub prefix: [FunctionalExpressionId; 3],
+    pub operands: [FunctionalExpressionId; 3],
+}
+
 impl Generator<'_> {
+    pub fn zip_fold(
+        &self,
+        function: FunctionalExpressionId,
+        arguments: &[FunctionalExpressionId],
+    ) -> Option<ZipFold> {
+        let &[predicate, array] = arguments else { return None };
+        let storage = &self.module.storage;
+        let ExpressionKind::UncurriedApplication { function: zip, arguments, .. } =
+            &storage[array].kind
+        else {
+            return None;
+        };
+        let &[combine, left, right] = arguments.as_ref() else { return None };
+
+        let foreign_array_function = |id: FunctionalExpressionId| {
+            let ExpressionKind::Global { global } = &storage[id].kind else { return None };
+            if !self.module.foreign_references.contains(&global.id) {
+                return None;
+            }
+
+            let dependency = self.module_dependencies.get(&global_file(global.id))?;
+            (dependency.module_name == "Data.Array").then_some(global.item_name.as_str())
+        };
+
+        let all = match foreign_array_function(function)? {
+            "allImpl" => true,
+            "anyImpl" => false,
+            _ => return None,
+        };
+
+        if foreign_array_function(*zip)? != "zipWithImpl" {
+            return None;
+        }
+
+        let fold =
+            ZipFold { all, prefix: [function, predicate, *zip], operands: [combine, left, right] };
+        if let ExpressionKind::Abstraction { parameters, body, .. } = &storage[predicate].kind {
+            let &[pattern] = parameters.as_ref() else { return None };
+            let PatternKind::Variable(argument) = &storage[pattern].kind else { return None };
+            let ExpressionKind::Local { parameter } = &storage[*body].kind else { return None };
+
+            return (parameter.id == argument.id).then_some(fold);
+        }
+
+        let mut selector = predicate;
+        if let ExpressionKind::Global { global } = &storage[predicate].kind
+            && matches!(global.id, GlobalId::Generated(..))
+        {
+            let binding = self.module.declarations.iter().find(|d| d.global.id == global.id)?;
+            let DeclarationKind::Value(value) = binding.kind else { return None };
+            selector = value;
+        }
+
+        let ExpressionKind::Application { function, arguments, .. } = &storage[selector].kind
+        else {
+            return None;
+        };
+        let &[dictionary] = arguments.as_ref() else { return None };
+        let ExpressionKind::Global { global: member } = &storage[*function].kind else {
+            return None;
+        };
+        let ExpressionKind::Global { global: instance } = &storage[dictionary].kind else {
+            return None;
+        };
+
+        let GlobalId::Term(file, _) = member.id else { return None };
+        let identity = member.item_name == "identity"
+            && matches!(instance.id, GlobalId::Instance(_))
+            && instance.item_name == "categoryFn"
+            && global_file(instance.id) == file
+            && self.module_dependencies.get(&file)?.module_name == "Control.Category";
+
+        identity.then_some(fold)
+    }
+
     pub fn forwarded_call(
         &self,
         expression: FunctionalExpressionId,
@@ -315,6 +396,11 @@ impl Generator<'_> {
             | ExpressionKind::UncurriedAbstraction { parameters, body } => {
                 parameters.iter().all(|pattern| self.pattern_can_inline(*pattern))
                     && self.expression_can_inline(*body)
+            }
+            ExpressionKind::UncurriedApplication { function, arguments, .. }
+                if self.zip_fold(*function, arguments).is_some() =>
+            {
+                false
             }
             ExpressionKind::Application { function, arguments, .. }
             | ExpressionKind::UncurriedApplication { function, arguments, .. } => {

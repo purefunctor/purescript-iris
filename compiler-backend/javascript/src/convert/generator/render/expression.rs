@@ -9,7 +9,9 @@ use smol_str::{SmolStr, format_smolstr};
 use std::rc::Rc;
 
 use crate::error::{ModuleResult, UnsupportedState};
-use crate::tree::{ArrayElement, ExpressionId, ObjectProperty, Tree};
+use crate::tree::{
+    ArrayElement, BinaryOperator, ExpressionId, ObjectProperty, Tree, UnaryOperator,
+};
 use crate::writer::{BindingCallTarget, Writer};
 
 use super::case::{render_case, render_guarded};
@@ -387,6 +389,10 @@ impl Generator<'_> {
                 Ok(function)
             }
             ExpressionKind::UncurriedApplication { function, arguments, synthetic } => {
+                if let Some(fold) = self.zip_fold(*function, arguments) {
+                    return self.render_zip_fold(tree, writer, context, fold);
+                }
+
                 let mut function = self.rendered_expression(tree, writer, *function, context)?;
                 if *synthetic {
                     tree.clear_call_purity(&function.value);
@@ -478,6 +484,65 @@ impl Generator<'_> {
                 unreachable!("invariant violated: atomic functional expression was not inlineable")
             }
         }
+    }
+
+    fn render_zip_fold<'t>(
+        &self,
+        tree: &mut Tree<'t>,
+        writer: &mut Writer<'t>,
+        context: &mut FunctionContext,
+        fold: super::inline::ZipFold,
+    ) -> ModuleResult<RenderedExpression> {
+        for expression in fold.prefix {
+            if !matches!(self.module.storage[expression].kind, ExpressionKind::Abstraction { .. }) {
+                let value = self.expression_value(tree, writer, expression, context)?;
+                writer.expression_statement(tree, value);
+            }
+        }
+
+        let names = ["$combine", "$left", "$right"].map(|name| context.allocate(name));
+        for (name, operand) in names.iter().zip(fold.operands) {
+            let value = self.expression_value(tree, writer, operand, context)?;
+            writer.constant(tree, name, value, false);
+        }
+
+        let [combine, left, right] = names;
+        let [xs, ys] = [&left, &right].map(|name| {
+            let array = tree.identifier(name);
+            tree.member(array, "length")
+        });
+        let x = tree.duplicate(&xs);
+        let y = tree.duplicate(&ys);
+        let shorter = tree.binary(BinaryOperator::LessThan, x, y);
+        let bound = tree.conditional(shorter, xs, ys);
+        let length = context.allocate("$length");
+        writer.constant(tree, &length, bound, false);
+
+        let result = context.allocate("$result");
+        let initial = tree.boolean(fold.all);
+        writer.mutable_value(tree, &result, initial);
+
+        let index = context.allocate("$index");
+        let start = tree.number("0");
+        let end = tree.identifier(length);
+        writer.for_loop(tree, &index, start, end, |tree, writer| {
+            let mut pair = tree.identifier(combine);
+            for name in [left, right] {
+                let array = tree.identifier(name);
+                let position = tree.identifier(&index);
+                let element = tree.index(array, position);
+                pair = tree.call(pair, vec![element]);
+            }
+
+            let decisive =
+                if fold.all { tree.unary(UnaryOperator::LogicalNot, pair) } else { pair };
+            writer.if_block(tree, decisive, |tree, writer| {
+                let value = tree.boolean(!fold.all);
+                writer.assign(tree, &result, value);
+            });
+        });
+
+        Ok(RenderedExpression { value: tree.identifier(result), pending_evaluation: false })
     }
 
     fn render_sequence<'a, 't>(
@@ -703,6 +768,11 @@ impl Generator<'_> {
             ExpressionKind::Index { value, index } => {
                 self.expression_rendering_is_eager(*value, context)
                     || self.expression_rendering_is_eager(*index, context)
+            }
+            ExpressionKind::UncurriedApplication { function, arguments, .. }
+                if self.zip_fold(*function, arguments).is_some() =>
+            {
+                true
             }
             ExpressionKind::Application { function, arguments, .. }
             | ExpressionKind::UncurriedApplication { function, arguments, .. } => {
