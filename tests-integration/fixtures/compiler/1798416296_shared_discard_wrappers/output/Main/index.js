@@ -39,11 +39,8 @@ export function indexed(xs) {
         return Data_Array_ST_pushImpl(x, arr);
       })((len) => {
         const $argument = len * (10 | 0) | 0;
-        const action = () => {
-          return Data_Array_ST_pushImpl($argument, arr);
-        };
         return () => {
-          action();
+          Data_Array_ST_pushImpl($argument, arr);
           return Data_Unit.unit;
         };
       }))();

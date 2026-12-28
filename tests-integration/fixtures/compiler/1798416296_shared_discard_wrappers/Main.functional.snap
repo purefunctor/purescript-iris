@@ -31,11 +31,9 @@ source: tests-integration/src/fixtures.rs
           bind_
             (effect.uncurried.call pushImpl(x%11:Unboxed(Int), arr%9:Uniform))
             (\len%12:Unboxed(Int) ->
-              let
-                action%16:Heap = effect.uncurried.call pushImpl(
-                  (integer.multiply len%12:Unboxed(Int) 10),
-                  arr%9:Uniform)
-              in effect.bind action%16:Heap \ignored%17:Uniform -> effect.pure unit)))
+              effect.bind (effect.uncurried.call pushImpl((integer.multiply len%12:Unboxed(Int) 10),
+                arr%9:Uniform))
+                \ignored%17:Uniform -> effect.pure unit)))
         \$unit%14:Uniform -> effect.uncurried.call unsafeFreezeImpl(arr%9:Uniform))
 
 $specialized1 = ignore functorFn
