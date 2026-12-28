@@ -349,7 +349,7 @@ where
                 let mut body = child(body)?;
 
                 if self.uses.borrow().get(&p.id) == Some(&1) {
-                    let small = *score - initial_score <= 20;
+                    let small_bind = *score - initial_score <= 32;
                     let demanded = |v: &&mut V| bound(v) || !self.stable(v);
                     let effect = |v: &V| match v.as_ref() {
                         Value::Original(id) => {
@@ -377,7 +377,7 @@ where
                             Value::Bind(first, _, then, call)
                                 if bound(first)
                                     && (effect(&rhs)
-                                        || (call == origin && (effect(then) || small))) =>
+                                        || (call == origin && (effect(then) || small_bind))) =>
                             {
                                 Some(first)
                             }
