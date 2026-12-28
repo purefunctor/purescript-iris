@@ -1,0 +1,8 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Terms
+append :: Prim.Array Prim.Int -> Prim.Array Prim.Int
+callbacks :: (Prim.Int -> Prim.Int) -> Prim.Array (Prim.Int -> Data.Unit.Unit)
+
+Types

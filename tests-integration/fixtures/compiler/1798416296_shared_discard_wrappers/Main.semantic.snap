@@ -1,0 +1,15 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+append :: Prim.Array Prim.Int -> Prim.Array Prim.Int
+append = \xs ->
+  run
+    (bind {bindST} new \arr ->
+      discard {discardUnit} {bindST} (foreach xs \x -> ignore {functorST} (push x arr)) \_ ->
+        discard {discardUnit} {bindST} (ignore {functorST} (push 3 arr)) \_ ->
+          discard {discardUnit} {bindST} (ignore {functorST} (push 7 arr)) \_ -> unsafeFreeze arr)
+
+callbacks :: (Prim.Int -> Prim.Int) -> Prim.Array (Prim.Int -> Data.Unit.Unit)
+callbacks = \f ->
+  [ignore {functorFn} f, ignore {functorFn} \x ->
+    f (add {semiringInt} x 1), ignore {functorFn} \x -> f (add {semiringInt} x 2)]
