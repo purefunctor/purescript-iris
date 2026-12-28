@@ -1,4 +1,3 @@
-import * as $runtime from "../runtime.js";
 import * as Data_Array from "../Data.Array/index.js";
 export function arrayLength(values) {
   return values.length;
@@ -14,14 +13,11 @@ export function indexWith(partialDict) {
 }
 export function readTwice(values) {
   return (i) => {
-    const $scrutinee = Data_Array.index(values)(i);
-    if ($scrutinee.tag === "Just") {
-      const { _1: x } = $scrutinee;
+    if (i < (0 | 0) || i >= values.length) {
+      return "missing";
+    } else {
+      const x = values[i];
       return x + x;
     }
-    if ($scrutinee === "Nothing") {
-      return "missing";
-    }
-    throw $runtime.patternFailure();
   };
 }

@@ -2,8 +2,4 @@
 source: tests-integration/src/fixtures.rs
 ---
 @export firstOrEmpty = \values%0:Heap ->
-  case head values%0:Heap of
-    Nothing ->
-      ""
-    Just x%1:Heap ->
-      x%1:Heap
+  if integer.greater_than_or_equal 0 (array.length values%0:Heap) then "" else values%0:Heap[0]

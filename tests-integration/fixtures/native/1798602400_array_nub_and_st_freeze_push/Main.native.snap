@@ -114,66 +114,52 @@ function Data.Array.nubBy(v0: &Heap) -> Uniform
     v4: Heap = constant 27
     v5: Heap = foreign Data_Array__sortByImpl(v3, v4, v2) unwind [v2]
     drop v2
-    v6: Uniform = call Data.Array.head(v5) unwind [v5]
-    v7: Heap = convert v6
-    v8: Int = tag v7
-    v9: Int = 0
-    v10: Boolean = integer.equal v8, v9
-    branch v10 b2 b1
+    v6: Int = 0
+    v7: Int = array.length v5
+    v8: Boolean = integer.greater_than_or_equal v6, v7
+    branch v8 b1 b2
   b1():
-    v13: Heap = convert v6
-    v14: Int = tag v13
-    v15: Int = 1
-    v16: Boolean = integer.equal v14, v15
-    branch v16 b4 b3
+    drop v5
+    v9: Heap = array []
+    v10: Uniform = convert v9
+    return v10
   b2():
-    drop v5
-    drop v6
-    v11: Heap = array []
-    v12: Uniform = convert v11
-    return v12
-  b3():
-    drop v5
-    drop v13
-    fail "pattern match failure"
+    v11: Int = 0
+    v12: Uniform = index v5[v11]
+    v13: Heap = convert v12
+    v14: Uniform = call Data.Array.singleton(v13) unwind [v5]
+    v15: Heap = constant 6
+    v16: Uniform = convert v15
+    v17: Uniform = foreign Control_Monad_ST_Uncurried__runSTFn1(v16, owned v14) unwind [v5]
+    v18: Int = array.length v5
+    v19: Int = 0
+    jump b3(v19)
+  b3(v20: Int):
+    v21: Boolean = integer.less_than v20, v18
+    branch v21 b4 b5
   b4():
-    v17: Uniform = field v13.0
-    unpack v13/1 keep [0]
-    v18: Heap = convert v17
-    v19: Uniform = call Data.Array.singleton(v18) unwind [v5, v18]
-    drop v18
-    v20: Heap = constant 6
-    v21: Uniform = convert v20
-    v22: Uniform = foreign Control_Monad_ST_Uncurried__runSTFn1(v21, owned v19) unwind [v5]
-    v23: Int = array.length v5
-    v24: Int = 0
-    jump b5(v24)
-  b5(v25: Int):
-    v26: Boolean = integer.less_than v25, v23
-    branch v26 b6 b7
-  b6():
-    v27: Uniform = index v5[v25]
-    dup v22
-    v28: Uniform = call Data.Array.lambda$5(v27, v22) unwind [v5, v22]
-    drop v28
-    v29: Int = 1
-    v30: Int = integer.add v25, v29
-    jump b5(v30)
-  b7():
+    v22: Uniform = index v5[v20]
+    dup v17
+    v23: Uniform = call Data.Array.lambda$5(v22, v17) unwind [v5, v17]
+    drop v23
+    v24: Int = 1
+    v25: Int = integer.add v20, v24
+    jump b3(v25)
+  b5():
     drop v5
-    v31: Heap = constant 13
-    v32: Uniform = convert v31
-    v33: Uniform = foreign Control_Monad_ST_Uncurried__runSTFn1(v32, owned v22)
-    v34: Heap = constant 28
-    v35: Heap = constant 27
-    v36: Heap = convert v33
-    v37: Heap = foreign Data_Array__sortByImpl(v34, v35, v36) unwind [v36]
-    drop v36
-    v38: Heap = constant 29
-    v39: Heap = foreign Data_Functor__arrayMap(v38, v37) unwind [v37]
-    drop v37
-    v40: Uniform = convert v39
-    return v40
+    v26: Heap = constant 13
+    v27: Uniform = convert v26
+    v28: Uniform = foreign Control_Monad_ST_Uncurried__runSTFn1(v27, owned v17)
+    v29: Heap = constant 28
+    v30: Heap = constant 27
+    v31: Heap = convert v28
+    v32: Heap = foreign Data_Array__sortByImpl(v29, v30, v31) unwind [v31]
+    drop v31
+    v33: Heap = constant 29
+    v34: Heap = foreign Data_Functor__arrayMap(v33, v32) unwind [v32]
+    drop v32
+    v35: Uniform = convert v34
+    return v35
 
 function Data.Show.showIntImpl$closure(v0: Heap, v1: Uniform) -> Uniform closure/1
   b0():
@@ -192,66 +178,52 @@ function Data.Array.nubBy$2(v0: &Heap) -> Uniform
     v4: Heap = constant 27
     v5: Heap = foreign Data_Array__sortByImpl(v3, v4, v2) unwind [v2]
     drop v2
-    v6: Uniform = call Data.Array.head(v5) unwind [v5]
-    v7: Heap = convert v6
-    v8: Int = tag v7
-    v9: Int = 0
-    v10: Boolean = integer.equal v8, v9
-    branch v10 b2 b1
+    v6: Int = 0
+    v7: Int = array.length v5
+    v8: Boolean = integer.greater_than_or_equal v6, v7
+    branch v8 b1 b2
   b1():
-    v13: Heap = convert v6
-    v14: Int = tag v13
-    v15: Int = 1
-    v16: Boolean = integer.equal v14, v15
-    branch v16 b4 b3
+    drop v5
+    v9: Heap = array []
+    v10: Uniform = convert v9
+    return v10
   b2():
-    drop v5
-    drop v6
-    v11: Heap = array []
-    v12: Uniform = convert v11
-    return v12
-  b3():
-    drop v5
-    drop v13
-    fail "pattern match failure"
+    v11: Int = 0
+    v12: Uniform = index v5[v11]
+    v13: Heap = convert v12
+    v14: Uniform = call Data.Array.singleton(v13) unwind [v5]
+    v15: Heap = constant 6
+    v16: Uniform = convert v15
+    v17: Uniform = foreign Control_Monad_ST_Uncurried__runSTFn1(v16, owned v14) unwind [v5]
+    v18: Int = array.length v5
+    v19: Int = 0
+    jump b3(v19)
+  b3(v20: Int):
+    v21: Boolean = integer.less_than v20, v18
+    branch v21 b4 b5
   b4():
-    v17: Uniform = field v13.0
-    unpack v13/1 keep [0]
-    v18: Heap = convert v17
-    v19: Uniform = call Data.Array.singleton(v18) unwind [v5, v18]
-    drop v18
-    v20: Heap = constant 6
-    v21: Uniform = convert v20
-    v22: Uniform = foreign Control_Monad_ST_Uncurried__runSTFn1(v21, owned v19) unwind [v5]
-    v23: Int = array.length v5
-    v24: Int = 0
-    jump b5(v24)
-  b5(v25: Int):
-    v26: Boolean = integer.less_than v25, v23
-    branch v26 b6 b7
-  b6():
-    v27: Uniform = index v5[v25]
-    dup v22
-    v28: Uniform = call Data.Array.lambda$4(v27, v22) unwind [v5, v22]
-    drop v28
-    v29: Int = 1
-    v30: Int = integer.add v25, v29
-    jump b5(v30)
-  b7():
+    v22: Uniform = index v5[v20]
+    dup v17
+    v23: Uniform = call Data.Array.lambda$4(v22, v17) unwind [v5, v17]
+    drop v23
+    v24: Int = 1
+    v25: Int = integer.add v20, v24
+    jump b3(v25)
+  b5():
     drop v5
-    v31: Heap = constant 13
-    v32: Uniform = convert v31
-    v33: Uniform = foreign Control_Monad_ST_Uncurried__runSTFn1(v32, owned v22)
-    v34: Heap = constant 28
-    v35: Heap = constant 27
-    v36: Heap = convert v33
-    v37: Heap = foreign Data_Array__sortByImpl(v34, v35, v36) unwind [v36]
-    drop v36
-    v38: Heap = constant 29
-    v39: Heap = foreign Data_Functor__arrayMap(v38, v37) unwind [v37]
-    drop v37
-    v40: Uniform = convert v39
-    return v40
+    v26: Heap = constant 13
+    v27: Uniform = convert v26
+    v28: Uniform = foreign Control_Monad_ST_Uncurried__runSTFn1(v27, owned v17)
+    v29: Heap = constant 28
+    v30: Heap = constant 27
+    v31: Heap = convert v28
+    v32: Heap = foreign Data_Array__sortByImpl(v29, v30, v31) unwind [v31]
+    drop v31
+    v33: Heap = constant 29
+    v34: Heap = foreign Data_Functor__arrayMap(v33, v32) unwind [v32]
+    drop v32
+    v35: Uniform = convert v34
+    return v35
 
 function Data.Array.nubBy$3(v0: &Heap) -> Uniform
   b0():
@@ -261,66 +233,52 @@ function Data.Array.nubBy$3(v0: &Heap) -> Uniform
     v4: Heap = constant 27
     v5: Heap = foreign Data_Array__sortByImpl(v3, v4, v2) unwind [v2]
     drop v2
-    v6: Uniform = call Data.Array.head(v5) unwind [v5]
-    v7: Heap = convert v6
-    v8: Int = tag v7
-    v9: Int = 0
-    v10: Boolean = integer.equal v8, v9
-    branch v10 b2 b1
+    v6: Int = 0
+    v7: Int = array.length v5
+    v8: Boolean = integer.greater_than_or_equal v6, v7
+    branch v8 b1 b2
   b1():
-    v13: Heap = convert v6
-    v14: Int = tag v13
-    v15: Int = 1
-    v16: Boolean = integer.equal v14, v15
-    branch v16 b4 b3
+    drop v5
+    v9: Heap = array []
+    v10: Uniform = convert v9
+    return v10
   b2():
-    drop v5
-    drop v6
-    v11: Heap = array []
-    v12: Uniform = convert v11
-    return v12
-  b3():
-    drop v5
-    drop v13
-    fail "pattern match failure"
+    v11: Int = 0
+    v12: Uniform = index v5[v11]
+    v13: Heap = convert v12
+    v14: Uniform = call Data.Array.singleton(v13) unwind [v5]
+    v15: Heap = constant 6
+    v16: Uniform = convert v15
+    v17: Uniform = foreign Control_Monad_ST_Uncurried__runSTFn1(v16, owned v14) unwind [v5]
+    v18: Int = array.length v5
+    v19: Int = 0
+    jump b3(v19)
+  b3(v20: Int):
+    v21: Boolean = integer.less_than v20, v18
+    branch v21 b4 b5
   b4():
-    v17: Uniform = field v13.0
-    unpack v13/1 keep [0]
-    v18: Heap = convert v17
-    v19: Uniform = call Data.Array.singleton(v18) unwind [v5, v18]
-    drop v18
-    v20: Heap = constant 6
-    v21: Uniform = convert v20
-    v22: Uniform = foreign Control_Monad_ST_Uncurried__runSTFn1(v21, owned v19) unwind [v5]
-    v23: Int = array.length v5
-    v24: Int = 0
-    jump b5(v24)
-  b5(v25: Int):
-    v26: Boolean = integer.less_than v25, v23
-    branch v26 b6 b7
-  b6():
-    v27: Uniform = index v5[v25]
-    dup v22
-    v28: Uniform = call Data.Array.lambda(v27, v22) unwind [v5, v22]
-    drop v28
-    v29: Int = 1
-    v30: Int = integer.add v25, v29
-    jump b5(v30)
-  b7():
+    v22: Uniform = index v5[v20]
+    dup v17
+    v23: Uniform = call Data.Array.lambda(v22, v17) unwind [v5, v17]
+    drop v23
+    v24: Int = 1
+    v25: Int = integer.add v20, v24
+    jump b3(v25)
+  b5():
     drop v5
-    v31: Heap = constant 13
-    v32: Uniform = convert v31
-    v33: Uniform = foreign Control_Monad_ST_Uncurried__runSTFn1(v32, owned v22)
-    v34: Heap = constant 28
-    v35: Heap = constant 27
-    v36: Heap = convert v33
-    v37: Heap = foreign Data_Array__sortByImpl(v34, v35, v36) unwind [v36]
-    drop v36
-    v38: Heap = constant 29
-    v39: Heap = foreign Data_Functor__arrayMap(v38, v37) unwind [v37]
-    drop v37
-    v40: Uniform = convert v39
-    return v40
+    v26: Heap = constant 13
+    v27: Uniform = convert v26
+    v28: Uniform = foreign Control_Monad_ST_Uncurried__runSTFn1(v27, owned v17)
+    v29: Heap = constant 28
+    v30: Heap = constant 27
+    v31: Heap = convert v28
+    v32: Heap = foreign Data_Array__sortByImpl(v29, v30, v31) unwind [v31]
+    drop v31
+    v33: Heap = constant 29
+    v34: Heap = foreign Data_Functor__arrayMap(v33, v32) unwind [v32]
+    drop v32
+    v35: Uniform = convert v34
+    return v35
 
 function Main.pushedAfterFreezes$init() -> Uniform initializer
   b0():
@@ -756,17 +714,6 @@ function Data.Array.lambda$closure$2(v0: Heap, v1: Uniform) -> Uniform closure/1
     v17: Uniform = convert v16
     drop v0
     return v17
-
-function Data.Array.head(v0: &Heap) -> Uniform
-  b0():
-    v1: Heap = constant 8
-    v2: Uniform = convert v1
-    v3: Heap = constant 9
-    v4: Uniform = convert v3
-    v5: Int = 0
-    v6: Heap = foreign Data_Array__indexImpl(v2, v4, v0, v5)
-    v7: Uniform = convert v6
-    return v7
 
 function Data.Array.singleton(v0: &Heap) -> Uniform
   b0():
@@ -1253,4 +1200,4 @@ function Data.Eq.notEq$2(v0: &Heap) -> Boolean
 [0,9,4,5]
 
 -- statistics
-allocations=3180 reuses=0 peak_bytes=52384 immortal_bytes=312 live_bytes=0 live_objects=0
+allocations=3176 reuses=0 peak_bytes=52384 immortal_bytes=312 live_bytes=0 live_objects=0

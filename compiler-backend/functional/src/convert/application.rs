@@ -545,15 +545,22 @@ where
         ExpressionKind::Unary { operator: UnaryOperator::BooleanNot, value }
     }
 
-    pub(super) fn known_comparison_case(
+    pub fn known_case(
         &mut self,
         scrutinees: &[ExpressionId],
         alternatives: &[CaseAlternative],
     ) -> ConversionResult<Option<ExpressionId>> {
         let [scrutinee] = scrutinees else { return Ok(None) };
         let (function, arguments) = self.application_spine(*scrutinee, &[]);
-        if self.known_term(function) != Some(KnownTerm::DataOrdCompare) {
-            return Ok(None);
+        match (self.known_term(function), arguments.as_slice()) {
+            (Some(KnownTerm::DataArrayIndex), [array, index]) => {
+                return self.array_index_case(function, *array, Some(*index), alternatives);
+            }
+            (Some(KnownTerm::DataArrayHead), [array]) => {
+                return self.array_index_case(function, *array, None, alternatives);
+            }
+            (Some(KnownTerm::DataOrdCompare), _) => (),
+            _ => return Ok(None),
         }
         let [record, left, right] = *arguments.as_slice() else { return Ok(None) };
         let Some(operand) = self.known_primitive_instance(record, ORD_INSTANCES) else {
@@ -644,6 +651,116 @@ where
             recursive: false,
             bindings: bindings.into(),
             body: expression,
+        })))
+    }
+
+    fn array_index_case(
+        &mut self,
+        function: ExpressionId,
+        array: ExpressionId,
+        index: Option<ExpressionId>,
+        alternatives: &[CaseAlternative],
+    ) -> ConversionResult<Option<ExpressionId>> {
+        if alternatives.len() != 2 {
+            return Ok(None);
+        }
+
+        let mut just = None;
+        let mut nothing = None;
+        for arm in alternatives {
+            let [pattern] = arm.patterns.as_ref() else {
+                return Ok(None);
+            };
+            let PatternKind::Constructor { global, arguments } = &self.storage[*pattern].kind
+            else {
+                return Ok(None);
+            };
+            let GlobalId::Term(file, term) = global.id else {
+                return Ok(None);
+            };
+
+            if matches!(self.storage[arm.expression].kind, ExpressionKind::Guarded { .. }) {
+                return Ok(None);
+            }
+
+            let constructor = self.functional_core.known_terms.get(&(file, term));
+            match (constructor, arguments.as_ref()) {
+                (Some(KnownTerm::DataMaybeJust), [value]) => {
+                    let PatternKind::Variable(parameter) = &self.storage[*value].kind else {
+                        return Ok(None);
+                    };
+                    just = Some((Parameter::clone(parameter), arm.expression));
+                }
+                (Some(KnownTerm::DataMaybeNothing), []) => nothing = Some(arm.expression),
+                _ => {
+                    return Ok(None);
+                }
+            }
+        }
+
+        let (Some((parameter, body)), Some(then)) = (just, nothing) else {
+            return Ok(None);
+        };
+
+        if let ExpressionKind::Global { global } = &self.storage[function].kind {
+            self.runtime_references.insert(global.id);
+        }
+
+        let mut bindings = Vec::new();
+        let array = self.let_bound_local(array, "array", Representation::Heap, &mut bindings)?;
+        let zero = self.expression(ExpressionKind::Literal { literal: Literal::Integer(0) });
+        let length = self.expression(ExpressionKind::Unary {
+            operator: UnaryOperator::ArrayLength,
+            value: array,
+        });
+
+        let (index, condition) = if let Some(index) = index {
+            let repr = Representation::Unboxed(UnboxedPrimitive::Int);
+            let index = self.let_bound_local(index, "index", repr, &mut bindings)?;
+            let lower = self.primitive_comparison(
+                PrimitiveType::Integer,
+                Comparison::LessThan,
+                index,
+                zero,
+            );
+            let upper = self.primitive_comparison(
+                PrimitiveType::Integer,
+                Comparison::GreaterThanOrEqual,
+                index,
+                length,
+            );
+            let left = self.expression(lower);
+            let right = self.expression(upper);
+            let condition = self.expression(ExpressionKind::Binary {
+                operator: BinaryOperator::BooleanOr,
+                left,
+                right,
+            });
+            (index, condition)
+        } else {
+            let test = self.primitive_comparison(
+                PrimitiveType::Integer,
+                Comparison::GreaterThanOrEqual,
+                zero,
+                length,
+            );
+            (zero, self.expression(test))
+        };
+
+        let expression = self.expression(ExpressionKind::Index { value: array, index });
+        let binding =
+            Binding { parameter, expression, source_order: 0, origin: self.storage[body].origin };
+        let else_ = self.expression(ExpressionKind::Let {
+            recursive: false,
+            bindings: [binding].into(),
+            body,
+        });
+        let body = self.expression(ExpressionKind::IfThenElse { condition, then, else_ });
+
+        Ok(Some(self.expression(ExpressionKind::Let {
+            recursive: false,
+            bindings: bindings.into(),
+            body,
         })))
     }
 

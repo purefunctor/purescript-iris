@@ -11,8 +11,8 @@ source: tests-integration/src/fixtures.rs
   \values%6:Heap -> unsafeIndex partialDict%5:Heap values%6:Heap
 
 @export readTwice = \values%7:Heap i%8:Unboxed(Int) ->
-  case index values%7:Heap i%8:Unboxed(Int) of
-    Just x%9:Heap ->
-      string.append x%9:Heap x%9:Heap
-    Nothing ->
-      "missing"
+  if boolean.or (integer.less_than i%8:Unboxed(Int) 0) (integer.greater_than_or_equal i%8:Unboxed(Int) (array.length values%7:Heap))
+    then "missing"
+    else let
+      x%9:Heap = values%7:Heap[i%8:Unboxed(Int)]
+    in string.append x%9:Heap x%9:Heap
