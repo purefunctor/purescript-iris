@@ -29,16 +29,20 @@ source: tests-integration/src/fixtures.rs
 10 |   const start = record("start");
    |   ^ 22:7 start = record "start"
    |                 ^ 22:15 record "start"
+   |                        ^ 22:22 "start"
+   |                               ^ 22:15 record "start"
 11 |   const finish = record(name);
    |   ^ 23:7 finish = record name
    |                  ^ 23:16 record name
+   |                         ^ 23:23 name
+   |                             ^ 23:16 record name
 12 |   return () => {
    |   ^ (paired) 24:6 andThen start finish
    |                ^ 24:6 andThen start finish
 13 |     start();
-   |     ^ 24:6 andThen start finish
+   |     ^ 24:14 start finish
 14 |     return finish();
-   |     ^ 24:6 andThen start finish
+   |     ^ 24:20 finish
 15 |   };
    |   ^ 24:6 andThen start finish
 16 | }
@@ -50,6 +54,8 @@ source: tests-integration/src/fixtures.rs
 18 |   const action = record(name);
    |   ^ 28:7 action = record name
    |                  ^ 28:16 record name
+   |                         ^ 28:23 name
+   |                             ^ 28:16 record name
 19 |   return () => {
    |   ^ (ignored) 29:6 Library.ignore action
    |                ^ 29:6 Library.ignore action
@@ -148,45 +154,74 @@ source: tests-integration/src/fixtures.rs
    |                   ^ 55:15 emit name
    |                        ^ 55:20 name
    |                            ^ 55:15 emit name
-54 |     return () => {
-   |     ^ (continued) 56:6 Library.step first \r -> record (r <> name)
-   |                  ^ 56:6 Library.step first \r -> record (r <> name)
-55 |       const r = first();
-   |       ^ 56:6 Library.step first \r -> record (r <> name)
-56 |       return record(r + name)();
-   |       ^ 56:31 record (r <> name)
-   |                     ^ 56:39 r <> name)
-   |                         ^ 56:44 name)
-   |                             ^ 56:31 record (r <> name)
-57 |     };
-   |     ^ 56:6 Library.step first \r -> record (r <> name)
-58 |   };
+54 |     const suffix = name + "!";
+   |     ^ 56:7 suffix = name <> "!"
+   |                    ^ 56:16 name <> "!"
+   |                           ^ 56:24 "!"
+55 |     return () => {
+   |     ^ (continued) 57:6 Library.step first \r -> Library.step (emit r) \s -> record (s <> suffix)
+   |                  ^ 57:6 Library.step first \r -> Library.step (emit r) \s -> record (s <> suffix)
+56 |       const r = first();
+   |       ^ 57:19 first \r -> Library.step (emit r) \s -> record (s <> suffix)
+57 |       const $action = emit(r);
+   |       ^ 57:45 emit r) \s -> record (s <> suffix)
+   |                            ^ 57:50 r) \s -> record (s <> suffix)
+   |                             ^ 57:45 emit r) \s -> record (s <> suffix)
+58 |       const s = $action();
+   |       ^ 57:45 emit r) \s -> record (s <> suffix)
+59 |       return record(s + suffix)();
+   |       ^ 57:59 record (s <> suffix)
+   |                     ^ 57:67 s <> suffix)
+   |                         ^ 57:72 suffix)
+   |                               ^ 57:59 record (s <> suffix)
+60 |     };
+   |     ^ 57:6 Library.step first \r -> Library.step (emit r) \s -> record (s <> suffix)
+61 |   };
    |   ^ 54:1 continued emit name =
-59 | }
+62 | }
    | ^ 54:1 continued emit name =
-60 | export const record = $foreign["record"];
+63 | export function destructured(action) {
+   | ^ 60:1 destructured action = Library.step action \{ name } -> record name
+   |        ^ (destructured) 60:1 destructured action = Library.step action \{ name } -> record name
+   |                                      ^ 60:1 destructured action = Library.step action \{ name } -> record name
+64 |   return () => {
+   |   ^ (destructured) 60:23 Library.step action \{ name } -> record name
+   |                ^ 60:23 Library.step action \{ name } -> record name
+65 |     const $record = action();
+   |     ^ 60:36 action \{ name } -> record name
+66 |     const name = $record.name;
+   |     ^ 60:43 \{ name } -> record name
+67 |     return record(name)();
+   |     ^ 60:56 record name
+   |                   ^ 60:63 name
+   |                       ^ 60:56 record name
+68 |   };
+   |   ^ 60:23 Library.step action \{ name } -> record name
+69 | }
+   | ^ 60:1 destructured action = Library.step action \{ name } -> record name
+70 | export const record = $foreign["record"];
    | ^ 9:1 foreign import record :: String -> Effect Unit
-61 | export const measure = $foreign["measure"];
+71 | export const measure = $foreign["measure"];
    | ^ 41:1 foreign import measure :: EffectFn1 String Int
-62 | export const main = /* @__PURE__ */ (() => {
+72 | export const main = /* @__PURE__ */ (() => {
    | ^ 12:1 main = do
    |              ^ (main) 12:1 main = do
    |                                            ^ 12:1 main = do
-63 |   const $action = record("start");
+73 |   const $action = record("start");
    |   ^ 13:3 record "start"
    |                          ^ 13:10 "start"
    |                                 ^ 13:3 record "start"
-64 |   return () => {
+74 |   return () => {
    |   ^ (main) 13:3 record "start"
    |                ^ 13:3 record "start"
-65 |     $action();
+75 |     $action();
    |     ^ 13:3 record "start"
-66 |     return record("Iris")();
+76 |     return record("Iris")();
    |     ^ 15:3 record name
    |                   ^ 14:16 "Iris"
    |                         ^ 15:3 record name
-67 |   };
+77 |   };
    |   ^ 13:3 record "start"
-68 | })();
+78 | })();
    | ^ 12:1 main = do
    |   ^ (main) 12:1 main = do

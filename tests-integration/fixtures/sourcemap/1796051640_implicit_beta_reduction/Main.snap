@@ -18,7 +18,11 @@ source: tests-integration/src/fixtures.rs
  6 |     const $result = (other) => /* @__PURE__ */ show(other) + /* @__PURE__ */ show(other);
    |     ^ 19:5 twice [ value ]
    |                                ^ 17:19 show other <> show other
+   |                                                     ^ 17:24 other <> show other
+   |                                                          ^ 17:19 show other <> show other
    |                                                              ^ 17:33 show other
+   |                                                                                   ^ 17:38 other
+   |                                                                                        ^ 17:33 show other
  7 |     return /* @__PURE__ */ $result([value]);
    |     ^ 19:5 twice [ value ]
    |                                    ^ 19:11 [ value ]
@@ -32,3 +36,5 @@ source: tests-integration/src/fixtures.rs
 10 | export const once = /* @__PURE__ */ Data_Show_showIntImpl(1 | 0);
    | ^ 6:1 once =
    |                     ^ 11:5 render 1
+   |                                                           ^ 11:12 1
+   |                                                                ^ 11:5 render 1

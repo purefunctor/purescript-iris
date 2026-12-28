@@ -22,7 +22,11 @@ source: tests-integration/src/fixtures.rs
  7 |       return /* @__PURE__ */ show(first) + /* @__PURE__ */ show(second);
    |       ^ 6:1 showBoth first second =
    |              ^ 7:3 show first <> show second
+   |                                   ^ 7:8 first <> show second
+   |                                        ^ 7:3 show first <> show second
    |                                            ^ 7:17 show second
+   |                                                                 ^ 7:22 second
+   |                                                                       ^ 7:17 show second
  8 |     };
    |     ^ 6:1 showBoth first second =
  9 |   };

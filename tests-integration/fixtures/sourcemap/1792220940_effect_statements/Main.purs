@@ -53,4 +53,8 @@ bound name =
 continued :: (String -> Effect String) -> String -> Effect Unit
 continued emit name =
   let first = emit name
-  in Library.step first \r -> record (r <> name)
+      suffix = name <> "!"
+  in Library.step first \r -> Library.step (emit r) \s -> record (s <> suffix)
+
+destructured :: Effect { name :: String } -> Effect Unit
+destructured action = Library.step action \{ name } -> record name

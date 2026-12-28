@@ -60,8 +60,8 @@ where
 
                 let body = Rc::new(Value::Original(arm.expression));
                 match known.as_deref() {
-                    Some(Value::Literal(Literal::Boolean(false))) => continue,
-                    Some(Value::Literal(Literal::Boolean(true))) => {
+                    Some(Value::Literal(Literal::Boolean(false), _)) => continue,
+                    Some(Value::Literal(Literal::Boolean(true), _)) => {
                         let mut result = body;
                         for (test, value) in branches.into_iter().rev() {
                             result = Rc::new(Value::Branch(test, value, result));
@@ -94,15 +94,6 @@ where
         }
 
         let normal = self.quote(&value, &mut score, 0)?;
-
-        if let ExpressionKind::Let { recursive: false, bindings, .. } = &storage[id].kind
-            && bindings.len() == 1
-            && let Value::Let(binding, body) = normal.as_ref()
-            && let Value::Bind(action, ..) = body.as_ref()
-            && matches!(action.as_ref(), Value::Local(p) if p.id == binding.parameter.id)
-        {
-            return None;
-        }
 
         if position == EffectPosition::Executed && matches!(normal.as_ref(), Value::EffectCall(..))
         {
@@ -293,12 +284,12 @@ where
                 *score += 1;
                 return Some(v.clone());
             }
-            Value::Local(p) => {
+            Value::Local(p, _) => {
                 *self.uses.borrow_mut().entry(p.id).or_default() += 1;
                 *score += 1;
                 return Some(v.clone());
             }
-            Value::Literal(_) | Value::Trivial | Value::Evidence(_) => {
+            Value::Literal(..) | Value::Trivial | Value::Evidence(_) => {
                 *score += 1;
                 return Some(v.clone());
             }
@@ -316,7 +307,7 @@ where
                         _ => return None,
                     };
 
-                    let local = Rc::new(Value::Local(param.clone()));
+                    let local = Rc::new(Value::Local(param.clone(), None));
                     self.match_pattern(storage, &mut inner.bindings, *pat, &local)?;
                     parameters.push(param);
                 }
@@ -340,7 +331,8 @@ where
             }
             Value::Let(binding, body) => {
                 let LocalBinding { parameter: p, value: rhs, origin } = binding;
-                let bound = |value: &V| matches!(value.as_ref(), Value::Local(x) if x.id == p.id);
+                let bound =
+                    |value: &V| matches!(value.as_ref(), Value::Local(x, _) if x.id == p.id);
                 if bound(body) {
                     return child(rhs);
                 }
@@ -482,9 +474,9 @@ where
                         let [parameter] = parameters.as_slice() else { return None };
                         (parameter.clone(), body.clone(), 1)
                     }
-                    Value::Global(_) | Value::Local(_) => {
+                    Value::Global(_) | Value::Local(..) => {
                         let parameter = self.fresh("bindValue".into(), Representation::Uniform)?;
-                        let value = Rc::new(Value::Local(parameter.clone()));
+                        let value = Rc::new(Value::Local(parameter.clone(), None));
                         let body = Value::Call(continuation, vec![value], false, false, *origin);
                         (parameter, Rc::new(body), 4)
                     }
@@ -526,7 +518,9 @@ where
     Q: checking::ExternalQueries,
 {
     let origin = match v.as_ref() {
-        Value::Call(_, _, _, _, origin)
+        Value::Local(_, origin)
+        | Value::Literal(_, origin)
+        | Value::Call(_, _, _, _, origin)
         | Value::EffectCall(_, _, origin)
         | Value::LetPattern(_, _, _, origin)
         | Value::Void(_, origin)
@@ -548,13 +542,13 @@ where
             context.register_dependency(file(global.id), None)?;
             E::Global { global: global.clone() }
         }
-        Value::Local(p) => E::Local { parameter: p.clone() },
+        Value::Local(p, _) => E::Local { parameter: p.clone() },
         Value::LetPattern(pattern, parameter, body, _) => E::LetPattern {
             pattern: *pattern,
             value: context.expression(E::Local { parameter: parameter.clone() }),
             body: *body,
         },
-        Value::Literal(literal) => E::Literal { literal: literal.clone() },
+        Value::Literal(literal, _) => E::Literal { literal: literal.clone() },
         Value::Evidence(evidence) => E::SynthesizedEvidence { evidence: evidence.clone() },
         Value::Trivial => E::TrivialEvidence,
         Value::Lambda(params, body, kind) => {
@@ -633,7 +627,10 @@ where
         }
         Value::Pure(a) => E::Effect { effect: EffectExpression::Pure(emit(context, a)?) },
         Value::Void(Some(action), _) => {
-            let action = emit(context, action)?;
+            let action = match action.as_ref() {
+                Value::Local(..) => emit_expression(context, action)?,
+                _ => emit(context, action)?,
+            };
             let unit = context.unit_value()?.expect("void requires a known unit term");
 
             if context.storage[action].origin != context.origin

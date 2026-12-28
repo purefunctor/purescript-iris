@@ -14,12 +14,12 @@ impl Match {
             Match::Constructor(global, arguments) => {
                 let fields = arguments.iter().map(|argument| {
                     let Match::Bind(parameter) = argument else { return None };
-                    Some(Rc::new(Value::Local(parameter.clone())))
+                    Some(Rc::new(Value::Local(parameter.clone(), None)))
                 });
                 Some(Value::Construct(global.clone(), fields.collect::<Option<_>>()?))
             }
             Match::Literal(literal) if !matches!(literal, Literal::Number(_)) => {
-                Some(Value::Literal(literal.clone()))
+                Some(Value::Literal(literal.clone(), None))
             }
             _ => None,
         }
@@ -64,7 +64,7 @@ where
         Some(match &storage[id].kind {
             PatternKind::Variable(p) => {
                 let fresh = self.fresh(p.name.clone(), p.representation)?;
-                bindings.push((p.id, Rc::new(Value::Local(fresh.clone()))));
+                bindings.push((p.id, Rc::new(Value::Local(fresh.clone(), None))));
                 Match::Bind(fresh)
             }
             PatternKind::Wildcard => Match::Ignore,
@@ -117,7 +117,7 @@ where
                 let pattern = self.reflect_pattern(storage, &mut inner.bindings, pattern, 0)?;
                 let id = scrutinees[index];
                 if let ExpressionKind::Local { parameter } = &storage[id].kind
-                    && matches!(value.as_ref(), Value::Local(_))
+                    && matches!(value.as_ref(), Value::Local(..))
                     && let Some(known) = pattern.refinement()
                 {
                     let refined = Value::Saved(value.clone(), Rc::new(known));
@@ -157,7 +157,7 @@ where
         if let [value] = values.as_slice()
             && let Some(((patterns, body, _), prefix)) = arms.split_last()
             && let [Match::Bind(binding)] = patterns.as_slice()
-            && let Value::Local(local) = body.as_ref()
+            && let Value::Local(local, _) = body.as_ref()
             && binding.id == local.id
             && prefix.iter().all(|(patterns, body, _)| {
                 matches!(

@@ -226,7 +226,7 @@ where
                     self.call_origin.get(),
                     &mut lets,
                 )?;
-                (Rc::new(Value::Literal(literal.clone())), 1)
+                (Rc::new(Value::Literal(literal.clone(), self.call_origin.get())), 1)
             }
             Value::Primitive(op) if !uncurried && args.len() >= 2 => {
                 (self.binary(*op, args[0].clone(), args[1].clone()), 2)
@@ -372,8 +372,8 @@ where
                     )));
                 }
                 (K::ControlApplyApplySecond, [first, second])
-                    if matches!(first.as_ref(), Value::Local(_))
-                        && matches!(second.as_ref(), Value::Local(_)) =>
+                    if matches!(first.as_ref(), Value::Local(..))
+                        && matches!(second.as_ref(), Value::Local(..)) =>
                 {
                     let ignored = self.fresh("ignored".into(), Representation::Uniform)?;
                     return Some(Rc::new(Value::Bind(
@@ -389,7 +389,7 @@ where
 
         match (known, args) {
             (K::RecordUnsafeUnsafeGet, [label, rest @ ..]) => {
-                let Value::Literal(Literal::String(label)) = label.as_ref() else { return None };
+                let Value::Literal(Literal::String(label), _) = label.as_ref() else { return None };
                 let field = self.context.label_field(label.to_utf8().ok()?.into());
                 match rest {
                     [] => Some(Rc::new(Value::Getter(field))),
@@ -429,11 +429,11 @@ where
         use UnaryOperator as U;
 
         let result = match (op, value.as_ref()) {
-            (U::BooleanNot, Value::Literal(Literal::Boolean(b))) => Literal::Boolean(!b),
-            (U::IntegerNegate, Value::Literal(Literal::Integer(i))) => {
+            (U::BooleanNot, Value::Literal(Literal::Boolean(b), _)) => Literal::Boolean(!b),
+            (U::IntegerNegate, Value::Literal(Literal::Integer(i), _)) => {
                 Literal::Integer((*i as i32).wrapping_neg().into())
             }
-            (U::IntegerComplement, Value::Literal(Literal::Integer(i))) => {
+            (U::IntegerComplement, Value::Literal(Literal::Integer(i), _)) => {
                 Literal::Integer((!(*i as i32)).into())
             }
             (U::ArrayLength, Value::Array(items)) if self.stable(&value) => {
@@ -442,14 +442,14 @@ where
             _ => return Rc::new(Value::Unary(op, value)),
         };
 
-        self.reduce(Rc::new(Value::Literal(result)))
+        self.reduce(Rc::new(Value::Literal(result, self.call_origin.get())))
     }
 
     pub(super) fn binary(&self, op: BinaryOperator, left: V, right: V) -> V {
         use BinaryOperator as B;
         use Literal as L;
 
-        if let (Value::Literal(a), Value::Literal(b)) = (left.as_ref(), right.as_ref()) {
+        if let (Value::Literal(a, _), Value::Literal(b, _)) = (left.as_ref(), right.as_ref()) {
             let literal = match (op, a, b) {
                 (B::IntegerAdd, L::Integer(a), L::Integer(b)) => {
                     Some(L::Integer((*a as i32).wrapping_add(*b as i32).into()))
@@ -494,22 +494,22 @@ where
             };
 
             if let Some(literal) = literal {
-                return self.reduce(Rc::new(Value::Literal(literal)));
+                return self.reduce(Rc::new(Value::Literal(literal, self.call_origin.get())));
             }
         }
 
         if matches!(
             (op, left.as_ref()),
-            (B::BooleanAnd, Value::Literal(L::Boolean(true)))
-                | (B::BooleanOr, Value::Literal(L::Boolean(false)))
+            (B::BooleanAnd, Value::Literal(L::Boolean(true), _))
+                | (B::BooleanOr, Value::Literal(L::Boolean(false), _))
         ) {
             return self.reduce(right);
         }
 
         if matches!(
             (op, right.as_ref()),
-            (B::BooleanAnd, Value::Literal(L::Boolean(true)))
-                | (B::BooleanOr, Value::Literal(L::Boolean(false)))
+            (B::BooleanAnd, Value::Literal(L::Boolean(true), _))
+                | (B::BooleanOr, Value::Literal(L::Boolean(false), _))
         ) {
             return self.reduce(left);
         }

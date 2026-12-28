@@ -49,8 +49,8 @@ struct LocalBinding {
 enum Value {
     Original(ExpressionId),
     Global(Global),
-    Local(Parameter),
-    Literal(Literal),
+    Local(Parameter, Option<Origin>),
+    Literal(Literal, Option<Origin>),
     Evidence(SynthesizedEvidence),
     Trivial,
     Closure(Env, Arc<[PatternId]>, usize, ExpressionId, Lambda),
@@ -475,8 +475,8 @@ where
     fn stable(&self, v: &V) -> bool {
         let shared = || self.shared.borrow().contains_key(&Rc::as_ptr(v));
         match v.as_ref() {
-            Value::Literal(_)
-            | Value::Local(_)
+            Value::Literal(..)
+            | Value::Local(..)
             | Value::Closure(..)
             | Value::Evidence(_)
             | Value::Trivial
@@ -533,7 +533,7 @@ where
 
         let p = self.fresh(name.into(), repr)?;
         lets.push(LocalBinding { parameter: p.clone(), value: v, origin });
-        Some(Rc::new(Value::Local(p)))
+        Some(Rc::new(Value::Local(p, None)))
     }
 
     fn wrap(&self, lets: Vec<LocalBinding>, body: V) -> V {
@@ -575,17 +575,28 @@ where
                 if let Some((_, v)) =
                     env.bindings.iter().rev().find(|(key, _)| *key == parameter.id)
                 {
+                    if let Value::Local(local, None) = v.as_ref()
+                        && env.module.is_none()
+                        && !env.unfolded
+                    {
+                        return Some(Rc::new(Value::Local(local.clone(), storage[id].origin)));
+                    }
+
                     return Some(v.clone());
                 }
+
                 if env.module.is_some() {
                     return None;
                 }
-                Value::Local(parameter.clone())
+
+                Value::Local(parameter.clone(), self.local_origin(env, storage[id].origin))
             }
             E::Literal { literal: Literal::Integer(i) } if i32::try_from(*i).is_err() => {
                 return None;
             }
-            E::Literal { literal } => Value::Literal(literal.clone()),
+            E::Literal { literal } => {
+                Value::Literal(literal.clone(), self.local_origin(env, storage[id].origin))
+            }
             E::TrivialEvidence => Value::Trivial,
             E::SynthesizedEvidence { evidence } => Value::Evidence(evidence.clone()),
             E::Abstraction { parameters, body, implicit } => Value::Closure(
@@ -690,7 +701,7 @@ where
             E::Index { value, index } => {
                 let array = self.eval(env, *value)?;
                 let index = self.eval(env, *index)?;
-                if let (Value::Array(values), Value::Literal(Literal::Integer(i))) =
+                if let (Value::Array(values), Value::Literal(Literal::Integer(i), _)) =
                     (array.as_ref(), index.as_ref())
                     && self.stable(&array)
                     && let Some(element) = values.get(*i as usize)
@@ -703,8 +714,8 @@ where
                 let left = self.eval(env, *left)?;
                 if matches!(
                     (operator, left.as_ref()),
-                    (BinaryOperator::BooleanAnd, Value::Literal(Literal::Boolean(false)))
-                        | (BinaryOperator::BooleanOr, Value::Literal(Literal::Boolean(true)))
+                    (BinaryOperator::BooleanAnd, Value::Literal(Literal::Boolean(false), _))
+                        | (BinaryOperator::BooleanOr, Value::Literal(Literal::Boolean(true), _))
                 ) {
                     return Some(self.reduce(left));
                 }
@@ -715,7 +726,7 @@ where
             }
             E::IfThenElse { condition, then, else_ } => {
                 let cond = self.eval(env, *condition)?;
-                if let Value::Literal(Literal::Boolean(b)) = cond.as_ref() {
+                if let Value::Literal(Literal::Boolean(b), _) = cond.as_ref() {
                     let branch = if *b { *then } else { *else_ };
                     return Some(self.reduce(self.eval(env, branch)?));
                 }
@@ -724,12 +735,12 @@ where
                 let no = self.eval(env, *else_)?;
                 match (yes.as_ref(), no.as_ref()) {
                     (
-                        Value::Literal(Literal::Boolean(true)),
-                        Value::Literal(Literal::Boolean(false)),
+                        Value::Literal(Literal::Boolean(true), _),
+                        Value::Literal(Literal::Boolean(false), _),
                     ) => return Some(self.reduce(cond)),
                     (
-                        Value::Literal(Literal::Boolean(false)),
-                        Value::Literal(Literal::Boolean(true)),
+                        Value::Literal(Literal::Boolean(false), _),
+                        Value::Literal(Literal::Boolean(true), _),
                     ) => return Some(self.reduce(self.unary(UnaryOperator::BooleanNot, cond))),
                     _ => Value::Branch(cond, yes, no),
                 }
@@ -763,7 +774,7 @@ where
 
                 let parameter = &binding.parameter;
                 let worker = self.fresh(parameter.name.clone(), parameter.representation)?;
-                inner.bindings.push((parameter.id, Rc::new(Value::Local(worker.clone()))));
+                inner.bindings.push((parameter.id, Rc::new(Value::Local(worker.clone(), None))));
 
                 let binding = LocalBinding {
                     parameter: worker,
@@ -813,7 +824,7 @@ where
                 let action = self.eval(env, *action)?;
                 let p = self.fresh(parameter.name.clone(), parameter.representation)?;
                 let mut inner = env.nested(1);
-                inner.bindings.push((parameter.id, Rc::new(Value::Local(p.clone()))));
+                inner.bindings.push((parameter.id, Rc::new(Value::Local(p.clone(), None))));
 
                 let level = self.level.get();
                 self.level.set(level + 1);
@@ -822,7 +833,7 @@ where
 
                 let result = result?;
                 if let Value::Pure(value) = result.as_ref()
-                    && let Value::Local(local) = value.as_ref()
+                    && let Value::Local(local, _) = value.as_ref()
                     && local.id == p.id
                 {
                     return Some(self.reduce(action));
@@ -903,7 +914,7 @@ where
                 self.match_pattern(storage, bindings, *pattern, v)
             }
             PatternKind::Literal(lit) => {
-                let Value::Literal(got) = value.as_ref() else { return None };
+                let Value::Literal(got, _) = value.as_ref() else { return None };
                 if matches!(lit, Literal::Number(_))
                     || std::mem::discriminant(lit) != std::mem::discriminant(got)
                 {
