@@ -1,0 +1,14 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+partial :: Prim.Int -> Prim.Array Prim.Int
+partial = pair 3
+
+foreignPartial :: Prim.Int -> Prim.Array Prim.Int
+foreignPartial = collect 4 5
+
+strict :: Prim.Int -> Prim.Array Prim.Int
+strict = collect (observe 7) 8
+
+saturated :: Prim.Int
+saturated = observe 9
