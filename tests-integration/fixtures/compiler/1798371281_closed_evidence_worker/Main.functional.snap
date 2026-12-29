@@ -1,0 +1,9 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+@export direct = \a%0:Unboxed(Int) b%1:Unboxed(Int) ->
+  pair markTypeInt a%0:Unboxed(Int) b%1:Unboxed(Int)
+
+@export partial = \a%2:Unboxed(Int) -> pair markTypeInt a%2:Unboxed(Int)
+
+@export escaped = pair markTypeInt

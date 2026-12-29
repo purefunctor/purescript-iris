@@ -1,0 +1,9 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Terms
+direct :: Prim.Int -> Prim.Int -> Prim.Array Prim.Int
+partial :: Prim.Int -> Prim.Int -> Prim.Array Prim.Int
+escaped :: Prim.Int -> Prim.Int -> Prim.Array Prim.Int
+
+Types
