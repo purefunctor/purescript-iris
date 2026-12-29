@@ -91,7 +91,7 @@ where
         Some(Rc::new(Value::Project(record, Field::clone(field))))
     }
 
-    fn ordering_operand(&self, dictionary: &Global, remaining: usize) -> Option<PrimitiveType> {
+    pub fn ordering_operand(&self, dictionary: &Global, remaining: usize) -> Option<PrimitiveType> {
         let GlobalId::Instance(id) = dictionary.id else { return None };
         let core = &self.context.functional_core;
         if let Some(instance) = core.known_instances.get(&id) {

@@ -1,3 +1,4 @@
+import * as $runtime from "../runtime.js";
 import "../Data.Boolean/index.js";
 import "../Data.Eq/index.js";
 import "../Data.Maybe/index.js";
@@ -91,7 +92,36 @@ export function membership(key) {
     ];
   };
 }
-const $specialized0 = /* @__PURE__ */ Library.member(Data_Ord.ordNumber);
+const $specialized0 = /* @__PURE__ */ (() => {
+  const ordering = Data_Ord.ordNumber;
+  return (key) => {
+    const go = ($tree) => {
+      let $argument0 = $tree;
+      while (true) {
+        const $currentArgument0 = $argument0;
+        if ($currentArgument0 === "Leaf") {
+          return false;
+        }
+        if ($currentArgument0.tag === "Node") {
+          const { _1: value } = $currentArgument0;
+          if (key < value) {
+            $argument0 = $currentArgument0._2;
+            continue;
+          } else {
+            if (key === value) {
+              return true;
+            } else {
+              $argument0 = $currentArgument0._3;
+              continue;
+            }
+          }
+        }
+        throw $runtime.patternFailure();
+      }
+    };
+    return go;
+  };
+})();
 export const eqMiddle = /* @__PURE__ */ (() => {
   return { eq: (left) => {
     return (right) => {

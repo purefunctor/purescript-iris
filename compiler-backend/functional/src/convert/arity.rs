@@ -14,7 +14,7 @@ pub fn optimize(
     declarations: &mut Vec<Declaration>,
     directives: &FxHashMap<GlobalId, usize>,
     foreign_references: &FxHashSet<GlobalId>,
-    mut unused_closures: FxHashSet<GlobalId>,
+    mut unused_closures: FxHashMap<GlobalId, usize>,
 ) {
     let mut functions = FxHashMap::default();
     let mut aliases = FxHashMap::default();
@@ -110,7 +110,7 @@ pub fn optimize(
 
     declarations.retain(|declaration| {
         let id = declaration.global.id;
-        if aliases.contains_key(&id) || unused_closures.contains(&id) {
+        if aliases.contains_key(&id) || unused_closures.contains_key(&id) {
             return false;
         }
 

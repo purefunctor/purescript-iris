@@ -4,11 +4,14 @@ use itertools::{Itertools, izip};
 use smol_str::SmolStr;
 
 use crate::tree::{
-    CaseAlternative, ExpressionId, ExpressionKind, Global, Literal, LocalId, Parameter, PatternId,
-    PatternKind, Storage,
+    BinaryOperator, CaseAlternative, Comparison, ExpressionId, ExpressionKind, FieldIdentity,
+    Global, GlobalId, Literal, LocalId, Parameter, PatternId, PatternKind, Storage,
 };
 
-use super::{Context, ConversionResult, Environment, Evaluator, SharedValue, Value, file};
+use super::super::inline::call;
+use super::{
+    Context, ConversionResult, Environment, Evaluator, KnownTerm, SharedValue, Value, file,
+};
 
 #[derive(Clone)]
 pub enum Match {
@@ -95,12 +98,78 @@ where
         })
     }
 
+    fn ordering_case(
+        &self,
+        environment: &Environment,
+        scrutinee: ExpressionId,
+        alternatives: &[CaseAlternative],
+    ) -> Option<SharedValue> {
+        let (dictionary, operand) = self.ordering?;
+        let storage = self.storage(environment);
+        let (head, arguments, _) = call(storage, scrutinee)?;
+        let &[left, right] = arguments.as_ref() else { return None };
+        let ExpressionKind::Project { record, field } = &storage[head].kind else { return None };
+        let FieldIdentity::Member(file, term) = field.identity else { return None };
+        if self.context.functional_core.known_terms.get(&(file, term))
+            != Some(&KnownTerm::DataOrdCompare)
+        {
+            return None;
+        }
+
+        let evidence = self.evaluate(environment, *record)?;
+        if !matches!(evidence.as_ref(), Value::Global(global) if global.id == dictionary) {
+            return None;
+        }
+
+        let known = &self.context.checked_core.known_terms;
+        let branch = |constructor| {
+            alternatives.iter().find_map(|arm| {
+                let &[pattern] = arm.patterns.as_ref() else { return None };
+                let PatternKind::Constructor { global, arguments } = &storage[pattern].kind else {
+                    return None;
+                };
+                let GlobalId::Term(file, term) = global.id else { return None };
+                (arguments.is_empty() && constructor == Some((file, term)))
+                    .then_some(arm.expression)
+            })
+        };
+        let less = branch(known.ordering_lt)?;
+        let equal = branch(known.ordering_eq)?;
+        let greater = branch(known.ordering_gt)?;
+
+        let left = self.evaluate(environment, left)?;
+        let right = self.evaluate(environment, right)?;
+        if !matches!(left.as_ref(), Value::Local(..)) || !matches!(right.as_ref(), Value::Local(..))
+        {
+            return None;
+        }
+
+        let test = |comparison| {
+            let operator = BinaryOperator::Comparison { operand, comparison };
+            self.binary(operator, Rc::clone(&left), Rc::clone(&right))
+        };
+        let less = self.evaluate(environment, less)?;
+        let equal = self.evaluate(environment, equal)?;
+        let greater = self.evaluate(environment, greater)?;
+        let otherwise = Rc::new(Value::Branch(test(Comparison::Equal), equal, greater));
+        self.callbacks.set(self.callbacks.get() + 1);
+        Some(self.reduce(Rc::new(Value::Branch(test(Comparison::LessThan), less, otherwise))))
+    }
+
     pub fn case(
         &self,
         environment: &Environment,
         scrutinees: &[ExpressionId],
         alternatives: &[CaseAlternative],
     ) -> Option<SharedValue> {
+        if let [scrutinee] = scrutinees
+            && alternatives.len() == 3
+            && self.ordering.is_some()
+            && let Some(result) = self.ordering_case(environment, *scrutinee, alternatives)
+        {
+            return Some(result);
+        }
+
         let values = scrutinees.iter().map(|id| self.evaluate(environment, *id));
         let values = values.collect::<Option<Vec<_>>>()?;
         let stable = values.iter().map(|value| self.stable(value)).collect_vec();

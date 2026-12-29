@@ -19,7 +19,8 @@ use crate::optimize::{EffectPosition, ExpressionVisitation, for_each_evaluated_c
 use crate::tree::{
     BinaryOperator, Declaration, DeclarationKind, EffectExpression, ExpressionId, ExpressionKind,
     Field, FieldIdentity, Global, GlobalId, InstanceIdentity, Literal, LocalId, Module, Origin,
-    Parameter, PatternId, Representation, Storage, SynthesizedEvidence, UnaryOperator,
+    Parameter, PatternId, PrimitiveType, Representation, Storage, SynthesizedEvidence,
+    UnaryOperator,
 };
 
 use super::known::KnownTerm;
@@ -121,6 +122,7 @@ fn file(id: GlobalId) -> FileId {
 struct Definitions<'a> {
     local: &'a [Declaration],
     directives: &'a FxHashMap<GlobalId, usize>,
+    closure_uses: &'a FxHashMap<GlobalId, usize>,
     modules: RefCell<FxHashMap<FileId, Option<Arc<Module>>>>,
     indices: RefCell<FxHashMap<GlobalId, usize>>,
     foreign: RefCell<FxHashSet<GlobalId>>,
@@ -140,6 +142,7 @@ struct Evaluator<'a, 'c, Q> {
     callbacks: Cell<usize>,
     recursive_worker: bool,
     reify_method: bool,
+    ordering: Option<(GlobalId, PrimitiveType)>,
     expand_matches: bool,
     expanded_match: Cell<bool>,
     simplified_match: Cell<bool>,
@@ -154,6 +157,7 @@ pub fn normalize<Q>(
     context: &mut Context<'_, Q>,
     declarations: &[Declaration],
     directives: &FxHashMap<GlobalId, usize>,
+    closure_uses: &FxHashMap<GlobalId, usize>,
 ) -> ConversionResult<FxHashSet<GlobalId>>
 where
     Q: checking::ExternalQueries + crate::ExternalQueries,
@@ -164,6 +168,7 @@ where
     let definitions = Definitions {
         local: declarations,
         directives,
+        closure_uses,
         indices: RefCell::new(indices.collect()),
         foreign: RefCell::default(),
         modules: RefCell::default(),
@@ -248,6 +253,7 @@ where
                 callbacks: Cell::new(0),
                 recursive_worker,
                 reify_method: false,
+                ordering: None,
                 expand_matches,
                 expanded_match: Cell::new(false),
                 simplified_match: Cell::new(false),

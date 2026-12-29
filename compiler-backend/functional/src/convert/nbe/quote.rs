@@ -127,6 +127,32 @@ where
             return (score.structure + score.text <= 60).then_some(normal);
         }
 
+        if let Some(uses) = generated.and_then(|id| self.definitions.closure_uses.get(&id))
+            && let Value::Closure(environment, _, _, body, Lambda::Curried) = value.as_ref()
+            && environment.module.is_some()
+            && matches!(
+                self.storage(environment)[*body].kind,
+                ExpressionKind::Let { recursive: true, .. }
+            )
+            && let ExpressionKind::Application { arguments, .. } = &storage[id].kind
+            && let &[argument] = arguments.as_ref()
+            && let ExpressionKind::Global { global } = &storage[argument].kind
+            && let Some(operand) = self.ordering_operand(global, 8)
+        {
+            self.ordering = Some((global.id, operand));
+            let normal = self.quote(&value, &mut score, 0)?;
+            if score.structure + score.text > (uses * 5).min(60) {
+                return None;
+            }
+
+            let evidence = LocalBinding {
+                parameter: self.fresh("ordering".into(), Representation::Heap)?,
+                value: Rc::new(Value::Original(argument)),
+                origin: storage[argument].origin,
+            };
+            return Some(Rc::new(Value::Let(evidence, normal)));
+        }
+
         let normal = self.quote(&value, &mut score, 0)?;
 
         if position == EffectPosition::Executed && matches!(normal.as_ref(), Value::EffectCall(..))

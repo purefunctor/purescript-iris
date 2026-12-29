@@ -273,7 +273,7 @@ where
                         }
                         _ => false,
                     });
-                if !specializable && !self.reify_method {
+                if !specializable && !self.reify_method && self.ordering.is_none() {
                     return None;
                 }
 

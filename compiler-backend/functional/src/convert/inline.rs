@@ -437,7 +437,7 @@ pub fn call(
 pub fn inline_imports<Q>(
     context: &mut Context<'_, Q>,
     declarations: &mut Vec<Declaration>,
-) -> ConversionResult<FxHashSet<GlobalId>>
+) -> ConversionResult<FxHashMap<GlobalId, usize>>
 where
     Q: checking::ExternalQueries + crate::ExternalQueries,
 {
@@ -650,7 +650,7 @@ where
         (group, closure)
     });
 
-    let mut closures = FxHashSet::default();
+    let mut closures = FxHashMap::default();
     let mut groups = groups.filter(|(group, _)| group.len() > 1).collect_vec();
     if groups.is_empty() {
         factor_evidence(context, declarations, &imports)?;
@@ -693,7 +693,7 @@ where
         }
 
         if closure {
-            closures.insert(global.id);
+            closures.insert(global.id, group.len());
         }
 
         declarations.push(Declaration {
