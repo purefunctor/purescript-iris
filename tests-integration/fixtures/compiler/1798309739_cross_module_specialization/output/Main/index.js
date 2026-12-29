@@ -1,6 +1,7 @@
 import "../Data.Boolean/index.js";
 import "../Data.Eq/index.js";
 import "../Data.Maybe/index.js";
+import * as Data_Ord from "../Data.Ord/index.js";
 import * as Library from "../Library/index.js";
 import { observe as Library_observe } from "../Library/foreign.js";
 export const Empty = "Empty";
@@ -74,6 +75,23 @@ export function large(n) {
     run(a + (3 | 0) | 0)
   ];
 }
+export function membership(key) {
+  return (tree) => {
+    return [
+      /* @__PURE__ */ $specialized0(key)(tree),
+      /* @__PURE__ */ $specialized0(1)(tree),
+      /* @__PURE__ */ $specialized0(2)(tree),
+      /* @__PURE__ */ $specialized0(3)(tree),
+      /* @__PURE__ */ $specialized0(4)(tree),
+      /* @__PURE__ */ $specialized0(5)(tree),
+      /* @__PURE__ */ $specialized0(6)(tree),
+      /* @__PURE__ */ $specialized0(7)(tree),
+      /* @__PURE__ */ $specialized0(8)(tree),
+      /* @__PURE__ */ $specialized0(9)(tree)
+    ];
+  };
+}
+const $specialized0 = /* @__PURE__ */ Library.member(Data_Ord.ordNumber);
 export const eqMiddle = /* @__PURE__ */ (() => {
   return { eq: (left) => {
     return (right) => {

@@ -11,6 +11,7 @@ Item :: Prim.Int -> Main.Middle
 same :: Main.Row -> Main.Row -> Prim.Boolean
 four :: (Prim.Int -> Prim.Int) -> Prim.Int -> Prim.Int
 large :: Prim.Int -> Prim.Array Prim.Int
+membership :: Prim.Number -> Library.Tree Prim.Number -> Prim.Array Prim.Boolean
 
 Types
 Middle :: Prim.Type

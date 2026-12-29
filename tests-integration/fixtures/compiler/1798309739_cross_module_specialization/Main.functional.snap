@@ -3,13 +3,13 @@ source: tests-integration/src/fixtures.rs
 ---
 @export partial = \n%1:Unboxed(Int) ->
   let
-    a%31:Uniform = observe n%1:Unboxed(Int)
-  in [a%31:Uniform, a%31:Uniform]
+    a%33:Uniform = observe n%1:Unboxed(Int)
+  in [a%33:Uniform, a%33:Uniform]
 
 @export discarded = \b%2:Unboxed(Boolean) ->
   if b%2:Unboxed(Boolean)
     then let
-      a%30:Uniform = observe -1
+      a%32:Uniform = observe -1
     in 42
     else 7
 
@@ -35,22 +35,22 @@ source: tests-integration/src/fixtures.rs
 
 @export same = \x%9:Heap y%10:Heap ->
   let
-    tail%27:Unboxed(Boolean) = case x%9:Heap.middle, y%10:Heap.middle of
+    tail%29:Unboxed(Boolean) = case x%9:Heap.middle, y%10:Heap.middle of
       Nothing, Nothing ->
         true
-      Just left0%23:Uniform, Just right0%24:Uniform ->
-        case left0%23:Uniform, right0%24:Uniform of
+      Just left0%25:Uniform, Just right0%26:Uniform ->
+        case left0%25:Uniform, right0%26:Uniform of
           Empty, Empty ->
             true
-          Item left0%25:Unboxed(Int), Item right0%26:Unboxed(Int) ->
-            integer.equal left0%25:Unboxed(Int) right0%26:Unboxed(Int)
+          Item left0%27:Unboxed(Int), Item right0%28:Unboxed(Int) ->
+            integer.equal left0%27:Unboxed(Int) right0%28:Unboxed(Int)
           _, _ ->
             false
       _, _ ->
         false
   in let
-    tail%28:Unboxed(Boolean) = boolean.and (string.equal x%9:Heap.last y%10:Heap.last) tail%27:Unboxed(Boolean)
-  in boolean.and (integer.equal x%9:Heap.first y%10:Heap.first) tail%28:Unboxed(Boolean)
+    tail%30:Unboxed(Boolean) = boolean.and (string.equal x%9:Heap.last y%10:Heap.last) tail%29:Unboxed(Boolean)
+  in boolean.and (integer.equal x%9:Heap.first y%10:Heap.first) tail%30:Unboxed(Boolean)
 
 @export four = \f%11:Heap i%12:Unboxed(Int) ->
   f%11:Heap (f%11:Heap (f%11:Heap (f%11:Heap i%12:Unboxed(Int))))
@@ -61,8 +61,22 @@ source: tests-integration/src/fixtures.rs
   in let
     run%13:Heap = four (four (four sixteen%16:Heap))
   in let
-    a%19:Uniform = observe n%15:Unboxed(Int)
-  in [run%13:Heap a%19:Uniform,
-    run%13:Heap (integer.add a%19:Uniform 1),
-    run%13:Heap (integer.add a%19:Uniform 2),
-    run%13:Heap (integer.add a%19:Uniform 3)]
+    a%21:Uniform = observe n%15:Unboxed(Int)
+  in [run%13:Heap a%21:Uniform,
+    run%13:Heap (integer.add a%21:Uniform 1),
+    run%13:Heap (integer.add a%21:Uniform 2),
+    run%13:Heap (integer.add a%21:Uniform 3)]
+
+@export membership = \key%19:Unboxed(Number) tree%20:Heap ->
+  [$specialized0 key%19:Unboxed(Number) tree%20:Heap,
+    $specialized0 1.0 tree%20:Heap,
+    $specialized0 2.0 tree%20:Heap,
+    $specialized0 3.0 tree%20:Heap,
+    $specialized0 4.0 tree%20:Heap,
+    $specialized0 5.0 tree%20:Heap,
+    $specialized0 6.0 tree%20:Heap,
+    $specialized0 7.0 tree%20:Heap,
+    $specialized0 8.0 tree%20:Heap,
+    $specialized0 9.0 tree%20:Heap]
+
+$specialized0 = member ordNumber

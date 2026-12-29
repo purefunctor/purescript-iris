@@ -57,3 +57,10 @@ large = \n ->
   in
     [run (seed 3), run (add {semiringInt} (seed 4) 1), run (add {semiringInt} (seed 5) 2), run
       (add {semiringInt} (seed 6) 3)]
+
+membership :: Prim.Number -> Library.Tree Prim.Number -> Prim.Array Prim.Boolean
+membership = \key -> \tree ->
+  [member {ordNumber} key tree, member {ordNumber} 1.0 tree, member {ordNumber} 2.0
+    tree, member {ordNumber} 3.0 tree, member {ordNumber} 4.0 tree, member {ordNumber} 5.0
+    tree, member {ordNumber} 6.0 tree, member {ordNumber} 7.0 tree, member {ordNumber} 8.0
+    tree, member {ordNumber} 9.0 tree]

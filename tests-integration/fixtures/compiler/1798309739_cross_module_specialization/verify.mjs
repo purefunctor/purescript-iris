@@ -1,7 +1,8 @@
 import { deepStrictEqual, notStrictEqual, strictEqual, throws } from "node:assert/strict";
 import { Just, Nothing } from "./output/Data.Maybe/index.js";
+import { Leaf, Node } from "./output/Library/index.js";
 import { calls } from "./output/Library/foreign.js";
-import { Empty, Item, captured, discarded, large, partial, same, shared } from "./output/Main/index.js";
+import { Empty, Item, captured, discarded, large, membership, partial, same, shared } from "./output/Main/index.js";
 
 strictEqual(discarded(false), 7);
 deepStrictEqual(partial(11), [11, 11]);
@@ -36,3 +37,9 @@ const track = (name, value) => new Proxy(value, {
 });
 strictEqual(same(track("a", row))(track("b", { ...row, first: 5 })), false);
 deepStrictEqual(reads, ["a.middle", "b.middle", "a.last", "b.last", "a.first", "b.first"]);
+
+const tree = Node(4)(Node(1)(Leaf)(Leaf))(Node(8)(Leaf)(Leaf));
+deepStrictEqual(membership(NaN)(tree), [false, true, false, false, true, false, false, false, true, false]);
+
+const unordered = Node(NaN)(Node(1)(Leaf)(Leaf))(Node(8)(Leaf)(Leaf));
+deepStrictEqual(membership(8)(unordered), [true, false, false, false, false, false, false, false, true, false]);
