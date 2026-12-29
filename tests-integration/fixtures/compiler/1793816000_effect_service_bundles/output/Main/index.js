@@ -28,15 +28,15 @@ export function tagged(hasBundleFirstBundleTaggedDict) {
 function $symbol(name) {
   return { reflectSymbol: ($argument) => name };
 }
-const $specialized0 = /* @__PURE__ */ Iris_Effect_Environment.join1({})(/* @__PURE__ */ $symbol("Services.First"))({})({})(/* @__PURE__ */ $symbol("Services.Second"))({})({});
+const $specialized_Iris_Effect_Environment_join1_0 = /* @__PURE__ */ Iris_Effect_Environment.join1({})(/* @__PURE__ */ $symbol("Services.First"))({})({})(/* @__PURE__ */ $symbol("Services.Second"))({})({});
 export const readingValue = /* @__PURE__ */ reading({
   service0: { getService: (environment) => environment["Services.First"] },
   service1: { getService: (environment$1) => environment$1["Services.Second"] }
-})(/* @__PURE__ */ Iris_Effect_Environment.join($specialized0)(3 | 0)(7 | 0));
+})(/* @__PURE__ */ Iris_Effect_Environment.join($specialized_Iris_Effect_Environment_join1_0)(3 | 0)(7 | 0));
 export const inferredValue = /* @__PURE__ */ inferred({
   service0: { getService: (environment) => environment["Services.First"] },
   service1: { getService: (environment$1) => environment$1["Services.Second"] }
-})(/* @__PURE__ */ Iris_Effect_Environment.join($specialized0)(11 | 0)(13 | 0));
+})(/* @__PURE__ */ Iris_Effect_Environment.join($specialized_Iris_Effect_Environment_join1_0)(11 | 0)(13 | 0));
 export const rankedValue = /* @__PURE__ */ ranked({
   service0: { getService: (environment) => environment["Services.First"] },
   service1: { getService: (environment$1) => environment$1["Services.Second"] }

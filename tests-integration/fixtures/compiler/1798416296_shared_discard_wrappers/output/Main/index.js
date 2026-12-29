@@ -22,9 +22,9 @@ export function append(xs) {
 }
 export function callbacks(f) {
   return [
-    /* @__PURE__ */ $specialized1(f),
-    /* @__PURE__ */ $specialized1((x) => f(x + (1 | 0) | 0)),
-    /* @__PURE__ */ $specialized1((x$1) => f(x$1 + (2 | 0) | 0))
+    /* @__PURE__ */ $specialized_Library_ignore_1(f),
+    /* @__PURE__ */ $specialized_Library_ignore_1((x) => f(x + (1 | 0) | 0)),
+    /* @__PURE__ */ $specialized_Library_ignore_1((x$1) => f(x$1 + (2 | 0) | 0))
   ];
 }
 export function indexed(xs) {
@@ -82,4 +82,4 @@ export function report(lookup) {
     };
   };
 }
-const $specialized1 = /* @__PURE__ */ Library.ignore(Data_Functor.functorFn);
+const $specialized_Library_ignore_1 = /* @__PURE__ */ Library.ignore(Data_Functor.functorFn);

@@ -32,14 +32,14 @@ source: tests-integration/src/fixtures.rs
     service0: { getService: \environment%11:Heap -> environment%11:Heap."Services.First" },
     service1: { getService: \environment%12:Heap -> environment%12:Heap."Services.Second" }
   }
-  (join $specialized0 3 7)
+  (join $specialized_Iris_Effect_Environment_join1_0 3 7)
 
 @export inferredValue = inferred
   {
     service0: { getService: \environment%13:Heap -> environment%13:Heap."Services.First" },
     service1: { getService: \environment%14:Heap -> environment%14:Heap."Services.Second" }
   }
-  (join $specialized0 11 13)
+  (join $specialized_Iris_Effect_Environment_join1_0 11 13)
 
 @export rankedValue = ranked
   {
@@ -53,7 +53,7 @@ source: tests-integration/src/fixtures.rs
   environment%26:Heap = insertKey "Services.Second" 0 (insertKey "Services.Tagged" "tagged" none)
 in (insertKey "Services.First" 0 environment%26:Heap)."Services.Tagged"
 
-$specialized0 = join1
+$specialized_Iris_Effect_Environment_join1_0 = join1
   <trivial evidence>
   ($symbol "Services.First")
   <trivial evidence>

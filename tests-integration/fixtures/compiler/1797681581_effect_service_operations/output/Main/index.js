@@ -52,7 +52,7 @@ function live(hasBundlePoolMetricsServicesDict) {
       _1: () => {
         const pool = (0, effArgument.getService)(environment);
         const metrics = (0, hasBundlePoolMetricsServicesDict.service1.getService)(environment);
-        const services = /* @__PURE__ */ Iris_Effect_Environment.join($specialized1)(pool)(metrics);
+        const services = /* @__PURE__ */ Iris_Effect_Environment.join($specialized_Iris_Effect_Environment_join1_1)(pool)(metrics);
         const $result$2 = { title: (bookId) => {
           const effArgument$1 = /* @__PURE__ */ record({ getService: (environment$1) => environment$1["Main.Metrics"] });
           return (environment$2) => {
@@ -94,7 +94,7 @@ function title(hasCatalogueServicesDict) {
 export function run(report) {
   return () => {
     const lookups = { value: 0 | 0 };
-    const effArgument = /* @__PURE__ */ Iris_Effect_Environment.join($specialized1)("primary")(lookups);
+    const effArgument = /* @__PURE__ */ Iris_Effect_Environment.join($specialized_Iris_Effect_Environment_join1_1)("primary")(lookups);
     const effArgument$1 = /* @__PURE__ */ live({
       service0: { getService: (environment) => environment["Main.Pool"] },
       service1: { getService: (environment$1) => environment$1["Main.Metrics"] }
@@ -161,4 +161,4 @@ export function run(report) {
 function $symbol(name) {
   return { reflectSymbol: ($argument) => name };
 }
-const $specialized1 = /* @__PURE__ */ Iris_Effect_Environment.join1({})(/* @__PURE__ */ $symbol("Main.Pool"))({})({})(/* @__PURE__ */ $symbol("Main.Metrics"))({})({});
+const $specialized_Iris_Effect_Environment_join1_1 = /* @__PURE__ */ Iris_Effect_Environment.join1({})(/* @__PURE__ */ $symbol("Main.Pool"))({})({})(/* @__PURE__ */ $symbol("Main.Metrics"))({})({});

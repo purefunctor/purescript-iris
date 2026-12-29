@@ -12,8 +12,8 @@ export function reordered(environment) {
 export function aliased(environment) {
   return environment["Services.Console"];
 }
-const $specialized0 = { join: (left) => (right) => /* @__PURE__ */ Iris_Effect_Environment_insertKey("Services.Console")(left)(Iris_Effect_Environment_insertKey("Services.Http")(right)(Iris_Effect_Environment.none)) };
-export const consoleValue = console(/* @__PURE__ */ Iris_Effect_Environment.join($specialized0)(19 | 0)(23 | 0));
-export const httpValue = http(/* @__PURE__ */ Iris_Effect_Environment.join($specialized0)(19 | 0)(23 | 0));
-export const reorderedValue = reordered(/* @__PURE__ */ Iris_Effect_Environment.join($specialized0)(42 | 0)(9 | 0));
+const $specialized_Iris_Effect_Environment_join1_0 = { join: (left) => (right) => /* @__PURE__ */ Iris_Effect_Environment_insertKey("Services.Console")(left)(Iris_Effect_Environment_insertKey("Services.Http")(right)(Iris_Effect_Environment.none)) };
+export const consoleValue = console(/* @__PURE__ */ Iris_Effect_Environment.join($specialized_Iris_Effect_Environment_join1_0)(19 | 0)(23 | 0));
+export const httpValue = http(/* @__PURE__ */ Iris_Effect_Environment.join($specialized_Iris_Effect_Environment_join1_0)(19 | 0)(23 | 0));
+export const reorderedValue = reordered(/* @__PURE__ */ Iris_Effect_Environment.join($specialized_Iris_Effect_Environment_join1_0)(42 | 0)(9 | 0));
 export const aliasedValue = aliased(Iris_Effect_Environment_insertKey("Services.Console")(51 | 0)(Iris_Effect_Environment.none));

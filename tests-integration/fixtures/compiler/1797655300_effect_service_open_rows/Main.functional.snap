@@ -15,11 +15,11 @@ source: tests-integration/src/fixtures.rs
   environment%12:Heap = insertKey "Main.Http" 2 none
 in (insertKey "Main.Console" 1 environment%12:Heap)."Main.Http"
 
-@export fromTail = (join $specialized0 3 4)."Main.Http"
+@export fromTail = (join $specialized_Iris_Effect_Environment_join1_0 3 4)."Main.Http"
 
-@export fromVisible = visible (join $specialized0 5 6)
+@export fromVisible = visible (join $specialized_Iris_Effect_Environment_join1_0 5 6)
 
-$specialized0 = join1
+$specialized_Iris_Effect_Environment_join1_0 = join1
   <trivial evidence>
   ($symbol "Main.Console")
   <trivial evidence>

@@ -33,7 +33,8 @@ live = \hasBundlePoolMetricsServicesDict%14:Heap ->
         metrics%20:Uniform = hasBundlePoolMetricsServicesDict%14:Heap.service1.getService
           environment%32:Heap
       in let
-        services%22:Heap = join $specialized1 pool%17:Heap metrics%20:Uniform
+        services%22:Heap = join $specialized_Iris_Effect_Environment_join1_1 pool%17:Heap
+          metrics%20:Uniform
       in {
         title:
           \bookId%21:Unboxed(Int) ->
@@ -57,7 +58,8 @@ title = \hasCatalogueServicesDict%33:Heap ->
   effect.bind (reference.new 0)
     \lookups%36:Uniform -> let
       program%37:Heap = let
-        effArgument%44:Uniform = join $specialized1 "primary" lookups%36:Uniform
+        effArgument%44:Uniform = join $specialized_Iris_Effect_Environment_join1_1 "primary"
+          lookups%36:Uniform
         effArgument%45:Uniform = live
           {
             service0: { getService: \environment%42:Heap -> environment%42:Heap."Main.Pool" },
@@ -99,7 +101,7 @@ title = \hasCatalogueServicesDict%33:Heap ->
             (string.append "lookups " (showIntImpl count%39:Unboxed(Int)))))
       \ignored%41:Uniform -> effect.pure unit
 
-$specialized1 = join1
+$specialized_Iris_Effect_Environment_join1_1 = join1
   <trivial evidence>
   ($symbol "Main.Pool")
   <trivial evidence>

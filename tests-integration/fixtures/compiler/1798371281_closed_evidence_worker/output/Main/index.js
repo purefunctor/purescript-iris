@@ -6,7 +6,7 @@ export function direct(a) {
   };
 }
 export function partial(a) {
-  return /* @__PURE__ */ Library.$closed0(a);
+  return /* @__PURE__ */ Library.$closed_Library_worker_0(a);
 }
 function wrap(f, n, r) {
   return {

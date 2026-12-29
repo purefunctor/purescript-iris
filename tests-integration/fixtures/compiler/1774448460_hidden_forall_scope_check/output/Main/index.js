@@ -18,5 +18,5 @@ export function respond(monadMDict) {
 function $yield(monadMDict) {
   return /* @__PURE__ */ respond(monadMDict);
 }
-export const $closed0 = /* @__PURE__ */ respond({});
+export const $closed_Main_respond_0 = /* @__PURE__ */ respond({});
 export { $yield as "yield" };

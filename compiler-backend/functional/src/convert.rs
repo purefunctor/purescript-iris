@@ -607,6 +607,17 @@ where
         Ok(Global { id: GlobalId::Generated(self.file_id, id), item_name })
     }
 
+    fn fresh_specialization(
+        &mut self,
+        prefix: &str,
+        file: FileId,
+        name: &str,
+    ) -> ConversionResult<Global> {
+        let module = self.source_module_name(file)?.replace('.', "_");
+        let index = self.next_generated_global;
+        self.fresh_generated_global(format_smolstr!("${prefix}_{module}_{name}_{index}"))
+    }
+
     fn parameter_abstraction(
         &mut self,
         parameters: impl IntoIterator<Item = Parameter>,

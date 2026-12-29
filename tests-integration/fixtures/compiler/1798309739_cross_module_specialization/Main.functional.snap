@@ -68,18 +68,18 @@ source: tests-integration/src/fixtures.rs
     run%13:Heap (integer.add a%28:Uniform 3)]
 
 @export membership = \key%19:Unboxed(Number) tree%20:Heap ->
-  [$specialized0 key%19:Unboxed(Number) tree%20:Heap,
-    $specialized0 1.0 tree%20:Heap,
-    $specialized0 2.0 tree%20:Heap,
-    $specialized0 3.0 tree%20:Heap,
-    $specialized0 4.0 tree%20:Heap,
-    $specialized0 5.0 tree%20:Heap,
-    $specialized0 6.0 tree%20:Heap,
-    $specialized0 7.0 tree%20:Heap,
-    $specialized0 8.0 tree%20:Heap,
-    $specialized0 9.0 tree%20:Heap]
+  [$specialized_Library_member_0 key%19:Unboxed(Number) tree%20:Heap,
+    $specialized_Library_member_0 1.0 tree%20:Heap,
+    $specialized_Library_member_0 2.0 tree%20:Heap,
+    $specialized_Library_member_0 3.0 tree%20:Heap,
+    $specialized_Library_member_0 4.0 tree%20:Heap,
+    $specialized_Library_member_0 5.0 tree%20:Heap,
+    $specialized_Library_member_0 6.0 tree%20:Heap,
+    $specialized_Library_member_0 7.0 tree%20:Heap,
+    $specialized_Library_member_0 8.0 tree%20:Heap,
+    $specialized_Library_member_0 9.0 tree%20:Heap]
 
-$specialized0 = let
+$specialized_Library_member_0 = let
   ordering%27:Heap = ordNumber
 in \key%21:Uniform ->
   let

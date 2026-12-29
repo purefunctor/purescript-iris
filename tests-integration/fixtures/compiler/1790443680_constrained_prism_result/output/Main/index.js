@@ -35,9 +35,9 @@ const eqEitherMaybeIntUnitDict = /* @__PURE__ */ Data_Either.eqEither(eqMaybeEqI
 const eqEitherArrayMaybeIntDict = /* @__PURE__ */ Data_Either.eqEither(eqArrayEqMaybeEqIntDict)(eqArrayEqIntDict);
 const eqEitherMaybeIntUnitDictEq = /* @__PURE__ */ Data_Eq.eq(eqEitherMaybeIntUnitDict);
 const eqEitherArrayMaybeIntDictEq = /* @__PURE__ */ Data_Eq.eq(eqEitherArrayMaybeIntDict);
-const $specialized7 = /* @__PURE__ */ Data_Lens_Prism.below(Data_Traversable.traversableArray);
+const $specialized_Data_Lens_Prism_below_7 = /* @__PURE__ */ Data_Lens_Prism.below(Data_Traversable.traversableArray);
 export const results = [
-  /* @__PURE__ */ eqEitherArrayMaybeIntDictEq(Data_Lens_Prism.matching(/* @__PURE__ */ $specialized7(/* @__PURE__ */ test(Data_Lens_Internal_Market.choiceMarket))(Data_Lens_Internal_Market.choiceMarket))([{
+  /* @__PURE__ */ eqEitherArrayMaybeIntDictEq(Data_Lens_Prism.matching(/* @__PURE__ */ $specialized_Data_Lens_Prism_below_7(/* @__PURE__ */ test(Data_Lens_Internal_Market.choiceMarket))(Data_Lens_Internal_Market.choiceMarket))([{
     tag: "Just",
     _1: 3 | 0
   }, {
@@ -47,7 +47,7 @@ export const results = [
     tag: "Right",
     _1: [3 | 0, 8 | 0]
   }),
-  /* @__PURE__ */ eqEitherArrayMaybeIntDictEq(Data_Lens_Prism.matching(/* @__PURE__ */ $specialized7(/* @__PURE__ */ test_(Data_Lens_Internal_Market.choiceMarket))(Data_Lens_Internal_Market.choiceMarket))([{
+  /* @__PURE__ */ eqEitherArrayMaybeIntDictEq(Data_Lens_Prism.matching(/* @__PURE__ */ $specialized_Data_Lens_Prism_below_7(/* @__PURE__ */ test_(Data_Lens_Internal_Market.choiceMarket))(Data_Lens_Internal_Market.choiceMarket))([{
     tag: "Just",
     _1: 3 | 0
   }, {
@@ -57,7 +57,7 @@ export const results = [
     tag: "Right",
     _1: [3 | 0, 8 | 0]
   }),
-  /* @__PURE__ */ eqEitherArrayMaybeIntDictEq(Data_Lens_Prism.matching(/* @__PURE__ */ $specialized7(/* @__PURE__ */ Data_Lens_Prism_Maybe._Just(Data_Lens_Internal_Market.choiceMarket))(Data_Lens_Internal_Market.choiceMarket))([{
+  /* @__PURE__ */ eqEitherArrayMaybeIntDictEq(Data_Lens_Prism.matching(/* @__PURE__ */ $specialized_Data_Lens_Prism_below_7(/* @__PURE__ */ Data_Lens_Prism_Maybe._Just(Data_Lens_Internal_Market.choiceMarket))(Data_Lens_Internal_Market.choiceMarket))([{
     tag: "Just",
     _1: 3 | 0
   }, {
@@ -67,7 +67,7 @@ export const results = [
     tag: "Right",
     _1: [3 | 0, 8 | 0]
   }),
-  /* @__PURE__ */ eqEitherArrayMaybeIntDictEq(Data_Lens_Prism.matching(/* @__PURE__ */ $specialized7(/* @__PURE__ */ test(Data_Lens_Internal_Market.choiceMarket))(Data_Lens_Internal_Market.choiceMarket))([{
+  /* @__PURE__ */ eqEitherArrayMaybeIntDictEq(Data_Lens_Prism.matching(/* @__PURE__ */ $specialized_Data_Lens_Prism_below_7(/* @__PURE__ */ test(Data_Lens_Internal_Market.choiceMarket))(Data_Lens_Internal_Market.choiceMarket))([{
     tag: "Just",
     _1: 3 | 0
   }, "Nothing"]))({

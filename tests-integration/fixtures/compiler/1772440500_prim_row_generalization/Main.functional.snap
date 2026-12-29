@@ -27,4 +27,4 @@ source: tests-integration/src/fixtures.rs
 
 @export testMulti2 = \nubRowR4Dict%20:Heap unionR4RowR6Dict%19:Heap -> unsafeCoerce {  }
 
-@export $closed0 = fromUnion <trivial evidence>
+@export $closed_Main_fromUnion_0 = fromUnion <trivial evidence>

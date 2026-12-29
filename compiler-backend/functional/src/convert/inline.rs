@@ -7,7 +7,6 @@ use std::sync::Arc;
 use files::FileId;
 use itertools::Itertools;
 use rustc_hash::{FxHashMap, FxHashSet};
-use smol_str::format_smolstr;
 
 use crate::optimize::{for_each_expression_child, local_uses, reachable_expressions};
 use crate::tree::{
@@ -105,6 +104,7 @@ where
         let ExpressionKind::Global { global } = &storage[function].kind else { continue };
         let GlobalId::Term(file, _) = global.id else { continue };
         let target_id = global.id;
+        let target_name = global.item_name.clone();
 
         let arguments = if file != context.file_id {
             let [argument] = arguments.as_ref() else { continue };
@@ -170,8 +170,7 @@ where
             vec![context.expression(ExpressionKind::TrivialEvidence); count]
         };
 
-        let global = context
-            .fresh_generated_global(format_smolstr!("$closed{}", context.next_generated_global))?;
+        let global = context.fresh_specialization("closed", file, &target_name)?;
         if file == context.file_id {
             vacuous.insert(target_id, Global::clone(&global));
         }
@@ -446,7 +445,7 @@ where
     let mut delayed = FxHashMap::default();
     let mut forwarders = FxHashSet::default();
     let mut closed = Vec::new();
-    let mut groups = FxHashMap::<(GlobalId, Vec<Argument>), Vec<ExpressionId>>::default();
+    let mut groups = FxHashMap::<(Global, Vec<Argument>), Vec<ExpressionId>>::default();
 
     let reachable = reachable_expressions(&context.storage, value_roots(declarations));
     for id in reachable.iter() {
@@ -524,7 +523,7 @@ where
                         indexing::IndexedTermItemKind::ClassMember { .. }
                     )
                 {
-                    groups.entry((global.id, vec![key])).or_default().push(id);
+                    groups.entry((Global::clone(global), vec![key])).or_default().push(id);
                 }
                 continue;
             }
@@ -539,7 +538,7 @@ where
                     continue;
                 };
 
-                let group = groups.entry((global.id, keys)).or_default();
+                let group = groups.entry((Global::clone(global), keys)).or_default();
                 dictionaries.insert(id, group.first().copied().unwrap_or(id));
                 group.push(id);
                 if let Body::Dictionary(Some(member)) = summary.body {
@@ -552,7 +551,7 @@ where
                     continue;
                 };
                 forwarders.insert(id);
-                groups.entry((global.id, keys)).or_default().push(id);
+                groups.entry((Global::clone(global), keys)).or_default().push(id);
                 continue;
             }
             _ if !arguments.iter().all(|argument| evidence(argument).is_some()) => continue,
@@ -562,7 +561,7 @@ where
                 continue;
             }
             Body::SharedAlias => {
-                groups.entry((global.id, Vec::new())).or_default().push(id);
+                groups.entry((Global::clone(global), Vec::new())).or_default().push(id);
                 continue;
             }
             Body::Constant(target, literal) => {
@@ -572,7 +571,7 @@ where
                 }
 
                 let origin = storage[id].origin;
-                let wrapper = global.id;
+                let wrapper = Global::clone(global);
                 context.register_dependency(file, None)?;
 
                 let kind = ExpressionKind::Global { global: Global::clone(target) };
@@ -631,35 +630,33 @@ where
         }
     }
 
-    let groups = groups.into_iter().map(|((global, arguments), mut group)| {
-        let summary = imported(global, context.file_id)
-            .and_then(|file| imports.get(&file))
-            .and_then(Option::as_ref)
-            .and_then(|module| module.inline.get(&global))
-            .map(|summary| &summary.body);
+    let groups = groups.into_iter().filter_map(|((global, arguments), mut group)| {
+        let file = imported(global.id, context.file_id)?;
+        let module = imports.get(&file)?.as_ref()?;
+        let body = &module.inline.get(&global.id)?.body;
 
-        if matches!(summary, Some(Body::Delayed | Body::Constant(..))) {
+        if matches!(body, Body::Delayed | Body::Constant(..)) {
             group.retain(|id| forwarders.contains(id));
             if group.len() < 3 {
-                group.clear();
+                return None;
             }
         }
 
-        let closure = matches!(summary, Some(Body::Delayed))
+        let closure = matches!(body, Body::Delayed)
             && !arguments.iter().any(|argument| matches!(argument, Argument::Constructed(_)));
-        (group, closure)
+        Some((group, closure, file, global.item_name))
     });
 
     let mut closures = FxHashMap::default();
-    let mut groups = groups.filter(|(group, _)| group.len() > 1).collect_vec();
+    let mut groups = groups.filter(|(group, ..)| group.len() > 1).collect_vec();
     if groups.is_empty() {
         factor_evidence(context, declarations, &imports)?;
         return Ok(closures);
     }
 
-    groups.sort_by_key(|(group, _)| group.first().copied());
+    groups.sort_by_key(|(group, ..)| group.first().copied());
     let reachable = reachable_expressions(&context.storage, value_roots(declarations));
-    for (group, _) in &mut groups {
+    for (group, ..) in &mut groups {
         group.retain(|id| {
             reachable.contains(id)
                 && matches!(context.storage[*id].kind, ExpressionKind::Application { .. })
@@ -674,17 +671,14 @@ where
     }
 
     let reachable = reachable_expressions(&context.storage, value_roots(declarations));
-    for (mut group, closure) in groups {
+    for (mut group, closure, file, name) in groups {
         group.retain(|id| reachable.contains(id));
         let Some((&first, rest)) = group.split_first() else { continue };
         if rest.is_empty() {
             continue;
         }
 
-        let global = context.fresh_generated_global(format_smolstr!(
-            "$specialized{}",
-            context.next_generated_global
-        ))?;
+        let global = context.fresh_specialization("specialized", file, &name)?;
         let kind = ExpressionKind::Global { global: Global::clone(&global) };
         let initializer = context.storage.relocate_expression(first, ExpressionKind::clone(&kind));
 

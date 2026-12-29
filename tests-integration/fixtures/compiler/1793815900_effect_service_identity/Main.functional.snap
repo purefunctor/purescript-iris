@@ -9,15 +9,15 @@ source: tests-integration/src/fixtures.rs
 
 @export aliased = \environment%3:Heap -> environment%3:Heap."Services.Console"
 
-@export consoleValue = console (join $specialized0 19 23)
+@export consoleValue = console (join $specialized_Iris_Effect_Environment_join1_0 19 23)
 
-@export httpValue = http (join $specialized0 19 23)
+@export httpValue = http (join $specialized_Iris_Effect_Environment_join1_0 19 23)
 
-@export reorderedValue = reordered (join $specialized0 42 9)
+@export reorderedValue = reordered (join $specialized_Iris_Effect_Environment_join1_0 42 9)
 
 @export aliasedValue = aliased (insertKey "Services.Console" 51 none)
 
-$specialized0 = {
+$specialized_Iris_Effect_Environment_join1_0 = {
   join:
     \left%4:Uniform right%5:Uniform ->
       insertKey "Services.Console" left%4:Uniform (insertKey "Services.Http" right%5:Uniform none)

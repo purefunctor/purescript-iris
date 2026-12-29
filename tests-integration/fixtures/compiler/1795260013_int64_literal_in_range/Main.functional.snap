@@ -7,4 +7,4 @@ source: tests-integration/src/fixtures.rs
 
 @export minimum = "-9223372036854775808"
 
-$specialized0 = {  }
+$specialized_Int64Literal_int64Range_0 = {  }

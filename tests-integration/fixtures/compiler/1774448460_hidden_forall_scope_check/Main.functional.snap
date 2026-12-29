@@ -11,4 +11,4 @@ source: tests-integration/src/fixtures.rs
 
 @export yield = \monadMDict%2:Heap -> respond monadMDict%2:Heap
 
-@export $closed0 = respond <trivial evidence>
+@export $closed_Main_respond_0 = respond <trivial evidence>
