@@ -7,9 +7,19 @@ source: tests-integration/src/fixtures.rs
       reference%0:Uniform
       (integer.add section56%2:Unboxed(Int) amount%1:Unboxed(Int))()
 
-@export addFive = \function%3:Uniform reference%4:Uniform ->
-  effect.uncurried.call function%3:Uniform(reference%4:Uniform, 5)
+@export add = runEffectFn2 addToReference
 
-@export logTwice = \log%5:Uniform message%6:Heap ->
-  effect.bind (effect.uncurried.call log%5:Uniform(message%6:Heap))
-    \$unit%7:Uniform -> effect.uncurried.call log%5:Uniform((string.append message%6:Heap "!"))
+@export addTwice = \reference%3:Uniform ->
+  effect.bind (effect.uncurried.call addToReference(reference%3:Uniform, 2))
+    \$int%4:Unboxed(Int) -> effect.uncurried.call addToReference(reference%3:Uniform, 3)
+
+@export increment = \amount%6:Heap reference%5:Uniform ->
+  effect.bind (effect.uncurried.call addToReference(reference%5:Uniform, (amount%6:Heap 1)))
+    \ignored%7:Uniform -> effect.pure unit
+
+@export addFive = \function%8:Uniform reference%9:Uniform ->
+  effect.uncurried.call function%8:Uniform(reference%9:Uniform, 5)
+
+@export logTwice = \log%10:Uniform message%11:Heap ->
+  effect.bind (effect.uncurried.call log%10:Uniform(message%11:Heap))
+    \$unit%12:Uniform -> effect.uncurried.call log%10:Uniform((string.append message%11:Heap "!"))

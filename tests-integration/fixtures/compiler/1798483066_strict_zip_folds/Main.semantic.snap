@@ -1,0 +1,15 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+every :: (Prim.Int -> Prim.Int -> Prim.Boolean) -> Prim.Array Prim.Int -> Prim.Array Prim.Int -> Prim.Boolean
+every = \f -> \xs -> \ys -> all (identity {categoryFn}) (zipWith f xs ys)
+
+some :: (Prim.Int -> Prim.Int -> Prim.Boolean) -> Prim.Array Prim.Int -> Prim.Array Prim.Int -> Prim.Boolean
+some = \f -> \xs -> \ys -> any (\x -> x) (zipWith f xs ys)
+
+custom :: (Prim.Int -> Prim.Boolean) ->
+(Prim.Int -> Prim.Int -> Prim.Int) ->
+Prim.Array Prim.Int ->
+Prim.Array Prim.Int ->
+Prim.Boolean
+custom = \p -> \f -> \xs -> \ys -> all p (zipWith f xs ys)

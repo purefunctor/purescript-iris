@@ -92,7 +92,9 @@ impl Generator<'_> {
     ) -> ModuleResult<()> {
         for alternative in alternatives {
             let _origin = tree.enter_origin(alternative.origin);
-            let mut plan = PatternPlan::default();
+            let body = (!destination.is_effect()).then_some(alternative.expression);
+            let mut plan = PatternPlan { body, ..Default::default() };
+
             for (pattern, scrutinee) in alternative.patterns.iter().zip(scrutinees) {
                 let value = match scrutinee {
                     CaseScrutinee::Reusable(expression) => {
@@ -134,7 +136,7 @@ impl Generator<'_> {
                 return Ok(());
             }
         }
-        self.render_pattern_failure(writer);
+        self.render_pattern_failure(tree, writer);
         Ok(())
     }
 
@@ -181,7 +183,7 @@ pub(super) fn render_guarded(
                 destination,
                 context,
             )?;
-            generator.render_pattern_failure(writer);
+            generator.render_pattern_failure(tree, writer);
             Ok(())
         }
         Destination::Assign(_)
@@ -197,7 +199,7 @@ pub(super) fn render_guarded(
                     destination.and_break(&label),
                     context,
                 )?;
-                generator.render_pattern_failure(writer);
+                generator.render_pattern_failure(tree, writer);
                 Ok(())
             })
         }
@@ -261,7 +263,7 @@ impl Generator<'_> {
                     self.materialize_pattern_value(tree, writer, source, value, context)
                 };
                 let _origin = tree.enter_origin(self.module.storage[*pattern].origin);
-                let mut plan = self.pattern_plan(tree, *pattern, value, None, context)?;
+                let mut plan = self.pattern_plan(tree, *pattern, value, None, None, context)?;
                 let condition = combine_conditions(tree, std::mem::take(&mut plan.conditions));
                 if let Some(condition) = condition {
                     writer.if_block(tree, condition, |tree, writer| {

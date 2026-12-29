@@ -1,7 +1,7 @@
+import * as $runtime from "../runtime.js";
 import * as Data_EuclideanRing from "../Data.EuclideanRing/index.js";
 import * as Data_Semigroup from "../Data.Semigroup/index.js";
 import * as $foreign from "./foreign.js";
-import * as $runtime from "../runtime.js";
 export function numberAdd(left) {
   return (right) => {
     return left + right;

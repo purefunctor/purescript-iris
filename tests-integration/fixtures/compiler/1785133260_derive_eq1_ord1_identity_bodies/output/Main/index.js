@@ -1,3 +1,4 @@
+import * as $runtime from "../runtime.js";
 import * as Data_Eq from "../Data.Eq/index.js";
 import * as Data_Ord from "../Data.Ord/index.js";
 export const Identity = ($value0) => ({
@@ -8,15 +9,9 @@ export function eqIdentity(eqADict) {
   return { eq: (left) => {
     return (right) => {
       if (left.tag === "Identity" && right.tag === "Identity") {
-        const { _1: left0 } = left;
-        const { _1: right0 } = right;
-        if (/* @__PURE__ */ Data_Eq.eq(eqADict)(left0)(right0)) {
-          return true;
-        } else {
-          return false;
-        }
+        return /* @__PURE__ */ Data_Eq.eq(eqADict)(left._1)(right._1);
       }
-      throw new Error("Pattern match failure");
+      throw $runtime.patternFailure();
     };
   } };
 }
@@ -26,16 +21,9 @@ export function ordIdentity(ordADict) {
     compare: (left) => {
       return (right) => {
         if (left.tag === "Identity" && right.tag === "Identity") {
-          const { _1: left0 } = left;
-          const { _1: right0 } = right;
-          const $scrutinee = /* @__PURE__ */ Data_Ord.compare(ordADict)(left0)(right0);
-          if ($scrutinee === "EQ") {
-            return "EQ";
-          }
-          const ordering = $scrutinee;
-          return ordering;
+          return /* @__PURE__ */ Data_Ord.compare(ordADict)(left._1)(right._1);
         }
-        throw new Error("Pattern match failure");
+        throw $runtime.patternFailure();
       };
     }
   };

@@ -1,3 +1,4 @@
+import * as $runtime from "../runtime.js";
 import * as $foreign from "./foreign.js";
 export const Box = ($value0) => ({
   tag: "Box",
@@ -15,7 +16,7 @@ export function stableApplication($function) {
         $result = observe("application-else")(2 | 0);
         break $case;
       }
-      throw new Error("Pattern match failure");
+      throw $runtime.patternFailure();
     }
     return $function($result);
   };
@@ -32,7 +33,7 @@ export function observedApplication(condition) {
       $result = observe("observed-else")(4 | 0);
       break $case;
     }
-    throw new Error("Pattern match failure");
+    throw $runtime.patternFailure();
   }
   return $function($result);
 }
@@ -48,7 +49,7 @@ export function stableArray(value) {
         $result = observe("array-else")(6 | 0);
         break $case;
       }
-      throw new Error("Pattern match failure");
+      throw $runtime.patternFailure();
     }
     return [value, $result];
   };
@@ -65,7 +66,7 @@ export function observedArray(condition) {
       $result = observe("observed-array-else")(8 | 0);
       break $case;
     }
-    throw new Error("Pattern match failure");
+    throw $runtime.patternFailure();
   }
   return [$element, $result];
 }
@@ -132,13 +133,12 @@ export function joinedPattern(condition) {
       };
       break $case;
     }
-    throw new Error("Pattern match failure");
+    throw $runtime.patternFailure();
   }
   if ($result.tag === "Box") {
-    const { _1: value } = $result;
-    return value;
+    return $result._1;
   }
-  throw new Error("Pattern match failure");
+  throw $runtime.patternFailure();
 }
 export const constructEffect = $foreign["constructEffect"];
 export const observe = $foreign["observe"];

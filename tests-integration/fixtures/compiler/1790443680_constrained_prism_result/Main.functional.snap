@@ -9,16 +9,20 @@ source: tests-integration/src/fixtures.rs
   prism (const Nothing) (maybe (Right unit) (const (Left Nothing))) choicePDict%2:Heap
 
 @export results = [eqEitherArrayMaybeIntDictEq
-    (matching (below traversableArray (test choiceMarket) choiceMarket) [Just 3, Just 8])
+    (matching ($specialized_Data_Lens_Prism_below_7 (test choiceMarket) choiceMarket)
+      [Just 3, Just 8])
     (Right [3, 8]),
   eqEitherArrayMaybeIntDictEq
-    (matching (below traversableArray (test' choiceMarket) choiceMarket) [Just 3, Just 8])
+    (matching ($specialized_Data_Lens_Prism_below_7 (test' choiceMarket) choiceMarket)
+      [Just 3, Just 8])
     (Right [3, 8]),
   eqEitherArrayMaybeIntDictEq
-    (matching (below traversableArray (_Just choiceMarket) choiceMarket) [Just 3, Just 8])
+    (matching ($specialized_Data_Lens_Prism_below_7 (_Just choiceMarket) choiceMarket)
+      [Just 3, Just 8])
     (Right [3, 8]),
   eqEitherArrayMaybeIntDictEq
-    (matching (below traversableArray (test choiceMarket) choiceMarket) [Just 3, Nothing])
+    (matching ($specialized_Data_Lens_Prism_below_7 (test choiceMarket) choiceMarket)
+      [Just 3, Nothing])
     (Left [Just 3, Nothing]),
   eqEitherMaybeIntUnitDictEq (matching (test2 choiceMarket) Nothing) (Right unit),
   eqEitherMaybeIntUnitDictEq (matching (test2 choiceMarket) (Just 8)) (Left Nothing),
@@ -37,3 +41,5 @@ eqEitherArrayMaybeIntDict = eqEither eqArrayEqMaybeEqIntDict eqArrayEqIntDict
 eqEitherMaybeIntUnitDictEq = eq eqEitherMaybeIntUnitDict
 
 eqEitherArrayMaybeIntDictEq = eq eqEitherArrayMaybeIntDict
+
+$specialized_Data_Lens_Prism_below_7 = below traversableArray

@@ -1,3 +1,4 @@
+import * as $runtime from "../runtime.js";
 import * as Data_Profunctor from "../Data.Profunctor/index.js";
 export const Nested = ($value0) => ({
   tag: "Nested",
@@ -8,13 +9,12 @@ export function profunctorNestedTypeType(profunctorPDict) {
     return (secondFunction) => {
       return (value) => {
         if (value.tag === "Nested") {
-          const { _1: field0 } = value;
           return {
             tag: "Nested",
-            _1: /* @__PURE__ */ Data_Profunctor.dimap(profunctorPDict)((element) => firstFunction(element))((element$1) => secondFunction(element$1))(field0)
+            _1: /* @__PURE__ */ Data_Profunctor.dimap(profunctorPDict)((element) => firstFunction(element))((element$1) => secondFunction(element$1))(value._1)
           };
         }
-        throw new Error("Pattern match failure");
+        throw $runtime.patternFailure();
       };
     };
   } };

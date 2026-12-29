@@ -1,3 +1,4 @@
+import * as $runtime from "../runtime.js";
 export const North = "North";
 export const South = "South";
 export const Pair = ($value0) => ($value1) => ({
@@ -14,7 +15,7 @@ export const genericDirectionSumConstructorNoArgumentsConstructorNoArguments = /
       if (representation.tag === "Inr" && representation._1 === "NoArguments") {
         return "South";
       }
-      throw new Error("Pattern match failure");
+      throw $runtime.patternFailure();
     },
     from: (value) => {
       if (value === "North") {
@@ -29,7 +30,7 @@ export const genericDirectionSumConstructorNoArgumentsConstructorNoArguments = /
           _1: "NoArguments"
         };
       }
-      throw new Error("Pattern match failure");
+      throw $runtime.patternFailure();
     }
   };
 })();
@@ -37,38 +38,28 @@ export const genericPairConstructorProductArgumentArgument = /* @__PURE__ */ (()
   return {
     to: (representation) => {
       if (representation.tag === "Product") {
-        const { _1: field0, _2: field1 } = representation;
         return {
           tag: "Pair",
-          _1: field0,
-          _2: field1
+          _1: representation._1,
+          _2: representation._2
         };
       }
-      throw new Error("Pattern match failure");
+      throw $runtime.patternFailure();
     },
     from: (value) => {
       if (value.tag === "Pair") {
-        const { _1: field0$1, _2: field1$1 } = value;
         return {
           tag: "Product",
-          _1: field0$1,
-          _2: field1$1
+          _1: value._1,
+          _2: value._2
         };
       }
-      throw new Error("Pattern match failure");
+      throw $runtime.patternFailure();
     }
   };
 })();
-export const genericWrapperConstructorArgument = /* @__PURE__ */ (() => {
-  return {
-    to: (representation) => {
-      const field0 = representation;
-      return field0;
-    },
-    from: (value) => {
-      const field0$1 = value;
-      return field0$1;
-    }
-  };
-})();
+export const genericWrapperConstructorArgument = {
+  to: (representation) => representation,
+  from: (value) => value
+};
 export const newtypeWrapper = { Coercible0: () => ({}) };

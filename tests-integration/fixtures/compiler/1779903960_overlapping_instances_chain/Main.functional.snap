@@ -7,4 +7,4 @@ source: tests-integration/src/fixtures.rs
 
 @export instance testRefl = { test: \x%2:Uniform -> x%2:Uniform }
 
-@export value = test testInt 1
+@export value = 0

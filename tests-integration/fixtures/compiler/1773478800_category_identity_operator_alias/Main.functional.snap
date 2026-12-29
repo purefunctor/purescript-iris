@@ -14,6 +14,6 @@ source: tests-integration/src/fixtures.rs
   identity: \x%5:Uniform -> x%5:Uniform
 }
 
-@export test = \x%6:Uniform -> categoryFunctionDictIdentity categoryFunctionDictIdentity x%6:Uniform
+@export test = \x%6:Uniform -> x%6:Uniform
 
 categoryFunctionDictIdentity = identity categoryFn

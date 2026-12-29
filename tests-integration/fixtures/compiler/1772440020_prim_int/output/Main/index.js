@@ -26,13 +26,13 @@ export function deriveString(toStringSDict) {
   return "Proxy";
 }
 export const forceSolve = {
-  deriveSum: /* @__PURE__ */ deriveSum({}),
-  deriveRight: /* @__PURE__ */ deriveRight({}),
-  deriveLeft: /* @__PURE__ */ deriveLeft({}),
-  deriveMul: /* @__PURE__ */ deriveMul({}),
-  compareLT: /* @__PURE__ */ compareLT({}),
-  compareEQ: /* @__PURE__ */ compareEQ({}),
-  compareGT: /* @__PURE__ */ compareGT({}),
-  deriveString: /* @__PURE__ */ deriveString({}),
-  keepStuck: /* @__PURE__ */ stuckAdd({})("Proxy")
+  deriveSum: "Proxy",
+  deriveRight: "Proxy",
+  deriveLeft: "Proxy",
+  deriveMul: "Proxy",
+  compareLT: "Proxy",
+  compareEQ: "Proxy",
+  compareGT: "Proxy",
+  deriveString: "Proxy",
+  keepStuck: "Proxy"
 };

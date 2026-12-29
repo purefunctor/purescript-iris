@@ -6,6 +6,6 @@ export function choose(left) {
 export function identity(value) {
   return value;
 }
-export const singleInfix = choose(1 | 0)("text");
-export const multipleInfix = choose(choose(1 | 0)("first"))(true);
-export const polymorphicHead = choose(identity)(1 | 0);
+export const singleInfix = 1 | 0;
+export const multipleInfix = 1 | 0;
+export const polymorphicHead = identity;

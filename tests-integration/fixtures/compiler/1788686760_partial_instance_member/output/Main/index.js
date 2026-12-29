@@ -1,3 +1,4 @@
+import * as $runtime from "../runtime.js";
 import * as $foreign from "./foreign.js";
 export const Just = ($value0) => ({
   tag: "Just",
@@ -12,10 +13,9 @@ export const unwrapMaybe = /* @__PURE__ */ (() => {
   return { unwrap: (partialDict) => {
     return (choice) => {
       if (choice.tag === "Just") {
-        const { _1: value } = choice;
-        return value;
+        return choice._1;
       } else {
-        throw new Error("Pattern match failure");
+        throw $runtime.patternFailure();
       }
     };
   } };

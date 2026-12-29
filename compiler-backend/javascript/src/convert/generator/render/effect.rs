@@ -2,17 +2,19 @@ use functional::optimize::{
     EffectPosition, for_each_expression_child, local_is_captured, local_uses,
 };
 use functional::tree::{
-    EffectExpression, EffectStatement, ExpressionId as FunctionalExpressionId, ExpressionKind,
-    LocalId, Origin, Parameter, Storage,
+    Declaration, DeclarationKind, EffectExpression, EffectStatement,
+    ExpressionId as FunctionalExpressionId, ExpressionKind, Literal, LocalId, Origin, Parameter,
+    PatternId, PatternKind, Storage,
 };
+use rustc_hash::FxHashMap;
 use smol_str::SmolStr;
 
 use crate::error::ModuleResult;
-use crate::tree::{ExpressionId, ObjectProperty, Tree};
+use crate::tree::{ExpressionId, ObjectProperty, Tree, UnaryOperator};
 use crate::writer::Writer;
 
 use super::effect_loop::{CapturedLoop, capture_loop, execute_loop};
-use super::expression::rendered_expression_is_reusable;
+use super::expression::{render_let, rendered_expression_is_reusable};
 use super::{Destination, FunctionContext, FunctionRenderer, Generator, LocalBinding};
 
 pub(super) enum CapturedEffectAction {
@@ -22,6 +24,7 @@ pub(super) enum CapturedEffectAction {
 
 pub(super) enum CapturedEffect {
     Pure { value: ExpressionId },
+    Reader { bindings: FxHashMap<LocalId, LocalBinding>, body: FunctionalExpressionId },
     Bind { action: CapturedEffectAction, parameter: Parameter, body: FunctionalExpressionId },
     Map { function: ExpressionId, action: CapturedEffectAction },
     Apply { function_action: CapturedEffectAction, argument_action: CapturedEffectAction },
@@ -73,7 +76,7 @@ impl Generator<'_> {
                 | ExpressionKind::Case { .. }
                 | ExpressionKind::Guarded { .. }
         ) {
-            if local_uses(&self.module.storage, body, parameter.id) == 0 {
+            if self.unused_effect_results.contains(&parameter.id) {
                 return self.render_expression(
                     tree,
                     writer,
@@ -127,6 +130,7 @@ impl Generator<'_> {
         }
 
         let effect = self.expression_value(tree, writer, expression, context)?;
+        let effect = self.call_target(tree, expression, effect);
         let value = tree.call(effect, Vec::new());
         self.render_destination(tree, writer, value, destination);
         Ok(())
@@ -371,18 +375,110 @@ fn reference_stays_local(
     true
 }
 
+pub fn reference_reader(
+    storage: &Storage,
+    declaration: &Declaration,
+) -> Option<(PatternId, FunctionalExpressionId)> {
+    let DeclarationKind::Value(root) = declaration.kind else { return None };
+    let ExpressionKind::Abstraction { parameters, body, implicit: false } = &storage[root].kind
+    else {
+        return None;
+    };
+    let &[pattern] = parameters.as_ref() else { return None };
+    let constructor = match storage[pattern].kind {
+        PatternKind::Named { pattern, .. } => pattern,
+        _ => pattern,
+    };
+    let PatternKind::Constructor { arguments, .. } = &storage[constructor].kind else {
+        return None;
+    };
+
+    if declaration.recursive_group.is_some()
+        || arguments.len() > 4
+        || !arguments
+            .iter()
+            .all(|&id| matches!(storage[id].kind, PatternKind::Variable(_) | PatternKind::Wildcard))
+    {
+        return None;
+    }
+
+    let ExpressionKind::Effect { effect: EffectExpression::Bind { action, .. } } =
+        storage[*body].kind
+    else {
+        return None;
+    };
+    let ExpressionKind::Effect { effect: EffectExpression::ReferenceRead(reference) } =
+        storage[action].kind
+    else {
+        return None;
+    };
+    if !matches!(storage[reference].kind, ExpressionKind::Local { .. }) {
+        return None;
+    }
+
+    let mut pending = vec![*body];
+    let mut budget = 24usize;
+    while let Some(id) = pending.pop() {
+        budget = budget.checked_sub(1)?;
+        match &storage[id].kind {
+            ExpressionKind::Global { .. }
+            | ExpressionKind::Literal { literal: Literal::String(_) } => return None,
+            kind => for_each_expression_child(kind, |child| pending.push(child)),
+        }
+    }
+
+    Some((pattern, *body))
+}
+
 pub(super) fn capture_effect_action(
     renderer: &mut FunctionRenderer<'_, '_, '_>,
     expression: FunctionalExpressionId,
     preferred_name: &str,
 ) -> ModuleResult<CapturedEffectAction> {
     let generator = renderer.generator;
+    if let ExpressionKind::Let { recursive: false, bindings, body } =
+        &generator.module.storage[expression].kind
+        && matches!(generator.module.storage[*body].kind, ExpressionKind::Effect { .. })
+    {
+        render_let(renderer, false, bindings)?;
+        return capture_effect_action(renderer, *body, preferred_name);
+    }
+
     if let ExpressionKind::Effect { effect } = &generator.module.storage[expression].kind {
         let effect = capture_effect(renderer, effect)?;
         return Ok(CapturedEffectAction::Effect(Box::new(effect)));
     }
 
     let origin = generator.module.storage[expression].origin;
+    let storage = &generator.module.storage;
+    if let ExpressionKind::Application { function, arguments, .. } = &storage[expression].kind
+        && let ExpressionKind::Global { global } = &storage[*function].kind
+        && let Some(&(pattern, body)) = generator.reference_readers.get(&global.id)
+        && let [argument] = arguments.as_ref()
+        && let ExpressionKind::Local { parameter } = &storage[*argument].kind
+        && let Some(LocalBinding::Direct(name)) = renderer.context.locals.get(&parameter.id)
+    {
+        let name = SmolStr::clone(name);
+        let FunctionRenderer { tree, writer, context, .. } = renderer;
+        let _origin = tree.enter_origin(origin);
+        let value = tree.identifier(&name);
+
+        let outer = std::mem::take(&mut context.locals);
+        let plan = generator.pattern_plan(tree, pattern, value, Some(&name), None, context)?;
+        let bindings = std::mem::replace(&mut context.locals, outer);
+
+        for condition in plan.conditions {
+            let failure = tree.unary(UnaryOperator::LogicalNot, condition);
+            writer.if_block(tree, failure, |tree, writer| {
+                generator.render_pattern_failure(tree, writer)
+            });
+        }
+        generator.render_pattern_bindings(tree, writer, plan.bindings);
+
+        let effect = CapturedEffect::Reader { bindings, body };
+        return Ok(CapturedEffectAction::Effect(Box::new(effect)));
+    }
+
     let value = capture_effect_value(renderer, expression, preferred_name)?;
     Ok(CapturedEffectAction::Expression { value, origin })
 }
@@ -432,15 +528,13 @@ fn execute_bind(
         let value = renderer.tree.duplicate(value);
         renderer.writer.mutable_value(renderer.tree, &name, value);
         renderer.context.bind_reference(parameter, name);
+    } else if renderer.generator.unused_effect_results.contains(&parameter.id) {
+        execute_effect_action_destination(renderer, action, Destination::Discard)?;
     } else if let CapturedEffectAction::Effect(effect) = &action
         && let CapturedEffect::Statement { .. } = effect.as_ref()
     {
-        if local_uses(&renderer.generator.module.storage, body, parameter.id) == 0 {
-            execute_effect_action_destination(renderer, action, Destination::Discard)?;
-        } else {
-            let result = execute_effect_action_value(renderer, action, &parameter.name)?;
-            renderer.context.bind_inline(parameter, result);
-        }
+        let result = execute_effect_action_value(renderer, action, &parameter.name)?;
+        renderer.context.bind_inline(parameter, result);
     } else {
         let (_, parameter_name) = execute_effect_action(renderer, action, &parameter.name)?;
         renderer.context.bind_direct(parameter, parameter_name);
@@ -454,6 +548,14 @@ fn execute_effect(
     destination: Destination<'_>,
 ) -> ModuleResult<()> {
     match effect {
+        CapturedEffect::Reader { bindings, body } => {
+            let FunctionRenderer { generator, tree, writer, context } = renderer;
+            let outer = std::mem::replace(&mut context.locals, bindings);
+            let result =
+                generator.render_expression(tree, writer, body, destination.effect(), context);
+            context.locals = outer;
+            result
+        }
         CapturedEffect::Pure { value } => {
             renderer.generator.render_destination(
                 renderer.tree,

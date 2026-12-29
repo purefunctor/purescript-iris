@@ -19,7 +19,7 @@ use super::{Context, ConversionResult};
 
 mod builder;
 
-const BINARY_INSTANCE_MEMBERS: &[(KnownTerm, KnownInstance, BinaryOperator)] = &[
+pub const BINARY_INSTANCE_MEMBERS: &[(KnownTerm, KnownInstance, BinaryOperator)] = &[
     (
         KnownTerm::DataHeytingAlgebraConj,
         KnownInstance::HeytingAlgebraBoolean,
@@ -54,7 +54,7 @@ const BINARY_INSTANCE_MEMBERS: &[(KnownTerm, KnownInstance, BinaryOperator)] = &
     (KnownTerm::DataSemigroupAppend, KnownInstance::SemigroupString, BinaryOperator::StringAppend),
 ];
 
-const BINARY_FUNCTIONS: &[(KnownTerm, BinaryOperator)] = &[
+pub const BINARY_FUNCTIONS: &[(KnownTerm, BinaryOperator)] = &[
     (KnownTerm::DataIntBitsAnd, BinaryOperator::IntegerAnd),
     (KnownTerm::DataIntBitsOr, BinaryOperator::IntegerOr),
     (KnownTerm::DataIntBitsXor, BinaryOperator::IntegerXor),
@@ -68,7 +68,7 @@ const UNARY_FUNCTIONS: &[(KnownTerm, UnaryOperator)] = &[
     (KnownTerm::DataArrayLength, UnaryOperator::ArrayLength),
 ];
 
-const EQ_INSTANCES: &[(KnownInstance, PrimitiveType)] = &[
+pub const EQ_INSTANCES: &[(KnownInstance, PrimitiveType)] = &[
     (KnownInstance::EqBoolean, PrimitiveType::Boolean),
     (KnownInstance::EqInt, PrimitiveType::Integer),
     (KnownInstance::EqNumber, PrimitiveType::Number),
@@ -76,7 +76,7 @@ const EQ_INSTANCES: &[(KnownInstance, PrimitiveType)] = &[
     (KnownInstance::EqString, PrimitiveType::String),
 ];
 
-const ORD_INSTANCES: &[(KnownInstance, PrimitiveType)] = &[
+pub const ORD_INSTANCES: &[(KnownInstance, PrimitiveType)] = &[
     (KnownInstance::OrdBoolean, PrimitiveType::Boolean),
     (KnownInstance::OrdInt, PrimitiveType::Integer),
     (KnownInstance::OrdNumber, PrimitiveType::Number),
@@ -84,7 +84,7 @@ const ORD_INSTANCES: &[(KnownInstance, PrimitiveType)] = &[
     (KnownInstance::OrdString, PrimitiveType::String),
 ];
 
-const ORD_FUNCTIONS: &[(KnownTerm, Comparison)] = &[
+pub const ORD_FUNCTIONS: &[(KnownTerm, Comparison)] = &[
     (KnownTerm::DataOrdLessThan, Comparison::LessThan),
     (KnownTerm::DataOrdLessThanOrEq, Comparison::LessThanOrEqual),
     (KnownTerm::DataOrdGreaterThan, Comparison::GreaterThan),
@@ -545,15 +545,22 @@ where
         ExpressionKind::Unary { operator: UnaryOperator::BooleanNot, value }
     }
 
-    pub(super) fn known_comparison_case(
+    pub fn known_case(
         &mut self,
         scrutinees: &[ExpressionId],
         alternatives: &[CaseAlternative],
     ) -> ConversionResult<Option<ExpressionId>> {
         let [scrutinee] = scrutinees else { return Ok(None) };
         let (function, arguments) = self.application_spine(*scrutinee, &[]);
-        if self.known_term(function) != Some(KnownTerm::DataOrdCompare) {
-            return Ok(None);
+        match (self.known_term(function), arguments.as_slice()) {
+            (Some(KnownTerm::DataArrayIndex), [array, index]) => {
+                return self.array_index_case(function, *array, Some(*index), alternatives);
+            }
+            (Some(KnownTerm::DataArrayHead), [array]) => {
+                return self.array_index_case(function, *array, None, alternatives);
+            }
+            (Some(KnownTerm::DataOrdCompare), _) => (),
+            _ => return Ok(None),
         }
         let [record, left, right] = *arguments.as_slice() else { return Ok(None) };
         let Some(operand) = self.known_primitive_instance(record, ORD_INSTANCES) else {
@@ -644,6 +651,116 @@ where
             recursive: false,
             bindings: bindings.into(),
             body: expression,
+        })))
+    }
+
+    fn array_index_case(
+        &mut self,
+        function: ExpressionId,
+        array: ExpressionId,
+        index: Option<ExpressionId>,
+        alternatives: &[CaseAlternative],
+    ) -> ConversionResult<Option<ExpressionId>> {
+        if alternatives.len() != 2 {
+            return Ok(None);
+        }
+
+        let mut just = None;
+        let mut nothing = None;
+        for arm in alternatives {
+            let [pattern] = arm.patterns.as_ref() else {
+                return Ok(None);
+            };
+            let PatternKind::Constructor { global, arguments } = &self.storage[*pattern].kind
+            else {
+                return Ok(None);
+            };
+            let GlobalId::Term(file, term) = global.id else {
+                return Ok(None);
+            };
+
+            if matches!(self.storage[arm.expression].kind, ExpressionKind::Guarded { .. }) {
+                return Ok(None);
+            }
+
+            let constructor = self.functional_core.known_terms.get(&(file, term));
+            match (constructor, arguments.as_ref()) {
+                (Some(KnownTerm::DataMaybeJust), [value]) => {
+                    let PatternKind::Variable(parameter) = &self.storage[*value].kind else {
+                        return Ok(None);
+                    };
+                    just = Some((Parameter::clone(parameter), arm.expression));
+                }
+                (Some(KnownTerm::DataMaybeNothing), []) => nothing = Some(arm.expression),
+                _ => {
+                    return Ok(None);
+                }
+            }
+        }
+
+        let (Some((parameter, body)), Some(then)) = (just, nothing) else {
+            return Ok(None);
+        };
+
+        if let ExpressionKind::Global { global } = &self.storage[function].kind {
+            self.runtime_references.insert(global.id);
+        }
+
+        let mut bindings = Vec::new();
+        let array = self.let_bound_local(array, "array", Representation::Heap, &mut bindings)?;
+        let zero = self.expression(ExpressionKind::Literal { literal: Literal::Integer(0) });
+        let length = self.expression(ExpressionKind::Unary {
+            operator: UnaryOperator::ArrayLength,
+            value: array,
+        });
+
+        let (index, condition) = if let Some(index) = index {
+            let repr = Representation::Unboxed(UnboxedPrimitive::Int);
+            let index = self.let_bound_local(index, "index", repr, &mut bindings)?;
+            let lower = self.primitive_comparison(
+                PrimitiveType::Integer,
+                Comparison::LessThan,
+                index,
+                zero,
+            );
+            let upper = self.primitive_comparison(
+                PrimitiveType::Integer,
+                Comparison::GreaterThanOrEqual,
+                index,
+                length,
+            );
+            let left = self.expression(lower);
+            let right = self.expression(upper);
+            let condition = self.expression(ExpressionKind::Binary {
+                operator: BinaryOperator::BooleanOr,
+                left,
+                right,
+            });
+            (index, condition)
+        } else {
+            let test = self.primitive_comparison(
+                PrimitiveType::Integer,
+                Comparison::GreaterThanOrEqual,
+                zero,
+                length,
+            );
+            (zero, self.expression(test))
+        };
+
+        let expression = self.expression(ExpressionKind::Index { value: array, index });
+        let binding =
+            Binding { parameter, expression, source_order: 0, origin: self.storage[body].origin };
+        let else_ = self.expression(ExpressionKind::Let {
+            recursive: false,
+            bindings: [binding].into(),
+            body,
+        });
+        let body = self.expression(ExpressionKind::IfThenElse { condition, then, else_ });
+
+        Ok(Some(self.expression(ExpressionKind::Let {
+            recursive: false,
+            bindings: bindings.into(),
+            body,
         })))
     }
 
@@ -746,6 +863,20 @@ where
                 _ => (),
             }
         }
+        if known == KnownTerm::DataFunctorVoid
+            && let [dictionary, action] = *arguments
+            && self.known_thunk_instance(dictionary, None)
+            && let Some(unit) = self.unit_value()?
+        {
+            for id in [function, dictionary] {
+                if let ExpressionKind::Global { global } = &self.storage[id].kind {
+                    self.runtime_references.insert(global.id);
+                }
+            }
+
+            return self.void_effect(action, unit).map(Some);
+        }
+
         if let Some((action, continuation)) =
             self.known_discard_arguments(known, arguments, |context, dictionary| {
                 context.known_thunk_instance(dictionary, None)
@@ -815,6 +946,17 @@ where
             bindings: bindings.into(),
             body: traversal,
         })))
+    }
+
+    pub fn void_effect(
+        &mut self,
+        action: ExpressionId,
+        unit: ExpressionId,
+    ) -> ConversionResult<EffectExpression> {
+        let parameter = self.fresh_parameter("ignored".into(), Representation::Uniform)?;
+        let effect = EffectExpression::Pure(unit);
+        let body = self.expression(ExpressionKind::Effect { effect });
+        Ok(EffectExpression::Bind { action, parameter, body })
     }
 
     pub(super) fn unit_statement(
@@ -1004,7 +1146,7 @@ where
         }))
     }
 
-    fn let_bound_local(
+    pub fn let_bound_local(
         &mut self,
         expression: ExpressionId,
         name: &str,
@@ -1018,10 +1160,7 @@ where
         Ok(local)
     }
 
-    pub(super) fn effect_continuation(
-        &mut self,
-        continuation: ExpressionId,
-    ) -> ConversionResult<Option<(Parameter, ExpressionId)>> {
+    pub fn effect_lambda(&self, continuation: ExpressionId) -> Option<(Parameter, ExpressionId)> {
         if let ExpressionKind::Abstraction { parameters, body, .. } =
             &self.storage[continuation].kind
             && let [pattern] = parameters.as_ref()
@@ -1041,8 +1180,19 @@ where
                 | PatternKind::Constructor { .. } => None,
             };
             if let Some(parameter) = parameter {
-                return Ok(Some((parameter, *body)));
+                return Some((parameter, *body));
             }
+        }
+
+        None
+    }
+
+    pub fn effect_continuation(
+        &mut self,
+        continuation: ExpressionId,
+    ) -> ConversionResult<Option<(Parameter, ExpressionId)>> {
+        if let Some(lambda) = self.effect_lambda(continuation) {
+            return Ok(Some(lambda));
         }
 
         if !matches!(

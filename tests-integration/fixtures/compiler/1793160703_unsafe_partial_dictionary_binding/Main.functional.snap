@@ -11,7 +11,7 @@ source: tests-integration/src/fixtures.rs
   positive <trivial evidence> value%5:Unboxed(Int)
 
 @export forwardedCrash = \value%7:Unboxed(Int) ->
-  crashWith <trivial evidence> (string.append "crashed with " (show showInt value%7:Unboxed(Int)))
+  _crashWith (string.append "crashed with " (showIntImpl value%7:Unboxed(Int)))
 
 @export extraArguments = (\left%9:Unboxed(Int) right%10:Unboxed(Int) ->
   integer.add (positive <trivial evidence> left%9:Unboxed(Int)) right%10:Unboxed(Int))

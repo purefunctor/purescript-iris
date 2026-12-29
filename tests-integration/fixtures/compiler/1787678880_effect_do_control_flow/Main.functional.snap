@@ -11,6 +11,4 @@ source: tests-integration/src/fixtures.rs
 
 @export patternLet = \seed%3:Heap ->
   effect.bind (constructEffect "pattern-action" seed%3:Heap)
-    \value%4:Heap -> let
-      { selected: selected%5:Heap } = { selected: value%4:Heap }
-    in constructEffect "pattern-result" selected%5:Heap
+    \value%6:Heap -> constructEffect "pattern-result" value%6:Heap

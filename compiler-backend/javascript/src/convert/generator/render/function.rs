@@ -19,7 +19,6 @@ struct CurriedParameter<'a> {
 struct UncurriedParameters<'a> {
     patterns: &'a [PatternId],
     arguments: &'a [SmolStr],
-    position: usize,
     body: FunctionalExpressionId,
 }
 
@@ -40,18 +39,17 @@ pub(super) fn render_named_function(
     let FunctionRenderer { generator, tree, writer, context } = renderer;
     match &generator.module.storage[expression].kind {
         ExpressionKind::Abstraction { parameters, body, .. } => {
-            let (argument, parameter) = generator.first_argument(parameters, context);
+            let first = parameters.split_first();
+            let argument = first
+                .map(|(&pattern, _)| generator.allocate_pattern_argument(pattern, context))
+                .unwrap_or_default();
+
             writer.function(name, source_name, vec![argument.clone()], exported, |writer| {
-                if let Some(parameter) = parameter {
+                if let Some((&pattern, remaining)) = first {
                     generator.render_curried_parameter(
                         tree,
                         writer,
-                        CurriedParameter {
-                            pattern: parameter,
-                            argument: &argument,
-                            remaining: &parameters[1..],
-                            body: *body,
-                        },
+                        CurriedParameter { pattern, argument: &argument, remaining, body: *body },
                         context,
                     )
                 } else {
@@ -71,7 +69,6 @@ pub(super) fn render_named_function(
                     UncurriedParameters {
                         patterns: parameters,
                         arguments: &arguments,
-                        position: 0,
                         body: *body,
                     },
                     context,
@@ -83,17 +80,6 @@ pub(super) fn render_named_function(
 }
 
 impl Generator<'_> {
-    fn first_argument(
-        &self,
-        parameters: &[PatternId],
-        context: &mut FunctionContext,
-    ) -> (SmolStr, Option<PatternId>) {
-        match parameters.first().copied() {
-            Some(pattern) => (self.allocate_pattern_argument(pattern, context), Some(pattern)),
-            None => (SmolStr::new_static(""), None),
-        }
-    }
-
     fn render_curried_parameter<'t>(
         &self,
         tree: &mut Tree<'t>,
@@ -104,7 +90,8 @@ impl Generator<'_> {
         let CurriedParameter { pattern, argument, remaining, body } = parameter;
         let _origin = tree.enter_origin(self.module.storage[pattern].origin);
         let value = tree.identifier(argument);
-        let plan = self.pattern_plan(tree, pattern, value, Some(argument), context)?;
+        let immediate = remaining.is_empty().then_some(body);
+        let plan = self.pattern_plan(tree, pattern, value, Some(argument), immediate, context)?;
         self.render_pattern_scope(tree, writer, plan, context, |tree, writer, context| {
             let Some((pattern, remaining)) = remaining.split_first() else {
                 return self.render_expression(tree, writer, body, Destination::Return, context);
@@ -129,21 +116,20 @@ impl Generator<'_> {
         parameters: UncurriedParameters<'_>,
         context: &mut FunctionContext,
     ) -> ModuleResult<()> {
-        let UncurriedParameters { patterns, arguments, position, body } = parameters;
-        let Some(pattern) = patterns.get(position).copied() else {
+        let UncurriedParameters { patterns, arguments, body } = parameters;
+        let Some((&pattern, patterns)) = patterns.split_first() else {
             return self.render_expression(tree, writer, body, Destination::Return, context);
         };
+        let Some((argument, arguments)) = arguments.split_first() else {
+            unreachable!("invariant violated: missing uncurried argument");
+        };
+
         let _origin = tree.enter_origin(self.module.storage[pattern].origin);
-        let argument = &arguments[position];
         let value = tree.identifier(argument);
-        let plan = self.pattern_plan(tree, pattern, value, Some(argument), context)?;
+        let plan = self.pattern_plan(tree, pattern, value, Some(argument), Some(body), context)?;
         self.render_pattern_scope(tree, writer, plan, context, |tree, writer, context| {
-            self.render_uncurried_parameters(
-                tree,
-                writer,
-                UncurriedParameters { patterns, arguments, position: position + 1, body },
-                context,
-            )
+            let remaining = UncurriedParameters { patterns, arguments, body };
+            self.render_uncurried_parameters(tree, writer, remaining, context)
         })
     }
 
@@ -256,15 +242,15 @@ impl Generator<'_> {
     ) -> ModuleResult<()> {
         let Abstraction { parameters, body, uncurried } = *abstraction;
         if uncurried {
-            let parameters =
-                UncurriedParameters { patterns: parameters, arguments, position: 0, body };
+            let parameters = UncurriedParameters { patterns: parameters, arguments, body };
             return self.render_uncurried_parameters(tree, writer, parameters, context);
         }
-        let (Some(pattern), Some(argument)) = (parameters.first(), arguments.first()) else {
+        let (Some((&pattern, remaining)), Some(argument)) =
+            (parameters.split_first(), arguments.first())
+        else {
             return self.render_expression(tree, writer, body, Destination::Return, context);
         };
-        let parameter =
-            CurriedParameter { pattern: *pattern, argument, remaining: &parameters[1..], body };
+        let parameter = CurriedParameter { pattern, argument, remaining, body };
         self.render_curried_parameter(tree, writer, parameter, context)
     }
 }

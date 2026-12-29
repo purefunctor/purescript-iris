@@ -9,4 +9,4 @@ source: tests-integration/src/fixtures.rs
 
 @export make = \n%4:Uniform -> n%4:Uniform
 
-@export test = compose semigroupoidFn (\value%5:Uniform -> value%5:Uniform) make
+@export test = \x%6:Uniform -> x%6:Uniform

@@ -1,7 +1,7 @@
 ---
 source: tests-integration/src/fixtures.rs
 ---
- 1 | import * as Data_Boolean from "../Data.Boolean/index.js";
+ 1 | import "../Data.Boolean/index.js";
    | ^ 3:1 import Prelude
  2 | export function sumTo(total) {
    | ^ 6:1 sumTo total count
@@ -21,34 +21,31 @@ source: tests-integration/src/fixtures.rs
  8 |       const $currentArgument1 = $argument1;
    |       ^ 6:1 sumTo total count
  9 |       if ($currentArgument1 <= (0 | 0)) {
-   |       ^ 7:5 count <= 0 = total
+   |       ^ 6:1 sumTo total count
+   |           ^ 7:5 count <= 0 = total
    |                                 ^ 7:14 0 = total
-   |                                         ^ 7:5 count <= 0 = total
+   |                                         ^ 6:1 sumTo total count
 10 |         return $currentArgument0;
    |         ^ 7:18 total
-11 |       }
-   |       ^ 7:5 count <= 0 = total
-12 |       if (Data_Boolean.otherwise) {
-   |       ^ 8:5 otherwise = sumTo (total + count) (count - 1)
-13 |         $argument0 = $currentArgument0 + $currentArgument1 | 0;
+11 |       } else {
+   |       ^ 6:1 sumTo total count
+12 |         $argument0 = $currentArgument0 + $currentArgument1 | 0;
    |         ^ 8:17 sumTo (total + count) (count - 1)
    |                      ^ 8:24 total + count) (count - 1)
    |                                          ^ 8:32 count) (count - 1)
    |                                                              ^ 8:24 total + count) (count - 1)
-14 |         $argument1 = $currentArgument1 - (1 | 0) | 0;
+13 |         $argument1 = $currentArgument1 - (1 | 0) | 0;
    |         ^ 8:17 sumTo (total + count) (count - 1)
    |                      ^ 8:40 count - 1)
    |                                           ^ 8:48 1)
    |                                                    ^ 8:40 count - 1)
-15 |         continue;
+14 |         continue;
    |         ^ 8:17 sumTo (total + count) (count - 1)
-16 |       }
-   |       ^ 8:5 otherwise = sumTo (total + count) (count - 1)
-17 |       throw new Error("Pattern match failure");
+15 |       }
    |       ^ 6:1 sumTo total count
-18 |     }
+16 |     }
    |     ^ 6:1 sumTo total count
-19 |   };
+17 |   };
    |   ^ 6:1 sumTo total count
-20 | }
+18 | }
    | ^ 6:1 sumTo total count

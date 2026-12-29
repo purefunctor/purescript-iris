@@ -8,6 +8,7 @@ mod expression;
 mod function;
 mod inline;
 mod module;
+mod partial;
 mod pattern;
 mod references;
 mod structure;
@@ -15,7 +16,7 @@ mod stylex;
 mod syntax;
 mod tail_call;
 
-use std::cell::RefCell;
+use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 
 use files::{FileId, ForeignSourceKind};
@@ -39,14 +40,20 @@ pub(crate) struct Generator<'m> {
     module: &'m FunctionalModule,
     module_dependencies: FxHashMap<FileId, &'m ModuleDependency>,
     global_names: FxHashMap<GlobalId, SmolStr>,
+    unused_effect_results: FxHashSet<LocalId>,
+    reference_readers: FxHashMap<GlobalId, (PatternId, FunctionalExpressionId)>,
     external_module_namespaces: FxHashMap<FileId, SmolStr>,
     rendered_module_namespaces: RefCell<FxHashSet<FileId>>,
     external_named_imports: FxHashMap<GlobalId, NamedImport>,
     stylex_namespace: Option<SmolStr>,
     stylex_theme: Option<StyleXTheme>,
     foreign_import: Option<ForeignImport>,
-    runtime_namespace: Option<SmolStr>,
+    runtime_namespace: SmolStr,
+    requires_runtime: Cell<bool>,
     lazy_global_names: FxHashMap<GlobalId, SmolStr>,
+    direct_instances: FxHashSet<GlobalId>,
+    pure_partials: FxHashSet<FunctionalExpressionId>,
+    foreign_forwarders: FxHashMap<GlobalId, usize>,
     global_tail_call_groups: Vec<TailCallGroup>,
     global_tail_call_group_positions: FxHashMap<GlobalId, usize>,
     reserved_module_names: Rc<FxHashSet<SmolStr>>,
@@ -55,6 +62,7 @@ pub(crate) struct Generator<'m> {
 struct NamedImport {
     exported_name: SmolStr,
     local_binding_name: SmolStr,
+    foreign: Option<ForeignSourceKind>,
 }
 
 struct ForeignImport {
@@ -66,11 +74,12 @@ struct ForeignImport {
 enum LocalBinding {
     Direct(SmolStr),
     Inline(ExpressionId),
+    Projection { object: SmolStr, field: usize },
     Lazy(SmolStr),
     Reference(SmolStr),
 }
 
-struct FunctionContext {
+pub struct FunctionContext {
     allocator: NameAllocator,
     locals: FxHashMap<LocalId, LocalBinding>,
     tail_calls: Option<TailCallContext>,
@@ -101,6 +110,7 @@ enum Destination<'a> {
 struct PatternPlan {
     conditions: Vec<ExpressionId>,
     bindings: Vec<PatternBinding>,
+    body: Option<FunctionalExpressionId>,
 }
 
 enum PatternBinding {

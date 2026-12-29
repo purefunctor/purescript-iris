@@ -1,6 +1,6 @@
+import * as $runtime from "../runtime.js";
 import * as Data_Functor from "../Data.Functor/index.js";
 import * as Data_Traversable from "../Data.Traversable/index.js";
-import * as $runtime from "../runtime.js";
 export const CovariantRecord = ($value0) => ({
   tag: "CovariantRecord",
   _1: $value0
@@ -17,7 +17,58 @@ export const ProfunctorRecord = ($value0) => ({
   tag: "ProfunctorRecord",
   _1: $value0
 });
-const $lazy_traversableCovariantRecord = $runtime.binding("traversableCovariantRecord", () => {
+export const functorCovariantRecord = /* @__PURE__ */ (() => {
+  return { map: ($function) => {
+    return (value) => {
+      if (value.tag === "CovariantRecord") {
+        const { _1: field0 } = value;
+        return {
+          tag: "CovariantRecord",
+          _1: {
+            ...field0,
+            value: $function(field0.value)
+          }
+        };
+      }
+      throw $runtime.patternFailure();
+    };
+  } };
+})();
+export const foldableCovariantRecord = /* @__PURE__ */ (() => {
+  return {
+    foldr: ($function) => {
+      return (accumulator) => {
+        return (value) => {
+          if (value.tag === "CovariantRecord") {
+            return $function(value._1.value)(accumulator);
+          }
+          throw $runtime.patternFailure();
+        };
+      };
+    },
+    foldl: ($function$1) => {
+      return (accumulator$1) => {
+        return (value$1) => {
+          if (value$1.tag === "CovariantRecord") {
+            return $function$1(accumulator$1)(value$1._1.value);
+          }
+          throw $runtime.patternFailure();
+        };
+      };
+    },
+    foldMap: (monoidMDict) => {
+      return ($function$2) => {
+        return (value$2) => {
+          if (value$2.tag === "CovariantRecord") {
+            return $function$2(value$2._1.value);
+          }
+          throw $runtime.patternFailure();
+        };
+      };
+    }
+  };
+})();
+export const traversableCovariantRecord = /* @__PURE__ */ (() => {
   return {
     Functor0: () => functorCovariantRecord,
     Foldable1: () => foldableCovariantRecord,
@@ -37,68 +88,13 @@ const $lazy_traversableCovariantRecord = $runtime.binding("traversableCovariantR
               };
             })($function(field0.value)));
           }
-          throw new Error("Pattern match failure");
+          throw $runtime.patternFailure();
         };
       };
     },
-    sequence: (applicativeMDict$1) => (value$1) => /* @__PURE__ */ Data_Traversable.traverse($lazy_traversableCovariantRecord())(applicativeMDict$1)((effect0) => effect0)(value$1)
-  };
-});
-export const functorCovariantRecord = /* @__PURE__ */ (() => {
-  return { map: ($function) => {
-    return (value) => {
-      if (value.tag === "CovariantRecord") {
-        const { _1: field0 } = value;
-        return {
-          tag: "CovariantRecord",
-          _1: {
-            ...field0,
-            value: $function(field0.value)
-          }
-        };
-      }
-      throw new Error("Pattern match failure");
-    };
-  } };
-})();
-export const foldableCovariantRecord = /* @__PURE__ */ (() => {
-  return {
-    foldr: ($function) => {
-      return (accumulator) => {
-        return (value) => {
-          if (value.tag === "CovariantRecord") {
-            const { _1: field0 } = value;
-            return $function(field0.value)(accumulator);
-          }
-          throw new Error("Pattern match failure");
-        };
-      };
-    },
-    foldl: ($function$1) => {
-      return (accumulator$1) => {
-        return (value$1) => {
-          if (value$1.tag === "CovariantRecord") {
-            const { _1: field0$1 } = value$1;
-            return $function$1(accumulator$1)(field0$1.value);
-          }
-          throw new Error("Pattern match failure");
-        };
-      };
-    },
-    foldMap: (monoidMDict) => {
-      return ($function$2) => {
-        return (value$2) => {
-          if (value$2.tag === "CovariantRecord") {
-            const { _1: field0$2 } = value$2;
-            return $function$2(field0$2.value);
-          }
-          throw new Error("Pattern match failure");
-        };
-      };
-    }
+    sequence: (applicativeMDict$1) => (value$1) => /* @__PURE__ */ Data_Traversable.traverse(traversableCovariantRecord)(applicativeMDict$1)((effect0) => effect0)(value$1)
   };
 })();
-export const traversableCovariantRecord = $lazy_traversableCovariantRecord();
 export const bifunctorBivariantRecord = /* @__PURE__ */ (() => {
   return { bimap: (firstFunction) => {
     return (secondFunction) => {
@@ -114,7 +110,7 @@ export const bifunctorBivariantRecord = /* @__PURE__ */ (() => {
             }
           };
         }
-        throw new Error("Pattern match failure");
+        throw $runtime.patternFailure();
       };
     };
   } };
@@ -132,7 +128,7 @@ export const contravariantContravariantRecord = /* @__PURE__ */ (() => {
           }
         };
       }
-      throw new Error("Pattern match failure");
+      throw $runtime.patternFailure();
     };
   } };
 })();
@@ -150,7 +146,7 @@ export const profunctorProfunctorRecord = /* @__PURE__ */ (() => {
             }
           };
         }
-        throw new Error("Pattern match failure");
+        throw $runtime.patternFailure();
       };
     };
   } };

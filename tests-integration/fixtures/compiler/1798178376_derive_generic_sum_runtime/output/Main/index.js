@@ -1,6 +1,9 @@
-import * as Data_Functor from "../Data.Functor/index.js";
+import * as $runtime from "../runtime.js";
+import "../Data.Functor/index.js";
 import * as Data_Generic_Rep from "../Data.Generic.Rep/index.js";
-import * as Data_Show from "../Data.Show/index.js";
+import "../Data.Show/index.js";
+import { arrayMap as Data_Functor_arrayMap } from "../Data.Functor/foreign.js";
+import { showIntImpl as Data_Show_showIntImpl } from "../Data.Show/foreign.js";
 export const Empty = "Empty";
 export const Point = ($value0) => ({
   tag: "Point",
@@ -24,23 +27,19 @@ export function describe(section67) {
     return "Empty";
   }
   if (section67.tag === "Point") {
-    const { _1: x } = section67;
-    return "Point " + /* @__PURE__ */ showIntDictShow(x);
+    return "Point " + /* @__PURE__ */ Data_Show_showIntImpl(section67._1);
   }
   if (section67.tag === "Line") {
-    const { _1: x$1, _2: y } = section67;
-    return "Line " + (/* @__PURE__ */ showIntDictShow(x$1) + (" " + /* @__PURE__ */ showIntDictShow(y)));
+    return "Line " + (/* @__PURE__ */ Data_Show_showIntImpl(section67._1) + (" " + /* @__PURE__ */ Data_Show_showIntImpl(section67._2)));
   }
   if (section67.tag === "Named") {
-    const { _1: record } = section67;
-    return "Named " + record.name;
+    return "Named " + section67._1.name;
   }
   if (section67 === "Full") {
     return "Full";
   }
-  throw new Error("Pattern match failure");
+  throw $runtime.patternFailure();
 }
-const showIntDictShow = /* @__PURE__ */ Data_Show.show(Data_Show.showInt);
 export const genericShapeSumConstructorNoArgumentsSumConstructorArgumentSumConstructorProductArgumentArgumentSumConstructorArgumentRecordRowConstructorNoArguments = /* @__PURE__ */ (() => {
   return {
     to: (representation) => {
@@ -72,7 +71,7 @@ export const genericShapeSumConstructorNoArgumentsSumConstructorArgumentSumConst
       if (representation.tag === "Inr" && representation._1.tag === "Inr" && representation._1._1.tag === "Inr" && representation._1._1._1.tag === "Inr" && representation._1._1._1._1 === "NoArguments") {
         return "Full";
       }
-      throw new Error("Pattern match failure");
+      throw $runtime.patternFailure();
     },
     from: (value) => {
       if (value === "Empty") {
@@ -82,17 +81,15 @@ export const genericShapeSumConstructorNoArgumentsSumConstructorArgumentSumConst
         };
       }
       if (value.tag === "Point") {
-        const { _1: field0$3 } = value;
         return {
           tag: "Inr",
           _1: {
             tag: "Inl",
-            _1: field0$3
+            _1: value._1
           }
         };
       }
       if (value.tag === "Line") {
-        const { _1: field0$4, _2: field1$1 } = value;
         return {
           tag: "Inr",
           _1: {
@@ -101,15 +98,14 @@ export const genericShapeSumConstructorNoArgumentsSumConstructorArgumentSumConst
               tag: "Inl",
               _1: {
                 tag: "Product",
-                _1: field0$4,
-                _2: field1$1
+                _1: value._1,
+                _2: value._2
               }
             }
           }
         };
       }
       if (value.tag === "Named") {
-        const { _1: field0$5 } = value;
         return {
           tag: "Inr",
           _1: {
@@ -118,7 +114,7 @@ export const genericShapeSumConstructorNoArgumentsSumConstructorArgumentSumConst
               tag: "Inr",
               _1: {
                 tag: "Inl",
-                _1: field0$5
+                _1: value._1
               }
             }
           }
@@ -139,11 +135,11 @@ export const genericShapeSumConstructorNoArgumentsSumConstructorArgumentSumConst
           }
         };
       }
-      throw new Error("Pattern match failure");
+      throw $runtime.patternFailure();
     }
   };
 })();
-export const observed = /* @__PURE__ */ Data_Functor.map(Data_Functor.functorArray)((composeArgument) => /* @__PURE__ */ describe(/* @__PURE__ */ roundtrip(composeArgument)))([
+export const observed = /* @__PURE__ */ Data_Functor_arrayMap((composeArgument) => /* @__PURE__ */ describe(/* @__PURE__ */ roundtrip(composeArgument)))([
   "Empty",
   {
     tag: "Point",

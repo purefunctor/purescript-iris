@@ -196,10 +196,11 @@ impl<'a> Writer<'a> {
             )
         });
         let specifiers = ArenaVec::from_iter_in(specifiers, &self.allocator);
+        let specifiers = (!bindings.is_empty()).then_some(specifiers);
         let source = StringLiteral::new(self.span(), self.text(path), None, &self.builder);
         let statement = Statement::new_import_declaration(
             self.span(),
-            Some(specifiers),
+            specifiers,
             source,
             None,
             None,
@@ -753,16 +754,20 @@ impl<'a> Writer<'a> {
         Ok(())
     }
 
-    pub(crate) fn throw_error(&mut self, message: &str) {
+    pub fn throw(&mut self, error: Expression<'a>) {
         self.has_eager_throw = true;
+        let statement = Statement::new_throw_statement(self.span(), error, &self.builder);
+        self.statements.push(statement);
+    }
+
+    pub fn throw_error(&mut self, message: &str) {
         let callee = Expression::new_identifier(self.span(), self.text("Error"), &self.builder);
         let message =
             Expression::new_string_literal(self.span(), self.text(message), None, &self.builder);
         let arguments = ArenaVec::from_array_in([Argument::from(message)], &self.allocator);
         let error =
             Expression::new_new_expression(self.span(), callee, None, arguments, &self.builder);
-        let statement = Statement::new_throw_statement(self.span(), error, &self.builder);
-        self.statements.push(statement);
+        self.throw(error);
     }
 
     fn module_export_name(&self, name: &str, reference: bool) -> ModuleExportName<'a> {

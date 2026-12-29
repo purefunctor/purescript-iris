@@ -16,4 +16,4 @@ export const beforeMarker = /* @__PURE__ */ (() => {
     };
   } };
 })();
-export const result = runComparison((beforeValueDict) => (left) => (right) => /* @__PURE__ */ before(beforeValueDict)(left)(right));
+export const result = true;

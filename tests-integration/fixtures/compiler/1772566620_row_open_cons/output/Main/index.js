@@ -9,7 +9,7 @@ export function extractTail(consIntTailRowDict) {
   return "Proxy";
 }
 export const forceSolve = {
-  consOpen: /* @__PURE__ */ consOpen({}),
-  decomposeOpen: /* @__PURE__ */ decomposeOpen({}),
-  extractTail: /* @__PURE__ */ extractTail({})
+  consOpen: "Proxy",
+  decomposeOpen: "Proxy",
+  extractTail: "Proxy"
 };

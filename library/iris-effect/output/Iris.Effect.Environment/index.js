@@ -22,7 +22,7 @@ export function union(extendLeftRightOutputDict) {
 export function update(hasServiceServicesDict) {
   return (serviceKeyServiceKeyDict) => {
     return (isSymbolKeyDict) => {
-      return ($function) => (environment) => insertKey(/* @__PURE__ */ Data_Symbol.reflectSymbol(isSymbolKeyDict)("Proxy"))($function(hasServiceServicesDict.getService(environment)))(environment);
+      return ($function) => (environment) => insertKey(/* @__PURE__ */ Data_Symbol.reflectSymbol(isSymbolKeyDict)("Proxy"))($function((0, hasServiceServicesDict.getService)(environment)))(environment);
     };
   };
 }
@@ -30,13 +30,13 @@ export function join(dictionary) {
   return dictionary.join;
 }
 export function joinEnvironmentEnvironment(extendLeftRightServicesDict) {
-  return { join: /* @__PURE__ */ union(extendLeftRightServicesDict) };
+  return { join: unionUnsafe };
 }
 export function joinEnvironment(serviceKeyRightKeyDict) {
   return (isSymbolKeyDict) => {
     return (singletonRightAddedDict) => {
       return (extendLeftAddedServicesDict) => {
-        return { join: (environment) => (service) => /* @__PURE__ */ insert(serviceKeyRightKeyDict)(isSymbolKeyDict)(singletonRightAddedDict)(extendLeftAddedServicesDict)(service)(environment) };
+        return { join: (environment) => (service) => /* @__PURE__ */ insertKey(/* @__PURE__ */ Data_Symbol.reflectSymbol(isSymbolKeyDict)("Proxy"))(service)(environment) };
       };
     };
   };
@@ -45,7 +45,7 @@ export function joinEnvironment1(serviceKeyLeftKeyDict) {
   return (isSymbolKeyDict) => {
     return (singletonLeftAddedDict) => {
       return (extendRightAddedServicesDict) => {
-        return { join: (service) => (environment) => /* @__PURE__ */ insert(serviceKeyLeftKeyDict)(isSymbolKeyDict)(singletonLeftAddedDict)(extendRightAddedServicesDict)(service)(environment) };
+        return { join: (service) => (environment) => /* @__PURE__ */ insertKey(/* @__PURE__ */ Data_Symbol.reflectSymbol(isSymbolKeyDict)("Proxy"))(service)(environment) };
       };
     };
   };
@@ -57,7 +57,7 @@ export function join1(serviceKeyLeftLeftKeyDict) {
         return (isSymbolRightKeyDict) => {
           return (singletonRightRightAddedDict) => {
             return (extendRightAddedLeftAddedServicesDict) => {
-              return { join: (left) => (right) => /* @__PURE__ */ insert(serviceKeyLeftLeftKeyDict)(isSymbolLeftKeyDict)(singletonLeftLeftAddedDict)(extendRightAddedLeftAddedServicesDict)(left)(/* @__PURE__ */ singleton(serviceKeyRightRightKeyDict)(isSymbolRightKeyDict)(singletonRightRightAddedDict)(right)) };
+              return { join: (left) => (right) => /* @__PURE__ */ insertKey(/* @__PURE__ */ Data_Symbol.reflectSymbol(isSymbolLeftKeyDict)("Proxy"))(left)(/* @__PURE__ */ singleton(serviceKeyRightRightKeyDict)(isSymbolRightKeyDict)(singletonRightRightAddedDict)(right)) };
             };
           };
         };

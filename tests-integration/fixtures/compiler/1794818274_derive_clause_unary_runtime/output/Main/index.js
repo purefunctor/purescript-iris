@@ -1,3 +1,4 @@
+import * as $runtime from "../runtime.js";
 import * as Control_Applicative from "../Control.Applicative/index.js";
 import * as Control_Apply from "../Control.Apply/index.js";
 import * as Data_Eq from "../Data.Eq/index.js";
@@ -8,9 +9,9 @@ import * as Data_Monoid from "../Data.Monoid/index.js";
 import * as Data_Ord from "../Data.Ord/index.js";
 import * as Data_Ordering from "../Data.Ordering/index.js";
 import * as Data_Semigroup from "../Data.Semigroup/index.js";
-import * as Data_Show from "../Data.Show/index.js";
+import "../Data.Show/index.js";
 import * as Data_Traversable from "../Data.Traversable/index.js";
-import * as $runtime from "../runtime.js";
+import { showIntImpl as Data_Show_showIntImpl } from "../Data.Show/foreign.js";
 export const Nil = "Nil";
 export const Cons = ($value0) => ($value1) => ({
   tag: "Cons",
@@ -24,14 +25,8 @@ export function eqList(eqADict) {
         return true;
       }
       if (left.tag === "Cons" && right.tag === "Cons") {
-        const { _1: left0, _2: left1 } = left;
-        const { _1: right0, _2: right1 } = right;
-        if (/* @__PURE__ */ Data_Eq.eq(eqADict)(left0)(right0)) {
-          if (/* @__PURE__ */ Data_Eq.eq(/* @__PURE__ */ eqList(eqADict))(left1)(right1)) {
-            return true;
-          } else {
-            return false;
-          }
+        if (/* @__PURE__ */ Data_Eq.eq(eqADict)(left._1)(right._1)) {
+          return /* @__PURE__ */ Data_Eq.eq(/* @__PURE__ */ eqList(eqADict))(left._2)(right._2);
         } else {
           return false;
         }
@@ -55,44 +50,36 @@ export function ordList(ordADict) {
           return "GT";
         }
         if (left.tag === "Cons" && right.tag === "Cons") {
-          const { _1: left0, _2: left1 } = left;
-          const { _1: right0, _2: right1 } = right;
-          const $scrutinee = /* @__PURE__ */ Data_Ord.compare(ordADict)(left0)(right0);
+          const $scrutinee = /* @__PURE__ */ Data_Ord.compare(ordADict)(left._1)(right._1);
           if ($scrutinee === "EQ") {
-            const $scrutinee$1 = /* @__PURE__ */ Data_Ord.compare(/* @__PURE__ */ ordList(ordADict))(left1)(right1);
-            if ($scrutinee$1 === "EQ") {
-              return "EQ";
-            }
-            const ordering = $scrutinee$1;
-            return ordering;
+            return /* @__PURE__ */ Data_Ord.compare(/* @__PURE__ */ ordList(ordADict))(left._2)(right._2);
           }
-          const ordering$1 = $scrutinee;
-          return ordering$1;
+          const ordering = $scrutinee;
+          return ordering;
         }
-        throw new Error("Pattern match failure");
+        throw $runtime.patternFailure();
       };
     }
   };
 }
-const $lazy_functorList = $runtime.binding("functorList", () => {
+export const functorList = /* @__PURE__ */ (() => {
   return { map: ($function) => {
     return (value) => {
       if (value === "Nil") {
         return "Nil";
       }
       if (value.tag === "Cons") {
-        const { _1: field0, _2: field1 } = value;
         return {
           tag: "Cons",
-          _1: $function(field0),
-          _2: /* @__PURE__ */ Data_Functor.map($lazy_functorList())((element) => $function(element))(field1)
+          _1: $function(value._1),
+          _2: /* @__PURE__ */ Data_Functor.map(functorList)((element) => $function(element))(value._2)
         };
       }
-      throw new Error("Pattern match failure");
+      throw $runtime.patternFailure();
     };
   } };
-});
-const $lazy_foldableList = $runtime.binding("foldableList", () => {
+})();
+export const foldableList = /* @__PURE__ */ (() => {
   return {
     foldr: ($function) => {
       return (accumulator) => {
@@ -101,10 +88,9 @@ const $lazy_foldableList = $runtime.binding("foldableList", () => {
             return accumulator;
           }
           if (value.tag === "Cons") {
-            const { _1: field0, _2: field1 } = value;
-            return $function(field0)(/* @__PURE__ */ Data_Foldable.foldr($lazy_foldableList())((element) => (accumulator$1) => $function(element)(accumulator$1))(accumulator)(field1));
+            return $function(value._1)(/* @__PURE__ */ Data_Foldable.foldr(foldableList)((element) => (accumulator$1) => $function(element)(accumulator$1))(accumulator)(value._2));
           }
-          throw new Error("Pattern match failure");
+          throw $runtime.patternFailure();
         };
       };
     },
@@ -115,10 +101,9 @@ const $lazy_foldableList = $runtime.binding("foldableList", () => {
             return accumulator$2;
           }
           if (value$1.tag === "Cons") {
-            const { _1: field0$1, _2: field1$1 } = value$1;
-            return /* @__PURE__ */ Data_Foldable.foldl($lazy_foldableList())((accumulator$3) => (element$1) => $function$1(accumulator$3)(element$1))($function$1(accumulator$2)(field0$1))(field1$1);
+            return /* @__PURE__ */ Data_Foldable.foldl(foldableList)((accumulator$3) => (element$1) => $function$1(accumulator$3)(element$1))($function$1(accumulator$2)(value$1._1))(value$1._2);
           }
-          throw new Error("Pattern match failure");
+          throw $runtime.patternFailure();
         };
       };
     },
@@ -129,19 +114,18 @@ const $lazy_foldableList = $runtime.binding("foldableList", () => {
             return /* @__PURE__ */ Data_Monoid.mempty(monoidMDict);
           }
           if (value$2.tag === "Cons") {
-            const { _1: field0$2, _2: field1$2 } = value$2;
-            return /* @__PURE__ */ Data_Semigroup.append(/* @__PURE__ */ monoidMDict.Semigroup0())($function$2(field0$2))(/* @__PURE__ */ Data_Foldable.foldMap($lazy_foldableList())(monoidMDict)((element$2) => $function$2(element$2))(field1$2));
+            return /* @__PURE__ */ Data_Semigroup.append(/* @__PURE__ */ monoidMDict.Semigroup0())($function$2(value$2._1))(/* @__PURE__ */ Data_Foldable.foldMap(foldableList)(monoidMDict)((element$2) => $function$2(element$2))(value$2._2));
           }
-          throw new Error("Pattern match failure");
+          throw $runtime.patternFailure();
         };
       };
     }
   };
-});
-const $lazy_traversableList = $runtime.binding("traversableList", () => {
+})();
+export const traversableList = /* @__PURE__ */ (() => {
   return {
-    Functor0: () => $lazy_functorList(),
-    Foldable1: () => $lazy_foldableList(),
+    Functor0: () => functorList,
+    Foldable1: () => foldableList,
     traverse: (applicativeMDict) => {
       return ($function) => {
         return (value) => {
@@ -150,46 +134,26 @@ const $lazy_traversableList = $runtime.binding("traversableList", () => {
             return /* @__PURE__ */ Control_Applicative.pure(applicativeMDict)("Nil");
           }
           if (value.tag === "Cons") {
-            const { _1: field0, _2: field1 } = value;
             return /* @__PURE__ */ Control_Apply.apply(Apply0Dict)(/* @__PURE__ */ Data_Functor.map(/* @__PURE__ */ Apply0Dict.Functor0())((field0Result) => (field1Result) => ({
               tag: "Cons",
               _1: field0Result,
               _2: field1Result
-            }))($function(field0)))(/* @__PURE__ */ Data_Traversable.traverse($lazy_traversableList())(applicativeMDict)((element) => $function(element))(field1));
+            }))($function(value._1)))(/* @__PURE__ */ Data_Traversable.traverse(traversableList)(applicativeMDict)((element) => $function(element))(value._2));
           }
-          throw new Error("Pattern match failure");
+          throw $runtime.patternFailure();
         };
       };
     },
-    sequence: (applicativeMDict$1) => (value$1) => /* @__PURE__ */ Data_Traversable.traverse($lazy_traversableList())(applicativeMDict$1)((effect0) => effect0)(value$1)
+    sequence: (applicativeMDict$1) => (value$1) => /* @__PURE__ */ Data_Traversable.traverse(traversableList)(applicativeMDict$1)((effect0) => effect0)(value$1)
   };
-});
-export const functorList = $lazy_functorList();
-export const foldableList = $lazy_foldableList();
-export const traversableList = $lazy_traversableList();
+})();
 export const eq1List = { eq1: (eqADict) => /* @__PURE__ */ Data_Eq.eq(/* @__PURE__ */ eqList(eqADict)) };
 export const ord1List = {
   Eq10: () => eq1List,
   compare1: (ordADict) => /* @__PURE__ */ Data_Ord.compare(/* @__PURE__ */ ordList(ordADict))
 };
-export const mapped = /* @__PURE__ */ Data_Eq.eq(/* @__PURE__ */ eqList(Data_Eq.eqInt))(/* @__PURE__ */ Data_Functor.map($lazy_functorList())((section82) => section82 + (4 | 0) | 0)({
-  tag: "Cons",
-  _1: 3 | 0,
-  _2: {
-    tag: "Cons",
-    _1: 8 | 0,
-    _2: "Nil"
-  }
-}))({
-  tag: "Cons",
-  _1: 7 | 0,
-  _2: {
-    tag: "Cons",
-    _1: 12 | 0,
-    _2: "Nil"
-  }
-});
-export const folded = /* @__PURE__ */ Data_Foldable.foldMap($lazy_foldableList())(Data_Monoid.monoidString)(/* @__PURE__ */ Data_Show.show(Data_Show.showInt))({
+export const mapped = true;
+export const folded = /* @__PURE__ */ Data_Foldable.foldMap(foldableList)(Data_Monoid.monoidString)(Data_Show_showIntImpl)({
   tag: "Cons",
   _1: 3 | 0,
   _2: {
@@ -198,7 +162,7 @@ export const folded = /* @__PURE__ */ Data_Foldable.foldMap($lazy_foldableList()
     _2: "Nil"
   }
 });
-export const traversed = /* @__PURE__ */ Data_Eq.eq(/* @__PURE__ */ Data_Maybe.eqMaybe(/* @__PURE__ */ eqList(Data_Eq.eqInt)))(/* @__PURE__ */ Data_Traversable.traverse($lazy_traversableList())(Data_Maybe.applicativeMaybe)((value) => value < (5 | 0) ? {
+export const traversed = /* @__PURE__ */ Data_Eq.eq(/* @__PURE__ */ Data_Maybe.eqMaybe(/* @__PURE__ */ eqList(Data_Eq.eqInt)))(/* @__PURE__ */ Data_Traversable.traverse(traversableList)(Data_Maybe.applicativeMaybe)((value) => value < (5 | 0) ? {
   tag: "Just",
   _1: value + (1 | 0) | 0
 } : "Nothing")({
@@ -221,7 +185,7 @@ export const traversed = /* @__PURE__ */ Data_Eq.eq(/* @__PURE__ */ Data_Maybe.e
     }
   }
 });
-export const rejected = /* @__PURE__ */ Data_Eq.eq(/* @__PURE__ */ Data_Maybe.eqMaybe(/* @__PURE__ */ eqList(Data_Eq.eqInt)))(/* @__PURE__ */ Data_Traversable.traverse($lazy_traversableList())(Data_Maybe.applicativeMaybe)((value) => value < (5 | 0) ? {
+export const rejected = /* @__PURE__ */ Data_Eq.eq(/* @__PURE__ */ Data_Maybe.eqMaybe(/* @__PURE__ */ eqList(Data_Eq.eqInt)))(/* @__PURE__ */ Data_Traversable.traverse(traversableList)(Data_Maybe.applicativeMaybe)((value) => value < (5 | 0) ? {
   tag: "Just",
   _1: value
 } : "Nothing")({
@@ -233,30 +197,6 @@ export const rejected = /* @__PURE__ */ Data_Eq.eq(/* @__PURE__ */ Data_Maybe.eq
     _2: "Nil"
   }
 }))("Nothing");
-export const equal = /* @__PURE__ */ Data_Eq.eq1(eq1List)(Data_Eq.eqInt)({
-  tag: "Cons",
-  _1: 1 | 0,
-  _2: "Nil"
-})({
-  tag: "Cons",
-  _1: 1 | 0,
-  _2: "Nil"
-});
-export const unequal = /* @__PURE__ */ Data_Eq.eq1(eq1List)(Data_Eq.eqInt)({
-  tag: "Cons",
-  _1: 1 | 0,
-  _2: "Nil"
-})({
-  tag: "Cons",
-  _1: 2 | 0,
-  _2: "Nil"
-});
-export const ordered = /* @__PURE__ */ Data_Eq.eq(Data_Ordering.eqOrdering)(/* @__PURE__ */ Data_Ord.compare1(ord1List)(Data_Ord.ordInt)({
-  tag: "Cons",
-  _1: 1 | 0,
-  _2: "Nil"
-})({
-  tag: "Cons",
-  _1: 2 | 0,
-  _2: "Nil"
-}))("LT");
+export const equal = true;
+export const unequal = false;
+export const ordered = /* @__PURE__ */ Data_Eq.eq(Data_Ordering.eqOrdering)(/* @__PURE__ */ Data_Ord.compare(Data_Ord.ordInt)(1 | 0)(2 | 0))("LT");

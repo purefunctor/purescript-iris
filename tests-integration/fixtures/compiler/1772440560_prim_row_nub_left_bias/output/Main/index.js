@@ -5,7 +5,4 @@ export function merge(unionR1R2R3Dict) {
   };
 }
 export const unsafeCoerce = $foreign["unsafeCoerce"];
-export const test = /* @__PURE__ */ merge({})({})({
-  a: 42 | 0,
-  b: "life"
-})({ b: 42 | 0 });
+export const test = unsafeCoerce({});

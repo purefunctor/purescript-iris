@@ -1,3 +1,4 @@
+import * as $runtime from "../runtime.js";
 import * as Data_Semigroup from "../Data.Semigroup/index.js";
 export const Product = ($value0) => ($value1) => ($value2) => ($value3) => ({
   tag: "Product",
@@ -12,10 +13,10 @@ export const foldableProduct = /* @__PURE__ */ (() => {
       return (accumulator) => {
         return (value) => {
           if (value.tag === "Product") {
-            const { _1: field0, _2: field1, _3: field2, _4: field3 } = value;
-            return $function(field0)($function(field2)($function(field3)(accumulator)));
+            const { _2: field1 } = value;
+            return $function(value._1)($function(value._3)($function(value._4)(accumulator)));
           }
-          throw new Error("Pattern match failure");
+          throw $runtime.patternFailure();
         };
       };
     },
@@ -23,10 +24,10 @@ export const foldableProduct = /* @__PURE__ */ (() => {
       return (accumulator$1) => {
         return (value$1) => {
           if (value$1.tag === "Product") {
-            const { _1: field0$1, _2: field1$1, _3: field2$1, _4: field3$1 } = value$1;
-            return $function$1($function$1($function$1(accumulator$1)(field0$1))(field2$1))(field3$1);
+            const { _2: field1$1 } = value$1;
+            return $function$1($function$1($function$1(accumulator$1)(value$1._1))(value$1._3))(value$1._4);
           }
-          throw new Error("Pattern match failure");
+          throw $runtime.patternFailure();
         };
       };
     },
@@ -35,10 +36,10 @@ export const foldableProduct = /* @__PURE__ */ (() => {
         return (value$2) => {
           const Semigroup0Dict = /* @__PURE__ */ monoidMDict.Semigroup0();
           if (value$2.tag === "Product") {
-            const { _1: field0$2, _2: field1$2, _3: field2$2, _4: field3$2 } = value$2;
-            return /* @__PURE__ */ Data_Semigroup.append(Semigroup0Dict)($function$2(field0$2))(/* @__PURE__ */ Data_Semigroup.append(Semigroup0Dict)($function$2(field2$2))($function$2(field3$2)));
+            const { _2: field1$2 } = value$2;
+            return /* @__PURE__ */ Data_Semigroup.append(Semigroup0Dict)($function$2(value$2._1))(/* @__PURE__ */ Data_Semigroup.append(Semigroup0Dict)($function$2(value$2._3))($function$2(value$2._4)));
           }
-          throw new Error("Pattern match failure");
+          throw $runtime.patternFailure();
         };
       };
     }

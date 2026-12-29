@@ -5,10 +5,7 @@ source: tests-integration/src/fixtures.rs
 
 @export constructor One/1
 
-@export unwrap = \wrapped%1:Uniform ->
-  let
-    value%0:Uniform = wrapped%1:Uniform
-  in value%0:Uniform
+@export unwrap = \wrapped%1:Uniform -> wrapped%1:Uniform
 
 @export select = \record%3:Heap ->
   let

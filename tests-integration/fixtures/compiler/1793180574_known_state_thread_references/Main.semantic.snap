@@ -1,6 +1,10 @@
 ---
 source: tests-integration/src/fixtures.rs
 ---
+data Cursor :: Control.Monad.ST.Internal.Region -> Prim.Type
+data Cursor @r
+  | Cursor :: (Prim.Int -> Prim.Int) -> Control.Monad.ST.Internal.STRef r Prim.Int -> Main.Cursor r
+
 newCounter :: forall r. Prim.Int -> Control.Monad.ST.Internal.ST r (Control.Monad.ST.Internal.STRef r Prim.Int)
 newCounter = \value -> new value
 
@@ -30,3 +34,23 @@ swapCounter = \value ->
       bind {bindST}
         (modify' (\old -> { state: add {semiringInt} old 1, value: old }) counter) \previous ->
         bind {bindST} (read counter) \current -> pure {applicativeST} { previous, current })
+
+advance :: forall r. Main.Cursor r -> Control.Monad.ST.Internal.ST r Prim.Int
+advance = \(Cursor f counter) ->
+  bind {bindST} (read counter) \i ->
+    bind {bindST} (modify (\v319 -> add {semiringInt} v319 1) counter) \_ ->
+      pure {applicativeST} (f i)
+
+pair :: forall r. Main.Cursor r -> Main.Cursor r -> Control.Monad.ST.Internal.ST r Prim.Int
+pair = \left -> \right ->
+  apply {applyST} (map {functorST} (add {semiringInt}) (advance left)) (advance right)
+
+peek :: forall r. Main.Cursor r -> Control.Monad.ST.Internal.ST r Prim.Int
+peek = \(Cursor f counter) -> bind {bindST} (read counter) \i -> pure {applicativeST} (f i)
+
+triple :: forall r. Main.Cursor r -> Control.Monad.ST.Internal.ST r Prim.Int
+triple = \cursor ->
+  bind {bindST} (peek cursor) \a ->
+    bind {bindST} (peek cursor) \b ->
+      bind {bindST} (peek cursor) \c ->
+        pure {applicativeST} (add {semiringInt} (add {semiringInt} a b) c)

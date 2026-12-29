@@ -19,10 +19,14 @@ function Main.main() -> Uniform
     v7: Uniform = call Main.counter(v6)
     v8: Heap = convert v7
     v9: Int = 0
-    v11: Int = call Main.loop(v8, v5, v9) unwind [v8]
+    v14: Int = call Main.loop(v8, v5, v9) unwind [v8]
     drop v8
-    v10: Uniform = convert v11
-    tail call Effect.Console.logShow(v10)
+    v10: Uniform = convert v14
+    v11: Int = convert v10
+    v12: Heap = foreign Data_Show__showIntImpl(v11)
+    v13: Uniform = foreign Effect_Console__log(v12) unwind [v12]
+    drop v12
+    return v13
 
 function Main.counter(v0: Int) -> Uniform
   b0():
@@ -76,14 +80,6 @@ function Main.loop(v0: &Heap, v1: Int, v2: Int) -> Int
     v26: Int = 100003
     v27: Int = integer.modulo v25, v26
     tail call Main.loop(v0, v7, v27)
-
-function Effect.Console.logShow(v0: &Uniform) -> Uniform
-  b0():
-    v1: Int = convert v0
-    v2: Heap = foreign Data_Show__showIntImpl(v1)
-    v3: Uniform = foreign Effect_Console__log(v2) unwind [v2]
-    drop v2
-    return v3
 
 function Main.self$closure(v0: Heap) -> Uniform closure/0
   b0():

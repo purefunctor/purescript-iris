@@ -5,8 +5,6 @@ function $function(left) {
   };
 }
 export function x(value) {
-  const composeInner = /* @__PURE__ */ Control_Category.identity(Control_Category.categoryFn);
-  const $result = (composeArgument) => /* @__PURE__ */ $function(/* @__PURE__ */ composeInner(composeArgument));
-  return $result(value)(value);
+  return /* @__PURE__ */ Control_Category.identity(Control_Category.categoryFn)(value);
 }
 export { $function as "function" };

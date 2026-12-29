@@ -5,7 +5,7 @@ export function identity(dictionary) {
   return dictionary.identity;
 }
 export function test(x) {
-  return /* @__PURE__ */ categoryFunctionDictIdentity(categoryFunctionDictIdentity)(x);
+  return x;
 }
 export const semigroupoidFn = { compose: (f) => (g) => (x) => f(g(x)) };
 export const categoryFn = {

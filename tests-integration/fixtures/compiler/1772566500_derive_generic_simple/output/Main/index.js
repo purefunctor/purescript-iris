@@ -1,5 +1,5 @@
-import * as Data_Generic_Rep from "../Data.Generic.Rep/index.js";
 import * as $runtime from "../runtime.js";
+import * as Data_Generic_Rep from "../Data.Generic.Rep/index.js";
 export const MyUnit = "MyUnit";
 export const Identity = ($value0) => ({
   tag: "Identity",
@@ -37,48 +37,37 @@ export function getTuple(genericTupleABRepDict) {
 export function getWrapper(genericWrapperARepDict) {
   return "Proxy";
 }
-const $lazy_genericVoidNoConstructors = $runtime.binding("genericVoidNoConstructors", () => {
-  return {
-    to: (value) => {
-      return /* @__PURE__ */ Data_Generic_Rep.to($lazy_genericVoidNoConstructors())(value);
-    },
-    from: (value$1) => {
-      return /* @__PURE__ */ Data_Generic_Rep.from($lazy_genericVoidNoConstructors())(value$1);
-    }
-  };
-});
-export const genericVoidNoConstructors = $lazy_genericVoidNoConstructors();
+export const genericVoidNoConstructors = {
+  to: (value) => /* @__PURE__ */ Data_Generic_Rep.to(genericVoidNoConstructors)(value),
+  from: (value$1) => /* @__PURE__ */ Data_Generic_Rep.from(genericVoidNoConstructors)(value$1)
+};
 export const genericMyUnitConstructorNoArguments = /* @__PURE__ */ (() => {
   return {
     to: (representation) => {
       if (representation === "NoArguments") {
         return "MyUnit";
       }
-      throw new Error("Pattern match failure");
+      throw $runtime.patternFailure();
     },
     from: (value) => {
       if (value === "MyUnit") {
         return "NoArguments";
       }
-      throw new Error("Pattern match failure");
+      throw $runtime.patternFailure();
     }
   };
 })();
 export const genericIdentityConstructorArgument = /* @__PURE__ */ (() => {
   return {
-    to: (representation) => {
-      const field0 = representation;
-      return {
-        tag: "Identity",
-        _1: field0
-      };
-    },
+    to: (representation) => ({
+      tag: "Identity",
+      _1: representation
+    }),
     from: (value) => {
       if (value.tag === "Identity") {
-        const { _1: field0$1 } = value;
-        return field0$1;
+        return value._1;
       }
-      throw new Error("Pattern match failure");
+      throw $runtime.patternFailure();
     }
   };
 })();
@@ -86,37 +75,33 @@ export const genericEitherSumConstructorArgumentConstructorArgument = /* @__PURE
   return {
     to: (representation) => {
       if (representation.tag === "Inl") {
-        const { _1: field0 } = representation;
         return {
           tag: "Left",
-          _1: field0
+          _1: representation._1
         };
       }
       if (representation.tag === "Inr") {
-        const { _1: field0$1 } = representation;
         return {
           tag: "Right",
-          _1: field0$1
+          _1: representation._1
         };
       }
-      throw new Error("Pattern match failure");
+      throw $runtime.patternFailure();
     },
     from: (value) => {
       if (value.tag === "Left") {
-        const { _1: field0$2 } = value;
         return {
           tag: "Inl",
-          _1: field0$2
+          _1: value._1
         };
       }
       if (value.tag === "Right") {
-        const { _1: field0$3 } = value;
         return {
           tag: "Inr",
-          _1: field0$3
+          _1: value._1
         };
       }
-      throw new Error("Pattern match failure");
+      throw $runtime.patternFailure();
     }
   };
 })();
@@ -124,45 +109,35 @@ export const genericTupleConstructorProductArgumentArgument = /* @__PURE__ */ ((
   return {
     to: (representation) => {
       if (representation.tag === "Product") {
-        const { _1: field0, _2: field1 } = representation;
         return {
           tag: "Tuple",
-          _1: field0,
-          _2: field1
+          _1: representation._1,
+          _2: representation._2
         };
       }
-      throw new Error("Pattern match failure");
+      throw $runtime.patternFailure();
     },
     from: (value) => {
       if (value.tag === "Tuple") {
-        const { _1: field0$1, _2: field1$1 } = value;
         return {
           tag: "Product",
-          _1: field0$1,
-          _2: field1$1
+          _1: value._1,
+          _2: value._2
         };
       }
-      throw new Error("Pattern match failure");
+      throw $runtime.patternFailure();
     }
   };
 })();
-export const genericWrapperConstructorArgument = /* @__PURE__ */ (() => {
-  return {
-    to: (representation) => {
-      const field0 = representation;
-      return field0;
-    },
-    from: (value) => {
-      const field0$1 = value;
-      return field0$1;
-    }
-  };
-})();
+export const genericWrapperConstructorArgument = {
+  to: (representation) => representation,
+  from: (value) => value
+};
 export const forceSolve = {
-  getVoid: /* @__PURE__ */ getVoid($lazy_genericVoidNoConstructors()),
-  getMyUnit: /* @__PURE__ */ getMyUnit(genericMyUnitConstructorNoArguments),
-  getIdentity: /* @__PURE__ */ getIdentity(genericIdentityConstructorArgument),
-  getEither: /* @__PURE__ */ getEither(genericEitherSumConstructorArgumentConstructorArgument),
-  getTuple: /* @__PURE__ */ getTuple(genericTupleConstructorProductArgumentArgument),
-  getWrapper: /* @__PURE__ */ getWrapper(genericWrapperConstructorArgument)
+  getVoid: "Proxy",
+  getMyUnit: "Proxy",
+  getIdentity: "Proxy",
+  getEither: "Proxy",
+  getTuple: "Proxy",
+  getWrapper: "Proxy"
 };

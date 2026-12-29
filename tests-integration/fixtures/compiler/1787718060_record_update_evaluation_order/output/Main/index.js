@@ -1,3 +1,4 @@
+import * as $runtime from "../runtime.js";
 import * as $foreign from "./foreign.js";
 export function updateLocal(source) {
   return {
@@ -53,7 +54,7 @@ export function updateControl(condition) {
         $result = observe("control-else")(31 | 0);
         break $case;
       }
-      throw new Error("Pattern match failure");
+      throw $runtime.patternFailure();
     }
     return {
       ...$record,

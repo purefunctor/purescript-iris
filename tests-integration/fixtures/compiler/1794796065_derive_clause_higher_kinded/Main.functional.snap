@@ -91,7 +91,7 @@ source: tests-integration/src/fixtures.rs
             true
           Cons left0%40:Uniform left1%41:Heap, Cons right0%42:Uniform right1%43:Heap ->
             if eq eqADict%37:Heap left0%40:Uniform right0%42:Uniform
-              then if eq (eqList eqADict%37:Heap) left1%41:Heap right1%43:Heap then true else false
+              then eq (eqList eqADict%37:Heap) left1%41:Heap right1%43:Heap
               else false
           _, _ ->
             false

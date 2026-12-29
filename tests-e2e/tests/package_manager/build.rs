@@ -482,6 +482,84 @@ failure = fail Unit
 }
 
 #[test]
+fn preserves_import_initialization_and_branch_locations_after_inlining() {
+    let workspace = TestWorkspace::empty();
+    workspace
+        .write("spago.yaml", "workspace: {}\npackage:\n  name: application\n  dependencies: []\n");
+    workspace.write(
+        "src/Library.purs",
+        r#"module Library (choose) where
+
+foreign import observe :: Int -> Int
+
+startup :: Int
+startup = observe 71
+
+choose :: Boolean -> Boolean -> Boolean
+choose a _ = a
+"#,
+    );
+    workspace.write("src/Library.js", "export const observe = n => globalThis.startup = n;\n");
+    workspace.write(
+        "src/Main.purs",
+        r#"module Main where
+
+import Library (choose)
+
+foreign import fail :: Int -> Int
+
+entry :: Boolean -> Int
+entry flag =
+  if choose true false then
+    if flag then
+      fail 11
+    else
+      fail 22
+  else 0
+
+data Input = Valid Int | Invalid
+
+partial :: Input -> Int
+partial (Valid n) = n
+
+callback :: Boolean -> Int
+callback flag = (\b ->
+  if b then
+    if flag then
+      fail 33
+    else
+      fail 44
+  else 0) (choose true false)
+"#,
+    );
+    workspace.write("src/Main.js", "export const fail = n => { throw new Error(String(n)); };\n");
+    workspace.write(
+        "main.mjs",
+        r#"import { strictEqual, throws } from "node:assert/strict";
+import { callback, entry, Invalid, partial } from "./output/Main/index.js";
+
+strictEqual(globalThis.startup, 71);
+for (const [flag, line, inner] of [[true, 11, 25], [false, 13, 27]]) {
+  throws(() => entry(flag), error => error.stack.includes(`Main.purs:${line}:7`));
+  throws(() => callback(flag), error => error.stack.includes(`Main.purs:${inner}:7`));
+}
+for (const capture of [Error.captureStackTrace, undefined]) {
+  Error.captureStackTrace = capture;
+  throws(() => partial(Invalid), error => error.stack.split("\n")[1].includes("Main.purs:19:1"));
+}
+"#,
+    );
+
+    assert_success(&workspace.command(&["build", "--quiet"]));
+    let output = Command::new("node")
+        .args(["--enable-source-maps", "main.mjs"])
+        .current_dir(workspace.path())
+        .output()
+        .unwrap();
+    assert_success(&output);
+}
+
+#[test]
 fn records_metadata_for_each_module_that_a_build_compiles() {
     let workspace = TestWorkspace::empty();
     workspace.write(

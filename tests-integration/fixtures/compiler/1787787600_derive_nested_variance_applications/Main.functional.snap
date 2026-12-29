@@ -71,11 +71,10 @@ source: tests-integration/src/fixtures.rs
     \function%25:Heap value%26:Heap ->
       case value%26:Heap of
         BinaryFirst field0%27:Heap ->
-          BinaryFirst (bifunctorPairDictBimap
-            (\element%28:Heap ->
-              \argument%29:Uniform -> element%28:Heap (function%25:Heap argument%29:Uniform))
-            (\unchanged%30:Unboxed(Int) -> unchanged%30:Unboxed(Int))
-            field0%27:Heap)
+          BinaryFirst (case field0%27:Heap of
+            Pair field0%58:Uniform field1%59:Uniform ->
+              Pair (\argument%60:Uniform ->
+                field0%58:Uniform (function%25:Heap argument%60:Uniform)) field1%59:Uniform)
 }
 
 @export constructor BinarySecond/1
@@ -98,12 +97,11 @@ source: tests-integration/src/fixtures.rs
     \function%36:Heap value%37:Heap ->
       case value%37:Heap of
         BinaryBoth field0%38:Heap ->
-          BinaryBoth (bifunctorPairDictBimap
-            (\element%39:Heap ->
-              \argument%40:Uniform -> element%39:Heap (function%36:Heap argument%40:Uniform))
-            (\element%41:Heap ->
-              \argument%42:Uniform -> element%41:Heap (function%36:Heap argument%42:Uniform))
-            field0%38:Heap)
+          BinaryBoth (case field0%38:Heap of
+            Pair field0%54:Uniform field1%55:Uniform ->
+              Pair (\argument%56:Uniform ->
+                field0%54:Uniform (function%36:Heap argument%56:Uniform)) (\argument%57:Uniform ->
+                field1%55:Uniform (function%36:Heap argument%57:Uniform)))
 }
 
 @export constructor FunctionLike/1

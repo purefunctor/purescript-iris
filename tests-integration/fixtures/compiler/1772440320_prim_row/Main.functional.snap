@@ -32,28 +32,17 @@ source: tests-integration/src/fixtures.rs
 @export nubEmpty = \nubRowNubbedDict%16:Heap -> Proxy
 
 @export solveUnion = {
-  deriveUnion: deriveUnion <trivial evidence>,
-  deriveUnionLeft: deriveUnionLeft <trivial evidence>,
-  deriveUnionRight: deriveUnionRight <trivial evidence>,
-  unionEmptyLeft: unionEmptyLeft <trivial evidence>,
-  unionEmptyRight: unionEmptyRight <trivial evidence>,
-  unionBothEmpty: unionBothEmpty <trivial evidence>,
-  unionMultiple: unionMultiple <trivial evidence>
+  deriveUnion: Proxy,
+  deriveUnionLeft: Proxy,
+  deriveUnionRight: Proxy,
+  unionEmptyLeft: Proxy,
+  unionEmptyRight: Proxy,
+  unionBothEmpty: Proxy,
+  unionMultiple: Proxy
 }
 
-@export solveCons = {
-  deriveCons: deriveCons <trivial evidence>,
-  deriveTail: deriveTail <trivial evidence>,
-  deriveType: deriveType <trivial evidence>,
-  nestedCons: nestedCons <trivial evidence>
-}
+@export solveCons = { deriveCons: Proxy, deriveTail: Proxy, deriveType: Proxy, nestedCons: Proxy }
 
-@export solveLacks = {
-  lacksSimple: lacksSimple <trivial evidence> Proxy,
-  lacksEmpty: lacksEmpty <trivial evidence> Proxy
-}
+@export solveLacks = { lacksSimple: Proxy, lacksEmpty: Proxy }
 
-@export solveNub = {
-  nubNoDuplicates: nubNoDuplicates <trivial evidence>,
-  nubEmpty: nubEmpty <trivial evidence>
-}
+@export solveNub = { nubNoDuplicates: Proxy, nubEmpty: Proxy }

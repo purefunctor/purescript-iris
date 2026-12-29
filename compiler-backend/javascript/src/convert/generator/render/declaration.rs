@@ -90,9 +90,10 @@ pub(super) fn render_lazy_initializers(
     renderer: &mut ModuleRenderer<'_, '_, '_>,
 ) -> ModuleResult<()> {
     let ModuleRenderer { generator, tree, writer, .. } = renderer;
-    let Some(runtime) = &generator.runtime_namespace else {
+    if generator.lazy_global_names.is_empty() {
         return Ok(());
-    };
+    }
+
     for declaration in generator.module.declarations.iter() {
         let Some(lazy_name) = generator.lazy_global_names.get(&declaration.global.id) else {
             continue;
@@ -102,7 +103,7 @@ pub(super) fn render_lazy_initializers(
         };
         let _origin = tree.enter_origin(declaration.origin);
         let name = tree.string(declaration.global.item_name.as_str());
-        let runtime = tree.identifier(runtime);
+        let runtime = tree.identifier(&generator.runtime_namespace);
         let binding = tree.member(runtime, "binding");
         let binding = tree.expression(binding);
         let name = tree.expression(name);

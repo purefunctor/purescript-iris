@@ -1,5 +1,7 @@
+use functional::optimize::{for_each_expression_child, local_uses};
 use functional::tree::{
-    ExpressionId as FunctionalExpressionId, ExpressionKind, Parameter, PatternId, PatternKind,
+    ExpressionId as FunctionalExpressionId, ExpressionKind, LocalId, Parameter, PatternId,
+    PatternKind,
 };
 use smol_str::SmolStr;
 
@@ -9,9 +11,66 @@ use crate::writer::Writer;
 
 use super::inline::pattern_parameter;
 use super::syntax::{combine_conditions, literal_expression};
-use super::{FunctionContext, Generator, PatternBinding, PatternPlan, RenderedExpression};
+use super::{
+    FunctionContext, Generator, LocalBinding, PatternBinding, PatternPlan, RenderedExpression,
+};
 
 impl Generator<'_> {
+    fn can_project_field(&self, body: FunctionalExpressionId, local: LocalId) -> bool {
+        let storage = &self.module.storage;
+        let mut pending = vec![body];
+
+        while let Some(id) = pending.pop() {
+            let kind = &storage[id].kind;
+            match kind {
+                ExpressionKind::Local { parameter } if parameter.id == local => {
+                    return local_uses(storage, body, local) == 1;
+                }
+                ExpressionKind::Application { function, arguments, .. }
+                | ExpressionKind::UncurriedApplication { function, arguments, .. } => {
+                    let mut callee = *function;
+                    let mut arguments = arguments.as_ref();
+                    if matches!(kind, ExpressionKind::Application { .. })
+                        && let ExpressionKind::Global { global } = &storage[callee].kind
+                        && self.foreign_forwarders.contains_key(&global.id)
+                        && let Some((&target, rest)) = arguments.split_first()
+                    {
+                        callee = target;
+                        arguments = rest;
+                    }
+
+                    if matches!(
+                        storage[callee].kind,
+                        ExpressionKind::Application { .. }
+                            | ExpressionKind::UncurriedApplication { .. }
+                    ) {
+                        pending.push(callee);
+                    }
+                    pending.extend(arguments.iter().copied());
+                }
+                ExpressionKind::Case { scrutinees, alternatives } => {
+                    for &scrutinee in scrutinees.iter() {
+                        if !matches!(storage[scrutinee].kind, ExpressionKind::Local { .. }) {
+                            pending.push(scrutinee);
+                        }
+                    }
+                    pending.extend(alternatives.iter().map(|arm| arm.expression));
+                }
+                ExpressionKind::Abstraction { .. }
+                | ExpressionKind::UncurriedAbstraction { .. }
+                | ExpressionKind::Effect { .. }
+                | ExpressionKind::Eff(_)
+                | ExpressionKind::StyleX(_)
+                | ExpressionKind::Guarded { .. }
+                | ExpressionKind::LetPattern { .. }
+                | ExpressionKind::Let { recursive: true, .. } => (),
+                kind => for_each_expression_child(kind, |child| pending.push(child)),
+            }
+        }
+
+        false
+    }
+
     pub(super) fn render_pattern_scope<'t>(
         &self,
         tree: &mut Tree<'t>,
@@ -29,8 +88,8 @@ impl Generator<'_> {
                     self.render_pattern_bindings(tree, writer, plan.bindings);
                     render(tree, writer, context)
                 },
-                |_, writer| {
-                    self.render_pattern_failure(writer);
+                |tree, writer| {
+                    self.render_pattern_failure(tree, writer);
                     Ok(())
                 },
             )
@@ -58,8 +117,12 @@ impl Generator<'_> {
         }
     }
 
-    pub(super) fn render_pattern_failure(&self, writer: &mut Writer<'_>) {
-        writer.throw_error("Pattern match failure");
+    pub fn render_pattern_failure<'t>(&self, tree: &mut Tree<'t>, writer: &mut Writer<'t>) {
+        self.requires_runtime.set(true);
+        let runtime = tree.identifier(&self.runtime_namespace);
+        let failure = tree.member(runtime, "patternFailure");
+        let error = tree.call(failure, Vec::new());
+        writer.throw(tree.expression(error));
     }
 
     pub(super) fn pattern_plan(
@@ -68,9 +131,10 @@ impl Generator<'_> {
         pattern: PatternId,
         value: ExpressionId,
         root_name: Option<&str>,
+        body: Option<FunctionalExpressionId>,
         context: &mut FunctionContext,
     ) -> ModuleResult<PatternPlan> {
-        let mut plan = PatternPlan::default();
+        let mut plan = PatternPlan { body, ..Default::default() };
         self.extend_pattern_plan(tree, pattern, value, root_name, context, &mut plan)?;
         Ok(plan)
     }
@@ -144,29 +208,41 @@ impl Generator<'_> {
                     plan.conditions.push(tree.binary(BinaryOperator::StrictEqual, tag, expected));
                 }
 
-                let mut argument_names = Vec::with_capacity(arguments.len());
-                for pattern in arguments.iter() {
-                    let name = pattern_parameter(&self.module.storage, *pattern)
-                        .map(|parameter| context.allocate(&parameter.name));
-                    argument_names.push(name);
-                }
+                let storage = &self.module.storage;
                 let binding_position = plan.bindings.len();
+                let mut argument_names = Vec::with_capacity(arguments.len());
 
-                for (index, (pattern, name)) in
-                    arguments.iter().zip(argument_names.iter()).enumerate()
-                {
-                    let field = format!("_{}", index + 1);
+                for (index, &pattern) in arguments.iter().enumerate() {
+                    let field = index + 1;
+
+                    if let Some(body) = plan.body
+                        && let PatternKind::Variable(parameter) = &storage[pattern].kind
+                        && let Some(object) = tree.expression_identifier(&value)
+                        && self.can_project_field(body, parameter.id)
+                    {
+                        let object = SmolStr::new(object);
+                        context
+                            .locals
+                            .insert(parameter.id, LocalBinding::Projection { object, field });
+                        argument_names.push(None);
+                        continue;
+                    }
+
                     let source = tree.duplicate(&value);
-                    let argument = tree.member(source, field);
+                    let argument = tree.member(source, format!("_{field}"));
+                    let name = pattern_parameter(storage, pattern)
+                        .map(|parameter| context.allocate(&parameter.name));
                     self.extend_pattern_plan(
                         tree,
-                        *pattern,
+                        pattern,
                         argument,
                         name.as_deref(),
                         context,
                         plan,
                     )?;
+                    argument_names.push(name);
                 }
+
                 if argument_names.iter().any(Option::is_some) {
                     plan.bindings.insert(
                         binding_position,

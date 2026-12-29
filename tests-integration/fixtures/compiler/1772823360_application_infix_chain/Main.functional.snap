@@ -7,42 +7,38 @@ source: tests-integration/src/fixtures.rs
 
 @export mul = \x%4:Unboxed(Int) y%5:Unboxed(Int) -> x%4:Unboxed(Int)
 
-@export test1 = add 1 2
+@export test1 = 1
 
-@export test1' = add 1 2
+@export test1' = 1
 
-@export test2 = sub (add 1 2) 3
+@export test2 = 1
 
-@export test2' = sub (add 1 2) 3
+@export test2' = 1
 
-@export test3 = mul (sub (add 1 2) 3) 4
+@export test3 = 1
 
-@export test3' = mul (sub (add 1 2) 3) 4
+@export test3' = 1
 
 @export const = \x%6:Uniform y%7:Uniform -> x%6:Uniform
 
-@export test4 = const 1 "hello"
+@export test4 = 1
 
-@export test4' = const 1 "hello"
+@export test4' = 1
 
-@export test5 = add (const 1 "hello") 2
+@export test5 = 1
 
-@export test5' = add (const 1 "hello") 2
+@export test5' = 1
 
 @export apply = \f%8:Heap x%9:Uniform -> f%8:Heap x%9:Uniform
 
 @export chain = \g%10:Heap f%11:Heap x%12:Uniform -> g%10:Heap (f%11:Heap x%12:Uniform)
 
-@export test6 = apply
-  (chain (\x%13:Unboxed(Int) -> x%13:Unboxed(Int)) (\x%14:Unboxed(Int) -> x%14:Unboxed(Int)))
-  1
+@export test6 = 1
 
-@export test6' = apply
-  (chain (\x%15:Unboxed(Int) -> x%15:Unboxed(Int)) (\x%16:Unboxed(Int) -> x%16:Unboxed(Int)))
-  1
+@export test6' = 1
 
 @export curry = \f%17:Heap x%18:Uniform y%19:Uniform -> f%17:Heap x%18:Uniform y%19:Uniform
 
-@export test7 = curry add 1
+@export test7 = \y%21:Uniform -> 1
 
-@export test7' = curry add 1
+@export test7' = \y%20:Uniform -> 1

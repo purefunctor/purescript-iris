@@ -3,10 +3,7 @@ source: tests-integration/src/fixtures.rs
 ---
 @export inlined = \x%1:Unboxed(Int) -> x%1:Unboxed(Int)
 
-@export shared = \x%3:Unboxed(Int) ->
-  let
-    record%2:Heap = { value: x%3:Unboxed(Int), label: "unused" }
-  in integer.add record%2:Heap.value record%2:Heap.value
+@export shared = \x%3:Unboxed(Int) -> integer.add x%3:Unboxed(Int) x%3:Unboxed(Int)
 
 @export captured = \x%6:Unboxed(Int) ->
   let

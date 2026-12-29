@@ -1,3 +1,4 @@
+import * as $runtime from "../runtime.js";
 export function c(dictionary) {
   return dictionary.c;
 }
@@ -6,7 +7,7 @@ export const cBool = /* @__PURE__ */ (() => {
     if ($boolean === true) {
       return 1 | 0;
     } else {
-      throw new Error("Pattern match failure");
+      throw $runtime.patternFailure();
     }
   } };
 })();

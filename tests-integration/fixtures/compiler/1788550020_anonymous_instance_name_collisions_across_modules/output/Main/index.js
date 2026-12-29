@@ -5,10 +5,10 @@ export function pick(dictionary) {
 const pickDictPick = /* @__PURE__ */ Library.pick(Library.pick5);
 export const pick1 = { pick: ($proxy) => 10 | 0 };
 export const result = {
-  third: /* @__PURE__ */ pickDictPick("Proxy"),
-  first: /* @__PURE__ */ Library.pick(Library.pick2)("Proxy"),
-  second: /* @__PURE__ */ Library.pick(Library.pick3)("Proxy"),
-  named: /* @__PURE__ */ Library.pick(Library.pick4)("Proxy"),
-  repeated: /* @__PURE__ */ pickDictPick("Proxy"),
-  local: /* @__PURE__ */ pick(pick1)("Proxy")
+  third: 3 | 0,
+  first: 1 | 0,
+  second: 2 | 0,
+  named: 4 | 0,
+  repeated: 3 | 0,
+  local: 10 | 0
 };

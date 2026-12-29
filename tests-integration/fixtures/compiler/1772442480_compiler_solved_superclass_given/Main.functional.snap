@@ -7,4 +7,7 @@ source: tests-integration/src/fixtures.rs
   \$record%0:Heap@(_) $record%1:Heap@(_) -> unsafeCoerce {  }
 
 @export merge2 = \mergeR1R2R3Dict%3:Heap ->
-  \r1%4:Heap r2%5:Heap -> merge (mergeR1R2R3Dict%3:Heap."Union0"()) r1%4:Heap r2%5:Heap
+  \r1%4:Heap r2%5:Heap ->
+    let
+      unionR1R2R3Dict%6:Heap = mergeR1R2R3Dict%3:Heap."Union0"()
+    in unsafeCoerce {  }

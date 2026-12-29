@@ -3,13 +3,11 @@ source: tests-integration/src/fixtures.rs
 ---
 @export instance newtypeAgeInt = { "Coercible0": \() -> <trivial evidence> }
 
-@export coerceFn = coerce <trivial evidence>
+@export coerceFn = unsafeCoerce
 
-@export over = \newtypeTADict%1:Heap newtypeSBDict%2:Heap ->
-  \$function%0:Heap@(_) -> coerce <trivial evidence>
+@export over = \newtypeTADict%1:Heap newtypeSBDict%2:Heap -> \$function%0:Heap@(_) -> unsafeCoerce
 
-@export under = \newtypeTADict%4:Heap newtypeSBDict%5:Heap ->
-  \$function%3:Heap@(_) -> coerce <trivial evidence>
+@export under = \newtypeTADict%4:Heap newtypeSBDict%5:Heap -> \$function%3:Heap@(_) -> unsafeCoerce
 
 @export alaF = \coercibleFTFADict%7:Heap coercibleGSGBDict%8:Heap newtypeTADict%9:Heap newtypeSBDict%10:Heap ->
-  \$function%6:Heap@(_) -> coerce <trivial evidence>
+  \$function%6:Heap@(_) -> unsafeCoerce

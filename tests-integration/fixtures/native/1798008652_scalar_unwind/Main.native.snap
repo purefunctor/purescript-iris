@@ -105,16 +105,11 @@ function Main.checked(v0: Int) -> Int
   b2():
     v3: Int = 1
     v4: Heap = constant 4
-    v5: Uniform = call Partial.Unsafe.unsafeCrashWith(v4)
+    v5: Uniform = foreign Partial___crashWith(v4)
     v6: Int = convert v5
     drop v5
     v7: Int = integer.add v3, v6
     return v7
-
-function Partial.Unsafe.unsafeCrashWith(v0: &Heap) -> Uniform
-  b0():
-    v1: Uniform = foreign Partial___crashWith(v0)
-    return v1
 
 function Effect.Console.log$closure(v0: Heap) -> Uniform closure/0
   b0():

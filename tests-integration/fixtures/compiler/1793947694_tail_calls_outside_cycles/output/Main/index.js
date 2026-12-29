@@ -1,5 +1,6 @@
-import * as Data_Boolean from "../Data.Boolean/index.js";
-import * as Data_Unit from "../Data.Unit/index.js";
+import * as $runtime from "../runtime.js";
+import "../Data.Boolean/index.js";
+import "../Data.Unit/index.js";
 export const Literal = ($value0) => ({
   tag: "Literal",
   _1: $value0
@@ -28,23 +29,19 @@ export function evaluate($expression) {
   while (true) {
     const $currentArgument0 = $argument0;
     if ($currentArgument0.tag === "Literal") {
-      const { _1: value } = $currentArgument0;
-      return value;
+      return $currentArgument0._1;
     }
     if ($currentArgument0.tag === "Add") {
-      const { _1: left, _2: right } = $currentArgument0;
-      return evaluate(left) + evaluate(right) | 0;
+      return evaluate($currentArgument0._1) + evaluate($currentArgument0._2) | 0;
     }
     if ($currentArgument0.tag === "Parenthesised") {
-      const { _1: expression } = $currentArgument0;
-      $argument0 = expression;
+      $argument0 = $currentArgument0._1;
       continue;
     }
     if ($currentArgument0.tag === "Sum") {
-      const { _1: terms } = $currentArgument0;
-      return sumTerms(0 | 0)(terms);
+      return sumTerms(0 | 0)($currentArgument0._1);
     }
-    throw new Error("Pattern match failure");
+    throw $runtime.patternFailure();
   }
 }
 export function sumTerms($int) {
@@ -55,17 +52,14 @@ export function sumTerms($int) {
       const $currentArgument0 = $argument0;
       const $currentArgument1 = $argument1;
       if ($currentArgument1 === "Nil") {
-        const total = $currentArgument0;
-        return total;
+        return $currentArgument0;
       }
       if ($currentArgument1.tag === "Cons") {
-        const total$1 = $currentArgument0;
-        const { _1: expression, _2: rest } = $currentArgument1;
-        $argument0 = total$1 + evaluate(expression) | 0;
-        $argument1 = rest;
+        $argument0 = $currentArgument0 + evaluate($currentArgument1._1) | 0;
+        $argument1 = $currentArgument1._2;
         continue;
       }
-      throw new Error("Pattern match failure");
+      throw $runtime.patternFailure();
     }
   };
 }
@@ -75,7 +69,7 @@ export function countToZero(counter) {
       const count = counter.value;
       if (count < (0 | 0)) {
         const $action = advance(step);
-        const $int = $action();
+        $action();
         return count;
       } else {
         return count;
@@ -84,11 +78,9 @@ export function countToZero(counter) {
   };
   const advance = (step$1) => {
     return () => {
-      let $unit;
       const section160 = counter.value;
       const $value = section160 + step$1 | 0;
       counter.value = $value;
-      $unit = Data_Unit.unit;
       return settle(step$1)();
     };
   };
@@ -102,18 +94,14 @@ export function skipToZero(counter) {
       if ($currentArgument0 > (0 | 0)) {
         $argument0 = $currentArgument0 - (1 | 0) | 0;
         continue;
-      }
-      if (Data_Boolean.otherwise) {
+      } else {
         return () => {
-          let $unit;
           const section263 = counter.value;
           const $value = section263 + (1 | 0) | 0;
           counter.value = $value;
-          $unit = Data_Unit.unit;
           return settle($currentArgument0)();
         };
       }
-      throw new Error("Pattern match failure");
     }
   };
   const settle = (depth$1) => {
@@ -121,7 +109,7 @@ export function skipToZero(counter) {
       const count = counter.value;
       if (count < (0 | 0)) {
         const $action = skip(depth$1);
-        const $int = $action();
+        $action();
         return count;
       } else {
         return count;

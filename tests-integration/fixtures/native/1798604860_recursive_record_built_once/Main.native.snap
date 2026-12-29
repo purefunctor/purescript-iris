@@ -17,21 +17,17 @@ function Main.main() -> Uniform
     drop v4
     v6: Int = 1000
     v7: Uniform = call Main.loop(v5, v6)
-    tail call Effect.Console.logShow(v7)
+    v8: Int = convert v7
+    drop v7
+    v9: Heap = foreign Data_Show__showIntImpl(v8)
+    v10: Uniform = foreign Effect_Console__log(v9) unwind [v9]
+    drop v9
+    return v10
 
 function Main.loop(v0: Int, v1: Int) -> Uniform
   b0():
     v2: Int = 0
     tail call Main.go(v1, v2, v0)
-
-function Effect.Console.logShow(v0: Uniform) -> Uniform
-  b0():
-    v1: Int = convert v0
-    drop v0
-    v2: Heap = foreign Data_Show__showIntImpl(v1)
-    v3: Uniform = foreign Effect_Console__log(v2) unwind [v2]
-    drop v2
-    return v3
 
 function Main.go(v0: Int, v1: Int, v2: Int) -> Uniform
   b0():

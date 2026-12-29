@@ -1,9 +1,10 @@
-import * as Partial_Unsafe from "../Partial.Unsafe/index.js";
 import * as $runtime from "../runtime.js";
+import "../Partial.Unsafe/index.js";
+import { _crashWith as Partial__crashWith } from "../Partial/foreign.js";
 export function crashing(x) {
   return {
     kept: x,
-    crash: Partial_Unsafe.unsafeCrashWith("discarded field")
+    crash: /* @__PURE__ */ Partial__crashWith("discarded field")
   }.kept;
 }
 export function computed(x) {

@@ -9,21 +9,21 @@ export function assertEqual(compareLREQDict) {
 }
 export function transLt(compareMNLTDict) {
   return (compareNPLTDict) => {
-    return ($proxy) => /* @__PURE__ */ assertLesser({});
+    return ($proxy) => "Proxy";
   };
 }
 export function transLtEq(compareMNLTDict) {
   return (compareNPEQDict) => {
-    return ($proxy) => /* @__PURE__ */ assertLesser({});
+    return ($proxy) => "Proxy";
   };
 }
 export function transEqGt(compareMNEQDict) {
   return (compareNPGTDict) => {
-    return ($proxy) => /* @__PURE__ */ assertGreater({});
+    return ($proxy) => "Proxy";
   };
 }
 export function transSymmEq(compareNMEQDict) {
   return (compareNPEQDict) => {
-    return ($proxy) => /* @__PURE__ */ assertEqual({});
+    return ($proxy) => "Proxy";
   };
 }

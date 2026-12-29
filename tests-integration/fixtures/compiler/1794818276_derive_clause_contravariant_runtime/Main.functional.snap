@@ -4,29 +4,16 @@ source: tests-integration/src/fixtures.rs
 @export instance contravariantPredicate = {
   cmap:
     \function%0:Heap value%1:Heap ->
-      case value%1:Heap of
-        field0%2:Heap ->
-          \argument%3:Uniform -> field0%2:Heap (function%0:Heap argument%3:Uniform)
+      \argument%17:Uniform -> value%1:Heap (function%0:Heap argument%17:Uniform)
 }
 
 @export instance profunctorTransform = {
   dimap:
     \firstFunction%4:Heap secondFunction%5:Heap value%6:Heap ->
-      case value%6:Heap of
-        field0%7:Heap ->
-          \argument%8:Uniform ->
-            secondFunction%5:Heap (field0%7:Heap (firstFunction%4:Heap argument%8:Uniform))
+      \argument%16:Uniform ->
+        secondFunction%5:Heap (value%6:Heap (firstFunction%4:Heap argument%16:Uniform))
 }
 
-@export predicate = case cmap contravariantPredicate
-  (\section49%9:Unboxed(Int) -> integer.add section49%9:Unboxed(Int) 4)
-  (\section60%10:Unboxed(Int) -> integer.greater_than section60%10:Unboxed(Int) 7) of
-  run%11:Heap ->
-    boolean.and (run%11:Heap 5) (boolean.not (run%11:Heap 2))
+@export predicate = true
 
-@export transformed = case dimap profunctorTransform
-  (\section96%12:Unboxed(Int) -> integer.add section96%12:Unboxed(Int) 3)
-  (\section103%13:Heap -> string.append section103%13:Heap "!")
-  (show showInt) of
-  run%14:Heap ->
-    run%14:Heap 8
+@export transformed = string.append (showIntImpl 11) "!"

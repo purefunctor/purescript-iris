@@ -10,7 +10,7 @@ export function effectTail(value) {
       } else {
         const $action = constructTick($currentArgument0);
         return () => {
-          const $unit = $action();
+          $action();
           const $tailArgument = decrementInt($currentArgument0);
           return [
             true,
@@ -34,7 +34,7 @@ export function effectTail(value) {
         return $currentArgument0$1;
       } else {
         const $action$1 = constructTick($currentArgument0$1);
-        const $unit$1 = $action$1();
+        $action$1();
         $argument0$1 = decrementInt($currentArgument0$1);
         continue;
       }
@@ -54,7 +54,7 @@ function $tail_effectMutualEven_effectMutualOdd($state, $argument0) {
         } else {
           const $action = constructTick($currentArgument0);
           return () => {
-            const $unit = $action();
+            $action();
             const $tailArgument = decrementInt($currentArgument0);
             return [
               true,
@@ -74,7 +74,7 @@ function $tail_effectMutualEven_effectMutualOdd($state, $argument0) {
         } else {
           const $action$1 = constructTick($currentArgument0$1);
           return () => {
-            const $unit$1 = $action$1();
+            $action$1();
             const $tailArgument$1 = decrementInt($currentArgument0$1);
             return [
               true,
@@ -128,7 +128,7 @@ function $tail_effectMixedShort_effectMixedLong($state, $argument0, $argument1) 
         } else {
           const $action = constructTick($currentArgument0);
           return () => {
-            const $unit = $action();
+            $action();
             const $tailArgument = decrementInt($currentArgument0);
             const $tailArgument$1 = 0 | 0;
             return [
@@ -151,7 +151,7 @@ function $tail_effectMixedShort_effectMixedLong($state, $argument0, $argument1) 
         } else {
           const $action$1 = constructTick($currentArgument0$1);
           return () => {
-            const $unit$1 = $action$1();
+            $action$1();
             const $tailArgument$2 = decrementInt($currentArgument0$1);
             return [
               true,

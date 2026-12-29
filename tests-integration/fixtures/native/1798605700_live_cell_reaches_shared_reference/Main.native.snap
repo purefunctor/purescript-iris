@@ -31,35 +31,41 @@ function Main.main() -> Uniform
     v17: Heap = convert v16
     v18: Int = 0
     dup v12
-    v36: Int = call Main.loop(v12, v17, v5, v18) unwind [v12, v17]
-    v19: Uniform = convert v36
-    v20: Uniform = call Effect.Console.logShow(v19) unwind [v12, v17]
-    drop v20
-    v21: Heap = convert v12
-    v22: Uniform = ref.read v21
+    v40: Int = call Main.loop(v12, v17, v5, v18) unwind [v12, v17]
+    v19: Uniform = convert v40
+    v20: Int = convert v19
+    v21: Heap = foreign Data_Show__showIntImpl(v20) unwind [v12, v17]
+    v22: Uniform = foreign Effect_Console__log(v21) unwind [v12, v17, v21]
+    drop v21
+    drop v22
     v23: Heap = convert v12
-    v24: Heap = convert v22
-    v25: Int = 1
-    v26: Uniform = call Data.Array.cons(v25, v24) unwind [v17, v23, v24]
-    drop v24
-    write v23 := v26
-    drop v23
-    v27: Uniform = v17.step
-    v28: Heap = convert v27
-    v29: Int = 0
-    v30: Uniform = convert v29
-    dup v28
-    v31: Uniform = apply v28(v30) unwind [v17]
-    v32: Uniform = call Effect.Console.logShow(v31) unwind [v17, v31]
-    drop v31
-    drop v32
-    v33: Uniform = v17.label
-    dup v33
+    v24: Uniform = ref.read v23
+    v25: Heap = convert v12
+    v26: Heap = convert v24
+    v27: Int = 1
+    v28: Uniform = call Data.Array.cons(v27, v26) unwind [v17, v25, v26]
+    drop v26
+    write v25 := v28
+    drop v25
+    v29: Uniform = v17.step
+    v30: Heap = convert v29
+    v31: Int = 0
+    v32: Uniform = convert v31
+    dup v30
+    v33: Uniform = apply v30(v32) unwind [v17]
+    v34: Int = convert v33
+    drop v33
+    v35: Heap = foreign Data_Show__showIntImpl(v34) unwind [v17]
+    v36: Uniform = foreign Effect_Console__log(v35) unwind [v17, v35]
+    drop v35
+    drop v36
+    v37: Uniform = v17.label
+    dup v37
     drop v17
-    v34: Heap = convert v33
-    v35: Uniform = foreign Effect_Console__log(v34) unwind [v34]
-    drop v34
-    return v35
+    v38: Heap = convert v37
+    v39: Uniform = foreign Effect_Console__log(v38) unwind [v38]
+    drop v38
+    return v39
 
 function Main.counter(v0: Uniform, v1: &Heap, v2: Int) -> Uniform
   b0():
@@ -117,14 +123,6 @@ function Main.loop(v0: Uniform, v1: &Heap, v2: Int, v3: Int) -> Int
     v27: Int = 100003
     v28: Int = integer.modulo v26, v27
     tail call Main.loop(v0, v1, v8, v28)
-
-function Effect.Console.logShow(v0: &Uniform) -> Uniform
-  b0():
-    v1: Int = convert v0
-    v2: Heap = foreign Data_Show__showIntImpl(v1)
-    v3: Uniform = foreign Effect_Console__log(v2) unwind [v2]
-    drop v2
-    return v3
 
 function Data.Array.cons(v0: Int, v1: &Heap) -> Uniform
   b0():

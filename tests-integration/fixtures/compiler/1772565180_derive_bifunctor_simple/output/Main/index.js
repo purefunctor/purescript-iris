@@ -1,3 +1,4 @@
+import * as $runtime from "../runtime.js";
 export const Left = ($value0) => ({
   tag: "Left",
   _1: $value0
@@ -20,20 +21,18 @@ export const bifunctorEither = /* @__PURE__ */ (() => {
     return (secondFunction) => {
       return (value) => {
         if (value.tag === "Left") {
-          const { _1: field0 } = value;
           return {
             tag: "Left",
-            _1: firstFunction(field0)
+            _1: firstFunction(value._1)
           };
         }
         if (value.tag === "Right") {
-          const { _1: field0$1 } = value;
           return {
             tag: "Right",
-            _1: secondFunction(field0$1)
+            _1: secondFunction(value._1)
           };
         }
-        throw new Error("Pattern match failure");
+        throw $runtime.patternFailure();
       };
     };
   } };
@@ -43,14 +42,13 @@ export const bifunctorPair = /* @__PURE__ */ (() => {
     return (secondFunction) => {
       return (value) => {
         if (value.tag === "Pair") {
-          const { _1: field0, _2: field1 } = value;
           return {
             tag: "Pair",
-            _1: firstFunction(field0),
-            _2: secondFunction(field1)
+            _1: firstFunction(value._1),
+            _2: secondFunction(value._2)
           };
         }
-        throw new Error("Pattern match failure");
+        throw $runtime.patternFailure();
       };
     };
   } };
@@ -60,13 +58,12 @@ export const bifunctorConst2TypeType = /* @__PURE__ */ (() => {
     return (secondFunction) => {
       return (value) => {
         if (value.tag === "Const2") {
-          const { _1: field0 } = value;
           return {
             tag: "Const2",
-            _1: field0
+            _1: value._1
           };
         }
-        throw new Error("Pattern match failure");
+        throw $runtime.patternFailure();
       };
     };
   } };

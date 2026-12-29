@@ -17,3 +17,7 @@ nested choice =
 applied choice = identity case choice of
   One value -> value
   _ -> 0
+
+refined choice = case choice of
+  One value -> { original: choice, values: [ value, applied choice ] }
+  _ -> { original: choice, values: [] }

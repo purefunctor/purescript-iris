@@ -16,4 +16,4 @@ source: tests-integration/src/fixtures.rs
         Wrapped (select selectADict%3:Heap first%4:Uniform second%5:Uniform)
   }
 
-@export ordinaryPrerequisite = select (selectWrapped selectInt) (Wrapped 10) (Wrapped 20)
+@export ordinaryPrerequisite = Wrapped 20

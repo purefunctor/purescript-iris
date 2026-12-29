@@ -2,11 +2,7 @@ export function inlined(x) {
   return x;
 }
 export function shared(x) {
-  const record = {
-    value: x,
-    label: "unused"
-  };
-  return record.value + record.value | 0;
+  return x + x | 0;
 }
 export function captured(x) {
   const record = {

@@ -1,0 +1,6 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+weighted :: Prim.Int -> Prim.Int -> Prim.Int -> Prim.Int
+weighted = \scale -> \seed ->
+  fold (\acc n -> add {semiringInt} acc (mul {semiringInt} scale n)) (observe seed)

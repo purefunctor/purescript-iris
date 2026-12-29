@@ -42,35 +42,15 @@ source: tests-integration/src/fixtures.rs
           EQ
 }
 
-@export instance eqName = {
-  eq:
-    \left%4:Heap right%5:Heap ->
-      case left%4:Heap, right%5:Heap of
-        left0%6:Heap, right0%7:Heap ->
-          if string.equal left0%6:Heap right0%7:Heap then true else false
-}
+@export instance eqName = { eq: \left%4:Heap right%5:Heap -> string.equal left%4:Heap right%5:Heap }
 
 @export instance ordName = {
   "Eq0": \() -> eqName,
-  compare:
-    \left%8:Heap right%9:Heap ->
-      case left%8:Heap, right%9:Heap of
-        left0%10:Heap, right0%11:Heap ->
-          case compare ordString left0%10:Heap right0%11:Heap of
-            EQ ->
-              EQ
-            ordering%12:Heap ->
-              ordering%12:Heap
+  compare: \left%8:Heap right%9:Heap -> compare ordString left%8:Heap right%9:Heap
 }
 
-@export instance eqVoid = {
-  eq:
-    \left%13:Heap right%14:Heap ->
-      case left%13:Heap, right%14:Heap of
-        _, _ ->
-          false
-}
+@export instance eqVoid = { eq: \left%13:Heap right%14:Heap -> false }
 
-@export sameColour = boolean.and (eq eqColour Red Red) (lessThan ordColour Red Green)
+@export sameColour = true
 
-@export sameName = boolean.and (eq eqName "Alice" "Alice") (lessThan ordName "Alice" "Bob")
+@export sameName = boolean.and true (lessThan ordName "Alice" "Bob")

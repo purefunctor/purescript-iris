@@ -14,143 +14,147 @@ function Main.main() -> Uniform
     v2: Int = array.length v1
     v3: Heap = foreign Data_Show__showIntImpl(v2)
     v4: Heap = constant 0
-    v5: Int = 3
-    v6: Uniform = global Main.grown
-    v7: Uniform = call Data.Array.take(v5, v6) unwind [v3]
-    v8: Heap = constant 1
-    v9: Heap = convert v7
-    v10: Heap = foreign Data_Show__showArrayImpl(v8, v9) unwind [v3, v9]
+    v5: Int = 0
+    v6: Int = 3
+    v7: Uniform = global Main.grown
+    v8: Heap = convert v7
+    v9: Heap = foreign Data_Array__sliceImpl(v5, v6, v8) unwind [v3]
+    v10: Heap = constant 1
+    v11: Heap = foreign Data_Show__showArrayImpl(v10, v9) unwind [v3, v9]
     drop v9
-    v11: Heap = constant 0
-    v12: Int = 97
+    v12: Heap = constant 0
     v13: Uniform = global Main.grown
-    v14: Uniform = call Data.Array.drop(v12, v13) unwind [v3, v10]
-    v15: Heap = constant 1
-    v16: Heap = convert v14
-    v17: Heap = foreign Data_Show__showArrayImpl(v15, v16) unwind [v3, v10, v16]
-    drop v16
-    v18: Heap = string.append v11, v17
-    drop v17
-    v19: Heap = string.append v10, v18
-    drop v10
-    drop v18
-    v20: Heap = string.append v4, v19
+    v14: Heap = convert v13
+    v15: Int = array.length v14
+    v16: Int = 97
+    v17: Uniform = global Main.grown
+    v18: Heap = convert v17
+    v19: Heap = foreign Data_Array__sliceImpl(v16, v15, v18) unwind [v3, v11]
+    v20: Heap = constant 1
+    v21: Heap = foreign Data_Show__showArrayImpl(v20, v19) unwind [v3, v11, v19]
     drop v19
-    v21: Heap = string.append v3, v20
-    drop v3
-    drop v20
-    v22: Uniform = foreign Effect_Console__log(v21) unwind [v21]
+    v22: Heap = string.append v12, v21
     drop v21
+    v23: Heap = string.append v11, v22
+    drop v11
     drop v22
-    v23: Uniform = global Main.shared
-    v24: Heap = convert v23
-    v25: Uniform = v24.original
-    v26: Heap = constant 1
-    v27: Heap = convert v25
-    v28: Heap = foreign Data_Show__showArrayImpl(v26, v27)
-    v29: Heap = constant 0
-    v30: Uniform = global Main.shared
-    v31: Heap = convert v30
-    v32: Uniform = v31.edited
-    v33: Heap = constant 1
-    v34: Heap = convert v32
-    v35: Heap = foreign Data_Show__showArrayImpl(v33, v34) unwind [v28]
-    v36: Heap = string.append v29, v35
-    drop v35
-    v37: Heap = string.append v28, v36
-    drop v28
-    drop v36
-    v38: Uniform = foreign Effect_Console__log(v37) unwind [v37]
-    drop v37
-    drop v38
-    v39: Uniform = global Main.frozen
-    v40: Heap = convert v39
-    v41: Uniform = v40.first
-    v42: Heap = constant 1
-    v43: Heap = convert v41
-    v44: Heap = foreign Data_Show__showArrayImpl(v42, v43)
-    v45: Heap = constant 0
-    v46: Uniform = global Main.frozen
-    v47: Heap = convert v46
-    v48: Uniform = v47.second
-    v49: Heap = constant 1
-    v50: Heap = convert v48
-    v51: Heap = foreign Data_Show__showArrayImpl(v49, v50) unwind [v44]
-    v52: Heap = constant 0
-    v53: Uniform = global Main.frozen
-    v54: Heap = convert v53
-    v55: Uniform = v54.third
-    v56: Heap = constant 1
-    v57: Heap = convert v55
-    v58: Heap = foreign Data_Show__showArrayImpl(v56, v57) unwind [v44, v51]
-    v59: Heap = string.append v52, v58
-    drop v58
-    v60: Heap = string.append v51, v59
-    drop v51
-    drop v59
-    v61: Heap = string.append v45, v60
-    drop v60
-    v62: Heap = string.append v44, v61
-    drop v44
-    drop v61
-    v63: Uniform = foreign Effect_Console__log(v62) unwind [v62]
+    v24: Heap = string.append v4, v23
+    drop v23
+    v25: Heap = string.append v3, v24
+    drop v3
+    drop v24
+    v26: Uniform = foreign Effect_Console__log(v25) unwind [v25]
+    drop v25
+    drop v26
+    v27: Uniform = global Main.shared
+    v28: Heap = convert v27
+    v29: Uniform = v28.original
+    v30: Heap = constant 1
+    v31: Heap = convert v29
+    v32: Heap = foreign Data_Show__showArrayImpl(v30, v31)
+    v33: Heap = constant 0
+    v34: Uniform = global Main.shared
+    v35: Heap = convert v34
+    v36: Uniform = v35.edited
+    v37: Heap = constant 1
+    v38: Heap = convert v36
+    v39: Heap = foreign Data_Show__showArrayImpl(v37, v38) unwind [v32]
+    v40: Heap = string.append v33, v39
+    drop v39
+    v41: Heap = string.append v32, v40
+    drop v32
+    drop v40
+    v42: Uniform = foreign Effect_Console__log(v41) unwind [v41]
+    drop v41
+    drop v42
+    v43: Uniform = global Main.frozen
+    v44: Heap = convert v43
+    v45: Uniform = v44.first
+    v46: Heap = constant 1
+    v47: Heap = convert v45
+    v48: Heap = foreign Data_Show__showArrayImpl(v46, v47)
+    v49: Heap = constant 0
+    v50: Uniform = global Main.frozen
+    v51: Heap = convert v50
+    v52: Uniform = v51.second
+    v53: Heap = constant 1
+    v54: Heap = convert v52
+    v55: Heap = foreign Data_Show__showArrayImpl(v53, v54) unwind [v48]
+    v56: Heap = constant 0
+    v57: Uniform = global Main.frozen
+    v58: Heap = convert v57
+    v59: Uniform = v58.third
+    v60: Heap = constant 1
+    v61: Heap = convert v59
+    v62: Heap = foreign Data_Show__showArrayImpl(v60, v61) unwind [v48, v55]
+    v63: Heap = string.append v56, v62
     drop v62
+    v64: Heap = string.append v55, v63
+    drop v55
     drop v63
-    v64: Heap = constant 1
-    v65: Uniform = global Main.aliased
-    v66: Heap = convert v65
-    v67: Heap = foreign Data_Show__showArrayImpl(v64, v66)
-    v68: Uniform = foreign Effect_Console__log(v67) unwind [v67]
+    v65: Heap = string.append v49, v64
+    drop v64
+    v66: Heap = string.append v48, v65
+    drop v48
+    drop v65
+    v67: Uniform = foreign Effect_Console__log(v66) unwind [v66]
+    drop v66
     drop v67
-    drop v68
-    v69: Uniform = global Main.effectRunners
+    v68: Heap = constant 1
+    v69: Uniform = global Main.aliased
     v70: Heap = convert v69
-    v71: Int = array.length v70
-    v72: Int = 0
-    v73: Uniform = unit
-    v74: Uniform = ref.new v73
-    v75: Heap = convert v74
-    v76: Int = 1
-    v77: Int = integer.subtract v71, v76
-    jump b1(v72)
-  b1(v78: Int):
-    v79: Boolean = integer.less_than v78, v71
-    branch v79 b2 b3
+    v71: Heap = foreign Data_Show__showArrayImpl(v68, v70)
+    v72: Uniform = foreign Effect_Console__log(v71) unwind [v71]
+    drop v71
+    drop v72
+    v73: Uniform = global Main.effectRunners
+    v74: Heap = convert v73
+    v75: Int = array.length v74
+    v76: Int = 0
+    v77: Uniform = unit
+    v78: Uniform = ref.new v77
+    v79: Heap = convert v78
+    v80: Int = 1
+    v81: Int = integer.subtract v75, v80
+    jump b1(v76)
+  b1(v82: Int):
+    v83: Boolean = integer.less_than v82, v75
+    branch v83 b2 b3
   b2():
-    v80: Int = integer.subtract v77, v78
-    v81: Uniform = index v70[v80]
-    v82: Heap = convert v81
-    v83: Uniform = call Main.lambda(v82) unwind [v75]
-    v84: Uniform = ref.read v75
-    v85: Heap = construct 0 [v83, v84]
-    v86: Uniform = convert v85
-    write v75 := v86
-    v87: Int = 1
-    v88: Int = integer.add v78, v87
-    jump b1(v88)
+    v84: Int = integer.subtract v81, v82
+    v85: Uniform = index v74[v84]
+    v86: Heap = convert v85
+    v87: Uniform = call Main.lambda(v86) unwind [v79]
+    v88: Uniform = ref.read v79
+    v89: Heap = construct 0 [v87, v88]
+    v90: Uniform = convert v89
+    write v79 := v90
+    v91: Int = 1
+    v92: Int = integer.add v82, v91
+    jump b1(v92)
   b3():
-    v89: Int = 0
-    jump b4(v89)
-  b4(v90: Int):
-    v91: Boolean = integer.less_than v90, v71
-    branch v91 b5 b6
+    v93: Int = 0
+    jump b4(v93)
+  b4(v94: Int):
+    v95: Boolean = integer.less_than v94, v75
+    branch v95 b5 b6
   b5():
-    v92: Uniform = ref.read v75
-    v93: Heap = convert v92
-    v94: Uniform = field v93.0
-    v95: Uniform = field v93.1
-    unpack v93/2 keep [0, 1]
-    write v75 := v95
-    v96: Heap = convert v94
-    v97: Uniform = apply v96() unwind [v75]
-    drop v97
-    v98: Int = 1
-    v99: Int = integer.add v90, v98
-    jump b4(v99)
+    v96: Uniform = ref.read v79
+    v97: Heap = convert v96
+    v98: Uniform = field v97.0
+    v99: Uniform = field v97.1
+    unpack v97/2 keep [0, 1]
+    write v79 := v99
+    v100: Heap = convert v98
+    v101: Uniform = apply v100() unwind [v79]
+    drop v101
+    v102: Int = 1
+    v103: Int = integer.add v94, v102
+    jump b4(v103)
   b6():
-    drop v75
-    v100: Uniform = unit
-    return v100
+    drop v79
+    v104: Uniform = unit
+    return v104
 
 function Main.grown$init() -> Uniform initializer
   b0():
@@ -158,28 +162,12 @@ function Main.grown$init() -> Uniform initializer
     v1: Int = 1
     v2: Int = 100
     v3: Heap = foreign Data_Array__rangeImpl(v1, v2) unwind [v0]
-    v4: Heap = constant 19
+    v4: Heap = constant 13
     v5: Uniform = convert v0
     v6: Uniform = foreign Data_Foldable__foldlArray(v4, v5, v3) unwind [v3, v5]
     drop v3
     drop v5
     return v6
-
-function Data.Array.take(v0: Int, v1: &Uniform) -> Uniform
-  b0():
-    v2: Heap = convert v1
-    v3: Int = 1
-    v4: Boolean = integer.less_than v0, v3
-    branch v4 b1 b2
-  b1():
-    v5: Heap = array []
-    v6: Uniform = convert v5
-    return v6
-  b2():
-    v7: Int = 0
-    v8: Heap = foreign Data_Array__sliceImpl(v7, v0, v2)
-    v9: Uniform = convert v8
-    return v9
 
 function Data.Show.showIntImpl$closure(v0: Heap, v1: Uniform) -> Uniform closure/1
   b0():
@@ -190,22 +178,6 @@ function Data.Show.showIntImpl$closure(v0: Heap, v1: Uniform) -> Uniform closure
     drop v0
     return v4
 
-function Data.Array.drop(v0: Int, v1: &Uniform) -> Uniform
-  b0():
-    v2: Heap = convert v1
-    v3: Int = 1
-    v4: Boolean = integer.less_than v0, v3
-    branch v4 b1 b2
-  b1():
-    v5: Uniform = convert v2
-    dup v5
-    return v5
-  b2():
-    v6: Int = array.length v2
-    v7: Heap = foreign Data_Array__sliceImpl(v0, v6, v2)
-    v8: Uniform = convert v7
-    return v8
-
 function Main.shared$init() -> Uniform initializer
   b0():
     v0: Int = 1
@@ -213,6 +185,7 @@ function Main.shared$init() -> Uniform initializer
     v2: Heap = foreign Data_Array__rangeImpl(v0, v1)
     v3: Int = 0
     v4: Int = 100
+    dup v2
     v5: Uniform = call Data.Array.ST.withArray(v2, v3, v4) unwind [v2]
     v6: Heap = convert v5
     v7: Uniform = convert v2
@@ -226,52 +199,27 @@ function Main.frozen$init() -> Uniform initializer
     v0: Int = 1
     v1: Int = 3
     v2: Heap = foreign Data_Array__rangeImpl(v0, v1)
-    v3: Heap = constant 16
-    v4: Uniform = convert v3
-    v5: Uniform = convert v2
-    v6: Uniform = foreign Control_Monad_ST_Uncurried__runSTFn1(v4, owned v5)
-    v7: Heap = constant 17
-    v8: Uniform = convert v7
-    dup v6
-    v9: Uniform = foreign Control_Monad_ST_Uncurried__runSTFn1(v8, owned v6) unwind [v6]
-    v10: Heap = convert v9
-    v11: Heap = constant 18
+    v3: Uniform = foreign Data_Array_ST__unsafeThawImpl(owned v2)
+    v4: Heap = foreign Data_Array_ST__freezeImpl(v3) unwind [v3]
+    v5: Int = 4
+    v6: Uniform = convert v5
+    v7: Int = foreign Data_Array_ST__pushImpl(v6, v3) unwind [v3, v4]
+    v8: Heap = foreign Data_Array_ST__unsafeFreezeImpl(v3) unwind [v3, v4]
+    drop v3
+    dup v8
+    v9: Uniform = foreign Data_Array_ST__thawImpl(owned v8) unwind [v4, v8]
+    v10: Int = 0
+    v11: Int = 9
     v12: Uniform = convert v11
-    v13: Int = 4
-    v14: Uniform = convert v13
-    dup v6
-    v15: Uniform = foreign Control_Monad_ST_Uncurried__runSTFn2(v12, owned v14, owned v6) unwind [v6, v10]
-    v16: Int = convert v15
-    drop v15
-    v17: Heap = constant 15
-    v18: Uniform = convert v17
-    v19: Uniform = foreign Control_Monad_ST_Uncurried__runSTFn1(v18, owned v6) unwind [v10]
-    v20: Heap = convert v19
-    v21: Heap = constant 12
-    v22: Uniform = convert v21
-    v23: Uniform = convert v20
-    dup v23
-    v24: Uniform = foreign Control_Monad_ST_Uncurried__runSTFn1(v22, owned v23) unwind [v10, v20]
-    v25: Heap = constant 14
-    v26: Uniform = convert v25
-    v27: Int = 0
-    v28: Uniform = convert v27
-    v29: Int = 9
-    v30: Uniform = convert v29
-    dup v24
-    v31: Uniform = foreign Control_Monad_ST_Uncurried__runSTFn3(v26, owned v28, owned v30, owned v24) unwind [v10, v20, v24]
-    v32: Boolean = convert v31
-    drop v31
-    v33: Heap = constant 15
-    v34: Uniform = convert v33
-    v35: Uniform = foreign Control_Monad_ST_Uncurried__runSTFn1(v34, owned v24) unwind [v10, v20]
-    v36: Heap = convert v35
-    v37: Uniform = convert v10
-    v38: Uniform = convert v20
-    v39: Uniform = convert v36
-    v40: Heap = record { first: v37, second: v38, third: v39 }
-    v41: Uniform = convert v40
-    return v41
+    v13: Boolean = foreign Data_Array_ST__pokeImpl(v10, v12, v9) unwind [v4, v8, v9]
+    v14: Heap = foreign Data_Array_ST__unsafeFreezeImpl(v9) unwind [v4, v8, v9]
+    drop v9
+    v15: Uniform = convert v4
+    v16: Uniform = convert v8
+    v17: Uniform = convert v14
+    v18: Heap = record { first: v15, second: v16, third: v17 }
+    v19: Uniform = convert v18
+    return v19
 
 function Main.aliased$init() -> Uniform initializer
   b0():
@@ -542,68 +490,18 @@ function Main.joined$closure(v0: Heap, v1: Uniform, v2: Uniform) -> Uniform clos
   b0():
     v3: Heap = convert v1
     v4: Heap = convert v2
-    v5: Heap = constant 12
-    v6: Uniform = convert v5
-    v7: Uniform = convert v3
-    v8: Uniform = foreign Control_Monad_ST_Uncurried__runSTFn1(v6, owned v7) unwind [v0, v4]
-    v9: Heap = constant 13
-    v10: Uniform = convert v9
-    v11: Uniform = convert v4
-    dup v8
-    v12: Uniform = foreign Control_Monad_ST_Uncurried__runSTFn2(v10, owned v11, owned v8) unwind [v0, v8]
-    v13: Int = convert v12
-    drop v12
-    v14: Heap = constant 14
-    v15: Uniform = convert v14
-    v16: Int = 0
-    v17: Uniform = convert v16
-    v18: Int = 0
-    v19: Uniform = convert v18
-    dup v8
-    v20: Uniform = foreign Control_Monad_ST_Uncurried__runSTFn3(v15, owned v17, owned v19, owned v8) unwind [v0, v8]
-    v21: Boolean = convert v20
-    drop v20
-    v22: Heap = constant 15
-    v23: Uniform = convert v22
-    v24: Uniform = foreign Control_Monad_ST_Uncurried__runSTFn1(v23, owned v8) unwind [v0]
+    v5: Uniform = foreign Data_Array_ST__thawImpl(owned v3) unwind [v0, v4]
+    v6: Int = foreign Data_Array_ST__pushAllImpl(v4, v5) unwind [v0, v4, v5]
+    drop v4
+    v7: Int = 0
+    v8: Int = 0
+    v9: Uniform = convert v8
+    v10: Boolean = foreign Data_Array_ST__pokeImpl(v7, v9, v5) unwind [v0, v5]
+    v11: Heap = foreign Data_Array_ST__unsafeFreezeImpl(v5) unwind [v0, v5]
+    drop v5
+    v12: Uniform = convert v11
     drop v0
-    return v24
-
-function Data.Array.ST.thawImpl$closure(v0: Heap, v1: Uniform) -> Uniform closure/1
-  b0():
-    v2: Heap = convert v1
-    v3: Uniform = foreign Data_Array_ST__thawImpl(owned v2) unwind [v0]
-    drop v0
-    return v3
-
-function Data.Array.ST.pushAllImpl$closure(v0: Heap, v1: Uniform, v2: Uniform) -> Uniform closure/2
-  b0():
-    v3: Heap = convert v1
-    v4: Int = foreign Data_Array_ST__pushAllImpl(v3, v2) unwind [v0, v2, v3]
-    drop v2
-    drop v3
-    v5: Uniform = convert v4
-    drop v0
-    return v5
-
-function Data.Array.ST.pokeImpl$closure(v0: Heap, v1: Uniform, v2: Uniform, v3: Uniform) -> Uniform closure/3
-  b0():
-    v4: Int = convert v1
-    drop v1
-    v5: Boolean = foreign Data_Array_ST__pokeImpl(v4, v2, v3) unwind [v0, v2, v3]
-    drop v2
-    drop v3
-    v6: Uniform = convert v5
-    drop v0
-    return v6
-
-function Data.Array.ST.unsafeFreezeImpl$closure(v0: Heap, v1: Uniform) -> Uniform closure/1
-  b0():
-    v2: Heap = foreign Data_Array_ST__unsafeFreezeImpl(v1) unwind [v0, v1]
-    drop v1
-    v3: Uniform = convert v2
-    drop v0
-    return v3
+    return v12
 
 function closure$4(v0: Heap) -> Uniform closure/0
   b0():
@@ -639,48 +537,31 @@ function closure$6(v0: Heap) -> Uniform closure/0
     drop v0
     return v8
 
-function Data.Array.ST.unsafeThawImpl$closure(v0: Heap, v1: Uniform) -> Uniform closure/1
+function Data.Array.ST.withArray(v0: Heap, v1: Int, v2: Int) -> Uniform
   b0():
-    v2: Heap = convert v1
-    v3: Uniform = foreign Data_Array_ST__unsafeThawImpl(owned v2) unwind [v0]
-    drop v0
-    return v3
+    v3: Uniform = foreign Data_Array_ST__thawImpl(owned v0)
+    v4: Heap = constant 12
+    v5: Uniform = convert v4
+    v6: Uniform = convert v1
+    v7: Uniform = convert v2
+    dup v3
+    v8: Uniform = foreign Control_Monad_ST_Uncurried__runSTFn3(v5, owned v6, owned v7, owned v3) unwind [v3]
+    drop v8
+    v9: Heap = foreign Data_Array_ST__unsafeFreezeImpl(v3) unwind [v3]
+    drop v3
+    v10: Uniform = convert v9
+    return v10
 
-function Data.Array.ST.freezeImpl$closure(v0: Heap, v1: Uniform) -> Uniform closure/1
+function Data.Array.ST.pokeImpl$closure(v0: Heap, v1: Uniform, v2: Uniform, v3: Uniform) -> Uniform closure/3
   b0():
-    v2: Heap = foreign Data_Array_ST__freezeImpl(v1) unwind [v0, v1]
+    v4: Int = convert v1
     drop v1
-    v3: Uniform = convert v2
-    drop v0
-    return v3
-
-function Data.Array.ST.pushImpl$closure(v0: Heap, v1: Uniform, v2: Uniform) -> Uniform closure/2
-  b0():
-    v3: Int = foreign Data_Array_ST__pushImpl(v1, v2) unwind [v0, v1, v2]
-    drop v1
+    v5: Boolean = foreign Data_Array_ST__pokeImpl(v4, v2, v3) unwind [v0, v2, v3]
     drop v2
-    v4: Uniform = convert v3
+    drop v3
+    v6: Uniform = convert v5
     drop v0
-    return v4
-
-function Data.Array.ST.withArray(v0: &Heap, v1: Int, v2: Int) -> Uniform
-  b0():
-    v3: Heap = constant 12
-    v4: Uniform = convert v3
-    v5: Uniform = convert v0
-    dup v5
-    v6: Uniform = foreign Control_Monad_ST_Uncurried__runSTFn1(v4, owned v5)
-    v7: Heap = constant 14
-    v8: Uniform = convert v7
-    v9: Uniform = convert v1
-    v10: Uniform = convert v2
-    dup v6
-    v11: Uniform = foreign Control_Monad_ST_Uncurried__runSTFn3(v8, owned v9, owned v10, owned v6) unwind [v6]
-    drop v11
-    v12: Heap = constant 15
-    v13: Uniform = convert v12
-    v14: Uniform = foreign Control_Monad_ST_Uncurried__runSTFn1(v13, owned v6)
-    return v14
+    return v6
 
 function Data.Array.snoc$closure(v0: Heap, v1: Uniform, v2: Uniform) -> Uniform closure/2
   b0():
@@ -690,19 +571,25 @@ function Data.Array.snoc$closure(v0: Heap, v1: Uniform, v2: Uniform) -> Uniform 
 
 function Data.Array.ST.withArray$2(v0: Heap, v1: Uniform) -> Uniform
   b0():
-    v2: Heap = constant 12
-    v3: Uniform = convert v2
-    v4: Uniform = convert v0
-    v5: Uniform = foreign Control_Monad_ST_Uncurried__runSTFn1(v3, owned v4) unwind [v1]
-    v6: Heap = constant 18
+    v2: Uniform = foreign Data_Array_ST__thawImpl(owned v0) unwind [v1]
+    v3: Heap = constant 14
+    v4: Uniform = convert v3
+    dup v2
+    v5: Uniform = foreign Control_Monad_ST_Uncurried__runSTFn2(v4, owned v1, owned v2) unwind [v2]
+    drop v5
+    v6: Heap = foreign Data_Array_ST__unsafeFreezeImpl(v2) unwind [v2]
+    drop v2
     v7: Uniform = convert v6
-    dup v5
-    v8: Uniform = foreign Control_Monad_ST_Uncurried__runSTFn2(v7, owned v1, owned v5) unwind [v5]
-    drop v8
-    v9: Heap = constant 15
-    v10: Uniform = convert v9
-    v11: Uniform = foreign Control_Monad_ST_Uncurried__runSTFn1(v10, owned v5)
-    return v11
+    return v7
+
+function Data.Array.ST.pushImpl$closure(v0: Heap, v1: Uniform, v2: Uniform) -> Uniform closure/2
+  b0():
+    v3: Int = foreign Data_Array_ST__pushImpl(v1, v2) unwind [v0, v1, v2]
+    drop v1
+    drop v2
+    v4: Uniform = convert v3
+    drop v0
+    return v4
 
 
 -- stdout
@@ -715,4 +602,4 @@ thrown [1,2,3,4]
 [1,2,3,4]
 
 -- statistics
-allocations=318 reuses=0 peak_bytes=2432 immortal_bytes=1496 live_bytes=0 live_objects=0
+allocations=312 reuses=0 peak_bytes=2432 immortal_bytes=1496 live_bytes=0 live_objects=0

@@ -1,3 +1,4 @@
+import * as $runtime from "../runtime.js";
 import * as Control_Apply from "../Control.Apply/index.js";
 import * as Data_Bitraversable from "../Data.Bitraversable/index.js";
 import * as Data_Foldable from "../Data.Foldable/index.js";
@@ -15,14 +16,13 @@ export function bifunctorWrapTypeType(functorFDict) {
       return (secondFunction) => {
         return (value) => {
           if (value.tag === "Wrap") {
-            const { _1: field0, _2: field1 } = value;
             return {
               tag: "Wrap",
-              _1: /* @__PURE__ */ Data_Functor.map(functorFDict)((element) => firstFunction(element))(field0),
-              _2: /* @__PURE__ */ Data_Functor.map(functorGDict)((element$1) => secondFunction(element$1))(field1)
+              _1: /* @__PURE__ */ Data_Functor.map(functorFDict)((element) => firstFunction(element))(value._1),
+              _2: /* @__PURE__ */ Data_Functor.map(functorGDict)((element$1) => secondFunction(element$1))(value._2)
             };
           }
-          throw new Error("Pattern match failure");
+          throw $runtime.patternFailure();
         };
       };
     } };
@@ -36,10 +36,9 @@ export function bifoldableWrapTypeType(foldableFDict) {
           return (accumulator) => {
             return (value) => {
               if (value.tag === "Wrap") {
-                const { _1: field0, _2: field1 } = value;
-                return /* @__PURE__ */ Data_Foldable.foldr(foldableFDict)((element) => (accumulator$1) => firstFunction(element)(accumulator$1))(/* @__PURE__ */ Data_Foldable.foldr(foldableGDict)((element$1) => (accumulator$2) => secondFunction(element$1)(accumulator$2))(accumulator)(field1))(field0);
+                return /* @__PURE__ */ Data_Foldable.foldr(foldableFDict)((element) => (accumulator$1) => firstFunction(element)(accumulator$1))(/* @__PURE__ */ Data_Foldable.foldr(foldableGDict)((element$1) => (accumulator$2) => secondFunction(element$1)(accumulator$2))(accumulator)(value._2))(value._1);
               }
-              throw new Error("Pattern match failure");
+              throw $runtime.patternFailure();
             };
           };
         };
@@ -49,10 +48,9 @@ export function bifoldableWrapTypeType(foldableFDict) {
           return (accumulator$3) => {
             return (value$1) => {
               if (value$1.tag === "Wrap") {
-                const { _1: field0$1, _2: field1$1 } = value$1;
-                return /* @__PURE__ */ Data_Foldable.foldl(foldableGDict)((accumulator$4) => (element$2) => secondFunction$1(accumulator$4)(element$2))(/* @__PURE__ */ Data_Foldable.foldl(foldableFDict)((accumulator$5) => (element$3) => firstFunction$1(accumulator$5)(element$3))(accumulator$3)(field0$1))(field1$1);
+                return /* @__PURE__ */ Data_Foldable.foldl(foldableGDict)((accumulator$4) => (element$2) => secondFunction$1(accumulator$4)(element$2))(/* @__PURE__ */ Data_Foldable.foldl(foldableFDict)((accumulator$5) => (element$3) => firstFunction$1(accumulator$5)(element$3))(accumulator$3)(value$1._1))(value$1._2);
               }
-              throw new Error("Pattern match failure");
+              throw $runtime.patternFailure();
             };
           };
         };
@@ -62,10 +60,9 @@ export function bifoldableWrapTypeType(foldableFDict) {
           return (secondFunction$2) => {
             return (value$2) => {
               if (value$2.tag === "Wrap") {
-                const { _1: field0$2, _2: field1$2 } = value$2;
-                return /* @__PURE__ */ Data_Semigroup.append(/* @__PURE__ */ monoidMDict.Semigroup0())(/* @__PURE__ */ Data_Foldable.foldMap(foldableFDict)(monoidMDict)((element$4) => firstFunction$2(element$4))(field0$2))(/* @__PURE__ */ Data_Foldable.foldMap(foldableGDict)(monoidMDict)((element$5) => secondFunction$2(element$5))(field1$2));
+                return /* @__PURE__ */ Data_Semigroup.append(/* @__PURE__ */ monoidMDict.Semigroup0())(/* @__PURE__ */ Data_Foldable.foldMap(foldableFDict)(monoidMDict)((element$4) => firstFunction$2(element$4))(value$2._1))(/* @__PURE__ */ Data_Foldable.foldMap(foldableGDict)(monoidMDict)((element$5) => secondFunction$2(element$5))(value$2._2));
               }
-              throw new Error("Pattern match failure");
+              throw $runtime.patternFailure();
             };
           };
         };
@@ -84,14 +81,13 @@ export function bitraversableWrapTypeType(traversableFDict) {
             return (value) => {
               const Apply0Dict = /* @__PURE__ */ applicativeFDict.Apply0();
               if (value.tag === "Wrap") {
-                const { _1: field0, _2: field1 } = value;
                 return /* @__PURE__ */ Control_Apply.apply(Apply0Dict)(/* @__PURE__ */ Data_Functor.map(/* @__PURE__ */ Apply0Dict.Functor0())((field0Result) => (field1Result) => ({
                   tag: "Wrap",
                   _1: field0Result,
                   _2: field1Result
-                }))(/* @__PURE__ */ Data_Traversable.traverse(traversableFDict)(applicativeFDict)((element) => firstFunction(element))(field0)))(/* @__PURE__ */ Data_Traversable.traverse(traversableGDict)(applicativeFDict)((element$1) => secondFunction(element$1))(field1));
+                }))(/* @__PURE__ */ Data_Traversable.traverse(traversableFDict)(applicativeFDict)((element) => firstFunction(element))(value._1)))(/* @__PURE__ */ Data_Traversable.traverse(traversableGDict)(applicativeFDict)((element$1) => secondFunction(element$1))(value._2));
               }
-              throw new Error("Pattern match failure");
+              throw $runtime.patternFailure();
             };
           };
         };

@@ -5,4 +5,4 @@ source: tests-integration/src/fixtures.rs
 
 @export instance equalInt = { equal: \left%1:Unboxed(Int) right%2:Unboxed(Int) -> true }
 
-@export ordinaryConstrainedOperator = equal equalInt 1 2
+@export ordinaryConstrainedOperator = true

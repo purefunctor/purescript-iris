@@ -1,3 +1,4 @@
+import * as $runtime from "../runtime.js";
 export const Just = ($value0) => ({
   tag: "Just",
   _1: $value0
@@ -12,6 +13,6 @@ export function recover(fallback) {
     if (true) {
       return fallback;
     }
-    throw new Error("Pattern match failure");
+    throw $runtime.patternFailure();
   };
 }

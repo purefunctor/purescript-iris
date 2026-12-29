@@ -1,0 +1,34 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+@export direct = \a%0:Unboxed(Int) b%1:Unboxed(Int) -> [a%0:Unboxed(Int), b%1:Unboxed(Int)]
+
+@export partial = \a%2:Unboxed(Int) -> $closed_Library_worker_0 a%2:Unboxed(Int)
+
+@export escaped = pair markTypeInt
+
+wrap = uncurried \f%3:Heap, n%4:Unboxed(Int), r%5:Heap ->
+  { n: f%3:Heap n%4:Unboxed(Int), r: r%5:Heap }
+
+@export records = \f%8:Heap ->
+  [uncurried.call wrap(f%8:Heap, (f%8:Heap 2), { z: f%8:Heap 7 }),
+    uncurried.call wrap(f%8:Heap, (f%8:Heap 3), { z: f%8:Heap 8 })]
+
+keep = \lacksRDict%11:Heap -> \n%9:Unboxed(Int) r%10:Heap -> { n: n%9:Unboxed(Int), r: r%10:Heap }
+
+@export capture = \n%12:Unboxed(Int) -> keep <trivial evidence> n%12:Unboxed(Int)
+
+recursive[7] loop = \lacksRDict%16:Heap ->
+  \$boolean%13:Unboxed(Boolean) $record%14:Heap ->
+    case $boolean%13:Unboxed(Boolean) of
+      true ->
+        loop lacksRDict%16:Heap false $record%14:Heap
+      false ->
+        $record%14:Heap
+
+forward = \lacksRDict%19:Heap ->
+  \n%18:Unboxed(Int) r%20:Heap ->
+    { n: n%18:Unboxed(Int), r: loop lacksRDict%19:Heap true r%20:Heap }
+
+@export forwarded = \n%21:Unboxed(Int) ->
+  forward <trivial evidence> n%21:Unboxed(Int) { z: n%21:Unboxed(Int) }

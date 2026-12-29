@@ -5,13 +5,13 @@ source: tests-integration/src/fixtures.rs
 
 @export multiply = \left%3:Unboxed(Int) right%2:Unboxed(Int) -> right%2:Unboxed(Int)
 
-@export precedence = add 1 (multiply 2 3)
+@export precedence = 1
 
-@export leftAssociative = add (add 1 2) 3
+@export leftAssociative = 1
 
 @export append = \left%4:Unboxed(Int) right%5:Unboxed(Int) -> left%4:Unboxed(Int)
 
-@export rightAssociative = append 1 (append 2 3)
+@export rightAssociative = 1
 
 @export foreign interleaved
 

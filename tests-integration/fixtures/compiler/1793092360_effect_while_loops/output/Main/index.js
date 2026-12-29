@@ -14,11 +14,9 @@ export function countdown(start) {
         break;
       }
       const current = counter;
-      let $unit;
       const section105 = seen;
       const $value$1 = [...section105, current];
       seen = $value$1;
-      $unit = Data_Unit.unit;
       const $value$2 = current - (1 | 0) | 0;
       counter = $value$2;
     }

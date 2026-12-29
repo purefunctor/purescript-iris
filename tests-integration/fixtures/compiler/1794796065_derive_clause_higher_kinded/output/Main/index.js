@@ -1,3 +1,4 @@
+import * as $runtime from "../runtime.js";
 import * as Control_Applicative from "../Control.Applicative/index.js";
 import * as Control_Apply from "../Control.Apply/index.js";
 import * as Data_Eq from "../Data.Eq/index.js";
@@ -6,7 +7,6 @@ import * as Data_Functor from "../Data.Functor/index.js";
 import * as Data_Monoid from "../Data.Monoid/index.js";
 import * as Data_Semigroup from "../Data.Semigroup/index.js";
 import * as Data_Traversable from "../Data.Traversable/index.js";
-import * as $runtime from "../runtime.js";
 export const Nil = "Nil";
 export const Cons = ($value0) => ($value1) => ({
   tag: "Cons",
@@ -28,14 +28,8 @@ export function eqList(eqADict) {
         return true;
       }
       if (left.tag === "Cons" && right.tag === "Cons") {
-        const { _1: left0, _2: left1 } = left;
-        const { _1: right0, _2: right1 } = right;
-        if (/* @__PURE__ */ Data_Eq.eq(eqADict)(left0)(right0)) {
-          if (/* @__PURE__ */ Data_Eq.eq(/* @__PURE__ */ eqList(eqADict))(left1)(right1)) {
-            return true;
-          } else {
-            return false;
-          }
+        if (/* @__PURE__ */ Data_Eq.eq(eqADict)(left._1)(right._1)) {
+          return /* @__PURE__ */ Data_Eq.eq(/* @__PURE__ */ eqList(eqADict))(left._2)(right._2);
         } else {
           return false;
         }
@@ -44,25 +38,24 @@ export function eqList(eqADict) {
     };
   } };
 }
-const $lazy_functorList = $runtime.binding("functorList", () => {
+export const functorList = /* @__PURE__ */ (() => {
   return { map: ($function) => {
     return (value) => {
       if (value === "Nil") {
         return "Nil";
       }
       if (value.tag === "Cons") {
-        const { _1: field0, _2: field1 } = value;
         return {
           tag: "Cons",
-          _1: $function(field0),
-          _2: /* @__PURE__ */ Data_Functor.map($lazy_functorList())((element) => $function(element))(field1)
+          _1: $function(value._1),
+          _2: /* @__PURE__ */ Data_Functor.map(functorList)((element) => $function(element))(value._2)
         };
       }
-      throw new Error("Pattern match failure");
+      throw $runtime.patternFailure();
     };
   } };
-});
-const $lazy_foldableList = $runtime.binding("foldableList", () => {
+})();
+export const foldableList = /* @__PURE__ */ (() => {
   return {
     foldr: ($function) => {
       return (accumulator) => {
@@ -71,10 +64,9 @@ const $lazy_foldableList = $runtime.binding("foldableList", () => {
             return accumulator;
           }
           if (value.tag === "Cons") {
-            const { _1: field0, _2: field1 } = value;
-            return $function(field0)(/* @__PURE__ */ Data_Foldable.foldr($lazy_foldableList())((element) => (accumulator$1) => $function(element)(accumulator$1))(accumulator)(field1));
+            return $function(value._1)(/* @__PURE__ */ Data_Foldable.foldr(foldableList)((element) => (accumulator$1) => $function(element)(accumulator$1))(accumulator)(value._2));
           }
-          throw new Error("Pattern match failure");
+          throw $runtime.patternFailure();
         };
       };
     },
@@ -85,10 +77,9 @@ const $lazy_foldableList = $runtime.binding("foldableList", () => {
             return accumulator$2;
           }
           if (value$1.tag === "Cons") {
-            const { _1: field0$1, _2: field1$1 } = value$1;
-            return /* @__PURE__ */ Data_Foldable.foldl($lazy_foldableList())((accumulator$3) => (element$1) => $function$1(accumulator$3)(element$1))($function$1(accumulator$2)(field0$1))(field1$1);
+            return /* @__PURE__ */ Data_Foldable.foldl(foldableList)((accumulator$3) => (element$1) => $function$1(accumulator$3)(element$1))($function$1(accumulator$2)(value$1._1))(value$1._2);
           }
-          throw new Error("Pattern match failure");
+          throw $runtime.patternFailure();
         };
       };
     },
@@ -99,19 +90,18 @@ const $lazy_foldableList = $runtime.binding("foldableList", () => {
             return /* @__PURE__ */ Data_Monoid.mempty(monoidMDict);
           }
           if (value$2.tag === "Cons") {
-            const { _1: field0$2, _2: field1$2 } = value$2;
-            return /* @__PURE__ */ Data_Semigroup.append(/* @__PURE__ */ monoidMDict.Semigroup0())($function$2(field0$2))(/* @__PURE__ */ Data_Foldable.foldMap($lazy_foldableList())(monoidMDict)((element$2) => $function$2(element$2))(field1$2));
+            return /* @__PURE__ */ Data_Semigroup.append(/* @__PURE__ */ monoidMDict.Semigroup0())($function$2(value$2._1))(/* @__PURE__ */ Data_Foldable.foldMap(foldableList)(monoidMDict)((element$2) => $function$2(element$2))(value$2._2));
           }
-          throw new Error("Pattern match failure");
+          throw $runtime.patternFailure();
         };
       };
     }
   };
-});
-const $lazy_traversableList = $runtime.binding("traversableList", () => {
+})();
+export const traversableList = /* @__PURE__ */ (() => {
   return {
-    Functor0: () => $lazy_functorList(),
-    Foldable1: () => $lazy_foldableList(),
+    Functor0: () => functorList,
+    Foldable1: () => foldableList,
     traverse: (applicativeMDict) => {
       return ($function) => {
         return (value) => {
@@ -120,42 +110,36 @@ const $lazy_traversableList = $runtime.binding("traversableList", () => {
             return /* @__PURE__ */ Control_Applicative.pure(applicativeMDict)("Nil");
           }
           if (value.tag === "Cons") {
-            const { _1: field0, _2: field1 } = value;
             return /* @__PURE__ */ Control_Apply.apply(Apply0Dict)(/* @__PURE__ */ Data_Functor.map(/* @__PURE__ */ Apply0Dict.Functor0())((field0Result) => (field1Result) => ({
               tag: "Cons",
               _1: field0Result,
               _2: field1Result
-            }))($function(field0)))(/* @__PURE__ */ Data_Traversable.traverse($lazy_traversableList())(applicativeMDict)((element) => $function(element))(field1));
+            }))($function(value._1)))(/* @__PURE__ */ Data_Traversable.traverse(traversableList)(applicativeMDict)((element) => $function(element))(value._2));
           }
-          throw new Error("Pattern match failure");
+          throw $runtime.patternFailure();
         };
       };
     },
-    sequence: (applicativeMDict$1) => (value$1) => /* @__PURE__ */ Data_Traversable.traverse($lazy_traversableList())(applicativeMDict$1)((effect0) => effect0)(value$1)
+    sequence: (applicativeMDict$1) => (value$1) => /* @__PURE__ */ Data_Traversable.traverse(traversableList)(applicativeMDict$1)((effect0) => effect0)(value$1)
   };
-});
-export const functorList = $lazy_functorList();
-export const foldableList = $lazy_foldableList();
-export const traversableList = $lazy_traversableList();
+})();
 export const bifunctorEither2 = /* @__PURE__ */ (() => {
   return { bimap: (firstFunction) => {
     return (secondFunction) => {
       return (value) => {
         if (value.tag === "Left2") {
-          const { _1: field0 } = value;
           return {
             tag: "Left2",
-            _1: firstFunction(field0)
+            _1: firstFunction(value._1)
           };
         }
         if (value.tag === "Right2") {
-          const { _1: field0$1 } = value;
           return {
             tag: "Right2",
-            _1: secondFunction(field0$1)
+            _1: secondFunction(value._1)
           };
         }
-        throw new Error("Pattern match failure");
+        throw $runtime.patternFailure();
       };
     };
   } };

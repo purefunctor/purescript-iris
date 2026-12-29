@@ -1,12 +1,14 @@
+import * as $runtime from "../runtime.js";
 import * as Data_Functor from "../Data.Functor/index.js";
-import * as Effect from "../Effect/index.js";
+import * as Data_Unit from "../Data.Unit/index.js";
+import "../Effect/index.js";
 import * as Effect_Exception from "../Effect.Exception/index.js";
 import * as Iris_Effect_Eff from "../Iris.Effect.Eff/index.js";
 import * as Iris_Effect_Time from "../Iris.Effect.Time/index.js";
 export function deadline(milliseconds) {
   return (action) => {
     return (report) => {
-      return /* @__PURE__ */ Data_Functor.void(Effect.functorEffect)(Iris_Effect_Eff.run(Iris_Effect_Time.timeout(milliseconds)(action))((section96) => {
+      const $action = Iris_Effect_Eff.run(Iris_Effect_Time.timeout(milliseconds)(action))((section96) => {
         if (section96.tag === "Succeeded" && section96._1 === "Nothing") {
           return report("expired");
         }
@@ -15,18 +17,20 @@ export function deadline(milliseconds) {
           return report(value);
         }
         if (section96.tag === "Failed") {
-          const { _1: error } = section96;
-          return report("failed: " + error);
+          return report("failed: " + section96._1);
         }
         if (section96.tag === "Died") {
-          const { _1: defect$1 } = section96;
-          return report("died: " + Effect_Exception.message(defect$1));
+          return report("died: " + Effect_Exception.message(section96._1));
         }
         if (section96 === "Cancelled") {
           return report("cancelled");
         }
-        throw new Error("Pattern match failure");
-      }));
+        throw $runtime.patternFailure();
+      });
+      return () => {
+        $action();
+        return Data_Unit.unit;
+      };
     };
   };
 }
@@ -95,11 +99,11 @@ export function finishes(report) {
   };
   return $function(/* @__PURE__ */ $function$1($result))(report);
 }
-export const fails = deadline(6e4 | 0)((environment) => ({
+export const fails = /* @__PURE__ */ deadline(6e4 | 0)((environment) => ({
   tag: "Throw",
   _1: "early"
 }));
-export const cancelled = deadline(6e4 | 0)(Iris_Effect_Eff.fromExit("Cancelled"));
+export const cancelled = /* @__PURE__ */ deadline(6e4 | 0)(/* @__PURE__ */ Iris_Effect_Eff.fromExit("Cancelled"));
 export const defect = /* @__PURE__ */ (() => {
   const $function = deadline(6e4 | 0);
   const effArgument = Effect_Exception.throw("broken");

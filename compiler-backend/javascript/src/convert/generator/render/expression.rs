@@ -9,7 +9,9 @@ use smol_str::{SmolStr, format_smolstr};
 use std::rc::Rc;
 
 use crate::error::{ModuleResult, UnsupportedState};
-use crate::tree::{ArrayElement, ExpressionId, ObjectProperty, Tree};
+use crate::tree::{
+    ArrayElement, BinaryOperator, ExpressionId, ObjectProperty, Tree, UnaryOperator,
+};
 use crate::writer::{BindingCallTarget, Writer};
 
 use super::case::{render_case, render_guarded};
@@ -98,7 +100,9 @@ impl Generator<'_> {
                     let value = self.rendered_expression(tree, writer, source, context)?;
                     let value =
                         self.materialize_pattern_value(tree, writer, source, value, context);
-                    let plan = self.pattern_plan(tree, *pattern, value, None, context)?;
+                    let immediate = (!destination.is_effect()).then_some(*body);
+                    let plan =
+                        self.pattern_plan(tree, *pattern, value, None, immediate, context)?;
                     self.render_pattern_scope(
                         tree,
                         writer,
@@ -338,12 +342,22 @@ impl Generator<'_> {
                 Ok(RenderedExpression { value, pending_evaluation: false })
             }
             ExpressionKind::Application { function, arguments, synthetic } => {
-                let mut function = self.rendered_expression(tree, writer, *function, context)?;
-                if *synthetic {
+                if let Some((target, forwarded, 0)) = self.forwarded_call(expression, context)
+                    && forwarded.is_empty()
+                {
+                    let function = self.expression_value(tree, writer, target, context)?;
+                    let value = tree.call(function, Vec::new());
+                    return Ok(RenderedExpression { value, pending_evaluation: true });
+                }
+
+                let pure = *synthetic || self.pure_partials.contains(&expression);
+                let mut function = self.render_call_target(tree, writer, *function, context)?;
+
+                if pure {
                     tree.clear_call_purity(&function.value);
                 }
                 if arguments.is_empty() {
-                    let value = if *synthetic {
+                    let value = if pure {
                         tree.pure_call(function.value, Vec::new())
                     } else {
                         tree.call(function.value, Vec::new())
@@ -368,7 +382,7 @@ impl Generator<'_> {
                         self.render_non_inline_expression(tree, writer, *argument, context)?
                     };
                     let outermost = index + 1 == arguments.len();
-                    let value = if *synthetic && outermost {
+                    let value = if pure && outermost {
                         tree.pure_call(function.value, vec![argument.value])
                     } else {
                         tree.call(function.value, vec![argument.value])
@@ -378,7 +392,11 @@ impl Generator<'_> {
                 Ok(function)
             }
             ExpressionKind::UncurriedApplication { function, arguments, synthetic } => {
-                let mut function = self.rendered_expression(tree, writer, *function, context)?;
+                if let Some(fold) = self.zip_fold(*function, arguments) {
+                    return self.render_zip_fold(tree, writer, context, fold);
+                }
+
+                let mut function = self.render_call_target(tree, writer, *function, context)?;
                 if *synthetic {
                     tree.clear_call_purity(&function.value);
                 }
@@ -469,6 +487,93 @@ impl Generator<'_> {
                 unreachable!("invariant violated: atomic functional expression was not inlineable")
             }
         }
+    }
+
+    fn render_call_target<'t>(
+        &self,
+        tree: &mut Tree<'t>,
+        writer: &mut Writer<'t>,
+        function: FunctionalExpressionId,
+        context: &mut FunctionContext,
+    ) -> ModuleResult<RenderedExpression> {
+        let mut target = self.rendered_expression(tree, writer, function, context)?;
+        target.value = self.call_target(tree, function, target.value);
+
+        Ok(target)
+    }
+
+    pub fn call_target(
+        &self,
+        tree: &mut Tree,
+        function: FunctionalExpressionId,
+        value: ExpressionId,
+    ) -> ExpressionId {
+        if let ExpressionKind::Project { field, .. } = &self.module.storage[function].kind
+            && matches!(field.identity, FieldIdentity::Member(..))
+        {
+            return tree.unbound(value);
+        }
+
+        value
+    }
+
+    fn render_zip_fold<'t>(
+        &self,
+        tree: &mut Tree<'t>,
+        writer: &mut Writer<'t>,
+        context: &mut FunctionContext,
+        fold: super::inline::ZipFold,
+    ) -> ModuleResult<RenderedExpression> {
+        for expression in fold.prefix {
+            if !matches!(self.module.storage[expression].kind, ExpressionKind::Abstraction { .. }) {
+                let value = self.expression_value(tree, writer, expression, context)?;
+                writer.expression_statement(tree, value);
+            }
+        }
+
+        let names = ["$combine", "$left", "$right"].map(|name| context.allocate(name));
+        for (name, operand) in names.iter().zip(fold.operands) {
+            let value = self.expression_value(tree, writer, operand, context)?;
+            writer.constant(tree, name, value, false);
+        }
+
+        let [combine, left, right] = names;
+        let [xs, ys] = [&left, &right].map(|name| {
+            let array = tree.identifier(name);
+            tree.member(array, "length")
+        });
+        let x = tree.duplicate(&xs);
+        let y = tree.duplicate(&ys);
+        let shorter = tree.binary(BinaryOperator::LessThan, x, y);
+        let bound = tree.conditional(shorter, xs, ys);
+        let length = context.allocate("$length");
+        writer.constant(tree, &length, bound, false);
+
+        let result = context.allocate("$result");
+        let initial = tree.boolean(fold.all);
+        writer.mutable_value(tree, &result, initial);
+
+        let index = context.allocate("$index");
+        let start = tree.number("0");
+        let end = tree.identifier(length);
+        writer.for_loop(tree, &index, start, end, |tree, writer| {
+            let mut pair = tree.identifier(combine);
+            for name in [left, right] {
+                let array = tree.identifier(name);
+                let position = tree.identifier(&index);
+                let element = tree.index(array, position);
+                pair = tree.call(pair, vec![element]);
+            }
+
+            let decisive =
+                if fold.all { tree.unary(UnaryOperator::LogicalNot, pair) } else { pair };
+            writer.if_block(tree, decisive, |tree, writer| {
+                let value = tree.boolean(!fold.all);
+                writer.assign(tree, &result, value);
+            });
+        });
+
+        Ok(RenderedExpression { value: tree.identifier(result), pending_evaluation: false })
     }
 
     fn render_sequence<'a, 't>(
@@ -605,7 +710,7 @@ impl Generator<'_> {
                     Step::Combine(operator, left, left_depth) => {
                         let result = binary_expression(
                             tree,
-                            self.runtime_namespace.as_ref(),
+                            &self.runtime_namespace,
                             operator,
                             left,
                             value.value,
@@ -694,6 +799,11 @@ impl Generator<'_> {
             ExpressionKind::Index { value, index } => {
                 self.expression_rendering_is_eager(*value, context)
                     || self.expression_rendering_is_eager(*index, context)
+            }
+            ExpressionKind::UncurriedApplication { function, arguments, .. }
+                if self.zip_fold(*function, arguments).is_some() =>
+            {
+                true
             }
             ExpressionKind::Application { function, arguments, .. }
             | ExpressionKind::UncurriedApplication { function, arguments, .. } => {
@@ -960,7 +1070,7 @@ impl Generator<'_> {
     }
 }
 
-fn render_let(
+pub fn render_let(
     renderer: &mut FunctionRenderer<'_, '_, '_>,
     recursive: bool,
     bindings: &[Binding],
@@ -1138,10 +1248,6 @@ fn render_lazy_let(
     bindings: &[Binding],
 ) -> ModuleResult<()> {
     let FunctionRenderer { generator, tree, writer, context } = renderer;
-    let runtime = generator
-        .runtime_namespace
-        .as_deref()
-        .expect("invariant violated: recursive local values require the JavaScript runtime");
     let mut bindings = bindings.iter().collect_vec();
     bindings.sort_by_key(|binding| binding.source_order);
     let names =
@@ -1155,7 +1261,7 @@ fn render_lazy_let(
     }
     for (binding, accessor) in bindings.iter().zip(&accessors) {
         let _origin = tree.enter_origin(generator.binding_origin(binding));
-        let runtime = tree.identifier(runtime);
+        let runtime = tree.identifier(&generator.runtime_namespace);
         let binding_function = tree.member(runtime, "binding");
         let source_name = tree.string(binding.parameter.name.as_str());
         let binding_function = tree.expression(binding_function);
@@ -1205,6 +1311,10 @@ pub(super) fn local_expression(
     match context.locals.get(&parameter.id) {
         Some(LocalBinding::Direct(name)) => Ok(tree.identifier(name)),
         Some(LocalBinding::Inline(expression)) => Ok(tree.duplicate(expression)),
+        Some(LocalBinding::Projection { object, field }) => {
+            let object = tree.identifier(object);
+            Ok(tree.member(object, format!("_{field}")))
+        }
         Some(LocalBinding::Lazy(name)) => {
             let accessor = tree.identifier(name);
             Ok(tree.call(accessor, Vec::new()))

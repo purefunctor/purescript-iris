@@ -7,8 +7,7 @@ source: tests-integration/src/fixtures.rs
   traced "after argument" (traced "inside" value%1:Unboxed(Int))
 
 @export tracedCrash = \value%3:Unboxed(Int) ->
-  integer.add (crashWith <trivial evidence> (traced "message" "crashed")) (traced "unreached"
-    value%3:Unboxed(Int))
+  integer.add (_crashWith (traced "message" "crashed")) (traced "unreached" value%3:Unboxed(Int))
 
 @export tracedFunction = traced "function"
   (\value%5:Unboxed(Int) -> traced "body" value%5:Unboxed(Int))

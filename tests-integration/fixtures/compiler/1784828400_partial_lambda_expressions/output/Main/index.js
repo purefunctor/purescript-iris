@@ -1,3 +1,4 @@
+import * as $runtime from "../runtime.js";
 export const Nothing = "Nothing";
 export const Just = ($value0) => ({
   tag: "Just",
@@ -6,20 +7,18 @@ export const Just = ($value0) => ({
 export function checked(partialDict) {
   return ($maybe) => {
     if ($maybe.tag === "Just") {
-      const { _1: value } = $maybe;
-      return value;
+      return $maybe._1;
     } else {
-      throw new Error("Pattern match failure");
+      throw $runtime.patternFailure();
     }
   };
 }
 export function inferred(partialDict) {
   return ($maybe) => {
     if ($maybe.tag === "Just") {
-      const { _1: value } = $maybe;
-      return value;
+      return $maybe._1;
     } else {
-      throw new Error("Pattern match failure");
+      throw $runtime.patternFailure();
     }
   };
 }

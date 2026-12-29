@@ -2,90 +2,90 @@
 source: tests-integration/src/fixtures.rs
 ---
 observe = \action%0:Heap report%2:Heap ->
-  void functorEffect
-    (run action%0:Heap
-      (\section93%1:Heap ->
-        case section93%1:Heap of
-          Cancelled ->
-            report%2:Heap "cancelled"
-          Died defect%3:Uniform ->
-            report%2:Heap (message defect%3:Uniform)
-          _ ->
-            report%2:Heap "unexpected"))
+  effect.bind (run action%0:Heap
+    (\section93%1:Heap ->
+      case section93%1:Heap of
+        Cancelled ->
+          report%2:Heap "cancelled"
+        Died defect%3:Uniform ->
+          report%2:Heap (message defect%3:Uniform)
+        _ ->
+          report%2:Heap "unexpected"))
+    \ignored%4:Uniform -> effect.pure unit
 
-@export duringStartup = \report%5:Heap ->
+@export duringStartup = \report%6:Heap ->
   observe
-    (\environment%19:Heap ->
+    (\environment%20:Heap ->
       Run (uncurried \ ->
-        uncurried.call effect.pure (Bind (new environment%19:Heap) (\parent%6:Uniform ->
+        uncurried.call effect.pure (Bind (new environment%20:Heap) (\parent%7:Uniform ->
           Run (uncurried \ ->
             let
-              effArgument%17:Uniform = fork
+              effArgument%18:Uniform = fork
                 (let
-                  effArgument%11:Uniform = await parent%6:Uniform
-                in \environment%12:Heap ->
+                  effArgument%12:Uniform = await parent%7:Uniform
+                in \environment%13:Heap ->
                   Run (uncurried \ ->
-                    uncurried.call effect.pure (Bind (effArgument%11:Uniform
-                      environment%12:Heap) (\self%7:Uniform ->
+                    uncurried.call effect.pure (Bind (effArgument%12:Uniform
+                      environment%13:Heap) (\self%8:Uniform ->
                       Run (uncurried \ ->
                         let
-                          effArgument%9:Uniform = applySecond applyEffect (report%5:Heap "cleanup")
+                          effArgument%10:Uniform = applySecond applyEffect (report%6:Heap "cleanup")
                             (throw "startup")
                         in uncurried.call effect.pure (race
                           (finally
-                            (\environment%10:Heap ->
+                            (\environment%11:Heap ->
                               Run (uncurried \ ->
-                                uncurried.call effect.bind effArgument%9:Uniform
-                                  \value%41:Uniform -> effect.pure (Pure value%41:Uniform)()))
+                                uncurried.call effect.bind effArgument%10:Uniform
+                                  \value%42:Uniform -> effect.pure (Pure value%42:Uniform)()))
                             (sleep 60000))
-                          (kill self%7:Uniform)
-                          environment%12:Heap)())))()))
-            in uncurried.call effect.pure (Bind (effArgument%17:Uniform
-              environment%19:Heap) (\racer%13:Uniform ->
+                          (kill self%8:Uniform)
+                          environment%13:Heap)())))()))
+            in uncurried.call effect.pure (Bind (effArgument%18:Uniform
+              environment%20:Heap) (\racer%14:Uniform ->
               Run (uncurried \ ->
                 let
-                  effArgument%15:Uniform = complete parent%6:Uniform racer%13:Uniform
-                in uncurried.call effect.pure (Bind (effArgument%15:Uniform
-                  environment%19:Heap) (\$boolean%14:Unboxed(Boolean) ->
-                  join racer%13:Uniform environment%19:Heap))())))())))()))
-    report%5:Heap
+                  effArgument%16:Uniform = complete parent%7:Uniform racer%14:Uniform
+                in uncurried.call effect.pure (Bind (effArgument%16:Uniform
+                  environment%20:Heap) (\$boolean%15:Unboxed(Boolean) ->
+                  join racer%14:Uniform environment%20:Heap))())))())))()))
+    report%6:Heap
 
 @export beforeResume = observe
-  (\environment%40:Heap ->
+  (\environment%41:Heap ->
     Run (uncurried \ ->
-      uncurried.call effect.pure (Bind (new environment%40:Heap) (\gate%20:Uniform ->
+      uncurried.call effect.pure (Bind (new environment%41:Heap) (\gate%21:Uniform ->
         Run (uncurried \ ->
           let
-            effArgument%36:Uniform = await gate%20:Uniform
+            effArgument%37:Uniform = await gate%21:Uniform
           in let
-            effArgument%34:Uniform = throw "winner"
+            effArgument%35:Uniform = throw "winner"
           in let
-            effArgument%32:Uniform = fork
+            effArgument%33:Uniform = fork
               (race
-                (\environment%37:Heap ->
+                (\environment%38:Heap ->
                   Run (uncurried \ ->
-                    uncurried.call effect.pure (Bind (effArgument%36:Uniform
-                      environment%37:Heap) (\firstValue%38:Uniform ->
+                    uncurried.call effect.pure (Bind (effArgument%37:Uniform
+                      environment%38:Heap) (\firstValue%39:Uniform ->
                       Run (uncurried \ ->
-                        uncurried.call effect.bind effArgument%34:Uniform
-                          \secondValue%39:Uniform -> effect.pure (Pure secondValue%39:Uniform)())))(
+                        uncurried.call effect.bind effArgument%35:Uniform
+                          \secondValue%40:Uniform -> effect.pure (Pure secondValue%40:Uniform)())))(
                     )))
                 (sleep 60000))
-          in uncurried.call effect.pure (Bind (effArgument%32:Uniform
-            environment%40:Heap) (\racer%22:Uniform ->
+          in uncurried.call effect.pure (Bind (effArgument%33:Uniform
+            environment%41:Heap) (\racer%23:Uniform ->
             Run (uncurried \ ->
               let
-                effArgument%30:Uniform = complete gate%20:Uniform unit
-              in uncurried.call effect.pure (Bind (effArgument%30:Uniform
-                environment%40:Heap) (\$boolean%23:Unboxed(Boolean) ->
+                effArgument%31:Uniform = complete gate%21:Uniform unit
+              in uncurried.call effect.pure (Bind (effArgument%31:Uniform
+                environment%41:Heap) (\$boolean%24:Unboxed(Boolean) ->
                 Run (uncurried \ ->
                   let
-                    effArgument%28:Uniform = await gate%20:Uniform
-                  in uncurried.call effect.pure (Bind (effArgument%28:Uniform
-                    environment%40:Heap) (\$unit%24:Uniform ->
+                    effArgument%29:Uniform = await gate%21:Uniform
+                  in uncurried.call effect.pure (Bind (effArgument%29:Uniform
+                    environment%41:Heap) (\$unit%25:Uniform ->
                     Run (uncurried \ ->
                       let
-                        effArgument%26:Uniform = kill racer%22:Uniform
-                      in uncurried.call effect.pure (Bind (effArgument%26:Uniform
-                        environment%40:Heap) (\$unit%25:Uniform ->
-                        join racer%22:Uniform environment%40:Heap))())))())))())))())))()))
+                        effArgument%27:Uniform = kill racer%23:Uniform
+                      in uncurried.call effect.pure (Bind (effArgument%27:Uniform
+                        environment%41:Heap) (\$unit%26:Uniform ->
+                        join racer%23:Uniform environment%41:Heap))())))())))())))())))()))

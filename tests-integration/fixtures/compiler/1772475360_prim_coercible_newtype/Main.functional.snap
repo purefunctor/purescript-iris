@@ -1,10 +1,10 @@
 ---
 source: tests-integration/src/fixtures.rs
 ---
-@export wrapAge = coerce <trivial evidence>
+@export wrapAge = unsafeCoerce
 
-@export unwrapAge = coerce <trivial evidence>
+@export unwrapAge = unsafeCoerce
 
-@export wrapValue = coerce <trivial evidence>
+@export wrapValue = unsafeCoerce
 
-@export unwrapValue = coerce <trivial evidence>
+@export unwrapValue = unsafeCoerce

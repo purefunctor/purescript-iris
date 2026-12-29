@@ -10,8 +10,4 @@ source: tests-integration/src/fixtures.rs
 
 @export use = \match3FGHDict%7:Heap -> \$f%4:Uniform@(_) $g%5:Uniform@(_) $h%6:Uniform@(_) -> 0
 
-@export test = \showADict%9:Heap showBDict%11:Heap showCDict%13:Heap ->
-  use (match3TypeTypeType typeEquals typeEquals typeEquals)
-    (\x%8:Heap -> show showADict%9:Heap x%8:Heap)
-    (\y%10:Heap -> show showBDict%11:Heap y%10:Heap)
-    (\z%12:Heap -> show showCDict%13:Heap z%12:Heap)
+@export test = \showADict%9:Heap showBDict%11:Heap showCDict%13:Heap -> 0

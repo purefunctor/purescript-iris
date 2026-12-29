@@ -5,15 +5,17 @@ source: tests-integration/src/fixtures.rs
   | ^ 3:1 import Prelude
 2 | import * as Data_Maybe from "../Data.Maybe/index.js";
   | ^ 5:1 import Data.Maybe hiding (fromMaybe)
-3 | import * as Data_Show from "../Data.Show/index.js";
+3 | import "../Data.Show/index.js";
   | ^ 4:1 import Data.Show (class Show)
-4 | export const described = /* @__PURE__ */ Data_Show.show(Data_Show.showInt);
+4 | import { showIntImpl as Data_Show_showIntImpl } from "../Data.Show/foreign.js";
+  | ^ 4:1 import Data.Show (class Show)
+5 | export const described = Data_Show_showIntImpl;
   | ^ 8:1 described = show
   |                          ^ 8:13 show
-5 | export const fallback = Data_Maybe.maybe(0 | 0)(/* @__PURE__ */ Control_Category.identity(Control_Category.categoryFn));
+6 | export const fallback = /* @__PURE__ */ Data_Maybe.maybe(0 | 0)(/* @__PURE__ */ Control_Category.identity(Control_Category.categoryFn));
   | ^ 11:1 fallback = maybe 0 identity
   |                         ^ 11:12 maybe 0 identity
-  |                                          ^ 11:18 0 identity
-  |                                               ^ 11:12 maybe 0 identity
-  |                                                 ^ 11:20 identity
-  |                                                                                                                       ^ 11:12 maybe 0 identity
+  |                                                          ^ 11:18 0 identity
+  |                                                               ^ 11:12 maybe 0 identity
+  |                                                                 ^ 11:20 identity
+  |                                                                                                                                       ^ 11:12 maybe 0 identity

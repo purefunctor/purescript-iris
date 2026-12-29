@@ -1,0 +1,67 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+append :: Prim.Array Prim.Int -> Prim.Array Prim.Int
+append = \xs ->
+  run
+    (bind {bindST} new \arr ->
+      discard {discardUnit} {bindST} (foreach xs \x -> ignore {functorST} (push x arr)) \_ ->
+        discard {discardUnit} {bindST} (ignore {functorST} (push 3 arr)) \_ ->
+          discard {discardUnit} {bindST} (ignore {functorST} (push 7 arr)) \_ -> unsafeFreeze arr)
+
+callbacks :: (Prim.Int -> Prim.Int) -> Prim.Array (Prim.Int -> Data.Unit.Unit)
+callbacks = \f ->
+  [ignore {functorFn} f, ignore {functorFn} \x ->
+    f (add {semiringInt} x 1), ignore {functorFn} \x -> f (add {semiringInt} x 2)]
+
+indexed :: Prim.Array Prim.Int -> Prim.Array Prim.Int
+indexed = \xs ->
+  run
+    (bind {bindST} new \arr ->
+      discard {discardUnit} {bindST}
+        (foreach xs \x ->
+          let
+            first :: Control.Monad.ST.Internal.ST r Prim.Int
+            first = push x arr
+          in
+            step {bindST} first \len ->
+              let
+                action :: Control.Monad.ST.Internal.ST r Prim.Int
+                action = push (mul {semiringInt} len 10) arr
+              in
+                ignore {functorST} action) \_ ->
+        discard {discardUnit} {bindST}
+          (ignore {functorST} (step {bindST} (push 7 arr) \len -> push len arr)) \_ ->
+          discard {discardUnit} {bindST}
+            (ignore {functorST}
+              (twice {bindST} (push 8 arr) \len -> push (add {semiringInt} len 10) arr)) \_ ->
+            unsafeFreeze arr)
+
+destructure :: Effect.Effect { left :: Prim.Int, right :: Prim.Int } -> Effect.Effect Prim.Int
+destructure = \action ->
+  step {bindEffect} action \{ left, right } -> pure {applicativeEffect} (sub {ringInt} left right)
+
+messages :: Effect.Effect Prim.String ->
+(Prim.String -> Effect.Effect Data.Unit.Unit) ->
+Effect.Effect Data.Unit.Unit
+messages = \action -> \emit ->
+  let
+    prefix :: Prim.String -> Prim.String
+    prefix = \value ->
+      append {semigroupString} "Cannot find a matching entry in the current directory: " value
+  in
+    step {bindEffect} action \name ->
+      emit
+        (append {semigroupString} (prefix name)
+          (append {semigroupString} (prefix (append {semigroupString} name ".js"))
+            (prefix (append {semigroupString} name ".purs"))))
+
+report :: (Prim.String -> Effect.Effect Prim.String) ->
+(Prim.String -> Effect.Effect Data.Unit.Unit) ->
+Effect.Effect Data.Unit.Unit
+report = \lookup -> \emit ->
+  step {bindEffect} (lookup "index.js") \path ->
+    emit
+      (append {semigroupString}
+        "Cannot find a matching entry in the current directory. Run the build command first: "
+        path)

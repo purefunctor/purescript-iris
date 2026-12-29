@@ -29,9 +29,9 @@ source: tests-integration/src/fixtures.rs
           \section183%13:Unboxed(Int) -> reference.write
             remaining%10:Uniform
             (integer.subtract section183%13:Unboxed(Int) 1))
-          \$int%14:Unboxed(Int) -> void functorST
-            (effect.bind (reference.read steps%11:Uniform)
-              \section200%15:Unboxed(Int) -> reference.write
-                steps%11:Uniform
-                (integer.add section200%15:Unboxed(Int) 1))))
-        \$unit%16:Uniform -> reference.read steps%11:Uniform
+          \$int%14:Unboxed(Int) -> effect.bind (effect.bind (reference.read steps%11:Uniform)
+            \section200%15:Unboxed(Int) -> reference.write
+              steps%11:Uniform
+              (integer.add section200%15:Unboxed(Int) 1))
+            \ignored%16:Uniform -> effect.pure unit))
+        \$unit%17:Uniform -> reference.read steps%11:Uniform

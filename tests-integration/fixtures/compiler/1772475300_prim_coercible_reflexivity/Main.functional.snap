@@ -1,8 +1,8 @@
 ---
 source: tests-integration/src/fixtures.rs
 ---
-@export testInt = coerce <trivial evidence>
+@export testInt = unsafeCoerce
 
-@export testString = coerce <trivial evidence>
+@export testString = unsafeCoerce
 
-@export testPoly = coerce <trivial evidence>
+@export testPoly = unsafeCoerce

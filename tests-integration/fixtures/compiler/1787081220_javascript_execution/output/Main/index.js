@@ -1,3 +1,4 @@
+import * as $runtime from "../runtime.js";
 import * as Library from "../Library/index.js";
 import * as $foreign from "./foreign.js";
 export const None = "None";
@@ -36,7 +37,7 @@ export function nestedJoin(outer) {
           $result = 2 | 0;
           break $case;
         }
-        throw new Error("Pattern match failure");
+        throw $runtime.patternFailure();
       }
       const result = $result;
       return addInt(foreignValue)(result);
@@ -102,7 +103,7 @@ export function capturedMutual(captured) {
               $state = 1;
               continue;
             }
-            throw new Error("Pattern match failure");
+            throw $runtime.patternFailure();
           }
           // localFirst
           case 1: {
@@ -115,7 +116,7 @@ export function capturedMutual(captured) {
               $state = 0;
               continue;
             }
-            throw new Error("Pattern match failure");
+            throw $runtime.patternFailure();
           }
         }
       }
@@ -134,25 +135,22 @@ export function first(choice) {
     return 0 | 0;
   }
   if (choice.tag === "Pair") {
-    const { _1: left } = choice;
-    return left;
+    return choice._1;
   }
-  throw new Error("Pattern match failure");
+  throw $runtime.patternFailure();
 }
 export function partialPattern($choice) {
   if ($choice.tag === "Pair") {
-    const { _1: left } = $choice;
-    return left;
+    return $choice._1;
   } else {
-    throw new Error("Pattern match failure");
+    throw $runtime.patternFailure();
   }
 }
 export function unwrapWrapped($wrapped) {
   if ($wrapped.tag === "Wrapped") {
-    const { _1: value } = $wrapped;
-    return value;
+    return $wrapped._1;
   } else {
-    throw new Error("Pattern match failure");
+    throw $runtime.patternFailure();
   }
 }
 export function measure(dictionary) {
@@ -188,7 +186,7 @@ export const updated = /* @__PURE__ */ (() => {
     }
   };
 })();
-export const curried = apply(addCaptured(2 | 0))(40 | 0);
+export const curried = addCaptured(2 | 0)(40 | 0);
 export const pair = {
   tag: "Pair",
   _1: 7 | 0,
@@ -196,6 +194,6 @@ export const pair = {
 };
 export const crossModule = unwrapWrapped(Library.wrapped);
 export const forwardReference = Library.forward;
-export const measureInt = { measure: addInt(1 | 0) };
+export const measureInt = { measure: /* @__PURE__ */ addInt(1 | 0) };
 export const evidenceValue = /* @__PURE__ */ measure(measureInt)(41 | 0);
 export { $await as "await" };

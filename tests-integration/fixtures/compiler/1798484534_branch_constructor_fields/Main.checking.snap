@@ -1,0 +1,28 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Terms
+Empty :: forall @a. Main.Choice a
+Pair :: forall @a. a -> a -> Main.Choice a
+pick :: Prim.Boolean -> Main.Choice Prim.Int -> Prim.Int
+apply :: Prim.Boolean -> Main.Choice (Prim.Int -> Prim.Int) -> Prim.Int
+run :: Prim.Int -> Prim.Boolean -> Main.Choice (Effect.Effect Prim.Int) -> Effect.Effect Prim.Int
+share :: Prim.Boolean -> Main.Choice Prim.Int -> Prim.Int -> Prim.Int
+Action ::
+  (forall (r :: Control.Monad.ST.Internal.Region).
+    Control.Monad.ST.Internal.ST (r :: Control.Monad.ST.Internal.Region) Prim.Int) ->
+  Prim.Int ->
+  Main.Action
+runAction :: Main.Action -> Prim.Int
+Call :: (Prim.Int -> Prim.Int -> Prim.Int) -> Prim.Int -> Prim.Int -> Main.Call
+invoke :: Main.Call -> Prim.Int
+
+Types
+Choice :: Prim.Type -> Prim.Type
+Action :: Prim.Type
+Call :: Prim.Type
+
+Roles
+Choice = [Representational]
+Action = []
+Call = []

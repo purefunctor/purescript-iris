@@ -7,11 +7,7 @@ source: tests-integration/src/fixtures.rs
   {
     eq:
       \left%2:Uniform right%3:Uniform ->
-        case left%2:Uniform, right%3:Uniform of
-          left0%4:Uniform, right0%5:Uniform ->
-            if eq1 eq1FDict%0:Heap eqADict%1:Heap left0%4:Uniform right0%5:Uniform
-              then true
-              else false
+        eq1 eq1FDict%0:Heap eqADict%1:Heap left%2:Uniform right%3:Uniform
   }
 
 @export instance eq1AppType = \eq1FDict%6:Heap ->
@@ -22,13 +18,7 @@ source: tests-integration/src/fixtures.rs
     "Eq0": \() -> eqAppType (ord1FDict%8:Heap."Eq10"()) (ordADict%9:Heap."Eq0"()),
     compare:
       \left%10:Uniform right%11:Uniform ->
-        case left%10:Uniform, right%11:Uniform of
-          left0%12:Uniform, right0%13:Uniform ->
-            case compare1 ord1FDict%8:Heap ordADict%9:Heap left0%12:Uniform right0%13:Uniform of
-              EQ ->
-                EQ
-              ordering%14:Heap ->
-                ordering%14:Heap
+        compare1 ord1FDict%8:Heap ordADict%9:Heap left%10:Uniform right%11:Uniform
   }
 
 @export instance ord1AppType = \ord1FDict%15:Heap ->

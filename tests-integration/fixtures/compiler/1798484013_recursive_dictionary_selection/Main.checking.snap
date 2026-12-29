@@ -1,0 +1,20 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Terms
+step :: forall @a. Main.Step a => a -> a
+combine :: forall @a. Main.Step a => Data.Function.Uncurried.Fn2 a a a
+finish :: forall @a. Main.Step a => Effect.Effect a
+repeatStep :: forall a. Main.Step a => Prim.Int -> a -> a
+reduce :: forall a. Main.Step a => Prim.Int -> a -> Effect.Effect a
+sumCopies :: forall a. Data.Semiring.Semiring a => Prim.Int -> a -> a -> a
+sumInts :: Prim.Int -> Prim.Int -> Prim.Int -> Prim.Int
+
+Types
+Step :: Prim.Type -> Prim.Constraint
+
+Classes
+class forall (a :: Prim.Type). Main.Step a
+  step :: forall @a. Main.Step a => a -> a
+  combine :: forall @a. Main.Step a => Data.Function.Uncurried.Fn2 a a a
+  finish :: forall @a. Main.Step a => Effect.Effect a

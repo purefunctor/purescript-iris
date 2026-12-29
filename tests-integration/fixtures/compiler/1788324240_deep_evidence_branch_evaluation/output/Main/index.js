@@ -1,3 +1,4 @@
+import * as $runtime from "../runtime.js";
 import * as $foreign from "./foreign.js";
 export const Proxy = "Proxy";
 export function built(dictionary) {
@@ -31,7 +32,7 @@ export function evaluateCase(condition) {
   if (condition === false) {
     return 0 | 0;
   }
-  throw new Error("Pattern match failure");
+  throw $runtime.patternFailure();
 }
 export function evaluateGuard(condition) {
   if (condition) {
@@ -39,11 +40,9 @@ export function evaluateGuard(condition) {
     const buildNextDict$1 = /* @__PURE__ */ buildNext({})(/* @__PURE__ */ buildNext({})(/* @__PURE__ */ buildNext({})(/* @__PURE__ */ buildNext({})(/* @__PURE__ */ buildNext({})(/* @__PURE__ */ buildNext({})(/* @__PURE__ */ buildNext({})(/* @__PURE__ */ buildNext({})(/* @__PURE__ */ buildNext({})(/* @__PURE__ */ buildNext({})(/* @__PURE__ */ buildNext({})(/* @__PURE__ */ buildNext({})(/* @__PURE__ */ buildNext({})(/* @__PURE__ */ buildNext({})(/* @__PURE__ */ buildNext({})(/* @__PURE__ */ buildNext({})(/* @__PURE__ */ buildNext({})(/* @__PURE__ */ buildNext({})(/* @__PURE__ */ buildNext({})(/* @__PURE__ */ buildNext({})(/* @__PURE__ */ buildNext({})(/* @__PURE__ */ buildNext({})(/* @__PURE__ */ buildNext({})(/* @__PURE__ */ buildNext({})(/* @__PURE__ */ buildNext({})(/* @__PURE__ */ buildNext({})(/* @__PURE__ */ buildNext({})(/* @__PURE__ */ buildNext({})(/* @__PURE__ */ buildNext({})(/* @__PURE__ */ buildNext({})(/* @__PURE__ */ buildNext({})(/* @__PURE__ */ buildNext({})(buildNextDict))))))))))))))))))))))))))))))));
     const $result = /* @__PURE__ */ buildNext({})(/* @__PURE__ */ buildNext({})(/* @__PURE__ */ buildNext({})(/* @__PURE__ */ buildNext({})(/* @__PURE__ */ buildNext({})(/* @__PURE__ */ buildNext({})(/* @__PURE__ */ buildNext({})(buildNextDict$1)))))));
     return /* @__PURE__ */ buildValue($result)("Proxy");
-  }
-  if (true) {
+  } else {
     return 0 | 0;
   }
-  throw new Error("Pattern match failure");
 }
 export const crash = $foreign["crash"];
 export const buildZero = { built: 0 | 0 };

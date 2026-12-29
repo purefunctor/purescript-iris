@@ -86,9 +86,9 @@ export function race(left) {
                                     return {
                                       tag: "Run",
                                       _1: () => {
-                                        const $effect = effArgument$4();
+                                        effArgument$4();
                                         const effArgument$5 = Iris_Effect_Fiber.watchFiber(rightFiber)(settle);
-                                        const $effect$1 = effArgument$5();
+                                        effArgument$5();
                                         const effArgument$6 = Iris_Effect_Deferred.await(winner);
                                         return {
                                           tag: "Bind",
@@ -105,7 +105,7 @@ export function race(left) {
                                                   onCancel.value = $value$4;
                                                   return Data_Unit.unit;
                                                 };
-                                                const $unit = effArgument$7();
+                                                effArgument$7();
                                                 const bindValue = consume$2();
                                                 return Iris_Effect_Eff.fromExit(bindValue)(environment$2);
                                               }

@@ -72,7 +72,7 @@ pub(super) fn unary_expression(
 
 pub(super) fn binary_expression(
     tree: &mut Tree,
-    runtime_namespace: Option<&SmolStr>,
+    runtime_namespace: &str,
     operator: FunctionalBinaryOperator,
     left: ExpressionId,
     right: ExpressionId,
@@ -139,12 +139,10 @@ pub(super) fn binary_expression(
 
 fn runtime_call_expression(
     tree: &mut Tree,
-    runtime_namespace: Option<&SmolStr>,
+    runtime_namespace: &str,
     helper: &str,
     arguments: Vec<ExpressionId>,
 ) -> ExpressionId {
-    let runtime_namespace = runtime_namespace
-        .expect("invariant violated: runtime operators require the JavaScript runtime");
     let runtime = tree.identifier(runtime_namespace);
     let helper = tree.member(runtime, helper);
     tree.pure_call(helper, arguments)

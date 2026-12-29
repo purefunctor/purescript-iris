@@ -10,7 +10,7 @@ source: tests-integration/src/fixtures.rs
         case left%2:Heap, right%3:Heap of
           Tuple left0%4:Uniform left1%5:Uniform, Tuple right0%6:Uniform right1%7:Uniform ->
             if eq eqADict%0:Heap left0%4:Uniform right0%6:Uniform
-              then if eq eqBDict%1:Heap left1%5:Uniform right1%7:Uniform then true else false
+              then eq eqBDict%1:Heap left1%5:Uniform right1%7:Uniform
               else false
   }
 
@@ -23,11 +23,7 @@ source: tests-integration/src/fixtures.rs
           Tuple left0%12:Uniform left1%13:Uniform, Tuple right0%14:Uniform right1%15:Uniform ->
             case compare ordADict%8:Heap left0%12:Uniform right0%14:Uniform of
               EQ ->
-                case compare ordBDict%9:Heap left1%13:Uniform right1%15:Uniform of
-                  EQ ->
-                    EQ
-                  ordering%16:Heap ->
-                    ordering%16:Heap
-              ordering%17:Heap ->
-                ordering%17:Heap
+                compare ordBDict%9:Heap left1%13:Uniform right1%15:Uniform
+              ordering%19:Heap ->
+                ordering%19:Heap
   }

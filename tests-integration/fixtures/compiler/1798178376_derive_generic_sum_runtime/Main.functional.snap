@@ -52,17 +52,15 @@ source: tests-integration/src/fixtures.rs
     Empty ->
       "Empty"
     Point x%12:Unboxed(Int) ->
-      string.append "Point " (showIntDictShow x%12:Unboxed(Int))
+      string.append "Point " (showIntImpl x%12:Unboxed(Int))
     Line x%13:Unboxed(Int) y%14:Unboxed(Int) ->
-      string.append "Line " (string.append (showIntDictShow
-        x%13:Unboxed(Int)) (string.append " " (showIntDictShow y%14:Unboxed(Int))))
+      string.append "Line " (string.append (showIntImpl
+        x%13:Unboxed(Int)) (string.append " " (showIntImpl y%14:Unboxed(Int))))
     Named record%15:Heap ->
       string.append "Named " record%15:Heap.name
     Full ->
       "Full"
 
-@export observed = map functorArray
+@export observed = arrayMap
   (\composeArgument%16:Uniform -> describe (roundtrip composeArgument%16:Uniform))
   [Empty, Point 1, Line 2 3, Named { name: "line" }, Full]
-
-showIntDictShow = show showInt

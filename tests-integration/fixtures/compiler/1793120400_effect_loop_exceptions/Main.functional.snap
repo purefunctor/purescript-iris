@@ -29,7 +29,7 @@ source: tests-integration/src/fixtures.rs
       5
       (\index%12:Unboxed(Int) ->
         effect.bind (effect.when (integer.equal index%12:Unboxed(Int) 3) (throw "stop at 3"))
-          \$unit%13:Uniform -> record visited%11:Uniform (showIntDictShow index%12:Unboxed(Int))))
+          \$unit%13:Uniform -> record visited%11:Uniform (showIntImpl index%12:Unboxed(Int))))
       \$unit%14:Uniform -> effect.pure 99)
 
 @export untilAborts = observe
@@ -41,7 +41,7 @@ source: tests-integration/src/fixtures.rs
             counter%16:Uniform
             (integer.add section300%17:Unboxed(Int) 1))
           \count%18:Unboxed(Int) -> effect.bind (record visited%15:Uniform
-            (showIntDictShow count%18:Unboxed(Int)))
+            (showIntImpl count%18:Unboxed(Int)))
             \$unit%19:Uniform -> effect.bind (effect.when
               (integer.equal count%18:Unboxed(Int) 2)
               (throw "stop at 2"))
@@ -62,7 +62,7 @@ source: tests-integration/src/fixtures.rs
           \count%26:Unboxed(Int) -> effect.bind (effect.when
             (integer.equal count%26:Unboxed(Int) 3)
             (throw "stop at 3"))
-            \$unit%27:Uniform -> record visited%22:Uniform (showIntDictShow count%26:Unboxed(Int))))
+            \$unit%27:Uniform -> record visited%22:Uniform (showIntImpl count%26:Unboxed(Int))))
 
 @export foreachAborts = observe
   (\visited%28:Uniform ->
@@ -79,7 +79,7 @@ source: tests-integration/src/fixtures.rs
       3
       (\row%32:Unboxed(Int) ->
         effect.bind (record visited%31:Uniform
-          (string.append "row " (showIntDictShow row%32:Unboxed(Int))))
+          (string.append "row " (showIntImpl row%32:Unboxed(Int))))
           \$unit%33:Uniform -> effect.forRange
             0
             3
@@ -88,8 +88,7 @@ source: tests-integration/src/fixtures.rs
                 (boolean.and (integer.equal row%32:Unboxed(Int) 1) (integer.equal column%34:Unboxed(Int) 1))
                 (throw "stop at 1:1"))
                 \$unit%35:Uniform -> record visited%31:Uniform
-                  (string.append (showIntDictShow
-                    row%32:Unboxed(Int)) (string.append ":" (showIntDictShow
+                  (string.append (showIntImpl row%32:Unboxed(Int)) (string.append ":" (showIntImpl
                     column%34:Unboxed(Int)))))))
 
 @export recovers = observe
@@ -102,7 +101,4 @@ source: tests-integration/src/fixtures.rs
           (\error%38:Uniform ->
             record visited%36:Uniform (string.append "caught " (message error%38:Uniform)))
           (effect.bind (effect.when (integer.equal index%37:Unboxed(Int) 1) (throw "one"))
-            \$unit%39:Uniform -> record visited%36:Uniform
-              (showIntDictShow index%37:Unboxed(Int)))))
-
-showIntDictShow = show showInt
+            \$unit%39:Uniform -> record visited%36:Uniform (showIntImpl index%37:Unboxed(Int)))))

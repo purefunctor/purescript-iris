@@ -1,10 +1,10 @@
+import * as $runtime from "../runtime.js";
 import * as Library from "../Library/index.js";
 export function unbox($box) {
   if ($box.tag === "Box") {
-    const { _1: value } = $box;
-    return value;
+    return $box._1;
   } else {
-    throw new Error("Pattern match failure");
+    throw $runtime.patternFailure();
   }
 }
 export const fromLibrary = unbox(Library.box);

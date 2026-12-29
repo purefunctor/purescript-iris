@@ -8,6 +8,6 @@ export function identity(value) {
 }
 export const use = {
   tag: "Pair",
-  _1: identity(42 | 0),
-  _2: identity("x")
+  _1: 42 | 0,
+  _2: "x"
 };

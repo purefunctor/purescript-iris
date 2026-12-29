@@ -10,3 +10,5 @@ source: tests-integration/src/fixtures.rs
 @export respond = \monadMDict%1:Heap -> \a%0:Uniform -> Respond a%0:Uniform Pure
 
 @export yield = \monadMDict%2:Heap -> respond monadMDict%2:Heap
+
+@export $closed_Main_respond_0 = respond <trivial evidence>

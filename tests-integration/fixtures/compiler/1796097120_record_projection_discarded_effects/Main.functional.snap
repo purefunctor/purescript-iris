@@ -2,7 +2,7 @@
 source: tests-integration/src/fixtures.rs
 ---
 @export crashing = \x%0:Unboxed(Int) ->
-  { kept: x%0:Unboxed(Int), crash: unsafeCrashWith "discarded field" }.kept
+  { kept: x%0:Unboxed(Int), crash: _crashWith "discarded field" }.kept
 
 @export computed = \x%1:Unboxed(Int) -> { kept: x%1:Unboxed(Int), total: countdown 3 }.kept
 

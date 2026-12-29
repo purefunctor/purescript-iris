@@ -1,0 +1,18 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Terms
+append :: Prim.Array Prim.Int -> Prim.Array Prim.Int
+callbacks :: (Prim.Int -> Prim.Int) -> Prim.Array (Prim.Int -> Data.Unit.Unit)
+indexed :: Prim.Array Prim.Int -> Prim.Array Prim.Int
+destructure :: Effect.Effect { left :: Prim.Int, right :: Prim.Int } -> Effect.Effect Prim.Int
+messages ::
+  Effect.Effect Prim.String ->
+  (Prim.String -> Effect.Effect Data.Unit.Unit) ->
+  Effect.Effect Data.Unit.Unit
+report ::
+  (Prim.String -> Effect.Effect Prim.String) ->
+  (Prim.String -> Effect.Effect Data.Unit.Unit) ->
+  Effect.Effect Data.Unit.Unit
+
+Types

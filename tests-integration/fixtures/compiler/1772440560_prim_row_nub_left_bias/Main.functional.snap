@@ -6,4 +6,4 @@ source: tests-integration/src/fixtures.rs
 @export merge = \unionR1R2R3Dict%2:Heap nubR3R4Dict%3:Heap ->
   \$record%0:Heap@(_) $record%1:Heap@(_) -> unsafeCoerce {  }
 
-@export test = merge <trivial evidence> <trivial evidence> { a: 42, b: "life" } { b: 42 }
+@export test = unsafeCoerce {  }

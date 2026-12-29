@@ -21,9 +21,9 @@ function Main.main$init() -> Uniform initializer
     v7: Uniform = foreign JSON_Internal__fromArray(v6) unwind [v1, v6]
     drop v6
     v8: Uniform = global JSON.Internal.empty
-    v9: Uniform = call JSON.Internal.lambda(v7, v8) unwind [v1, v7]
+    v9: Uniform = foreign JSON_Internal___append(v7, v8) unwind [v1, v7]
     drop v7
-    v10: Uniform = call JSON.Internal.lambda(v1, v9) unwind [v1, v9]
+    v10: Uniform = foreign JSON_Internal___append(v1, v9) unwind [v1, v9]
     drop v1
     drop v9
     v11: Heap = closure Main.lambda$closure/0 [v10]
@@ -39,11 +39,6 @@ function JSON.Internal.empty$init() -> Uniform initializer
   b0():
     v0: Uniform = foreign JSON_Internal__empty()
     return v0
-
-function JSON.Internal.lambda(v0: &Uniform, v1: &Uniform) -> Uniform
-  b0():
-    v2: Uniform = foreign JSON_Internal___append(v0, v1)
-    return v2
 
 function Main.lambda$closure(v0: Heap) -> Uniform closure/0
   b0():
@@ -103,9 +98,9 @@ function Main.lambda$closure(v0: Heap) -> Uniform closure/0
     v41: Number = 0.0
     v42: Number = number.divide v40, v41
     v43: Int = 7
-    v44: Uniform = call JSON.fromNumberWithDefault(v43, v42) unwind [v0, v39]
+    v44: Uniform = foreign JSON_Internal___fromNumberWithDefault(v43, v42) unwind [v0, v39]
     v45: Heap = constant 4
-    v46: Uniform = call JSON.Object.insert(v45, v44, v39) unwind [v0, v39, v44]
+    v46: Uniform = foreign JSON_Internal___insert(v45, v44, v39) unwind [v0, v39, v44]
     drop v44
     v47: Uniform = call JSON.Object.keys(v46) unwind [v0, v39, v46]
     v48: Heap = constant 5
@@ -127,7 +122,7 @@ function Main.lambda$closure(v0: Heap) -> Uniform closure/0
     drop v58
     drop v59
     v60: Heap = constant 4
-    v61: Uniform = call JSON.Object.delete(v60, v46) unwind [v0, v39, v46]
+    v61: Uniform = foreign JSON_Internal___delete(v60, v46) unwind [v0, v39, v46]
     drop v46
     v62: Uniform = foreign JSON__fromJObject(v61) unwind [v0, v39, v61]
     drop v61
@@ -314,16 +309,6 @@ function JSON.Object.fromEntries(v0: &Heap) -> Uniform
     v5: Uniform = foreign JSON_Internal___fromEntries(v2, v4, v0)
     return v5
 
-function JSON.fromNumberWithDefault(v0: Int, v1: Number) -> Uniform
-  b0():
-    v2: Uniform = foreign JSON_Internal___fromNumberWithDefault(v0, v1)
-    return v2
-
-function JSON.Object.insert(v0: &Heap, v1: &Uniform, v2: &Uniform) -> Uniform
-  b0():
-    v3: Uniform = foreign JSON_Internal___insert(v0, v1, v2)
-    return v3
-
 function JSON.Object.keys(v0: &Uniform) -> Uniform
   b0():
     v1: Heap = constant 10
@@ -348,11 +333,6 @@ function JSON.Object.lookup(v0: &Heap, v1: &Uniform) -> Uniform
     v5: Uniform = convert v4
     v6: Uniform = foreign JSON_Internal___lookup(v3, v5, v0, v1)
     return v6
-
-function JSON.Object.delete(v0: &Heap, v1: &Uniform) -> Uniform
-  b0():
-    v2: Uniform = foreign JSON_Internal___delete(v0, v1)
-    return v2
 
 function JSON.Object.empty$init() -> Uniform initializer
   b0():
@@ -425,13 +405,9 @@ function Foreign.Object.lambda(v0: &Uniform, v1: &Uniform) -> Uniform
     v8: Heap = convert v7
     v9: Uniform = field v3.1
     v10: Uniform = foreign Foreign_Object_ST__poke(v8, v9, v1)
-    tail call Data.Function.const(v10)
-
-function Data.Function.const(v0: Uniform) -> Uniform
-  b0():
-    drop v0
-    v1: Uniform = unit
-    return v1
+    drop v10
+    v11: Uniform = unit
+    return v11
 
 function Data.Tuple.Tuple$closure(v0: Heap, v1: Uniform, v2: Uniform) -> Uniform closure/2
   b0():

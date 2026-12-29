@@ -1,3 +1,4 @@
+import * as $runtime from "../runtime.js";
 import * as Control_Apply from "../Control.Apply/index.js";
 import * as Data_Functor from "../Data.Functor/index.js";
 import * as Data_Unit from "../Data.Unit/index.js";
@@ -7,8 +8,7 @@ import * as Iris_Effect_Deferred from "../Iris.Effect.Deferred/index.js";
 import * as Iris_Effect_Eff from "../Iris.Effect.Eff/index.js";
 function describe(section72) {
   if (section72.tag === "Died") {
-    const { _1: defect } = section72;
-    return Effect_Exception.message(defect);
+    return Effect_Exception.message(section72._1);
   }
   if (section72 === "Cancelled") {
     return "cancelled";
@@ -17,15 +17,14 @@ function describe(section72) {
     return "done";
   }
   if (section72.tag === "Failed") {
-    const { _1: error } = section72;
-    return error;
+    return section72._1;
   }
-  throw new Error("Pattern match failure");
+  throw $runtime.patternFailure();
 }
 function interrupt(wait) {
   return (another) => {
     return (report) => {
-      return /* @__PURE__ */ Data_Functor.void(Effect.functorEffect)(Iris_Effect_Eff.run((environment) => {
+      const $action = Iris_Effect_Eff.run((environment) => {
         return {
           tag: "Run",
           _1: () => {
@@ -191,11 +190,15 @@ function interrupt(wait) {
             };
           }
         };
-      })((composeArgument$4) => /* @__PURE__ */ report(/* @__PURE__ */ describe(composeArgument$4))));
+      })((composeArgument$4) => /* @__PURE__ */ report(/* @__PURE__ */ describe(composeArgument$4)));
+      return () => {
+        $action();
+        return Data_Unit.unit;
+      };
     };
   };
 }
-export const joinInterrupted = interrupt(Iris_Effect_Eff.join);
+export const joinInterrupted = /* @__PURE__ */ interrupt(Iris_Effect_Eff.join);
 export const awaitInterrupted = /* @__PURE__ */ (() => {
   const composeOuter = /* @__PURE__ */ Data_Functor.void(Iris_Effect_Eff.functorEff);
   const $result = (composeArgument) => /* @__PURE__ */ composeOuter(/* @__PURE__ */ Iris_Effect_Eff.await(composeArgument));

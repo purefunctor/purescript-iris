@@ -9,8 +9,4 @@ source: tests-integration/src/fixtures.rs
 
 @export extractTail = \consIntTailRowDict%2:Heap -> Proxy
 
-@export forceSolve = {
-  consOpen: consOpen <trivial evidence>,
-  decomposeOpen: decomposeOpen <trivial evidence>,
-  extractTail: extractTail <trivial evidence>
-}
+@export forceSolve = { consOpen: Proxy, decomposeOpen: Proxy, extractTail: Proxy }

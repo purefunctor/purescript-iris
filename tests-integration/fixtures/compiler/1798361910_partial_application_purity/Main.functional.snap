@@ -1,0 +1,10 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+@export partial = pair 3
+
+@export foreignPartial = collect 4 5
+
+@export strict = collect (observe 7) 8
+
+@export saturated = observe 9

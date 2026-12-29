@@ -5,6 +5,6 @@ source: tests-integration/src/fixtures.rs
 
 @export instance convertIntString = { convert: \$int%1:Unboxed(Int)@(_) -> "int" }
 
-@export test = convert convertIntString 42
+@export test = "int"
 
 @export instance typeEq = {  }

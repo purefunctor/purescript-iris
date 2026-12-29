@@ -51,26 +51,22 @@ source: tests-integration/src/fixtures.rs
     \function%33:Heap accumulator%34:Uniform value%35:Heap ->
       case value%35:Heap of
         RightNested field0%36:Heap ->
-          foldr foldableProductInt
-            (\element%37:Uniform accumulator%38:Uniform ->
-              function%33:Heap element%37:Uniform accumulator%38:Uniform)
-            accumulator%34:Uniform
-            field0%36:Heap,
+          case field0%36:Heap of
+            Product field0%54:Unboxed(Int) field1%55:Uniform ->
+              function%33:Heap field1%55:Uniform accumulator%34:Uniform,
   foldl:
     \function%39:Heap accumulator%40:Uniform value%41:Heap ->
       case value%41:Heap of
         RightNested field0%42:Heap ->
-          foldl foldableProductInt
-            (\accumulator%43:Uniform element%44:Uniform ->
-              function%39:Heap accumulator%43:Uniform element%44:Uniform)
-            accumulator%40:Uniform
-            field0%42:Heap,
+          case field0%42:Heap of
+            Product field0%52:Unboxed(Int) field1%53:Uniform ->
+              function%39:Heap accumulator%40:Uniform field1%53:Uniform,
   foldMap:
     \monoidMDict%48:Heap ->
       \function%45:Heap value%46:Heap ->
         case value%46:Heap of
           RightNested field0%47:Heap ->
-            foldMap foldableProductInt monoidMDict%48:Heap
-              (\element%49:Uniform -> function%45:Heap element%49:Uniform)
-              field0%47:Heap
+            case field0%47:Heap of
+              Product field0%50:Unboxed(Int) field1%51:Uniform ->
+                function%45:Heap field1%51:Uniform
 }

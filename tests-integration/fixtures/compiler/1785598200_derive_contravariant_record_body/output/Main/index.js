@@ -1,3 +1,4 @@
+import * as $runtime from "../runtime.js";
 export const PredicateRecord = ($value0) => ({
   tag: "PredicateRecord",
   _1: $value0
@@ -15,7 +16,7 @@ export const contravariantPredicateRecord = /* @__PURE__ */ (() => {
           }
         };
       }
-      throw new Error("Pattern match failure");
+      throw $runtime.patternFailure();
     };
   } };
 })();

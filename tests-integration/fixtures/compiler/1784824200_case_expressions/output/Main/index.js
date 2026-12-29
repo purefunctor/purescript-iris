@@ -1,3 +1,4 @@
+import * as $runtime from "../runtime.js";
 export const Empty = "Empty";
 export const One = ($value0) => ({
   tag: "One",
@@ -13,42 +14,35 @@ export function checked(choice) {
     return 0 | 0;
   }
   if (choice.tag === "One") {
-    const { _1: value } = choice;
-    return value;
+    return choice._1;
   }
   if (choice.tag === "Pair") {
-    const { _1: left } = choice;
-    return left;
+    return choice._1;
   }
-  throw new Error("Pattern match failure");
+  throw $runtime.patternFailure();
 }
 export function inferred(choice) {
   if (choice === "Empty") {
     return 0 | 0;
   }
   if (choice.tag === "One") {
-    const { _1: value } = choice;
-    return value;
+    return choice._1;
   }
   if (choice.tag === "Pair") {
-    const { _1: left } = choice;
-    return left;
+    return choice._1;
   }
-  throw new Error("Pattern match failure");
+  throw $runtime.patternFailure();
 }
 export function multiple(first) {
   return (second) => {
     if (first.tag === "One" && second.tag === "One") {
-      const { _1: left } = first;
-      return left;
+      return first._1;
     }
     if (first.tag === "Pair") {
-      const { _1: left$1 } = first;
-      return left$1;
+      return first._1;
     }
     if (second.tag === "One") {
-      const { _1: right } = second;
-      return right;
+      return second._1;
     }
     return 0 | 0;
   };
@@ -56,9 +50,8 @@ export function multiple(first) {
 export function partial(partialDict) {
   return (choice) => {
     if (choice.tag === "One") {
-      const { _1: value } = choice;
-      return value;
+      return choice._1;
     }
-    throw new Error("Pattern match failure");
+    throw $runtime.patternFailure();
   };
 }

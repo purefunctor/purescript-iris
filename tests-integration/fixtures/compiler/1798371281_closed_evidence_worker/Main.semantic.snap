@@ -1,0 +1,37 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+direct :: Prim.Int -> Prim.Int -> Prim.Array Prim.Int
+direct = \a -> \b -> pair {markTypeInt} a b
+
+partial :: Prim.Int -> Prim.Int -> Prim.Array Prim.Int
+partial = \a -> pair {markTypeInt} a
+
+escaped :: Prim.Int -> Prim.Int -> Prim.Array Prim.Int
+escaped = pair {markTypeInt}
+
+wrap :: forall r.
+  Prim.Row.Lacks @Prim.Type "x" r =>
+  Prim.Row.Lacks @Prim.Type "y" r =>
+  (Prim.Int -> Prim.Int) -> Prim.Int -> {| r } -> { n :: Prim.Int, r :: {| r } }
+wrap = \{lacksDict} -> \{lacksDict1} -> \f -> \n -> \r -> { n: f n, r }
+
+records :: (Prim.Int -> Prim.Int) -> Prim.Array { n :: Prim.Int, r :: { z :: Prim.Int } }
+records = \f ->
+  [wrap {trivial} {trivial} f (f 2) { z: f 7 }, wrap {trivial} {trivial} f (f 3) { z: f 8 }]
+
+keep :: forall r. Prim.Row.Lacks @Prim.Type "x" r => Prim.Int -> {| r } -> { n :: Prim.Int, r :: {| r } }
+keep = \{lacksDict} -> \n -> \r -> { n, r }
+
+capture :: Prim.Int -> { y :: Prim.Int } -> { n :: Prim.Int, r :: { y :: Prim.Int } }
+capture = \n -> keep {trivial} n
+
+loop :: forall r. Prim.Row.Lacks @Prim.Type "x" r => Prim.Boolean -> {| r } -> {| r }
+loop = \{lacksDict} -> \true -> \r -> loop {lacksDict} false r
+loop = \{lacksDict} -> \false -> \r -> r
+
+forward :: forall r. Prim.Row.Lacks @Prim.Type "x" r => Prim.Int -> {| r } -> { n :: Prim.Int, r :: {| r } }
+forward = \{lacksDict} -> \n -> \r -> { n, r: loop {lacksDict} true r }
+
+forwarded :: Prim.Int -> { n :: Prim.Int, r :: { z :: Prim.Int } }
+forwarded = \n -> forward {trivial} n { z: n }

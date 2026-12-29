@@ -14,7 +14,7 @@ source: tests-integration/src/fixtures.rs
 @export instance contentOverloadString = {
   fromContent:
     \composeArgument%8:Uniform ->
-      unsafePartial
+      _unsafePartial
         ((\section54%3:Heap ->
           \partialDict%4:Heap ->
             case section54%3:Heap of
@@ -36,7 +36,7 @@ source: tests-integration/src/fixtures.rs
 @export instance contentOverloadArrayString = {
   fromContent:
     \composeArgument%20:Uniform ->
-      unsafePartial
+      _unsafePartial
         ((\section120%15:Heap ->
           \partialDict%16:Heap ->
             case section120%15:Heap of

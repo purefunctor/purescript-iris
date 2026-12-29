@@ -1,6 +1,6 @@
-import * as Data_Generic_Rep from "../Data.Generic.Rep/index.js";
-import * as Data_Newtype from "../Data.Newtype/index.js";
 import * as $runtime from "../runtime.js";
+import * as Data_Generic_Rep from "../Data.Generic.Rep/index.js";
+import "../Data.Newtype/index.js";
 export const Empty = "Empty";
 export const Single = ($value0) => ({
   tag: "Single",
@@ -14,19 +14,9 @@ export const Pair = ($value0) => ($value1) => ({
 export function roundTrip(value) {
   return /* @__PURE__ */ Data_Generic_Rep.to(genericChoiceSumConstructorNoArgumentsSumConstructorArgumentIntConstructorProductArgumentIntArgumentInt)(/* @__PURE__ */ Data_Generic_Rep.from(genericChoiceSumConstructorNoArgumentsSumConstructorArgumentIntConstructorProductArgumentIntArgumentInt)(value));
 }
-const $lazy_genericVoidNoConstructors = $runtime.binding("genericVoidNoConstructors", () => {
-  return {
-    to: (value) => {
-      return /* @__PURE__ */ Data_Generic_Rep.to($lazy_genericVoidNoConstructors())(value);
-    },
-    from: (value$1) => {
-      return /* @__PURE__ */ Data_Generic_Rep.from($lazy_genericVoidNoConstructors())(value$1);
-    }
-  };
-});
 export const newtypeIdentifierInt = { Coercible0: () => ({}) };
 export const wrapped = 42 | 0;
-export const unwrapped = /* @__PURE__ */ Data_Newtype.unwrap(newtypeIdentifierInt)(wrapped);
+export const unwrapped = wrapped;
 export const genericChoiceSumConstructorNoArgumentsSumConstructorArgumentIntConstructorProductArgumentIntArgumentInt = /* @__PURE__ */ (() => {
   return {
     to: (representation) => {
@@ -48,7 +38,7 @@ export const genericChoiceSumConstructorNoArgumentsSumConstructorArgumentIntCons
           _2: field1
         };
       }
-      throw new Error("Pattern match failure");
+      throw $runtime.patternFailure();
     },
     from: (value) => {
       if (value === "Empty") {
@@ -58,41 +48,42 @@ export const genericChoiceSumConstructorNoArgumentsSumConstructorArgumentIntCons
         };
       }
       if (value.tag === "Single") {
-        const { _1: field0$2 } = value;
         return {
           tag: "Inr",
           _1: {
             tag: "Inl",
-            _1: field0$2
+            _1: value._1
           }
         };
       }
       if (value.tag === "Pair") {
-        const { _1: field0$3, _2: field1$1 } = value;
         return {
           tag: "Inr",
           _1: {
             tag: "Inr",
             _1: {
               tag: "Product",
-              _1: field0$3,
-              _2: field1$1
+              _1: value._1,
+              _2: value._2
             }
           }
         };
       }
-      throw new Error("Pattern match failure");
+      throw $runtime.patternFailure();
     }
   };
 })();
-export const emptyRoundTrip = roundTrip("Empty");
-export const singleRoundTrip = roundTrip({
+export const emptyRoundTrip = "Empty";
+export const singleRoundTrip = {
   tag: "Single",
   _1: 6 | 0
-});
-export const pairRoundTrip = roundTrip({
+};
+export const pairRoundTrip = {
   tag: "Pair",
   _1: 7 | 0,
   _2: 8 | 0
-});
-export const genericVoidNoConstructors = $lazy_genericVoidNoConstructors();
+};
+export const genericVoidNoConstructors = {
+  to: (value) => /* @__PURE__ */ Data_Generic_Rep.to(genericVoidNoConstructors)(value),
+  from: (value$1) => /* @__PURE__ */ Data_Generic_Rep.from(genericVoidNoConstructors)(value$1)
+};

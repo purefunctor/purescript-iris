@@ -7,4 +7,4 @@ source: tests-integration/src/fixtures.rs
 
 @export instance newtypeStandalone = { "Coercible0": \() -> <trivial evidence> }
 
-@export result = integer.add (unwrap newtypeAttached 41) (unwrap newtypeStandalone 1)
+@export result = 42

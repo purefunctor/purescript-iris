@@ -1,10 +1,12 @@
 import * as Control_Monad_ST_Internal from "../Control.Monad.ST.Internal/index.js";
-import * as Data_Array from "../Data.Array/index.js";
+import "../Data.Array/index.js";
 import * as Data_Foldable from "../Data.Foldable/index.js";
-import * as Data_Show from "../Data.Show/index.js";
+import "../Data.Show/index.js";
 import * as Data_Unit from "../Data.Unit/index.js";
 import * as Effect from "../Effect/index.js";
 import * as Effect_Exception from "../Effect.Exception/index.js";
+import { rangeImpl as Data_Array_rangeImpl } from "../Data.Array/foreign.js";
+import { showIntImpl as Data_Show_showIntImpl } from "../Data.Show/foreign.js";
 import * as $foreign from "./foreign.js";
 export function forConstruction(counter) {
   return (elements) => {
@@ -13,7 +15,7 @@ export function forConstruction(counter) {
     const $actions = [];
     for (let $index = $length - 1; $index >= 0; $index--) {
       const element = $array[$index];
-      const $function = mark("element " + /* @__PURE__ */ Data_Show.show(Data_Show.showInt)(element));
+      const $function = mark("element " + /* @__PURE__ */ Data_Show_showIntImpl(element));
       $actions.push($function(() => {
         const section124 = counter.value;
         const $value = section124 + element | 0;
@@ -116,7 +118,7 @@ export function forThrows(counter) {
 }
 export function forRange(counter) {
   return (count) => {
-    const $array = Data_Array.range(1 | 0)(count);
+    const $array = Data_Array_rangeImpl(1 | 0, count);
     const $length = $array.length;
     const $actions = [];
     for (let $index = $length - 1; $index >= 0; $index--) {

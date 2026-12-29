@@ -3,6 +3,6 @@ source: tests-integration/src/fixtures.rs
 ---
 @export constructor Proxy/0
 
-@export coerceProxy = coerce <trivial evidence>
+@export coerceProxy = unsafeCoerce
 
-@export coerceProxyIntString = coerce <trivial evidence>
+@export coerceProxyIntString = unsafeCoerce

@@ -1,3 +1,4 @@
-import * as Safe_Coerce from "../Safe.Coerce/index.js";
-export const coerceArray = /* @__PURE__ */ Safe_Coerce.coerce({});
-export const coerceArrayReverse = /* @__PURE__ */ Safe_Coerce.coerce({});
+import "../Safe.Coerce/index.js";
+import * as Unsafe_Coerce from "../Unsafe.Coerce/index.js";
+export const coerceArray = Unsafe_Coerce.unsafeCoerce;
+export const coerceArrayReverse = Unsafe_Coerce.unsafeCoerce;

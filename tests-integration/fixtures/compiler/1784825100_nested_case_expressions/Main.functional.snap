@@ -23,9 +23,15 @@ source: tests-integration/src/fixtures.rs
       0
 
 @export applied = \choice%5:Heap ->
-  identity
-    (case choice%5:Heap of
-      One value%6:Unboxed(Int) ->
-        value%6:Unboxed(Int)
-      _ ->
-        0)
+  case choice%5:Heap of
+    One value%6:Unboxed(Int) ->
+      value%6:Unboxed(Int)
+    _ ->
+      0
+
+@export refined = \choice%7:Heap ->
+  case choice%7:Heap of
+    One value%9:Unboxed(Int) ->
+      { original: choice%7:Heap, values: [value%9:Unboxed(Int), value%9:Unboxed(Int)] }
+    _ ->
+      { original: choice%7:Heap, values: [] }

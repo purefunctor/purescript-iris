@@ -22,33 +22,30 @@ recursive[1] countdown = \remaining%8:Unboxed(Int) ->
           environment%17:Heap) (\next%12:Unboxed(Int) ->
           Pure (integer.add next%12:Unboxed(Int) 1)))())
 
-program = \report%19:Heap ->
-  let
-    effArgument%29:Uniform = nestedForks 10000
-  in \environment%30:Heap ->
-    Run (uncurried \ ->
-      uncurried.call effect.pure (Bind (effArgument%29:Uniform
-        environment%30:Heap) (\forked%18:Unboxed(Int) ->
-        Run (uncurried \ ->
-          let
-            effArgument%20:Uniform = report%19:Heap
-              (string.append "nested forks " (showIntDictShow forked%18:Unboxed(Int)))
-          in uncurried.call effect.bind effArgument%20:Uniform
-            \$unit%22:Uniform -> let
-              effArgument%26:Uniform = countdown 100000
-            in effect.pure (Bind (effArgument%26:Uniform
-              environment%30:Heap) (\counted%23:Unboxed(Int) ->
-              Run (uncurried \ ->
-                let
-                  effArgument%24:Uniform = report%19:Heap
-                    (string.append "binds " (showIntDictShow counted%23:Unboxed(Int)))
-                in uncurried.call effect.bind effArgument%24:Uniform
-                  \value%33:Uniform -> effect.pure (Pure value%33:Uniform)())))())))())
-
 @export run = \report%32:Heap ->
-  void functorEffect
-    (launch
-      { onUncaught: \error%31:Heap -> report%32:Heap (string.append "uncaught " error%31:Heap) }
-      (program report%32:Heap))
-
-showIntDictShow = show showInt
+  effect.bind (launch
+    { onUncaught: \error%31:Heap -> report%32:Heap (string.append "uncaught " error%31:Heap) }
+    (uncurried.call (uncurried \report%19:Heap ->
+      let
+        effArgument%29:Uniform = nestedForks 10000
+      in \environment%30:Heap ->
+        Run (uncurried \ ->
+          uncurried.call effect.pure (Bind (effArgument%29:Uniform
+            environment%30:Heap) (\forked%18:Unboxed(Int) ->
+            Run (uncurried \ ->
+              let
+                effArgument%20:Uniform = report%19:Heap
+                  (string.append "nested forks " (showIntImpl forked%18:Unboxed(Int)))
+              in uncurried.call effect.bind effArgument%20:Uniform
+                \$unit%22:Uniform -> let
+                  effArgument%26:Uniform = countdown 100000
+                in effect.pure (Bind (effArgument%26:Uniform
+                  environment%30:Heap) (\counted%23:Unboxed(Int) ->
+                  Run (uncurried \ ->
+                    let
+                      effArgument%24:Uniform = report%19:Heap
+                        (string.append "binds " (showIntImpl counted%23:Unboxed(Int)))
+                    in uncurried.call effect.bind effArgument%24:Uniform
+                      \value%34:Uniform -> effect.pure (Pure value%34:Uniform)())))())))()))(
+      report%32:Heap)))
+    \ignored%33:Uniform -> effect.pure unit

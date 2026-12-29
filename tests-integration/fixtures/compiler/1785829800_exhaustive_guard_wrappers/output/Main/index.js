@@ -1,12 +1,6 @@
 export function parenthesized(x) {
-  if (true) {
-    return x;
-  }
-  throw new Error("Pattern match failure");
+  return x;
 }
 export function typed(x) {
-  if (true) {
-    return x;
-  }
-  throw new Error("Pattern match failure");
+  return x;
 }

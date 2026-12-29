@@ -2,7 +2,8 @@ module Main where
 
 import Prelude
 
-import Data.Array (length, unsafeIndex)
+import Data.Array (index, length, unsafeIndex)
+import Data.Maybe (Maybe(..))
 import Partial.Unsafe (unsafePartial)
 
 arrayLength :: Array String -> Int
@@ -16,3 +17,8 @@ lastValue values = unsafePartial (unsafeIndex values (length values - 1))
 
 indexWith :: Partial => Array String -> Int -> String
 indexWith values = unsafeIndex values
+
+readTwice :: Array String -> Int -> String
+readTwice values i = case index values i of
+  Just x -> x <> x
+  Nothing -> "missing"

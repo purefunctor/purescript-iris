@@ -1,55 +1,53 @@
 ---
 source: tests-integration/src/fixtures.rs
 ---
- 1 | export const Circle = ($value0) => ({
+ 1 | import * as $runtime from "../runtime.js";
+   | ^ unmapped
+ 2 | export const Circle = ($value0) => ({
    | ^ 3:14 Circle Int | Rectangle Int Int
- 2 |   tag: "Circle",
+ 3 |   tag: "Circle",
    |   ^ 3:14 Circle Int | Rectangle Int Int
- 3 |   _1: $value0
+ 4 |   _1: $value0
    |   ^ 3:14 Circle Int | Rectangle Int Int
- 4 | });
+ 5 | });
    | ^ 3:14 Circle Int | Rectangle Int Int
- 5 | export const Rectangle = ($value0) => ($value1) => ({
+ 6 | export const Rectangle = ($value0) => ($value1) => ({
    | ^ 3:27 Rectangle Int Int
- 6 |   tag: "Rectangle",
+ 7 |   tag: "Rectangle",
    |   ^ 3:27 Rectangle Int Int
- 7 |   _1: $value0,
+ 8 |   _1: $value0,
    |   ^ 3:27 Rectangle Int Int
- 8 |   _2: $value1
+ 9 |   _2: $value1
    |   ^ 3:27 Rectangle Int Int
- 9 | });
+10 | });
    | ^ 3:27 Rectangle Int Int
-10 | export function width($shape) {
+11 | export function width($shape) {
    | ^ 6:1 width (Circle radius) = radius
    |        ^ (width) 6:1 width (Circle radius) = radius
    |                               ^ 6:1 width (Circle radius) = radius
-11 |   if ($shape.tag === "Circle") {
+12 |   if ($shape.tag === "Circle") {
    |   ^ 6:1 width (Circle radius) = radius
-12 |     const { _1: radius } = $shape;
-   |     ^ 6:1 width (Circle radius) = radius
-13 |     return radius;
+13 |     return $shape._1;
    |     ^ 6:25 radius
 14 |   }
    |   ^ 6:1 width (Circle radius) = radius
 15 |   if ($shape.tag === "Rectangle") {
    |   ^ 7:1 width (Rectangle horizontal _) = horizontal
-16 |     const { _1: horizontal } = $shape;
-   |     ^ 7:1 width (Rectangle horizontal _) = horizontal
-17 |     return horizontal;
+16 |     return $shape._1;
    |     ^ 7:34 horizontal
-18 |   }
+17 |   }
    |   ^ 7:1 width (Rectangle horizontal _) = horizontal
-19 |   throw new Error("Pattern match failure");
+18 |   throw $runtime.patternFailure();
    |   ^ 6:1 width (Circle radius) = radius
-20 | }
+19 | }
    | ^ 6:1 width (Circle radius) = radius
-21 | export const unit = {
+20 | export const unit = {
    | ^ 10:1 unit = Circle 1
    |                     ^ 10:8 Circle 1
-22 |   tag: "Circle",
+21 |   tag: "Circle",
    |   ^ 10:8 Circle 1
-23 |   _1: 1 | 0
+22 |   _1: 1 | 0
    |   ^ 10:8 Circle 1
    |       ^ 10:15 1
-24 | };
+23 | };
    | ^ 10:8 Circle 1

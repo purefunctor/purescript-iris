@@ -15,4 +15,4 @@ source: tests-integration/src/fixtures.rs
 
 @export record = { integer: 42, nested: { value: "nested" } }
 
-@export projection = record.nested.value
+@export projection = "nested"

@@ -20,14 +20,14 @@ function Main.main() -> Uniform
     drop v5
     v6: Uniform = global Main.expensive
     v7: Uniform = foreign Data_Lazy__force(v6)
-    v8: Heap = convert v7
+    v8: Int = 0
     v9: Int = 3
-    v10: Uniform = call Data.Array.take(v9, v8) unwind [v8]
-    drop v8
-    v11: Heap = constant 0
-    v12: Heap = convert v10
-    v13: Heap = foreign Data_Show__showArrayImpl(v11, v12) unwind [v12]
-    drop v12
+    v10: Heap = convert v7
+    v11: Heap = foreign Data_Array__sliceImpl(v8, v9, v10) unwind [v10]
+    drop v10
+    v12: Heap = constant 0
+    v13: Heap = foreign Data_Show__showArrayImpl(v12, v11) unwind [v11]
+    drop v11
     v14: Uniform = foreign Effect_Console__log(v13) unwind [v13]
     drop v13
     return v14
@@ -37,21 +37,6 @@ function Main.expensive$init() -> Uniform initializer
     v0: Heap = constant 1
     v1: Uniform = foreign Data_Lazy__defer(v0)
     return v1
-
-function Data.Array.take(v0: Int, v1: &Heap) -> Uniform
-  b0():
-    v2: Int = 1
-    v3: Boolean = integer.less_than v0, v2
-    branch v3 b1 b2
-  b1():
-    v4: Heap = array []
-    v5: Uniform = convert v4
-    return v5
-  b2():
-    v6: Int = 0
-    v7: Heap = foreign Data_Array__sliceImpl(v6, v0, v1)
-    v8: Uniform = convert v7
-    return v8
 
 function Data.Show.showIntImpl$closure(v0: Heap, v1: Uniform) -> Uniform closure/1
   b0():

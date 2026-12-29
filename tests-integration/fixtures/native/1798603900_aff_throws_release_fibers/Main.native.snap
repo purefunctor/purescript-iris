@@ -145,17 +145,17 @@ function Main.lambda$closure$2(v0: Heap, v1: Uniform) -> Uniform closure/1
 
 function Effect.Aff.launchAff(v0: &Uniform) -> Uniform
   b0():
-    v1: Uniform = call Effect.Aff.makeFiber(v0)
-    v2: Heap = convert v1
-    v3: Uniform = v2.run
+    v1: Heap = constant 40
+    v2: Heap = foreign Effect_Aff___makeFiber(v1, v0)
+    v3: Uniform = apply v2()
     v4: Heap = convert v3
-    dup v4
-    v5: Uniform = apply v4() unwind [v2]
-    jump b1(v5)
-  b1(v6: Uniform):
-    drop v6
-    v7: Uniform = convert v2
-    return v7
+    v5: Uniform = v4.run
+    v6: Heap = convert v5
+    dup v6
+    v7: Uniform = apply v6() unwind [v4]
+    drop v7
+    v8: Uniform = convert v4
+    return v8
 
 function Control.Monad.lambda(v0: &Uniform) -> Uniform
   b0():
@@ -255,8 +255,10 @@ function Main.crash$closure(v0: Heap, v1: Uniform) -> Uniform closure/1
     v2: Heap = constant 10
     v3: Heap = constant 9
     v4: Heap = string.append v2, v3
+    v5: Uniform = foreign Partial___crashWith(v4) unwind [v0, v4]
+    drop v4
     drop v0
-    tail call Partial.Unsafe.unsafeCrashWith(v4)
+    return v5
 
 function Effect.Exception.lambda$closure$3(v0: Heap) -> Uniform closure/0
   b0():
@@ -268,12 +270,6 @@ function Effect.Exception.lambda$closure$3(v0: Heap) -> Uniform closure/0
     v5: Uniform = convert v4
     drop v0
     return v5
-
-function Partial.Unsafe.unsafeCrashWith(v0: Heap) -> Uniform
-  b0():
-    v1: Uniform = foreign Partial___crashWith(v0) unwind [v0]
-    drop v0
-    return v1
 
 function closure(v0: Heap) -> Uniform closure/0
   b0():
@@ -587,48 +583,44 @@ function Effect.Aff.lambda$closure(v0: Heap, v1: Uniform) -> Uniform closure/1
     drop v1
     branch v5 b1 b2
   b1():
-    v6: Uniform = v3.kill
-    v7: Heap = convert v6
-    v8: Heap = constant 21
-    v9: Uniform = convert v8
-    dup v7
+    v6: Uniform = convert v3
+    dup v6
     dup v4
-    v10: Uniform = apply v7(v4, v9) unwind [v0]
-    v11: Heap = closure closure$5/0 [v10]
-    v12: Uniform = foreign Effect_Aff___liftEffect(v11) unwind [v0, v11]
-    drop v11
+    v7: Heap = closure Effect.Aff.lambda$closure$2/0 [v6, v4]
+    v8: Uniform = foreign Effect_Aff___liftEffect(v7) unwind [v0, v7]
+    drop v7
     drop v0
-    return v12
+    return v8
   b2():
-    v13: Uniform = convert v3
-    dup v13
+    v9: Uniform = convert v3
+    dup v9
     dup v4
-    v14: Heap = closure Effect.Aff.lambda$closure$2/1 [v13, v4]
-    v15: Uniform = foreign Effect_Aff__makeAff(v14) unwind [v0, v14]
-    drop v14
+    v10: Heap = closure Effect.Aff.lambda$closure$3/1 [v9, v4]
+    v11: Uniform = foreign Effect_Aff__makeAff(v10) unwind [v0, v10]
+    drop v10
     drop v0
-    return v15
+    return v11
 
-function Data.Function.const$closure$2(v0: Heap, v1: Uniform) -> Uniform closure/1
-  b0():
-    drop v1
-    v2: Heap = constant 22
-    v3: Uniform = convert v2
-    drop v0
-    return v3
-
-function closure$5(v0: Heap) -> Uniform closure/0
+function Effect.Aff.lambda$closure$2(v0: Heap) -> Uniform closure/0
   b0():
     v1: Uniform = capture v0.0
     v2: Heap = convert v1
-    dup v2
-    v3: Uniform = apply v2() unwind [v0]
-    v4: Uniform = call Data.Function.const$2(v3) unwind [v0, v3]
-    drop v3
+    v3: Uniform = capture v0.1
+    v4: Uniform = v2.kill
+    v5: Heap = convert v4
+    v6: Heap = constant 21
+    v7: Uniform = convert v6
+    dup v5
+    dup v3
+    v8: Uniform = apply v5(v3, v7) unwind [v0]
+    v9: Heap = convert v8
+    v10: Uniform = apply v9() unwind [v0]
+    drop v10
+    v11: Uniform = unit
     drop v0
-    return v4
+    return v11
 
-function Effect.Aff.lambda$closure$2(v0: Heap, v1: Uniform) -> Uniform closure/1
+function Effect.Aff.lambda$closure$3(v0: Heap, v1: Uniform) -> Uniform closure/1
   b0():
     v2: Uniform = capture v0.0
     v3: Heap = convert v2
@@ -636,12 +628,12 @@ function Effect.Aff.lambda$closure$2(v0: Heap, v1: Uniform) -> Uniform closure/1
     v5: Uniform = convert v3
     dup v5
     dup v4
-    v6: Heap = closure Effect.Aff.lambda$closure$3/0 [v5, v4, v1]
+    v6: Heap = closure Effect.Aff.lambda$closure$4/0 [v5, v4, v1]
     v7: Uniform = convert v6
     drop v0
     return v7
 
-function Effect.Aff.lambda$closure$3(v0: Heap) -> Uniform closure/0
+function Effect.Aff.lambda$closure$4(v0: Heap) -> Uniform closure/0
   b0():
     v1: Uniform = capture v0.0
     v2: Heap = convert v1
@@ -655,20 +647,27 @@ function Effect.Aff.lambda$closure$3(v0: Heap) -> Uniform closure/0
     v7: Uniform = apply v6(v3, v4) unwind [v0]
     v8: Heap = convert v7
     v9: Uniform = apply v8() unwind [v0]
-    v10: Uniform = call Effect.Aff.lambda(v9) unwind [v0, v9]
-    drop v9
     drop v0
-    return v10
+    tail call Effect.Aff.lambda(v9)
 
-function Effect.Aff.lambda(v0: &Uniform) -> Uniform
+function Effect.Aff.lambda(v0: Uniform) -> Uniform
   b0():
     v1: Heap = convert v0
-    v2: Uniform = foreign Effect_Aff___liftEffect(v1)
+    v2: Uniform = foreign Effect_Aff___liftEffect(v1) unwind [v1]
+    drop v1
     v3: Heap = closure Data.Function.const$closure/1 [v2]
     v4: Uniform = convert v3
     return v4
 
-function Effect.Aff.lambda$closure$4(v0: Heap) -> Uniform closure/0
+function Data.Function.const$closure$2(v0: Heap, v1: Uniform) -> Uniform closure/1
+  b0():
+    drop v1
+    v2: Heap = constant 22
+    v3: Uniform = convert v2
+    drop v0
+    return v3
+
+function Effect.Aff.lambda$closure$5(v0: Heap) -> Uniform closure/0
   b0():
     v1: Uniform = unit
     drop v0
@@ -681,14 +680,14 @@ function Effect.lambda$closure$3(v0: Heap) -> Uniform closure/0
     drop v0
     return v2
 
-function closure$6(v0: Heap, v1: Uniform, v2: Uniform) -> Uniform closure/2
+function closure$5(v0: Heap, v1: Uniform, v2: Uniform) -> Uniform closure/2
   b0():
-    v3: Heap = closure closure$7/0 [v1, v2]
+    v3: Heap = closure closure$6/0 [v1, v2]
     v4: Uniform = convert v3
     drop v0
     return v4
 
-function closure$7(v0: Heap) -> Uniform closure/0
+function closure$6(v0: Heap) -> Uniform closure/0
   b0():
     v1: Uniform = capture v0.0
     v2: Uniform = capture v0.1
@@ -711,12 +710,12 @@ function Effect.lambda$closure$4(v0: Heap) -> Uniform closure/0
 
 function Control.Monad.ap$closure(v0: Heap, v1: Uniform, v2: Uniform) -> Uniform closure/2
   b0():
-    v3: Heap = closure closure$8/0 [v1, v2]
+    v3: Heap = closure closure$7/0 [v1, v2]
     v4: Uniform = convert v3
     drop v0
     return v4
 
-function closure$8(v0: Heap) -> Uniform closure/0
+function closure$7(v0: Heap) -> Uniform closure/0
   b0():
     v1: Uniform = capture v0.0
     v2: Uniform = capture v0.1
@@ -733,12 +732,12 @@ function closure$8(v0: Heap) -> Uniform closure/0
 
 function Control.Applicative.liftA1$closure(v0: Heap, v1: Uniform, v2: Uniform) -> Uniform closure/2
   b0():
-    v3: Heap = closure closure$9/0 [v1, v2]
+    v3: Heap = closure closure$8/0 [v1, v2]
     v4: Uniform = convert v3
     drop v0
     return v4
 
-function closure$9(v0: Heap) -> Uniform closure/0
+function closure$8(v0: Heap) -> Uniform closure/0
   b0():
     v1: Uniform = capture v0.0
     v2: Uniform = capture v0.1
@@ -758,14 +757,14 @@ function Effect.lambda$closure$5(v0: Heap) -> Uniform closure/0
     drop v0
     return v2
 
-function closure$10(v0: Heap, v1: Uniform) -> Uniform closure/1
+function closure$9(v0: Heap, v1: Uniform) -> Uniform closure/1
   b0():
-    v2: Heap = closure closure$11/0 [v1]
+    v2: Heap = closure closure$10/0 [v1]
     v3: Uniform = convert v2
     drop v0
     return v3
 
-function closure$11(v0: Heap) -> Uniform closure/0
+function closure$10(v0: Heap) -> Uniform closure/0
   b0():
     v1: Uniform = capture v0.0
     dup v1
@@ -791,8 +790,7 @@ function Main.lambda$closure$10(v0: Heap) -> Uniform closure/0
 
 function Effect.Aff.lambda$2(v0: &Heap) -> Uniform
   b0():
-    v1: Uniform = call Effect.Aff.lambda$3(v0)
-    return v1
+    tail call Effect.Aff.lambda$3(v0)
 
 function Effect.Aff.lambda$3(v0: &Heap) -> Uniform
   b0():
@@ -805,13 +803,7 @@ function Effect.Aff.lambda$3(v0: &Heap) -> Uniform
     v5: Uniform = convert v4
     return v5
 
-function Effect.Aff.makeFiber(v0: &Uniform) -> Uniform
-  b0():
-    v1: Heap = constant 40
-    v2: Heap = foreign Effect_Aff___makeFiber(v1, v0)
-    tail apply v2()
-
-function Effect.Aff.lambda$closure$5(v0: Heap, v1: Uniform) -> Uniform closure/1
+function Effect.Aff.lambda$closure$6(v0: Heap, v1: Uniform) -> Uniform closure/1
   b0():
     v2: Heap = convert v1
     v3: Int = tag v2
@@ -838,7 +830,7 @@ function Effect.Aff.lambda$closure$5(v0: Heap, v1: Uniform) -> Uniform closure/1
     drop v0
     return v12
 
-function Effect.Aff.lambda$closure$6(v0: Heap, v1: Uniform) -> Uniform closure/1
+function Effect.Aff.lambda$closure$7(v0: Heap, v1: Uniform) -> Uniform closure/1
   b0():
     v2: Heap = convert v1
     v3: Int = tag v2
@@ -860,10 +852,11 @@ function Effect.Aff.lambda$closure$6(v0: Heap, v1: Uniform) -> Uniform closure/1
     fail "pattern match failure"
   b4():
     v10: Heap = constant 42
+    v11: Uniform = foreign Partial___crashWith(v10) unwind [v0]
     drop v0
-    tail call Partial.Unsafe.unsafeCrashWith(v10)
+    return v11
 
-function Effect.Aff.lambda$closure$7(v0: Heap, v1: Uniform) -> Uniform closure/1
+function Effect.Aff.lambda$closure$8(v0: Heap, v1: Uniform) -> Uniform closure/1
   b0():
     v2: Heap = convert v1
     v3: Int = tag v2
@@ -885,8 +878,9 @@ function Effect.Aff.lambda$closure$7(v0: Heap, v1: Uniform) -> Uniform closure/1
     fail "pattern match failure"
   b4():
     v10: Heap = constant 41
+    v11: Uniform = foreign Partial___crashWith(v10) unwind [v0]
     drop v0
-    tail call Partial.Unsafe.unsafeCrashWith(v10)
+    return v11
 
 function Data.Either.Left$closure(v0: Heap, v1: Uniform) -> Uniform closure/1
   b0():
@@ -946,8 +940,10 @@ function Main.crash$closure$2(v0: Heap, v1: Uniform) -> Uniform closure/1
     v2: Heap = constant 10
     v3: Heap = constant 52
     v4: Heap = string.append v2, v3
+    v5: Uniform = foreign Partial___crashWith(v4) unwind [v0, v4]
+    drop v4
     drop v0
-    tail call Partial.Unsafe.unsafeCrashWith(v4)
+    return v5
 
 function Main.lambda$closure$13(v0: Heap, v1: Uniform) -> Uniform closure/1
   b0():
@@ -980,8 +976,10 @@ function Main.crash$closure$3(v0: Heap, v1: Uniform) -> Uniform closure/1
     v2: Heap = constant 10
     v3: Heap = constant 51
     v4: Heap = string.append v2, v3
+    v5: Uniform = foreign Partial___crashWith(v4) unwind [v0, v4]
+    drop v4
     drop v0
-    tail call Partial.Unsafe.unsafeCrashWith(v4)
+    return v5
 
 function Main.lambda$closure$15(v0: Heap, v1: Uniform) -> Uniform closure/1
   b0():

@@ -1,3 +1,4 @@
+import * as $runtime from "../runtime.js";
 import * as Data_Foldable from "../Data.Foldable/index.js";
 import * as Data_Functor from "../Data.Functor/index.js";
 import * as Data_Traversable from "../Data.Traversable/index.js";
@@ -10,13 +11,12 @@ export function functorComposeTypeType(functorFDict) {
     return { map: ($function) => {
       return (value) => {
         if (value.tag === "Compose") {
-          const { _1: field0 } = value;
           return {
             tag: "Compose",
-            _1: /* @__PURE__ */ Data_Functor.map(functorFDict)((element) => /* @__PURE__ */ Data_Functor.map(functorGDict)((element$1) => $function(element$1))(element))(field0)
+            _1: /* @__PURE__ */ Data_Functor.map(functorFDict)((element) => /* @__PURE__ */ Data_Functor.map(functorGDict)((element$1) => $function(element$1))(element))(value._1)
           };
         }
-        throw new Error("Pattern match failure");
+        throw $runtime.patternFailure();
       };
     } };
   };
@@ -28,10 +28,9 @@ export function foldableComposeTypeType(foldableFDict) {
         return (accumulator) => {
           return (value) => {
             if (value.tag === "Compose") {
-              const { _1: field0 } = value;
-              return /* @__PURE__ */ Data_Foldable.foldr(foldableFDict)((element) => (accumulator$1) => /* @__PURE__ */ Data_Foldable.foldr(foldableGDict)((element$1) => (accumulator$2) => $function(element$1)(accumulator$2))(accumulator$1)(element))(accumulator)(field0);
+              return /* @__PURE__ */ Data_Foldable.foldr(foldableFDict)((element) => (accumulator$1) => /* @__PURE__ */ Data_Foldable.foldr(foldableGDict)((element$1) => (accumulator$2) => $function(element$1)(accumulator$2))(accumulator$1)(element))(accumulator)(value._1);
             }
-            throw new Error("Pattern match failure");
+            throw $runtime.patternFailure();
           };
         };
       },
@@ -39,10 +38,9 @@ export function foldableComposeTypeType(foldableFDict) {
         return (accumulator$3) => {
           return (value$1) => {
             if (value$1.tag === "Compose") {
-              const { _1: field0$1 } = value$1;
-              return /* @__PURE__ */ Data_Foldable.foldl(foldableFDict)((accumulator$4) => (element$2) => /* @__PURE__ */ Data_Foldable.foldl(foldableGDict)((accumulator$5) => (element$3) => $function$1(accumulator$5)(element$3))(accumulator$4)(element$2))(accumulator$3)(field0$1);
+              return /* @__PURE__ */ Data_Foldable.foldl(foldableFDict)((accumulator$4) => (element$2) => /* @__PURE__ */ Data_Foldable.foldl(foldableGDict)((accumulator$5) => (element$3) => $function$1(accumulator$5)(element$3))(accumulator$4)(element$2))(accumulator$3)(value$1._1);
             }
-            throw new Error("Pattern match failure");
+            throw $runtime.patternFailure();
           };
         };
       },
@@ -50,10 +48,9 @@ export function foldableComposeTypeType(foldableFDict) {
         return ($function$2) => {
           return (value$2) => {
             if (value$2.tag === "Compose") {
-              const { _1: field0$2 } = value$2;
-              return /* @__PURE__ */ Data_Foldable.foldMap(foldableFDict)(monoidMDict)((element$4) => /* @__PURE__ */ Data_Foldable.foldMap(foldableGDict)(monoidMDict)((element$5) => $function$2(element$5))(element$4))(field0$2);
+              return /* @__PURE__ */ Data_Foldable.foldMap(foldableFDict)(monoidMDict)((element$4) => /* @__PURE__ */ Data_Foldable.foldMap(foldableGDict)(monoidMDict)((element$5) => $function$2(element$5))(element$4))(value$2._1);
             }
-            throw new Error("Pattern match failure");
+            throw $runtime.patternFailure();
           };
         };
       }
@@ -69,13 +66,12 @@ export function traversableComposeTypeType(traversableFDict) {
         return ($function) => {
           return (value) => {
             if (value.tag === "Compose") {
-              const { _1: field0 } = value;
               return /* @__PURE__ */ Data_Functor.map(/* @__PURE__ */ (/* @__PURE__ */ applicativeMDict.Apply0()).Functor0())((field0Result) => ({
                 tag: "Compose",
                 _1: field0Result
-              }))(/* @__PURE__ */ Data_Traversable.traverse(traversableFDict)(applicativeMDict)((element) => /* @__PURE__ */ Data_Traversable.traverse(traversableGDict)(applicativeMDict)((element$1) => $function(element$1))(element))(field0));
+              }))(/* @__PURE__ */ Data_Traversable.traverse(traversableFDict)(applicativeMDict)((element) => /* @__PURE__ */ Data_Traversable.traverse(traversableGDict)(applicativeMDict)((element$1) => $function(element$1))(element))(value._1));
             }
-            throw new Error("Pattern match failure");
+            throw $runtime.patternFailure();
           };
         };
       },

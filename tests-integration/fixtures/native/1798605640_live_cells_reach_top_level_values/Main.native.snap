@@ -18,19 +18,27 @@ function Main.main() -> Uniform
     v5: Int = convert v4
     drop v4
     v6: Int = 0
-    v16: Int = call Main.loop(v5, v6)
-    v7: Uniform = convert v16
-    v8: Uniform = call Effect.Console.logShow(v7)
-    drop v8
-    v9: Uniform = global Main.kept
-    v10: Heap = convert v9
-    v11: Uniform = v10.step
+    v21: Int = call Main.loop(v5, v6)
+    v7: Uniform = convert v21
+    v8: Int = convert v7
+    v9: Heap = foreign Data_Show__showIntImpl(v8)
+    v10: Uniform = foreign Effect_Console__log(v9) unwind [v9]
+    drop v9
+    drop v10
+    v11: Uniform = global Main.kept
     v12: Heap = convert v11
-    v13: Int = 1
-    v14: Uniform = convert v13
-    dup v12
-    v15: Uniform = apply v12(v14)
-    tail call Effect.Console.logShow(v15)
+    v13: Uniform = v12.step
+    v14: Heap = convert v13
+    v15: Int = 1
+    v16: Uniform = convert v15
+    dup v14
+    v17: Uniform = apply v14(v16)
+    v18: Int = convert v17
+    drop v17
+    v19: Heap = foreign Data_Show__showIntImpl(v18)
+    v20: Uniform = foreign Effect_Console__log(v19) unwind [v19]
+    drop v19
+    return v20
 
 function Main.loop(v0: Int, v1: Int) -> Int
   b0():
@@ -79,15 +87,6 @@ function Main.loop(v0: Int, v1: Int) -> Int
     v35: Int = 100003
     v36: Int = integer.modulo v34, v35
     tail call Main.loop(v6, v36)
-
-function Effect.Console.logShow(v0: Uniform) -> Uniform
-  b0():
-    v1: Int = convert v0
-    drop v0
-    v2: Heap = foreign Data_Show__showIntImpl(v1)
-    v3: Uniform = foreign Effect_Console__log(v2) unwind [v2]
-    drop v2
-    return v3
 
 function Main.kept$init() -> Uniform initializer
   b0():

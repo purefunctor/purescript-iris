@@ -1,0 +1,8 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+firstOrEmpty :: Prim.Array Prim.String -> Prim.String
+firstOrEmpty = \values ->
+  case head values of
+    Nothing -> ""
+    (Just x) -> x

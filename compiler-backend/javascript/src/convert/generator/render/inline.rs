@@ -1,8 +1,9 @@
 //! Functional abstraction and parameter classification.
 
 use functional::tree::{
-    ArrayElement as FunctionalArrayElement, ExpressionId as FunctionalExpressionId, ExpressionKind,
-    Parameter, PatternId, PatternKind, Storage,
+    ArrayElement as FunctionalArrayElement, DeclarationKind,
+    ExpressionId as FunctionalExpressionId, ExpressionKind, GlobalId, Parameter, PatternId,
+    PatternKind, Storage,
 };
 use smol_str::{SmolStr, format_smolstr};
 
@@ -15,7 +16,7 @@ use super::syntax::{
     binary_expression, curried_call_expression, literal_expression,
     synthesized_evidence_expression, unary_expression,
 };
-use super::{FunctionContext, Generator};
+use super::{FunctionContext, Generator, LocalBinding, global_file};
 
 pub(super) const MAX_INLINE_BINARY_DEPTH: usize = 32;
 
@@ -34,7 +35,161 @@ pub(super) fn pattern_parameter(storage: &Storage, pattern: PatternId) -> Option
     }
 }
 
+pub struct ZipFold {
+    pub all: bool,
+    pub prefix: [FunctionalExpressionId; 3],
+    pub operands: [FunctionalExpressionId; 3],
+}
+
 impl Generator<'_> {
+    pub fn zip_fold(
+        &self,
+        function: FunctionalExpressionId,
+        arguments: &[FunctionalExpressionId],
+    ) -> Option<ZipFold> {
+        let &[predicate, array] = arguments else { return None };
+        let storage = &self.module.storage;
+        let ExpressionKind::UncurriedApplication { function: zip, arguments, .. } =
+            &storage[array].kind
+        else {
+            return None;
+        };
+        let &[combine, left, right] = arguments.as_ref() else { return None };
+
+        let foreign_array_function = |id: FunctionalExpressionId| {
+            let ExpressionKind::Global { global } = &storage[id].kind else { return None };
+            if !self.module.foreign_references.contains(&global.id) {
+                return None;
+            }
+
+            let dependency = self.module_dependencies.get(&global_file(global.id))?;
+            (dependency.module_name == "Data.Array").then_some(global.item_name.as_str())
+        };
+
+        let all = match foreign_array_function(function)? {
+            "allImpl" => true,
+            "anyImpl" => false,
+            _ => return None,
+        };
+
+        if foreign_array_function(*zip)? != "zipWithImpl" {
+            return None;
+        }
+
+        let fold =
+            ZipFold { all, prefix: [function, predicate, *zip], operands: [combine, left, right] };
+        if let ExpressionKind::Abstraction { parameters, body, .. } = &storage[predicate].kind {
+            let &[pattern] = parameters.as_ref() else { return None };
+            let PatternKind::Variable(argument) = &storage[pattern].kind else { return None };
+            let ExpressionKind::Local { parameter } = &storage[*body].kind else { return None };
+
+            return (parameter.id == argument.id).then_some(fold);
+        }
+
+        let mut selector = predicate;
+        if let ExpressionKind::Global { global } = &storage[predicate].kind
+            && matches!(global.id, GlobalId::Generated(..))
+        {
+            let binding = self.module.declarations.iter().find(|d| d.global.id == global.id)?;
+            let DeclarationKind::Value(value) = binding.kind else { return None };
+            selector = value;
+        }
+
+        let ExpressionKind::Application { function, arguments, .. } = &storage[selector].kind
+        else {
+            return None;
+        };
+        let &[dictionary] = arguments.as_ref() else { return None };
+        let ExpressionKind::Global { global: member } = &storage[*function].kind else {
+            return None;
+        };
+        let ExpressionKind::Global { global: instance } = &storage[dictionary].kind else {
+            return None;
+        };
+
+        let GlobalId::Term(file, _) = member.id else { return None };
+        let identity = member.item_name == "identity"
+            && matches!(instance.id, GlobalId::Instance(_))
+            && instance.item_name == "categoryFn"
+            && global_file(instance.id) == file
+            && self.module_dependencies.get(&file)?.module_name == "Control.Category";
+
+        identity.then_some(fold)
+    }
+
+    pub fn forwarded_call(
+        &self,
+        expression: FunctionalExpressionId,
+        context: &FunctionContext,
+    ) -> Option<(FunctionalExpressionId, Vec<FunctionalExpressionId>, usize)> {
+        if self.foreign_forwarders.is_empty() {
+            return None;
+        }
+
+        let storage = &self.module.storage;
+        let mut head = expression;
+        let mut forwarded = Vec::new();
+
+        while let ExpressionKind::Application { function, arguments, .. } = &storage[head].kind {
+            if arguments.is_empty() || forwarded.len() + arguments.len() > 11 {
+                return None;
+            }
+
+            forwarded.extend(arguments.iter().rev().copied());
+            head = *function;
+        }
+
+        let ExpressionKind::Global { global } = &storage[head].kind else { return None };
+        let missing = self.foreign_forwarders.get(&global.id)?.checked_sub(forwarded.len())?;
+        let function = forwarded.pop()?;
+
+        if missing == 0 {
+            match &storage[function].kind {
+                ExpressionKind::Local { parameter }
+                    if matches!(
+                        context.locals.get(&parameter.id),
+                        Some(LocalBinding::Direct(_))
+                    ) => {}
+                ExpressionKind::Application { .. }
+                | ExpressionKind::UncurriedApplication { .. } => (),
+                _ => return None,
+            }
+        } else {
+            if forwarded.is_empty() || missing > 3 || !self.pure_partials.contains(&expression) {
+                return None;
+            }
+            let ExpressionKind::Global { global: target } = &storage[function].kind else {
+                return None;
+            };
+            let foreign = self.module.declarations.iter().any(|declaration| {
+                declaration.global.id == target.id
+                    && matches!(declaration.kind, DeclarationKind::Foreign { .. })
+            });
+            if !foreign {
+                return None;
+            }
+
+            for &argument in &forwarded {
+                match &storage[argument].kind {
+                    ExpressionKind::Literal { .. } | ExpressionKind::Constructor { .. } => (),
+                    ExpressionKind::Construct { arguments, .. } if arguments.is_empty() => (),
+                    ExpressionKind::Global { global }
+                        if global_file(global.id) != self.module.file_id => {}
+                    _ => return None,
+                }
+            }
+        }
+
+        let file = global_file(global.id);
+        if file != self.module.file_id && !self.external_named_imports.contains_key(&global.id) {
+            self.rendered_module_namespaces.borrow_mut().insert(file);
+        }
+
+        forwarded.reverse();
+
+        Some((function, forwarded, missing))
+    }
+
     pub(super) fn inline_expression(
         &self,
         tree: &mut Tree,
@@ -103,7 +258,7 @@ impl Generator<'_> {
             ExpressionKind::Binary { operator, left, right } => {
                 let left = self.inline_expression(tree, *left, context)?;
                 let right = self.inline_expression(tree, *right, context)?;
-                binary_expression(tree, self.runtime_namespace.as_ref(), *operator, left, right)
+                binary_expression(tree, &self.runtime_namespace, *operator, left, right)
             }
             ExpressionKind::Index { value, index } => {
                 let value = self.inline_expression(tree, *value, context)?;
@@ -122,18 +277,44 @@ impl Generator<'_> {
                 self.inline_abstraction(tree, parameters, *body, true, None, context)?
             }
             ExpressionKind::Application { function, arguments, synthetic } => {
-                let function = self.inline_expression(tree, *function, context)?;
-                if *synthetic {
+                if let Some((target, forwarded, missing)) = self.forwarded_call(expression, context)
+                {
+                    let target = self.inline_expression(tree, target, context)?;
+                    let values = forwarded
+                        .into_iter()
+                        .map(|argument| self.inline_expression(tree, argument, context));
+                    let mut values = values.collect::<ModuleResult<Vec<_>>>()?;
+                    let mut parameters = Vec::with_capacity(missing);
+
+                    for _ in 0..missing {
+                        let name = context.allocate("arg");
+                        values.push(tree.identifier(&name));
+                        parameters.push(name);
+                    }
+
+                    let mut body = tree.call(target, values);
+                    for name in parameters.into_iter().rev() {
+                        body = tree.arrow(None, vec![name], body);
+                    }
+
+                    return Ok(body);
+                }
+
+                let pure = *synthetic || self.pure_partials.contains(&expression);
+                let callee = self.inline_expression(tree, *function, context)?;
+                let function = self.call_target(tree, *function, callee);
+                if pure {
                     tree.clear_call_purity(&function);
                 }
                 let arguments = arguments
                     .iter()
                     .map(|argument| self.inline_expression(tree, *argument, context))
                     .collect::<ModuleResult<Vec<_>>>()?;
-                curried_call_expression(tree, function, arguments, *synthetic)
+                curried_call_expression(tree, function, arguments, pure)
             }
             ExpressionKind::UncurriedApplication { function, arguments, synthetic } => {
-                let function = self.inline_expression(tree, *function, context)?;
+                let callee = self.inline_expression(tree, *function, context)?;
+                let function = self.call_target(tree, *function, callee);
                 if *synthetic {
                     tree.clear_call_purity(&function);
                 }
@@ -217,6 +398,11 @@ impl Generator<'_> {
             | ExpressionKind::UncurriedAbstraction { parameters, body } => {
                 parameters.iter().all(|pattern| self.pattern_can_inline(*pattern))
                     && self.expression_can_inline(*body)
+            }
+            ExpressionKind::UncurriedApplication { function, arguments, .. }
+                if self.zip_fold(*function, arguments).is_some() =>
+            {
+                false
             }
             ExpressionKind::Application { function, arguments, .. }
             | ExpressionKind::UncurriedApplication { function, arguments, .. } => {

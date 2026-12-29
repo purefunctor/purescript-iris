@@ -5,11 +5,11 @@ export const constructorValue = {
   tag: "Just",
   _1: 42 | 0
 };
-export const operatorValue = Origin.append(Origin.visible(23 | 0))(9 | 0);
+export const operatorValue = 23 | 0;
 export const localCollision = Direct.append;
 export const foreignResult = Origin.foreignValue;
 export const hostileResult = Origin.await;
-export const measured = /* @__PURE__ */ Origin.measure(Origin.measureInt)(41 | 0);
+export const measured = 41 | 0;
 export const transitiveMarker = Transitive.marker;
 export { append } from "../Direct/index.js";
 export { Just, "await", foreignValue, measure, visible } from "../Origin/index.js";

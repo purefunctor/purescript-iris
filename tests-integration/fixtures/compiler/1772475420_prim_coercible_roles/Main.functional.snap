@@ -3,16 +3,16 @@ source: tests-integration/src/fixtures.rs
 ---
 @export constructor Proxy/0
 
-@export coerceProxy = coerce <trivial evidence>
+@export coerceProxy = unsafeCoerce
 
 @export constructor Nothing/0
 
 @export constructor Just/1
 
-@export coerceMaybe = coerce <trivial evidence>
+@export coerceMaybe = unsafeCoerce
 
-@export coerceMaybeReverse = coerce <trivial evidence>
+@export coerceMaybeReverse = unsafeCoerce
 
-@export coerceRecord = coerce <trivial evidence>
+@export coerceRecord = unsafeCoerce
 
-@export coerceFunction = coerce <trivial evidence>
+@export coerceFunction = unsafeCoerce

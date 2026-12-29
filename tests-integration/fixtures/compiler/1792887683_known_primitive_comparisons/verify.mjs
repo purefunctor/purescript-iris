@@ -16,6 +16,10 @@ const lessThanOrEq = dictionary => Data_Ord.lessThanOrEq(dictionary);
 const greaterThan = dictionary => Data_Ord.greaterThan(dictionary);
 const greaterThanOrEq = dictionary => Data_Ord.greaterThanOrEq(dictionary);
 
+deepStrictEqual(Main.literalChars, [true, false, true, true]);
+deepStrictEqual(Main.products, [-67153024, 0]);
+deepStrictEqual(Main.products, [Main.multiply(123456789)(987654321), Main.multiply(2147483647)(2147483647)]);
+
 for (const [name, values, prelude] of [
   ["booleanEqual", booleans, eq(Data_Eq.eqBoolean)],
   ["integerEqual", integers, eq(Data_Eq.eqInt)],
@@ -32,6 +36,8 @@ for (const [name, values, prelude] of [
   ["numberGreaterThan", numbers, greaterThan(Data_Ord.ordNumber)],
   ["numberGreaterThanOrEqual", numbers, greaterThanOrEq(Data_Ord.ordNumber)],
   ["numberNotGreaterThan", numbers, left => right => !greaterThan(Data_Ord.ordNumber)(left)(right)],
+  ["numberMin", numbers, Data_Ord.min(Data_Ord.ordNumber)],
+  ["numberMax", numbers, Data_Ord.max(Data_Ord.ordNumber)],
 ]) {
   for (const left of values) {
     for (const right of values) {

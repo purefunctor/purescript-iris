@@ -1,3 +1,4 @@
+import * as $runtime from "../runtime.js";
 export const Just = ($value0) => ({
   tag: "Just",
   _1: $value0
@@ -17,7 +18,7 @@ export function newtypeGuard(section31) {
   if (section31 === "Nothing") {
     return 0 | 0;
   }
-  throw new Error("Pattern match failure");
+  throw $runtime.patternFailure();
 }
 export function singleConstructorGuard(section65) {
   if (section65.tag === "Just") {
@@ -35,7 +36,7 @@ export function singleConstructorGuard(section65) {
   if (section65 === "Nothing") {
     return 0 | 0;
   }
-  throw new Error("Pattern match failure");
+  throw $runtime.patternFailure();
 }
 export function recordGuard(section102) {
   if (section102.tag === "Just") {
@@ -47,7 +48,7 @@ export function recordGuard(section102) {
   if (section102 === "Nothing") {
     return 0 | 0;
   }
-  throw new Error("Pattern match failure");
+  throw $runtime.patternFailure();
 }
 export function nestedGuard(section138) {
   if (section138.tag === "Just") {
@@ -74,7 +75,7 @@ export function nestedGuard(section138) {
       _2: 0 | 0
     };
   }
-  throw new Error("Pattern match failure");
+  throw $runtime.patternFailure();
 }
 export function refutableGuard(partialDict) {
   return (section188) => {
@@ -92,6 +93,6 @@ export function refutableGuard(partialDict) {
     if (section188 === "Nothing") {
       return 0 | 0;
     }
-    throw new Error("Pattern match failure");
+    throw $runtime.patternFailure();
   };
 }

@@ -5,13 +5,10 @@ source: tests-integration/src/fixtures.rs
 
 @export constructor Nothing/0
 
-@export test = \partialDict%1:Heap ->
-  let
-    Just x%0:Unboxed(Int) = Just 1
-  in x%0:Unboxed(Int)
+@export test = \partialDict%1:Heap -> 1
 
 @export foreign unsafePartial
 
-@export consumed = \partialDict%2:Heap -> test partialDict%2:Heap
+@export consumed = \partialDict%2:Heap -> 1
 
-@export discharged = unsafePartial (\partialDict%3:Heap -> test partialDict%3:Heap)
+@export discharged = unsafePartial (\partialDict%3:Heap -> 1)

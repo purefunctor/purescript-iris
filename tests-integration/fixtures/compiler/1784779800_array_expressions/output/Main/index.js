@@ -10,4 +10,4 @@ export const nested = [[1 | 0], [2 | 0, 3 | 0]];
 export const inferredFunctions = [identity];
 export const checkedFunctions = [identity];
 export const checkedIdentity = identity;
-export const application = consume([1 | 0, 2 | 0]);
+export const application = [1 | 0, 2 | 0];

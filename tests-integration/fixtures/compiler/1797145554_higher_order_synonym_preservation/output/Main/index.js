@@ -5,5 +5,5 @@ export function keep(x) {
   };
 }
 export function result(x) {
-  return keep(x)(x);
+  return x;
 }

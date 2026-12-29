@@ -1,3 +1,4 @@
+import * as $runtime from "../runtime.js";
 import * as Data_Functor from "../Data.Functor/index.js";
 export const Identity = ($value0) => ({
   tag: "Identity",
@@ -44,13 +45,12 @@ export function functorWrapType(functorFDict) {
   return { map: ($function) => {
     return (value) => {
       if (value.tag === "Wrap") {
-        const { _1: field0 } = value;
         return {
           tag: "Wrap",
-          _1: /* @__PURE__ */ Data_Functor.map(functorFDict)((element) => $function(element))(field0)
+          _1: /* @__PURE__ */ Data_Functor.map(functorFDict)((element) => $function(element))(value._1)
         };
       }
-      throw new Error("Pattern match failure");
+      throw $runtime.patternFailure();
     };
   } };
 }
@@ -59,13 +59,12 @@ export function functorComposeTypeType(functorFDict) {
     return { map: ($function) => {
       return (value) => {
         if (value.tag === "Compose") {
-          const { _1: field0 } = value;
           return {
             tag: "Compose",
-            _1: /* @__PURE__ */ Data_Functor.map(functorFDict)((element) => /* @__PURE__ */ Data_Functor.map(functorGDict)((element$1) => $function(element$1))(element))(field0)
+            _1: /* @__PURE__ */ Data_Functor.map(functorFDict)((element) => /* @__PURE__ */ Data_Functor.map(functorGDict)((element$1) => $function(element$1))(element))(value._1)
           };
         }
-        throw new Error("Pattern match failure");
+        throw $runtime.patternFailure();
       };
     } };
   };
@@ -74,13 +73,12 @@ export const functorIdentity = /* @__PURE__ */ (() => {
   return { map: ($function) => {
     return (value) => {
       if (value.tag === "Identity") {
-        const { _1: field0 } = value;
         return {
           tag: "Identity",
-          _1: $function(field0)
+          _1: $function(value._1)
         };
       }
-      throw new Error("Pattern match failure");
+      throw $runtime.patternFailure();
     };
   } };
 })();
@@ -88,13 +86,12 @@ export const functorConstType = /* @__PURE__ */ (() => {
   return { map: ($function) => {
     return (value) => {
       if (value.tag === "Const") {
-        const { _1: field0 } = value;
         return {
           tag: "Const",
-          _1: field0
+          _1: value._1
         };
       }
-      throw new Error("Pattern match failure");
+      throw $runtime.patternFailure();
     };
   } };
 })();
@@ -105,13 +102,12 @@ export const functorMaybe = /* @__PURE__ */ (() => {
         return "Nothing";
       }
       if (value.tag === "Just") {
-        const { _1: field0 } = value;
         return {
           tag: "Just",
-          _1: $function(field0)
+          _1: $function(value._1)
         };
       }
-      throw new Error("Pattern match failure");
+      throw $runtime.patternFailure();
     };
   } };
 })();
@@ -125,7 +121,7 @@ export const functorReader = /* @__PURE__ */ (() => {
           _1: (argument) => $function(field0(argument))
         };
       }
-      throw new Error("Pattern match failure");
+      throw $runtime.patternFailure();
     };
   } };
 })();
@@ -139,7 +135,7 @@ export const functorNestedReader = /* @__PURE__ */ (() => {
           _1: (argument) => (argument1) => $function(field0(argument)(argument1))
         };
       }
-      throw new Error("Pattern match failure");
+      throw $runtime.patternFailure();
     };
   } };
 })();
@@ -153,7 +149,7 @@ export const functorCont = /* @__PURE__ */ (() => {
           _1: (argument) => field0((argument1) => argument($function(argument1)))
         };
       }
-      throw new Error("Pattern match failure");
+      throw $runtime.patternFailure();
     };
   } };
 })();
@@ -170,7 +166,7 @@ export const functorRecord = /* @__PURE__ */ (() => {
           }
         };
       }
-      throw new Error("Pattern match failure");
+      throw $runtime.patternFailure();
     };
   } };
 })();
@@ -187,7 +183,7 @@ export const functorOpenRecord = /* @__PURE__ */ (() => {
           }
         };
       }
-      throw new Error("Pattern match failure");
+      throw $runtime.patternFailure();
     };
   } };
 })();

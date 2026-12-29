@@ -22,13 +22,7 @@ export const eqOption = /* @__PURE__ */ (() => {
   return { eq: (left) => {
     return (right) => {
       if (left.tag === "Just" && right.tag === "Just") {
-        const { _1: left0 } = left;
-        const { _1: right0 } = right;
-        if (left0 === right0) {
-          return true;
-        } else {
-          return false;
-        }
+        return left._1 === right._1;
       }
       if (left === "Nothing" && right === "Nothing") {
         return true;

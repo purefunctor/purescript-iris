@@ -7,56 +7,31 @@ function iris.entry() -> Uniform entry
 
 function Main.main() -> Uniform
   b0():
-    v0: Int = 123456789
-    v1: Int = 987654321
-    v30: Int = call Main.multiply(v0, v1)
-    v2: Uniform = convert v30
-    v3: Int = convert v2
+    v0: Int = -67153024
+    v1: Heap = foreign Data_Show__showIntImpl(v0)
+    v2: Uniform = foreign Effect_Console__log(v1) unwind [v1]
+    drop v1
+    drop v2
+    v3: Int = -2147483648
     v4: Heap = foreign Data_Show__showIntImpl(v3)
     v5: Uniform = foreign Effect_Console__log(v4) unwind [v4]
     drop v4
     drop v5
-    v6: Int = -2147483648
-    v7: Int = -1
-    v31: Int = call Main.multiply(v6, v7)
-    v8: Uniform = convert v31
-    v9: Int = convert v8
+    v6: Int = 0
+    v7: Heap = foreign Data_Show__showIntImpl(v6)
+    v8: Uniform = foreign Effect_Console__log(v7) unwind [v7]
+    drop v7
+    drop v8
+    v9: Int = 0
     v10: Heap = foreign Data_Show__showIntImpl(v9)
     v11: Uniform = foreign Effect_Console__log(v10) unwind [v10]
     drop v10
     drop v11
-    v12: Int = 2147483647
-    v13: Int = 2147483647
-    v32: Int = call Main.multiply(v12, v13)
-    v14: Uniform = convert v32
-    v15: Int = convert v14
-    v16: Heap = foreign Data_Show__showIntImpl(v15)
-    v17: Uniform = foreign Effect_Console__log(v16) unwind [v16]
-    drop v16
-    drop v17
-    v18: Int = 65536
-    v19: Int = 65536
-    v33: Int = call Main.multiply(v18, v19)
-    v20: Uniform = convert v33
-    v21: Int = convert v20
-    v22: Heap = foreign Data_Show__showIntImpl(v21)
-    v23: Uniform = foreign Effect_Console__log(v22) unwind [v22]
-    drop v22
-    drop v23
-    v24: Int = -7
-    v25: Int = 6
-    v34: Int = call Main.multiply(v24, v25)
-    v26: Uniform = convert v34
-    v27: Int = convert v26
-    v28: Heap = foreign Data_Show__showIntImpl(v27)
-    v29: Uniform = foreign Effect_Console__log(v28) unwind [v28]
-    drop v28
-    return v29
-
-function Main.multiply(v0: Int, v1: Int) -> Int
-  b0():
-    v2: Int = integer.multiply v0, v1
-    return v2
+    v12: Int = -42
+    v13: Heap = foreign Data_Show__showIntImpl(v12)
+    v14: Uniform = foreign Effect_Console__log(v13) unwind [v13]
+    drop v13
+    return v14
 
 
 -- stdout

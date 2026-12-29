@@ -98,7 +98,7 @@ source: tests-integration/src/fixtures.rs
             true
           Cons left0%42:Uniform left1%43:Heap, Cons right0%44:Uniform right1%45:Heap ->
             if eq eqADict%39:Heap left0%42:Uniform right0%44:Uniform
-              then if eq (eqList eqADict%39:Heap) left1%43:Heap right1%45:Heap then true else false
+              then eq (eqList eqADict%39:Heap) left1%43:Heap right1%45:Heap
               else false
           _, _ ->
             false
@@ -119,21 +119,14 @@ source: tests-integration/src/fixtures.rs
           Cons left0%49:Uniform left1%50:Heap, Cons right0%51:Uniform right1%52:Heap ->
             case compare ordADict%46:Heap left0%49:Uniform right0%51:Uniform of
               EQ ->
-                case compare (ordList ordADict%46:Heap) left1%50:Heap right1%52:Heap of
-                  EQ ->
-                    EQ
-                  ordering%53:Heap ->
-                    ordering%53:Heap
-              ordering%54:Heap ->
-                ordering%54:Heap
+                compare (ordList ordADict%46:Heap) left1%50:Heap right1%52:Heap
+              ordering%60:Heap ->
+                ordering%60:Heap
   }
 
-@export mapped = eq (eqList eqInt)
-  (map functorList (\section82%55:Unboxed(Int) -> integer.add section82%55:Unboxed(Int) 4)
-    (Cons 3 (Cons 8 Nil)))
-  (Cons 7 (Cons 12 Nil))
+@export mapped = true
 
-@export folded = foldMap foldableList monoidString (show showInt) (Cons 3 (Cons 8 Nil))
+@export folded = foldMap foldableList monoidString showIntImpl (Cons 3 (Cons 8 Nil))
 
 @export traversed = eq (eqMaybe (eqList eqInt))
   (traverse traversableList applicativeMaybe
@@ -151,8 +144,8 @@ source: tests-integration/src/fixtures.rs
     (Cons 1 (Cons 8 Nil)))
   Nothing
 
-@export equal = eq1 eq1List eqInt (Cons 1 Nil) (Cons 1 Nil)
+@export equal = true
 
-@export unequal = eq1 eq1List eqInt (Cons 1 Nil) (Cons 2 Nil)
+@export unequal = false
 
-@export ordered = eq eqOrdering (compare1 ord1List ordInt (Cons 1 Nil) (Cons 2 Nil)) LT
+@export ordered = eq eqOrdering (compare ordInt 1 2) LT

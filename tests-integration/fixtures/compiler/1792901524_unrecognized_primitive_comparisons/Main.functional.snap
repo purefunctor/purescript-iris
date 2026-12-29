@@ -11,12 +11,10 @@ source: tests-integration/src/fixtures.rs
 @export genericLessThan = \ordValueDict%3:Heap ->
   \left%4:Uniform right%5:Uniform -> lessThan ordValueDict%3:Heap left%4:Uniform right%5:Uniform
 
-@export unitEqual = \left%6:Uniform right%7:Uniform -> eq eqUnit left%6:Uniform right%7:Uniform
+@export unitEqual = \left%6:Uniform right%7:Uniform -> true
 
-@export wrappedEqual = \left%8:Heap right%9:Heap -> eq eqInt left%8:Heap right%9:Heap
+@export wrappedEqual = \left%8:Heap right%9:Heap -> true
 
-@export wrappedGreaterThan = \left%10:Heap right%11:Heap ->
-  greaterThan ordInt left%10:Heap right%11:Heap
+@export wrappedGreaterThan = \left%10:Heap right%11:Heap -> true
 
-@export lookalikeLessThan = \left%12:Unboxed(Int) right%13:Unboxed(Int) ->
-  lessThan left%12:Unboxed(Int) right%13:Unboxed(Int)
+@export lookalikeLessThan = \left%12:Unboxed(Int) right%13:Unboxed(Int) -> false

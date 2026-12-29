@@ -1,6 +1,8 @@
-import * as Data_Boolean from "../Data.Boolean/index.js";
-import * as Data_Functor from "../Data.Functor/index.js";
-import * as Effect from "../Effect/index.js";
+import * as $runtime from "../runtime.js";
+import "../Data.Boolean/index.js";
+import "../Data.Functor/index.js";
+import * as Data_Unit from "../Data.Unit/index.js";
+import "../Effect/index.js";
 import * as Iris_Effect_Eff from "../Iris.Effect.Eff/index.js";
 function guardThenFail(action) {
   return (environment) => {
@@ -67,7 +69,7 @@ function guardThenJust(action) {
                     value = effArgument();
                     break $case;
                   }
-                  throw new Error("Pattern match failure");
+                  throw $runtime.patternFailure();
                 }
                 return {
                   tag: "Pure",
@@ -93,19 +95,7 @@ function guardThenContinue(action) {
             return {
               tag: "Run",
               _1: () => {
-                let $result;
-                $guard: {
-                  if (value > (10 | 0)) {
-                    $result = "big";
-                    break $guard;
-                  }
-                  if (Data_Boolean.otherwise) {
-                    $result = "small";
-                    break $guard;
-                  }
-                  throw new Error("Pattern match failure");
-                }
-                const size = $result;
+                const size = value > (10 | 0) ? "big" : "small";
                 const join = (label) => {
                   const $value = {
                     tag: "Pure",
@@ -136,26 +126,29 @@ function guardThenContinue(action) {
     };
   };
 }
-function describe(section287) {
-  if (section287.tag === "Succeeded") {
-    const { _1: value } = section287;
-    return "succeeded " + value;
-  }
-  if (section287.tag === "Failed") {
-    const { _1: error } = section287;
-    return "failed " + error;
-  }
-  if (section287 === "Cancelled") {
-    return "cancelled";
-  }
-  if (section287.tag === "Died") {
-    return "died";
-  }
-  throw new Error("Pattern match failure");
-}
 export function run(report) {
   const check = (program) => {
-    return /* @__PURE__ */ Data_Functor.void(Effect.functorEffect)(Iris_Effect_Eff.run(program)((composeArgument) => /* @__PURE__ */ report(/* @__PURE__ */ describe(composeArgument))));
+    const $action = Iris_Effect_Eff.run(program)((composeArgument) => {
+      return /* @__PURE__ */ report(/* @__PURE__ */ ((section287) => {
+        if (section287.tag === "Succeeded") {
+          return "succeeded " + section287._1;
+        }
+        if (section287.tag === "Failed") {
+          return "failed " + section287._1;
+        }
+        if (section287 === "Cancelled") {
+          return "cancelled";
+        }
+        if (section287.tag === "Died") {
+          return "died";
+        }
+        throw $runtime.patternFailure();
+      })(composeArgument));
+    });
+    return () => {
+      $action();
+      return Data_Unit.unit;
+    };
   };
   const effArgument = () => {
     return 30 | 0;
@@ -172,9 +165,9 @@ export function run(report) {
       }
     };
   };
-  const $action = check(guardThenFail($result));
+  const $action$1 = check(guardThenFail($result));
   return () => {
-    const $unit = $action();
+    $action$1();
     const effArgument$1 = () => {
       return 3 | 0;
     };
@@ -190,8 +183,8 @@ export function run(report) {
         }
       };
     };
-    const $action$1 = check(guardThenFail($result$1));
-    const $unit$1 = $action$1();
+    const $action$2 = check(guardThenFail($result$1));
+    $action$2();
     const $value = {
       tag: "Just",
       _1: 1 | 0
@@ -211,8 +204,8 @@ export function run(report) {
         }
       };
     };
-    const $action$2 = check(guardThenJust($result$2));
-    const $unit$2 = $action$2();
+    const $action$3 = check(guardThenJust($result$2));
+    $action$3();
     const $value$1 = {
       tag: "Just",
       _1: 2 | 0
@@ -232,8 +225,8 @@ export function run(report) {
         }
       };
     };
-    const $action$3 = check(guardThenJust($result$3));
-    const $unit$3 = $action$3();
+    const $action$4 = check(guardThenJust($result$3));
+    $action$4();
     const effArgument$4 = () => {
       return "Nothing";
     };
@@ -249,8 +242,8 @@ export function run(report) {
         }
       };
     };
-    const $action$4 = check(guardThenJust($result$4));
-    const $unit$4 = $action$4();
+    const $action$5 = check(guardThenJust($result$4));
+    $action$5();
     const effArgument$5 = () => {
       return 30 | 0;
     };
@@ -266,8 +259,8 @@ export function run(report) {
         }
       };
     };
-    const $action$5 = check(guardThenContinue($result$5));
-    const $unit$5 = $action$5();
+    const $action$6 = check(guardThenContinue($result$5));
+    $action$6();
     const effArgument$6 = () => {
       return 10 | 0;
     };
@@ -283,8 +276,8 @@ export function run(report) {
         }
       };
     };
-    const $action$6 = check(guardThenContinue($result$6));
-    const $unit$6 = $action$6();
+    const $action$7 = check(guardThenContinue($result$6));
+    $action$7();
     const effArgument$7 = () => {
       return 0 | 0;
     };

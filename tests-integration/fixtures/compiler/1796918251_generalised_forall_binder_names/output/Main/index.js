@@ -8,19 +8,19 @@ export function mapShow(functorFDict) {
   };
 }
 export function unwrapWithDefault(value) {
-  return Data_Maybe.fromMaybe(value)("Nothing");
+  return value;
 }
 export function twoDefaults(first) {
   return (second) => {
     return {
-      first: Data_Maybe.fromMaybe(first)("Nothing"),
-      second: Data_Maybe.fromMaybe(second)("Nothing")
+      first,
+      second
     };
   };
 }
 export function applyDefault($function) {
   return (value) => {
-    return $function(Data_Maybe.fromMaybe(value)("Nothing"));
+    return $function(value);
   };
 }
 export function localIdentity(value) {
@@ -34,4 +34,4 @@ export function scopedNothing($s) {
 }
 export const aliasFromMaybe = Data_Maybe.fromMaybe;
 export const chainedFromMaybe = Helper.reexportedFromMaybe;
-export const promoted = applyScoped(scopedNothing);
+export const promoted = "Nothing";

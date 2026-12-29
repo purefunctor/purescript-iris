@@ -15,27 +15,31 @@ export function nested(choice) {
   if (choice.tag === "One") {
     const { _1: inner } = choice;
     if (inner.tag === "One") {
-      const { _1: value } = inner;
-      return value;
+      return inner._1;
     }
     if (inner.tag === "Pair") {
-      const { _1: left } = inner;
-      return left;
+      return inner._1;
     }
     return 0 | 0;
   }
   return 0 | 0;
 }
 export function applied(choice) {
-  let $result;
-  $case: {
-    if (choice.tag === "One") {
-      const { _1: value } = choice;
-      $result = value;
-      break $case;
-    }
-    $result = 0 | 0;
-    break $case;
+  if (choice.tag === "One") {
+    return choice._1;
   }
-  return identity($result);
+  return 0 | 0;
+}
+export function refined(choice) {
+  if (choice.tag === "One") {
+    const { _1: value } = choice;
+    return {
+      original: choice,
+      values: [value, value]
+    };
+  }
+  return {
+    original: choice,
+    values: []
+  };
 }

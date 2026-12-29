@@ -1,3 +1,4 @@
+import * as $runtime from "../runtime.js";
 export const Just = ($value0) => ({
   tag: "Just",
   _1: $value0
@@ -8,7 +9,7 @@ export const test = /* @__PURE__ */ (() => {
     if ($maybe.tag === "Just") {
       return 1 | 0;
     } else {
-      throw new Error("Pattern match failure");
+      throw $runtime.patternFailure();
     }
   })("Nothing");
 })();
@@ -17,7 +18,7 @@ export const test2 = /* @__PURE__ */ (() => {
     if ($maybe === "Nothing") {
       return 1 | 0;
     } else {
-      throw new Error("Pattern match failure");
+      throw $runtime.patternFailure();
     }
   })({
     tag: "Just",

@@ -7,4 +7,4 @@ source: tests-integration/src/fixtures.rs
 
 @export select = \namedSelectedDict%1:Heap -> name namedSelectedDict%1:Heap
 
-@export test = select namedTypeString
+@export test = "x"

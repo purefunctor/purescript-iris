@@ -8,9 +8,9 @@ export function namedContinuation($unit) {
 export function namedBind($unit) {
   const $value = Data_Unit.unit;
   return () => {
-    return namedContinuation($value)();
+    return 42 | 0;
   };
 }
 export function runNamedBind($unit) {
-  return Control_Monad_ST_Internal.run(namedBind(Data_Unit.unit));
+  return namedBind(Data_Unit.unit)();
 }

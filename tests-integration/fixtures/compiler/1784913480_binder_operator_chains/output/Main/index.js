@@ -1,3 +1,4 @@
+import * as $runtime from "../runtime.js";
 export const Cons = ($value0) => ($value1) => ({
   tag: "Cons",
   _1: $value0,
@@ -12,10 +13,9 @@ export const Snoc = ($value0) => ($value1) => ({
 });
 export function first($list) {
   if ($list.tag === "Cons") {
-    const { _1: value } = $list;
-    return value;
+    return $list._1;
   } else {
-    throw new Error("Pattern match failure");
+    throw $runtime.patternFailure();
   }
 }
 export function second($list) {
@@ -23,16 +23,15 @@ export function second($list) {
     const { _1: value } = $list._2;
     return value;
   } else {
-    throw new Error("Pattern match failure");
+    throw $runtime.patternFailure();
   }
 }
 export function inferred(partialDict) {
   return ($list) => {
     if ($list.tag === "Cons") {
-      const { _1: value } = $list;
-      return value;
+      return $list._1;
     } else {
-      throw new Error("Pattern match failure");
+      throw $runtime.patternFailure();
     }
   };
 }
@@ -41,7 +40,7 @@ function second_($snoc) {
     const { _2: value } = $snoc._1;
     return value;
   } else {
-    throw new Error("Pattern match failure");
+    throw $runtime.patternFailure();
   }
 }
 export { second_ as "second'" };

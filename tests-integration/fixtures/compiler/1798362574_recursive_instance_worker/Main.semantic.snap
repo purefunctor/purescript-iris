@@ -1,0 +1,17 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+interface Step :: Prim.Type -> Prim.Constraint
+interface Step a where
+  advance :: a -> Prim.Int -> a
+
+dictionary stepInt :: Main.Step Prim.Int where
+  advance :: Prim.Int -> Prim.Int -> Prim.Int
+  advance = \start -> go start
+    where
+    go :: Prim.Int -> Prim.Int -> Prim.Int
+    go = \value -> \0 -> value
+    go = \value -> \n -> go (add {semiringInt} value 3) (sub {ringInt} n 1)
+
+advanceInt :: Prim.Int -> Prim.Int -> Prim.Int
+advanceInt = advance {stepInt}

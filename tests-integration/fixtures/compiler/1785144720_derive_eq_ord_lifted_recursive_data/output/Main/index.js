@@ -5,11 +5,7 @@ export function eqMu(eq1FDict) {
     return (right) => {
       const left0 = left;
       const right0 = right;
-      if (/* @__PURE__ */ Data_Eq.eq1(eq1FDict)(/* @__PURE__ */ eqMu(eq1FDict))(left0)(right0)) {
-        return true;
-      } else {
-        return false;
-      }
+      return /* @__PURE__ */ Data_Eq.eq1(eq1FDict)(/* @__PURE__ */ eqMu(eq1FDict))(left0)(right0);
     };
   } };
 }
@@ -20,12 +16,7 @@ export function ordMu(ord1FDict) {
       return (right) => {
         const left0 = left;
         const right0 = right;
-        const $scrutinee = /* @__PURE__ */ Data_Ord.compare1(ord1FDict)(/* @__PURE__ */ ordMu(ord1FDict))(left0)(right0);
-        if ($scrutinee === "EQ") {
-          return "EQ";
-        }
-        const ordering = $scrutinee;
-        return ordering;
+        return /* @__PURE__ */ Data_Ord.compare1(ord1FDict)(/* @__PURE__ */ ordMu(ord1FDict))(left0)(right0);
       };
     }
   };

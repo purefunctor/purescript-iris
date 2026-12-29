@@ -44,16 +44,24 @@ function Main.main() -> Uniform
     v20: Uniform = foreign Data_Lazy__defer(v19) unwind [v18, v19]
     drop v19
     v21: Uniform = foreign Data_Lazy__force(v20) unwind [v18, v20]
-    v22: Uniform = call Effect.Console.logShow$2(v21) unwind [v18, v20]
-    drop v22
-    v23: Uniform = foreign Data_Lazy__force(v20) unwind [v18, v20]
-    drop v20
-    v24: Uniform = call Effect.Console.logShow$2(v23) unwind [v18]
+    v22: Int = convert v21
+    drop v21
+    v23: Heap = foreign Data_Show__showIntImpl(v22) unwind [v18, v20]
+    v24: Uniform = foreign Effect_Console__log(v23) unwind [v18, v20, v23]
+    drop v23
     drop v24
-    v25: Heap = convert v18
-    v26: Uniform = ref.read v25
+    v25: Uniform = foreign Data_Lazy__force(v20) unwind [v18, v20]
+    drop v20
+    v26: Int = convert v25
     drop v25
-    tail call Effect.Console.logShow$2(v26)
+    v27: Heap = foreign Data_Show__showIntImpl(v26) unwind [v18]
+    v28: Uniform = foreign Effect_Console__log(v27) unwind [v18, v27]
+    drop v27
+    drop v28
+    v29: Heap = convert v18
+    v30: Uniform = ref.read v29
+    drop v29
+    tail call Effect.Console.logShow$2(v30)
 
 function Main.lambda$closure(v0: Heap, v1: Uniform) -> Uniform closure/1
   b0():

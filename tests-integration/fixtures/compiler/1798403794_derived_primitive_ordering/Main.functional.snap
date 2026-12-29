@@ -1,0 +1,22 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+@export after = \left%0:Unboxed(Int) right%1:Unboxed(Int) ->
+  integer.greater_than left%0:Unboxed(Int) right%1:Unboxed(Int)
+
+@export before = \left%2:Unboxed(Boolean) right%3:Unboxed(Boolean) ->
+  boolean.less_than left%2:Unboxed(Boolean) right%3:Unboxed(Boolean)
+
+@export earlier = \left%4:Unboxed(Int) right%5:Unboxed(Int) ->
+  if integer.less_than_or_equal left%4:Unboxed(Int) right%5:Unboxed(Int)
+    then left%4:Unboxed(Int)
+    else right%5:Unboxed(Int)
+
+@export afterDescending = \left%6:Unboxed(Int) right%7:Unboxed(Int) ->
+  greaterThan ordReverseKey left%6:Unboxed(Int) right%7:Unboxed(Int)
+
+@export afterFlag = \left%8:Unboxed(Boolean) right%9:Unboxed(Boolean) ->
+  boolean.greater_than left%8:Unboxed(Boolean) right%9:Unboxed(Boolean)
+
+@export afterReverse = \left%10:Unboxed(Int) right%11:Unboxed(Int) ->
+  greaterThan ordNestedReverse left%10:Unboxed(Int) right%11:Unboxed(Int)

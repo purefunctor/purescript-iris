@@ -33,25 +33,20 @@ program = \hasCounterServicesDict%3:Heap ->
             environment%31:Heap) (\adjusted%12:Unboxed(Int) ->
             Run (uncurried \ ->
               let
-                effArgument%15:Uniform = step "left" adjusted%12:Unboxed(Int)
+                effArgument%54:Uniform = step "left" adjusted%12:Unboxed(Int)
               in let
-                effArgument%19:Uniform = step "right" offset%5:Unboxed(Int)
-              in uncurried.call effect.bind effArgument%15:Uniform
-                \mappedValue%18:Uniform -> let
-                  appliedFunction%22:Heap = (\left%13:Unboxed(Int) right%14:Unboxed(Int) ->
-                    integer.subtract left%13:Unboxed(Int) right%14:Unboxed(Int))
-                    mappedValue%18:Uniform
-                in effect.bind effArgument%19:Uniform
-                  \appliedArgument%23:Uniform -> let
-                    result%24:Unboxed(Int) = appliedFunction%22:Heap appliedArgument%23:Uniform
-                  in if integer.greater_than result%24:Unboxed(Int) 0
-                    then effect.pure (Pure result%24:Unboxed(Int))
+                effArgument%55:Uniform = step "right" offset%5:Unboxed(Int)
+              in uncurried.call effect.bind effArgument%54:Uniform
+                \mappedValue%56:Uniform -> effect.bind effArgument%55:Uniform
+                  \appliedArgument%57:Uniform -> let
+                    result%58:Unboxed(Int) = integer.subtract mappedValue%56:Uniform appliedArgument%57:Uniform
+                  in if integer.greater_than result%58:Unboxed(Int) 0
+                    then effect.pure (Pure result%58:Unboxed(Int))
                     else effect.pure (Throw "negative result")())))())
 
 @export runOrdered = \$unit%42:Uniform@(_) ->
   let
-    environment%32:Heap = mark "environment"
-      (singleton <trivial evidence> (symbol "Main.Counter") <trivial evidence> 7)
+    environment%32:Heap = mark "environment" (insertKey "Main.Counter" 7 none)
   in let
     stored%33:Heap = mark "program"
       {
@@ -74,8 +69,7 @@ program = \hasCounterServicesDict%3:Heap ->
 
 @export provided = effect.bind (launch { onUncaught: failure }
   (let
-    effArgument%44:Uniform = singleton <trivial evidence> (symbol "Main.Counter") <trivial evidence>
-      3
+    effArgument%44:Uniform = insertKey "Main.Counter" 3 none
     effArgument%45:Uniform = program
       { getService: \environment%43:Heap -> environment%43:Heap."Main.Counter" }
       5

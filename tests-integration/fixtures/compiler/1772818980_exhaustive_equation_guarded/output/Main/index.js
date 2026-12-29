@@ -1,3 +1,4 @@
+import * as $runtime from "../runtime.js";
 export function testGuarded($boolean) {
   if ($boolean === true) {
     if (false) {
@@ -7,18 +8,14 @@ export function testGuarded($boolean) {
   if ($boolean === false) {
     return 0 | 0;
   }
-  throw new Error("Pattern match failure");
+  throw $runtime.patternFailure();
 }
 export function testGuardedBoth($boolean) {
   if ($boolean === true) {
-    if (true) {
-      return 1 | 0;
-    }
+    return 1 | 0;
   }
   if ($boolean === false) {
-    if (true) {
-      return 0 | 0;
-    }
+    return 0 | 0;
   }
-  throw new Error("Pattern match failure");
+  throw $runtime.patternFailure();
 }

@@ -21,7 +21,7 @@ source: tests-integration/src/fixtures.rs
    |       ^ 24:3 Offset offset <- Eff.service @Offset
  8 |       _1: () => {
    |       ^ 24:3 Offset offset <- Eff.service @Offset
- 9 |         const offset = hasOffsetServicesDict.getService(environment);
+ 9 |         const offset = (0, hasOffsetServicesDict.getService)(environment);
    |         ^ 24:3 Offset offset <- Eff.service @Offset
 10 |         const effArgument = record(offset);
    |         ^ 25:28 record offset)
@@ -100,9 +100,9 @@ source: tests-integration/src/fixtures.rs
    | ^ 18:1 pause = Eff.async \callback -> do
    |              ^ (pause) 18:1 pause = Eff.async \callback -> do
    |                                             ^ 18:1 pause = Eff.async \callback -> do
-41 |   return Iris_Effect_Eff.async((callback) => {
+41 |   return /* @__PURE__ */ Iris_Effect_Eff.async((callback) => {
    |   ^ 18:9 Eff.async \callback -> do
-   |                                 ^ 18:19 \callback -> do
+   |                                                 ^ 18:19 \callback -> do
 42 |     const $action = later((composeArgument) => /* @__PURE__ */ callback({
    |     ^ 19:3 later (callback <<< Right)
    |                            ^ 19:10 callback <<< Right)
@@ -115,7 +115,7 @@ source: tests-integration/src/fixtures.rs
    |       ^ 19:3 later (callback <<< Right)
 46 |     return () => {
    |     ^ 19:3 later (callback <<< Right)
-47 |       const $unit = $action();
+47 |       $action();
    |       ^ 19:3 later (callback <<< Right)
 48 |       return (environment) => ({
    |       ^ 20:9 pure unit)

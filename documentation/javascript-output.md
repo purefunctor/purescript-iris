@@ -36,10 +36,10 @@ Iris JavaScript targets ES2022 and Node.js 22 or newer.
 
 ### Inlined primitive operations
 
-Iris emits a JavaScript operator instead of a call when a Prelude operation is applied directly to
-all of its arguments and the canonical Prelude instance. A partial application, an operator bound
-with `let` or passed through `flip`, and a generic or custom dictionary still call the Prelude
-function or class member.
+Iris can emit a JavaScript operator when it knows the Prelude operation, its arguments and the
+canonical instance. Inlining can expose these through a local binding, a partial application or an
+imported function. If the dictionary is still unknown, Iris keeps the call. A custom instance uses
+its own implementation.
 
 | PureScript          | Operand types                                | JavaScript                            |
 | ------------------- | -------------------------------------------- | ------------------------------------- |
@@ -70,11 +70,15 @@ function or class member.
 
 ### Functions, dictionaries, and effects
 
-- PureScript functions and applications are curried, so output usually has one call or arrow per
-  argument. Recognized `Data.Function.Uncurried` `mkFn` and `runFn` uses emit multi-argument
-  functions and calls instead. Some standard-library applications become direct expressions: the
-  operations above, composition, identity, and coercions. Do not expect one emitted call per
-  source-level call.
+- PureScript functions and applications are curried. Iris can emit a multi-argument function for a
+  private binding when every use supplies exactly its parameters. If every call supplies trivial
+  evidence for all implicit parameters and the function uses none of them, Iris drops those
+  parameters and arguments. Recognized
+  `Data.Function.Uncurried` `mkFn` and `runFn` uses also emit multi-argument functions and calls.
+  When an application disappears, check where its arguments run. For example, `partial` in the
+  [cross-module fixture](../tests-integration/fixtures/compiler/1798309739_cross_module_specialization/output/Main/index.js)
+  evaluates `observe` once and uses the result twice. `discarded` still evaluates `observe` in the
+  selected branch even though the result is unused.
 - A class instance dictionary is an object with one property per member. A superclass entry is a
   zero-argument function that returns the superclass dictionary. A class member selector reads a
   property from a dictionary. Synthesized `IsSymbol` and `Reflectable` evidence has `reflectSymbol`
@@ -98,16 +102,19 @@ function or class member.
 
 ## Modules, control flow, and integrations
 
-- Iris emits each PureScript module as an ES module at `<Module>/index.js`. References to other
-  modules become imports, and exports can be forwarded. Foreign declarations read exports from the
-  adjacent `foreign.js` or `foreign.jsx`. Iris validates export names, not a foreign value's runtime
+- Iris emits each PureScript module as an ES module at `<Module>/index.js`. A bare import can remain
+  after inlining removes the last reference, so the imported module still initializes. Foreign
+  declarations read exports from the adjacent `foreign.js` or `foreign.jsx`. Inlined callers can
+  import a foreign constant directly. Iris validates export names, not a foreign value's runtime
   shape or its declared PureScript type.
 - Top-level functions can appear apart from the ordered top-level values. A value initializer is a
   direct expression or an immediately invoked function.
-- If every initializer in a top-level cycle is an instance dictionary, Iris uses memoizing lazy
-  bindings from `runtime.js`. Recursive local non-function values use them too. Any other top-level
-  cycle produces a diagnostic and an initializer that throws when the module loads. Only modules
-  that need `runtime.js` import it.
+- Iris can initialize a cyclic instance dictionary directly when its fields need no values that
+  are still unavailable. A superclass thunk, for example, can refer to a dictionary declared later.
+  In the [cyclic dictionary fixture](../tests-integration/fixtures/compiler/1787392080_cyclic_instance_dictionaries/output/Main/index.js),
+  `applicativeBox` initializes directly, while `seedBox` uses a memoizing binding from `runtime.js`.
+  Recursive local non-function values also use memoizing bindings. A strict top-level cycle involving
+  a non-instance value produces a diagnostic and an initializer that throws when the module loads.
 - Cases and guards become branches and pattern tests. A non-exhaustive match can throw a
   pattern-match error at run time. Tail-recursive functions can become loops or state dispatch. Iris
   can bind intermediate values to keep evaluation order, even when neighboring expressions are
@@ -172,6 +179,8 @@ When output is surprising, read the implementation.
 | Dictionary creation                          | [convert/declaration.rs](../compiler-backend/functional/src/convert/declaration.rs)             |
 | Evidence sharing                             | [convert/evidence.rs](../compiler-backend/functional/src/convert/evidence.rs)                   |
 | Let inlining and literal folding             | [optimize.rs](../compiler-backend/functional/src/optimize.rs)                                   |
+| Cross-module inlining                        | [convert/inline.rs](../compiler-backend/functional/src/convert/inline.rs)                       |
+| Normalization by evaluation                  | [convert/nbe.rs](../compiler-backend/functional/src/convert/nbe.rs)                             |
 | Call and primitive operation recognition     | [convert/application.rs](../compiler-backend/functional/src/convert/application.rs)             |
 | Initializers, patterns, effects, and exports | [render.rs](../compiler-backend/javascript/src/convert/generator/render.rs)                     |
 | Cycle selection                              | [render/structure.rs](../compiler-backend/javascript/src/convert/generator/render/structure.rs) |

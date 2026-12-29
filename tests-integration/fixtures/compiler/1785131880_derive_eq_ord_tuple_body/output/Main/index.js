@@ -1,3 +1,4 @@
+import * as $runtime from "../runtime.js";
 import * as Data_Eq from "../Data.Eq/index.js";
 import * as Data_Ord from "../Data.Ord/index.js";
 export const Tuple = ($value0) => ($value1) => ({
@@ -10,19 +11,13 @@ export function eqTuple(eqADict) {
     return { eq: (left) => {
       return (right) => {
         if (left.tag === "Tuple" && right.tag === "Tuple") {
-          const { _1: left0, _2: left1 } = left;
-          const { _1: right0, _2: right1 } = right;
-          if (/* @__PURE__ */ Data_Eq.eq(eqADict)(left0)(right0)) {
-            if (/* @__PURE__ */ Data_Eq.eq(eqBDict)(left1)(right1)) {
-              return true;
-            } else {
-              return false;
-            }
+          if (/* @__PURE__ */ Data_Eq.eq(eqADict)(left._1)(right._1)) {
+            return /* @__PURE__ */ Data_Eq.eq(eqBDict)(left._2)(right._2);
           } else {
             return false;
           }
         }
-        throw new Error("Pattern match failure");
+        throw $runtime.patternFailure();
       };
     } };
   };
@@ -34,21 +29,14 @@ export function ordTuple(ordADict) {
       compare: (left) => {
         return (right) => {
           if (left.tag === "Tuple" && right.tag === "Tuple") {
-            const { _1: left0, _2: left1 } = left;
-            const { _1: right0, _2: right1 } = right;
-            const $scrutinee = /* @__PURE__ */ Data_Ord.compare(ordADict)(left0)(right0);
+            const $scrutinee = /* @__PURE__ */ Data_Ord.compare(ordADict)(left._1)(right._1);
             if ($scrutinee === "EQ") {
-              const $scrutinee$1 = /* @__PURE__ */ Data_Ord.compare(ordBDict)(left1)(right1);
-              if ($scrutinee$1 === "EQ") {
-                return "EQ";
-              }
-              const ordering = $scrutinee$1;
-              return ordering;
+              return /* @__PURE__ */ Data_Ord.compare(ordBDict)(left._2)(right._2);
             }
-            const ordering$1 = $scrutinee;
-            return ordering$1;
+            const ordering = $scrutinee;
+            return ordering;
           }
-          throw new Error("Pattern match failure");
+          throw $runtime.patternFailure();
         };
       }
     };

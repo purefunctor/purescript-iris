@@ -1,0 +1,96 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+@export partial = \n%1:Unboxed(Int) ->
+  let
+    a%40:Uniform = observe n%1:Unboxed(Int)
+  in [a%40:Uniform, a%40:Uniform]
+
+@export discarded = \b%2:Unboxed(Boolean) ->
+  if b%2:Unboxed(Boolean)
+    then let
+      a%39:Uniform = observe -1
+    in 42
+    else 7
+
+@export shared = \n%3:Unboxed(Int) -> twice { value: n%3:Unboxed(Int) }
+
+@export captured = \n%4:Unboxed(Int) -> keep { value: n%4:Unboxed(Int) }
+
+@export constructor Empty/0
+
+@export constructor Item/1
+
+@export instance eqMiddle = {
+  eq:
+    \left%5:Heap right%6:Heap ->
+      case left%5:Heap, right%6:Heap of
+        Empty, Empty ->
+          true
+        Item left0%7:Unboxed(Int), Item right0%8:Unboxed(Int) ->
+          integer.equal left0%7:Unboxed(Int) right0%8:Unboxed(Int)
+        _, _ ->
+          false
+}
+
+@export same = \x%9:Heap y%10:Heap ->
+  let
+    tail%36:Unboxed(Boolean) = case x%9:Heap.middle, y%10:Heap.middle of
+      Nothing, Nothing ->
+        true
+      Just left0%32:Uniform, Just right0%33:Uniform ->
+        case left0%32:Uniform, right0%33:Uniform of
+          Empty, Empty ->
+            true
+          Item left0%34:Unboxed(Int), Item right0%35:Unboxed(Int) ->
+            integer.equal left0%34:Unboxed(Int) right0%35:Unboxed(Int)
+          _, _ ->
+            false
+      _, _ ->
+        false
+  in let
+    tail%37:Unboxed(Boolean) = boolean.and (string.equal x%9:Heap.last y%10:Heap.last) tail%36:Unboxed(Boolean)
+  in boolean.and (integer.equal x%9:Heap.first y%10:Heap.first) tail%37:Unboxed(Boolean)
+
+@export four = \f%11:Heap i%12:Unboxed(Int) ->
+  f%11:Heap (f%11:Heap (f%11:Heap (f%11:Heap i%12:Unboxed(Int))))
+
+@export large = \n%15:Unboxed(Int) ->
+  let
+    sixteen%16:Heap = four (four (\i%18:Unboxed(Int) -> integer.add (observe i%18:Unboxed(Int)) 1))
+  in let
+    run%13:Heap = four (four (four sixteen%16:Heap))
+  in let
+    a%28:Uniform = observe n%15:Unboxed(Int)
+  in [run%13:Heap a%28:Uniform,
+    run%13:Heap (integer.add a%28:Uniform 1),
+    run%13:Heap (integer.add a%28:Uniform 2),
+    run%13:Heap (integer.add a%28:Uniform 3)]
+
+@export membership = \key%19:Unboxed(Number) tree%20:Heap ->
+  [$specialized_Library_member_0 key%19:Unboxed(Number) tree%20:Heap,
+    $specialized_Library_member_0 1.0 tree%20:Heap,
+    $specialized_Library_member_0 2.0 tree%20:Heap,
+    $specialized_Library_member_0 3.0 tree%20:Heap,
+    $specialized_Library_member_0 4.0 tree%20:Heap,
+    $specialized_Library_member_0 5.0 tree%20:Heap,
+    $specialized_Library_member_0 6.0 tree%20:Heap,
+    $specialized_Library_member_0 7.0 tree%20:Heap,
+    $specialized_Library_member_0 8.0 tree%20:Heap,
+    $specialized_Library_member_0 9.0 tree%20:Heap]
+
+$specialized_Library_member_0 = let
+  ordering%27:Heap = ordNumber
+in \key%21:Uniform ->
+  let
+    rec go%22:Heap = \$tree%23:Heap ->
+      case $tree%23:Heap of
+        Leaf ->
+          false
+        Node value%24:Uniform left%25:Heap right%26:Heap ->
+          if number.less_than key%21:Uniform value%24:Uniform
+            then go%22:Heap left%25:Heap
+            else if number.equal key%21:Uniform value%24:Uniform
+              then true
+              else go%22:Heap right%26:Heap
+  in go%22:Heap

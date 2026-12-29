@@ -1,4 +1,12 @@
+import * as $runtime from "../runtime.js";
 import * as Control_Monad_ST_Internal from "../Control.Monad.ST.Internal/index.js";
+import * as Data_Semiring from "../Data.Semiring/index.js";
+import "../Data.Unit/index.js";
+export const Cursor = ($value0) => ($value1) => ({
+  tag: "Cursor",
+  _1: $value0,
+  _2: $value1
+});
 export function newCounter(value) {
   return () => {
     return { value };
@@ -25,10 +33,9 @@ export function countTwice(value) {
   const $function = Control_Monad_ST_Internal.run;
   return $function(() => {
     let counter = value;
-    let $int;
     const section156 = counter;
     const $value = section156 * (2 | 0) | 0;
-    $int = counter = $value;
+    counter = $value;
     const $value$1 = value + (1 | 0) | 0;
     const written = counter = $value$1;
     let next;
@@ -58,4 +65,70 @@ export function swapCounter(value) {
       current
     };
   });
+}
+export function advance($cursor) {
+  if ($cursor.tag === "Cursor") {
+    const { _1: f, _2: counter } = $cursor;
+    return () => {
+      const i = counter.value;
+      const section319 = counter.value;
+      const $value = section319 + (1 | 0) | 0;
+      counter.value = $value;
+      return f(i);
+    };
+  } else {
+    throw $runtime.patternFailure();
+  }
+}
+export function pair(left) {
+  return (right) => {
+    const $function = /* @__PURE__ */ Data_Semiring.add(Data_Semiring.semiringInt);
+    if (!(left.tag === "Cursor")) {
+      throw $runtime.patternFailure();
+    }
+    const { _1: f, _2: counter } = left;
+    if (!(right.tag === "Cursor")) {
+      throw $runtime.patternFailure();
+    }
+    const { _1: f$1, _2: counter$1 } = right;
+    return () => {
+      let $function$1;
+      let $value;
+      const i = counter.value;
+      const section319 = counter.value;
+      const $value$1 = section319 + (1 | 0) | 0;
+      counter.value = $value$1;
+      $value = f(i);
+      $function$1 = $function($value);
+      let $argument;
+      const i$1 = counter$1.value;
+      const section319$1 = counter$1.value;
+      const $value$2 = section319$1 + (1 | 0) | 0;
+      counter$1.value = $value$2;
+      $argument = f$1(i$1);
+      return $function$1($argument);
+    };
+  };
+}
+export function peek($cursor) {
+  if ($cursor.tag === "Cursor") {
+    const { _1: f, _2: counter } = $cursor;
+    return () => {
+      const i = counter.value;
+      return f(i);
+    };
+  } else {
+    throw $runtime.patternFailure();
+  }
+}
+export function triple(cursor) {
+  const $action = peek(cursor);
+  return () => {
+    const a = $action();
+    const $action$1 = peek(cursor);
+    const b = $action$1();
+    const $action$2 = peek(cursor);
+    const c = $action$2();
+    return (a + b | 0) + c | 0;
+  };
 }

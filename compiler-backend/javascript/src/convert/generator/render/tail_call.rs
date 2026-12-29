@@ -552,10 +552,7 @@ impl Generator<'_> {
             TailCallIdentity::Global(global) => self.global_names[&global].clone(),
             TailCallIdentity::Local(local) => match context.locals.get(&local) {
                 Some(LocalBinding::Direct(name)) => name.clone(),
-                Some(
-                    LocalBinding::Inline(_) | LocalBinding::Lazy(_) | LocalBinding::Reference(_),
-                )
-                | None => {
+                _ => {
                     unreachable!("invariant violated: tail-call profile has no direct local name")
                 }
             },
@@ -606,7 +603,9 @@ impl Generator<'_> {
         let value = tree.identifier(&argument);
         writer.constant(tree, &current_argument, value, false);
         let value = tree.identifier(&current_argument);
-        let plan = self.pattern_plan(tree, pattern, value, Some(&current_argument), context)?;
+        let body = matches!(destination, Destination::Return).then_some(profile.body);
+        let plan =
+            self.pattern_plan(tree, pattern, value, Some(&current_argument), body, context)?;
         self.render_pattern_scope(tree, writer, plan, context, |tree, writer, context| {
             self.render_tail_call_parameters(
                 tree,

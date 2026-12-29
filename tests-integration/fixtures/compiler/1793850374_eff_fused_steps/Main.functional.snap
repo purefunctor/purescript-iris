@@ -50,8 +50,7 @@ generic = \monadMonadDict%24:Heap ->
 
 @export runLowered = run
   (let
-    effArgument%33:Uniform = singleton <trivial evidence> (symbol "Main.Offset") <trivial evidence>
-      3
+    effArgument%33:Uniform = insertKey "Main.Offset" 3 none
     effArgument%34:Uniform = lowered
       { getService: \environment%32:Heap -> environment%32:Heap."Main.Offset" }
   in \environment%35:Heap ->

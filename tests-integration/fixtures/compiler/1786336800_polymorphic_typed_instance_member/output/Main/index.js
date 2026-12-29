@@ -13,9 +13,4 @@ export const convertFG = {
   convert: unsafeCoerce,
   convertExplicit: unsafeCoerce
 };
-export const clash1 = /* @__PURE__ */ (() => {
-  return { clash: (value) => {
-    const matched = value;
-    return unsafeCoerce(matched);
-  } };
-})();
+export const clash1 = { clash: (value) => unsafeCoerce(value) };

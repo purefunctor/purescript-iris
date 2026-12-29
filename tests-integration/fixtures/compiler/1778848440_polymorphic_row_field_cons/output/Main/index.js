@@ -4,6 +4,6 @@ export function slot(consLabelSlotQueryOutputDict) {
   return ($proxy) => ($key) => "Html";
 }
 export function test(key) {
-  return /* @__PURE__ */ slot({})(_child)(key);
+  return "Html";
 }
 export const _child = "Proxy";

@@ -238,16 +238,12 @@ function Main.check(v0: Int) -> Uniform
     v2: Boolean = integer.equal v0, v1
     branch v2 b2 b1
   b1():
-    v4: Uniform = convert v0
-    return v4
+    v5: Uniform = convert v0
+    return v5
   b2():
     v3: Heap = constant 1
-    tail call Partial.Unsafe.unsafeCrashWith(v3)
-
-function Partial.Unsafe.unsafeCrashWith(v0: &Heap) -> Uniform
-  b0():
-    v1: Uniform = foreign Partial___crashWith(v0)
-    return v1
+    v4: Uniform = foreign Partial___crashWith(v3)
+    return v4
 
 
 -- stdout

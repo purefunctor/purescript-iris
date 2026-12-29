@@ -20,7 +20,6 @@ source: tests-integration/src/fixtures.rs
             if flag%3:Unboxed(Boolean) then value valueIntDict%4:Heap else other otherIntDict%5:Heap
 }
 
-@export handled = [handlerIntDictHandle valueInt 7 otherInt true,
-  handlerIntDictHandle valueInt 7 otherInt false]
+@export handled = [42, 1]
 
 handlerIntDictHandle = handle handlerInt

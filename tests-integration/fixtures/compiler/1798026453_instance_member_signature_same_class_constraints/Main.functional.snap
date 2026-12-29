@@ -18,4 +18,4 @@ source: tests-integration/src/fixtures.rs
         [number numberADict%4:Heap a%5:Uniform, number numberBDict%6:Heap b%7:Uniform]
 }
 
-@export swapped = pick pickerSwapped numberInt numberBoolean Swapped 0 true
+@export swapped = [1, 2]

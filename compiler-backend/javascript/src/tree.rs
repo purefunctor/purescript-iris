@@ -301,6 +301,15 @@ impl<'a> Tree<'a> {
         self.allocate(expression)
     }
 
+    pub fn unbound(&mut self, value: ExpressionId) -> ExpressionId {
+        let zero = self.number("0");
+        let values = [self.expression(zero), self.expression(value)];
+        let values = ArenaVec::from_array_in(values, &self.allocator);
+        let expression = Expression::new_sequence_expression(self.span(), values, &self.builder);
+
+        self.allocate(expression)
+    }
+
     pub(crate) fn member(
         &mut self,
         object: ExpressionId,

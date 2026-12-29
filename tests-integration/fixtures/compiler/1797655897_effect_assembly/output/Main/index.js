@@ -1,14 +1,16 @@
+import * as $runtime from "../runtime.js";
 import * as Data_Unit from "../Data.Unit/index.js";
 import * as Iris_Effect_Assembly from "../Iris.Effect.Assembly/index.js";
 import * as Iris_Effect_Eff from "../Iris.Effect.Eff/index.js";
 import * as Pool from "../Pool/index.js";
+import { insertKey as Iris_Effect_Environment_insertKey } from "../Iris.Effect.Environment/foreign.js";
 function users(hasPoolServicesDict) {
   return (log) => {
     return (environment) => {
       return {
         tag: "Run",
         _1: () => {
-          const pool = hasPoolServicesDict.getService(environment);
+          const pool = (0, hasPoolServicesDict.getService)(environment);
           const effArgument = Pool.say(log)("users " + pool);
           return {
             tag: "Bind",
@@ -29,7 +31,7 @@ function orders(hasPoolServicesDict) {
       return {
         tag: "Run",
         _1: () => {
-          const pool = hasPoolServicesDict.getService(environment);
+          const pool = (0, hasPoolServicesDict.getService)(environment);
           const effArgument = Pool.say(log)("orders " + pool);
           return {
             tag: "Bind",
@@ -51,8 +53,8 @@ function summary(hasBundleUsersOrdersServicesDict) {
       return {
         tag: "Run",
         _1: () => {
-          const fromUsers = effArgument.getService(environment);
-          const fromOrders = hasBundleUsersOrdersServicesDict.service1.getService(environment);
+          const fromUsers = (0, effArgument.getService)(environment);
+          const fromOrders = (0, hasBundleUsersOrdersServicesDict.service1.getService)(environment);
           const $result$1 = fromUsers + ("+" + fromOrders);
           const $result = $result$1;
           return {
@@ -68,23 +70,41 @@ function services(hasPoolServicesDict) {
   return (freshOrdersServicesDict) => {
     return (freshUsersServicesDict) => {
       return (freshSummaryServicesDict) => {
-        return (log) => Iris_Effect_Assembly.discard(/* @__PURE__ */ Iris_Effect_Assembly.parallel(/* @__PURE__ */ Iris_Effect_Assembly.groupBoth(/* @__PURE__ */ Iris_Effect_Assembly.groupEff({})({ reflectSymbol: ($proxy) => "Main.Users" })({}))(/* @__PURE__ */ Iris_Effect_Assembly.groupEff({})({ reflectSymbol: ($proxy) => "Main.Orders" })({}))({}))({})({
-          tag: "Both",
-          _1: /* @__PURE__ */ users(hasPoolServicesDict)(log),
-          _2: /* @__PURE__ */ orders(hasPoolServicesDict)(log)
-        }))(($unit) => /* @__PURE__ */ Iris_Effect_Assembly.service({})({ reflectSymbol: ($proxy) => "Main.Summary" })({})({})(/* @__PURE__ */ summary({
-          service0: { getService: (environment) => environment["Main.Users"] },
-          service1: { getService: (environment$1) => environment$1["Main.Orders"] }
-        })(log)));
+        return (log) => {
+          return Iris_Effect_Assembly.discard(/* @__PURE__ */ Iris_Effect_Assembly.parallel(/* @__PURE__ */ Iris_Effect_Assembly.groupBoth(/* @__PURE__ */ Iris_Effect_Assembly.groupEff({})(/* @__PURE__ */ $symbol("Main.Users"))({}))(/* @__PURE__ */ Iris_Effect_Assembly.groupEff({})(/* @__PURE__ */ $symbol("Main.Orders"))({}))({}))({})({
+            tag: "Both",
+            _1: /* @__PURE__ */ users(hasPoolServicesDict)(log),
+            _2: /* @__PURE__ */ orders(hasPoolServicesDict)(log)
+          }))(($unit) => {
+            return (environment) => {
+              return ($continue) => {
+                return (environment$1) => {
+                  return {
+                    tag: "Run",
+                    _1: () => {
+                      return {
+                        tag: "Bind",
+                        _1: {
+                          tag: "Run",
+                          _1: () => {
+                            return {
+                              tag: "Pure",
+                              _1: environment["Main.Users"] + ("+" + environment["Main.Orders"])
+                            };
+                          }
+                        },
+                        _2: (value) => $continue(/* @__PURE__ */ Iris_Effect_Environment_insertKey("Main.Summary")(value)(environment))(environment$1)
+                      };
+                    }
+                  };
+                };
+              };
+            };
+          });
+        };
       };
     };
   };
-}
-function app(log) {
-  return Iris_Effect_Assembly.closed(Iris_Effect_Assembly.discard(/* @__PURE__ */ Iris_Effect_Assembly.resource({})({ reflectSymbol: ($proxy) => "Pool.Pool" })({})({})(Pool.acquire(log))(Pool.release(log)))(($unit) => /* @__PURE__ */ services({ getService: (environment) => environment["Pool.Pool"] })({})({})({})(log)));
-}
-function test(log) {
-  return Iris_Effect_Assembly.closed(Iris_Effect_Assembly.discard(/* @__PURE__ */ Iris_Effect_Assembly.provide({})({ reflectSymbol: ($proxy) => "Pool.Pool" })({})({})("mock"))(($unit) => /* @__PURE__ */ services({ getService: (environment) => environment["Pool.Pool"] })({})({})({})(log)));
 }
 function use(hasSummaryServicesDict) {
   return (log) => {
@@ -92,7 +112,7 @@ function use(hasSummaryServicesDict) {
       return {
         tag: "Run",
         _1: () => {
-          const value = hasSummaryServicesDict.getService(environment);
+          const value = (0, hasSummaryServicesDict.getService)(environment);
           return Pool.say(log)("report " + value)(environment);
         }
       };
@@ -100,10 +120,10 @@ function use(hasSummaryServicesDict) {
   };
 }
 function program(log) {
-  return Iris_Effect_Assembly.run(app(log))(/* @__PURE__ */ use({ getService: (environment) => environment["Main.Summary"] })(log));
+  return Iris_Effect_Assembly.run(((log$1) => Iris_Effect_Assembly.discard(/* @__PURE__ */ Iris_Effect_Assembly.resource({})(/* @__PURE__ */ $symbol("Pool.Pool"))({})({})(Pool.acquire(log$1))(Pool.release(log$1)))(($unit) => /* @__PURE__ */ services({ getService: (environment) => environment["Pool.Pool"] })({})({})({})(log$1)))(log))(/* @__PURE__ */ use({ getService: (environment$1) => environment$1["Main.Summary"] })(log));
 }
 function testProgram(log) {
-  return Iris_Effect_Assembly.run(test(log))(/* @__PURE__ */ use({ getService: (environment) => environment["Main.Summary"] })(log));
+  return Iris_Effect_Assembly.run(((log$1) => Iris_Effect_Assembly.discard((environment) => ($continue) => $continue(/* @__PURE__ */ Iris_Effect_Environment_insertKey("Pool.Pool")("mock")(environment)))(($unit) => /* @__PURE__ */ services({ getService: (environment$1) => environment$1["Pool.Pool"] })({})({})({})(log$1)))(log))(/* @__PURE__ */ use({ getService: (environment$2) => environment$2["Main.Summary"] })(log));
 }
 function logTo(reportEvent) {
   return (message) => {
@@ -122,33 +142,35 @@ function logTo(reportEvent) {
     };
   };
 }
-function describeExit(section465) {
-  if (section465.tag === "Succeeded") {
-    return "Succeeded";
-  }
-  if (section465.tag === "Failed") {
-    return "Failed";
-  }
-  if (section465 === "Cancelled") {
-    return "Cancelled";
-  }
-  if (section465.tag === "Died") {
-    return "Died";
-  }
-  throw new Error("Pattern match failure");
-}
-function runReported(reportEvent) {
-  return (start) => {
-    const $action = Iris_Effect_Eff.run(start(logTo(reportEvent)))((exit) => reportEvent(describeExit(exit)));
-    return () => {
-      const $fiber = $action();
-      return Data_Unit.unit;
-    };
+function runReported(reportEvent, start) {
+  const $action = Iris_Effect_Eff.run(start(logTo(reportEvent)))((exit) => {
+    return reportEvent(((section465) => {
+      if (section465.tag === "Succeeded") {
+        return "Succeeded";
+      }
+      if (section465.tag === "Failed") {
+        return "Failed";
+      }
+      if (section465 === "Cancelled") {
+        return "Cancelled";
+      }
+      if (section465.tag === "Died") {
+        return "Died";
+      }
+      throw $runtime.patternFailure();
+    })(exit));
+  });
+  return () => {
+    $action();
+    return Data_Unit.unit;
   };
 }
 export function runProgram(reportEvent) {
-  return runReported(reportEvent)(program);
+  return runReported(reportEvent, program);
 }
 export function runTestProgram(reportEvent) {
-  return runReported(reportEvent)(testProgram);
+  return runReported(reportEvent, testProgram);
+}
+function $symbol(name) {
+  return { reflectSymbol: ($argument) => name };
 }

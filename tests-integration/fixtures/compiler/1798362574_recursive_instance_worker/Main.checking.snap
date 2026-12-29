@@ -1,0 +1,16 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Terms
+advance :: forall @a. Main.Step a => a -> Prim.Int -> a
+advanceInt :: Prim.Int -> Prim.Int -> Prim.Int
+
+Types
+Step :: Prim.Type -> Prim.Constraint
+
+Classes
+class forall (a :: Prim.Type). Main.Step a
+  advance :: forall @a. Main.Step a => a -> Prim.Int -> a
+
+Instances
+instance Main.Step Prim.Int

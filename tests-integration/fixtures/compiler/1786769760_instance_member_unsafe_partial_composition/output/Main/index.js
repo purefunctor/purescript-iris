@@ -1,4 +1,6 @@
-import * as Partial_Unsafe from "../Partial.Unsafe/index.js";
+import * as $runtime from "../runtime.js";
+import "../Partial.Unsafe/index.js";
+import { _unsafePartial as Partial_Unsafe__unsafePartial } from "../Partial.Unsafe/foreign.js";
 export const Sentence = ($value0) => ({
   tag: "Sentence",
   _1: $value0
@@ -19,58 +21,52 @@ export function fromContentLambdaPartial(dictionary) {
 export const contentOverloadString = /* @__PURE__ */ (() => {
   return {
     fromContent: (composeArgument) => {
-      return /* @__PURE__ */ Partial_Unsafe.unsafePartial(/* @__PURE__ */ ((section54) => {
+      return (/* @__PURE__ */ ((section54) => {
         return (partialDict) => {
           if (section54.tag === "Sentence") {
-            const { _1: content } = section54;
-            return content;
+            return section54._1;
           }
-          throw new Error("Pattern match failure");
+          throw $runtime.patternFailure();
         };
-      })(composeArgument));
+      })(composeArgument))();
     },
-    fromContentPartialLambda: (content$1) => {
+    fromContentPartialLambda: (content) => {
+      if (content.tag === "Sentence") {
+        return content._1;
+      }
+      throw $runtime.patternFailure();
+    },
+    fromContentLambdaPartial: (content$1) => {
       if (content$1.tag === "Sentence") {
-        const { _1: value } = content$1;
-        return value;
+        return content$1._1;
       }
-      throw new Error("Pattern match failure");
-    },
-    fromContentLambdaPartial: (content$2) => {
-      if (content$2.tag === "Sentence") {
-        const { _1: value$1 } = content$2;
-        return value$1;
-      }
-      throw new Error("Pattern match failure");
+      throw $runtime.patternFailure();
     }
   };
 })();
 export const contentOverloadArrayString = /* @__PURE__ */ (() => {
   return {
     fromContent: (composeArgument) => {
-      return /* @__PURE__ */ Partial_Unsafe.unsafePartial(/* @__PURE__ */ ((section120) => {
+      return (/* @__PURE__ */ ((section120) => {
         return (partialDict) => {
           if (section120.tag === "Paragraph") {
-            const { _1: content } = section120;
-            return content;
+            return section120._1;
           }
-          throw new Error("Pattern match failure");
+          throw $runtime.patternFailure();
         };
-      })(composeArgument));
+      })(composeArgument))();
     },
-    fromContentPartialLambda: (content$1) => {
+    fromContentPartialLambda: (content) => {
+      if (content.tag === "Paragraph") {
+        return content._1;
+      }
+      throw $runtime.patternFailure();
+    },
+    fromContentLambdaPartial: (content$1) => {
       if (content$1.tag === "Paragraph") {
-        const { _1: value } = content$1;
-        return value;
+        return content$1._1;
       }
-      throw new Error("Pattern match failure");
-    },
-    fromContentLambdaPartial: (content$2) => {
-      if (content$2.tag === "Paragraph") {
-        const { _1: value$1 } = content$2;
-        return value$1;
-      }
-      throw new Error("Pattern match failure");
+      throw $runtime.patternFailure();
     }
   };
 })();

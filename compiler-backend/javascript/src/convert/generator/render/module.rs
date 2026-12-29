@@ -3,20 +3,21 @@ use functional::initializers::{
     cyclic_initializers, initializer_components, initializer_postorder,
 };
 use functional::tree::{
-    Declaration, DeclarationKind, ExpressionKind, GlobalId, Module as FunctionalModule, Origin,
+    Declaration, DeclarationKind, EffectExpression, ExpressionKind, GlobalId,
+    Module as FunctionalModule, Origin,
 };
-use itertools::Itertools;
+use itertools::{Itertools, izip};
 use oxc_allocator::Allocator;
 use rustc_hash::{FxHashMap, FxHashSet};
-use smol_str::format_smolstr;
-use std::cell::RefCell;
+use smol_str::{SmolStr, format_smolstr};
+use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 
 use crate::convert::generator::names::NameAllocator;
 use crate::error::{ModuleDiagnostic, ModuleResult};
 use crate::module::{
-    Module, ModuleFiles, STYLEX_THEME_FILENAME, foreign_filename, module_filename,
-    runtime_filename, stylex_theme_module_filename,
+    Module, ModuleFiles, STYLEX_THEME_FILENAME, foreign_filename, foreign_module_filename,
+    module_filename, runtime_filename, stylex_theme_module_filename,
 };
 use crate::program_text::ProgramText;
 use crate::tree::Tree;
@@ -28,8 +29,8 @@ use super::declaration::{
 };
 use super::references::GlobalTraversal;
 use super::structure::{
-    ReachableExpressions, collect_module_references, cyclic_instance_initializers,
-    has_local_lazy_initializers, has_runtime_operators,
+    ReachableExpressions, collect_module_references, has_local_lazy_initializers,
+    has_runtime_operators, instance_initializers,
 };
 use super::stylex::{collect_stylex_references, collect_stylex_theme};
 use super::tail_call::{TailCallIdentity, TailCallProfile, global_profiles, tail_call_groups};
@@ -39,15 +40,27 @@ use super::{
 };
 
 impl<'m> Generator<'m> {
-    pub(crate) fn new(
+    pub fn new<Q>(
         module: &'m FunctionalModule,
         foreign_kind: Option<ForeignSourceKind>,
-    ) -> Generator<'m> {
+        queries: &Q,
+    ) -> building_types::QueryResult<Generator<'m>>
+    where
+        Q: crate::ExternalQueries,
+    {
         let mut allocator = NameAllocator::default();
         let mut global_names = FxHashMap::default();
+        let mut reference_readers = FxHashMap::default();
         for declaration in module.declarations.iter() {
             let name = allocator.allocate(&declaration.global.item_name);
             global_names.insert(declaration.global.id, name);
+
+            if declaration.exported
+                && module.directives.get(&declaration.global.id).is_none_or(|&arity| arity <= 1)
+                && let Some(reader) = super::effect::reference_reader(&module.storage, declaration)
+            {
+                reference_readers.insert(declaration.global.id, reader);
+            }
         }
 
         let mut module_dependencies = FxHashMap::default();
@@ -56,26 +69,74 @@ impl<'m> Generator<'m> {
         }
 
         let external_references = collect_module_references(module);
+        let mut foreign_forwarders = FxHashMap::default();
+        let referenced_files = external_references.iter().map(|global| global_file(global.id));
+        for file in referenced_files.unique().chain(foreign_kind.map(|_| module.file_id)) {
+            foreign_forwarders.extend(queries.foreign_forwarders(file)?);
+        }
+
+        let results = module.storage.expressions().filter_map(|(_, expression)| {
+            let ExpressionKind::Effect { effect: EffectExpression::Bind { parameter, .. } } =
+                &expression.kind
+            else {
+                return None;
+            };
+            Some(parameter.id)
+        });
+        let mut unused_effect_results = results.collect::<FxHashSet<_>>();
+        if !unused_effect_results.is_empty() {
+            for (_, expression) in module.storage.expressions() {
+                if let ExpressionKind::Local { parameter } = &expression.kind {
+                    unused_effect_results.remove(&parameter.id);
+                }
+            }
+        }
+
         let reachable = ReachableExpressions::new(module);
+        if !reference_readers.is_empty() {
+            let mut calls = FxHashMap::default();
+            for id in reachable.direct_calls().filter(|id| reference_readers.contains_key(id)) {
+                *calls.entry(id).or_insert(0) += 1;
+            }
+            reference_readers.retain(|id, _| matches!(calls.get(id), Some(1 | 2)));
+        }
+
         let has_stylex = reachable.any(|kind| matches!(kind, ExpressionKind::StyleX(_)));
         let stylex_references =
             if has_stylex { collect_stylex_references(module) } else { Vec::new() };
-        let stylex_reference_ids =
-            stylex_references.iter().map(|global| global.id).collect::<FxHashSet<_>>();
+        let foreign_references = external_references
+            .iter()
+            .filter(|global| module.foreign_references.contains(&global.id));
+
         let mut external_named_imports = FxHashMap::default();
-        for global in stylex_references {
+        for global in stylex_references.iter().chain(foreign_references) {
             let file_id = global_file(global.id);
             let dependency = module_dependencies
                 .get(&file_id)
                 .expect("invariant violated: external global has no module dependency");
             let preferred = format_smolstr!("{}_{}", dependency.module_name, global.item_name);
             let local_binding_name = allocator.allocate(preferred.replace('.', "_"));
-            let binding = NamedImport { exported_name: global.item_name, local_binding_name };
+            let foreign = if module.foreign_references.contains(&global.id) {
+                Some(
+                    queries
+                        .foreign_file(file_id)?
+                        .map_or(ForeignSourceKind::JavaScript, |f| f.kind()),
+                )
+            } else {
+                None
+            };
+            let binding = NamedImport {
+                exported_name: SmolStr::clone(&global.item_name),
+                local_binding_name,
+                foreign,
+            };
             external_named_imports.insert(global.id, binding);
         }
+
         let mut external_module_namespaces = FxHashMap::default();
-        for global in
-            external_references.iter().filter(|global| !stylex_reference_ids.contains(&global.id))
+        for global in external_references
+            .iter()
+            .filter(|global| !external_named_imports.contains_key(&global.id))
         {
             let file_id = global_file(global.id);
             let dependency = module_dependencies
@@ -97,17 +158,29 @@ impl<'m> Generator<'m> {
             namespace: allocator.allocate("$foreign"),
             kind: foreign_kind.unwrap_or(ForeignSourceKind::JavaScript),
         });
-        let lazy_globals = cyclic_instance_initializers(module);
+
+        let mut pure_partials = Default::default();
+        let (lazy_globals, direct_instances) =
+            instance_initializers(queries, module, &mut pure_partials)?;
+        super::partial::pure_partials(
+            queries,
+            module,
+            &lazy_globals,
+            &direct_instances,
+            &mut pure_partials,
+        )?;
+
         let requires_runtime = !lazy_globals.is_empty()
             || has_local_lazy_initializers(module, &reachable)
             || has_runtime_operators(&reachable);
-        let runtime_namespace = requires_runtime.then(|| allocator.allocate("$runtime"));
+        let runtime_namespace = allocator.allocate("$runtime");
         let lazy_global_names = lazy_globals.into_iter().map(|id| {
             let global_name = &global_names[&id];
             let lazy_name = allocator.allocate(format_smolstr!("$lazy_{global_name}"));
             (id, lazy_name)
         });
         let lazy_global_names = lazy_global_names.collect();
+
         let mut global_tail_call_groups = Vec::new();
         let mut global_tail_call_group_positions = FxHashMap::default();
         for profiles in global_profiles(module) {
@@ -135,10 +208,12 @@ impl<'m> Generator<'m> {
         let reserved_module_names = allocator.allocated_names().cloned().collect();
         let reserved_module_names = Rc::new(reserved_module_names);
 
-        Generator {
+        Ok(Generator {
             module,
             module_dependencies,
             global_names,
+            unused_effect_results,
+            reference_readers,
             external_module_namespaces,
             rendered_module_namespaces: RefCell::default(),
             external_named_imports,
@@ -146,11 +221,15 @@ impl<'m> Generator<'m> {
             stylex_theme,
             foreign_import,
             runtime_namespace,
+            requires_runtime: Cell::new(requires_runtime),
             lazy_global_names,
+            direct_instances,
+            pure_partials,
+            foreign_forwarders,
             global_tail_call_groups,
             global_tail_call_group_positions,
             reserved_module_names,
-        }
+        })
     }
 
     pub(crate) fn generate(self) -> ModuleResult<Module> {
@@ -212,7 +291,7 @@ impl<'m> Generator<'m> {
         } else {
             vec![ModuleDiagnostic::InitializerCycle { declarations: initializer_cycle }]
         };
-        let requires_runtime = self.runtime_namespace.is_some();
+        let requires_runtime = self.requires_runtime.get();
         let foreign_kind = self.foreign_import.as_ref().map(|foreign_import| foreign_import.kind);
         let (index_source, index_mappings) = writer.finish_with_mappings();
         let files =
@@ -244,17 +323,34 @@ fn render_imports(renderer: &mut ModuleRenderer<'_, '_, '_>) {
         render_stylex_import(generator, tree, writer);
         return;
     }
+
+    if generator.requires_runtime.get() {
+        let path = format!("../{}", runtime_filename());
+        writer.import_namespace(&generator.runtime_namespace, &path);
+    }
+
     let rendered_module_namespaces = generator.rendered_module_namespaces.borrow();
-    let mut dependencies = rendered_module_namespaces
-        .iter()
-        .map(|&file_id| (file_id, generator.module_dependency(file_id)))
-        .collect_vec();
-    dependencies.sort_by_key(|(_, dependency)| dependency.module_name.as_str());
-    for (file_id, dependency) in dependencies {
+    let dependencies = &generator.module.dependencies;
+    let original = dependencies.iter().filter(|dependency| dependency.runtime);
+    let added = dependencies.iter().filter(|dependency| {
+        !dependency.runtime && rendered_module_namespaces.contains(&dependency.file_id)
+    });
+    for dependency in original.chain(added) {
         let _origin = tree.enter_origin(dependency.import.map(Origin::Import));
-        let namespace = &generator.external_module_namespaces[&file_id];
         let path = format!("../{}", module_filename(&dependency.module_name));
-        writer.import_namespace(namespace, &path);
+        if rendered_module_namespaces.contains(&dependency.file_id) {
+            let namespace = generator
+                .external_module_namespaces
+                .get(&dependency.file_id)
+                .expect("invariant violated: external JavaScript global has no module namespace");
+            writer.import_namespace(namespace, &path);
+        } else if !generator.external_named_imports.iter().any(|(&id, binding)| {
+            global_file(id) == dependency.file_id
+                && binding.foreign.is_none()
+                && !generator.module.stylex_theme_imports.contains(&id)
+        }) {
+            writer.import_named(&[], &path);
+        }
     }
     render_named_imports(generator, tree, writer, generator.external_named_imports.keys().copied());
     if let Some(theme) = &generator.stylex_theme {
@@ -285,10 +381,6 @@ fn render_imports(renderer: &mut ModuleRenderer<'_, '_, '_>) {
         let path = format!("./{}", foreign_filename(foreign_import.kind));
         writer.import_namespace(&foreign_import.namespace, &path);
     }
-    if let Some(namespace) = &generator.runtime_namespace {
-        let path = format!("../{}", runtime_filename());
-        writer.import_namespace(namespace, &path);
-    }
 }
 
 fn render_stylex_import(generator: &Generator<'_>, tree: &mut Tree<'_>, writer: &mut Writer<'_>) {
@@ -312,19 +404,21 @@ fn render_named_imports(
         let binding = generator
             .external_named_imports
             .get(&global)
-            .expect("invariant violated: imported StyleX value has no named import");
+            .expect("invariant violated: external value has no named import");
         let theme = generator.module.stylex_theme_imports.contains(&global);
-        let group = groups.entry((global_file(global), theme)).or_default();
+        let group = groups.entry((global_file(global), theme, binding.foreign)).or_default();
         group.push((binding.exported_name.as_str(), binding.local_binding_name.as_str()));
     }
     let mut groups = groups.into_iter().collect_vec();
-    groups.sort_by_key(|&((file_id, theme), _)| {
-        (generator.module_dependency(file_id).module_name.as_str(), theme)
+    groups.sort_by_key(|&((file_id, theme, foreign), _)| {
+        (generator.module_dependency(file_id).module_name.as_str(), theme, foreign)
     });
-    for ((file_id, theme), mut bindings) in groups {
+    for ((file_id, theme, foreign), mut bindings) in groups {
         let dependency = generator.module_dependency(file_id);
         let _origin = tree.enter_origin(dependency.import.map(Origin::Import));
-        let filename = if theme {
+        let filename = if let Some(kind) = foreign {
+            foreign_module_filename(&dependency.module_name, kind)
+        } else if theme {
             stylex_theme_module_filename(&dependency.module_name)
         } else {
             module_filename(&dependency.module_name)
@@ -352,7 +446,8 @@ fn sorted_value_declarations<'m>(generator: &'m Generator<'_>) -> Vec<(&'m Decla
     let mut dependencies = vec![Vec::new(); values.len()];
     let mut lexical_dependencies = vec![Vec::new(); values.len()];
     let mut traversal = GlobalTraversal::default();
-    for (position, declaration) in values.iter().enumerate() {
+    let entries = izip!(&values, &mut dependencies, &mut lexical_dependencies);
+    for (declaration, strict, lexical) in entries {
         let DeclarationKind::Value(expression) = declaration.kind else {
             unreachable!("invariant violated: expected value declaration")
         };
@@ -362,26 +457,29 @@ fn sorted_value_declarations<'m>(generator: &'m Generator<'_>) -> Vec<(&'m Decla
                 return;
             };
             if !source_is_lazy || !generator.lazy_global_names.contains_key(&global.id) {
-                dependencies[position].push(dependency);
+                strict.push(dependency);
             }
         });
-        dependencies[position].sort_unstable();
-        dependencies[position].dedup();
+        strict.sort_unstable();
+        strict.dedup();
 
         traversal.visit(generator.module, expression, true, |global| {
             if let Some(&dependency) = positions.get(&global.id) {
-                lexical_dependencies[position].push(dependency);
+                lexical.push(dependency);
             }
         });
-        lexical_dependencies[position].sort_unstable();
-        lexical_dependencies[position].dedup();
+        lexical.sort_unstable();
+        lexical.dedup();
     }
 
     let cyclic = cyclic_initializers(&dependencies);
     let ordered = initializer_postorder(&dependencies);
     let mut strict_positions = vec![0; values.len()];
     for (rank, &position) in ordered.iter().enumerate() {
-        strict_positions[position] = rank;
+        let Some(slot) = strict_positions.get_mut(position) else {
+            unreachable!("invariant violated: postorder must refer to a value")
+        };
+        *slot = rank;
     }
 
     // A hoisted function can read another group's values when an initializer calls it.
@@ -389,13 +487,23 @@ fn sorted_value_declarations<'m>(generator: &'m Generator<'_>) -> Vec<(&'m Decla
     // references establish group membership, not proof of an eager initializer cycle.
     let mut components = initializer_components(&lexical_dependencies);
     for component in &mut components {
-        component.sort_unstable_by_key(|&position| strict_positions[position]);
+        component.sort_unstable_by_key(|&position| {
+            let Some((value, &rank)) = values.get(position).zip(strict_positions.get(position))
+            else {
+                unreachable!("invariant violated: component must refer to a ranked value")
+            };
+            let direct = generator.direct_instances.contains(&value.global.id);
+            (!direct, rank)
+        });
     }
-    components
-        .into_iter()
-        .flatten()
-        .map(|position| (values[position], cyclic[position]))
-        .collect_vec()
+
+    let declarations = components.into_iter().flatten().map(|position| {
+        let Some((&value, &cyclic)) = values.get(position).zip(cyclic.get(position)) else {
+            unreachable!("invariant violated: component must refer to a value")
+        };
+        (value, cyclic)
+    });
+    declarations.collect_vec()
 }
 
 fn render_exports(renderer: &mut ModuleRenderer<'_, '_, '_>) {

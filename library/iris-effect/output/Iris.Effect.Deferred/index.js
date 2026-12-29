@@ -1,3 +1,4 @@
+import * as $runtime from "../runtime.js";
 import * as Data_Map_Internal from "../Data.Map.Internal/index.js";
 import * as Data_Ord from "../Data.Ord/index.js";
 import * as Data_Unit from "../Data.Unit/index.js";
@@ -56,11 +57,11 @@ export function completeEffect(state) {
               const { _1: resume, _2: rest } = section250;
               pending = rest;
               const $action = resume(value);
-              const $unit = $action();
+              $action();
               $condition = false;
               break $case;
             }
-            throw new Error("Pattern match failure");
+            throw $runtime.patternFailure();
           }
           if ($condition) {
             break;
@@ -68,7 +69,7 @@ export function completeEffect(state) {
         }
         return true;
       }
-      throw new Error("Pattern match failure");
+      throw $runtime.patternFailure();
     };
   };
 }
@@ -82,7 +83,7 @@ function $await(state) {
           tag: "Right",
           _1: value
         });
-        const $unit = $action();
+        $action();
         return (environment) => ({
           tag: "Pure",
           _1: Data_Unit.unit
@@ -104,11 +105,10 @@ function $await(state) {
           let $result;
           $case: {
             if (section420.tag === "Waiting") {
-              const { _1: count, _2: remaining } = section420;
               $result = {
                 tag: "Waiting",
-                _1: count,
-                _2: /* @__PURE__ */ Data_Map_Internal.delete(Data_Ord.ordNumber)(next)(remaining)
+                _1: section420._1,
+                _2: /* @__PURE__ */ Data_Map_Internal.delete(Data_Ord.ordNumber)(next)(section420._2)
               };
               break $case;
             }
@@ -132,7 +132,7 @@ function $await(state) {
           };
         };
       }
-      throw new Error("Pattern match failure");
+      throw $runtime.patternFailure();
     };
   });
 }

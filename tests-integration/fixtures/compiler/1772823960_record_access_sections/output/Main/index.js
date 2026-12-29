@@ -20,16 +20,25 @@ export function test2(section80) {
 export function test3(section88) {
   return section88.poly;
 }
+export function test4(x) {
+  return [];
+}
 export function test6(r) {
   return (g) => {
     return g((section118) => section118.bar);
   };
 }
 export function test7(r) {
-  return ((section128) => section128.nonexistent)(r);
+  return r.nonexistent;
 }
 export function test8(section137) {
   return section137((section140) => section140.foo);
+}
+export function test9(x) {
+  return [];
+}
+export function test10(x) {
+  return x.a.b;
 }
 export function test11(section171) {
   return {
@@ -50,7 +59,4 @@ export function test14(section204) {
     return (section211) => section211.b;
   }
 }
-export const test4 = map((section97) => section97.prop);
-export const test5 = f((section106) => section106.foo);
-export const test9 = map((section150) => section150((section153) => section153.prop));
-export const test10 = apply((section163) => section163.a.b);
+export const test5 = 1 | 0;

@@ -45,54 +45,56 @@ function Main.lambda$closure(v0: Heap) -> Uniform closure/0
     v17: Boolean = integer.equal v15, v16
     branch v17 b2 b1
   b1():
-    v21: Int = tag v14
-    v22: Int = 1
-    v23: Boolean = integer.equal v21, v22
-    branch v23 b4 b3
+    v22: Int = tag v14
+    v23: Int = 1
+    v24: Boolean = integer.equal v22, v23
+    branch v24 b4 b3
   b2():
     v18: Uniform = field v14.0
     unpack v14/1 keep [0]
     v19: Heap = foreign Effect_Exception__message(v18) unwind [v0, v18]
     drop v18
-    v20: Uniform = call Effect.Console.logShow(v19) unwind [v0, v19]
+    v20: Heap = foreign Data_Show__showStringImpl(v19) unwind [v0, v19]
     drop v19
-    jump b5(v20)
+    v21: Uniform = foreign Effect_Console__log(v20) unwind [v0, v20]
+    drop v20
+    jump b5(v21)
   b3():
     drop v14
     fail "pattern match failure"
   b4():
-    v24: Uniform = field v14.0
+    v25: Uniform = field v14.0
     unpack v14/1 keep [0]
-    v25: Heap = convert v24
-    v26: Uniform = call Effect.Console.logShow$2(v25) unwind [v0, v25]
-    drop v25
-    jump b5(v26)
-  b5(v27: Uniform):
-    drop v27
-    v28: Int = 4
-    v29: Uniform = convert v28
-    v30: Heap = array [v29]
-    v31: Int = 5
-    v32: Uniform = convert v31
-    v33: Int = 6
-    v34: Uniform = convert v33
-    v35: Heap = array [v32, v34]
-    v36: Heap = constant 1
-    v37: Uniform = convert v36
-    v38: Uniform = convert v2
-    v39: Uniform = convert v30
-    v40: Uniform = convert v35
-    dup v38
-    v41: Uniform = foreign Effect_Uncurried__runEffectFn3(v37, owned v38, owned v39, owned v40) unwind [v0]
-    v42: Uniform = call Effect.Console.logShow$3(v41) unwind [v0, v41]
-    drop v41
+    v26: Heap = convert v25
+    v27: Uniform = call Effect.Console.logShow(v26) unwind [v0, v26]
+    drop v26
+    jump b5(v27)
+  b5(v28: Uniform):
+    drop v28
+    v29: Int = 4
+    v30: Uniform = convert v29
+    v31: Heap = array [v30]
+    v32: Int = 5
+    v33: Uniform = convert v32
+    v34: Int = 6
+    v35: Uniform = convert v34
+    v36: Heap = array [v33, v35]
+    v37: Heap = constant 1
+    v38: Uniform = convert v37
+    v39: Uniform = convert v2
+    v40: Uniform = convert v31
+    v41: Uniform = convert v36
+    dup v39
+    v42: Uniform = foreign Effect_Uncurried__runEffectFn3(v38, owned v39, owned v40, owned v41) unwind [v0]
+    v43: Uniform = call Effect.Console.logShow$2(v42) unwind [v0, v42]
     drop v42
-    v43: Heap = constant 2
-    v44: Heap = foreign Data_Show__showArrayImpl(v43, v4) unwind [v0]
-    v45: Uniform = foreign Effect_Console__log(v44) unwind [v0, v44]
-    drop v44
+    drop v43
+    v44: Heap = constant 2
+    v45: Heap = foreign Data_Show__showArrayImpl(v44, v4) unwind [v0]
+    v46: Uniform = foreign Effect_Console__log(v45) unwind [v0, v45]
+    drop v45
     drop v0
-    return v45
+    return v46
 
 function Effect.Exception.lambda$closure(v0: Heap, v1: Uniform) -> Uniform closure/1
   b0():
@@ -127,13 +129,6 @@ function Effect.Exception.lambda$closure$2(v0: Heap) -> Uniform closure/0
 
 function Effect.Console.logShow(v0: &Heap) -> Uniform
   b0():
-    v1: Heap = foreign Data_Show__showStringImpl(v0)
-    v2: Uniform = foreign Effect_Console__log(v1) unwind [v1]
-    drop v1
-    return v2
-
-function Effect.Console.logShow$2(v0: &Heap) -> Uniform
-  b0():
     v1: Heap = constant 2
     v2: Heap = foreign Data_Show__showArrayImpl(v1, v0)
     v3: Uniform = foreign Effect_Console__log(v2) unwind [v2]
@@ -147,7 +142,7 @@ function Effect.Uncurried.mkEffectFn3$closure(v0: Heap, v1: Uniform, v2: Uniform
     drop v0
     return v5
 
-function Effect.Console.logShow$3(v0: &Uniform) -> Uniform
+function Effect.Console.logShow$2(v0: &Uniform) -> Uniform
   b0():
     v1: Heap = constant 2
     v2: Heap = convert v0

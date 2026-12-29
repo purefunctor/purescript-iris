@@ -1,3 +1,4 @@
+import * as $runtime from "../runtime.js";
 import * as Data_Functor from "../Data.Functor/index.js";
 export const Function = ($value0) => ({
   tag: "Function",
@@ -18,7 +19,7 @@ export const profunctorFunction = /* @__PURE__ */ (() => {
             _1: (argument) => secondFunction(field0(firstFunction(argument)))
           };
         }
-        throw new Error("Pattern match failure");
+        throw $runtime.patternFailure();
       };
     };
   } };
@@ -33,7 +34,7 @@ export const functorFunction = /* @__PURE__ */ (() => {
           _1: (argument) => $function(field0(argument))
         };
       }
-      throw new Error("Pattern match failure");
+      throw $runtime.patternFailure();
     };
   } };
 })();
@@ -42,13 +43,12 @@ export const profunctorNestedRightType = /* @__PURE__ */ (() => {
     return (secondFunction) => {
       return (value) => {
         if (value.tag === "NestedRight") {
-          const { _1: field0 } = value;
           return {
             tag: "NestedRight",
-            _1: /* @__PURE__ */ Data_Functor.map(functorFunction)((element) => secondFunction(element))(field0)
+            _1: /* @__PURE__ */ Data_Functor.map(functorFunction)((element) => secondFunction(element))(value._1)
           };
         }
-        throw new Error("Pattern match failure");
+        throw $runtime.patternFailure();
       };
     };
   } };

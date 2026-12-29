@@ -1,5 +1,5 @@
-import * as Data_EuclideanRing from "../Data.EuclideanRing/index.js";
 import * as $runtime from "../runtime.js";
+import * as Data_EuclideanRing from "../Data.EuclideanRing/index.js";
 export function integerDivide(left) {
   return (right) => {
     return /* @__PURE__ */ $runtime.intDiv(left, right);

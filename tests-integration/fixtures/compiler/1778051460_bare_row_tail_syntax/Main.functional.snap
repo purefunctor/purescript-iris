@@ -7,8 +7,8 @@ source: tests-integration/src/fixtures.rs
 
 @export recordTail = \$record%2:Heap@(_) -> 3
 
-@export withBareTail = bareTail { option: 1 }
+@export withBareTail = 1
 
-@export withPlainTail = plainTail { option: 1 }
+@export withPlainTail = 2
 
-@export withRecordTail = recordTail { option: 1 }
+@export withRecordTail = 3

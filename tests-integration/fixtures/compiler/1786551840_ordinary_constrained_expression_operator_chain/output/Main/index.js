@@ -3,4 +3,4 @@ export function append(dictionary) {
 }
 export const semigroupString = { append: (left) => (right) => left };
 const semigroupStringDictAppend = /* @__PURE__ */ append(semigroupString);
-export const ordinaryConstrainedOperatorChain = /* @__PURE__ */ semigroupStringDictAppend("first")(/* @__PURE__ */ semigroupStringDictAppend("second")("third"));
+export const ordinaryConstrainedOperatorChain = "first";

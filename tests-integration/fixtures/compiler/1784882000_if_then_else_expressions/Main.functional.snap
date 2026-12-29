@@ -28,6 +28,6 @@ source: tests-integration/src/fixtures.rs
   if first%9:Unboxed(Boolean) then if second%10:Unboxed(Boolean) then 1 else 2 else 3
 
 @export asArgument = \condition%11:Unboxed(Boolean) ->
-  identity (if condition%11:Unboxed(Boolean) then 1 else 2)
+  if condition%11:Unboxed(Boolean) then 1 else 2
 
 @export identity = \value%12:Uniform -> value%12:Uniform

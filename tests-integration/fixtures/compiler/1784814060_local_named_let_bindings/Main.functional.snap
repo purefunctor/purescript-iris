@@ -8,10 +8,7 @@ source: tests-integration/src/fixtures.rs
 @export whereBinding = \value%3:Uniform -> value%3:Uniform
 
 @export siblingPolymorphicBindings = \value%5:Uniform ->
-  {
-    first: (\inner%8:Uniform -> inner%8:Uniform) value%5:Uniform,
-    second: (\inner%7:Uniform -> inner%7:Uniform) value%5:Uniform
-  }
+  { first: value%5:Uniform, second: value%5:Uniform }
 
 @export unIdentity = \value%10:Heap ->
   let

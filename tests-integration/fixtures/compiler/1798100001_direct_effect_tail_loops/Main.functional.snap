@@ -8,7 +8,7 @@ source: tests-integration/src/fixtures.rs
 @export closures = reference.new []
 
 @export recursive[3] countdown = \counter%1:Uniform n%0:Unboxed(Int) ->
-  case mark (string.append "pure " (show showInt n%0:Unboxed(Int))) n%0:Unboxed(Int) of
+  case mark (string.append "pure " (showIntImpl n%0:Unboxed(Int))) n%0:Unboxed(Int) of
     0 ->
       reference.read counter%1:Uniform
     k%2:Unboxed(Int) ->

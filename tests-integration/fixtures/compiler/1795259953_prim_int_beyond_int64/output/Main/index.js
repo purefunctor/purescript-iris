@@ -25,15 +25,15 @@ export function digits(toStringNStringDict) {
     return /* @__PURE__ */ Data_Symbol.reflectSymbol(isSymbolStringDict)("Proxy");
   };
 }
-export const reflectedBeyondInt64 = /* @__PURE__ */ digits({})({ reflectSymbol: ($proxy) => "99999999999999999999" });
-export const reflectedMaximum = /* @__PURE__ */ digits({})({ reflectSymbol: ($proxy) => "170141183460469231731687303715884105727" });
-export const reflectedMinimum = /* @__PURE__ */ digits({})({ reflectSymbol: ($proxy) => "-170141183460469231731687303715884105728" });
+export const reflectedBeyondInt64 = "99999999999999999999";
+export const reflectedMaximum = "170141183460469231731687303715884105727";
+export const reflectedMinimum = "-170141183460469231731687303715884105728";
 export const forceSolve = {
-  addBeyondInt64: /* @__PURE__ */ addBeyondInt64({}),
-  subtractBeyondInt64: /* @__PURE__ */ subtractBeyondInt64({}),
-  mulBeyondInt64: /* @__PURE__ */ mulBeyondInt64({}),
-  negativeBeyondInt64: /* @__PURE__ */ negativeBeyondInt64({}),
-  hexadecimalBeyondInt64: /* @__PURE__ */ hexadecimalBeyondInt64({}),
-  compareBeyondInt64: /* @__PURE__ */ compareBeyondInt64({}),
-  compareBelowInt64: /* @__PURE__ */ compareBelowInt64({})
+  addBeyondInt64: "Proxy",
+  subtractBeyondInt64: "Proxy",
+  mulBeyondInt64: "Proxy",
+  negativeBeyondInt64: "Proxy",
+  hexadecimalBeyondInt64: "Proxy",
+  compareBeyondInt64: "Proxy",
+  compareBelowInt64: "Proxy"
 };
