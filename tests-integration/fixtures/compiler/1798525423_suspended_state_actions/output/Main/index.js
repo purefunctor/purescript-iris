@@ -1,27 +1,13 @@
-import * as $runtime from "../runtime.js";
 import * as Library from "../Library/index.js";
+import * as Data_Unit from "../Data.Unit/index.js";
+export function read($unit, s, more, done) {
+  return more(($unit$1) => done(s, s, Data_Unit.unit));
+}
 export function advance(f) {
-  return /* @__PURE__ */ suspendStateDictSuspend((s) => ({
-    tag: "Tuple",
-    _1: s,
-    _2: f(s)
-  }));
+  return ($unit, s, more, done) => more(($unit$1) => done(f(s), s, Data_Unit.unit));
 }
 export function resumeWith(r) {
-  const $scrutinee = {
-    tag: "Tuple",
-    _1: r.callback,
-    _2: 5 | 0
-  };
-  if ($scrutinee.tag === "Tuple") {
-    const { _1: callback, _2: state } = $scrutinee;
-    return callback(state, state);
-  }
-  throw $runtime.patternFailure();
+  const callback = r.callback;
+  return callback(5 | 0, 5 | 0);
 }
 const suspendStateDictSuspend = /* @__PURE__ */ Library.suspend(Library.suspendState);
-export const read = /* @__PURE__ */ suspendStateDictSuspend((s) => ({
-  tag: "Tuple",
-  _1: s,
-  _2: s
-}));

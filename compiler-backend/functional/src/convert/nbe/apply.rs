@@ -1,7 +1,7 @@
 use std::rc::Rc;
 use std::sync::Arc;
 
-use crate::tree::{GlobalId, Literal, PatternKind, Representation};
+use crate::tree::{ExpressionKind, GlobalId, Literal, PatternKind, Representation};
 
 use super::{Evaluator, KnownTerm, Lambda, LocalBinding, SharedValue, Value};
 
@@ -220,13 +220,23 @@ where
                         }
                         _ => ("arg", Representation::Uniform),
                     };
-                    let value = self.strict(
-                        Rc::clone(argument),
-                        name,
-                        representation,
-                        self.call_origin.get(),
-                        &mut lets,
-                    )?;
+
+                    let known = match argument.as_ref() {
+                        Value::Saved(_, value) => value.as_ref(),
+                        value => value,
+                    };
+                    let capture =
+                        matches!(storage[*body].kind, ExpressionKind::UncurriedAbstraction { .. })
+                            && matches!(storage[pattern].kind, PatternKind::Variable(_))
+                            && matches!(known, Value::Construct(..));
+
+                    let argument = Rc::clone(argument);
+                    let origin = self.call_origin.get();
+                    let value = if capture {
+                        self.capture(argument, name, representation, origin, &mut lets)?
+                    } else {
+                        self.strict(argument, name, representation, origin, &mut lets)?
+                    };
 
                     if !self.match_pattern(storage, &mut inner.bindings, pattern, &value)? {
                         return None;

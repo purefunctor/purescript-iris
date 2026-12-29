@@ -33,7 +33,7 @@ type SharedValue = Rc<Value>;
 
 impl KnownTerm {
     fn unfold_as_method(self) -> bool {
-        matches!(self, KnownTerm::ControlCategoryIdentity)
+        matches!(self, KnownTerm::ControlCategoryIdentity | KnownTerm::ControlBindDiscard)
     }
 }
 
@@ -765,6 +765,17 @@ where
             return Some(dictionary);
         }
 
+        self.capture(value, name, representation, origin, lets)
+    }
+
+    fn capture(
+        &self,
+        value: SharedValue,
+        name: &str,
+        representation: Representation,
+        origin: Option<Origin>,
+        lets: &mut Vec<LocalBinding>,
+    ) -> Option<SharedValue> {
         let parameter = self.fresh(name.into(), representation)?;
         lets.push(LocalBinding { parameter: Parameter::clone(&parameter), value, origin });
 

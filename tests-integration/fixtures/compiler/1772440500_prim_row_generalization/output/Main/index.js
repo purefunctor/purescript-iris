@@ -5,7 +5,7 @@ export function merge(unionR1R2R3Dict) {
   };
 }
 export function a(nubRowR4Dict) {
-  return /* @__PURE__ */ merge({})(nubRowR4Dict)({ a: 123 | 0 });
+  return ($record) => unsafeCoerce({});
 }
 export function fromUnion(unionR1R2R3Dict) {
   return ($record) => unsafeCoerce(0 | 0);
@@ -30,7 +30,7 @@ export function multiMerge(unionR1R2R3Dict) {
 }
 export function testMulti1(unionR4R5R6Dict) {
   return (nubRowR4Dict) => {
-    return /* @__PURE__ */ multiMerge({})(nubRowR4Dict)(unionR4R5R6Dict)({ a: 1 | 0 });
+    return ($record) => unsafeCoerce({});
   };
 }
 export function testMulti2(nubRowR4Dict) {

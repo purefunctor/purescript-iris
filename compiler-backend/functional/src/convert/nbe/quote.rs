@@ -182,7 +182,8 @@ where
             return (score < original - 1 + case_cost(alternatives.len())).then_some(normal);
         }
 
-        if !first {
+        let partial = matches!(value.as_ref(), Value::Closure(_, _, offset, ..) if *offset > 0);
+        if !first || (partial && !self.forced.get()) {
             let (score, original) = costs();
             return (score < original).then_some(normal);
         }
@@ -201,6 +202,11 @@ where
 
         let growth = if self.forced.get() {
             80
+        } else if matches!(result, Value::Lambda(_, _, Lambda::Uncurried))
+            && self.simplified_match.get()
+            && !self.expanded_match.get()
+        {
+            24 + 12 * self.callbacks.get().min(4)
         } else if matches!(result, Value::Recursive(..)) {
             let savings = 12 * self.callbacks.get() + 2 * self.reductions.get().min(6);
             (savings + self.removed_function_cost(id)).min(64)
@@ -428,7 +434,7 @@ where
                 let mut parameters = Vec::with_capacity(patterns.len());
                 for pattern in patterns {
                     let fresh = match &storage[*pattern].kind {
-                        PatternKind::Variable(parameter) => {
+                        PatternKind::Variable(parameter) | PatternKind::Named { parameter, .. } => {
                             self.fresh(SmolStr::clone(&parameter.name), parameter.representation)?
                         }
                         PatternKind::Wildcard => {
@@ -438,7 +444,9 @@ where
                     };
 
                     let local = Rc::new(Value::Local(Parameter::clone(&fresh), None));
-                    self.match_pattern(storage, &mut inner.bindings, *pattern, &local)?;
+                    if !self.match_pattern(storage, &mut inner.bindings, *pattern, &local)? {
+                        return None;
+                    }
                     parameters.push(fresh);
                 }
 

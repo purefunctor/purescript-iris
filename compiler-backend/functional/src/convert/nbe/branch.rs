@@ -1,4 +1,5 @@
 use std::rc::Rc;
+use std::sync::Arc;
 
 use itertools::{Itertools, izip};
 use smol_str::SmolStr;
@@ -10,7 +11,7 @@ use crate::tree::{
 
 use super::super::inline::call;
 use super::{
-    Context, ConversionResult, Environment, Evaluator, KnownTerm, SharedValue, Value, file,
+    Context, ConversionResult, Environment, Evaluator, KnownTerm, Lambda, SharedValue, Value, file,
 };
 
 #[derive(Clone)]
@@ -175,24 +176,45 @@ where
         let storage = self.storage(environment);
 
         if let [value] = values.as_slice()
-            && let Value::Let(..) = value.as_ref()
+            && !self.stable(value)
             && let [arm] = alternatives
             && let [pattern] = arm.patterns.as_ref()
-            && let PatternKind::Variable(parameter) = &storage[*pattern].kind
+            && !matches!(storage[arm.expression].kind, ExpressionKind::Guarded { .. })
         {
-            let mut lets = Vec::new();
-            let result = self.strict(
-                Rc::clone(value),
-                &parameter.name,
-                parameter.representation,
-                self.call_origin.get(),
-                &mut lets,
-            )?;
-            let mut inner = environment.nested(1);
-            inner.bindings.push((parameter.id, result));
-            let body = self.evaluate(&inner, arm.expression)?;
-            self.simplified_match.set(true);
-            return Some(self.reduce(self.wrap(lets, body)));
+            let bindings = match (&storage[*pattern].kind, value.as_ref()) {
+                (
+                    PatternKind::Constructor { global, arguments },
+                    Value::Construct(head, fields),
+                ) if global.id == head.id && arguments.len() == fields.len() => {
+                    Some((arguments, fields.as_slice()))
+                }
+                (PatternKind::Variable(_), Value::Let(..)) => {
+                    Some((&arm.patterns, values.as_slice()))
+                }
+                (PatternKind::Variable(parameter), Value::Branch(..))
+                    if let ExpressionKind::UncurriedApplication { function, .. } =
+                        storage[arm.expression].kind
+                        && matches!(&storage[function].kind, ExpressionKind::Local { parameter: local } if local.id == parameter.id) =>
+                {
+                    Some((&arm.patterns, values.as_slice()))
+                }
+                _ => None,
+            };
+
+            if let Some((arguments, fields)) = bindings
+                && arguments.iter().all(|&id| matches!(storage[id].kind, PatternKind::Variable(_)))
+            {
+                let continuation = Value::Closure(
+                    Environment::clone(environment),
+                    Arc::clone(arguments),
+                    0,
+                    arm.expression,
+                    Lambda::Curried,
+                );
+                let body = self.apply(Rc::new(continuation), fields.to_vec(), false, false)?;
+                self.simplified_match.set(true);
+                return Some(self.reduce(body));
+            }
         }
 
         let stable = values.iter().map(|value| self.stable(value)).collect_vec();

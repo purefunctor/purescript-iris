@@ -1,15 +1,20 @@
 ---
 source: tests-integration/src/fixtures.rs
 ---
-@export read = suspendStateDictSuspend
-  (\s%0:Unboxed(Int) -> Tuple s%0:Unboxed(Int) s%0:Unboxed(Int))
+@export read = uncurried \$unit%13:Uniform, s%14:Unboxed(Int), more%15:Heap, done%16:Uniform ->
+  more%15:Heap
+    (\$unit%17:Uniform ->
+      uncurried.call done%16:Uniform(s%14:Unboxed(Int), s%14:Unboxed(Int), unit))
 
 @export advance = \f%2:Heap ->
-  suspendStateDictSuspend (\s%1:Unboxed(Int) -> Tuple s%1:Unboxed(Int) (f%2:Heap s%1:Unboxed(Int)))
+  uncurried \$unit%7:Uniform, s%8:Unboxed(Int), more%9:Heap, done%10:Uniform ->
+    more%9:Heap
+      (\$unit%11:Uniform ->
+        uncurried.call done%10:Uniform((f%2:Heap s%8:Unboxed(Int)), s%8:Unboxed(Int), unit))
 
 @export resumeWith = \r%3:Heap ->
-  case Tuple r%3:Heap.callback 5 of
-    Tuple callback%4:Uniform state%5:Unboxed(Int) ->
-      uncurried.call callback%4:Uniform(state%5:Unboxed(Int), state%5:Unboxed(Int))
+  let
+    callback%6:Uniform = r%3:Heap.callback
+  in uncurried.call callback%6:Uniform(5, 5)
 
 suspendStateDictSuspend = suspend suspendState
