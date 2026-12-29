@@ -47,15 +47,20 @@ pub struct Summary {
     body: Body,
 }
 
-pub fn directives(
-    source: &str,
-    declarations: &[Declaration],
-) -> (FxHashMap<GlobalId, usize>, Vec<MethodDirective>) {
+#[derive(Default)]
+pub struct Directives {
+    pub local: FxHashMap<GlobalId, usize>,
+    pub exports: FxHashMap<GlobalId, usize>,
+    pub methods: Vec<MethodDirective>,
+}
+
+pub fn directives(source: &str, module_name: &str, declarations: &[Declaration]) -> Directives {
     let lines = source.lines().map(str::trim);
     let header = lines.take_while(|line| line.is_empty() || line.starts_with("--"));
-    let mut methods = Vec::new();
+    let mut overrides = FxHashMap::default();
+    let mut result = Directives::default();
 
-    let directives = header.filter_map(|line| {
+    let exports = header.filter_map(|line| {
         let comment = line.strip_prefix("--")?.trim();
         let text = comment.strip_prefix("@inline ")?.trim_start();
         let export = text.strip_prefix("export ");
@@ -70,6 +75,11 @@ pub fn directives(
         };
 
         if let Some((path, member)) = name.rsplit_once('.') {
+            if export.is_none() && path == module_name {
+                overrides.insert(member, arity);
+                return None;
+            }
+
             let factory = path.strip_suffix("(..)");
             let path = factory.unwrap_or(path);
             let (module, instance) = if export.is_some() {
@@ -79,7 +89,7 @@ pub fn directives(
                 (Some(module.into()), instance)
             };
 
-            methods.push(MethodDirective {
+            result.methods.push(MethodDirective {
                 module,
                 instance: instance.into(),
                 applied: factory.is_some(),
@@ -91,14 +101,21 @@ pub fn directives(
 
         export.map(|_| (name, arity))
     });
-    let directives = directives.collect::<FxHashMap<_, _>>();
+    let exports = exports.collect::<FxHashMap<_, _>>();
 
-    let entries = declarations.iter().filter_map(|declaration| {
+    for declaration in declarations {
         let global = &declaration.global;
-        Some((global.id, *directives.get(global.item_name.as_str())?))
-    });
+        let name = global.item_name.as_str();
+        let export = exports.get(name);
+        if let Some(&arity) = export {
+            result.exports.insert(global.id, arity);
+        }
+        if let Some(&arity) = overrides.get(name).or(export) {
+            result.local.insert(global.id, arity);
+        }
+    }
 
-    (entries.collect(), methods)
+    result
 }
 
 pub fn closed_workers<Q>(

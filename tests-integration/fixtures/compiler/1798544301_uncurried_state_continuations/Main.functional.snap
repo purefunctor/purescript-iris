@@ -9,22 +9,40 @@ source: tests-integration/src/fixtures.rs
   uncurried.call action%3:Uniform((mkFn2 done%4:Heap), s%5:Unboxed(Int))
 
 @export step = \first%8:Uniform next%11:Heap ->
-  state
-    (\done%6:Heap s%7:Unboxed(Int) ->
-      uncurried.call first%8:Uniform((mkFn2
-          (\s1%9:Unboxed(Int) a%10:Uniform ->
-            resume (next%11:Heap a%10:Uniform) done%6:Heap s1%9:Unboxed(Int))),
-        s%7:Unboxed(Int)))
+  uncurried \done%53:Uniform, s%54:Unboxed(Int) ->
+    let
+      done%55:Heap = runFn2 done%53:Uniform
+    in uncurried.call first%8:Uniform((mkFn2
+        (\s1%56:Unboxed(Int) a%57:Uniform ->
+          let
+            action%58:Uniform = next%11:Heap a%57:Uniform
+          in uncurried.call action%58:Uniform((mkFn2 done%55:Heap), s1%56:Unboxed(Int)))),
+      s%54:Unboxed(Int))
 
-@export read = uncurried \done%23:Uniform, s%24:Unboxed(Int) ->
-  uncurried.call done%23:Uniform(s%24:Unboxed(Int), s%24:Unboxed(Int))
+@export read = uncurried \done%50:Uniform, s%51:Unboxed(Int) ->
+  uncurried.call done%50:Uniform(s%51:Unboxed(Int), s%51:Unboxed(Int))
 
 @export write = \n%16:Unboxed(Int) ->
-  uncurried \done%20:Uniform, s%21:Unboxed(Int) ->
-    uncurried.call done%20:Uniform(n%16:Unboxed(Int), unit)
+  uncurried \done%47:Uniform, s%48:Unboxed(Int) ->
+    uncurried.call done%47:Uniform(n%16:Unboxed(Int), unit)
 
-@export advance = step read
-  (\before%17:Unboxed(Int) ->
-    step (write (integer.add before%17:Unboxed(Int) 1))
-      (\$unit%18:Uniform@(_) ->
-        step read (\after%19:Unboxed(Int) -> write (integer.add after%19:Unboxed(Int) 2))))
+@export advance = uncurried \done%20:Uniform, s%21:Unboxed(Int) ->
+  let
+    done%22:Heap = runFn2 done%20:Uniform
+  in uncurried.call read((mkFn2
+      (\s1%23:Unboxed(Int) a%24:Uniform ->
+        let
+          n%39:Unboxed(Int) = integer.add a%24:Uniform 1
+        in let
+          done%40:Heap = runFn2 (mkFn2 done%22:Heap)
+        in uncurried.call mkFn2
+          (\s1%41:Unboxed(Int) a%42:Uniform ->
+            let
+              done%43:Heap = runFn2 (mkFn2 done%40:Heap)
+            in uncurried.call read((mkFn2
+                (\s1%44:Unboxed(Int) a%45:Uniform ->
+                  let
+                    n%46:Unboxed(Int) = integer.add a%45:Uniform 2
+                  in uncurried.call mkFn2 done%43:Heap(n%46:Unboxed(Int), unit))),
+              s1%41:Unboxed(Int)))(n%39:Unboxed(Int), unit))),
+    s%21:Unboxed(Int))

@@ -12,7 +12,15 @@ export function resume(action) {
 }
 export function step(first) {
   return (next) => {
-    return state((done) => (s) => first(Data_Function_Uncurried.mkFn2((s1) => (a) => resume(next(a))(done)(s1)), s));
+    return (done, s) => {
+      const done$1 = Data_Function_Uncurried.runFn2(done);
+      return first(Data_Function_Uncurried.mkFn2((s1) => {
+        return (a) => {
+          const action = next(a);
+          return action(Data_Function_Uncurried.mkFn2(done$1), s1);
+        };
+      }), s);
+    };
   };
 }
 export function read(done, s) {
@@ -21,4 +29,23 @@ export function read(done, s) {
 export function write(n) {
   return (done, s) => done(n, Data_Unit.unit);
 }
-export const advance = step(read)((before) => step(write(before + (1 | 0) | 0))(($unit) => step(read)((after) => write(after + (2 | 0) | 0))));
+export function advance(done, s) {
+  const done$1 = Data_Function_Uncurried.runFn2(done);
+  return read(Data_Function_Uncurried.mkFn2((s1) => {
+    return (a) => {
+      const n = a + (1 | 0) | 0;
+      const done$2 = Data_Function_Uncurried.runFn2(Data_Function_Uncurried.mkFn2(done$1));
+      return Data_Function_Uncurried.mkFn2((s1$1) => {
+        return (a$1) => {
+          const done$3 = Data_Function_Uncurried.runFn2(Data_Function_Uncurried.mkFn2(done$2));
+          return read(Data_Function_Uncurried.mkFn2((s1$2) => {
+            return (a$2) => {
+              const n$1 = a$2 + (2 | 0) | 0;
+              return Data_Function_Uncurried.mkFn2(done$3)(n$1, Data_Unit.unit);
+            };
+          }), s1$1);
+        };
+      })(n, Data_Unit.unit);
+    };
+  }), s);
+}
