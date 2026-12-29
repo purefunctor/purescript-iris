@@ -1,0 +1,59 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+data Choice :: Prim.Type -> Prim.Type
+data Choice @a
+  | Empty :: Main.Choice a
+  | Pair :: a -> a -> Main.Choice a
+
+data Action :: Prim.Type
+data Action
+  | Action ::
+    (forall (r :: Control.Monad.ST.Internal.Region). Control.Monad.ST.Internal.ST r Prim.Int) ->
+      Prim.Int -> Main.Action
+
+data Call :: Prim.Type
+data Call
+  | Call :: (Prim.Int -> Prim.Int -> Prim.Int) -> Prim.Int -> Prim.Int -> Main.Call
+
+pick :: Prim.Boolean -> Main.Choice Prim.Int -> Prim.Int
+pick = \left -> \pair ->
+  case pair of
+    Empty -> 0
+    (Pair x y) ->
+      if left then x else y
+
+apply :: Prim.Boolean -> Main.Choice (Prim.Int -> Prim.Int) -> Prim.Int
+apply = \left -> \pair ->
+  case pair of
+    Empty -> 0
+    (Pair f g) ->
+      if left then f 1 else g 2
+
+run :: Prim.Int -> Prim.Boolean -> Main.Choice (Effect.Effect Prim.Int) -> Effect.Effect Prim.Int
+run = \count -> \left -> \pair ->
+  bind {bindEffect}
+    (case pair of
+      Empty -> pure {applicativeEffect} 0
+      (Pair x y) ->
+        if left then x else y) \result ->
+    if lessThanOrEq {ordInt} count 0 then
+      pure {applicativeEffect} result
+    else
+      run (sub {ringInt} count 1) (not {heytingAlgebraBoolean} left) pair
+
+share :: Prim.Boolean -> Main.Choice Prim.Int -> Prim.Int -> Prim.Int
+share = \left -> \pair ->
+  case pair of
+    Empty -> identity {categoryFn}
+    (Pair x y) ->
+      if left then
+        \n -> add {semiringInt} n x
+      else
+        \n -> add {semiringInt} (add {semiringInt} n y) y
+
+runAction :: Main.Action -> Prim.Int
+runAction = \(Action action offset) -> add {semiringInt} (run action) offset
+
+invoke :: Main.Call -> Prim.Int
+invoke = \(Call f x y) -> f x y

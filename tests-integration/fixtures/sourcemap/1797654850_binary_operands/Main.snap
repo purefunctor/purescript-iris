@@ -3,61 +3,73 @@ source: tests-integration/src/fixtures.rs
 ---
  1 | import * as $runtime from "../runtime.js";
    | ^ unmapped
- 2 | export function both(a) {
+ 2 | export const Triple = ($value0) => ($value1) => ($value2) => ({
+   | ^ 19:15 Triple Int Int Int
+ 3 |   tag: "Triple",
+   |   ^ 19:15 Triple Int Int Int
+ 4 |   _1: $value0,
+   |   ^ 19:15 Triple Int Int Int
+ 5 |   _2: $value1,
+   |   ^ 19:15 Triple Int Int Int
+ 6 |   _3: $value2
+   |   ^ 19:15 Triple Int Int Int
+ 7 | });
+   | ^ 19:15 Triple Int Int Int
+ 8 | export function both(a) {
    | ^ 6:1 both a b =
    |        ^ (both) 6:1 both a b =
    |                         ^ 6:1 both a b =
- 3 |   return (b) => {
+ 9 |   return (b) => {
    |   ^ (both) 6:1 both a b =
    |                 ^ 6:1 both a b =
- 4 |     let $result;
+10 |     let $result;
    |     ^ 7:3 a &&
- 5 |     if (a) {
+11 |     if (a) {
    |     ^ 7:3 a &&
- 6 |       $case: {
+12 |       $case: {
    |       ^ 8:7 case b of
- 7 |         if (b === true) {
+13 |         if (b === true) {
    |         ^ 9:9 true -> true
    |             ^ 8:12 b of
    |                   ^ 9:9 true -> true
- 8 |           $result = true;
+14 |           $result = true;
    |           ^ 9:17 true
- 9 |           break $case;
+15 |           break $case;
    |           ^ 9:17 true
-10 |         }
+16 |         }
    |         ^ 9:9 true -> true
-11 |         if (b === false) {
+17 |         if (b === false) {
    |         ^ 10:9 false -> false) &&
    |             ^ 8:12 b of
    |                   ^ 10:9 false -> false) &&
-12 |           $result = false;
+18 |           $result = false;
    |           ^ 10:18 false) &&
-13 |           break $case;
+19 |           break $case;
    |           ^ 10:18 false) &&
-14 |         }
+20 |         }
    |         ^ 10:9 false -> false) &&
-15 |         throw $runtime.patternFailure();
+21 |         throw $runtime.patternFailure();
    |         ^ 8:7 case b of
-16 |       }
+22 |       }
    |       ^ 8:7 case b of
-17 |     } else {
+23 |     } else {
    |     ^ 7:3 a &&
-18 |       $result = false;
+24 |       $result = false;
    |       ^ 7:3 a &&
-19 |     }
+25 |     }
    |     ^ 7:3 a &&
-20 |     return $result && b;
+26 |     return $result && b;
    |     ^ 7:3 a &&
    |                       ^ 11:7 b)
-21 |   };
+27 |   };
    |   ^ 6:1 both a b =
-22 | }
+28 | }
    | ^ 6:1 both a b =
-23 | export function sum(x) {
+29 | export function sum(x) {
    | ^ 14:1 sum x =
    |        ^ (sum) 14:1 sum x =
    |                        ^ 14:1 sum x =
-24 |   const $operand = x + x + x + x + x + x + x + x + x + x + x + x + x + x + x + x + x + x + x + x + x + x + x + x + x + x + x + x + x + x + x + x + x + x;
+30 |   const $operand = x + x + x + x + x + x + x + x + x + x + x + x + x + x + x + x + x + x + x + x + x + x + x + x + x + x + x + x + x + x + x + x + x + x;
    |   ^ 15:3 x + x + x + x + x + x + x + x + x + x + x + x +
    |                        ^ 15:7 x + x + x + x + x + x + x + x + x + x + x +
    |                            ^ 15:11 x + x + x + x + x + x + x + x + x + x +
@@ -92,8 +104,44 @@ source: tests-integration/src/fixtures.rs
    |                                                                                                                                                ^ 17:31 x + x + x + x
    |                                                                                                                                                    ^ 17:35 x + x + x
    |                                                                                                                                                        ^ 17:39 x + x
-25 |   return $operand + x;
+31 |   return $operand + x;
    |   ^ 15:3 x + x + x + x + x + x + x + x + x + x + x + x +
    |                     ^ 17:43 x
-26 | }
+32 | }
    | ^ 14:1 sum x =
+33 | export function select(flag) {
+   | ^ 22:1 select flag triple = case triple of
+   |        ^ (select) 22:1 select flag triple = case triple of
+   |                              ^ 22:1 select flag triple = case triple of
+34 |   return (triple) => {
+   |   ^ (select) 22:1 select flag triple = case triple of
+   |                      ^ 22:1 select flag triple = case triple of
+35 |     if (triple.tag === "Triple") {
+   |     ^ 23:3 Triple first second third ->
+   |         ^ 22:27 triple of
+   |                ^ 23:3 Triple first second third ->
+36 |       const { _1: first, _2: second, _3: third } = triple;
+   |       ^ 23:3 Triple first second third ->
+   |                                                    ^ 22:27 triple of
+37 |       if (flag) {
+   |       ^ 24:5 if flag then first else second * third
+   |           ^ 24:8 flag then first else second * third
+   |                 ^ 24:5 if flag then first else second * third
+38 |         return first;
+   |         ^ 24:18 first else second * third
+39 |       } else {
+   |       ^ 24:5 if flag then first else second * third
+40 |         return second * third | 0;
+   |         ^ 24:29 second * third
+   |                         ^ 24:38 third
+   |                                 ^ 24:29 second * third
+41 |       }
+   |       ^ 24:5 if flag then first else second * third
+42 |     }
+   |     ^ 23:3 Triple first second third ->
+43 |     throw $runtime.patternFailure();
+   |     ^ 22:22 case triple of
+44 |   };
+   |   ^ 22:1 select flag triple = case triple of
+45 | }
+   | ^ 22:1 select flag triple = case triple of
