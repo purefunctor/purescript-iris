@@ -1,0 +1,9 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Terms
+read :: Library.State
+advance :: (Prim.Int -> Prim.Int) -> Library.State
+resumeWith :: { callback :: Data.Function.Uncurried.Fn2 Prim.Int Prim.Int Prim.Int } -> Prim.Int
+
+Types
