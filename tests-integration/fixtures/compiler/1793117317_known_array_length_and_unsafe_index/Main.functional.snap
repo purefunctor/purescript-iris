@@ -9,3 +9,10 @@ source: tests-integration/src/fixtures.rs
 
 @export indexWith = \partialDict%5:Heap ->
   \values%6:Heap -> unsafeIndex partialDict%5:Heap values%6:Heap
+
+@export readTwice = \values%7:Heap i%8:Unboxed(Int) ->
+  case index values%7:Heap i%8:Unboxed(Int) of
+    Just x%9:Heap ->
+      string.append x%9:Heap x%9:Heap
+    Nothing ->
+      "missing"

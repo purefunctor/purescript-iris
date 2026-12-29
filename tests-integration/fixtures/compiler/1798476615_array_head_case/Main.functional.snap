@@ -1,0 +1,9 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+@export firstOrEmpty = \values%0:Heap ->
+  case head values%0:Heap of
+    Nothing ->
+      ""
+    Just x%1:Heap ->
+      x%1:Heap
