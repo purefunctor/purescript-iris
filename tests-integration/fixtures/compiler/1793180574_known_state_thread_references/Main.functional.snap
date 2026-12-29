@@ -46,3 +46,26 @@ source: tests-integration/src/fixtures.rs
             previous: previous%18:Unboxed(Int),
             current: current%19:Unboxed(Int)
           })
+
+@export constructor Cursor/2
+
+@export advance = \$cursor%25:Heap@(Cursor f%24:Heap counter%20:Uniform) ->
+  effect.bind (reference.read counter%20:Uniform)
+    \i%21:Unboxed(Int) -> effect.bind (effect.bind (reference.read counter%20:Uniform)
+      \section319%22:Unboxed(Int) -> reference.write
+        counter%20:Uniform
+        (integer.add section319%22:Unboxed(Int) 1))
+      \$int%23:Unboxed(Int) -> effect.pure (f%24:Heap i%21:Unboxed(Int))
+
+@export pair = \left%26:Heap right%27:Heap ->
+  effect.apply (effect.map (add semiringInt) (advance left%26:Heap)) (advance right%27:Heap)
+
+@export peek = \$cursor%31:Heap@(Cursor f%30:Heap counter%28:Uniform) ->
+  effect.bind (reference.read counter%28:Uniform)
+    \i%29:Unboxed(Int) -> effect.pure (f%30:Heap i%29:Unboxed(Int))
+
+@export triple = \cursor%32:Heap ->
+  effect.bind (peek cursor%32:Heap)
+    \a%33:Unboxed(Int) -> effect.bind (peek cursor%32:Heap)
+      \b%34:Unboxed(Int) -> effect.bind (peek cursor%32:Heap)
+        \c%35:Unboxed(Int) -> effect.pure (integer.add (integer.add a%33:Unboxed(Int) b%34:Unboxed(Int)) c%35:Unboxed(Int))

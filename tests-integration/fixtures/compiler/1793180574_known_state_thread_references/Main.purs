@@ -34,3 +34,26 @@ swapCounter value = ST.run do
   previous <- STRef.modify' (\old -> { state: old + 1, value: old }) counter
   current <- STRef.read counter
   pure { previous, current }
+
+data Cursor r = Cursor (Int -> Int) (STRef r Int)
+
+advance :: forall r. Cursor r -> ST r Int
+advance (Cursor f counter) = do
+  i <- STRef.read counter
+  _ <- STRef.modify (_ + 1) counter
+  pure (f i)
+
+pair :: forall r. Cursor r -> Cursor r -> ST r Int
+pair left right = (+) <$> advance left <*> advance right
+
+peek :: forall r. Cursor r -> ST r Int
+peek (Cursor f counter) = do
+  i <- STRef.read counter
+  pure (f i)
+
+triple :: forall r. Cursor r -> ST r Int
+triple cursor = do
+  a <- peek cursor
+  b <- peek cursor
+  c <- peek cursor
+  pure (a + b + c)

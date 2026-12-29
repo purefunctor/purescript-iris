@@ -27,3 +27,12 @@ strictEqual(STRef.read(libraryCounter)(), 43);
 
 strictEqual(Main.countTwice(3), 84);
 deepStrictEqual(Main.swapCounter(7), { previous: 7, current: 8 });
+
+const left = Main.Cursor(i => 10 * i)(counter);
+const right = Main.Cursor(i => i)(libraryCounter);
+const pair = Main.pair(left)(right);
+STRef.write(7)(counter)();
+strictEqual(pair(), 113);
+strictEqual(pair(), 124);
+strictEqual(Main.pair(left)(Main.Cursor(i => i)(counter))(), 100);
+strictEqual(Main.triple(left)(), 330);

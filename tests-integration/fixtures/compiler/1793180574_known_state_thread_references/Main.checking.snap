@@ -22,5 +22,31 @@ incrementCounter ::
     Control.Monad.ST.Internal.ST (r :: Control.Monad.ST.Internal.Region) Prim.Int
 countTwice :: Prim.Int -> Prim.Int
 swapCounter :: Prim.Int -> { current :: Prim.Int, previous :: Prim.Int }
+Cursor ::
+  forall (@r :: Control.Monad.ST.Internal.Region).
+    (Prim.Int -> Prim.Int) ->
+    Control.Monad.ST.Internal.STRef (r :: Control.Monad.ST.Internal.Region) Prim.Int ->
+    Main.Cursor (r :: Control.Monad.ST.Internal.Region)
+advance ::
+  forall (r :: Control.Monad.ST.Internal.Region).
+    Main.Cursor (r :: Control.Monad.ST.Internal.Region) ->
+    Control.Monad.ST.Internal.ST (r :: Control.Monad.ST.Internal.Region) Prim.Int
+pair ::
+  forall (r :: Control.Monad.ST.Internal.Region).
+    Main.Cursor (r :: Control.Monad.ST.Internal.Region) ->
+    Main.Cursor (r :: Control.Monad.ST.Internal.Region) ->
+    Control.Monad.ST.Internal.ST (r :: Control.Monad.ST.Internal.Region) Prim.Int
+peek ::
+  forall (r :: Control.Monad.ST.Internal.Region).
+    Main.Cursor (r :: Control.Monad.ST.Internal.Region) ->
+    Control.Monad.ST.Internal.ST (r :: Control.Monad.ST.Internal.Region) Prim.Int
+triple ::
+  forall (r :: Control.Monad.ST.Internal.Region).
+    Main.Cursor (r :: Control.Monad.ST.Internal.Region) ->
+    Control.Monad.ST.Internal.ST (r :: Control.Monad.ST.Internal.Region) Prim.Int
 
 Types
+Cursor :: Control.Monad.ST.Internal.Region -> Prim.Type
+
+Roles
+Cursor = [Nominal]
