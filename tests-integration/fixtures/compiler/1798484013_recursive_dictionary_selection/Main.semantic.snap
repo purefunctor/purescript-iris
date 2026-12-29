@@ -1,0 +1,37 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+interface Step :: Prim.Type -> Prim.Constraint
+interface Step a where
+  step :: a -> a
+  combine :: Data.Function.Uncurried.Fn2 a a a
+  finish :: Effect.Effect a
+
+repeatStep :: forall a. Main.Step a => Prim.Int -> a -> a
+repeatStep = \{stepDict} -> \count -> \start -> go count start
+  where
+  go :: Prim.Int -> a -> a
+  go = \n -> \value ->
+    | lessThanOrEq {ordInt} n 0 -> value
+    | otherwise -> go (sub {ringInt} n 1) (step {stepDict} value)
+
+reduce :: forall a. Main.Step a => Prim.Int -> a -> Effect.Effect a
+reduce = \{stepDict} -> \n -> \value ->
+  if lessThanOrEq {ordInt} n 0 then
+    finish {stepDict}
+  else
+    bind {bindEffect} (finish {stepDict}) \next ->
+      reduce {stepDict} (sub {ringInt} n 1) (runFn2 (combine {stepDict}) value next)
+
+sumCopies :: forall a. Data.Semiring.Semiring a => Prim.Int -> a -> a -> a
+sumCopies = \{semiringDict} -> \count -> \amount -> \start -> go count start
+  where
+  go :: Prim.Int -> a -> a
+  go = \n -> \value ->
+    if lessThanOrEq {ordInt} n 0 then
+      value
+    else
+      go (sub {ringInt} n 1) (add {semiringDict} value amount)
+
+sumInts :: Prim.Int -> Prim.Int -> Prim.Int -> Prim.Int
+sumInts = \count -> \amount -> \start -> sumCopies {semiringInt} count amount start
