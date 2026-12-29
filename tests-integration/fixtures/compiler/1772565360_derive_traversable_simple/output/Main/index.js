@@ -20,10 +20,9 @@ export const functorIdentity = /* @__PURE__ */ (() => {
   return { map: ($function) => {
     return (value) => {
       if (value.tag === "Identity") {
-        const { _1: field0 } = value;
         return {
           tag: "Identity",
-          _1: $function(field0)
+          _1: $function(value._1)
         };
       }
       throw $runtime.patternFailure();
@@ -36,8 +35,7 @@ export const foldableIdentity = /* @__PURE__ */ (() => {
       return (accumulator) => {
         return (value) => {
           if (value.tag === "Identity") {
-            const { _1: field0 } = value;
-            return $function(field0)(accumulator);
+            return $function(value._1)(accumulator);
           }
           throw $runtime.patternFailure();
         };
@@ -47,8 +45,7 @@ export const foldableIdentity = /* @__PURE__ */ (() => {
       return (accumulator$1) => {
         return (value$1) => {
           if (value$1.tag === "Identity") {
-            const { _1: field0$1 } = value$1;
-            return $function$1(accumulator$1)(field0$1);
+            return $function$1(accumulator$1)(value$1._1);
           }
           throw $runtime.patternFailure();
         };
@@ -58,8 +55,7 @@ export const foldableIdentity = /* @__PURE__ */ (() => {
       return ($function$2) => {
         return (value$2) => {
           if (value$2.tag === "Identity") {
-            const { _1: field0$2 } = value$2;
-            return $function$2(field0$2);
+            return $function$2(value$2._1);
           }
           throw $runtime.patternFailure();
         };
@@ -75,11 +71,10 @@ export const traversableIdentity = /* @__PURE__ */ (() => {
       return ($function) => {
         return (value) => {
           if (value.tag === "Identity") {
-            const { _1: field0 } = value;
             return /* @__PURE__ */ Data_Functor.map(/* @__PURE__ */ (/* @__PURE__ */ applicativeMDict.Apply0()).Functor0())((field0Result) => ({
               tag: "Identity",
               _1: field0Result
-            }))($function(field0));
+            }))($function(value._1));
           }
           throw $runtime.patternFailure();
         };
@@ -95,10 +90,9 @@ export const functorMaybe = /* @__PURE__ */ (() => {
         return "Nothing";
       }
       if (value.tag === "Just") {
-        const { _1: field0 } = value;
         return {
           tag: "Just",
-          _1: $function(field0)
+          _1: $function(value._1)
         };
       }
       throw $runtime.patternFailure();
@@ -114,8 +108,7 @@ export const foldableMaybe = /* @__PURE__ */ (() => {
             return accumulator;
           }
           if (value.tag === "Just") {
-            const { _1: field0 } = value;
-            return $function(field0)(accumulator);
+            return $function(value._1)(accumulator);
           }
           throw $runtime.patternFailure();
         };
@@ -128,8 +121,7 @@ export const foldableMaybe = /* @__PURE__ */ (() => {
             return accumulator$1;
           }
           if (value$1.tag === "Just") {
-            const { _1: field0$1 } = value$1;
-            return $function$1(accumulator$1)(field0$1);
+            return $function$1(accumulator$1)(value$1._1);
           }
           throw $runtime.patternFailure();
         };
@@ -142,8 +134,7 @@ export const foldableMaybe = /* @__PURE__ */ (() => {
             return /* @__PURE__ */ Data_Monoid.mempty(monoidMDict);
           }
           if (value$2.tag === "Just") {
-            const { _1: field0$2 } = value$2;
-            return $function$2(field0$2);
+            return $function$2(value$2._1);
           }
           throw $runtime.patternFailure();
         };
@@ -162,11 +153,10 @@ export const traversableMaybe = /* @__PURE__ */ (() => {
             return /* @__PURE__ */ Control_Applicative.pure(applicativeMDict)("Nothing");
           }
           if (value.tag === "Just") {
-            const { _1: field0 } = value;
             return /* @__PURE__ */ Data_Functor.map(/* @__PURE__ */ (/* @__PURE__ */ applicativeMDict.Apply0()).Functor0())((field0Result) => ({
               tag: "Just",
               _1: field0Result
-            }))($function(field0));
+            }))($function(value._1));
           }
           throw $runtime.patternFailure();
         };
@@ -179,10 +169,9 @@ export const functorConstType = /* @__PURE__ */ (() => {
   return { map: ($function) => {
     return (value) => {
       if (value.tag === "Const") {
-        const { _1: field0 } = value;
         return {
           tag: "Const",
-          _1: field0
+          _1: value._1
         };
       }
       throw $runtime.patternFailure();
@@ -234,10 +223,9 @@ export const traversableConstType = /* @__PURE__ */ (() => {
       return ($function) => {
         return (value) => {
           if (value.tag === "Const") {
-            const { _1: field0 } = value;
             return /* @__PURE__ */ Control_Applicative.pure(applicativeMDict)({
               tag: "Const",
-              _1: field0
+              _1: value._1
             });
           }
           throw $runtime.patternFailure();

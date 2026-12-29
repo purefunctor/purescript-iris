@@ -40,8 +40,7 @@ export const foldableCovariantRecord = /* @__PURE__ */ (() => {
       return (accumulator) => {
         return (value) => {
           if (value.tag === "CovariantRecord") {
-            const { _1: field0 } = value;
-            return $function(field0.value)(accumulator);
+            return $function(value._1.value)(accumulator);
           }
           throw $runtime.patternFailure();
         };
@@ -51,8 +50,7 @@ export const foldableCovariantRecord = /* @__PURE__ */ (() => {
       return (accumulator$1) => {
         return (value$1) => {
           if (value$1.tag === "CovariantRecord") {
-            const { _1: field0$1 } = value$1;
-            return $function$1(accumulator$1)(field0$1.value);
+            return $function$1(accumulator$1)(value$1._1.value);
           }
           throw $runtime.patternFailure();
         };
@@ -62,8 +60,7 @@ export const foldableCovariantRecord = /* @__PURE__ */ (() => {
       return ($function$2) => {
         return (value$2) => {
           if (value$2.tag === "CovariantRecord") {
-            const { _1: field0$2 } = value$2;
-            return $function$2(field0$2.value);
+            return $function$2(value$2._1.value);
           }
           throw $runtime.patternFailure();
         };

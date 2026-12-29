@@ -192,27 +192,24 @@ export function fromExit(exit) {
 }
 function exitStep(section898) {
   if (section898.tag === "Succeeded") {
-    const { _1: value } = section898;
     return {
       tag: "Pure",
-      _1: value
+      _1: section898._1
     };
   }
   if (section898.tag === "Failed") {
-    const { _1: error } = section898;
     return {
       tag: "Throw",
-      _1: error
+      _1: section898._1
     };
   }
   if (section898 === "Cancelled") {
     return "Cancel";
   }
   if (section898.tag === "Died") {
-    const { _1: defect } = section898;
     return {
       tag: "Sync",
-      _1: Effect_Exception.throwException(defect)
+      _1: Effect_Exception.throwException(section898._1)
     };
   }
   throw $runtime.patternFailure();

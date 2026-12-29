@@ -19,19 +19,17 @@ export function first($choice) {
     return "Empty";
   }
   if ($choice.tag === "One") {
-    const { _1: value } = $choice;
     return {
       tag: "One",
-      _1: value
+      _1: $choice._1
     };
   }
   if ($choice.tag === "Pair") {
     const whole = $choice;
-    const { _1: left } = $choice;
     if (whole.tag === "Pair") {
       return {
         tag: "One",
-        _1: left
+        _1: $choice._1
       };
     }
     return "Empty";
@@ -40,11 +38,10 @@ export function first($choice) {
 }
 export function pair($choice) {
   if ($choice.tag === "Pair") {
-    const { _1: left, _2: right } = $choice;
     return {
       tag: "Pair",
-      _1: left,
-      _2: right
+      _1: $choice._1,
+      _2: $choice._2
     };
   }
   const choice = $choice;
@@ -75,8 +72,7 @@ export function partialBind(partialDict) {
   return (choice) => {
     return (($choice) => {
       if ($choice.tag === "One") {
-        const { _1: value } = $choice;
-        return value;
+        return $choice._1;
       } else {
         throw $runtime.patternFailure();
       }

@@ -7,8 +7,7 @@ export const Nothing = "Nothing";
 export function fromJust(partialDict) {
   return ($maybe) => {
     if ($maybe.tag === "Just") {
-      const { _1: x } = $maybe;
-      return x;
+      return $maybe._1;
     } else {
       throw $runtime.patternFailure();
     }
@@ -18,8 +17,7 @@ export const test = /* @__PURE__ */ (() => {
   const silent = (partialDict) => {
     return ($maybe) => {
       if ($maybe.tag === "Just") {
-        const { _1: x } = $maybe;
-        return x;
+        return $maybe._1;
       } else {
         throw $runtime.patternFailure();
       }

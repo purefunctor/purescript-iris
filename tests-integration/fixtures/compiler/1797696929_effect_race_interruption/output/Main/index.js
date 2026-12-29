@@ -14,8 +14,7 @@ function observe(action) {
         return report("cancelled");
       }
       if (section93.tag === "Died") {
-        const { _1: defect } = section93;
-        return report(Effect_Exception.message(defect));
+        return report(Effect_Exception.message(section93._1));
       }
       return report("unexpected");
     });

@@ -105,11 +105,10 @@ function $await(state) {
           let $result;
           $case: {
             if (section420.tag === "Waiting") {
-              const { _1: count, _2: remaining } = section420;
               $result = {
                 tag: "Waiting",
-                _1: count,
-                _2: /* @__PURE__ */ Data_Map_Internal.delete(Data_Ord.ordNumber)(next)(remaining)
+                _1: section420._1,
+                _2: /* @__PURE__ */ Data_Map_Internal.delete(Data_Ord.ordNumber)(next)(section420._2)
               };
               break $case;
             }

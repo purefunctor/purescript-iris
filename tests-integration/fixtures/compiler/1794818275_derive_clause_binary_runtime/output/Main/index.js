@@ -21,10 +21,8 @@ export function eqPair(eqADict) {
     return { eq: (left) => {
       return (right) => {
         if (left.tag === "Pair" && right.tag === "Pair") {
-          const { _1: left0, _2: left1 } = left;
-          const { _1: right0, _2: right1 } = right;
-          if (/* @__PURE__ */ Data_Eq.eq(eqADict)(left0)(right0)) {
-            return /* @__PURE__ */ Data_Eq.eq(eqBDict)(left1)(right1);
+          if (/* @__PURE__ */ Data_Eq.eq(eqADict)(left._1)(right._1)) {
+            return /* @__PURE__ */ Data_Eq.eq(eqBDict)(left._2)(right._2);
           } else {
             return false;
           }
@@ -40,11 +38,10 @@ export const bifunctorPair = /* @__PURE__ */ (() => {
     return (secondFunction) => {
       return (value) => {
         if (value.tag === "Pair") {
-          const { _1: field0, _2: field1 } = value;
           return {
             tag: "Pair",
-            _1: firstFunction(field0),
-            _2: secondFunction(field1)
+            _1: firstFunction(value._1),
+            _2: secondFunction(value._2)
           };
         }
         throw $runtime.patternFailure();
@@ -59,8 +56,7 @@ export const bifoldablePair = /* @__PURE__ */ (() => {
         return (accumulator) => {
           return (value) => {
             if (value.tag === "Pair") {
-              const { _1: field0, _2: field1 } = value;
-              return firstFunction(field0)(secondFunction(field1)(accumulator));
+              return firstFunction(value._1)(secondFunction(value._2)(accumulator));
             }
             throw $runtime.patternFailure();
           };
@@ -72,8 +68,7 @@ export const bifoldablePair = /* @__PURE__ */ (() => {
         return (accumulator$1) => {
           return (value$1) => {
             if (value$1.tag === "Pair") {
-              const { _1: field0$1, _2: field1$1 } = value$1;
-              return secondFunction$1(firstFunction$1(accumulator$1)(field0$1))(field1$1);
+              return secondFunction$1(firstFunction$1(accumulator$1)(value$1._1))(value$1._2);
             }
             throw $runtime.patternFailure();
           };
@@ -85,8 +80,7 @@ export const bifoldablePair = /* @__PURE__ */ (() => {
         return (secondFunction$2) => {
           return (value$2) => {
             if (value$2.tag === "Pair") {
-              const { _1: field0$2, _2: field1$2 } = value$2;
-              return /* @__PURE__ */ Data_Semigroup.append(/* @__PURE__ */ monoidMDict.Semigroup0())(firstFunction$2(field0$2))(secondFunction$2(field1$2));
+              return /* @__PURE__ */ Data_Semigroup.append(/* @__PURE__ */ monoidMDict.Semigroup0())(firstFunction$2(value$2._1))(secondFunction$2(value$2._2));
             }
             throw $runtime.patternFailure();
           };
@@ -105,12 +99,11 @@ export const bitraversablePair = /* @__PURE__ */ (() => {
           return (value) => {
             const Apply0Dict = /* @__PURE__ */ applicativeFDict.Apply0();
             if (value.tag === "Pair") {
-              const { _1: field0, _2: field1 } = value;
               return /* @__PURE__ */ Control_Apply.apply(Apply0Dict)(/* @__PURE__ */ Data_Functor.map(/* @__PURE__ */ Apply0Dict.Functor0())((field0Result) => (field1Result) => ({
                 tag: "Pair",
                 _1: field0Result,
                 _2: field1Result
-              }))(firstFunction(field0)))(secondFunction(field1));
+              }))(firstFunction(value._1)))(secondFunction(value._2));
             }
             throw $runtime.patternFailure();
           };

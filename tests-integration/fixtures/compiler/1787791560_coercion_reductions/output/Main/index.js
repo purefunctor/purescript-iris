@@ -23,8 +23,7 @@ export const coercedBox = (() => {
     _1: 21 | 0
   };
   if ($scrutinee.tag === "Box") {
-    const { _1: n } = $scrutinee;
-    return n;
+    return $scrutinee._1;
   }
   throw $runtime.patternFailure();
 })();

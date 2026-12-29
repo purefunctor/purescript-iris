@@ -9,9 +9,7 @@ export function eqIdentity(eqADict) {
   return { eq: (left) => {
     return (right) => {
       if (left.tag === "Identity" && right.tag === "Identity") {
-        const { _1: left0 } = left;
-        const { _1: right0 } = right;
-        return /* @__PURE__ */ Data_Eq.eq(eqADict)(left0)(right0);
+        return /* @__PURE__ */ Data_Eq.eq(eqADict)(left._1)(right._1);
       }
       throw $runtime.patternFailure();
     };
@@ -23,9 +21,7 @@ export function ordIdentity(ordADict) {
     compare: (left) => {
       return (right) => {
         if (left.tag === "Identity" && right.tag === "Identity") {
-          const { _1: left0 } = left;
-          const { _1: right0 } = right;
-          return /* @__PURE__ */ Data_Ord.compare(ordADict)(left0)(right0);
+          return /* @__PURE__ */ Data_Ord.compare(ordADict)(left._1)(right._1);
         }
         throw $runtime.patternFailure();
       };

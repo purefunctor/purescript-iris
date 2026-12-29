@@ -17,8 +17,7 @@ export function siblingPolymorphicBindings(value) {
 }
 export function unIdentity(value) {
   if (value.tag === "Identity") {
-    const { _1: inner } = value;
-    return inner;
+    return value._1;
   } else {
     throw $runtime.patternFailure();
   }

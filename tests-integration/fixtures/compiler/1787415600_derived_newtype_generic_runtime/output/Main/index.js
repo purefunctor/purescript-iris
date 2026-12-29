@@ -48,25 +48,23 @@ export const genericChoiceSumConstructorNoArgumentsSumConstructorArgumentIntCons
         };
       }
       if (value.tag === "Single") {
-        const { _1: field0$2 } = value;
         return {
           tag: "Inr",
           _1: {
             tag: "Inl",
-            _1: field0$2
+            _1: value._1
           }
         };
       }
       if (value.tag === "Pair") {
-        const { _1: field0$3, _2: field1$1 } = value;
         return {
           tag: "Inr",
           _1: {
             tag: "Inr",
             _1: {
               tag: "Product",
-              _1: field0$3,
-              _2: field1$1
+              _1: value._1,
+              _2: value._2
             }
           }
         };

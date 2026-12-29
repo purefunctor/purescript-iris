@@ -9,9 +9,7 @@ export const eqBox = /* @__PURE__ */ (() => {
   return { eq: (left) => {
     return (right) => {
       if (left.tag === "Box" && right.tag === "Box") {
-        const { _1: left0 } = left;
-        const { _1: right0 } = right;
-        return left0.value === right0.value;
+        return left._1.value === right._1.value;
       }
       throw $runtime.patternFailure();
     };
@@ -23,9 +21,7 @@ export const ordBox = /* @__PURE__ */ (() => {
     compare: (left) => {
       return (right) => {
         if (left.tag === "Box" && right.tag === "Box") {
-          const { _1: left0 } = left;
-          const { _1: right0 } = right;
-          const left$1 = /* @__PURE__ */ Data_Ord.compare(Data_Ord.ordInt)(left0.value)(right0.value);
+          const left$1 = /* @__PURE__ */ Data_Ord.compare(Data_Ord.ordInt)(left._1.value)(right._1.value);
           let $result;
           $case: {
             if (left$1 === "EQ") {

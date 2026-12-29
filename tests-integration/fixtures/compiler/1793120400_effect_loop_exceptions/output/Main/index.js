@@ -7,17 +7,15 @@ import * as Effect_Exception from "../Effect.Exception/index.js";
 import { showIntImpl as Data_Show_showIntImpl } from "../Data.Show/foreign.js";
 export function describe(section75) {
   if (section75.tag === "Left") {
-    const { _1: error } = section75;
     return {
       tag: "Left",
-      _1: Effect_Exception.message(error)
+      _1: Effect_Exception.message(section75._1)
     };
   }
   if (section75.tag === "Right") {
-    const { _1: value } = section75;
     return {
       tag: "Right",
-      _1: value
+      _1: section75._1
     };
   }
   throw $runtime.patternFailure();

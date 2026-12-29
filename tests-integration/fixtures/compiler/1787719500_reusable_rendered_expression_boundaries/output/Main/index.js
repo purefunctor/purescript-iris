@@ -136,8 +136,7 @@ export function joinedPattern(condition) {
     throw $runtime.patternFailure();
   }
   if ($result.tag === "Box") {
-    const { _1: value } = $result;
-    return value;
+    return $result._1;
   }
   throw $runtime.patternFailure();
 }

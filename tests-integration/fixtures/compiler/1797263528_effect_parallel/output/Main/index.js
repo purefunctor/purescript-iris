@@ -106,8 +106,7 @@ function start(report, program) {
         return "Cancelled";
       }
       if (section207.tag === "Died") {
-        const { _1: defect } = section207;
-        return Effect_Exception.message(defect);
+        return Effect_Exception.message(section207._1);
       }
       throw $runtime.patternFailure();
     })(composeArgument));

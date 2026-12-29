@@ -11,8 +11,7 @@ export function shadowedBranch(section25) {
     return m;
   }
   if (section25.tag === "Just") {
-    const { _1: n$1 } = section25;
-    return n$1;
+    return section25._1;
   }
   if (section25 === "Nothing") {
     return 0 | 0;

@@ -5,8 +5,7 @@ export const Box = ($value0) => ({
 });
 export function unbox($box) {
   if ($box.tag === "Box") {
-    const { _1: x } = $box;
-    return x;
+    return $box._1;
   } else {
     throw $runtime.patternFailure();
   }
@@ -19,8 +18,7 @@ export function box(x) {
 }
 export function consume($box) {
   if ($box.tag === "Box") {
-    const { _1: x } = $box;
-    return x;
+    return $box._1;
   } else {
     throw $runtime.patternFailure();
   }

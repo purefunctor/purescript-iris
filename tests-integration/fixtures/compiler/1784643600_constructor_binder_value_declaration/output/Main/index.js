@@ -7,8 +7,7 @@ export const Nothing = "Nothing";
 export function fromMaybe($a) {
   return ($maybe) => {
     if ($maybe.tag === "Just") {
-      const { _1: value } = $maybe;
-      return value;
+      return $maybe._1;
     }
     if ($maybe === "Nothing") {
       return $a;

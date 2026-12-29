@@ -9,8 +9,7 @@ export function fromMaybe($a) {
     if ($maybe.tag === "Just") {
       const fallback = $a;
       const whole = $maybe;
-      const { _1: value } = $maybe;
-      return value;
+      return $maybe._1;
     }
     if ($maybe === "Nothing") {
       const fallback$1 = $a;

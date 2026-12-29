@@ -13,8 +13,7 @@ export function multiEquation($choice) {
     return 0 | 0;
   }
   if ($choice.tag === "Some") {
-    const { _1: value } = $choice;
-    return value;
+    return $choice._1;
   }
   throw $runtime.patternFailure();
 }
@@ -31,8 +30,7 @@ export function multiArgument($boolean) {
 }
 export function singleConstructor($box) {
   if ($box.tag === "Box") {
-    const { _1: value } = $box;
-    return value;
+    return $box._1;
   } else {
     throw $runtime.patternFailure();
   }

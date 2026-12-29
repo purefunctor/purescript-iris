@@ -13,10 +13,9 @@ export const bifunctorRightOnlyType = /* @__PURE__ */ (() => {
     return (secondFunction) => {
       return (value) => {
         if (value.tag === "RightOnly") {
-          const { _1: field0 } = value;
           return {
             tag: "RightOnly",
-            _1: secondFunction(field0)
+            _1: secondFunction(value._1)
           };
         }
         throw $runtime.patternFailure();
@@ -33,10 +32,9 @@ export const bifunctorNestedRightOnlyType = /* @__PURE__ */ (() => {
           let $result;
           $case: {
             if (field0.tag === "RightOnly") {
-              const { _1: field0$1 } = field0;
               $result = {
                 tag: "RightOnly",
-                _1: secondFunction(field0$1)
+                _1: secondFunction(field0._1)
               };
               break $case;
             }

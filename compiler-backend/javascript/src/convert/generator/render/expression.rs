@@ -100,7 +100,9 @@ impl Generator<'_> {
                     let value = self.rendered_expression(tree, writer, source, context)?;
                     let value =
                         self.materialize_pattern_value(tree, writer, source, value, context);
-                    let plan = self.pattern_plan(tree, *pattern, value, None, context)?;
+                    let immediate = (!destination.is_effect()).then_some(*body);
+                    let plan =
+                        self.pattern_plan(tree, *pattern, value, None, immediate, context)?;
                     self.render_pattern_scope(
                         tree,
                         writer,
@@ -1309,6 +1311,10 @@ pub(super) fn local_expression(
     match context.locals.get(&parameter.id) {
         Some(LocalBinding::Direct(name)) => Ok(tree.identifier(name)),
         Some(LocalBinding::Inline(expression)) => Ok(tree.duplicate(expression)),
+        Some(LocalBinding::Projection { object, field }) => {
+            let object = tree.identifier(object);
+            Ok(tree.member(object, format!("_{field}")))
+        }
         Some(LocalBinding::Lazy(name)) => {
             let accessor = tree.identifier(name);
             Ok(tree.call(accessor, Vec::new()))

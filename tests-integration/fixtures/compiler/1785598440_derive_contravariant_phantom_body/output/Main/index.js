@@ -7,10 +7,9 @@ export const contravariantConstantType = /* @__PURE__ */ (() => {
   return { cmap: ($function) => {
     return (value) => {
       if (value.tag === "Constant") {
-        const { _1: field0 } = value;
         return {
           tag: "Constant",
-          _1: field0
+          _1: value._1
         };
       }
       throw $runtime.patternFailure();

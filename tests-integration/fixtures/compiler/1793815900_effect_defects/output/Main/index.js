@@ -53,25 +53,22 @@ function describe(section200) {
     return "succeeded";
   }
   if (section200.tag === "Failed") {
-    const { _1: error } = section200;
-    return "failed " + error;
+    return "failed " + section200._1;
   }
   if (section200 === "Cancelled") {
     return "cancelled";
   }
   if (section200.tag === "Died") {
-    const { _1: defect } = section200;
-    return "died " + Effect_Exception.message(defect);
+    return "died " + Effect_Exception.message(section200._1);
   }
   throw $runtime.patternFailure();
 }
 function describeAwaited(section258) {
   if (section258.tag === "Succeeded") {
-    const { _1: exit } = section258;
-    return "awaited " + describe(exit);
+    return "awaited " + describe(section258._1);
   }
-  const exit$1 = section258;
-  return describe(exit$1);
+  const exit = section258;
+  return describe(exit);
 }
 function ignoreExit($exit) {
   const $value = Data_Unit.unit;

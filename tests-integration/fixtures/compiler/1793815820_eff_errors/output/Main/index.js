@@ -22,12 +22,10 @@ function say(report, message) {
 }
 function describe(section88) {
   if (section88.tag === "Left") {
-    const { _1: error } = section88;
-    return "left " + error;
+    return "left " + section88._1;
   }
   if (section88.tag === "Right") {
-    const { _1: value } = section88;
-    return "right " + /* @__PURE__ */ Data_Show_showIntImpl(value);
+    return "right " + /* @__PURE__ */ Data_Show_showIntImpl(section88._1);
   }
   throw $runtime.patternFailure();
 }

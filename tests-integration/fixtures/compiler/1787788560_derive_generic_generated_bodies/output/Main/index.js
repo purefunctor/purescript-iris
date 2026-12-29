@@ -46,8 +46,7 @@ export const genericIdentityConstructorArgument = /* @__PURE__ */ (() => {
     }),
     from: (value) => {
       if (value.tag === "Identity") {
-        const { _1: field0 } = value;
-        return field0;
+        return value._1;
       }
       throw $runtime.patternFailure();
     }
@@ -57,22 +56,20 @@ export const genericPairConstructorProductArgumentArgument = /* @__PURE__ */ (()
   return {
     to: (representation) => {
       if (representation.tag === "Product") {
-        const { _1: field0, _2: field1 } = representation;
         return {
           tag: "Pair",
-          _1: field0,
-          _2: field1
+          _1: representation._1,
+          _2: representation._2
         };
       }
       throw $runtime.patternFailure();
     },
     from: (value) => {
       if (value.tag === "Pair") {
-        const { _1: field0$1, _2: field1$1 } = value;
         return {
           tag: "Product",
-          _1: field0$1,
-          _2: field1$1
+          _1: value._1,
+          _2: value._2
         };
       }
       throw $runtime.patternFailure();
@@ -83,34 +80,30 @@ export const genericEitherSumConstructorArgumentConstructorArgument = /* @__PURE
   return {
     to: (representation) => {
       if (representation.tag === "Inl") {
-        const { _1: field0 } = representation;
         return {
           tag: "Left",
-          _1: field0
+          _1: representation._1
         };
       }
       if (representation.tag === "Inr") {
-        const { _1: field0$1 } = representation;
         return {
           tag: "Right",
-          _1: field0$1
+          _1: representation._1
         };
       }
       throw $runtime.patternFailure();
     },
     from: (value) => {
       if (value.tag === "Left") {
-        const { _1: field0$2 } = value;
         return {
           tag: "Inl",
-          _1: field0$2
+          _1: value._1
         };
       }
       if (value.tag === "Right") {
-        const { _1: field0$3 } = value;
         return {
           tag: "Inr",
-          _1: field0$3
+          _1: value._1
         };
       }
       throw $runtime.patternFailure();

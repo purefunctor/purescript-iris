@@ -24,11 +24,10 @@ export function pick(left) {
       return 0 | 0;
     }
     if (pair.tag === "Pair") {
-      const { _1: x, _2: y } = pair;
       if (left) {
-        return x;
+        return pair._1;
       } else {
-        return y;
+        return pair._2;
       }
     }
     throw $runtime.patternFailure();
@@ -67,12 +66,11 @@ export function run(count) {
               break $case;
             }
             if ($currentArgument2.tag === "Pair") {
-              const { _1: x, _2: y } = $currentArgument2;
               if ($currentArgument1) {
-                $result = x;
+                $result = $currentArgument2._1;
                 break $case;
               } else {
-                $result = y;
+                $result = $currentArgument2._2;
                 break $case;
               }
             }
@@ -116,12 +114,12 @@ export function run(count) {
               break $case$1;
             }
             if ($currentArgument2$1.tag === "Pair") {
-              const { _1: x$1, _2: y$1 } = $currentArgument2$1;
+              const { _1: x, _2: y } = $currentArgument2$1;
               if ($currentArgument1$1) {
-                result$1 = x$1();
+                result$1 = x();
                 break $case$1;
               } else {
-                result$1 = y$1();
+                result$1 = y();
                 break $case$1;
               }
             }
@@ -158,16 +156,16 @@ export function share(left) {
 }
 export function runAction($action) {
   if ($action.tag === "Action") {
-    const { _1: action, _2: offset } = $action;
-    return action() + offset | 0;
+    const { _1: action } = $action;
+    return action() + $action._2 | 0;
   } else {
     throw $runtime.patternFailure();
   }
 }
 export function invoke($call) {
   if ($call.tag === "Call") {
-    const { _1: f, _2: x, _3: y } = $call;
-    return f(x)(y);
+    const { _1: f } = $call;
+    return f($call._2)($call._3);
   } else {
     throw $runtime.patternFailure();
   }

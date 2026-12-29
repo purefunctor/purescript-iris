@@ -9,10 +9,9 @@ export function profunctorNestedTypeType(profunctorPDict) {
     return (secondFunction) => {
       return (value) => {
         if (value.tag === "Nested") {
-          const { _1: field0 } = value;
           return {
             tag: "Nested",
-            _1: /* @__PURE__ */ Data_Profunctor.dimap(profunctorPDict)((element) => firstFunction(element))((element$1) => secondFunction(element$1))(field0)
+            _1: /* @__PURE__ */ Data_Profunctor.dimap(profunctorPDict)((element) => firstFunction(element))((element$1) => secondFunction(element$1))(value._1)
           };
         }
         throw $runtime.patternFailure();

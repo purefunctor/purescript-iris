@@ -24,24 +24,21 @@ export const contentOverloadString = /* @__PURE__ */ (() => {
       return (/* @__PURE__ */ ((section54) => {
         return (partialDict) => {
           if (section54.tag === "Sentence") {
-            const { _1: content } = section54;
-            return content;
+            return section54._1;
           }
           throw $runtime.patternFailure();
         };
       })(composeArgument))();
     },
-    fromContentPartialLambda: (content$1) => {
-      if (content$1.tag === "Sentence") {
-        const { _1: value } = content$1;
-        return value;
+    fromContentPartialLambda: (content) => {
+      if (content.tag === "Sentence") {
+        return content._1;
       }
       throw $runtime.patternFailure();
     },
-    fromContentLambdaPartial: (content$2) => {
-      if (content$2.tag === "Sentence") {
-        const { _1: value$1 } = content$2;
-        return value$1;
+    fromContentLambdaPartial: (content$1) => {
+      if (content$1.tag === "Sentence") {
+        return content$1._1;
       }
       throw $runtime.patternFailure();
     }
@@ -53,24 +50,21 @@ export const contentOverloadArrayString = /* @__PURE__ */ (() => {
       return (/* @__PURE__ */ ((section120) => {
         return (partialDict) => {
           if (section120.tag === "Paragraph") {
-            const { _1: content } = section120;
-            return content;
+            return section120._1;
           }
           throw $runtime.patternFailure();
         };
       })(composeArgument))();
     },
-    fromContentPartialLambda: (content$1) => {
-      if (content$1.tag === "Paragraph") {
-        const { _1: value } = content$1;
-        return value;
+    fromContentPartialLambda: (content) => {
+      if (content.tag === "Paragraph") {
+        return content._1;
       }
       throw $runtime.patternFailure();
     },
-    fromContentLambdaPartial: (content$2) => {
-      if (content$2.tag === "Paragraph") {
-        const { _1: value$1 } = content$2;
-        return value$1;
+    fromContentLambdaPartial: (content$1) => {
+      if (content$1.tag === "Paragraph") {
+        return content$1._1;
       }
       throw $runtime.patternFailure();
     }

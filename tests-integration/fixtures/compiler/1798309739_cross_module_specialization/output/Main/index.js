@@ -44,9 +44,7 @@ export function same(x) {
           break $case;
         }
         if (left0.tag === "Item" && right0.tag === "Item") {
-          const { _1: left0$1 } = left0;
-          const { _1: right0$1 } = right0;
-          $result = left0$1 === right0$1;
+          $result = left0._1 === right0._1;
           break $case;
         }
         $result = false;
@@ -83,9 +81,7 @@ export const eqMiddle = /* @__PURE__ */ (() => {
         return true;
       }
       if (left.tag === "Item" && right.tag === "Item") {
-        const { _1: left0 } = left;
-        const { _1: right0 } = right;
-        return left0 === right0;
+        return left._1 === right._1;
       }
       return false;
     };

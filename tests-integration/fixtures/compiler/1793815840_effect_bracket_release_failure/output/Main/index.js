@@ -7,12 +7,10 @@ import * as Iris_Effect_Eff from "../Iris.Effect.Eff/index.js";
 import { showIntImpl as Data_Show_showIntImpl } from "../Data.Show/foreign.js";
 function describe(section58) {
   if (section58.tag === "Left") {
-    const { _1: error } = section58;
-    return "failed " + error;
+    return "failed " + section58._1;
   }
   if (section58.tag === "Right") {
-    const { _1: value } = section58;
-    return "succeeded " + /* @__PURE__ */ Data_Show_showIntImpl(value);
+    return "succeeded " + /* @__PURE__ */ Data_Show_showIntImpl(section58._1);
   }
   throw $runtime.patternFailure();
 }

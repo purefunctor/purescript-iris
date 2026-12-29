@@ -128,8 +128,7 @@ function withSelf(report, body) {
                         break $case;
                       }
                       if (exit.tag === "Failed") {
-                        const { _1: failure$1 } = exit;
-                        $result$2 = "failed " + failure$1;
+                        $result$2 = "failed " + exit._1;
                         break $case;
                       }
                       if (exit === "Cancelled") {

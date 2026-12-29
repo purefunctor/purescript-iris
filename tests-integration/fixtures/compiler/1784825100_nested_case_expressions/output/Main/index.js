@@ -15,12 +15,10 @@ export function nested(choice) {
   if (choice.tag === "One") {
     const { _1: inner } = choice;
     if (inner.tag === "One") {
-      const { _1: value } = inner;
-      return value;
+      return inner._1;
     }
     if (inner.tag === "Pair") {
-      const { _1: left } = inner;
-      return left;
+      return inner._1;
     }
     return 0 | 0;
   }
@@ -28,8 +26,7 @@ export function nested(choice) {
 }
 export function applied(choice) {
   if (choice.tag === "One") {
-    const { _1: value } = choice;
-    return value;
+    return choice._1;
   }
   return 0 | 0;
 }

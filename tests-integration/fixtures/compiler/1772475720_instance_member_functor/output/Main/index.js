@@ -10,10 +10,9 @@ export const functorBox = /* @__PURE__ */ (() => {
   return { map: (f) => {
     return ($box) => {
       if ($box.tag === "Box") {
-        const { _1: x } = $box;
         return {
           tag: "Box",
-          _1: f(x)
+          _1: f($box._1)
         };
       } else {
         throw $runtime.patternFailure();

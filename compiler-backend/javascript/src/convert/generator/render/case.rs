@@ -92,7 +92,9 @@ impl Generator<'_> {
     ) -> ModuleResult<()> {
         for alternative in alternatives {
             let _origin = tree.enter_origin(alternative.origin);
-            let mut plan = PatternPlan::default();
+            let body = (!destination.is_effect()).then_some(alternative.expression);
+            let mut plan = PatternPlan { body, ..Default::default() };
+
             for (pattern, scrutinee) in alternative.patterns.iter().zip(scrutinees) {
                 let value = match scrutinee {
                     CaseScrutinee::Reusable(expression) => {
@@ -261,7 +263,7 @@ impl Generator<'_> {
                     self.materialize_pattern_value(tree, writer, source, value, context)
                 };
                 let _origin = tree.enter_origin(self.module.storage[*pattern].origin);
-                let mut plan = self.pattern_plan(tree, *pattern, value, None, context)?;
+                let mut plan = self.pattern_plan(tree, *pattern, value, None, None, context)?;
                 let condition = combine_conditions(tree, std::mem::take(&mut plan.conditions));
                 if let Some(condition) = condition {
                     writer.if_block(tree, condition, |tree, writer| {

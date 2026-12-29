@@ -13,8 +13,7 @@ export const unwrapMaybe = /* @__PURE__ */ (() => {
   return { unwrap: (partialDict) => {
     return (choice) => {
       if (choice.tag === "Just") {
-        const { _1: value } = choice;
-        return value;
+        return choice._1;
       } else {
         throw $runtime.patternFailure();
       }

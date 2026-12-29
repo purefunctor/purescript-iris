@@ -73,6 +73,7 @@ struct ForeignImport {
 enum LocalBinding {
     Direct(SmolStr),
     Inline(ExpressionId),
+    Projection { object: SmolStr, field: usize },
     Lazy(SmolStr),
     Reference(SmolStr),
 }
@@ -108,6 +109,7 @@ enum Destination<'a> {
 struct PatternPlan {
     conditions: Vec<ExpressionId>,
     bindings: Vec<PatternBinding>,
+    body: Option<FunctionalExpressionId>,
 }
 
 enum PatternBinding {

@@ -17,12 +17,10 @@ export function deadline(milliseconds) {
           return report(value);
         }
         if (section96.tag === "Failed") {
-          const { _1: error } = section96;
-          return report("failed: " + error);
+          return report("failed: " + section96._1);
         }
         if (section96.tag === "Died") {
-          const { _1: defect$1 } = section96;
-          return report("died: " + Effect_Exception.message(defect$1));
+          return report("died: " + Effect_Exception.message(section96._1));
         }
         if (section96 === "Cancelled") {
           return report("cancelled");

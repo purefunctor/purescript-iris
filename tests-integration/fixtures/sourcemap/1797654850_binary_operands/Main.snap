@@ -120,28 +120,25 @@ source: tests-integration/src/fixtures.rs
    |     ^ 23:3 Triple first second third ->
    |         ^ 22:27 triple of
    |                ^ 23:3 Triple first second third ->
-36 |       const { _1: first, _2: second, _3: third } = triple;
-   |       ^ 23:3 Triple first second third ->
-   |                                                    ^ 22:27 triple of
-37 |       if (flag) {
+36 |       if (flag) {
    |       ^ 24:5 if flag then first else second * third
    |           ^ 24:8 flag then first else second * third
    |                 ^ 24:5 if flag then first else second * third
-38 |         return first;
+37 |         return triple._1;
    |         ^ 24:18 first else second * third
-39 |       } else {
+38 |       } else {
    |       ^ 24:5 if flag then first else second * third
-40 |         return second * third | 0;
+39 |         return triple._2 * triple._3 | 0;
    |         ^ 24:29 second * third
-   |                         ^ 24:38 third
-   |                                 ^ 24:29 second * third
-41 |       }
+   |                            ^ 24:38 third
+   |                                        ^ 24:29 second * third
+40 |       }
    |       ^ 24:5 if flag then first else second * third
-42 |     }
+41 |     }
    |     ^ 23:3 Triple first second third ->
-43 |     throw $runtime.patternFailure();
+42 |     throw $runtime.patternFailure();
    |     ^ 22:22 case triple of
-44 |   };
+43 |   };
    |   ^ 22:1 select flag triple = case triple of
-45 | }
+44 | }
    | ^ 22:1 select flag triple = case triple of

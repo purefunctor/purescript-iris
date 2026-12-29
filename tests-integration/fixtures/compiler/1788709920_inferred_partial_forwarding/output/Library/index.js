@@ -7,8 +7,7 @@ export const Nothing = "Nothing";
 export function unwrap(partialDict) {
   return (choice) => {
     if (choice.tag === "Just") {
-      const { _1: value } = choice;
-      return value;
+      return choice._1;
     } else {
       throw $runtime.patternFailure();
     }

@@ -17,8 +17,7 @@ export const bifoldableProduct = /* @__PURE__ */ (() => {
         return (accumulator) => {
           return (value) => {
             if (value.tag === "Product") {
-              const { _1: field0, _2: field1 } = value;
-              return firstFunction(field0)(secondFunction(field1)(accumulator));
+              return firstFunction(value._1)(secondFunction(value._2)(accumulator));
             }
             throw $runtime.patternFailure();
           };
@@ -30,8 +29,7 @@ export const bifoldableProduct = /* @__PURE__ */ (() => {
         return (accumulator$1) => {
           return (value$1) => {
             if (value$1.tag === "Product") {
-              const { _1: field0$1, _2: field1$1 } = value$1;
-              return secondFunction$1(firstFunction$1(accumulator$1)(field0$1))(field1$1);
+              return secondFunction$1(firstFunction$1(accumulator$1)(value$1._1))(value$1._2);
             }
             throw $runtime.patternFailure();
           };
@@ -43,8 +41,7 @@ export const bifoldableProduct = /* @__PURE__ */ (() => {
         return (secondFunction$2) => {
           return (value$2) => {
             if (value$2.tag === "Product") {
-              const { _1: field0$2, _2: field1$2 } = value$2;
-              return /* @__PURE__ */ Data_Semigroup.append(/* @__PURE__ */ monoidMDict.Semigroup0())(firstFunction$2(field0$2))(secondFunction$2(field1$2));
+              return /* @__PURE__ */ Data_Semigroup.append(/* @__PURE__ */ monoidMDict.Semigroup0())(firstFunction$2(value$2._1))(secondFunction$2(value$2._2));
             }
             throw $runtime.patternFailure();
           };
@@ -59,8 +56,8 @@ export const foldableProductInt = /* @__PURE__ */ (() => {
       return (accumulator) => {
         return (value) => {
           if (value.tag === "Product") {
-            const { _1: field0, _2: field1 } = value;
-            return $function(field1)(accumulator);
+            const { _1: field0 } = value;
+            return $function(value._2)(accumulator);
           }
           throw $runtime.patternFailure();
         };
@@ -70,8 +67,8 @@ export const foldableProductInt = /* @__PURE__ */ (() => {
       return (accumulator$1) => {
         return (value$1) => {
           if (value$1.tag === "Product") {
-            const { _1: field0$1, _2: field1$1 } = value$1;
-            return $function$1(accumulator$1)(field1$1);
+            const { _1: field0$1 } = value$1;
+            return $function$1(accumulator$1)(value$1._2);
           }
           throw $runtime.patternFailure();
         };
@@ -81,8 +78,8 @@ export const foldableProductInt = /* @__PURE__ */ (() => {
       return ($function$2) => {
         return (value$2) => {
           if (value$2.tag === "Product") {
-            const { _1: field0$2, _2: field1$2 } = value$2;
-            return $function$2(field1$2);
+            const { _1: field0$2 } = value$2;
+            return $function$2(value$2._2);
           }
           throw $runtime.patternFailure();
         };
@@ -98,8 +95,8 @@ export const foldableRightNested = /* @__PURE__ */ (() => {
           if (value.tag === "RightNested") {
             const { _1: field0 } = value;
             if (field0.tag === "Product") {
-              const { _1: field0$1, _2: field1 } = field0;
-              return $function(field1)(accumulator);
+              const { _1: field0$1 } = field0;
+              return $function(field0._2)(accumulator);
             }
             throw $runtime.patternFailure();
           }
@@ -113,8 +110,8 @@ export const foldableRightNested = /* @__PURE__ */ (() => {
           if (value$1.tag === "RightNested") {
             const { _1: field0$2 } = value$1;
             if (field0$2.tag === "Product") {
-              const { _1: field0$3, _2: field1$1 } = field0$2;
-              return $function$1(accumulator$1)(field1$1);
+              const { _1: field0$3 } = field0$2;
+              return $function$1(accumulator$1)(field0$2._2);
             }
             throw $runtime.patternFailure();
           }
@@ -128,8 +125,8 @@ export const foldableRightNested = /* @__PURE__ */ (() => {
           if (value$2.tag === "RightNested") {
             const { _1: field0$4 } = value$2;
             if (field0$4.tag === "Product") {
-              const { _1: field0$5, _2: field1$2 } = field0$4;
-              return $function$2(field1$2);
+              const { _1: field0$5 } = field0$4;
+              return $function$2(field0$4._2);
             }
             throw $runtime.patternFailure();
           }

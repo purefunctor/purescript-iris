@@ -10,25 +10,21 @@ export function append(section36) {
       return "Nil";
     }
     if (section36.tag === "Cons" && section37 === "Nil") {
-      const { _1: p } = section36;
       return {
         tag: "Cons",
-        _1: append(p)("Nil")
+        _1: append(section36._1)("Nil")
       };
     }
     if (section36 === "Nil" && section37.tag === "Cons") {
-      const { _1: p$1 } = section37;
       return {
         tag: "Cons",
-        _1: append("Nil")(p$1)
+        _1: append("Nil")(section37._1)
       };
     }
     if (section36.tag === "Cons" && section37.tag === "Cons") {
-      const { _1: p$2 } = section36;
-      const { _1: r } = section37;
       return {
         tag: "Cons",
-        _1: append(p$2)(r)
+        _1: append(section36._1)(section37._1)
       };
     }
     throw $runtime.patternFailure();

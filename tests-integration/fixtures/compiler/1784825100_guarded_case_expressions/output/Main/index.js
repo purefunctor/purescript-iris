@@ -35,8 +35,7 @@ export function guarded(condition) {
 }
 export function withWhere(choice) {
   if (choice.tag === "One") {
-    const { _1: value } = choice;
-    return value;
+    return choice._1;
   }
   return 0 | 0;
 }

@@ -32,12 +32,10 @@ function delay(milliseconds) {
 }
 function describe(section137) {
   if (section137.tag === "Left") {
-    const { _1: error } = section137;
-    return "failed " + error;
+    return "failed " + section137._1;
   }
   if (section137.tag === "Right") {
-    const { _1: value } = section137;
-    return "succeeded " + /* @__PURE__ */ Data_Show_showIntImpl(value);
+    return "succeeded " + /* @__PURE__ */ Data_Show_showIntImpl(section137._1);
   }
   throw $runtime.patternFailure();
 }

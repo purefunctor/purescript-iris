@@ -9,16 +9,13 @@ import * as Iris_Effect_Fiber from "../Iris.Effect.Fiber/index.js";
 import * as Iris_Effect_Time from "../Iris.Effect.Time/index.js";
 export function describe(section74) {
   if (section74.tag === "Succeeded") {
-    const { _1: value } = section74;
-    return value;
+    return section74._1;
   }
   if (section74.tag === "Failed") {
-    const { _1: error } = section74;
-    return "failed: " + error;
+    return "failed: " + section74._1;
   }
   if (section74.tag === "Died") {
-    const { _1: defect$1 } = section74;
-    return "died: " + Effect_Exception.message(defect$1);
+    return "died: " + Effect_Exception.message(section74._1);
   }
   if (section74 === "Cancelled") {
     return "cancelled";

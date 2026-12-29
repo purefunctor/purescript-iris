@@ -12,10 +12,9 @@ export function selectWrapped(selectADict) {
       const { _1: first } = $wrapped;
       return ($wrapped$1) => {
         if ($wrapped$1.tag === "Wrapped") {
-          const { _1: second } = $wrapped$1;
           return {
             tag: "Wrapped",
-            _1: /* @__PURE__ */ select(selectADict)(first)(second)
+            _1: /* @__PURE__ */ select(selectADict)(first)($wrapped$1._1)
           };
         } else {
           throw $runtime.patternFailure();

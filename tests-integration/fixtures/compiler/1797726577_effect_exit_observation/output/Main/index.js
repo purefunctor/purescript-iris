@@ -8,8 +8,7 @@ import * as Iris_Effect_Deferred from "../Iris.Effect.Deferred/index.js";
 import * as Iris_Effect_Eff from "../Iris.Effect.Eff/index.js";
 function describe(section72) {
   if (section72.tag === "Died") {
-    const { _1: defect } = section72;
-    return Effect_Exception.message(defect);
+    return Effect_Exception.message(section72._1);
   }
   if (section72 === "Cancelled") {
     return "cancelled";
@@ -18,8 +17,7 @@ function describe(section72) {
     return "done";
   }
   if (section72.tag === "Failed") {
-    const { _1: error } = section72;
-    return error;
+    return section72._1;
   }
   throw $runtime.patternFailure();
 }

@@ -143,8 +143,7 @@ export function groupBoth(groupLeftInputErrorLeftAddedDict) {
     return (extendLeftAddedRightAddedAddedDict) => {
       return { group: ($both) => {
         if ($both.tag === "Both") {
-          const { _1: left, _2: right } = $both;
-          return /* @__PURE__ */ Control_Apply.apply(Iris_Effect_Eff.applyParEff)(/* @__PURE__ */ functorParEffInputErrorDictMap(Iris_Effect_Environment_unionUnsafe)(/* @__PURE__ */ group(groupLeftInputErrorLeftAddedDict)(left)))(/* @__PURE__ */ group(groupRightInputErrorRightAddedDict)(right));
+          return /* @__PURE__ */ Control_Apply.apply(Iris_Effect_Eff.applyParEff)(/* @__PURE__ */ functorParEffInputErrorDictMap(Iris_Effect_Environment_unionUnsafe)(/* @__PURE__ */ group(groupLeftInputErrorLeftAddedDict)($both._1)))(/* @__PURE__ */ group(groupRightInputErrorRightAddedDict)($both._2));
         } else {
           throw $runtime.patternFailure();
         }

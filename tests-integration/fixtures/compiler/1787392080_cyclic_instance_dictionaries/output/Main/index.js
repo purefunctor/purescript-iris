@@ -68,8 +68,7 @@ export const result = (() => {
     _1: 42 | 0
   });
   if ($scrutinee.tag === "Box") {
-    const { _1: value$1 } = $scrutinee;
-    return value$1;
+    return $scrutinee._1;
   }
   throw $runtime.patternFailure();
 })();

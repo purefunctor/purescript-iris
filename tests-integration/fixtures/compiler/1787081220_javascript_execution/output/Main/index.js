@@ -135,23 +135,20 @@ export function first(choice) {
     return 0 | 0;
   }
   if (choice.tag === "Pair") {
-    const { _1: left } = choice;
-    return left;
+    return choice._1;
   }
   throw $runtime.patternFailure();
 }
 export function partialPattern($choice) {
   if ($choice.tag === "Pair") {
-    const { _1: left } = $choice;
-    return left;
+    return $choice._1;
   } else {
     throw $runtime.patternFailure();
   }
 }
 export function unwrapWrapped($wrapped) {
   if ($wrapped.tag === "Wrapped") {
-    const { _1: value } = $wrapped;
-    return value;
+    return $wrapped._1;
   } else {
     throw $runtime.patternFailure();
   }

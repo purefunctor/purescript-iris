@@ -13,8 +13,7 @@ export const Snoc = ($value0) => ($value1) => ({
 });
 export function first($list) {
   if ($list.tag === "Cons") {
-    const { _1: value } = $list;
-    return value;
+    return $list._1;
   } else {
     throw $runtime.patternFailure();
   }
@@ -30,8 +29,7 @@ export function second($list) {
 export function inferred(partialDict) {
   return ($list) => {
     if ($list.tag === "Cons") {
-      const { _1: value } = $list;
-      return value;
+      return $list._1;
     } else {
       throw $runtime.patternFailure();
     }

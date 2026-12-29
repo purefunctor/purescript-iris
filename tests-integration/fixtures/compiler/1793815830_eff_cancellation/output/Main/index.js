@@ -66,8 +66,7 @@ function describe(section206) {
     return "succeeded";
   }
   if (section206.tag === "Failed") {
-    const { _1: error } = section206;
-    return "failed " + error;
+    return "failed " + section206._1;
   }
   if (section206 === "Cancelled") {
     return "cancelled";

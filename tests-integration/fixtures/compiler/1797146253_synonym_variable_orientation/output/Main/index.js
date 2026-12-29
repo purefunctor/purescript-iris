@@ -11,8 +11,7 @@ export function wrap(x) {
 }
 export function unbox($box) {
   if ($box.tag === "Box") {
-    const { _1: x } = $box;
-    return x;
+    return $box._1;
   } else {
     throw $runtime.patternFailure();
   }
@@ -25,8 +24,7 @@ export function result(x) {
 }
 export function unwrap($box) {
   if ($box.tag === "Box") {
-    const { _1: x } = $box;
-    return x;
+    return $box._1;
   } else {
     throw $runtime.patternFailure();
   }

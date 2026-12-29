@@ -29,10 +29,9 @@ export const profunctorNested = /* @__PURE__ */ (() => {
     return (secondFunction) => {
       return (value) => {
         if (value.tag === "Nested") {
-          const { _1: field0 } = value;
           return {
             tag: "Nested",
-            _1: /* @__PURE__ */ Data_Profunctor.dimap(profunctorFunction)((element) => firstFunction(element))((element$1) => secondFunction(element$1))(field0)
+            _1: /* @__PURE__ */ Data_Profunctor.dimap(profunctorFunction)((element) => firstFunction(element))((element$1) => secondFunction(element$1))(value._1)
           };
         }
         throw $runtime.patternFailure();

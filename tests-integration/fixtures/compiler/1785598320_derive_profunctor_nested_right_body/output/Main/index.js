@@ -29,10 +29,9 @@ export const profunctorNestedRightType = /* @__PURE__ */ (() => {
     return (secondFunction) => {
       return (value) => {
         if (value.tag === "NestedRight") {
-          const { _1: field0 } = value;
           return {
             tag: "NestedRight",
-            _1: /* @__PURE__ */ Data_Profunctor.dimap(profunctorFunction)((unchanged) => unchanged)((element) => secondFunction(element))(field0)
+            _1: /* @__PURE__ */ Data_Profunctor.dimap(profunctorFunction)((unchanged) => unchanged)((element) => secondFunction(element))(value._1)
           };
         }
         throw $runtime.patternFailure();

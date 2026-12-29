@@ -76,11 +76,10 @@ export function bifunctorWrapBothTypeType(functorFDict) {
       return (secondFunction) => {
         return (value) => {
           if (value.tag === "WrapBoth") {
-            const { _1: field0, _2: field1 } = value;
             return {
               tag: "WrapBoth",
-              _1: /* @__PURE__ */ Data_Functor.map(functorFDict)((element) => firstFunction(element))(field0),
-              _2: /* @__PURE__ */ Data_Functor.map(functorGDict)((element$1) => secondFunction(element$1))(field1)
+              _1: /* @__PURE__ */ Data_Functor.map(functorFDict)((element) => firstFunction(element))(value._1),
+              _2: /* @__PURE__ */ Data_Functor.map(functorGDict)((element$1) => secondFunction(element$1))(value._2)
             };
           }
           throw $runtime.patternFailure();
@@ -94,11 +93,10 @@ export const bifunctorTuple = /* @__PURE__ */ (() => {
     return (secondFunction) => {
       return (value) => {
         if (value.tag === "Tuple") {
-          const { _1: field0, _2: field1 } = value;
           return {
             tag: "Tuple",
-            _1: firstFunction(field0),
-            _2: secondFunction(field1)
+            _1: firstFunction(value._1),
+            _2: secondFunction(value._2)
           };
         }
         throw $runtime.patternFailure();
@@ -112,17 +110,15 @@ export const bifunctorEither = /* @__PURE__ */ (() => {
     return (secondFunction) => {
       return (value) => {
         if (value.tag === "Left") {
-          const { _1: field0 } = value;
           return {
             tag: "Left",
-            _1: firstFunction(field0)
+            _1: firstFunction(value._1)
           };
         }
         if (value.tag === "Right") {
-          const { _1: field0$1 } = value;
           return {
             tag: "Right",
-            _1: secondFunction(field0$1)
+            _1: secondFunction(value._1)
           };
         }
         throw $runtime.patternFailure();
@@ -135,11 +131,10 @@ export const bifunctorPair = /* @__PURE__ */ (() => {
     return (secondFunction) => {
       return (value) => {
         if (value.tag === "Pair") {
-          const { _1: field0, _2: field1 } = value;
           return {
             tag: "Pair",
-            _1: firstFunction(field0),
-            _2: secondFunction(field1)
+            _1: firstFunction(value._1),
+            _2: secondFunction(value._2)
           };
         }
         throw $runtime.patternFailure();
@@ -152,10 +147,9 @@ export const bifunctorConst2TypeType = /* @__PURE__ */ (() => {
     return (secondFunction) => {
       return (value) => {
         if (value.tag === "Const2") {
-          const { _1: field0 } = value;
           return {
             tag: "Const2",
-            _1: field0
+            _1: value._1
           };
         }
         throw $runtime.patternFailure();
@@ -167,11 +161,10 @@ export const functorTuple = /* @__PURE__ */ (() => {
   return { map: ($function) => {
     return (value) => {
       if (value.tag === "Tuple") {
-        const { _1: field0, _2: field1 } = value;
         return {
           tag: "Tuple",
-          _1: field0,
-          _2: $function(field1)
+          _1: value._1,
+          _2: $function(value._2)
         };
       }
       throw $runtime.patternFailure();
@@ -187,11 +180,10 @@ export const bifunctorBoth = /* @__PURE__ */ (() => {
           let $result;
           $case: {
             if (field0.tag === "Tuple") {
-              const { _1: field0$1, _2: field1 } = field0;
               $result = {
                 tag: "Tuple",
-                _1: firstFunction(field0$1),
-                _2: secondFunction(field1)
+                _1: firstFunction(field0._1),
+                _2: secondFunction(field0._2)
               };
               break $case;
             }
@@ -216,11 +208,10 @@ export const bifunctorOneSided = /* @__PURE__ */ (() => {
           let $result;
           $case: {
             if (field0.tag === "Tuple") {
-              const { _1: field0$1, _2: field1 } = field0;
               $result = {
                 tag: "Tuple",
-                _1: firstFunction(field0$1),
-                _2: field1
+                _1: firstFunction(field0._1),
+                _2: field0._2
               };
               break $case;
             }
@@ -232,10 +223,9 @@ export const bifunctorOneSided = /* @__PURE__ */ (() => {
           };
         }
         if (value.tag === "OneSidedSecond") {
-          const { _1: field0$2 } = value;
           return {
             tag: "OneSidedSecond",
-            _1: /* @__PURE__ */ Data_Functor.map(functorTuple)((element) => secondFunction(element))(field0$2)
+            _1: /* @__PURE__ */ Data_Functor.map(functorTuple)((element) => secondFunction(element))(value._1)
           };
         }
         throw $runtime.patternFailure();
@@ -247,10 +237,9 @@ export const functorBox = /* @__PURE__ */ (() => {
   return { map: ($function) => {
     return (value) => {
       if (value.tag === "Box") {
-        const { _1: field0 } = value;
         return {
           tag: "Box",
-          _1: $function(field0)
+          _1: $function(value._1)
         };
       }
       throw $runtime.patternFailure();
@@ -270,11 +259,10 @@ export const bifunctorNested = /* @__PURE__ */ (() => {
               let $result$1;
               $case$1: {
                 if (field0$1.tag === "Tuple") {
-                  const { _1: field0$2, _2: field1 } = field0$1;
                   $result$1 = {
                     tag: "Tuple",
-                    _1: firstFunction(field0$2),
-                    _2: secondFunction(field1)
+                    _1: firstFunction(field0$1._1),
+                    _2: secondFunction(field0$1._2)
                   };
                   break $case$1;
                 }
@@ -303,12 +291,11 @@ export const bifunctorTriple = /* @__PURE__ */ (() => {
     return (secondFunction) => {
       return (value) => {
         if (value.tag === "Triple") {
-          const { _1: field0, _2: field1, _3: field2 } = value;
           return {
             tag: "Triple",
-            _1: field0,
-            _2: firstFunction(field1),
-            _3: secondFunction(field2)
+            _1: value._1,
+            _2: firstFunction(value._2),
+            _3: secondFunction(value._3)
           };
         }
         throw $runtime.patternFailure();
@@ -320,12 +307,11 @@ export const functorTriple = /* @__PURE__ */ (() => {
   return { map: ($function) => {
     return (value) => {
       if (value.tag === "Triple") {
-        const { _1: field0, _2: field1, _3: field2 } = value;
         return {
           tag: "Triple",
-          _1: field0,
-          _2: field1,
-          _3: $function(field2)
+          _1: value._1,
+          _2: value._2,
+          _3: $function(value._3)
         };
       }
       throw $runtime.patternFailure();
@@ -341,12 +327,11 @@ export const bifunctorNestedTriple = /* @__PURE__ */ (() => {
           let $result;
           $case: {
             if (field0.tag === "Triple") {
-              const { _1: field0$1, _2: field1, _3: field2 } = field0;
               $result = {
                 tag: "Triple",
-                _1: field0$1,
-                _2: firstFunction(field1),
-                _3: secondFunction(field2)
+                _1: field0._1,
+                _2: firstFunction(field0._2),
+                _3: secondFunction(field0._3)
               };
               break $case;
             }
@@ -367,10 +352,9 @@ export const bifunctorNestedTripleLastType = /* @__PURE__ */ (() => {
     return (secondFunction) => {
       return (value) => {
         if (value.tag === "NestedTripleLast") {
-          const { _1: field0 } = value;
           return {
             tag: "NestedTripleLast",
-            _1: /* @__PURE__ */ Data_Functor.map(functorTriple)((element) => secondFunction(element))(field0)
+            _1: /* @__PURE__ */ Data_Functor.map(functorTriple)((element) => secondFunction(element))(value._1)
           };
         }
         throw $runtime.patternFailure();
@@ -389,11 +373,10 @@ export const bifunctorReaderPair = /* @__PURE__ */ (() => {
             _1: (argument) => {
               const $scrutinee = field0(argument);
               if ($scrutinee.tag === "Tuple") {
-                const { _1: field0$1, _2: field1 } = $scrutinee;
                 return {
                   tag: "Tuple",
-                  _1: firstFunction(field0$1),
-                  _2: secondFunction(field1)
+                  _1: firstFunction($scrutinee._1),
+                  _2: secondFunction($scrutinee._2)
                 };
               }
               throw $runtime.patternFailure();

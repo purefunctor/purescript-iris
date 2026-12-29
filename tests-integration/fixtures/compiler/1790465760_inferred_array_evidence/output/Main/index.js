@@ -7,8 +7,7 @@ export const Other = "Other";
 export function test(partialDict) {
   return [($choice) => {
     if ($choice.tag === "Chosen") {
-      const { _1: value } = $choice;
-      return value;
+      return $choice._1;
     } else {
       throw $runtime.patternFailure();
     }
@@ -23,8 +22,7 @@ export function test(partialDict) {
 function test_(partialDict) {
   return [($choice) => {
     if ($choice.tag === "Chosen") {
-      const { _1: value } = $choice;
-      return value;
+      return $choice._1;
     } else {
       throw $runtime.patternFailure();
     }
@@ -51,8 +49,7 @@ export function test2(partialDict) {
 export const extractChoice = /* @__PURE__ */ (() => {
   return { extract: ($choice) => {
     if ($choice.tag === "Chosen") {
-      const { _1: value } = $choice;
-      return value;
+      return $choice._1;
     }
     if ($choice === "Other") {
       return 41 | 0;

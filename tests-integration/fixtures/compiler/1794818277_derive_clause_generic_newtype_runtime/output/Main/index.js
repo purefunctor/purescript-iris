@@ -19,8 +19,7 @@ export const genericPhantomConstructorArgumentInt = /* @__PURE__ */ (() => {
     }),
     from: (value) => {
       if (value.tag === "Phantom") {
-        const { _1: field0 } = value;
-        return field0;
+        return value._1;
       }
       throw $runtime.patternFailure();
     }

@@ -8,8 +8,7 @@ export function local(partialDict) {
   return (choice) => {
     return ((wrapped) => {
       if (wrapped.tag === "Just") {
-        const { _1: value } = wrapped;
-        return value;
+        return wrapped._1;
       } else {
         throw $runtime.patternFailure();
       }

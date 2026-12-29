@@ -29,21 +29,17 @@ export function evaluate($expression) {
   while (true) {
     const $currentArgument0 = $argument0;
     if ($currentArgument0.tag === "Literal") {
-      const { _1: value } = $currentArgument0;
-      return value;
+      return $currentArgument0._1;
     }
     if ($currentArgument0.tag === "Add") {
-      const { _1: left, _2: right } = $currentArgument0;
-      return evaluate(left) + evaluate(right) | 0;
+      return evaluate($currentArgument0._1) + evaluate($currentArgument0._2) | 0;
     }
     if ($currentArgument0.tag === "Parenthesised") {
-      const { _1: expression } = $currentArgument0;
-      $argument0 = expression;
+      $argument0 = $currentArgument0._1;
       continue;
     }
     if ($currentArgument0.tag === "Sum") {
-      const { _1: terms } = $currentArgument0;
-      return sumTerms(0 | 0)(terms);
+      return sumTerms(0 | 0)($currentArgument0._1);
     }
     throw $runtime.patternFailure();
   }
@@ -59,9 +55,8 @@ export function sumTerms($int) {
         return $currentArgument0;
       }
       if ($currentArgument1.tag === "Cons") {
-        const { _1: expression, _2: rest } = $currentArgument1;
-        $argument0 = $currentArgument0 + evaluate(expression) | 0;
-        $argument1 = rest;
+        $argument0 = $currentArgument0 + evaluate($currentArgument1._1) | 0;
+        $argument1 = $currentArgument1._2;
         continue;
       }
       throw $runtime.patternFailure();

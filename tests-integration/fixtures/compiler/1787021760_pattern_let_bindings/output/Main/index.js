@@ -15,8 +15,7 @@ export function select(record) {
 export function unwrapOne(partialDict) {
   return (choice) => {
     if (choice.tag === "One") {
-      const { _1: value } = choice;
-      return value;
+      return choice._1;
     } else {
       throw $runtime.patternFailure();
     }

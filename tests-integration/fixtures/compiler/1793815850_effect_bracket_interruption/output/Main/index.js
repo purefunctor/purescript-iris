@@ -86,8 +86,7 @@ function killed(report, label, body) {
                                 return "succeeded";
                               }
                               if (section177.tag === "Failed") {
-                                const { _1: error } = section177;
-                                return "failed " + error;
+                                return "failed " + section177._1;
                               }
                               if (section177 === "Cancelled") {
                                 return "cancelled";

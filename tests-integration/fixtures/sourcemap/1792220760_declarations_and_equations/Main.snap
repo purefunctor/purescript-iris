@@ -27,31 +27,27 @@ source: tests-integration/src/fixtures.rs
    |                               ^ 6:1 width (Circle radius) = radius
 12 |   if ($shape.tag === "Circle") {
    |   ^ 6:1 width (Circle radius) = radius
-13 |     const { _1: radius } = $shape;
-   |     ^ 6:1 width (Circle radius) = radius
-14 |     return radius;
+13 |     return $shape._1;
    |     ^ 6:25 radius
-15 |   }
+14 |   }
    |   ^ 6:1 width (Circle radius) = radius
-16 |   if ($shape.tag === "Rectangle") {
+15 |   if ($shape.tag === "Rectangle") {
    |   ^ 7:1 width (Rectangle horizontal _) = horizontal
-17 |     const { _1: horizontal } = $shape;
-   |     ^ 7:1 width (Rectangle horizontal _) = horizontal
-18 |     return horizontal;
+16 |     return $shape._1;
    |     ^ 7:34 horizontal
-19 |   }
+17 |   }
    |   ^ 7:1 width (Rectangle horizontal _) = horizontal
-20 |   throw $runtime.patternFailure();
+18 |   throw $runtime.patternFailure();
    |   ^ 6:1 width (Circle radius) = radius
-21 | }
+19 | }
    | ^ 6:1 width (Circle radius) = radius
-22 | export const unit = {
+20 | export const unit = {
    | ^ 10:1 unit = Circle 1
    |                     ^ 10:8 Circle 1
-23 |   tag: "Circle",
+21 |   tag: "Circle",
    |   ^ 10:8 Circle 1
-24 |   _1: 1 | 0
+22 |   _1: 1 | 0
    |   ^ 10:8 Circle 1
    |       ^ 10:15 1
-25 | };
+23 | };
    | ^ 10:8 Circle 1

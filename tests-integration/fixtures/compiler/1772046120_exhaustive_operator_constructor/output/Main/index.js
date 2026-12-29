@@ -7,8 +7,7 @@ export const Cons = ($value0) => ($value1) => ({
 export const Nil = "Nil";
 export function head($list) {
   if ($list.tag === "Cons") {
-    const { _1: x } = $list;
-    return x;
+    return $list._1;
   } else {
     throw $runtime.patternFailure();
   }

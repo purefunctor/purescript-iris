@@ -18,9 +18,7 @@ export const eqPhantom = /* @__PURE__ */ (() => {
   return { eq: (left) => {
     return (right) => {
       if (left.tag === "Phantom" && right.tag === "Phantom") {
-        const { _1: left0 } = left;
-        const { _1: right0 } = right;
-        return left0 === right0;
+        return left._1 === right._1;
       }
       throw $runtime.patternFailure();
     };
@@ -33,9 +31,7 @@ export const ordPhantom = /* @__PURE__ */ (() => {
     compare: (left) => {
       return (right) => {
         if (left.tag === "Phantom" && right.tag === "Phantom") {
-          const { _1: left0 } = left;
-          const { _1: right0 } = right;
-          return /* @__PURE__ */ Data_Ord.compare(Data_Ord.ordInt)(left0)(right0);
+          return /* @__PURE__ */ Data_Ord.compare(Data_Ord.ordInt)(left._1)(right._1);
         }
         throw $runtime.patternFailure();
       };
@@ -50,10 +46,9 @@ export const functorPhantomType = /* @__PURE__ */ (() => {
   return { map: ($function) => {
     return (value) => {
       if (value.tag === "Phantom") {
-        const { _1: field0 } = value;
         return {
           tag: "Phantom",
-          _1: field0
+          _1: value._1
         };
       }
       throw $runtime.patternFailure();
@@ -105,10 +100,9 @@ export const traversablePhantomType = /* @__PURE__ */ (() => {
       return ($function) => {
         return (value) => {
           if (value.tag === "Phantom") {
-            const { _1: field0 } = value;
             return /* @__PURE__ */ Control_Applicative.pure(applicativeMDict)({
               tag: "Phantom",
-              _1: field0
+              _1: value._1
             });
           }
           throw $runtime.patternFailure();
@@ -122,10 +116,9 @@ export const contravariantPhantomType = /* @__PURE__ */ (() => {
   return { cmap: ($function) => {
     return (value) => {
       if (value.tag === "Phantom") {
-        const { _1: field0 } = value;
         return {
           tag: "Phantom",
-          _1: field0
+          _1: value._1
         };
       }
       throw $runtime.patternFailure();

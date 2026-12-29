@@ -9,16 +9,14 @@ export function method(dictionary) {
 export function routeCase(routeRouteDict) {
   const $scrutinee = /* @__PURE__ */ method(routeRouteDict);
   if ($scrutinee.tag === "Box") {
-    const { _1: value } = $scrutinee;
-    return value;
+    return $scrutinee._1;
   }
   throw $runtime.patternFailure();
 }
 export function routeLet(routeRouteDict) {
   const $scrutinee = /* @__PURE__ */ method(routeRouteDict);
   if ($scrutinee.tag === "Box") {
-    const { _1: value } = $scrutinee;
-    return value;
+    return $scrutinee._1;
   } else {
     throw $runtime.patternFailure();
   }

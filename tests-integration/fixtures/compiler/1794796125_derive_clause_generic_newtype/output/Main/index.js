@@ -38,22 +38,20 @@ export const genericPairConstructorProductArgumentArgument = /* @__PURE__ */ (()
   return {
     to: (representation) => {
       if (representation.tag === "Product") {
-        const { _1: field0, _2: field1 } = representation;
         return {
           tag: "Pair",
-          _1: field0,
-          _2: field1
+          _1: representation._1,
+          _2: representation._2
         };
       }
       throw $runtime.patternFailure();
     },
     from: (value) => {
       if (value.tag === "Pair") {
-        const { _1: field0$1, _2: field1$1 } = value;
         return {
           tag: "Product",
-          _1: field0$1,
-          _2: field1$1
+          _1: value._1,
+          _2: value._2
         };
       }
       throw $runtime.patternFailure();

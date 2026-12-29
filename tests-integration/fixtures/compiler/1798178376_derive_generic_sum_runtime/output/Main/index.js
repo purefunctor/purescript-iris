@@ -27,16 +27,13 @@ export function describe(section67) {
     return "Empty";
   }
   if (section67.tag === "Point") {
-    const { _1: x } = section67;
-    return "Point " + /* @__PURE__ */ Data_Show_showIntImpl(x);
+    return "Point " + /* @__PURE__ */ Data_Show_showIntImpl(section67._1);
   }
   if (section67.tag === "Line") {
-    const { _1: x$1, _2: y } = section67;
-    return "Line " + (/* @__PURE__ */ Data_Show_showIntImpl(x$1) + (" " + /* @__PURE__ */ Data_Show_showIntImpl(y)));
+    return "Line " + (/* @__PURE__ */ Data_Show_showIntImpl(section67._1) + (" " + /* @__PURE__ */ Data_Show_showIntImpl(section67._2)));
   }
   if (section67.tag === "Named") {
-    const { _1: record } = section67;
-    return "Named " + record.name;
+    return "Named " + section67._1.name;
   }
   if (section67 === "Full") {
     return "Full";
@@ -84,17 +81,15 @@ export const genericShapeSumConstructorNoArgumentsSumConstructorArgumentSumConst
         };
       }
       if (value.tag === "Point") {
-        const { _1: field0$3 } = value;
         return {
           tag: "Inr",
           _1: {
             tag: "Inl",
-            _1: field0$3
+            _1: value._1
           }
         };
       }
       if (value.tag === "Line") {
-        const { _1: field0$4, _2: field1$1 } = value;
         return {
           tag: "Inr",
           _1: {
@@ -103,15 +98,14 @@ export const genericShapeSumConstructorNoArgumentsSumConstructorArgumentSumConst
               tag: "Inl",
               _1: {
                 tag: "Product",
-                _1: field0$4,
-                _2: field1$1
+                _1: value._1,
+                _2: value._2
               }
             }
           }
         };
       }
       if (value.tag === "Named") {
-        const { _1: field0$5 } = value;
         return {
           tag: "Inr",
           _1: {
@@ -120,7 +114,7 @@ export const genericShapeSumConstructorNoArgumentsSumConstructorArgumentSumConst
               tag: "Inr",
               _1: {
                 tag: "Inl",
-                _1: field0$5
+                _1: value._1
               }
             }
           }

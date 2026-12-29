@@ -11,10 +11,8 @@ export function eqTuple(eqADict) {
     return { eq: (left) => {
       return (right) => {
         if (left.tag === "Tuple" && right.tag === "Tuple") {
-          const { _1: left0, _2: left1 } = left;
-          const { _1: right0, _2: right1 } = right;
-          if (/* @__PURE__ */ Data_Eq.eq(eqADict)(left0)(right0)) {
-            return /* @__PURE__ */ Data_Eq.eq(eqBDict)(left1)(right1);
+          if (/* @__PURE__ */ Data_Eq.eq(eqADict)(left._1)(right._1)) {
+            return /* @__PURE__ */ Data_Eq.eq(eqBDict)(left._2)(right._2);
           } else {
             return false;
           }
@@ -31,11 +29,9 @@ export function ordTuple(ordADict) {
       compare: (left) => {
         return (right) => {
           if (left.tag === "Tuple" && right.tag === "Tuple") {
-            const { _1: left0, _2: left1 } = left;
-            const { _1: right0, _2: right1 } = right;
-            const $scrutinee = /* @__PURE__ */ Data_Ord.compare(ordADict)(left0)(right0);
+            const $scrutinee = /* @__PURE__ */ Data_Ord.compare(ordADict)(left._1)(right._1);
             if ($scrutinee === "EQ") {
-              return /* @__PURE__ */ Data_Ord.compare(ordBDict)(left1)(right1);
+              return /* @__PURE__ */ Data_Ord.compare(ordBDict)(left._2)(right._2);
             }
             const ordering = $scrutinee;
             return ordering;

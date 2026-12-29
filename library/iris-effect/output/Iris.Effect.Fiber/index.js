@@ -96,10 +96,9 @@ export function bracketStep(acquire) {
 export function mapStep($function) {
   return (step) => {
     if (step.tag === "Pure") {
-      const { _1: value } = step;
       return {
         tag: "Pure",
-        _1: $function(value)
+        _1: $function(step._1)
       };
     }
     return {

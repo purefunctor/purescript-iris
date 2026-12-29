@@ -8,16 +8,13 @@ import * as Iris_Effect_Eff from "../Iris.Effect.Eff/index.js";
 import { showIntImpl as Data_Show_showIntImpl } from "../Data.Show/foreign.js";
 function describe(section59) {
   if (section59.tag === "Succeeded") {
-    const { _1: value } = section59;
-    return "succeeded " + /* @__PURE__ */ Data_Show_showIntImpl(value);
+    return "succeeded " + /* @__PURE__ */ Data_Show_showIntImpl(section59._1);
   }
   if (section59.tag === "Failed") {
-    const { _1: error } = section59;
-    return "failed " + error;
+    return "failed " + section59._1;
   }
   if (section59.tag === "Died") {
-    const { _1: defect } = section59;
-    return "died " + Effect_Exception.message(defect);
+    return "died " + Effect_Exception.message(section59._1);
   }
   if (section59 === "Cancelled") {
     return "cancelled";

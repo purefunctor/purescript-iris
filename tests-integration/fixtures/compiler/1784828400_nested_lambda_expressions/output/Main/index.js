@@ -12,8 +12,7 @@ export function caseBody(maybe) {
     return 0 | 0;
   }
   if (maybe.tag === "Just") {
-    const { _1: value } = maybe;
-    return value;
+    return maybe._1;
   }
   throw $runtime.patternFailure();
 }

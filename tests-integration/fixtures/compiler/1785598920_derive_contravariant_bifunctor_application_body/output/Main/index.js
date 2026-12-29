@@ -14,11 +14,10 @@ export const bifunctorPair = /* @__PURE__ */ (() => {
     return (secondFunction) => {
       return (value) => {
         if (value.tag === "Pair") {
-          const { _1: field0, _2: field1 } = value;
           return {
             tag: "Pair",
-            _1: firstFunction(field0),
-            _2: secondFunction(field1)
+            _1: firstFunction(value._1),
+            _2: secondFunction(value._2)
           };
         }
         throw $runtime.patternFailure();
@@ -34,11 +33,11 @@ export const contravariantNested = /* @__PURE__ */ (() => {
         let $result;
         $case: {
           if (field0.tag === "Pair") {
-            const { _1: field0$1, _2: field1 } = field0;
+            const { _1: field0$1 } = field0;
             $result = {
               tag: "Pair",
               _1: (argument) => field0$1($function(argument)),
-              _2: field1
+              _2: field0._2
             };
             break $case;
           }

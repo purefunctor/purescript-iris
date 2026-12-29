@@ -131,12 +131,10 @@ export function run(report) {
     const $action = Iris_Effect_Eff.run(program)((composeArgument) => {
       return /* @__PURE__ */ report(/* @__PURE__ */ ((section287) => {
         if (section287.tag === "Succeeded") {
-          const { _1: value } = section287;
-          return "succeeded " + value;
+          return "succeeded " + section287._1;
         }
         if (section287.tag === "Failed") {
-          const { _1: error } = section287;
-          return "failed " + error;
+          return "failed " + section287._1;
         }
         if (section287 === "Cancelled") {
           return "cancelled";
@@ -159,10 +157,10 @@ export function run(report) {
     return {
       tag: "Run",
       _1: () => {
-        const value$1 = effArgument();
+        const value = effArgument();
         return {
           tag: "Pure",
-          _1: value$1
+          _1: value
         };
       }
     };
@@ -177,10 +175,10 @@ export function run(report) {
       return {
         tag: "Run",
         _1: () => {
-          const value$2 = effArgument$1();
+          const value$1 = effArgument$1();
           return {
             tag: "Pure",
-            _1: value$2
+            _1: value$1
           };
         }
       };
@@ -198,10 +196,10 @@ export function run(report) {
       return {
         tag: "Run",
         _1: () => {
-          const value$3 = effArgument$2();
+          const value$2 = effArgument$2();
           return {
             tag: "Pure",
-            _1: value$3
+            _1: value$2
           };
         }
       };
@@ -219,10 +217,10 @@ export function run(report) {
       return {
         tag: "Run",
         _1: () => {
-          const value$4 = effArgument$3();
+          const value$3 = effArgument$3();
           return {
             tag: "Pure",
-            _1: value$4
+            _1: value$3
           };
         }
       };
@@ -236,10 +234,10 @@ export function run(report) {
       return {
         tag: "Run",
         _1: () => {
-          const value$5 = effArgument$4();
+          const value$4 = effArgument$4();
           return {
             tag: "Pure",
-            _1: value$5
+            _1: value$4
           };
         }
       };
@@ -253,10 +251,10 @@ export function run(report) {
       return {
         tag: "Run",
         _1: () => {
-          const value$6 = effArgument$5();
+          const value$5 = effArgument$5();
           return {
             tag: "Pure",
-            _1: value$6
+            _1: value$5
           };
         }
       };
@@ -270,10 +268,10 @@ export function run(report) {
       return {
         tag: "Run",
         _1: () => {
-          const value$7 = effArgument$6();
+          const value$6 = effArgument$6();
           return {
             tag: "Pure",
-            _1: value$7
+            _1: value$6
           };
         }
       };
@@ -287,10 +285,10 @@ export function run(report) {
       return {
         tag: "Run",
         _1: () => {
-          const value$8 = effArgument$7();
+          const value$7 = effArgument$7();
           return {
             tag: "Pure",
-            _1: value$8
+            _1: value$7
           };
         }
       };

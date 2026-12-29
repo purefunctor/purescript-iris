@@ -12,10 +12,9 @@ export const functorBox = /* @__PURE__ */ (() => {
   return { map: ($function) => {
     return (value) => {
       if (value.tag === "Box") {
-        const { _1: field0 } = value;
         return {
           tag: "Box",
-          _1: $function(field0)
+          _1: $function(value._1)
         };
       }
       throw $runtime.patternFailure();
@@ -26,10 +25,9 @@ export const contravariantBoxedPredicate = /* @__PURE__ */ (() => {
   return { cmap: ($function) => {
     return (value) => {
       if (value.tag === "BoxedPredicate") {
-        const { _1: field0 } = value;
         return {
           tag: "BoxedPredicate",
-          _1: /* @__PURE__ */ Data_Functor.map(functorBox)((element) => (argument) => element($function(argument)))(field0)
+          _1: /* @__PURE__ */ Data_Functor.map(functorBox)((element) => (argument) => element($function(argument)))(value._1)
         };
       }
       throw $runtime.patternFailure();

@@ -59,10 +59,9 @@ export const profunctorChoice = /* @__PURE__ */ (() => {
           };
         }
         if (value.tag === "GoRight") {
-          const { _1: field0$1 } = value;
           return {
             tag: "GoRight",
-            _1: secondFunction(field0$1)
+            _1: secondFunction(value._1)
           };
         }
         throw $runtime.patternFailure();

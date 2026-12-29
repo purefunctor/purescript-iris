@@ -7,8 +7,7 @@ export const Just = ($value0) => ({
 export function checked(partialDict) {
   return ($maybe) => {
     if ($maybe.tag === "Just") {
-      const { _1: value } = $maybe;
-      return value;
+      return $maybe._1;
     } else {
       throw $runtime.patternFailure();
     }
@@ -17,8 +16,7 @@ export function checked(partialDict) {
 export function inferred(partialDict) {
   return ($maybe) => {
     if ($maybe.tag === "Just") {
-      const { _1: value } = $maybe;
-      return value;
+      return $maybe._1;
     } else {
       throw $runtime.patternFailure();
     }
