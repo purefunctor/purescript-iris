@@ -1,0 +1,8 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Terms
+link :: Prim.String -> Uncurried.Reader.Reader Prim.String Prim.String
+links :: Prim.String -> { home :: Prim.String, invoice :: Prim.String }
+
+Types

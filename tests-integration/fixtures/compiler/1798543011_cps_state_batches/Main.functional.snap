@@ -1,0 +1,38 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+@export pack = \size%5:Unboxed(Int) stock%0:Unboxed(Int) ->
+  case runState stock%0:Unboxed(Int)
+    (tailRecM monadRecStateT
+      (\boxes%6:Unboxed(Int) ->
+        uncurried \environment%8:Uniform, state0%9:Uniform, more%10:Heap, lift'%11:Heap, error%12:Uniform, done%13:Uniform ->
+          more%10:Heap
+            (\$unit%14:Uniform ->
+              more%10:Heap
+                (\$unit%15:Uniform ->
+                  if boolean.or (integer.less_than_or_equal size%5:Unboxed(Int) 0) (integer.less_than state0%9:Uniform size%5:Unboxed(Int))
+                    then let
+                      a%16:Uniform = Done boxes%6:Unboxed(Int)
+                    in more%10:Heap
+                      (\$unit%18:Uniform ->
+                        uncurried.call done%13:Uniform(state0%9:Uniform, a%16:Uniform, unit))
+                    else let
+                      s%17:Uniform = integer.subtract state0%9:Uniform size%5:Unboxed(Int)
+                    in more%10:Heap
+                      (\$unit%19:Uniform ->
+                        more%10:Heap
+                          (\$unit%20:Uniform ->
+                            let
+                              a%21:Uniform = Loop (integer.add boxes%6:Unboxed(Int) 1)
+                            in more%10:Heap
+                              (\$unit%22:Uniform ->
+                                more%10:Heap
+                                  (\$unit%23:Uniform ->
+                                    uncurried.call done%13:Uniform(s%17:Uniform,
+                                      a%21:Uniform,
+                                      unit))))))))
+      0) of
+    Tuple boxes%2:Unboxed(Int) remaining%3:Unboxed(Int) ->
+      { boxes: boxes%2:Unboxed(Int), remaining: remaining%3:Unboxed(Int) }
+
+applicativeStateTIntIdentityDictPure = pure applicativeStateT

@@ -1,0 +1,18 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+pack :: Prim.Int -> Prim.Int -> { boxes :: Prim.Int, remaining :: Prim.Int }
+pack = \size -> \stock ->
+  case runState stock (tailRecM {monadRecStateT} fill 0) of
+    (Tuple boxes remaining) -> { boxes, remaining }
+  where
+  fill :: Prim.Int -> Uncurried.State.State Prim.Int (Control.Monad.Rec.Class.Step Prim.Int Prim.Int)
+  fill = \boxes ->
+    bind {bindStateT} (get {monadStateStateT}) \available ->
+      if disj {heytingAlgebraBoolean} (lessThanOrEq {ordInt} size 0)
+        (lessThan {ordInt} available size) then
+        pure {applicativeStateT} (Done boxes)
+      else
+        discard {discardUnit} {bindStateT}
+          (put {monadStateStateT} (sub {ringInt} available size)) \_ ->
+          pure {applicativeStateT} (Loop (add {semiringInt} boxes 1))

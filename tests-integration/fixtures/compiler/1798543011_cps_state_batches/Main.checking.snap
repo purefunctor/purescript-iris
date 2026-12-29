@@ -1,0 +1,7 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Terms
+pack :: Prim.Int -> Prim.Int -> { boxes :: Prim.Int, remaining :: Prim.Int }
+
+Types

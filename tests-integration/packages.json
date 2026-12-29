@@ -18,6 +18,7 @@
     "random",
     "safe-coerce",
     "strings",
-    "tailrec"
+    "tailrec",
+    "uncurried-transformers"
   ]
 }
