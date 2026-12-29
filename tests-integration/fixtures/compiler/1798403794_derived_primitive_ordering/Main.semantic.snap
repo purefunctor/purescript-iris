@@ -1,0 +1,20 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+after :: Keys.Key -> Keys.Key -> Prim.Boolean
+after = \left -> \right -> greaterThan {ordKey} left right
+
+before :: Keys.Flag -> Keys.Flag -> Prim.Boolean
+before = \left -> \right -> lessThan {ordFlag} left right
+
+earlier :: Keys.Key -> Keys.Key -> Keys.Key
+earlier = \left -> \right -> min {ordKey} left right
+
+afterDescending :: Keys.ReverseKey -> Keys.ReverseKey -> Prim.Boolean
+afterDescending = \left -> \right -> greaterThan {ordReverseKey} left right
+
+afterFlag :: Keys.NestedFlag -> Keys.NestedFlag -> Prim.Boolean
+afterFlag = \left -> \right -> greaterThan {ordNestedFlag} left right
+
+afterReverse :: Keys.NestedReverse -> Keys.NestedReverse -> Prim.Boolean
+afterReverse = \left -> \right -> greaterThan {ordNestedReverse} left right

@@ -11,6 +11,12 @@ booleanEqual left right = left == right
 integerEqual :: Int -> Int -> Boolean
 integerEqual left right = left == right
 
+multiply :: Int -> Int -> Int
+multiply left right = left * right
+
+products :: Array Int
+products = [ multiply 123456789 987654321, multiply 2147483647 2147483647 ]
+
 numberEqual :: Number -> Number -> Boolean
 numberEqual left right = left == right
 
@@ -28,6 +34,9 @@ integerLessThanOrEqual left right = left <= right
 
 charGreaterThan :: Char -> Char -> Boolean
 charGreaterThan left right = left > right
+
+literalChars :: Array Boolean
+literalChars = [ '𐀀' < '\xE000', '\xE000' < '𐀀', '𐀀' == '𐀀', 'a' < 'b' ]
 
 stringGreaterThanOrEqual :: String -> String -> Boolean
 stringGreaterThanOrEqual left right = left >= right
@@ -49,6 +58,12 @@ numberGreaterThanOrEqual left right = left >= right
 
 numberNotGreaterThan :: Number -> Number -> Boolean
 numberNotGreaterThan left right = not (left > right)
+
+numberMin :: Number -> Number -> Number
+numberMin left right = min left right
+
+numberMax :: Number -> Number -> Number
+numberMax left right = max left right
 
 integerBetween :: Int -> Int -> Int -> Boolean
 integerBetween low high value = low <= value && value < high

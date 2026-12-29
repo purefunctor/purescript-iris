@@ -1,0 +1,63 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+@export partial = \n%1:Unboxed(Int) ->
+  let
+    f%0:Heap = capture n%1:Unboxed(Int)
+  in [f%0:Heap 2, f%0:Heap 3]
+
+@export discarded = \b%2:Unboxed(Boolean) ->
+  | b%2:Unboxed(Boolean) -> keep 42 (capture -1 0)
+  | otherwise -> 7
+
+@export shared = \n%3:Unboxed(Int) -> twice { value: n%3:Unboxed(Int) }
+
+@export captured = \n%4:Unboxed(Int) -> keep { value: n%4:Unboxed(Int) }
+
+@export constructor Empty/0
+
+@export constructor Item/1
+
+@export instance eqMiddle = {
+  eq:
+    \left%5:Heap right%6:Heap ->
+      case left%5:Heap, right%6:Heap of
+        Empty, Empty ->
+          true
+        Item left0%7:Unboxed(Int), Item right0%8:Unboxed(Int) ->
+          if integer.equal left0%7:Unboxed(Int) right0%8:Unboxed(Int) then true else false
+        _, _ ->
+          false
+}
+
+@export same = \x%9:Heap y%10:Heap ->
+  eq
+    (eqRec
+      <trivial evidence>
+      (eqRowCons
+        (eqRowCons
+          (eqRowCons eqRowNil <trivial evidence> (symbol "middle") (eqMaybe eqMiddle))
+          <trivial evidence>
+          (symbol "last")
+          eqString)
+        <trivial evidence>
+        (symbol "first")
+        eqInt))
+    x%9:Heap
+    y%10:Heap
+
+@export four = \f%11:Heap i%12:Unboxed(Int) ->
+  f%11:Heap (f%11:Heap (f%11:Heap (f%11:Heap i%12:Unboxed(Int))))
+
+@export large = \n%15:Unboxed(Int) ->
+  let
+    sixteen%16:Heap = four
+      (four (\i%18:Unboxed(Int) -> integer.add (capture i%18:Unboxed(Int) 0) 1))
+  in let
+    run%13:Heap = four (four (four sixteen%16:Heap))
+  in let
+    seed%14:Heap = capture n%15:Unboxed(Int)
+  in [run%13:Heap (seed%14:Heap 3),
+    run%13:Heap (integer.add (seed%14:Heap 4) 1),
+    run%13:Heap (integer.add (seed%14:Heap 5) 2),
+    run%13:Heap (integer.add (seed%14:Heap 6) 3)]

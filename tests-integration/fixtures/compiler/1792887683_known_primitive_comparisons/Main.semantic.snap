@@ -11,6 +11,12 @@ booleanEqual = \left -> \right -> eq {eqBoolean} left right
 integerEqual :: Prim.Int -> Prim.Int -> Prim.Boolean
 integerEqual = \left -> \right -> eq {eqInt} left right
 
+multiply :: Prim.Int -> Prim.Int -> Prim.Int
+multiply = \left -> \right -> mul {semiringInt} left right
+
+products :: Prim.Array Prim.Int
+products = [multiply 123456789 987654321, multiply 2147483647 2147483647]
+
 numberEqual :: Prim.Number -> Prim.Number -> Prim.Boolean
 numberEqual = \left -> \right -> eq {eqNumber} left right
 
@@ -28,6 +34,12 @@ integerLessThanOrEqual = \left -> \right -> lessThanOrEq {ordInt} left right
 
 charGreaterThan :: Prim.Char -> Prim.Char -> Prim.Boolean
 charGreaterThan = \left -> \right -> greaterThan {ordChar} left right
+
+literalChars :: Prim.Array Prim.Boolean
+literalChars =
+  [lessThan {ordChar} '𐀀' '', lessThan {ordChar} '' '𐀀', eq {eqChar} '𐀀' '𐀀', lessThan {ordChar}
+    'a'
+    'b']
 
 stringGreaterThanOrEqual :: Prim.String -> Prim.String -> Prim.Boolean
 stringGreaterThanOrEqual = \left -> \right -> greaterThanOrEq {ordString} left right
@@ -50,6 +62,12 @@ numberGreaterThanOrEqual = \left -> \right -> greaterThanOrEq {ordNumber} left r
 numberNotGreaterThan :: Prim.Number -> Prim.Number -> Prim.Boolean
 numberNotGreaterThan = \left -> \right ->
   not {heytingAlgebraBoolean} (greaterThan {ordNumber} left right)
+
+numberMin :: Prim.Number -> Prim.Number -> Prim.Number
+numberMin = \left -> \right -> min {ordNumber} left right
+
+numberMax :: Prim.Number -> Prim.Number -> Prim.Number
+numberMax = \left -> \right -> max {ordNumber} left right
 
 integerBetween :: Prim.Int -> Prim.Int -> Prim.Int -> Prim.Boolean
 integerBetween = \low -> \high -> \value ->

@@ -1,0 +1,26 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Terms
+partial :: Prim.Int -> Prim.Array Prim.Int
+discarded :: Prim.Boolean -> Prim.Int
+shared :: Prim.Int -> Prim.Array { value :: Prim.Int }
+captured :: Prim.Int -> Prim.Int -> { value :: Prim.Int }
+Empty :: Main.Middle
+Item :: Prim.Int -> Main.Middle
+same :: Main.Row -> Main.Row -> Prim.Boolean
+four :: (Prim.Int -> Prim.Int) -> Prim.Int -> Prim.Int
+large :: Prim.Int -> Prim.Array Prim.Int
+
+Types
+Middle :: Prim.Type
+Row :: Prim.Type
+
+Synonyms
+type Row = { first :: Prim.Int, last :: Prim.String, middle :: Data.Maybe.Maybe Main.Middle }
+
+Derived
+derive Data.Eq.Eq Main.Middle
+
+Roles
+Middle = []

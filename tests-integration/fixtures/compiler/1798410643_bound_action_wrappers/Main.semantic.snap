@@ -1,0 +1,46 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+andThen :: forall f a b. Control.Apply.Apply f => f a -> f b -> f b
+andThen = \{applyDict} -> \first -> \second -> applySecond {applyDict} first second
+
+ignore :: forall f a. Data.Functor.Functor f => f a -> f Data.Unit.Unit
+ignore = \{functorDict} -> void {functorDict}
+
+paired :: (Prim.Int -> Effect.Effect Prim.Int) -> Effect.Effect Prim.Int
+paired = \make ->
+  let
+    first :: Effect.Effect Prim.Int
+    first = make 1
+    second :: Effect.Effect Prim.Int
+    second = make 2
+  in
+    andThen {applyEffect} first second
+
+ignored :: (Prim.Int -> Effect.Effect Prim.Int) -> Effect.Effect Data.Unit.Unit
+ignored = \make -> ignore {functorEffect} (make 3)
+
+sequenced :: (Prim.Int -> Effect.Effect Prim.Int) -> Effect.Effect Data.Unit.Unit
+sequenced = \make ->
+  discard {discardUnit} {bindEffect} (ignore {functorEffect} (make 4)) \_ ->
+    ignore {functorEffect} (make 5)
+
+accumulate :: Prim.Int -> Prim.Int
+accumulate = \n ->
+  run
+    (bind {bindST} (new 0) \ref ->
+      discard {discardUnit} {bindST}
+        (for 0 n \i -> ignore {functorST} (modify (\v214 -> add {semiringInt} v214 i) ref)) \_ ->
+        read ref)
+
+twice :: Prim.Int -> Prim.Int
+twice = \n ->
+  run
+    (bind {bindST} (new n) \ref ->
+      let
+        step :: Control.Monad.ST.Internal.ST r Prim.Int
+        step = modify (\v259 -> add {semiringInt} v259 1) ref
+        read :: Control.Monad.ST.Internal.ST r Prim.Int
+        read = read ref
+      in
+        andThen {applyST} step (andThen {applyST} step read))

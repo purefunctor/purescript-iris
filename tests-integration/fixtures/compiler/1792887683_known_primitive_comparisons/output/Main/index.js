@@ -1,4 +1,5 @@
 import * as $runtime from "../runtime.js";
+import * as Data_Ord from "../Data.Ord/index.js";
 import * as $foreign from "./foreign.js";
 export function booleanEqual(left) {
   return (right) => {
@@ -8,6 +9,11 @@ export function booleanEqual(left) {
 export function integerEqual(left) {
   return (right) => {
     return left === right;
+  };
+}
+export function multiply(left) {
+  return (right) => {
+    return left * right | 0;
   };
 }
 export function numberEqual(left) {
@@ -75,6 +81,16 @@ export function numberNotGreaterThan(left) {
     return left <= right;
   };
 }
+export function numberMin(left) {
+  return (right) => {
+    return /* @__PURE__ */ Data_Ord.min(Data_Ord.ordNumber)(left)(right);
+  };
+}
+export function numberMax(left) {
+  return (right) => {
+    return /* @__PURE__ */ Data_Ord.max(Data_Ord.ordNumber)(left)(right);
+  };
+}
 export function integerBetween(low) {
   return (high) => {
     return (value) => {
@@ -106,3 +122,10 @@ export function comparisonCaseOrder(left) {
 }
 export const observe = $foreign["observe"];
 export const readTrace = $foreign["readTrace"];
+export const products = [multiply(123456789 | 0)(987654321 | 0), multiply(2147483647 | 0)(2147483647 | 0)];
+export const literalChars = [
+  "𐀀" < "",
+  "" < "𐀀",
+  "𐀀" === "𐀀",
+  "a" < "b"
+];

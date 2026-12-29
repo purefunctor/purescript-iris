@@ -39,3 +39,16 @@ export function applied(choice) {
   }
   return identity($result);
 }
+export function refined(choice) {
+  if (choice.tag === "One") {
+    const { _1: value } = choice;
+    return {
+      original: choice,
+      values: [value, applied(choice)]
+    };
+  }
+  return {
+    original: choice,
+    values: []
+  };
+}

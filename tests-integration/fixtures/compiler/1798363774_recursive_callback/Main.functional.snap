@@ -1,0 +1,8 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+@export weighted = \scale%2:Unboxed(Int) seed%3:Unboxed(Int) ->
+  fold
+    (\acc%0:Unboxed(Int) n%1:Unboxed(Int) ->
+      integer.add acc%0:Unboxed(Int) (integer.multiply scale%2:Unboxed(Int) n%1:Unboxed(Int)))
+    (observe seed%3:Unboxed(Int))

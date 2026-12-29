@@ -3,5 +3,12 @@ source: tests-integration/src/fixtures.rs
 ---
 @export lastWins = 2
 
-@export earlierCrash = \$unit%0:Uniform@(_) ->
+@export updated = \x%0:Unboxed(Int) -> ({ label: 1, label: 2 } { label = x%0:Unboxed(Int) }).label
+
+@export updatedLiteral = ({ label: 1, label: 2 } { label = 3 }).label
+
+@export earlierCrash = \$unit%1:Uniform@(_) ->
   { label: unsafeCrashWith "earlier duplicate", label: 2 }.label
+
+@export updatedCrash = \$unit%2:Uniform@(_) ->
+  ({ label: 1, label: unsafeCrashWith "overwritten" } { label = 3 }).label

@@ -29,3 +29,10 @@ source: tests-integration/src/fixtures.rs
         value%6:Unboxed(Int)
       _ ->
         0)
+
+@export refined = \choice%7:Heap ->
+  case choice%7:Heap of
+    One value%8:Unboxed(Int) ->
+      { original: choice%7:Heap, values: [value%8:Unboxed(Int), applied choice%7:Heap] }
+    _ ->
+      { original: choice%7:Heap, values: [] }
