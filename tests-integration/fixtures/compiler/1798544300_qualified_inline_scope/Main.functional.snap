@@ -1,0 +1,4 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+@export step = \n%0:Unboxed(Int) -> integer.add (integer.multiply n%0:Unboxed(Int) 2) 1

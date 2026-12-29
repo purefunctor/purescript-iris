@@ -1,0 +1,5 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+step :: Prim.Int -> Prim.Int
+step = \n -> increment (double n)

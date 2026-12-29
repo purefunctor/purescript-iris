@@ -1,0 +1,29 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+newtype State :: Prim.Type -> Prim.Type
+newtype State @a
+  | State ::
+    (forall r. Data.Function.Uncurried.Fn2 (Data.Function.Uncurried.Fn2 Prim.Int a r) Prim.Int r) ->
+      Main.State a
+
+state :: forall a. (forall r. (Prim.Int -> a -> r) -> Prim.Int -> r) -> Main.State a
+state = \action -> State (mkFn2 \done s -> action (runFn2 done) s)
+
+resume :: forall a r. Main.State a -> (Prim.Int -> a -> r) -> Prim.Int -> r
+resume = \(State action) -> \done -> \s -> runFn2 action (mkFn2 done) s
+
+step :: forall a b. Main.State a -> (a -> Main.State b) -> Main.State b
+step = \first -> \next -> state \done s -> resume first (\s1 a -> resume (next a) done s1) s
+
+read :: Main.State Prim.Int
+read = state \done s -> done s s
+
+write :: Prim.Int -> Main.State Data.Unit.Unit
+write = \n -> state \done _ -> done n unit
+
+advance :: Main.State Data.Unit.Unit
+advance =
+  step read \before ->
+    step (write (add {semiringInt} before 1)) \_ ->
+      step read \after -> write (add {semiringInt} after 2)

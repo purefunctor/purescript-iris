@@ -1,0 +1,20 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Terms
+State ::
+  forall @a.
+    (forall r. Data.Function.Uncurried.Fn2 (Data.Function.Uncurried.Fn2 Prim.Int a r) Prim.Int r) ->
+    Main.State a
+state :: forall a. (forall r. (Prim.Int -> a -> r) -> Prim.Int -> r) -> Main.State a
+resume :: forall a r. Main.State a -> (Prim.Int -> a -> r) -> Prim.Int -> r
+step :: forall a b. Main.State a -> (a -> Main.State b) -> Main.State b
+read :: Main.State Prim.Int
+write :: Prim.Int -> Main.State Data.Unit.Unit
+advance :: Main.State Data.Unit.Unit
+
+Types
+State :: Prim.Type -> Prim.Type
+
+Roles
+State = [Representational]
