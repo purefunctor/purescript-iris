@@ -1,0 +1,13 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+@export every = \f%0:Heap xs%1:Heap ys%2:Heap ->
+  uncurried.call allImpl((identity categoryFn),
+    (uncurried.call zipWithImpl(f%0:Heap, xs%1:Heap, ys%2:Heap)))
+
+@export some = \f%4:Heap xs%5:Heap ys%6:Heap ->
+  uncurried.call anyImpl((\x%3:Unboxed(Boolean) -> x%3:Unboxed(Boolean)),
+    (uncurried.call zipWithImpl(f%4:Heap, xs%5:Heap, ys%6:Heap)))
+
+@export custom = \p%7:Heap f%8:Heap xs%9:Heap ys%10:Heap ->
+  uncurried.call allImpl(p%7:Heap, (uncurried.call zipWithImpl(f%8:Heap, xs%9:Heap, ys%10:Heap)))
