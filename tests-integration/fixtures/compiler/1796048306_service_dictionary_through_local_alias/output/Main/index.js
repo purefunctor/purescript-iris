@@ -6,8 +6,10 @@ export function readBoth(showIntDict) {
     return (hasClockServicesDict) => {
       return ($a) => {
         const env = /* @__PURE__ */ Iris_Effect_Environment_insertKey("Main.Logger")(31 | 0)(Iris_Effect_Environment_insertKey("Main.Clock")(7 | 0)(Iris_Effect_Environment.none));
-        const $scrutinee = (0, hasLoggerServicesDict.getService)(env);
-        const $scrutinee$1 = (0, hasClockServicesDict.getService)(env);
+        const getService = hasLoggerServicesDict.getService;
+        const $scrutinee = getService(env);
+        const getService$1 = hasClockServicesDict.getService;
+        const $scrutinee$1 = getService$1(env);
         const logger = $scrutinee;
         const clock = $scrutinee$1;
         return logger - clock | 0;

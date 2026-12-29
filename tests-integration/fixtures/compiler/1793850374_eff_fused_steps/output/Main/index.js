@@ -9,7 +9,8 @@ function lowered(hasOffsetServicesDict) {
     return {
       tag: "Run",
       _1: () => {
-        const offset = (0, hasOffsetServicesDict.getService)(environment);
+        const getService = hasOffsetServicesDict.getService;
+        const offset = getService(environment);
         const effArgument = record(offset + (1 | 0) | 0);
         const first = effArgument();
         const effArgument$1 = record(first + (1 | 0) | 0);

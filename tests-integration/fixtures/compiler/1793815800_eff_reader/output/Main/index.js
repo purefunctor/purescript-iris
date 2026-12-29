@@ -11,7 +11,8 @@ function greeting(hasNameServicesDict) {
     return {
       tag: "Run",
       _1: () => {
-        const name = (0, hasNameServicesDict.getService)(environment);
+        const getService = hasNameServicesDict.getService;
+        const name = getService(environment);
         const $result = "hello " + name;
         return {
           tag: "Pure",
@@ -75,7 +76,8 @@ function program(hasBundleNameCountServicesDict) {
                                       return {
                                         tag: "Run",
                                         _1: () => {
-                                          const count = (0, hasBundleNameCountServicesDict.service1.getService)(environment$1);
+                                          const getService = hasBundleNameCountServicesDict.service1.getService;
+                                          const count = getService(environment$1);
                                           const effArgument$6 = /* @__PURE__ */ greeting(hasBundleNameCountServicesDict.service0);
                                           return {
                                             tag: "Bind",

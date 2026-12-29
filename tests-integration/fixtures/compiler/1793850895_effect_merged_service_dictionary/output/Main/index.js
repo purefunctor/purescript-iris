@@ -14,7 +14,8 @@ function handle(hasLoggerServicesDict) {
         return {
           tag: "Run",
           _1: () => {
-            const now = (0, hasClockServicesDict.getService)(environment);
+            const getService = hasClockServicesDict.getService;
+            const now = getService(environment);
             return /* @__PURE__ */ Logging.logLine(hasLoggerServicesDict)(/* @__PURE__ */ Data_Show_showIntImpl(now) + (" " + request))(environment);
           }
         };
@@ -29,7 +30,8 @@ function labelled(showValueDict) {
         return {
           tag: "Run",
           _1: () => {
-            const value = (0, hasLabelValueServicesDict.getService)(environment);
+            const getService = hasLabelValueServicesDict.getService;
+            const value = getService(environment);
             return /* @__PURE__ */ Logging.logLine(hasLoggerServicesDict)(/* @__PURE__ */ Data_Show.show(showValueDict)(value))(environment);
           }
         };

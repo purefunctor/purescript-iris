@@ -301,8 +301,7 @@ impl Generator<'_> {
                 }
 
                 let pure = *synthetic || self.pure_partials.contains(&expression);
-                let callee = self.inline_expression(tree, *function, context)?;
-                let function = self.call_target(tree, *function, callee);
+                let function = self.inline_expression(tree, *function, context)?;
                 if pure {
                     tree.clear_call_purity(&function);
                 }
@@ -313,8 +312,7 @@ impl Generator<'_> {
                 curried_call_expression(tree, function, arguments, pure)
             }
             ExpressionKind::UncurriedApplication { function, arguments, synthetic } => {
-                let callee = self.inline_expression(tree, *function, context)?;
-                let function = self.call_target(tree, *function, callee);
+                let function = self.inline_expression(tree, *function, context)?;
                 if *synthetic {
                     tree.clear_call_purity(&function);
                 }
@@ -406,7 +404,8 @@ impl Generator<'_> {
             }
             ExpressionKind::Application { function, arguments, .. }
             | ExpressionKind::UncurriedApplication { function, arguments, .. } => {
-                self.expression_can_inline(*function)
+                self.class_member(*function).is_none()
+                    && self.expression_can_inline(*function)
                     && arguments.iter().all(|argument| self.expression_can_inline(*argument))
             }
             ExpressionKind::StyleX(stylex) => stylex
