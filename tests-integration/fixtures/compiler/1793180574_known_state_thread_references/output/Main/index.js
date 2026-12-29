@@ -83,12 +83,30 @@ export function advance($cursor) {
 export function pair(left) {
   return (right) => {
     const $function = /* @__PURE__ */ Data_Semiring.add(Data_Semiring.semiringInt);
-    const $action = advance(left);
-    const $argumentAction = advance(right);
+    if (!(left.tag === "Cursor")) {
+      throw $runtime.patternFailure();
+    }
+    const { _1: f, _2: counter } = left;
+    if (!(right.tag === "Cursor")) {
+      throw $runtime.patternFailure();
+    }
+    const { _1: f$1, _2: counter$1 } = right;
     return () => {
       let $function$1;
-      $function$1 = $function($action());
-      return $function$1($argumentAction());
+      let $value;
+      const i = counter.value;
+      const section319 = counter.value;
+      const $value$1 = section319 + (1 | 0) | 0;
+      counter.value = $value$1;
+      $value = f(i);
+      $function$1 = $function($value);
+      let $argument;
+      const i$1 = counter$1.value;
+      const section319$1 = counter$1.value;
+      const $value$2 = section319$1 + (1 | 0) | 0;
+      counter$1.value = $value$2;
+      $argument = f$1(i$1);
+      return $function$1($argument);
     };
   };
 }

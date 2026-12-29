@@ -50,9 +50,17 @@ impl<'m> Generator<'m> {
     {
         let mut allocator = NameAllocator::default();
         let mut global_names = FxHashMap::default();
+        let mut reference_readers = FxHashMap::default();
         for declaration in module.declarations.iter() {
             let name = allocator.allocate(&declaration.global.item_name);
             global_names.insert(declaration.global.id, name);
+
+            if declaration.exported
+                && module.directives.get(&declaration.global.id).is_none_or(|&arity| arity <= 1)
+                && let Some(reader) = super::effect::reference_reader(&module.storage, declaration)
+            {
+                reference_readers.insert(declaration.global.id, reader);
+            }
         }
 
         let mut module_dependencies = FxHashMap::default();
@@ -85,6 +93,14 @@ impl<'m> Generator<'m> {
         }
 
         let reachable = ReachableExpressions::new(module);
+        if !reference_readers.is_empty() {
+            let mut calls = FxHashMap::default();
+            for id in reachable.direct_calls().filter(|id| reference_readers.contains_key(id)) {
+                *calls.entry(id).or_insert(0) += 1;
+            }
+            reference_readers.retain(|id, _| matches!(calls.get(id), Some(1 | 2)));
+        }
+
         let has_stylex = reachable.any(|kind| matches!(kind, ExpressionKind::StyleX(_)));
         let stylex_references =
             if has_stylex { collect_stylex_references(module) } else { Vec::new() };
@@ -197,6 +213,7 @@ impl<'m> Generator<'m> {
             module_dependencies,
             global_names,
             unused_effect_results,
+            reference_readers,
             external_module_namespaces,
             rendered_module_namespaces: RefCell::default(),
             external_named_imports,

@@ -137,6 +137,20 @@ impl<'m> ReachableExpressions<'m> {
         ReachableExpressions { module, reachable: OnceCell::new() }
     }
 
+    pub fn direct_calls(&self) -> impl Iterator<Item = GlobalId> {
+        let storage = &self.module.storage;
+        let reachable = self.reachable.get_or_init(|| reachable_expressions(self.module));
+        reachable.iter().filter_map(|&id| {
+            let ExpressionKind::Application { function, .. } = storage[id].kind else {
+                return None;
+            };
+            let ExpressionKind::Global { global } = &storage[function].kind else {
+                return None;
+            };
+            Some(global.id)
+        })
+    }
+
     pub(super) fn any(&self, mut predicate: impl FnMut(&ExpressionKind) -> bool) -> bool {
         let candidates = self.module.storage.expressions();
         let candidates = candidates.filter(|(_, expression)| predicate(&expression.kind));

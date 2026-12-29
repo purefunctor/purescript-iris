@@ -41,6 +41,7 @@ pub(crate) struct Generator<'m> {
     module_dependencies: FxHashMap<FileId, &'m ModuleDependency>,
     global_names: FxHashMap<GlobalId, SmolStr>,
     unused_effect_results: FxHashSet<LocalId>,
+    reference_readers: FxHashMap<GlobalId, (PatternId, FunctionalExpressionId)>,
     external_module_namespaces: FxHashMap<FileId, SmolStr>,
     rendered_module_namespaces: RefCell<FxHashSet<FileId>>,
     external_named_imports: FxHashMap<GlobalId, NamedImport>,
