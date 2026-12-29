@@ -38,7 +38,7 @@ Acceptance, inference, diagnostics, elaboration and execution are distinct obser
 - Test local algorithm invariants beside their implementation.
 - Use `just t <category> [filters...]` for compiler fixtures. This regenerates expectations in place; inspect the resulting diff.
 - Use `just e2e` for external behaviour.
-- Use the available repository skills for compatibility, performance and formal verification.
+- Use CodSpeed to track performance and the repository skills for compatibility and formal verification.
 
 ### Preflight checks
 

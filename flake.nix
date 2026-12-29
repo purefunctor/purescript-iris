@@ -63,8 +63,7 @@
               pkgs.pkg-config
               pkgs.openssl
               pkgs.purescript
-            ]
-            ++ lib.optionals pkgs.stdenv.hostPlatform.isLinux [ pkgs.valgrind ];
+            ];
             IRIS_NIGHTLY_RUSTFMT = "${nightlyRust}/bin/rustfmt";
             shellHook = ''
               repository_root="''${iris_repository_root:-$(git rev-parse --show-toplevel 2>/dev/null || pwd)}"

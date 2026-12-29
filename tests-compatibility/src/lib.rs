@@ -14,7 +14,6 @@ use walkdir::WalkDir;
 
 use crate::registry::{FsRegistry, RegistryLayout, RegistryReader};
 
-pub mod allocation;
 pub mod package_cache;
 pub mod registry;
 
@@ -23,7 +22,7 @@ pub use package_cache::PackageCache;
 // Match the allocator shipped by the `iris` binary so that verification and
 // benchmarks observe the same multi-threaded allocation behaviour.
 #[global_allocator]
-static GLOBAL: allocation::CountingAllocator = allocation::CountingAllocator;
+static GLOBAL: mimalloc::MiMalloc = mimalloc::MiMalloc;
 
 pub const DEFAULT_PERFORMANCE_PACKAGE_SET: &str = "82.1.1";
 
