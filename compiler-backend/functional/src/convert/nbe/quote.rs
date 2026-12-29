@@ -377,7 +377,8 @@ where
                     };
                 }
             }
-            Value::Call { .. } | Value::DirectProjection(_) => true,
+            Value::Call { .. } => !self.adapts_record_field(value),
+            Value::DirectProjection(_) => true,
             Value::Project(_, field) => matches!(field.identity, FieldIdentity::Member(..)),
             _ => false,
         }
@@ -479,8 +480,20 @@ where
                 }
 
                 let substitute_callee = self.can_substitute_callee(rhs);
-                let rhs = child(rhs)?;
-                let mut body = child(body)?;
+                let (rhs, mut body) = if let Some((callback, ..)) = self.stable_adapter(rhs) {
+                    let body = child(body)?;
+                    if self.uses.borrow().get(&parameter.id) == Some(&0) {
+                        self.detach_callback(callback);
+                        return Some(body);
+                    }
+
+                    (child(rhs)?, body)
+                } else {
+                    (child(rhs)?, child(body)?)
+                };
+
+                let substitute_callee =
+                    substitute_callee && !self.new_detached.borrow().contains(&parameter.id);
                 let mut binding_cost = 4;
 
                 if self.uses.borrow().get(&parameter.id) == Some(&1) {

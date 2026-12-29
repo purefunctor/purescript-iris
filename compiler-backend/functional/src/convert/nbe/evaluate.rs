@@ -9,7 +9,10 @@ use crate::tree::{
     UnaryOperator,
 };
 
-use super::{Environment, Evaluator, Lambda, LocalBinding, SharedValue, Value, direct_projection};
+use super::{
+    Environment, Evaluator, KnownTerm, Lambda, LocalBinding, SharedValue, Value, direct_projection,
+    substitutable_projection,
+};
 
 impl<Q> Evaluator<'_, '_, Q>
 where
@@ -128,6 +131,13 @@ where
                 }
 
                 let function = self.evaluate(environment, head)?;
+                if self.adapts_record_field(&function) {
+                    let target = super::direct_target(storage, head)?;
+                    if !matches!(storage[target].kind, ExpressionKind::Application { .. }) {
+                        return None;
+                    }
+                }
+
                 if function.is_record_projection() && !direct_projection(storage, head) {
                     return None;
                 }
@@ -142,7 +152,7 @@ where
                         self.evaluate(environment, argument)?
                     };
                     if matches!(storage[head].kind, ExpressionKind::Abstraction { .. })
-                        && direct_projection(storage, argument)
+                        && substitutable_projection(storage, argument)
                         && (value.is_record_projection()
                             || matches!(value.as_ref(), Value::Original(_)))
                     {
@@ -322,7 +332,7 @@ where
                     if !environment.unfolded
                         && value.is_record_projection()
                         && !self.detached.contains(&parameter.id)
-                        && direct_projection(storage, binding.expression)
+                        && substitutable_projection(storage, binding.expression)
                     {
                         value = Rc::new(Value::DirectProjection(value));
                     }
@@ -334,6 +344,11 @@ where
                         self.local_origin(environment, binding.origin),
                         &mut lets,
                     )?;
+
+                    if !environment.unfolded && self.detached.contains(&parameter.id) {
+                        self.detach_callback(&value);
+                    }
+
                     inner.bindings.push((parameter.id, value));
                 }
 
@@ -424,6 +439,16 @@ where
             | ExpressionKind::Literal { .. }
             | ExpressionKind::SynthesizedEvidence { .. }
             | ExpressionKind::TrivialEvidence => self.evaluate(environment, id),
+            ExpressionKind::Application { function, arguments, .. }
+                if arguments.len() == 1
+                    && self
+                        .context
+                        .known_term(*function)
+                        .and_then(KnownTerm::function_adapter)
+                        .is_some() =>
+            {
+                self.evaluate(environment, id)
+            }
             ExpressionKind::Application { arguments, synthetic: false, .. }
                 if arguments.last().is_some_and(|&last| {
                     matches!(storage[last].kind, ExpressionKind::Abstraction { .. })

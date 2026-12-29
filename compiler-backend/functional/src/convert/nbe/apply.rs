@@ -59,6 +59,27 @@ where
         let mut lets = Vec::new();
 
         let (value, remaining) = match function.as_ref() {
+            Value::Call { .. } => {
+                let (callback, arity, expects_uncurried) = self.stable_adapter(function)?;
+                if uncurried != expects_uncurried || arguments.len() != arity {
+                    return None;
+                }
+
+                let mut actual = Vec::with_capacity(arity);
+                for argument in arguments {
+                    actual.push(self.strict(
+                        Rc::clone(argument),
+                        "argument",
+                        Representation::Uniform,
+                        self.call_origin.get(),
+                        &mut lets,
+                    )?);
+                }
+
+                let result = self.apply(Rc::clone(callback), actual, !uncurried, false)?;
+                self.detach_callback(callback);
+                return Some(self.reduce(self.wrap(lets, result)));
+            }
             Value::Method(minimum, member) => {
                 if arguments.len() < *minimum {
                     let Value::Closure(_, patterns, offset, ..) = member.as_ref() else {
@@ -77,9 +98,13 @@ where
                 self.forced.set(true);
                 return Some(result);
             }
-            Value::Saved(_, value) => {
+            Value::Saved(original, value) => {
                 let callbacks = self.callbacks.get();
                 let result = self.apply_inner(value, arguments, uncurried, synthetic)?;
+                if let Value::Local(parameter, _) = original.as_ref() {
+                    self.uses.borrow_mut().entry(parameter.id).or_default();
+                }
+
                 if let Value::Closure(_, patterns, offset, ..) = value.as_ref()
                     && let Some(parameters) = patterns.get(*offset..)
                     && arguments.len() >= parameters.len()
@@ -91,7 +116,12 @@ where
             Value::Let(binding, body) => {
                 let value =
                     self.apply(Rc::clone(body), arguments.to_vec(), uncurried, synthetic)?;
-                return Some(Rc::new(Value::Let(LocalBinding::clone(binding), value)));
+                let result = Rc::new(Value::Let(LocalBinding::clone(binding), value));
+                if body.is_record_projection() {
+                    return Some(self.reduce(result));
+                }
+
+                return Some(result);
             }
             Value::Recursive(binding, body) => {
                 let value =
@@ -288,7 +318,7 @@ where
         let result = if remaining.is_empty() {
             value
         } else {
-            if value.is_record_projection() {
+            if value.is_record_projection() || self.adapts_record_field(&value) {
                 return None;
             }
 
