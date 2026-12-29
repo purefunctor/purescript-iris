@@ -240,8 +240,10 @@ where
     let runtime_imports = runtime_imports.filter_map(|&id| inline::imported(id, context.file_id));
     let runtime_imports = runtime_imports.collect::<FxHashSet<_>>();
 
-    let directives = inline::directives(&context.queries.content(context.file_id)?, &declarations);
-    let foreign_references = nbe::normalize(&mut context, &declarations, &directives, &closures)?;
+    let (directives, method_directives) =
+        inline::directives(&context.queries.content(context.file_id)?, &declarations);
+    let foreign_references =
+        nbe::normalize(&mut context, &declarations, &directives, &method_directives, &closures)?;
     let inline = inline::closed_workers(&mut context, &mut declarations, &directives)?;
     arity::optimize(
         &mut context.storage,
@@ -278,6 +280,7 @@ where
         declarations: declarations.into(),
         inline,
         directives,
+        method_directives,
         foreign_references,
         stylex_theme_imports,
         stylex_import,

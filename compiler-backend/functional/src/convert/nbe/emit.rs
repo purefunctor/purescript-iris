@@ -207,6 +207,8 @@ where
         | Value::BindWith(..)
         | Value::Void(None, _)
         | Value::Saved(..)
+        | Value::Method(..)
+        | Value::DirectProjection(_)
         | Value::Getter(_)
         | Value::Reflect(_)
         | Value::Primitive(_) => {

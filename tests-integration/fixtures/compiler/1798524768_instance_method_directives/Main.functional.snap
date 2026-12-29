@@ -2,17 +2,17 @@
 source: tests-integration/src/fixtures.rs
 ---
 @export direct = \x%0:Unboxed(Int) y%1:Unboxed(Int) ->
-  combine combineInt x%0:Unboxed(Int) y%1:Unboxed(Int)
+  integer.add (integer.multiply (integer.add x%0:Unboxed(Int) 1) (integer.add y%1:Unboxed(Int) 2)) (integer.multiply x%0:Unboxed(Int) y%1:Unboxed(Int))
 
 @export applied = \x%2:Unboxed(Int) y%3:Unboxed(Int) ->
   integer.add (integer.multiply x%2:Unboxed(Int) x%2:Unboxed(Int)) (integer.multiply y%3:Unboxed(Int) y%3:Unboxed(Int))
 
 @export derived = \x%4:Unboxed(Int) y%5:Unboxed(Int) ->
-  combine combineWrapped x%4:Unboxed(Int) y%5:Unboxed(Int)
+  integer.add (integer.multiply x%4:Unboxed(Int) x%4:Unboxed(Int)) (integer.multiply y%5:Unboxed(Int) y%5:Unboxed(Int))
 
-@export shared = \x%6:Unboxed(Int) -> integer.add x%6:Unboxed(Int) x%6:Unboxed(Int)
+@export shared = \x%6:Unboxed(Int) -> duplicate combineBoxIntDict x%6:Unboxed(Int)
 
-@export overridden = \x%7:Unboxed(Int) -> duplicate combineWrapped x%7:Unboxed(Int)
+@export overridden = \x%7:Unboxed(Int) -> integer.add x%7:Unboxed(Int) x%7:Unboxed(Int)
 
 @export partial = \x%8:Unboxed(Int) -> combineBoxIntDictCombine x%8:Unboxed(Int)
 
@@ -29,7 +29,7 @@ source: tests-integration/src/fixtures.rs
   count x%15:Unboxed(Int) y%16:Unboxed(Int)
 
 @export kept = \x%17:Unboxed(Int) y%18:Unboxed(Int) ->
-  integer.add x%17:Unboxed(Int) y%18:Unboxed(Int)
+  combineKeep.combine x%17:Unboxed(Int) y%18:Unboxed(Int)
 
 @export withEmpty = \monoidADict%19:Heap ->
   \x%20:Uniform ->
@@ -38,17 +38,29 @@ source: tests-integration/src/fixtures.rs
 @export emptyMember = \x%21:Unboxed(Int) -> integer.add x%21:Unboxed(Int) 0
 
 @export callback = \x%22:Unboxed(Int) r%23:Heap ->
-  invokeCountDictInvoke x%22:Unboxed(Int) r%23:Heap.f
+  let
+    f%104:Uniform = r%23:Heap.f
+  in uncurried.call f%104:Uniform(x%22:Unboxed(Int),
+    (integer.add (integer.add (integer.multiply x%22:Unboxed(Int) x%22:Unboxed(Int)) (integer.multiply x%22:Unboxed(Int) 3)) (integer.multiply x%22:Unboxed(Int) 4))
+  )
 
 @export selected = \x%24:Unboxed(Int) r%25:Heap ->
-  invokeCountDictInvoke x%24:Unboxed(Int) r%25:Heap.f
+  let
+    f%103:Uniform = r%25:Heap.f
+  in uncurried.call f%103:Uniform(x%24:Unboxed(Int),
+    (integer.add (integer.add (integer.multiply x%24:Unboxed(Int) x%24:Unboxed(Int)) (integer.multiply x%24:Unboxed(Int) 3)) (integer.multiply x%24:Unboxed(Int) 4))
+  )
 
 @export select = \dictionary%27:Heap -> dictionary%27:Heap.select
 
 @export instance selectHandler = { select: \r%28:Heap -> r%28:Heap.f }
 
 @export fromMember = \x%29:Unboxed(Int) r%30:Heap ->
-  invokeCountDictInvoke x%29:Unboxed(Int) r%30:Heap.f
+  let
+    f%101:Uniform = r%30:Heap.f
+  in uncurried.call f%101:Uniform(x%29:Unboxed(Int),
+    (integer.add (integer.add (integer.multiply x%29:Unboxed(Int) x%29:Unboxed(Int)) (integer.multiply x%29:Unboxed(Int) 3)) (integer.multiply x%29:Unboxed(Int) 4))
+  )
 
 @export method = \r%31:Heap -> r%31:Heap.has "a"
 
@@ -64,9 +76,15 @@ source: tests-integration/src/fixtures.rs
 
 @export matched = \store%49:Heap key%50:Heap -> store%49:Heap.has key%50:Heap
 
-@export flipped = \r%51:Heap -> r%51:Heap.f 2 1
+@export flipped = \r%51:Heap ->
+  let
+    f%95:Heap = r%51:Heap.f
+  in f%95:Heap 2 1
 
-@export uncurried = \r%52:Heap -> r%52:Heap.f 1 2
+@export uncurried = \r%52:Heap ->
+  let
+    f%94:Heap = r%52:Heap.f
+  in f%94:Heap 1 2
 
 @export run = \f%53:Heap s%54:Unboxed(Int) -> f%53:Heap s%54:Unboxed(Int)
 
@@ -89,13 +107,25 @@ source: tests-integration/src/fixtures.rs
 }
 
 @export repeated = \r%66:Heap n%70:Unboxed(Int) ->
-  next chainReader (functorReaderDictMap r%66:Heap.f (\s%67:Unboxed(Int) -> s%67:Unboxed(Int)))
-    (\a%68:Unboxed(Int) ->
-      functorReaderDictMap r%66:Heap.f (\$int%69:Unboxed(Int)@(_) -> a%68:Unboxed(Int)))
+  (let
+    g%85:Heap = let
+      f%91:Heap = r%66:Heap.f
+    in \s%92:Unboxed(Int) -> f%91:Heap s%92:Unboxed(Int)
+  in \s%86:Unboxed(Int) ->
+    case let
+      a%87:Unboxed(Int) = g%85:Heap s%86:Unboxed(Int)
+    in let
+      f%88:Heap = r%66:Heap.f
+    in \s%90:Unboxed(Int) -> f%88:Heap a%87:Unboxed(Int) of
+      h%89:Heap ->
+        h%89:Heap s%86:Unboxed(Int))
     n%70:Unboxed(Int)
 
 @export throughEither = \r%71:Heap t%73:Heap b%72:Unboxed(Boolean) ->
-  r%71:Heap.has ((if b%72:Unboxed(Boolean) then t%73:Heap else identity categoryFn) 3)
+  r%71:Heap.has
+    (let
+      composeInner%80:Heap = if b%72:Unboxed(Boolean) then t%73:Heap else identity categoryFn
+    in composeInner%80:Heap 3)
 
 combineBoxIntDict = combineBox semiringInt
 

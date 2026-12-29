@@ -25,7 +25,14 @@ where
             {
                 return Some(Rc::new(Value::Project(record, Field::clone(field))));
             }
-            Value::Saved(_, value) => return self.project(Rc::clone(value), field),
+            Value::Saved(_, value) => {
+                let projected = self.project(Rc::clone(value), field)?;
+                if matches!(projected.as_ref(), Value::Method(usize::MAX, _)) {
+                    return Some(Rc::new(Value::Project(record, Field::clone(field))));
+                }
+
+                return Some(projected);
+            }
             Value::Let(binding, body) => {
                 let projected = self.project(Rc::clone(body), field)?;
                 return Some(Rc::new(Value::Let(LocalBinding::clone(binding), projected)));
@@ -66,6 +73,11 @@ where
                     self.depth.set(depth + 1);
                     let projected = self.project(value, field);
                     self.depth.set(depth);
+
+                    if matches!(projected.as_deref(), Some(Value::Method(usize::MAX, _))) {
+                        return Some(Rc::new(Value::Project(record, Field::clone(field))));
+                    }
+
                     return projected;
                 }
             }
@@ -74,6 +86,12 @@ where
                     f.identity == field.identity
                         || (f.name == field.name && matches!(f.identity, FieldIdentity::Label(_)))
                 })?;
+
+                if let Value::Method(0, value) = member.as_ref() {
+                    self.forced.set(true);
+                    return Some(self.reduce(Rc::clone(value)));
+                }
+
                 return Some(self.reduce(Rc::clone(member)));
             }
             Value::Evidence(SynthesizedEvidence::IsSymbol(symbol))

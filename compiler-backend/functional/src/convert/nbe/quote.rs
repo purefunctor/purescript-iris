@@ -5,8 +5,8 @@ use smol_str::SmolStr;
 
 use crate::optimize::{EffectPosition, for_each_expression_child};
 use crate::tree::{
-    BinaryOperator, DeclarationKind, ExpressionId, ExpressionKind, Field, Global, GlobalId, Guard,
-    Literal, Parameter, PatternKind, Representation, Storage,
+    BinaryOperator, DeclarationKind, ExpressionId, ExpressionKind, Field, FieldIdentity, Global,
+    GlobalId, Guard, Literal, Parameter, PatternKind, Representation, Storage,
 };
 
 use super::super::inline::call;
@@ -107,6 +107,13 @@ where
 
         let value = self.evaluate(&Environment::default(), id)?;
         if self.reductions.get() == 0 {
+            return None;
+        }
+
+        if generated.is_some()
+            && let Value::Project(_, field) = value.as_ref()
+            && matches!(field.identity, FieldIdentity::Member(..))
+        {
             return None;
         }
 
@@ -334,6 +341,42 @@ where
         }
     }
 
+    fn can_substitute_callee(&self, value: &Value) -> bool {
+        match value {
+            Value::Original(id) => {
+                let storage = &self.context.storage;
+                let mut kind = &storage[*id].kind;
+                if matches!(kind, ExpressionKind::Application { .. }) {
+                    return true;
+                }
+
+                loop {
+                    kind = match kind {
+                        ExpressionKind::Let { recursive: false, body, .. } => &storage[*body].kind,
+                        ExpressionKind::Case { alternatives, .. } => {
+                            let [arm] = alternatives.as_ref() else { return false };
+                            &storage[arm.expression].kind
+                        }
+                        ExpressionKind::IfThenElse { condition, then, else_ } => {
+                            let ExpressionKind::Literal { literal: Literal::Boolean(test) } =
+                                storage[*condition].kind
+                            else {
+                                return false;
+                            };
+                            &storage[if test { *then } else { *else_ }].kind
+                        }
+                        ExpressionKind::Abstraction { .. }
+                        | ExpressionKind::UncurriedAbstraction { .. } => return true,
+                        _ => return false,
+                    };
+                }
+            }
+            Value::Call { .. } | Value::DirectProjection(_) => true,
+            Value::Project(_, field) => matches!(field.identity, FieldIdentity::Member(..)),
+            _ => false,
+        }
+    }
+
     fn quote(&self, value: &SharedValue, score: &mut Cost, depth: usize) -> Option<SharedValue> {
         self.tick()?;
         if depth > 48 || score.structure > 176 {
@@ -350,7 +393,10 @@ where
         let initial_score = score.structure;
         let mut child = |value: &SharedValue| self.quote(value, score, depth + 1);
         let (normal, cost) = match value.as_ref() {
-            Value::Saved(original, _) => return child(original),
+            Value::Method(minimum, member) if *minimum != usize::MAX => return child(member),
+            Value::Saved(original, _) | Value::DirectProjection(original) => {
+                return child(original);
+            }
             Value::Original(id) => {
                 let original = cost(&self.context.storage, *id);
                 score.structure += original.structure;
@@ -424,8 +470,10 @@ where
                     return child(rhs);
                 }
 
+                let substitute_callee = self.can_substitute_callee(rhs);
                 let rhs = child(rhs)?;
                 let mut body = child(body)?;
+                let mut binding_cost = 4;
 
                 if self.uses.borrow().get(&parameter.id) == Some(&1) {
                     let small_bind = score.structure - initial_score <= 32;
@@ -438,11 +486,26 @@ where
                         _ => false,
                     };
 
+                    let mut in_argument = false;
                     let mut position = &mut body;
+
                     loop {
                         if bound(position) {
                             *position = rhs;
                             score.structure -= 1;
+                            return Some(body);
+                        }
+
+                        if in_argument
+                            && !substitute_callee
+                            && let Value::Call { function, .. } = position.as_ref()
+                            && bound(function)
+                        {
+                            self.new_detached.borrow_mut().push(parameter.id);
+                            let binding =
+                                LocalBinding { value: rhs, ..LocalBinding::clone(binding) };
+                            *position = Rc::new(Value::Let(binding, Rc::clone(position)));
+                            score.structure += binding_cost;
                             return Some(body);
                         }
 
@@ -473,7 +536,24 @@ where
                                 [left, right].into_iter().find(demanded)
                             }
                             Value::Call { function, arguments, uncurried, .. } => {
+                                if bound(function) && (*uncurried || !substitute_callee) {
+                                    let projection = match rhs.as_ref() {
+                                        Value::Original(id) => matches!(
+                                            self.context.storage[*id].kind,
+                                            ExpressionKind::Project { .. }
+                                        ),
+                                        value => value.is_record_projection(),
+                                    };
+                                    if projection {
+                                        binding_cost = 1;
+                                    }
+
+                                    break;
+                                }
+
                                 let count = if *uncurried { arguments.len() } else { 1 };
+                                in_argument = self.stable(function);
+
                                 std::iter::once(function)
                                     .chain(arguments.iter_mut().take(count))
                                     .find(demanded)
@@ -491,12 +571,16 @@ where
                     }
                 }
 
+                if !substitute_callee {
+                    self.new_detached.borrow_mut().push(parameter.id);
+                }
+
                 let binding = LocalBinding {
                     parameter: Parameter::clone(parameter),
                     value: rhs,
                     origin: *origin,
                 };
-                (Value::Let(binding, body), 4)
+                (Value::Let(binding, body), binding_cost)
             }
             Value::Call { function, arguments, uncurried, synthetic, origin } => {
                 let function = child(function)?;
@@ -625,6 +709,7 @@ where
                 (Value::EffectCall(function, actual, *origin), 3)
             }
             Value::Reflect(_)
+            | Value::Method(..)
             | Value::Getter(_)
             | Value::Primitive(_)
             | Value::Lambda(..)

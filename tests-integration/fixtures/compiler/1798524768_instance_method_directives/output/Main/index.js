@@ -9,7 +9,7 @@ import "../Data.Tuple/index.js";
 import * as Library from "../Library/index.js";
 export function direct(x) {
   return (y) => {
-    return /* @__PURE__ */ Library.combine(Library.combineInt)(x)(y);
+    return ((x + (1 | 0) | 0) * (y + (2 | 0) | 0) | 0) + (x * y | 0) | 0;
   };
 }
 export function applied(x) {
@@ -19,14 +19,14 @@ export function applied(x) {
 }
 export function derived(x) {
   return (y) => {
-    return /* @__PURE__ */ Library.combine(Library.combineWrapped)(x)(y);
+    return (x * x | 0) + (y * y | 0) | 0;
   };
 }
 export function shared(x) {
-  return x + x | 0;
+  return /* @__PURE__ */ Library.duplicate(combineBoxIntDict)(x);
 }
 export function overridden(x) {
-  return /* @__PURE__ */ Library.duplicate(Library.combineWrapped)(x);
+  return x + x | 0;
 }
 export function partial(x) {
   return /* @__PURE__ */ combineBoxIntDictCombine(x);
@@ -51,7 +51,8 @@ export function forwarded(x) {
 }
 export function kept(x) {
   return (y) => {
-    return x + y | 0;
+    const combine = Library.combineKeep.combine;
+    return (/* @__PURE__ */ combine(x))(y);
   };
 }
 export function withEmpty(monoidADict) {
@@ -62,12 +63,14 @@ export function emptyMember(x) {
 }
 export function callback(x) {
   return (r) => {
-    return /* @__PURE__ */ invokeCountDictInvoke(x)(r.f);
+    const f = r.f;
+    return f(x, ((x * x | 0) + (x * (3 | 0) | 0) | 0) + (x * (4 | 0) | 0) | 0);
   };
 }
 export function selected(x) {
   return (r) => {
-    return /* @__PURE__ */ invokeCountDictInvoke(x)(r.f);
+    const f = r.f;
+    return f(x, ((x * x | 0) + (x * (3 | 0) | 0) | 0) + (x * (4 | 0) | 0) | 0);
   };
 }
 export function select(dictionary) {
@@ -75,7 +78,8 @@ export function select(dictionary) {
 }
 export function fromMember(x) {
   return (r) => {
-    return /* @__PURE__ */ invokeCountDictInvoke(x)(r.f);
+    const f = r.f;
+    return f(x, ((x * x | 0) + (x * (3 | 0) | 0) | 0) + (x * (4 | 0) | 0) | 0);
   };
 }
 export function method(r) {
@@ -110,10 +114,12 @@ export function matched(store) {
   };
 }
 export function flipped(r) {
-  return r.f(2 | 0)(1 | 0);
+  const f = r.f;
+  return f(2 | 0)(1 | 0);
 }
 export function uncurried(r) {
-  return r.f(1 | 0)(2 | 0);
+  const f = r.f;
+  return f(1 | 0)(2 | 0);
 }
 export function run(f) {
   return (s) => {
@@ -130,13 +136,28 @@ export function next(dictionary) {
 }
 export function repeated(r) {
   return (n) => {
-    return (/* @__PURE__ */ next(chainReader)(/* @__PURE__ */ functorReaderDictMap(r.f)((s) => s))((a) => /* @__PURE__ */ functorReaderDictMap(r.f)(($int) => a)))(n);
+    const f = r.f;
+    const g = (s) => {
+      return f(s);
+    };
+    const $result = (s$1) => {
+      const a = g(s$1);
+      const f$1 = r.f;
+      const $result$2 = (s$2) => f$1(a);
+      const $result$1 = $result$2;
+      const h = $result$1;
+      return h(s$1);
+    };
+    return $result(n);
   };
 }
 export function throughEither(r) {
   return (t) => {
     return (b) => {
-      return /* @__PURE__ */ r.has(/* @__PURE__ */ (b ? t : /* @__PURE__ */ Control_Category.identity(Control_Category.categoryFn))(3 | 0));
+      return /* @__PURE__ */ r.has((() => {
+        const composeInner = b ? t : /* @__PURE__ */ Control_Category.identity(Control_Category.categoryFn);
+        return /* @__PURE__ */ composeInner(3 | 0);
+      })());
     };
   };
 }

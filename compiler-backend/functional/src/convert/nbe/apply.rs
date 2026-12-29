@@ -59,6 +59,24 @@ where
         let mut lets = Vec::new();
 
         let (value, remaining) = match function.as_ref() {
+            Value::Method(minimum, member) => {
+                if arguments.len() < *minimum {
+                    let Value::Closure(_, patterns, offset, ..) = member.as_ref() else {
+                        return None;
+                    };
+                    if *minimum == usize::MAX || arguments.len() >= patterns.len() - offset {
+                        return None;
+                    }
+
+                    let partial = self.apply_inner(member, arguments, uncurried, synthetic)?;
+                    return Some(Rc::new(Value::Method(minimum - arguments.len(), partial)));
+                }
+
+                let result =
+                    self.apply(Rc::clone(member), arguments.to_vec(), uncurried, synthetic)?;
+                self.forced.set(true);
+                return Some(result);
+            }
             Value::Saved(_, value) => {
                 let callbacks = self.callbacks.get();
                 let result = self.apply_inner(value, arguments, uncurried, synthetic)?;
@@ -111,6 +129,10 @@ where
                         return Some(self.reduce(call));
                     }
                     Value::Closure(..) => {
+                        let result = self.apply_inner(&value, arguments, uncurried, synthetic)?;
+                        return Some(self.methods(global, arguments, result));
+                    }
+                    Value::Method(..) => {
                         return self.apply_inner(&value, arguments, uncurried, synthetic);
                     }
                     Value::Call { function: head, arguments: prefix, uncurried: false, .. }
@@ -235,6 +257,10 @@ where
         let result = if remaining.is_empty() {
             value
         } else {
+            if value.is_record_projection() {
+                return None;
+            }
+
             self.apply(value, remaining.to_vec(), false, synthetic)?
         };
 

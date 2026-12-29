@@ -31,12 +31,22 @@ pub struct Module {
     pub declarations: Arc<[Declaration]>,
     pub inline: FxHashMap<GlobalId, InlineSummary>,
     pub directives: FxHashMap<GlobalId, usize>,
+    pub method_directives: Vec<MethodDirective>,
     pub foreign_references: FxHashSet<GlobalId>,
     /// Imported `defineVars`, `defineConsts`, and `defineMarker` values that StyleX evaluates
     /// statically, which it resolves only through imports of the defining module's theme file.
     pub stylex_theme_imports: FxHashSet<GlobalId>,
     pub stylex_import: Option<ImportId>,
     pub storage: Storage,
+}
+
+#[derive(Debug, PartialEq, Eq)]
+pub struct MethodDirective {
+    pub module: Option<SmolStr>,
+    pub instance: SmolStr,
+    pub applied: bool,
+    pub member: SmolStr,
+    pub arity: usize,
 }
 
 #[derive(Debug, Default, PartialEq, Eq)]

@@ -9,7 +9,7 @@ use crate::tree::{
     UnaryOperator,
 };
 
-use super::{Environment, Evaluator, Lambda, LocalBinding, SharedValue, Value};
+use super::{Environment, Evaluator, Lambda, LocalBinding, SharedValue, Value, direct_projection};
 
 impl<Q> Evaluator<'_, '_, Q>
 where
@@ -128,6 +128,10 @@ where
                 }
 
                 let function = self.evaluate(environment, head)?;
+                if function.is_record_projection() && !direct_projection(storage, head) {
+                    return None;
+                }
+
                 let arguments = spine.get(start..)?;
                 let mut values = Vec::with_capacity(arguments.len());
 
@@ -137,7 +141,15 @@ where
                     } else {
                         self.evaluate(environment, argument)?
                     };
-                    values.push(value);
+                    if matches!(storage[head].kind, ExpressionKind::Abstraction { .. })
+                        && direct_projection(storage, argument)
+                        && (value.is_record_projection()
+                            || matches!(value.as_ref(), Value::Original(_)))
+                    {
+                        values.push(Rc::new(Value::DirectProjection(value)));
+                    } else {
+                        values.push(value);
+                    }
                 }
 
                 let enclosing =
@@ -306,8 +318,17 @@ where
                 let mut lets = Vec::new();
                 for binding in bindings.iter() {
                     let parameter = &binding.parameter;
+                    let mut value = self.evaluate(&inner, binding.expression)?;
+                    if !environment.unfolded
+                        && value.is_record_projection()
+                        && !self.detached.contains(&parameter.id)
+                        && direct_projection(storage, binding.expression)
+                    {
+                        value = Rc::new(Value::DirectProjection(value));
+                    }
+
                     let value = self.strict(
-                        self.evaluate(&inner, binding.expression)?,
+                        value,
                         &parameter.name,
                         parameter.representation,
                         self.local_origin(environment, binding.origin),
@@ -414,6 +435,10 @@ where
                 if let Some(value) = self.evaluate(environment, id) {
                     if self.stable(&value) {
                         self.reductions.set(reductions);
+                        let value = match value.as_ref() {
+                            Value::Saved(_, inner) => Rc::clone(inner),
+                            _ => value,
+                        };
                         return Some(Rc::new(Value::Saved(original, value)));
                     }
 
