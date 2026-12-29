@@ -3,4 +3,4 @@ source: tests-integration/src/fixtures.rs
 ---
 @export function = \left%0:Unboxed(Int) $int%1:Unboxed(Int)@(_) -> left%0:Unboxed(Int)
 
-@export x = \value%4:Unboxed(Int) -> identity categoryFn value%4:Unboxed(Int)
+@export x = \value%4:Unboxed(Int) -> value%4:Unboxed(Int)

@@ -416,13 +416,41 @@ where
     }
 
     fn argument(&self, environment: &Environment, id: ExpressionId) -> Option<SharedValue> {
-        let kind = &self.storage(environment)[id].kind;
+        let storage = self.storage(environment);
+        let kind = &storage[id].kind;
         match kind {
             ExpressionKind::Local { .. }
             | ExpressionKind::Global { .. }
             | ExpressionKind::Literal { .. }
             | ExpressionKind::SynthesizedEvidence { .. }
             | ExpressionKind::TrivialEvidence => self.evaluate(environment, id),
+            ExpressionKind::Application { arguments, synthetic: false, .. }
+                if arguments.last().is_some_and(|&last| {
+                    matches!(storage[last].kind, ExpressionKind::Abstraction { .. })
+                }) =>
+            {
+                let original = Rc::new(Value::Original(id));
+                let reductions = self.reductions.get();
+                let callbacks = self.callbacks.get();
+                let forced = self.forced.get();
+                let simplified = self.simplified_match.get();
+                let expanded = self.expanded_match.get();
+
+                let value = self.evaluate(environment, id);
+                self.reductions.set(reductions);
+                self.callbacks.set(callbacks);
+                self.forced.set(forced);
+
+                if let Some(value) = value
+                    && matches!(value.as_ref(), Value::Closure(_, _, 0, ..))
+                {
+                    return Some(Rc::new(Value::Saved(original, value)));
+                }
+
+                self.simplified_match.set(simplified);
+                self.expanded_match.set(expanded);
+                Some(original)
+            }
             ExpressionKind::Construct { .. }
             | ExpressionKind::Array { .. }
             | ExpressionKind::Record { .. }

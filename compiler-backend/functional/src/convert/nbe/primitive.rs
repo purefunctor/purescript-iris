@@ -42,6 +42,7 @@ where
                     && let FieldIdentity::Member(file, term) = field.identity
                     && let Some(member) =
                         self.context.functional_core.known_terms.get(&(file, term))
+                    && !member.unfold_as_method()
                     && let Some(known) = self.context.functional_core.known_instances.get(&instance)
                 {
                     let operator = if *member == KnownTerm::DataEqEq {

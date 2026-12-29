@@ -39,15 +39,15 @@ source: tests-integration/src/fixtures.rs
 
 @export callback = \x%22:Unboxed(Int) r%23:Heap ->
   let
-    f%104:Uniform = r%23:Heap.f
-  in uncurried.call f%104:Uniform(x%22:Unboxed(Int),
+    f%102:Uniform = r%23:Heap.f
+  in uncurried.call f%102:Uniform(x%22:Unboxed(Int),
     (integer.add (integer.add (integer.multiply x%22:Unboxed(Int) x%22:Unboxed(Int)) (integer.multiply x%22:Unboxed(Int) 3)) (integer.multiply x%22:Unboxed(Int) 4))
   )
 
 @export selected = \x%24:Unboxed(Int) r%25:Heap ->
   let
-    f%103:Uniform = r%25:Heap.f
-  in uncurried.call f%103:Uniform(x%24:Unboxed(Int),
+    f%101:Uniform = r%25:Heap.f
+  in uncurried.call f%101:Uniform(x%24:Unboxed(Int),
     (integer.add (integer.add (integer.multiply x%24:Unboxed(Int) x%24:Unboxed(Int)) (integer.multiply x%24:Unboxed(Int) 3)) (integer.multiply x%24:Unboxed(Int) 4))
   )
 
@@ -57,8 +57,8 @@ source: tests-integration/src/fixtures.rs
 
 @export fromMember = \x%29:Unboxed(Int) r%30:Heap ->
   let
-    f%101:Uniform = r%30:Heap.f
-  in uncurried.call f%101:Uniform(x%29:Unboxed(Int),
+    f%99:Uniform = r%30:Heap.f
+  in uncurried.call f%99:Uniform(x%29:Unboxed(Int),
     (integer.add (integer.add (integer.multiply x%29:Unboxed(Int) x%29:Unboxed(Int)) (integer.multiply x%29:Unboxed(Int) 3)) (integer.multiply x%29:Unboxed(Int) 4))
   )
 
@@ -78,13 +78,13 @@ source: tests-integration/src/fixtures.rs
 
 @export flipped = \r%51:Heap ->
   let
-    f%95:Heap = r%51:Heap.f
-  in f%95:Heap 2 1
+    f%93:Heap = r%51:Heap.f
+  in f%93:Heap 2 1
 
 @export uncurried = \r%52:Heap ->
   let
-    f%94:Heap = r%52:Heap.f
-  in f%94:Heap 1 2
+    f%92:Heap = r%52:Heap.f
+  in f%92:Heap 1 2
 
 @export run = \f%53:Heap s%54:Unboxed(Int) -> f%53:Heap s%54:Unboxed(Int)
 
@@ -107,19 +107,13 @@ source: tests-integration/src/fixtures.rs
 }
 
 @export repeated = \r%66:Heap n%70:Unboxed(Int) ->
-  (let
-    g%85:Heap = let
-      f%91:Heap = r%66:Heap.f
-    in \s%92:Unboxed(Int) -> f%91:Heap s%92:Unboxed(Int)
-  in \s%86:Unboxed(Int) ->
-    case let
-      a%87:Unboxed(Int) = g%85:Heap s%86:Unboxed(Int)
-    in let
-      f%88:Heap = r%66:Heap.f
-    in \s%90:Unboxed(Int) -> f%88:Heap a%87:Unboxed(Int) of
-      h%89:Heap ->
-        h%89:Heap s%86:Unboxed(Int))
-    n%70:Unboxed(Int)
+  let
+    f%88:Heap = r%66:Heap.f
+  in let
+    a%89:Unboxed(Int) = f%88:Heap n%70:Unboxed(Int)
+  in let
+    f%90:Heap = r%66:Heap.f
+  in f%90:Heap a%89:Unboxed(Int)
 
 @export throughEither = \r%71:Heap t%73:Heap b%72:Unboxed(Boolean) ->
   r%71:Heap.has

@@ -172,6 +172,29 @@ where
 
         let values = scrutinees.iter().map(|id| self.evaluate(environment, *id));
         let values = values.collect::<Option<Vec<_>>>()?;
+        let storage = self.storage(environment);
+
+        if let [value] = values.as_slice()
+            && let Value::Let(..) = value.as_ref()
+            && let [arm] = alternatives
+            && let [pattern] = arm.patterns.as_ref()
+            && let PatternKind::Variable(parameter) = &storage[*pattern].kind
+        {
+            let mut lets = Vec::new();
+            let result = self.strict(
+                Rc::clone(value),
+                &parameter.name,
+                parameter.representation,
+                self.call_origin.get(),
+                &mut lets,
+            )?;
+            let mut inner = environment.nested(1);
+            inner.bindings.push((parameter.id, result));
+            let body = self.evaluate(&inner, arm.expression)?;
+            self.simplified_match.set(true);
+            return Some(self.reduce(self.wrap(lets, body)));
+        }
+
         let stable = values.iter().map(|value| self.stable(value)).collect_vec();
 
         for (value, &stable) in values.iter().zip(&stable) {
@@ -180,7 +203,6 @@ where
             }
         }
 
-        let storage = self.storage(environment);
         let mut arms = Vec::new();
         'arms: for arm in alternatives {
             if arm.patterns.len() != scrutinees.len() {

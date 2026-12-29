@@ -99,11 +99,15 @@ where
                 return Some(Rc::new(Value::Recursive(LocalBinding::clone(binding), value)));
             }
             Value::Global(global) => {
-                if let GlobalId::Term(file, term) = global.id
-                    && !uncurried
-                    && let Some(known) = self.context.functional_core.known_terms.get(&(file, term))
-                {
-                    if let Some(value) = self.foreign(*known, arguments) {
+                let known = match global.id {
+                    GlobalId::Term(file, term) if !uncurried => {
+                        self.context.functional_core.known_terms.get(&(file, term)).copied()
+                    }
+                    _ => None,
+                };
+
+                if let Some(known) = known {
+                    if let Some(value) = self.foreign(known, arguments) {
                         return Some(self.reduce(value));
                     }
 
@@ -130,6 +134,23 @@ where
                     }
                     Value::Closure(..) => {
                         let result = self.apply_inner(&value, arguments, uncurried, synthetic)?;
+
+                        if known.is_some_and(KnownTerm::unfold_as_method)
+                            && let [dictionary] = arguments
+                            && matches!(dictionary.as_ref(), Value::Global(_))
+                            && self.stable(dictionary)
+                            && matches!(result.as_ref(), Value::Closure(..))
+                        {
+                            let original = Value::Call {
+                                function: Rc::clone(function),
+                                arguments: arguments.to_vec(),
+                                uncurried,
+                                synthetic,
+                                origin: self.call_origin.get(),
+                            };
+                            return Some(Rc::new(Value::Saved(Rc::new(original), result)));
+                        }
+
                         return Some(self.methods(global, arguments, result));
                     }
                     Value::Method(..) => {

@@ -137,18 +137,9 @@ export function next(dictionary) {
 export function repeated(r) {
   return (n) => {
     const f = r.f;
-    const g = (s) => {
-      return f(s);
-    };
-    const $result = (s$1) => {
-      const a = g(s$1);
-      const f$1 = r.f;
-      const $result$2 = (s$2) => f$1(a);
-      const $result$1 = $result$2;
-      const h = $result$1;
-      return h(s$1);
-    };
-    return $result(n);
+    const a = f(n);
+    const f$1 = r.f;
+    return f$1(a);
   };
 }
 export function throughEither(r) {

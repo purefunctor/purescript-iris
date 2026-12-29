@@ -39,7 +39,12 @@ strictEqual(chosen(new Set(["a"]))(new Set()), true);
 strictEqual(unwrapped(new Set(["a"]))("a"), true);
 strictEqual(matched(new Set(["a"]))("a"), true);
 
-const difference = { f: x => y => x - y };
+const difference = {
+  f(x) {
+    strictEqual(this, undefined);
+    return y => x - y;
+  }
+};
 strictEqual(flipped(difference), 1);
 strictEqual(uncurried(difference), -1);
 

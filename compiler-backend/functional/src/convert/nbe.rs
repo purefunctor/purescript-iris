@@ -31,6 +31,12 @@ use self::emit::emit;
 
 type SharedValue = Rc<Value>;
 
+impl KnownTerm {
+    fn unfold_as_method(self) -> bool {
+        matches!(self, KnownTerm::ControlCategoryIdentity)
+    }
+}
+
 #[derive(Clone, Default)]
 struct Environment {
     module: Option<Arc<Module>>,
@@ -130,6 +136,22 @@ fn direct_projection(storage: &Storage, mut id: ExpressionId) -> bool {
         id = match &storage[id].kind {
             ExpressionKind::Project { .. } => return true,
             ExpressionKind::LetPattern { body, .. } => *body,
+            ExpressionKind::Let { recursive: false, bindings, body } => {
+                let mut pending: Vec<_> =
+                    bindings.iter().map(|binding| binding.expression).collect();
+                while let Some(value) = pending.pop() {
+                    match &storage[value].kind {
+                        ExpressionKind::Literal { .. } | ExpressionKind::Local { .. } => {}
+                        ExpressionKind::Let { recursive: false, bindings, body } => {
+                            pending.extend(bindings.iter().map(|binding| binding.expression));
+                            pending.push(*body);
+                        }
+                        _ => return false,
+                    }
+                }
+
+                *body
+            }
             ExpressionKind::IfThenElse { condition, then, else_ } => {
                 match storage[*condition].kind {
                     ExpressionKind::Literal { literal: Literal::Boolean(true) } => *then,
@@ -620,7 +642,9 @@ where
         }
 
         let result = match result.as_ref() {
-            Value::Saved(_, inner) if matches!(inner.as_ref(), Value::Record(_)) => {
+            Value::Saved(_, inner)
+                if matches!(inner.as_ref(), Value::Record(_) | Value::Closure(..)) =>
+            {
                 Rc::clone(inner)
             }
             _ => result,
