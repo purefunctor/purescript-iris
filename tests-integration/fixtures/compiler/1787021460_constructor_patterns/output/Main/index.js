@@ -1,3 +1,4 @@
+import * as $foreign from "./foreign.js";
 export const Empty = "Empty";
 export const One = ($value0) => ({
   tag: "One",
@@ -81,3 +82,4 @@ export function partialBind(partialDict) {
     });
   };
 }
+export const initialFailure = $foreign["initialFailure"];

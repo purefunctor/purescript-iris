@@ -42,3 +42,5 @@ ordinaryBind = \identity -> bind identity \(Identity value) -> value
 
 partialBind :: Prim.Partial => Main.Choice Prim.Int -> Prim.Int
 partialBind = \{partialDict} -> \choice -> bind choice \(One value) -> value
+
+foreign import initialFailure :: Prim.String
