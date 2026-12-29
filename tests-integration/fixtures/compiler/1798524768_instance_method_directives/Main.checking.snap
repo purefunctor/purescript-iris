@@ -1,0 +1,80 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Terms
+direct :: Prim.Int -> Prim.Int -> Prim.Int
+applied :: Library.Box Prim.Int -> Library.Box Prim.Int -> Library.Box Prim.Int
+derived :: Library.Wrapped -> Library.Wrapped -> Library.Wrapped
+shared :: Library.Box Prim.Int -> Library.Box Prim.Int
+overridden :: Library.Wrapped -> Library.Wrapped
+partial :: Library.Box Prim.Int -> Library.Box Prim.Int -> Library.Box Prim.Int
+staged :: forall a. Library.Combine a => a -> a -> a
+throughPartial :: Library.Box Prim.Int -> Library.Box Prim.Int -> Library.Box Prim.Int
+forwarded :: Library.Count -> Library.Count -> Library.Count
+kept :: Library.Keep -> Library.Keep -> Library.Keep
+withEmpty :: forall a. Data.Monoid.Monoid a => a -> a
+emptyMember :: Library.Count -> Library.Count
+callback ::
+  Library.Count -> { f :: Data.Function.Uncurried.Fn2 Prim.Int Prim.Int Prim.Int } -> Prim.Int
+selected ::
+  Library.Count -> { f :: Data.Function.Uncurried.Fn2 Prim.Int Prim.Int Prim.Int } -> Prim.Int
+Handler :: { f :: Data.Function.Uncurried.Fn2 Prim.Int Prim.Int Prim.Int } -> Main.Handler
+select :: forall @a. Main.Select a => a -> Data.Function.Uncurried.Fn2 Prim.Int Prim.Int Prim.Int
+fromMember :: Library.Count -> Main.Handler -> Prim.Int
+method :: { has :: Prim.String -> Prim.Boolean } -> Prim.Boolean
+immediate :: { has :: Prim.String -> Prim.Boolean } -> Prim.Boolean
+composed ::
+  { has :: Prim.String -> Prim.Boolean } ->
+  (Prim.String -> Prim.String) ->
+  Prim.String ->
+  Prim.Boolean
+nested :: { has :: Prim.String -> Prim.Boolean } -> Prim.Boolean
+chosen ::
+  { has :: Prim.String -> Prim.Boolean } -> { has :: Prim.String -> Prim.Boolean } -> Prim.Boolean
+Store :: { has :: Prim.String -> Prim.Boolean } -> Main.Store
+unwrapped :: Main.Store -> Prim.String -> Prim.Boolean
+matched :: Main.Store -> Prim.String -> Prim.Boolean
+flipped :: { f :: Prim.Int -> Prim.Int -> Prim.Int } -> Prim.Int
+uncurried :: { f :: Prim.Int -> Prim.Int -> Prim.Int } -> Prim.Int
+Reader :: forall @a. (Prim.Int -> a) -> Main.Reader a
+run :: forall a. Main.Reader a -> Prim.Int -> a
+chain :: forall a b. Main.Reader a -> (a -> Main.Reader b) -> Main.Reader b
+next ::
+  forall (@m :: Prim.Type -> Prim.Type).
+    Main.Chain (m :: Prim.Type -> Prim.Type) =>
+    (forall a b.
+      (m :: Prim.Type -> Prim.Type) a ->
+      (a -> (m :: Prim.Type -> Prim.Type) b) ->
+      (m :: Prim.Type -> Prim.Type) b)
+repeated :: { f :: Prim.Int -> Prim.Int } -> Prim.Int -> Prim.Int
+throughEither ::
+  { has :: Prim.Int -> Prim.Boolean } -> (Prim.Int -> Prim.Int) -> Prim.Boolean -> Prim.Boolean
+
+Types
+Handler :: Prim.Type
+Select :: Prim.Type -> Prim.Constraint
+Store :: Prim.Type
+Reader :: Prim.Type -> Prim.Type
+Chain :: (Prim.Type -> Prim.Type) -> Prim.Constraint
+
+Classes
+class forall (a :: Prim.Type). Main.Select a
+  select :: forall @a. Main.Select a => a -> Data.Function.Uncurried.Fn2 Prim.Int Prim.Int Prim.Int
+class forall (m :: Prim.Type -> Prim.Type). Main.Chain (m :: Prim.Type -> Prim.Type)
+  next ::
+  forall (@m :: Prim.Type -> Prim.Type).
+    Main.Chain (m :: Prim.Type -> Prim.Type) =>
+    (forall a b.
+      (m :: Prim.Type -> Prim.Type) a ->
+      (a -> (m :: Prim.Type -> Prim.Type) b) ->
+      (m :: Prim.Type -> Prim.Type) b)
+
+Instances
+instance Main.Select Main.Handler
+instance Data.Functor.Functor Main.Reader
+instance Main.Chain Main.Reader
+
+Roles
+Handler = []
+Store = []
+Reader = [Representational]
