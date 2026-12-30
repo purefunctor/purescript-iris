@@ -1,0 +1,19 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Terms
+increment :: Prim.Int -> Prim.Int
+adjust :: forall @a. Main.Adjust a => a -> Prim.Int
+first :: Prim.Int -> Prim.Int
+second :: Prim.Int -> Prim.Int
+twice :: Prim.Int -> Prim.Int
+
+Types
+Adjust :: Prim.Type -> Prim.Constraint
+
+Classes
+class forall (a :: Prim.Type). Main.Adjust a
+  adjust :: forall @a. Main.Adjust a => a -> Prim.Int
+
+Instances
+instance forall a. Type.Equality.TypeEquals @Prim.Type a Prim.Int => Main.Adjust a

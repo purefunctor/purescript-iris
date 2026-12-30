@@ -1,0 +1,44 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+interface Adjust :: Prim.Type -> Prim.Constraint
+interface Adjust a where
+  increase :: a -> Prim.Int
+  decrease :: a -> Prim.Int
+
+increment :: Prim.Int -> Prim.Int
+increment = \n -> add {semiringInt} n 1
+
+decrement :: Prim.Int -> Prim.Int
+decrement = \n -> sub {ringInt} n 1
+
+dictionary adjustInt ::
+  forall a.
+  { typeEqualsDict :: Type.Equality.TypeEquals @Prim.Type a Prim.Int } =>
+  Main.Adjust a
+  where
+  increase :: a -> Prim.Int
+  increase = compose {semigroupoidFn} increment (to {typeEqualsDict})
+  decrease :: a -> Prim.Int
+  decrease = compose {semigroupoidFn} decrement (to {typeEqualsDict})
+
+up :: Prim.Int -> Prim.Int
+up = increase {adjustInt {refl}}
+
+down :: Prim.Int -> Prim.Int
+down = decrease {adjustInt {refl}}
+
+applyUp :: Prim.Int -> Prim.Int
+applyUp = \n -> up n
+
+applyDown :: Prim.Int -> Prim.Int
+applyDown = \n -> down n
+
+advanceTwice :: Prim.Int -> Prim.Int
+advanceTwice = \x -> advance (advance x 1) 2
+
+repeated :: forall a. Type.Equality.TypeEquals @Prim.Type a Prim.Int => Prim.Array a -> Prim.Int -> Prim.Array a
+repeated = \{typeEqualsDict} -> \xs -> \n -> loop (step {stepArray {typeEqualsDict}}) xs n
+
+once :: forall a. Type.Equality.TypeEquals @Prim.Type a Prim.Int => Prim.Array a -> Prim.Array a
+once = \{typeEqualsDict} -> \xs -> runFn2 (mkFn2 (step {stepArray {typeEqualsDict}})) xs 3

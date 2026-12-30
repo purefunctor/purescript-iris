@@ -1,0 +1,26 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+interface Adjust :: Prim.Type -> Prim.Constraint
+interface Adjust a where
+  adjust :: a -> Prim.Int
+
+increment :: Prim.Int -> Prim.Int
+increment = \n -> add {semiringInt} n 1
+
+dictionary adjustInt ::
+  forall a.
+  { typeEqualsDict :: Type.Equality.TypeEquals @Prim.Type a Prim.Int } =>
+  Main.Adjust a
+  where
+  adjust :: a -> Prim.Int
+  adjust = compose {semigroupoidFn} increment (to {typeEqualsDict})
+
+first :: Prim.Int -> Prim.Int
+first = adjust {adjustInt {refl}}
+
+second :: Prim.Int -> Prim.Int
+second = adjust {adjustInt {refl}}
+
+twice :: Prim.Int -> Prim.Int
+twice = \n -> first (second n)
