@@ -1,0 +1,11 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+eager :: (Data.Unit.Unit -> Prim.Int) -> Data.Maybe.Maybe Prim.Int -> Prim.Int
+eager = \f -> maybe (f unit) (add {semiringInt} 1)
+
+partial :: (Data.Unit.Unit -> Prim.Int) -> Data.Maybe.Maybe Prim.Int -> Prim.Int
+partial = \f -> maybe' f (add {semiringInt} 1)
+
+saturated :: (Data.Unit.Unit -> Prim.Int) -> Data.Maybe.Maybe Prim.Int -> Prim.Int
+saturated = \f -> \m -> maybe' f (add {semiringInt} 1) m
