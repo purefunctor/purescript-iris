@@ -34,8 +34,7 @@ export function sequenced(make) {
   };
 }
 export function accumulate(n) {
-  const $function = Control_Monad_ST_Internal.run;
-  return $function(() => {
+  return Control_Monad_ST_Internal.run(() => {
     let ref = 0 | 0;
     for (let i = 0 | 0; i < n; i++) {
       const section214 = ref;
@@ -46,8 +45,7 @@ export function accumulate(n) {
   });
 }
 export function twice(n) {
-  const $function = Control_Monad_ST_Internal.run;
-  return $function(() => {
+  return Control_Monad_ST_Internal.run(() => {
     let ref = n;
     const step = () => {
       const section259 = ref;

@@ -1,17 +1,19 @@
 ---
 source: tests-integration/src/fixtures.rs
 ---
-@export step = \x%0:Unboxed(Int) -> double (integer.add x%0:Unboxed(Int) 1)
+@export step = \x%0:Unboxed(Int) -> integer.multiply (increment x%0:Unboxed(Int)) 2
 
 @export control = step
 
-@export aliased = \x%1:Unboxed(Int) -> double (double x%1:Unboxed(Int))
+@export aliased = \x%1:Unboxed(Int) -> integer.multiply (integer.multiply x%1:Unboxed(Int) 2) 2
 
 @export partial = \x%2:Unboxed(Int) -> $specialized_Math_Tools_render_0 x%2:Unboxed(Int)
 
-@export other = \x%3:Unboxed(Int) -> $specialized_Math_Tools_render_0 (step x%3:Unboxed(Int))
+@export other = \x%3:Unboxed(Int) ->
+  $specialized_Math_Tools_render_0 (integer.multiply (increment x%3:Unboxed(Int)) 2)
 
-@export third = \x%4:Unboxed(Int) -> $specialized_Math_Tools_render_0 (control x%4:Unboxed(Int))
+@export third = \x%4:Unboxed(Int) ->
+  $specialized_Math_Tools_render_0 (integer.multiply (integer.add x%4:Unboxed(Int) 1) 2)
 
 @export full = \x%5:Unboxed(Int) suffix%6:Heap ->
   string.append (showIntImpl x%5:Unboxed(Int)) suffix%6:Heap

@@ -159,6 +159,10 @@ where
                 let value = self.unfold(global, arguments.len())?;
                 match value.as_ref() {
                     Value::Global(_) => {
+                        if self.is_qualified(function) {
+                            self.qualified.borrow_mut().push(Rc::clone(&value));
+                        }
+
                         let call = self.apply(value, arguments.to_vec(), uncurried, synthetic)?;
                         return Some(self.reduce(call));
                     }

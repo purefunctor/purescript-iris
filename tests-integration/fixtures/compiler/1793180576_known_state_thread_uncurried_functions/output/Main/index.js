@@ -5,8 +5,7 @@ export function addToReference(reference, amount) {
   return reference.value = $value;
 }
 export function addTwice(value) {
-  const $function = Control_Monad_ST_Internal.run;
-  return $function(() => {
+  return Control_Monad_ST_Internal.run(() => {
     const reference = { value };
     addToReference(reference, 2 | 0);
     return addToReference(reference, 3 | 0);

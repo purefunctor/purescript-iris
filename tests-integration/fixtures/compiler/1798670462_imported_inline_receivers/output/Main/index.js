@@ -1,30 +1,41 @@
 import * as Receiver from "../Receiver/index.js";
 export function checked(x) {
-  return Receiver.checked(x);
+  const inspect = Receiver.inspect;
+  const $result = inspect(x);
+  return $result + (1 | 0) | 0;
 }
 export function directAlias(x) {
-  return Receiver.inspectAlias(x);
+  return Receiver.inspect(x);
 }
 export function repeated(x) {
-  return Receiver.checked(Receiver.checked(x));
+  const inspect = Receiver.inspect;
+  const $result$1 = inspect(x);
+  const $result = inspect($result$1 + (1 | 0) | 0);
+  return $result + (1 | 0) | 0;
 }
 export function viaAlias(x) {
-  return Receiver.viaAlias(x);
+  const inspect = Receiver.inspect;
+  return inspect(x);
 }
 export function viaPartial(x) {
-  return Receiver.viaPartial(x);
+  const partial = Receiver.partial;
+  const $result = partial(x);
+  return $result + (1 | 0) | 0;
 }
 export function callback(x) {
-  return Receiver.invoke(Receiver.inspect)(x);
+  const inspect = Receiver.inspect;
+  return inspect(x);
 }
 export function nested(x) {
-  return Receiver.inspect(Receiver.invoke(Receiver.inspect)(x));
+  const inspect = Receiver.inspect;
+  const $result = inspect(x);
+  return Receiver.inspect($result);
 }
 export function uncurried(x) {
-  const $function = Receiver.difference;
+  const difference = Receiver.difference;
   const n = Receiver.inspect(x);
   const $result = n + n | 0;
-  return $function($result, 3 | 0);
+  return difference($result, 3 | 0);
 }
 export function run(f) {
   return (x) => {
@@ -32,8 +43,9 @@ export function run(f) {
   };
 }
 export function composed(x) {
-  return Receiver.composeWith((n) => n + (1 | 0) | 0)(x);
+  const partial = Receiver.partial;
+  return /* @__PURE__ */ partial(x + (1 | 0) | 0);
 }
 export function addLimit(x) {
-  return Receiver.addLimit(x);
+  return x + Receiver.limit | 0;
 }

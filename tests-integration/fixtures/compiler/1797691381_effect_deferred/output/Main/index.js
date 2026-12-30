@@ -216,9 +216,8 @@ export function register(save) {
         }
       };
     });
-    const $function$1 = Data_Function.const;
     const $value = Data_Unit.unit;
-    const $action = $function($function$1(() => {
+    const $action = $function(Data_Function.const(() => {
       return $value;
     }));
     return () => {

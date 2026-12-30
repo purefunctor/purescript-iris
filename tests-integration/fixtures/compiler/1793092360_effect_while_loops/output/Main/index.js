@@ -41,13 +41,12 @@ export function countUntil(limit) {
   };
 }
 export function doubleUntil(limit) {
-  const $function = Control_Monad_ST_Internal.run;
-  return $function(() => {
+  return Control_Monad_ST_Internal.run(() => {
     let value = 1 | 0;
-    const $function$1 = (section233) => section233 < limit;
+    const $function = (section233) => section233 < limit;
     while (true) {
       let $condition;
-      $condition = $function$1(value);
+      $condition = $function(value);
       if (!$condition) {
         break;
       }

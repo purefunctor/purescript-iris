@@ -1,22 +1,46 @@
 ---
 source: tests-integration/src/fixtures.rs
 ---
-@export checked = \x%0:Unboxed(Int) -> checked x%0:Unboxed(Int)
+@export checked = \x%0:Unboxed(Int) ->
+  integer.add (let
+    inspect%24:Heap = inspect
+  in inspect%24:Heap x%0:Unboxed(Int)) 1
 
-@export directAlias = \x%1:Unboxed(Int) -> inspectAlias x%1:Unboxed(Int)
+@export directAlias = \x%1:Unboxed(Int) -> inspect x%1:Unboxed(Int)
 
-@export repeated = \x%2:Unboxed(Int) -> checked (checked x%2:Unboxed(Int))
+@export repeated = \x%2:Unboxed(Int) ->
+  integer.add (let
+    inspect%22:Heap = inspect
+  in inspect%22:Heap
+    (integer.add (let
+      inspect%23:Heap = inspect
+    in inspect%23:Heap x%2:Unboxed(Int)) 1)) 1
 
-@export viaAlias = \x%3:Unboxed(Int) -> viaAlias x%3:Unboxed(Int)
+@export viaAlias = \x%3:Unboxed(Int) ->
+  let
+    inspect%20:Heap = inspect
+  in inspect%20:Heap x%3:Unboxed(Int)
 
-@export viaPartial = \x%4:Unboxed(Int) -> viaPartial x%4:Unboxed(Int)
+@export viaPartial = \x%4:Unboxed(Int) ->
+  integer.add (let
+    partial%19:Heap = partial
+  in partial%19:Heap x%4:Unboxed(Int)) 1
 
-@export callback = \x%5:Unboxed(Int) -> invoke inspect x%5:Unboxed(Int)
+@export callback = \x%5:Unboxed(Int) ->
+  let
+    inspect%18:Heap = inspect
+  in inspect%18:Heap x%5:Unboxed(Int)
 
-@export nested = \x%6:Unboxed(Int) -> inspect (invoke inspect x%6:Unboxed(Int))
+@export nested = \x%6:Unboxed(Int) ->
+  inspect
+    (let
+      inspect%17:Heap = inspect
+    in inspect%17:Heap x%6:Unboxed(Int))
 
 @export uncurried = \x%8:Unboxed(Int) ->
-  uncurried.call difference((let
+  let
+    difference%16:Heap = difference
+  in uncurried.call difference%16:Heap((let
       n%7:Unboxed(Int) = inspect x%8:Unboxed(Int)
     in integer.add n%7:Unboxed(Int) n%7:Unboxed(Int)),
     3)
@@ -24,6 +48,8 @@ source: tests-integration/src/fixtures.rs
 @export run = \f%9:Heap x%10:Unboxed(Int) -> f%9:Heap x%10:Unboxed(Int)
 
 @export composed = \x%12:Unboxed(Int) ->
-  composeWith (\n%11:Unboxed(Int) -> integer.add n%11:Unboxed(Int) 1) x%12:Unboxed(Int)
+  let
+    partial%14:Heap = partial
+  in partial%14:Heap (integer.add x%12:Unboxed(Int) 1)
 
-@export addLimit = \x%13:Unboxed(Int) -> addLimit x%13:Unboxed(Int)
+@export addLimit = \x%13:Unboxed(Int) -> integer.add x%13:Unboxed(Int) limit

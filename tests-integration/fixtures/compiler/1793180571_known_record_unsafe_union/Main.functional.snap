@@ -6,4 +6,6 @@ source: tests-integration/src/fixtures.rs
 @export literalUnionFn = \value%1:Unboxed(Int) -> { x: 1, y: value%1:Unboxed(Int), z: 30 }
 
 @export unionWithLiteral = \right%2:Heap ->
-  uncurried.call unsafeUnionFn({ x: 1, y: 2 }, right%2:Heap)
+  let
+    unsafeUnionFn%3:Heap = unsafeUnionFn
+  in uncurried.call unsafeUnionFn%3:Heap({ x: 1, y: 2 }, right%2:Heap)

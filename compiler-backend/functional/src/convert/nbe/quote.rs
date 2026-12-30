@@ -347,6 +347,65 @@ where
         }
     }
 
+    pub fn is_qualified(&self, value: &SharedValue) -> bool {
+        self.qualified.borrow().iter().any(|head| Rc::ptr_eq(head, value))
+    }
+
+    pub fn needs_detachment(&self, value: &SharedValue) -> bool {
+        let Value::Global(global) = value.as_ref() else { return false };
+        if file(global.id) == self.context.file_id || self.is_qualified(value) {
+            return false;
+        }
+
+        let mut id = global.id;
+        for _ in self.depth.get()..48 {
+            let Some(module) = self.module(file(id)) else { return true };
+            let indices = self.definitions.indices.borrow();
+            let Some(declaration) =
+                indices.get(&id).and_then(|&index| module.declarations.get(index))
+            else {
+                return true;
+            };
+            if id == global.id && !declaration.exported {
+                return false;
+            }
+
+            let DeclarationKind::Value(root) = declaration.kind else { return true };
+            match &module.storage[root].kind {
+                ExpressionKind::Abstraction { .. }
+                | ExpressionKind::UncurriedAbstraction { .. } => return false,
+                ExpressionKind::Global { global } => id = global.id,
+                _ => return true,
+            }
+        }
+
+        true
+    }
+
+    fn detach_call(&self, mut call: Value) -> Option<Value> {
+        if !self.forced.get() && matches!(call, Value::Call { uncurried: false, .. }) {
+            return Some(call);
+        }
+
+        let (function, origin) = match &mut call {
+            Value::Call { function, origin, .. } | Value::EffectCall(function, _, origin) => {
+                (function, *origin)
+            }
+            _ => return Some(call),
+        };
+        if !self.needs_detachment(function) {
+            return Some(call);
+        }
+
+        let Value::Global(global) = function.as_ref() else { return None };
+        let parameter = self.fresh(SmolStr::clone(&global.item_name), Representation::Heap)?;
+        let local = Rc::new(Value::Local(Parameter::clone(&parameter), origin));
+        let value = std::mem::replace(function, local);
+        let binding = LocalBinding { parameter, value, origin };
+
+        Some(Value::Let(binding, Rc::new(call)))
+    }
+
     fn can_substitute_callee(&self, value: &Value) -> bool {
         match value {
             Value::Original(id) => {
@@ -544,8 +603,15 @@ where
                             {
                                 Some(first)
                             }
-                            Value::Let(LocalBinding { value: first, .. }, _)
-                            | Value::Project(first, _)
+                            Value::Let(binding, body) => match binding.value.as_ref() {
+                                Value::Global(global)
+                                    if file(global.id) != self.context.file_id =>
+                                {
+                                    Some(body)
+                                }
+                                _ => Some(&mut binding.value),
+                            },
+                            Value::Project(first, _)
                             | Value::Unary(_, first)
                             | Value::Branch(first, _, _)
                             | Value::Binary(
@@ -616,7 +682,7 @@ where
                     origin: *origin,
                 };
 
-                (call, cost)
+                (self.detach_call(call)?, cost)
             }
             Value::Construct(global, arguments) => {
                 self.visible(global)?;
@@ -708,7 +774,7 @@ where
                             origin: *origin,
                         };
 
-                        (parameter, Rc::new(body), 4)
+                        (parameter, Rc::new(self.detach_call(body)?), 4)
                     }
                     _ => return None,
                 };
@@ -727,7 +793,7 @@ where
             Value::EffectCall(function, arguments, origin) => {
                 let function = child(function)?;
                 let actual = arguments.iter().map(child).collect::<Option<_>>()?;
-                (Value::EffectCall(function, actual, *origin), 3)
+                (self.detach_call(Value::EffectCall(function, actual, *origin))?, 3)
             }
             Value::Reflect(_)
             | Value::Method(..)

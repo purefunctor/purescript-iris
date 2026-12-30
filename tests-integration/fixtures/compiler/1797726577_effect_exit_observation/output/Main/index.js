@@ -35,7 +35,6 @@ function interrupt(wait) {
                 return {
                   tag: "Run",
                   _1: () => {
-                    const $function = Iris_Effect_Eff.fork;
                     const effArgument$1 = Iris_Effect_Deferred.await(gate);
                     const $result = (environment$1) => {
                       return {
@@ -61,7 +60,7 @@ function interrupt(wait) {
                         }
                       };
                     };
-                    const effArgument = $function($result);
+                    const effArgument = Iris_Effect_Eff.fork($result);
                     return {
                       tag: "Bind",
                       _1: effArgument(environment),
@@ -77,8 +76,7 @@ function interrupt(wait) {
                                 return {
                                   tag: "Run",
                                   _1: () => {
-                                    const $function$1 = Data_Functor.void(Iris_Effect_Eff.functorEff);
-                                    const $function$2 = Iris_Effect_Eff.fork;
+                                    const $function = Data_Functor.void(Iris_Effect_Eff.functorEff);
                                     const effArgument$5 = Iris_Effect_Eff.await(child);
                                     const $result$1 = (environment$2) => {
                                       return {
@@ -104,7 +102,7 @@ function interrupt(wait) {
                                         }
                                       };
                                     };
-                                    const effArgument$4 = /* @__PURE__ */ $function$1($function$2($result$1));
+                                    const effArgument$4 = /* @__PURE__ */ $function(Iris_Effect_Eff.fork($result$1));
                                     const join = ($unit$1) => {
                                       const effArgument$7 = Iris_Effect_Deferred.complete(gate)(Data_Unit.unit);
                                       const $value = {

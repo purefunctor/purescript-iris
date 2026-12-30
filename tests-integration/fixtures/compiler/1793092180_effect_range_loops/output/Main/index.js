@@ -38,8 +38,7 @@ export function sumWithFunction(end) {
   };
 }
 export function productRange(end) {
-  const $function = Control_Monad_ST_Internal.run;
-  return $function(() => {
+  return Control_Monad_ST_Internal.run(() => {
     let total = 1 | 0;
     for (let index = 1 | 0; index < end; index++) {
       const section210 = total;

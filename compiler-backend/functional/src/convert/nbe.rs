@@ -18,11 +18,12 @@ use smol_str::SmolStr;
 use crate::optimize::{EffectPosition, ExpressionVisitation, for_each_evaluated_child, local_uses};
 use crate::tree::{
     BinaryOperator, Declaration, DeclarationKind, EffectExpression, ExpressionId, ExpressionKind,
-    Field, FieldIdentity, Global, GlobalId, InstanceIdentity, Literal, LocalId, MethodDirective,
-    Module, Origin, Parameter, PatternId, PatternKind, PrimitiveType, Representation, Storage,
-    SynthesizedEvidence, UnaryOperator,
+    Field, FieldIdentity, Global, GlobalId, InstanceIdentity, Literal, LocalId, Module, Origin,
+    Parameter, PatternId, PatternKind, PrimitiveType, Representation, Storage, SynthesizedEvidence,
+    UnaryOperator,
 };
 
+use super::inline::Directives;
 use super::known::KnownTerm;
 use super::{Context, ConversionResult};
 
@@ -221,8 +222,7 @@ fn direct_target(storage: &Storage, mut id: ExpressionId) -> Option<ExpressionId
 
 struct Definitions<'a> {
     local: &'a [Declaration],
-    directives: &'a FxHashMap<GlobalId, usize>,
-    methods: &'a [MethodDirective],
+    directives: &'a Directives<'a>,
     closure_uses: &'a FxHashMap<GlobalId, usize>,
     modules: RefCell<FxHashMap<FileId, Option<Arc<Module>>>>,
     indices: RefCell<FxHashMap<GlobalId, usize>>,
@@ -235,6 +235,7 @@ struct Evaluator<'a, 'c, Q> {
     definitions: &'a Definitions<'a>,
     detached: &'a FxHashSet<LocalId>,
     new_detached: RefCell<Vec<LocalId>>,
+    qualified: RefCell<Vec<SharedValue>>,
 
     next: Cell<u32>,
     fuel: Cell<usize>,
@@ -259,8 +260,7 @@ struct Evaluator<'a, 'c, Q> {
 pub fn normalize<Q>(
     context: &mut Context<'_, Q>,
     declarations: &[Declaration],
-    directives: &FxHashMap<GlobalId, usize>,
-    methods: &[MethodDirective],
+    directives: &Directives<'_>,
     closure_uses: &FxHashMap<GlobalId, usize>,
 ) -> ConversionResult<FxHashSet<GlobalId>>
 where
@@ -272,7 +272,6 @@ where
     let definitions = Definitions {
         local: declarations,
         directives,
-        methods,
         closure_uses,
         indices: RefCell::new(indices.collect()),
         foreign: RefCell::default(),
@@ -301,7 +300,7 @@ where
             let entry = (root, 0, generated, EffectPosition::Constructed, recursive, false);
 
             if let GlobalId::Term(_, term) = id
-                && directives.get(&id) == Some(&0)
+                && directives.local.get(&id) == Some(&0)
                 && !worker(root, &context.storage)
             {
                 initializers.insert(term, entry);
@@ -368,6 +367,7 @@ where
                 definitions: &definitions,
                 detached: &detached,
                 new_detached: RefCell::default(),
+                qualified: RefCell::default(),
 
                 next: Cell::new(context.next_local),
                 fuel: Cell::new(4096),
@@ -395,6 +395,14 @@ where
             if normal.is_none() && evaluator.expanded_match.get() {
                 evaluator = new_evaluator(false);
                 normal = evaluator.normal_form(id, round == 0, generated, position);
+            }
+
+            if callee
+                && evaluator.forced.get()
+                && let Some(value) = &normal
+                && evaluator.needs_detachment(value)
+            {
+                normal = None;
             }
 
             if let Some(error) = definitions.error.take() {
@@ -547,11 +555,14 @@ where
         }
 
         let DeclarationKind::Value(root) = declaration.kind else { return None };
-        let directives =
-            module.as_ref().map_or(self.definitions.directives, |module| &module.directives);
+        let directives = self.definitions.directives;
+        let minimum = match &module {
+            Some(module) => directives.imported(module, global),
+            None => directives.local.get(&id).copied(),
+        };
 
-        if let Some(minimum) = directives.get(&id) {
-            if arity < *minimum {
+        if let Some(minimum) = minimum {
+            if arity < minimum {
                 return None;
             }
 
@@ -573,7 +584,7 @@ where
         let module = self.definitions.modules.borrow().get(&file(global.id)).cloned().flatten();
         let module = module.as_deref();
         let name = module.map_or(&self.context.module_name, |module| &module.name);
-        let local = self.definitions.methods;
+        let local = self.definitions.directives.methods.as_slice();
         let exports = module.map_or(local, |module| &module.method_directives);
         let exported = exports.iter().filter(|rule| rule.module.is_none());
         let overrides = local.iter().filter(|rule| rule.module.as_ref() == Some(name));
@@ -660,11 +671,11 @@ where
             ) = self.context.functional_core.known_terms.get(&(file, term))
             && *n == arity
             && let [argument] = arguments.as_ref()
-            && let ExpressionKind::Global { global: target } = &storage[*argument].kind
+            && matches!(storage[*argument].kind, ExpressionKind::Global { .. })
         {
             return Some(Rc::new(Value::Call {
                 function: Rc::new(Value::Global(Global::clone(head))),
-                arguments: vec![Rc::new(Value::Global(Global::clone(target)))],
+                arguments: vec![self.evaluate(&environment, *argument)?],
                 uncurried: false,
                 synthetic: false,
                 origin: self.call_origin.get(),
@@ -694,6 +705,18 @@ where
             }
             _ => return None,
         };
+
+        if self.definitions.closure_uses.contains_key(&global.id)
+            && let Value::Call { function, arguments, uncurried: false, .. } = result.as_ref()
+            && let Value::Global(head) = function.as_ref()
+            && let Some(module) = self.module(file(head.id))
+            && let Some(minimum) = self.definitions.directives.imported(&module, head)
+            && arguments.len() < minimum
+            && arguments.len() + arity >= minimum
+            && arguments.iter().all(|argument| self.stable(argument))
+        {
+            return Some(result);
+        }
 
         if !self.stable(&result) {
             return None;

@@ -6,9 +6,8 @@ import "../Effect/index.js";
 import * as Library from "../Library/index.js";
 import { pushImpl as Data_Array_ST_pushImpl, unsafeFreezeImpl as Data_Array_ST_unsafeFreezeImpl } from "../Data.Array.ST/foreign.js";
 export function append(xs) {
-  const $function = Control_Monad_ST_Internal.run;
   const $action = Data_Array_ST.new;
-  return $function(() => {
+  return Control_Monad_ST_Internal.run(() => {
     const arr = $action();
     const $length = xs.length;
     for (let $index = 0; $index < $length; $index++) {
@@ -28,9 +27,8 @@ export function callbacks(f) {
   ];
 }
 export function indexed(xs) {
-  const $function = Control_Monad_ST_Internal.run;
   const $action = Data_Array_ST.new;
-  return $function(() => {
+  return Control_Monad_ST_Internal.run(() => {
     const arr = $action();
     const $length = xs.length;
     for (let $index = 0; $index < $length; $index++) {
@@ -41,8 +39,8 @@ export function indexed(xs) {
     }
     const len$1 = Data_Array_ST_pushImpl(7 | 0, arr);
     Data_Array_ST_pushImpl(len$1, arr);
-    const $function$1 = Library.twice(Control_Monad_ST_Internal.bindST);
-    const action = /* @__PURE__ */ $function$1(() => {
+    const $function = Library.twice(Control_Monad_ST_Internal.bindST);
+    const action = /* @__PURE__ */ $function(() => {
       return Data_Array_ST_pushImpl(8 | 0, arr);
     })((len$2) => {
       const $argument$1 = len$2 + (10 | 0) | 0;

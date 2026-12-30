@@ -60,7 +60,6 @@ const pause = /* @__PURE__ */ (() => {
   });
 })();
 export const runLowered = /* @__PURE__ */ (() => {
-  const $function = Iris_Effect_Eff.run;
   const effArgument = Iris_Effect_Environment_insertKey("Main.Offset")(3 | 0)(Iris_Effect_Environment.none);
   const effArgument$1 = /* @__PURE__ */ lowered({ getService: (environment) => environment["Main.Offset"] });
   const $result = (environment$1) => {
@@ -71,7 +70,7 @@ export const runLowered = /* @__PURE__ */ (() => {
       }
     };
   };
-  return $function($result);
+  return Iris_Effect_Eff.run($result);
 })();
 export const runGeneric = /* @__PURE__ */ (() => {
   return Iris_Effect_Eff.run(/* @__PURE__ */ generic(Iris_Effect_Eff.monadEff)((composeArgument) => {
