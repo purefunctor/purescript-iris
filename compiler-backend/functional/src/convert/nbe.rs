@@ -257,6 +257,15 @@ struct Evaluator<'a, 'c, Q> {
     uses: &'a RefCell<FxHashMap<LocalId, usize>>,
 }
 
+struct PendingExpression {
+    id: ExpressionId,
+    round: u8,
+    generated: Option<GlobalId>,
+    position: EffectPosition,
+    recursive_worker: bool,
+    callee: bool,
+}
+
 pub fn normalize<Q>(
     context: &mut Context<'_, Q>,
     declarations: &[Declaration],
@@ -296,8 +305,15 @@ where
             let id = declaration.global.id;
             let generated =
                 (!declaration.exported && matches!(id, GlobalId::Generated(..))).then_some(id);
-            let recursive = declaration.recursive_group.is_some();
-            let entry = (root, 0, generated, EffectPosition::Constructed, recursive, false);
+
+            let entry = PendingExpression {
+                id: root,
+                round: 0,
+                generated,
+                position: EffectPosition::Constructed,
+                recursive_worker: declaration.recursive_group.is_some(),
+                callee: false,
+            };
 
             if let GlobalId::Term(_, term) = id
                 && directives.local.get(&id) == Some(&0)
@@ -313,7 +329,7 @@ where
     if !initializers.is_empty() {
         let grouped = context.queries.grouped(context.file_id)?;
         let terms = grouped.term_scc.iter().rev().flat_map(|group| group.as_slice());
-        pending.extend(terms.filter_map(|term| initializers.get(term).copied()));
+        pending.extend(terms.filter_map(|term| initializers.remove(term)));
     }
 
     let original_count = context.storage.expression_count();
@@ -326,7 +342,9 @@ where
     let mut captures = Vec::new();
     let mut detached = FxHashSet::default();
 
-    while let Some((id, mut round, generated, position, recursive_worker, callee)) = pending.pop() {
+    while let Some(entry) = pending.pop() {
+        let PendingExpression { id, mut round, generated, position, .. } = entry;
+
         if !visited.insert(&context.storage, id) {
             continue;
         }
@@ -376,7 +394,7 @@ where
                 forced: Cell::new(false),
                 reductions: Cell::new(0),
                 callbacks: Cell::new(0),
-                recursive_worker,
+                recursive_worker: entry.recursive_worker,
                 reify_method: false,
                 ordering: None,
                 expand_matches,
@@ -397,7 +415,7 @@ where
                 normal = evaluator.normal_form(id, round == 0, generated, position);
             }
 
-            if callee
+            if entry.callee
                 && evaluator.forced.get()
                 && let Some(value) = &normal
                 && evaluator.needs_detachment(value)
@@ -410,7 +428,7 @@ where
             }
 
             let Some(normal) = normal else { break };
-            if callee
+            if entry.callee
                 && evaluator.projects_field(&normal)
                 && (matches!(normal.as_ref(), Value::Let(..)) || !direct_projection(storage, id))
             {
@@ -450,14 +468,15 @@ where
 
         for_each_evaluated_child(kind, position, |child, evaluation| {
             let original = (child.into_raw().into_u32() as usize) < original_count;
-            pending.push((
-                child,
-                if original { 0 } else { round },
-                None,
-                evaluation.effect_position,
-                recursive_worker || recursive_binding.is_some_and(|body| child != body),
-                callee == Some(child),
-            ));
+            pending.push(PendingExpression {
+                id: child,
+                round: if original { 0 } else { round },
+                generated: None,
+                position: evaluation.effect_position,
+                recursive_worker: entry.recursive_worker
+                    || recursive_binding.is_some_and(|body| child != body),
+                callee: callee == Some(child),
+            });
         });
     }
 
