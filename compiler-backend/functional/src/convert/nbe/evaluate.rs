@@ -525,7 +525,7 @@ where
                     if self.stable(&value) {
                         self.reductions.set(reductions);
                         let value = match value.as_ref() {
-                            Value::Saved(_, inner) => Rc::clone(inner),
+                            Value::Saved(_, inner) | Value::Method(0, inner) => Rc::clone(inner),
                             _ => value,
                         };
                         return Some(Rc::new(Value::Saved(original, value)));

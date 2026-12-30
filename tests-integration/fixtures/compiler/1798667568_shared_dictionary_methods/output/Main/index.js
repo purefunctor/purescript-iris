@@ -1,5 +1,5 @@
 import "../Data.Function.Uncurried/index.js";
-import * as Steps from "../Steps/index.js";
+import "../Steps/index.js";
 import * as Type_Equality from "../Type.Equality/index.js";
 import { arrayMap as Data_Functor_arrayMap } from "../Data.Functor/foreign.js";
 export function increment(n) {
@@ -25,13 +25,13 @@ export function adjustInt(typeEqualsAIntDict) {
   };
 }
 export function applyUp(n) {
-  return up(n);
+  return /* @__PURE__ */ increment(n);
 }
 export function applyDown(n) {
-  return down(n);
+  return /* @__PURE__ */ decrement(n);
 }
 export function advanceTwice(x) {
-  return Steps.advance(Steps.advance(x)(1 | 0))(2 | 0);
+  return (((x * (3 | 0) | 0) + (1 | 0) | 0) * (3 | 0) | 0) + (2 | 0) | 0;
 }
 export function repeated(typeEqualsAIntDict) {
   return (xs) => {

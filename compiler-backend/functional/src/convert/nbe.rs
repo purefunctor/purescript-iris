@@ -682,19 +682,36 @@ where
             }));
         }
 
+        let selection = match &storage[root].kind {
+            ExpressionKind::Project { field, .. } => {
+                arity > 0
+                    && matches!(global.id, GlobalId::Term(..))
+                    && matches!(field.identity, FieldIdentity::Member(..))
+            }
+            ExpressionKind::Application { function, arguments, synthetic: true } => {
+                arity > 0
+                    && matches!(global.id, GlobalId::Term(..))
+                    && arguments.len() == 1
+                    && matches!(storage[*function].kind, ExpressionKind::Global { .. })
+            }
+            _ => false,
+        };
+
         let result = match storage[root].kind {
             ExpressionKind::Abstraction { .. }
             | ExpressionKind::UncurriedAbstraction { .. }
             | ExpressionKind::Literal { .. }
             | ExpressionKind::Global { .. } => self.evaluate(&environment, root)?,
             ref kind
-                if matches!(
-                    global.id,
-                    GlobalId::Generated(..) | GlobalId::Instance(InstanceIdentity::Derived(..))
-                ) || matches!(
-                    kind,
-                    ExpressionKind::Record { .. } | ExpressionKind::Construct { .. }
-                ) =>
+                if selection
+                    || matches!(
+                        global.id,
+                        GlobalId::Generated(..) | GlobalId::Instance(InstanceIdentity::Derived(..))
+                    )
+                    || matches!(
+                        kind,
+                        ExpressionKind::Record { .. } | ExpressionKind::Construct { .. }
+                    ) =>
             {
                 if !self.active.borrow_mut().insert(global.id) {
                     return None;
@@ -705,6 +722,10 @@ where
             }
             _ => return None,
         };
+
+        if selection && !matches!(result.as_ref(), Value::Method(minimum, _) if arity >= *minimum) {
+            return None;
+        }
 
         if self.definitions.closure_uses.contains_key(&global.id)
             && let Value::Call { function, arguments, uncurried: false, .. } = result.as_ref()

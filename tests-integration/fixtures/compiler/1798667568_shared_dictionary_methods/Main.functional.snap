@@ -25,11 +25,12 @@ source: tests-integration/src/fixtures.rs
 
 @export down = decrease adjustIntDict
 
-@export applyUp = \n%9:Unboxed(Int) -> up n%9:Unboxed(Int)
+@export applyUp = \n%9:Unboxed(Int) -> increment n%9:Unboxed(Int)
 
-@export applyDown = \n%10:Unboxed(Int) -> down n%10:Unboxed(Int)
+@export applyDown = \n%10:Unboxed(Int) -> decrement n%10:Unboxed(Int)
 
-@export advanceTwice = \x%11:Unboxed(Int) -> advance (advance x%11:Unboxed(Int) 1) 2
+@export advanceTwice = \x%11:Unboxed(Int) ->
+  integer.add (integer.multiply (integer.add (integer.multiply x%11:Unboxed(Int) 3) 1) 3) 2
 
 @export repeated = \typeEqualsAIntDict%12:Heap ->
   \xs%13:Heap n%14:Unboxed(Int) ->
