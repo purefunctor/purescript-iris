@@ -38,6 +38,7 @@ use checking::CheckedModule;
 use documenting::DocumentedModule;
 use files::{FileId, ForeignFileCandidates, ForeignFileId};
 use foreign_javascript::{ForeignModule, ForeignValidation};
+use foreign_types::ForeignBinding;
 use graph::SnapshotGraph;
 use indexing::IndexedModule;
 use line_index::LineIndex;
@@ -1754,18 +1755,11 @@ impl functional_convert::ExternalQueries for QueryEngine {
         QueryEngine::functional(self, file_id)
     }
 
-    fn foreign_constant(&self, file_id: FileId, name: &str) -> QueryResult<bool> {
-        let Some(id) = self.foreign_file(file_id) else { return Ok(false) };
-        let Some(module) = self.foreign_module(id)? else { return Ok(false) };
+    fn foreign_binding(&self, file_id: FileId, name: &str) -> QueryResult<ForeignBinding> {
+        let Some(id) = self.foreign_file(file_id) else { return Ok(ForeignBinding::default()) };
+        let Some(module) = self.foreign_module(id)? else { return Ok(ForeignBinding::default()) };
 
-        Ok(module.constants.contains(name))
-    }
-
-    fn foreign_ignores_receiver(&self, file_id: FileId, name: &str) -> QueryResult<bool> {
-        let Some(id) = self.foreign_file(file_id) else { return Ok(false) };
-        let Some(module) = self.foreign_module(id)? else { return Ok(false) };
-
-        Ok(module.receiver_independent.contains(name))
+        Ok(module.binding(name))
     }
 }
 
@@ -1774,20 +1768,13 @@ impl javascript::ExternalQueries for QueryEngine {
         Ok(QueryEngine::foreign_file(self, file_id))
     }
 
-    fn foreign_pure_prefix(&self, file_id: FileId, name: &str) -> QueryResult<usize> {
-        let Some(id) = self.foreign_file(file_id) else { return Ok(0) };
-        let Some(module) = self.foreign_module(id)? else { return Ok(0) };
-
-        Ok(module.pure_prefixes.get(name).copied().unwrap_or_default())
-    }
-
     fn foreign_forwarders(
         &self,
         file_id: FileId,
     ) -> QueryResult<Vec<(functional::tree::GlobalId, usize)>> {
         let Some(id) = self.foreign_file(file_id) else { return Ok(Vec::new()) };
         let Some(module) = self.foreign_module(id)? else { return Ok(Vec::new()) };
-        if module.forwarders.is_empty() {
+        if module.bindings.values().all(|binding| binding.forwarding_arity.is_none()) {
             return Ok(Vec::new());
         }
 
@@ -1797,8 +1784,8 @@ impl javascript::ExternalQueries for QueryEngine {
                 return None;
             }
 
-            let arity = module.forwarders.get(item.name.as_ref()?)?;
-            Some((functional::tree::GlobalId::Term(file_id, term), *arity))
+            let arity = module.binding(item.name.as_ref()?).forwarding_arity?;
+            Some((functional::tree::GlobalId::Term(file_id, term), arity))
         });
         Ok(forwarders.collect())
     }

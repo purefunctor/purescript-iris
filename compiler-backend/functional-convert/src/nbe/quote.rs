@@ -465,12 +465,12 @@ where
             return None;
         }
 
-        match self.context.queries.foreign_constant(id, &declaration.global.item_name) {
-            Ok(true) => {
+        match self.context.queries.foreign_binding(id, &declaration.global.item_name) {
+            Ok(binding) if binding.stable => {
                 self.definitions.foreign.borrow_mut().insert(global.id);
                 Some(())
             }
-            Ok(false) => None,
+            Ok(_) => None,
             Err(error) => {
                 self.definitions.error.replace(Some(error));
                 None
@@ -521,8 +521,8 @@ where
 
             if let DeclarationKind::Foreign { .. } = declaration.kind {
                 let name = &declaration.global.item_name;
-                return match self.context.queries.foreign_ignores_receiver(file(id), name) {
-                    Ok(independent) => !independent,
+                return match self.context.queries.foreign_binding(file(id), name) {
+                    Ok(binding) => !binding.receiver_independent,
                     Err(error) => {
                         self.definitions.error.replace(Some(error));
                         true

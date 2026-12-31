@@ -7,6 +7,7 @@ license.workspace = true
 [dependencies]
 building-types = { version = "0.1.0", path = "../../compiler-core/building-types" }
 files = { version = "0.1.0", path = "../../compiler-core/files" }
+foreign-types = { version = "0.1.0", path = "../foreign-types" }
 indexing = { version = "0.1.0", path = "../../compiler-frontend/indexing" }
 oxc_allocator = "=0.151.0"
 oxc_ast = "=0.151.0"

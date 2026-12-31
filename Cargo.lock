@@ -249,6 +249,7 @@ dependencies = [
  "documenting",
  "files",
  "foreign-javascript",
+ "foreign-types",
  "functional",
  "functional-convert",
  "indexing",
@@ -1027,6 +1028,7 @@ version = "0.1.0"
 dependencies = [
  "building-types",
  "files",
+ "foreign-types",
  "indexing",
  "oxc_allocator",
  "oxc_ast",
@@ -1037,6 +1039,10 @@ dependencies = [
  "smol_str",
  "unicode-id-start",
 ]
+
+[[package]]
+name = "foreign-types"
+version = "0.1.0"
 
 [[package]]
 name = "form_urlencoded"
@@ -1098,6 +1104,7 @@ dependencies = [
  "building-types",
  "checking",
  "files",
+ "foreign-types",
  "functional",
  "indexing",
  "itertools 0.15.0",

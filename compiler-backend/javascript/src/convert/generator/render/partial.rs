@@ -408,7 +408,7 @@ where
 
                 match declaration.kind {
                     DeclarationKind::Foreign { .. } => {
-                        self.queries.foreign_pure_prefix(file, &global.item_name)
+                        Ok(self.queries.foreign_binding(file, &global.item_name)?.pure_prefix)
                     }
                     DeclarationKind::Value(value) => self.function(owner, value),
                     DeclarationKind::Constructor { arity, .. } => Ok(arity.saturating_sub(1)),

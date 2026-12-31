@@ -4,6 +4,7 @@ use std::sync::Arc;
 
 use building_types::{QueryResult, Severity};
 use files::{FileId, ForeignFileCandidates, ForeignSourceKind};
+use foreign_types::ForeignBinding;
 use indexing::{IndexedModule, IndexedTermItemKind, TermItemId};
 use oxc_allocator::Allocator;
 use oxc_ast::ast::{
@@ -20,11 +21,14 @@ use smol_str::SmolStr;
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ForeignModule {
     pub exports: BTreeSet<SmolStr>,
-    pub constants: BTreeSet<SmolStr>,
-    pub receiver_independent: BTreeSet<SmolStr>,
-    pub pure_prefixes: BTreeMap<SmolStr, usize>,
-    pub forwarders: BTreeMap<SmolStr, usize>,
+    pub bindings: BTreeMap<SmolStr, ForeignBinding>,
     pub errors: Arc<[Arc<str>]>,
+}
+
+impl ForeignModule {
+    pub fn binding(&self, name: &str) -> ForeignBinding {
+        self.bindings.get(name).copied().unwrap_or_default()
+    }
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -66,14 +70,7 @@ pub fn parse_module(kind: ForeignSourceKind, content: &str) -> ForeignModule {
     let errors = parsed.diagnostics.into_iter().map(|diagnostic| diagnostic.to_string().into());
     let errors: Arc<[_]> = errors.collect();
     if !errors.is_empty() {
-        return ForeignModule {
-            exports: BTreeSet::new(),
-            constants: BTreeSet::new(),
-            receiver_independent: BTreeSet::new(),
-            pure_prefixes: BTreeMap::new(),
-            forwarders: BTreeMap::new(),
-            errors,
-        };
+        return ForeignModule { exports: BTreeSet::new(), bindings: BTreeMap::new(), errors };
     }
 
     let local_exports = parsed.module_record.local_export_entries.iter();
@@ -85,8 +82,7 @@ pub fn parse_module(kind: ForeignSourceKind, content: &str) -> ForeignModule {
     let mut functions = BTreeMap::new();
     let mut aliases = BTreeMap::new();
     let mut variables = BTreeSet::new();
-    let mut locals = BTreeMap::new();
-    let mut independent = BTreeSet::new();
+    let mut locals = BTreeMap::<&str, ForeignBinding>::new();
 
     for statement in &parsed.program.body {
         let declaration = match statement {
@@ -109,10 +105,13 @@ pub fn parse_module(kind: ForeignSourceKind, content: &str) -> ForeignModule {
                     0
                 };
 
-                functions.insert(SmolStr::new(id.name.as_str()), prefix);
-                if receiver_independent_function(function) {
-                    independent.insert(id.name.as_str());
-                }
+                let binding = ForeignBinding {
+                    stable: true,
+                    receiver_independent: receiver_independent_function(function),
+                    pure_prefix: prefix,
+                    forwarding_arity: None,
+                };
+                functions.insert(SmolStr::new(id.name.as_str()), binding);
                 continue;
             }
             _ => {
@@ -146,23 +145,24 @@ pub fn parse_module(kind: ForeignSourceKind, content: &str) -> ForeignModule {
             };
 
             if declaration.kind == VariableDeclarationKind::Const {
-                locals.insert(id.name.as_str(), (prefix, forwarding_arity(value)));
-
-                let ignores_receiver = match value.without_parentheses() {
+                let receiver_independent = match value.without_parentheses() {
                     Expression::ArrowFunctionExpression(_) => true,
                     Expression::FunctionExpression(function) => {
                         receiver_independent_function(function)
                     }
-                    Expression::Identifier(reference) => {
-                        let name = reference.name.as_str();
-                        locals.contains_key(name) && independent.contains(name)
-                    }
+                    Expression::Identifier(reference) => locals
+                        .get(reference.name.as_str())
+                        .is_some_and(|binding| binding.receiver_independent),
                     _ => false,
                 };
 
-                if ignores_receiver {
-                    independent.insert(id.name.as_str());
-                }
+                let binding = ForeignBinding {
+                    stable: true,
+                    receiver_independent,
+                    pure_prefix: prefix,
+                    forwarding_arity: forwarding_arity(value),
+                };
+                locals.insert(id.name.as_str(), binding);
             }
 
             if prefix == 0 {
@@ -177,36 +177,17 @@ pub fn parse_module(kind: ForeignSourceKind, content: &str) -> ForeignModule {
         StableFunctions { inner: &mut functions }.visit_program(&parsed.program);
     }
 
-    let mut constants = BTreeSet::new();
-    let mut receiver_independent = BTreeSet::new();
-    let mut pure_prefixes = BTreeMap::new();
-    let mut forwarders = BTreeMap::new();
-
+    let mut bindings = BTreeMap::new();
     for entry in &parsed.module_record.local_export_entries {
         let ExportLocalName::Name(local) = &entry.local_name else { continue };
         let Some(name) = export_name(entry) else { continue };
         let local = local.name.as_str();
-        let Some((prefix, arity)) = locals
-            .get(local)
-            .copied()
-            .or_else(|| functions.get(local).map(|prefix| (*prefix, None)))
-        else {
-            continue;
-        };
-
-        constants.insert(SmolStr::clone(&name));
-        if independent.contains(local) {
-            receiver_independent.insert(SmolStr::clone(&name));
-        }
-        if prefix > 0 {
-            pure_prefixes.insert(SmolStr::clone(&name), prefix);
-        }
-        if let Some(arity) = arity {
-            forwarders.insert(name, arity);
+        if let Some(&binding) = locals.get(local).or_else(|| functions.get(local)) {
+            bindings.insert(name, binding);
         }
     }
 
-    ForeignModule { exports, constants, receiver_independent, pure_prefixes, forwarders, errors }
+    ForeignModule { exports, bindings, errors }
 }
 
 #[derive(Default)]
@@ -233,7 +214,7 @@ fn receiver_independent_function(function: &Function<'_>) -> bool {
 }
 
 struct StableFunctions<'a> {
-    inner: &'a mut BTreeMap<SmolStr, usize>,
+    inner: &'a mut BTreeMap<SmolStr, ForeignBinding>,
 }
 
 impl<'a> Visit<'a> for StableFunctions<'_> {
@@ -481,12 +462,18 @@ mod tests {
         );
 
         assert!(module.errors.is_empty());
-        assert_eq!(module.pure_prefixes.len(), 2);
-        assert_eq!(module.pure_prefixes["curry"], 2);
-        assert_eq!(module.pure_prefixes["nested"], 1);
-        assert_eq!(module.forwarders.len(), 2);
-        assert_eq!(module.forwarders["curry"], 3);
-        assert_eq!(module.forwarders["force"], 1);
+        assert_eq!(module.binding("curry").pure_prefix, 2);
+        assert_eq!(module.binding("curry").forwarding_arity, Some(3));
+        assert_eq!(module.binding("nested").pure_prefix, 1);
+        assert_eq!(module.binding("nested").forwarding_arity, None);
+        assert_eq!(module.binding("force").pure_prefix, 0);
+        assert_eq!(module.binding("force").forwarding_arity, Some(1));
+
+        for name in ["eager", "defaults", "destructure", "mutable", "optional", "asyncForce"] {
+            let binding = module.binding(name);
+            assert_eq!(binding.pure_prefix, 0, "{name}");
+            assert_eq!(binding.forwarding_arity, None, "{name}");
+        }
     }
 
     #[test]
@@ -516,29 +503,28 @@ mod tests {
         );
 
         assert!(module.errors.is_empty());
-        assert!(module.constants.contains("stable"));
-        assert!(module.constants.contains("replace"));
-        assert!(!module.constants.contains("mutable"));
-        assert!(!module.constants.contains("destructured"));
-        assert!(!module.constants.contains("reassigned"));
-        assert!(module.constants.contains("renamed"));
-        assert!(!module.constants.contains("local"));
-        assert!(!module.constants.contains("changed"));
-        assert!(!module.constants.contains("external"));
-        assert_eq!(module.forwarders["force"], 1);
-        assert_eq!(module.pure_prefixes.len(), 4);
-        assert_eq!(module.pure_prefixes["renamed"], 1);
-        assert_eq!(module.pure_prefixes["first"], 2);
-        assert_eq!(module.pure_prefixes["second"], 2);
-        assert_eq!(module.pure_prefixes["stable"], 1);
+        assert!(module.binding("stable").stable);
+        assert!(module.binding("replace").stable);
+        assert!(module.binding("renamed").stable);
+        assert_eq!(module.binding("force").forwarding_arity, Some(1));
+        assert_eq!(module.binding("renamed").pure_prefix, 1);
+        assert_eq!(module.binding("first").pure_prefix, 2);
+        assert_eq!(module.binding("second").pure_prefix, 2);
+        assert_eq!(module.binding("stable").pure_prefix, 1);
+        assert_eq!(module.binding("replaced").pure_prefix, 0);
+        assert_eq!(module.binding("replace").pure_prefix, 0);
+        assert_eq!(module.binding("force").pure_prefix, 0);
+
+        for name in ["mutable", "destructured", "reassigned", "local", "changed", "external"] {
+            assert_eq!(module.binding(name), Default::default(), "{name}");
+        }
 
         let module = parse_module(
             ForeignSourceKind::JavaScript,
             "export function f(x) { return y => x(y); } eval('f = observe');",
         );
         assert!(module.errors.is_empty());
-        assert!(module.constants.is_empty());
-        assert!(module.pure_prefixes.is_empty());
+        assert!(module.bindings.is_empty());
     }
 
     #[test]
@@ -559,14 +545,17 @@ mod tests {
         );
 
         assert!(module.errors.is_empty());
-        let names = module.receiver_independent.iter().map(|name| name.as_str());
+        let names = module
+            .bindings
+            .iter()
+            .filter_map(|(name, binding)| binding.receiver_independent.then_some(name.as_str()));
         assert!(names.eq(["alias", "arrow", "plain"]));
 
         let module = parse_module(
             ForeignSourceKind::JavaScript,
             "export const dynamic = function () { return eval('this'); };",
         );
-        assert!(module.receiver_independent.is_empty());
+        assert!(!module.binding("dynamic").receiver_independent);
     }
 
     #[test]
@@ -584,9 +573,11 @@ mod tests {
         );
 
         assert!(module.errors.is_empty());
-        assert_eq!(module.pure_prefixes.len(), 2);
-        assert_eq!(module.pure_prefixes["select"], 1);
-        assert_eq!(module.pure_prefixes["nested"], 2);
+        assert_eq!(module.binding("select").pure_prefix, 1);
+        assert_eq!(module.binding("nested").pure_prefix, 2);
+        assert_eq!(module.binding("eager").pure_prefix, 0);
+        assert_eq!(module.binding("getter").pure_prefix, 0);
+        assert_eq!(module.binding("unknown").pure_prefix, 0);
     }
 
     #[test]

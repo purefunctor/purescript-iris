@@ -24,6 +24,7 @@ use building_types::{QueryError, QueryResult};
 use checking::evidence::{EvidenceBinderId, InstanceCandidateOrigin};
 use checking::tree as checking_tree;
 use files::FileId;
+use foreign_types::ForeignBinding;
 use functional::optimize::inline_simple_bindings;
 use functional::tree::{
     Declaration, DeclarationKind, Expression, ExpressionId, ExpressionKind, Field, FieldIdentity,
@@ -45,9 +46,7 @@ use crate::evidence::{EvidenceHoisting, EvidenceKeys, EvidenceScope};
 pub trait ExternalQueries: checking::ExternalQueries<FunctionalCore = Arc<FunctionalCore>> {
     fn functional(&self, file_id: FileId) -> QueryResult<ModuleResult<Arc<Module>>>;
 
-    fn foreign_constant(&self, file_id: FileId, name: &str) -> QueryResult<bool>;
-
-    fn foreign_ignores_receiver(&self, file_id: FileId, name: &str) -> QueryResult<bool>;
+    fn foreign_binding(&self, file_id: FileId, name: &str) -> QueryResult<ForeignBinding>;
 }
 
 type ConversionResult<T> = Result<T, ConversionError>;
