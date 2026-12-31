@@ -7,6 +7,29 @@ use std::time::{Duration, SystemTime};
 use super::support::{TestWorkspace, assert_success};
 
 #[test]
+fn reports_each_source_module_on_stderr_unless_quiet() {
+    let workspace = TestWorkspace::empty();
+    workspace
+        .write("spago.yaml", "workspace: {}\npackage:\n  name: application\n  dependencies: []\n");
+    workspace.write("src/Library.purs", "module Data.Library where\nvalue = 42\n");
+    workspace
+        .write("src/Main.purs", "module Main where\nimport Data.Library (value)\nanswer = value\n");
+
+    let quiet = workspace.command(&["build", "--quiet"]);
+    assert_success(&quiet);
+    assert!(quiet.stderr.is_empty());
+
+    let output = workspace.command(&["build", "--no-diagnostics"]);
+    insta::assert_snapshot!(workspace.report(&output), @"
+    status: 0
+    --- stdout
+    --- stderr
+    [1 of 2] Compiling Data.Library
+    [2 of 2] Compiling Main
+    ");
+}
+
+#[test]
 fn builds_only_sources_in_the_literal_project_directory() {
     let workspace = TestWorkspace::empty();
     workspace.write(

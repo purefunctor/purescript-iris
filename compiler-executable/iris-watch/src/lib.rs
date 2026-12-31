@@ -9,6 +9,7 @@ mod actor;
 mod filesystem;
 mod report;
 mod signals;
+pub mod summary;
 
 use std::{env, io, process};
 

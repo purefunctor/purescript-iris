@@ -1,7 +1,6 @@
 use std::collections::{BTreeSet, HashMap, HashSet};
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
-use std::time::Instant;
 use std::{fs, io, iter, slice};
 
 use building::{
@@ -16,7 +15,6 @@ use thiserror::Error;
 use url::Url;
 
 use super::compilation::{CompilationState, MaterializedPrim};
-use super::events::{BuildEvent, BuildEventSink};
 use super::native::{self, NativeBuildError};
 use super::output::{BuildOutput, GeneratedModule, OutputError};
 use super::ownership::{SourceOwner, SourcePackage};
@@ -24,7 +22,20 @@ use super::packages::DiscoveredPackage;
 use super::plan::{BuildPlan, BuildPlanError, PackageInput, SelectedSource};
 use super::{modules, walk};
 
-pub(crate) struct BuildConfig<'a> {
+#[derive(Clone, Copy)]
+pub enum Progress<'a> {
+    Silent,
+    Modules,
+    Packages(&'a (dyn Fn(BuildEvent) + Sync)),
+}
+
+pub enum BuildEvent {
+    PlanReady { package_count: usize },
+    PackageCompleted { package_name: SmolStr },
+    Finalizing,
+}
+
+pub(crate) struct BuildConfig {
     pub root: PathBuf,
     pub output: BuildOutput,
     pub source_globs: Vec<PathBuf>,
@@ -32,7 +43,7 @@ pub(crate) struct BuildConfig<'a> {
     pub color: bool,
     pub diagnostics: bool,
     pub teardown: Teardown,
-    pub events: &'a dyn BuildEventSink,
+    pub quiet: bool,
 }
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
@@ -78,7 +89,7 @@ pub struct InitialBuildConfig<'a, Metadata, SourceMetadata> {
     pub packages: Vec<PackageInput>,
     pub prim_metadata: Metadata,
     pub source_metadata: SourceMetadata,
-    pub events: &'a dyn BuildEventSink,
+    pub progress: Progress<'a>,
 }
 
 pub struct InitialBuild<Version, Metadata> {
@@ -130,9 +141,8 @@ where
         packages,
         prim_metadata,
         source_metadata,
-        events,
+        progress,
     } = config;
-    let started = Instant::now();
     let selected_paths = walk::walk_filtered(root, source_globs, excluded)?.files;
     let selected_sources = selected_paths.into_par_iter().map(|path| {
         let identity = dunce::canonicalize(&path)?;
@@ -146,7 +156,9 @@ where
     });
     let package_inputs = package_inputs.collect::<Result<Vec<_>, _>>()?;
     let plan = BuildPlan::new(selected_sources, package_inputs)?;
-    events.send(BuildEvent::PlanReady { package_count: plan.package_count() });
+    if let Progress::Packages(report) = progress {
+        report(BuildEvent::PlanReady { package_count: plan.package_count() });
+    }
 
     let prim = MaterializedPrim::new()?;
     let mut compilation = CompilationState::new(prim, prim_metadata);
@@ -170,10 +182,11 @@ where
     let sources = sources.collect::<HashMap<_, _>>();
 
     let engine = compilation.query_engine();
-    let execution = modules::execute(engine, &plan, &sources, events);
+    let execution = modules::execute(engine, &plan, &sources, progress);
 
-    let duration = started.elapsed();
-    events.send(BuildEvent::Finalizing { duration });
+    if let Progress::Packages(report) = progress {
+        report(BuildEvent::Finalizing);
+    }
     let sources = sources.into_values().collect_vec();
     let no_inputs = sources.is_empty();
     let (diagnostics, has_errors, failure) = match execution {
@@ -192,7 +205,7 @@ pub(crate) fn build_initial_packages(
     source_globs: &[PathBuf],
     output: &Path,
     packages: &[DiscoveredPackage],
-    events: &dyn BuildEventSink,
+    quiet: bool,
 ) -> Result<InitialBuild<(), SourceOwner>, CompileError> {
     let owners = packages
         .iter()
@@ -214,19 +227,17 @@ pub(crate) fn build_initial_packages(
             let package = package.expect("invariant violated: a planned source was not discovered");
             SourceOwner::Package(SourcePackage::new(package))
         },
-        events,
+        progress: if quiet { Progress::Silent } else { Progress::Modules },
     })
 }
 
-pub(crate) fn build(config: BuildConfig<'_>) -> Result<BTreeSet<String>, CompileError> {
-    let started = Instant::now();
-    let BuildConfig { root, output, source_globs, packages, color, diagnostics, teardown, events } =
+pub(crate) fn build(config: BuildConfig) -> Result<BTreeSet<String>, CompileError> {
+    let BuildConfig { root, output, source_globs, packages, color, diagnostics, teardown, quiet } =
         config;
     let initial =
-        build_initial_packages(&root, &source_globs, output.directory(), &packages, events)?;
+        build_initial_packages(&root, &source_globs, output.directory(), &packages, quiet)?;
     let InitialBuildParts { compilation, source_paths: _, mut report } = initial.into_parts();
-    let finished = Finish { started, root: &root, output: &output, color, diagnostics, events };
-    let built = finish_build(&compilation, &mut report, finished);
+    let built = finish_build(&compilation, &mut report, &root, &output, color, diagnostics);
     if teardown == Teardown::Forget {
         compilation.forget();
     }
@@ -234,18 +245,16 @@ pub(crate) fn build(config: BuildConfig<'_>) -> Result<BTreeSet<String>, Compile
 }
 
 pub(crate) fn build_native(
-    config: BuildConfig<'_>,
+    config: BuildConfig,
     entries: &[String],
 ) -> Result<Vec<PathBuf>, CompileError> {
-    let started = Instant::now();
-    let BuildConfig { root, output, source_globs, packages, color, diagnostics, teardown, events } =
+    let BuildConfig { root, output, source_globs, packages, color, diagnostics, teardown, quiet } =
         config;
     let initial =
-        build_initial_packages(&root, &source_globs, output.directory(), &packages, events)?;
+        build_initial_packages(&root, &source_globs, output.directory(), &packages, quiet)?;
     let InitialBuildParts { compilation, source_paths: _, mut report } = initial.into_parts();
     let built = finish_native(&compilation, &mut report, &root, &output, &packages, entries);
 
-    events.send(BuildEvent::Finished { duration: started.elapsed() });
     if diagnostics {
         let collected = std::mem::take(&mut report.diagnostics);
         report_diagnostics(&compilation, collected, &root, color, Backend::Native);
@@ -294,21 +303,14 @@ pub enum Backend {
     Native,
 }
 
-struct Finish<'a> {
-    started: Instant,
-    root: &'a Path,
-    output: &'a BuildOutput,
-    color: bool,
-    diagnostics: bool,
-    events: &'a dyn BuildEventSink,
-}
-
 fn finish_build(
     compilation: &ProjectCompilation,
     report: &mut InitialBuildReport,
-    finish: Finish<'_>,
+    root: &Path,
+    output: &BuildOutput,
+    color: bool,
+    diagnostics: bool,
 ) -> Result<BTreeSet<String>, CompileError> {
-    let Finish { started, root, output, color, diagnostics, events } = finish;
     if report.no_inputs {
         return Err(CompileError::NoInputs);
     }
@@ -323,7 +325,6 @@ fn finish_build(
         output.write(compilation, &modules)?;
         Some(modules.iter().map(|module| module.javascript.name().to_owned()).collect())
     };
-    events.send(BuildEvent::Finished { duration: started.elapsed() });
     if diagnostics {
         report_diagnostics(
             compilation,

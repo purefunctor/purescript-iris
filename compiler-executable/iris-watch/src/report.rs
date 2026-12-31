@@ -3,8 +3,8 @@
 use std::path::Path;
 use std::time::Duration;
 
+use crate::summary::{WatchOutcome, WatchSummary, render_watch_summary};
 use iris_build::{InputChange, InputChanges};
-use iris_progress::{WatchOutcome, WatchSummary, render_watch_summary};
 use itertools::Itertools;
 
 use crate::WatchConfig;

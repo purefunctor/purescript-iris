@@ -1,7 +1,7 @@
 use std::collections::{HashMap, HashSet};
+use std::io::{self, Write};
 use std::path::PathBuf;
-use std::sync::atomic::{AtomicU64, AtomicUsize, Ordering};
-use std::time::{Duration, Instant};
+use std::sync::atomic::{AtomicUsize, Ordering};
 
 use building::QueryEngine;
 use files::FileId;
@@ -10,8 +10,7 @@ use prim_constants::MODULE_MAP;
 use rayon::prelude::*;
 use smol_str::SmolStr;
 
-use super::compile::CompileError;
-use super::events::{BuildEvent, BuildEventSink};
+use super::compile::{BuildEvent, CompileError, Progress};
 use super::plan::BuildPlan;
 use super::schedule::{self, TaskGraph, TaskId};
 
@@ -19,28 +18,18 @@ const RESOLVE_COST_PER_SOURCE_BYTE: u64 = 1;
 const CHECK_COST_PER_SOURCE_BYTE: u64 = 4;
 const GENERATE_COST_PER_SOURCE_BYTE: u64 = 2;
 
-#[derive(Clone, Copy)]
 enum ModuleTask {
     CheckedCore,
     FunctionalCore,
     Resolve(FileId),
-    Check(FileId),
+    Check(FileId, Option<SmolStr>),
     Generate(FileId),
 }
 
 impl ModuleTask {
-    fn file_id(self) -> Option<FileId> {
-        match self {
-            ModuleTask::CheckedCore | ModuleTask::FunctionalCore => None,
-            ModuleTask::Resolve(file_id)
-            | ModuleTask::Check(file_id)
-            | ModuleTask::Generate(file_id) => Some(file_id),
-        }
-    }
-
-    fn execute(self, engine: &QueryEngine) -> Result<(), CompileError> {
+    fn execute(&self, engine: &QueryEngine) -> Result<(), CompileError> {
         let engine = engine.snapshot();
-        match self {
+        match *self {
             ModuleTask::CheckedCore => {
                 engine.checked_core()?;
             }
@@ -54,7 +43,7 @@ impl ModuleTask {
                 engine.bracketed(file_id)?;
                 engine.sectioned(file_id)?;
             }
-            ModuleTask::Check(file_id) => {
+            ModuleTask::Check(file_id, _) => {
                 engine.checked(file_id)?;
             }
             ModuleTask::Generate(file_id) => {
@@ -68,6 +57,7 @@ impl ModuleTask {
 
 struct SurveyedModule {
     file_id: FileId,
+    name: Option<SmolStr>,
     source_bytes: u64,
     imports: Vec<FileId>,
 }
@@ -82,7 +72,12 @@ fn survey_module(engine: &QueryEngine, file_id: FileId) -> Result<SurveyedModule
         .filter_map(|import| engine.module_file(import.name.as_deref()?))
         .chain([engine.prim_id()])
         .collect_vec();
-    Ok(SurveyedModule { file_id, source_bytes: content.len() as u64, imports })
+    Ok(SurveyedModule {
+        file_id,
+        name: indexed.name.clone(),
+        source_bytes: content.len() as u64,
+        imports,
+    })
 }
 
 fn survey_modules(
@@ -121,7 +116,7 @@ impl ModuleTasks {
             .filter(|builtin| imported.contains(builtin))
             .collect_vec();
         let surveyed_builtins = survey_modules(engine, &builtins)?;
-        let surveyed = surveyed_builtins.into_iter().chain(surveyed_sources).collect_vec();
+        let mut surveyed = surveyed_builtins.into_iter().chain(surveyed_sources).collect_vec();
         let modules = surveyed.iter().enumerate().map(|(index, module)| (module.file_id, index));
         let modules = modules.collect::<HashMap<_, _>>();
 
@@ -129,11 +124,13 @@ impl ModuleTasks {
         let functional_core = module_tasks.add(ModuleTask::FunctionalCore, 0);
         module_tasks.graph.add_dependency(functional_core, checked_core);
 
-        let frontend = surveyed.iter().map(|module| {
+        let frontend = surveyed.iter_mut().enumerate().map(|(index, module)| {
             let resolve_cost = module.source_bytes * RESOLVE_COST_PER_SOURCE_BYTE;
             let resolve = module_tasks.add(ModuleTask::Resolve(module.file_id), resolve_cost);
             let check_cost = module.source_bytes * CHECK_COST_PER_SOURCE_BYTE;
-            let check = module_tasks.add(ModuleTask::Check(module.file_id), check_cost);
+            let name = (index >= builtins.len())
+                .then(|| module.name.take().unwrap_or_else(|| "<unknown>".into()));
+            let check = module_tasks.add(ModuleTask::Check(module.file_id, name), check_cost);
             module_tasks.graph.add_continuation(resolve, check);
             module_tasks.graph.add_dependency(check, checked_core);
             FrontendTasks { resolve, check }
@@ -167,76 +164,41 @@ impl ModuleTasks {
     }
 }
 
-struct PackageProgress {
-    name: SmolStr,
-    remaining_modules: AtomicUsize,
-    nanoseconds: AtomicU64,
-}
-
-struct PackagesProgress<'a> {
-    events: &'a dyn BuildEventSink,
-    packages: Vec<PackageProgress>,
-    owners: HashMap<FileId, usize>,
-}
-
-impl<'a> PackagesProgress<'a> {
-    fn new(
-        plan: &BuildPlan,
-        package_sources: &[Vec<FileId>],
-        events: &'a dyn BuildEventSink,
-    ) -> PackagesProgress<'a> {
-        let packages =
-            plan.packages().zip(package_sources).map(|(package, sources)| PackageProgress {
-                name: SmolStr::clone(&package.name),
-                remaining_modules: AtomicUsize::new(sources.len()),
-                nanoseconds: AtomicU64::new(0),
-            });
-        let packages = packages.collect_vec();
-        let owners = package_sources
-            .iter()
-            .enumerate()
-            .flat_map(|(index, sources)| sources.iter().map(move |file_id| (*file_id, index)));
-        let owners = owners.collect();
-        PackagesProgress { events, packages, owners }
-    }
-
-    fn record(&self, task: ModuleTask, duration: Duration) {
-        let Some(owner) = task.file_id().and_then(|file_id| self.owners.get(&file_id)) else {
-            return;
-        };
-        let package = &self.packages[*owner];
-        package.nanoseconds.fetch_add(duration.as_nanos() as u64, Ordering::AcqRel);
-        if matches!(task, ModuleTask::Generate(_))
-            && package.remaining_modules.fetch_sub(1, Ordering::AcqRel) == 1
-        {
-            let nanoseconds = package.nanoseconds.load(Ordering::Acquire);
-            self.events.send(BuildEvent::PackageCompleted {
-                package_name: SmolStr::clone(&package.name),
-                duration: Duration::from_nanos(nanoseconds),
-            });
-        }
-    }
-}
-
 pub(crate) fn execute(
     engine: &QueryEngine,
     plan: &BuildPlan,
     sources: &HashMap<PathBuf, FileId>,
-    events: &dyn BuildEventSink,
+    progress: Progress<'_>,
 ) -> Result<(), CompileError> {
-    let package_sources = plan.packages().map(|package| {
-        let package_sources = package.source_paths.iter().map(|path| sources[path]);
-        package_sources.collect_vec()
-    });
-    let package_sources = package_sources.collect_vec();
-    let source_ids = package_sources.iter().flatten().copied().collect_vec();
+    let mut source_ids = Vec::with_capacity(sources.len());
+    let mut remaining = Vec::new();
+    let mut owners = HashMap::new();
+    for (index, package) in plan.packages().enumerate() {
+        let files = package.source_paths.iter().map(|path| sources[path]);
+        if matches!(progress, Progress::Packages(_)) {
+            remaining.push((&package.name, AtomicUsize::new(files.len())));
+            owners.extend(files.clone().map(|file| (file, index)));
+        }
+        source_ids.extend(files);
+    }
     let module_tasks = ModuleTasks::new(engine, &source_ids)?;
-    let progress = PackagesProgress::new(plan, &package_sources, events);
+    let started = AtomicUsize::new(0);
+    let total = source_ids.len();
     schedule::execute_prioritized(&module_tasks.graph, &|task: TaskId| {
-        let task = module_tasks.tasks[task.index()];
-        let started = Instant::now();
+        let task = &module_tasks.tasks[task.index()];
+        if let (Progress::Modules, ModuleTask::Check(_, Some(name))) = (progress, task) {
+            let mut stderr = io::stderr().lock();
+            let current = started.fetch_add(1, Ordering::Relaxed) + 1;
+            let width = total.ilog10() as usize + 1;
+            let _ = writeln!(stderr, "[{current:width$} of {total}] Compiling {name}");
+        }
         task.execute(engine)?;
-        progress.record(task, started.elapsed());
+        if let (Progress::Packages(report), ModuleTask::Generate(file_id)) = (progress, task) {
+            let (name, count) = &remaining[owners[file_id]];
+            if count.fetch_sub(1, Ordering::Relaxed) == 1 {
+                report(BuildEvent::PackageCompleted { package_name: SmolStr::clone(name) });
+            }
+        }
         Ok(())
     })
 }

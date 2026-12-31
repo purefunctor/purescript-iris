@@ -9,8 +9,7 @@ use std::io;
 use std::path::PathBuf;
 use std::pin::Pin;
 
-use iris_build::compile::CompileError;
-use iris_build::events::{BuildEvent, BuildEventSink};
+use iris_build::compile::{BuildEvent, CompileError};
 use iris_build::{FetchStamp, PackagesError, Workspace, WorkspaceError};
 use iris_lsp_server::{WorkspaceEvent, WorkspaceEventSender};
 use iris_spago::{SpagoCommand, SpagoError};
@@ -156,7 +155,7 @@ async fn prepare(
                 tracing::warn!("Failed to record the Spago fetch stamp: {error}");
             }
         }
-        build_prepared_workspace(workspace, client_root, &progress)
+        build_prepared_workspace(workspace, client_root, &|event| progress.build_event(event))
     })
     .await??;
     Ok(prepared)
@@ -270,13 +269,10 @@ impl ProgressSink {
         self.events
             .send(WorkspaceEvent::PreparationProgress { message, percentage: Some(percentage) });
     }
-}
 
-impl BuildEventSink for ProgressSink {
-    fn send(&self, event: BuildEvent) {
-        let report = self.build.lock().apply(event);
-        if let Some((message, percentage)) = report {
-            ProgressSink::send(self, message, percentage);
+    fn build_event(&self, event: BuildEvent) {
+        if let Some((message, percentage)) = self.build.lock().apply(event) {
+            self.send(message, percentage);
         }
     }
 }
@@ -295,7 +291,7 @@ impl BuildProgress {
                 };
                 Some((message, self.percentage))
             }
-            BuildEvent::PackageCompleted { package_name, duration: _ } => {
+            BuildEvent::PackageCompleted { package_name } => {
                 let package_count = self.package_count?;
                 self.completed_count += 1;
                 self.percentage = (self.completed_count * 100 / package_count) as u32;
@@ -305,18 +301,15 @@ impl BuildProgress {
                 );
                 Some((message, self.percentage))
             }
-            BuildEvent::Finalizing { duration: _ } => {
+            BuildEvent::Finalizing => {
                 Some(("Finalizing initial compilation".to_string(), self.percentage))
             }
-            BuildEvent::Finished { .. } => None,
         }
     }
 }
 
 #[cfg(test)]
 mod tests {
-    use std::time::Duration;
-
     use super::*;
 
     #[test]
@@ -329,10 +322,7 @@ mod tests {
             [("alpha", 1, 33), ("beta", 2, 66), ("gamma", 3, 100)]
         {
             let report = progress
-                .apply(BuildEvent::PackageCompleted {
-                    package_name: package_name.into(),
-                    duration: Duration::ZERO,
-                })
+                .apply(BuildEvent::PackageCompleted { package_name: package_name.into() })
                 .unwrap();
             assert_eq!(
                 report,
@@ -340,8 +330,7 @@ mod tests {
             );
         }
 
-        let finalizing =
-            progress.apply(BuildEvent::Finalizing { duration: Duration::ZERO }).unwrap();
+        let finalizing = progress.apply(BuildEvent::Finalizing).unwrap();
         assert_eq!(finalizing, ("Finalizing initial compilation".to_string(), 100));
     }
 
