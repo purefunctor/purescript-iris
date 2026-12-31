@@ -1,0 +1,8 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+@export distance = \project%0:Heap -> on (sub ringInt) project%0:Heap
+
+@export select = \f%1:Heap g%2:Heap -> apply applyFn f%1:Heap g%2:Heap
+
+@export inherited = 12

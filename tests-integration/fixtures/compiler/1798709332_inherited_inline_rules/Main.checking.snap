@@ -1,0 +1,9 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Terms
+distance :: (Prim.Int -> Prim.Int) -> Prim.Int -> Prim.Int -> Prim.Int
+select :: (Prim.Int -> Prim.Int -> Prim.Int) -> (Prim.Int -> Prim.Int) -> Prim.Int -> Prim.Int
+inherited :: Prim.Int
+
+Types
