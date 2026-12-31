@@ -43,4 +43,4 @@ export function pack(size) {
     throw $runtime.patternFailure();
   };
 }
-const applicativeStateTIntIdentityDictPure = Control_Applicative.pure(Uncurried_StateT.applicativeStateT);
+const applicativeStateTIntIdentityDictPure = /* @__PURE__ */ Control_Applicative.pure(Uncurried_StateT.applicativeStateT);

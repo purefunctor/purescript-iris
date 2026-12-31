@@ -14,6 +14,6 @@ export function twice(n) {
   return increment(increment(n));
 }
 const adjustIntDict = adjustInt(Type_Equality.refl);
-const adjustIntDictAdjust = adjust(adjustIntDict);
+const adjustIntDictAdjust = /* @__PURE__ */ adjust(adjustIntDict);
 export const first = adjustIntDictAdjust;
 export const second = adjustIntDictAdjust;

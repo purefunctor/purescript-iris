@@ -40,5 +40,5 @@ const bindRWSETIntStringIntDict = /* @__PURE__ */ Uncurried_RWSET.bindRWSET(Data
 const monadStateIntRWSETIntStringDict = /* @__PURE__ */ Uncurried_RWSET.monadStateRWSET(Data_Monoid.monoidString);
 const discardUnitDictDiscard = /* @__PURE__ */ Control_Bind.discard(Control_Bind.discardUnit);
 const monadTellStringRWSETIntStringDict = /* @__PURE__ */ Uncurried_RWSET.monadTellRWSET(Data_Monoid.monoidString);
-const bindRWSETIntStringIntDictBind = Control_Bind.bind(bindRWSETIntStringIntDict);
-const monadTellStringRWSETIntStringDictTell = Control_Monad_Writer_Class.tell(monadTellStringRWSETIntStringDict);
+const bindRWSETIntStringIntDictBind = /* @__PURE__ */ Control_Bind.bind(bindRWSETIntStringIntDict);
+const monadTellStringRWSETIntStringDictTell = /* @__PURE__ */ Control_Monad_Writer_Class.tell(monadTellStringRWSETIntStringDict);

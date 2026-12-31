@@ -24,6 +24,17 @@ pub(super) fn is_abstraction(kind: &ExpressionKind) -> bool {
     matches!(kind, ExpressionKind::Abstraction { .. } | ExpressionKind::UncurriedAbstraction { .. })
 }
 
+pub fn pattern_can_inline(storage: &Storage, pattern: PatternId) -> bool {
+    match &storage[pattern].kind {
+        PatternKind::Variable(_) | PatternKind::Wildcard => true,
+        PatternKind::Named { pattern, .. } => pattern_can_inline(storage, *pattern),
+        PatternKind::Literal(_)
+        | PatternKind::Array(_)
+        | PatternKind::Record(_)
+        | PatternKind::Constructor { .. } => false,
+    }
+}
+
 pub(super) fn pattern_parameter(storage: &Storage, pattern: PatternId) -> Option<&Parameter> {
     match &storage[pattern].kind {
         PatternKind::Variable(parameter) | PatternKind::Named { parameter, .. } => Some(parameter),
@@ -387,7 +398,7 @@ impl Generator<'_> {
             }
             ExpressionKind::Abstraction { parameters, body, .. }
             | ExpressionKind::UncurriedAbstraction { parameters, body } => {
-                parameters.iter().all(|pattern| self.pattern_can_inline(*pattern))
+                parameters.iter().all(|&pattern| pattern_can_inline(&self.module.storage, pattern))
                     && self.expression_can_inline(*body)
             }
             ExpressionKind::UncurriedApplication { function, arguments, .. }
@@ -433,17 +444,6 @@ impl Generator<'_> {
                     && self.binary_can_inline(*right, remaining - 1)
             }
             _ => self.expression_can_inline(expression),
-        }
-    }
-
-    fn pattern_can_inline(&self, pattern: PatternId) -> bool {
-        match &self.module.storage[pattern].kind {
-            PatternKind::Variable(_) | PatternKind::Wildcard => true,
-            PatternKind::Named { pattern, .. } => self.pattern_can_inline(*pattern),
-            PatternKind::Literal(_)
-            | PatternKind::Array(_)
-            | PatternKind::Record(_)
-            | PatternKind::Constructor { .. } => false,
         }
     }
 

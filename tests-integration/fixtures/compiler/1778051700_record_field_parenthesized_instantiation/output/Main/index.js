@@ -13,6 +13,6 @@ export function choose($int) {
 export const normal = { parenthesised: $const };
 export const prenex = {
   variable: choose,
-  application: choose(0 | 0)
+  application: /* @__PURE__ */ choose(0 | 0)
 };
 export { $const as "const" };

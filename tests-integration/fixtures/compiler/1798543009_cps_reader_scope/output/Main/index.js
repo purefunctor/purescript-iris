@@ -20,5 +20,5 @@ export function links(root) {
     home
   }))));
 }
-const bindReaderTStringIdentityDictBind = Control_Bind.bind(Uncurried_ReaderT.bindReaderT);
-const applicativeReaderTStringIdentityDictPure = Control_Applicative.pure(Uncurried_ReaderT.applicativeReaderT);
+const bindReaderTStringIdentityDictBind = /* @__PURE__ */ Control_Bind.bind(Uncurried_ReaderT.bindReaderT);
+const applicativeReaderTStringIdentityDictPure = /* @__PURE__ */ Control_Applicative.pure(Uncurried_ReaderT.applicativeReaderT);

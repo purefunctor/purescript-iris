@@ -37,5 +37,5 @@ export function send(r) {
 const bindContTIntIdentityDict = /* @__PURE__ */ Control_Monad_Cont_Trans.bindContT(Data_Identity.bindIdentity);
 const applicativeContTIntIdentityDict = /* @__PURE__ */ Control_Monad_Cont_Trans.applicativeContT(Data_Identity.applicativeIdentity);
 const categoryFunctionDictIdentity = /* @__PURE__ */ Control_Category.identity(Control_Category.categoryFn);
-const bindContTIntIdentityDictBind = Control_Bind.bind(bindContTIntIdentityDict);
-const applicativeContTIntIdentityDictPure = Control_Applicative.pure(applicativeContTIntIdentityDict);
+const bindContTIntIdentityDictBind = /* @__PURE__ */ Control_Bind.bind(bindContTIntIdentityDict);
+const applicativeContTIntIdentityDictPure = /* @__PURE__ */ Control_Applicative.pure(applicativeContTIntIdentityDict);

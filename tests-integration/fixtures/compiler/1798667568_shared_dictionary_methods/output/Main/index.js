@@ -65,5 +65,5 @@ export function once(typeEqualsAIntDict) {
   return (xs) => Data_Functor_arrayMap((x) => Type_Equality.proof(typeEqualsAIntDict)((a) => a)((Type_Equality.proof(typeEqualsAIntDict)((a$1) => a$1)(x) * (3 | 0) | 0) + (3 | 0) | 0))(xs);
 }
 const adjustIntDict = adjustInt(Type_Equality.refl);
-export const up = increase(adjustIntDict);
-export const down = decrease(adjustIntDict);
+export const up = /* @__PURE__ */ increase(adjustIntDict);
+export const down = /* @__PURE__ */ decrease(adjustIntDict);
