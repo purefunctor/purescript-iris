@@ -50,7 +50,7 @@ export function receipt(first) {
     throw $runtime.patternFailure();
   };
 }
-const bindWriterTStringIdentityDict = Uncurried_WriterT.bindWriterT(Data_Monoid.monoidString);
+const bindWriterTStringIdentityDict = /* @__PURE__ */ Uncurried_WriterT.bindWriterT(Data_Monoid.monoidString);
 const discardUnitDictDiscard = /* @__PURE__ */ Control_Bind.discard(Control_Bind.discardUnit);
-const monadTellStringWriterTStringIdentityDict = Uncurried_WriterT.monadTellWriterT(Data_Monoid.monoidString);
+const monadTellStringWriterTStringIdentityDict = /* @__PURE__ */ Uncurried_WriterT.monadTellWriterT(Data_Monoid.monoidString);
 const monadTellStringWriterTStringIdentityDictTell = /* @__PURE__ */ Control_Monad_Writer_Class.tell(monadTellStringWriterTStringIdentityDict);

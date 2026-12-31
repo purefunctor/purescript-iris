@@ -29,8 +29,8 @@ export function test2(choicePDict) {
   })))(choicePDict);
 }
 const eqMaybeEqIntDict = /* @__PURE__ */ Data_Maybe.eqMaybe(Data_Eq.eqInt);
-const eqArrayEqIntDict = Data_Eq.eqArray(Data_Eq.eqInt);
-const eqArrayEqMaybeEqIntDict = Data_Eq.eqArray(eqMaybeEqIntDict);
+const eqArrayEqIntDict = /* @__PURE__ */ Data_Eq.eqArray(Data_Eq.eqInt);
+const eqArrayEqMaybeEqIntDict = /* @__PURE__ */ Data_Eq.eqArray(eqMaybeEqIntDict);
 const eqEitherMaybeIntUnitDict = /* @__PURE__ */ Data_Either.eqEither(eqMaybeEqIntDict)(Data_Eq.eqUnit);
 const eqEitherArrayMaybeIntDict = /* @__PURE__ */ Data_Either.eqEither(eqArrayEqMaybeEqIntDict)(eqArrayEqIntDict);
 const eqEitherMaybeIntUnitDictEq = /* @__PURE__ */ Data_Eq.eq(eqEitherMaybeIntUnitDict);

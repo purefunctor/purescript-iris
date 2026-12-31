@@ -455,8 +455,8 @@ export function run(report) {
 }
 const setTimeout = $foreign["setTimeout"];
 const clearTimeout = $foreign["clearTimeout"];
-const innerRelease = (() => {
-  return Iris_Effect_Eff.bracket((environment) => ({
+const innerRelease = /* @__PURE__ */ (() => {
+  return /* @__PURE__ */ Iris_Effect_Eff.bracket((environment) => ({
     tag: "Pure",
     _1: Data_Unit.unit
   }))(($unit) => (environment$1) => ({

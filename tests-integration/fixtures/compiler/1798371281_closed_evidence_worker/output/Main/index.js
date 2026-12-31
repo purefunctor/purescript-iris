@@ -59,4 +59,4 @@ function forward(lacksRDict) {
 export function forwarded(n) {
   return forward({})(n)({ z: n });
 }
-export const escaped = Library.pair(Library.markTypeInt);
+export const escaped = /* @__PURE__ */ Library.pair(Library.markTypeInt);
