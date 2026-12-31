@@ -30,5 +30,5 @@ iris-watch-server = { version = "0.1.0", path = "../iris-watch-server" }
 itertools = "0.15.0"
 mimalloc = "0.1.52"
 tracing = "0.1.44"
-tracing-subscriber = "0.3.23"
+tracing-subscriber = { version = "0.3.23", default-features = false, features = ["fmt"] }
 usage = { package = "usage-rs", version = "6.11.0" }
