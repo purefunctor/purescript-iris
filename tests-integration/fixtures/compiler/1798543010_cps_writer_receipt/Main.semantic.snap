@@ -1,0 +1,21 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+receipt :: Prim.String -> Prim.String -> { items :: Prim.String, text :: Prim.String }
+receipt = \first -> \second ->
+  case runWriter {monoidString} print of
+    (Tuple items text) -> { items, text }
+  where
+  print :: Uncurried.Writer.Writer Prim.String Prim.String
+  print =
+    discard {discardUnit} {bindWriterT {monoidString}}
+      (tell {monadTellWriterT {monoidString}} "Items:\n") \_ ->
+      bind {bindWriterT {monoidString}}
+        (listen {monadWriterWriterT {monoidString}}
+          (discard {discardUnit} {bindWriterT {monoidString}}
+            (tell {monadTellWriterT {monoidString}} (append {semigroupString} first "\n")) \_ ->
+            tell {monadTellWriterT {monoidString}}
+              (append {semigroupString} second "\n"))) \(Tuple _ items) ->
+        discard {discardUnit} {bindWriterT {monoidString}}
+          (tell {monadTellWriterT {monoidString}} "Paid\n") \_ ->
+          pure {applicativeWriterT {monoidString}} items

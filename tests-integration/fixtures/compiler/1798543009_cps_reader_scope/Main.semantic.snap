@@ -1,0 +1,15 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+link :: Prim.String -> Uncurried.Reader.Reader Prim.String Prim.String
+link = \path ->
+  bind {bindReaderT} (ask {monadAskReaderT}) \root ->
+    pure {applicativeReaderT} (append {semigroupString} root path)
+
+links :: Prim.String -> { home :: Prim.String, invoice :: Prim.String }
+links = \root ->
+  runReader root
+    (bind {bindReaderT}
+      (local {monadReaderReaderT} (\v74 -> append {semigroupString} v74 "/billing")
+        (link "/invoice")) \invoice ->
+      bind {bindReaderT} (link "/home") \home -> pure {applicativeReaderT} { invoice, home })

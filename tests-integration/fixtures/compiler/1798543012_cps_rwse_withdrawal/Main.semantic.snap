@@ -1,0 +1,29 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+withdraw :: Prim.Int -> Uncurried.RWSE.RWSE Prim.Int Prim.String Prim.Int Prim.String Data.Unit.Unit
+withdraw = \amount ->
+  bind {bindRWSET {monoidString}} (ask {monadAskRWSET {monoidString}}) \minimum ->
+    bind {bindRWSET {monoidString}} (get {monadStateRWSET {monoidString}}) \balance ->
+      let
+        remaining :: Prim.Int
+        remaining = sub {ringInt} balance amount
+      in
+        discard {discardUnit} {bindRWSET {monoidString}}
+          (if lessThan {ordInt} remaining minimum then
+            throwError {monadThrowRWSET {monoidString}} "below reserve"
+          else
+            tell {monadTellRWSET {monoidString}} "approved;") \_ ->
+          discard {discardUnit} {bindRWSET {monoidString}}
+            (put {monadStateRWSET {monoidString}} remaining) \_ ->
+            tell {monadTellRWSET {monoidString}} "debited"
+
+run :: Prim.Int ->
+Prim.Int ->
+Prim.Int ->
+{ balance :: Prim.Int, log :: Prim.String, status :: Prim.String }
+run = \minimum -> \initial -> \amount ->
+  case runRWSE {monoidString} minimum initial (withdraw amount) of
+    (Tuple balance (Tuple result log)) -> { balance, status: either (identity {categoryFn})
+      (const "ok")
+      result, log }

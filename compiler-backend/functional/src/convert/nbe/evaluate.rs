@@ -9,7 +9,10 @@ use crate::tree::{
     UnaryOperator,
 };
 
-use super::{Environment, Evaluator, Lambda, LocalBinding, SharedValue, Value};
+use super::{
+    Environment, Evaluator, KnownTerm, Lambda, LocalBinding, SharedValue, Value, direct_projection,
+    substitutable_projection,
+};
 
 impl<Q> Evaluator<'_, '_, Q>
 where
@@ -128,6 +131,17 @@ where
                 }
 
                 let function = self.evaluate(environment, head)?;
+                if self.adapts_record_field(&function) {
+                    let target = super::direct_target(storage, head)?;
+                    if !matches!(storage[target].kind, ExpressionKind::Application { .. }) {
+                        return None;
+                    }
+                }
+
+                if function.is_record_projection() && !direct_projection(storage, head) {
+                    return None;
+                }
+
                 let arguments = spine.get(start..)?;
                 let mut values = Vec::with_capacity(arguments.len());
 
@@ -137,7 +151,15 @@ where
                     } else {
                         self.evaluate(environment, argument)?
                     };
-                    values.push(value);
+                    if matches!(storage[head].kind, ExpressionKind::Abstraction { .. })
+                        && substitutable_projection(storage, argument)
+                        && (value.is_record_projection()
+                            || matches!(value.as_ref(), Value::Original(_)))
+                    {
+                        values.push(Rc::new(Value::DirectProjection(value)));
+                    } else {
+                        values.push(value);
+                    }
                 }
 
                 let enclosing =
@@ -306,13 +328,27 @@ where
                 let mut lets = Vec::new();
                 for binding in bindings.iter() {
                     let parameter = &binding.parameter;
+                    let mut value = self.evaluate(&inner, binding.expression)?;
+                    if !environment.unfolded
+                        && value.is_record_projection()
+                        && !self.detached.contains(&parameter.id)
+                        && substitutable_projection(storage, binding.expression)
+                    {
+                        value = Rc::new(Value::DirectProjection(value));
+                    }
+
                     let value = self.strict(
-                        self.evaluate(&inner, binding.expression)?,
+                        value,
                         &parameter.name,
                         parameter.representation,
                         self.local_origin(environment, binding.origin),
                         &mut lets,
                     )?;
+
+                    if !environment.unfolded && self.detached.contains(&parameter.id) {
+                        self.detach_callback(&value);
+                    }
+
                     inner.bindings.push((parameter.id, value));
                 }
 
@@ -395,13 +431,51 @@ where
     }
 
     fn argument(&self, environment: &Environment, id: ExpressionId) -> Option<SharedValue> {
-        let kind = &self.storage(environment)[id].kind;
+        let storage = self.storage(environment);
+        let kind = &storage[id].kind;
         match kind {
             ExpressionKind::Local { .. }
             | ExpressionKind::Global { .. }
             | ExpressionKind::Literal { .. }
             | ExpressionKind::SynthesizedEvidence { .. }
             | ExpressionKind::TrivialEvidence => self.evaluate(environment, id),
+            ExpressionKind::Application { function, arguments, .. }
+                if arguments.len() == 1
+                    && self
+                        .context
+                        .known_term(*function)
+                        .and_then(KnownTerm::function_adapter)
+                        .is_some() =>
+            {
+                self.evaluate(environment, id)
+            }
+            ExpressionKind::Application { arguments, synthetic: false, .. }
+                if arguments.last().is_some_and(|&last| {
+                    matches!(storage[last].kind, ExpressionKind::Abstraction { .. })
+                }) =>
+            {
+                let original = Rc::new(Value::Original(id));
+                let reductions = self.reductions.get();
+                let callbacks = self.callbacks.get();
+                let forced = self.forced.get();
+                let simplified = self.simplified_match.get();
+                let expanded = self.expanded_match.get();
+
+                let value = self.evaluate(environment, id);
+                self.reductions.set(reductions);
+                self.callbacks.set(callbacks);
+                self.forced.set(forced);
+
+                if let Some(value) = value
+                    && matches!(value.as_ref(), Value::Closure(_, _, 0, ..))
+                {
+                    return Some(Rc::new(Value::Saved(original, value)));
+                }
+
+                self.simplified_match.set(simplified);
+                self.expanded_match.set(expanded);
+                Some(original)
+            }
             ExpressionKind::Construct { .. }
             | ExpressionKind::Array { .. }
             | ExpressionKind::Record { .. }
@@ -414,6 +488,10 @@ where
                 if let Some(value) = self.evaluate(environment, id) {
                     if self.stable(&value) {
                         self.reductions.set(reductions);
+                        let value = match value.as_ref() {
+                            Value::Saved(_, inner) => Rc::clone(inner),
+                            _ => value,
+                        };
                         return Some(Rc::new(Value::Saved(original, value)));
                     }
 

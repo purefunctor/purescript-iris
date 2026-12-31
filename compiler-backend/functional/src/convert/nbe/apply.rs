@@ -1,7 +1,7 @@
 use std::rc::Rc;
 use std::sync::Arc;
 
-use crate::tree::{GlobalId, Literal, PatternKind, Representation};
+use crate::tree::{ExpressionKind, GlobalId, Literal, PatternKind, Representation};
 
 use super::{Evaluator, KnownTerm, Lambda, LocalBinding, SharedValue, Value};
 
@@ -59,9 +59,52 @@ where
         let mut lets = Vec::new();
 
         let (value, remaining) = match function.as_ref() {
-            Value::Saved(_, value) => {
+            Value::Call { .. } => {
+                let (callback, arity, expects_uncurried) = self.stable_adapter(function)?;
+                if uncurried != expects_uncurried || arguments.len() != arity {
+                    return None;
+                }
+
+                let mut actual = Vec::with_capacity(arity);
+                for argument in arguments {
+                    actual.push(self.strict(
+                        Rc::clone(argument),
+                        "argument",
+                        Representation::Uniform,
+                        self.call_origin.get(),
+                        &mut lets,
+                    )?);
+                }
+
+                let result = self.apply(Rc::clone(callback), actual, !uncurried, false)?;
+                self.detach_callback(callback);
+                return Some(self.reduce(self.wrap(lets, result)));
+            }
+            Value::Method(minimum, member) => {
+                if arguments.len() < *minimum {
+                    let Value::Closure(_, patterns, offset, ..) = member.as_ref() else {
+                        return None;
+                    };
+                    if *minimum == usize::MAX || arguments.len() >= patterns.len() - offset {
+                        return None;
+                    }
+
+                    let partial = self.apply_inner(member, arguments, uncurried, synthetic)?;
+                    return Some(Rc::new(Value::Method(minimum - arguments.len(), partial)));
+                }
+
+                let result =
+                    self.apply(Rc::clone(member), arguments.to_vec(), uncurried, synthetic)?;
+                self.forced.set(true);
+                return Some(result);
+            }
+            Value::Saved(original, value) => {
                 let callbacks = self.callbacks.get();
                 let result = self.apply_inner(value, arguments, uncurried, synthetic)?;
+                if let Value::Local(parameter, _) = original.as_ref() {
+                    self.uses.borrow_mut().entry(parameter.id).or_default();
+                }
+
                 if let Value::Closure(_, patterns, offset, ..) = value.as_ref()
                     && let Some(parameters) = patterns.get(*offset..)
                     && arguments.len() >= parameters.len()
@@ -73,7 +116,12 @@ where
             Value::Let(binding, body) => {
                 let value =
                     self.apply(Rc::clone(body), arguments.to_vec(), uncurried, synthetic)?;
-                return Some(Rc::new(Value::Let(LocalBinding::clone(binding), value)));
+                let result = Rc::new(Value::Let(LocalBinding::clone(binding), value));
+                if body.is_record_projection() {
+                    return Some(self.reduce(result));
+                }
+
+                return Some(result);
             }
             Value::Recursive(binding, body) => {
                 let value =
@@ -81,11 +129,15 @@ where
                 return Some(Rc::new(Value::Recursive(LocalBinding::clone(binding), value)));
             }
             Value::Global(global) => {
-                if let GlobalId::Term(file, term) = global.id
-                    && !uncurried
-                    && let Some(known) = self.context.functional_core.known_terms.get(&(file, term))
-                {
-                    if let Some(value) = self.foreign(*known, arguments) {
+                let known = match global.id {
+                    GlobalId::Term(file, term) if !uncurried => {
+                        self.context.functional_core.known_terms.get(&(file, term)).copied()
+                    }
+                    _ => None,
+                };
+
+                if let Some(known) = known {
+                    if let Some(value) = self.foreign(known, arguments) {
                         return Some(self.reduce(value));
                     }
 
@@ -111,6 +163,27 @@ where
                         return Some(self.reduce(call));
                     }
                     Value::Closure(..) => {
+                        let result = self.apply_inner(&value, arguments, uncurried, synthetic)?;
+
+                        if known.is_some_and(KnownTerm::unfold_as_method)
+                            && let [dictionary] = arguments
+                            && matches!(dictionary.as_ref(), Value::Global(_))
+                            && self.stable(dictionary)
+                            && matches!(result.as_ref(), Value::Closure(..))
+                        {
+                            let original = Value::Call {
+                                function: Rc::clone(function),
+                                arguments: arguments.to_vec(),
+                                uncurried,
+                                synthetic,
+                                origin: self.call_origin.get(),
+                            };
+                            return Some(Rc::new(Value::Saved(Rc::new(original), result)));
+                        }
+
+                        return Some(self.methods(global, arguments, result));
+                    }
+                    Value::Method(..) => {
                         return self.apply_inner(&value, arguments, uncurried, synthetic);
                     }
                     Value::Call { function: head, arguments: prefix, uncurried: false, .. }
@@ -177,13 +250,23 @@ where
                         }
                         _ => ("arg", Representation::Uniform),
                     };
-                    let value = self.strict(
-                        Rc::clone(argument),
-                        name,
-                        representation,
-                        self.call_origin.get(),
-                        &mut lets,
-                    )?;
+
+                    let known = match argument.as_ref() {
+                        Value::Saved(_, value) => value.as_ref(),
+                        value => value,
+                    };
+                    let capture =
+                        matches!(storage[*body].kind, ExpressionKind::UncurriedAbstraction { .. })
+                            && matches!(storage[pattern].kind, PatternKind::Variable(_))
+                            && matches!(known, Value::Construct(..));
+
+                    let argument = Rc::clone(argument);
+                    let origin = self.call_origin.get();
+                    let value = if capture {
+                        self.capture(argument, name, representation, origin, &mut lets)?
+                    } else {
+                        self.strict(argument, name, representation, origin, &mut lets)?
+                    };
 
                     if !self.match_pattern(storage, &mut inner.bindings, pattern, &value)? {
                         return None;
@@ -235,6 +318,10 @@ where
         let result = if remaining.is_empty() {
             value
         } else {
+            if value.is_record_projection() || self.adapts_record_field(&value) {
+                return None;
+            }
+
             self.apply(value, remaining.to_vec(), false, synthetic)?
         };
 

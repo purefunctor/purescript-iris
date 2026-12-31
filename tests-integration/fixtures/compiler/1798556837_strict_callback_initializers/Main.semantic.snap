@@ -1,0 +1,39 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+newtype Handler :: Prim.Type
+newtype Handler
+  | Handler :: { call :: Prim.Int -> Prim.Int -> Prim.Int } -> Main.Handler
+
+initialize :: ((Data.Unit.Unit -> Prim.Int) -> Prim.Int) ->
+{ call :: Data.Function.Uncurried.Fn2 Prim.Int Prim.Int Prim.Int } ->
+Prim.Int
+initialize = \force -> \r ->
+  let
+    read :: Data.Unit.Unit -> Prim.Int
+    read = \_ ->
+      (let
+        unused :: Prim.Int
+        unused = result
+      in
+        runFn2 r.call)
+        5
+        2
+    result :: Prim.Int
+    result = force \_ -> read unit
+  in
+    result
+
+unwrap :: Main.Handler -> { call :: Prim.Int -> Prim.Int -> Prim.Int }
+unwrap = \(Handler r) -> r
+
+invoke :: Data.Semiring.Semiring Prim.Int => Main.Handler -> Prim.Int
+invoke = \{semiringDict} -> \handler ->
+  (\k -> k)
+    (let
+      unused :: Prim.Int -> Prim.Int -> Prim.Int
+      unused = add {semiringDict}
+    in
+      (unwrap handler).call)
+    5
+    2

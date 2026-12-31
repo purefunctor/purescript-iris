@@ -1,8 +1,7 @@
 ---
 source: tests-integration/src/fixtures.rs
 ---
-@export test = categoryFunctionDictIdentity
-  (categoryFunctionDictIdentity (categoryFunctionDictIdentity 42))
+@export test = 42
 
 @export partial = \composeArgument%23:Uniform ->
   integer.multiply (integer.add (integer.add composeArgument%23:Uniform 3) 5) 2

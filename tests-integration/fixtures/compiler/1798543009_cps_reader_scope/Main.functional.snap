@@ -1,0 +1,29 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+@export link = \path%1:Heap ->
+  uncurried \environment%6:Uniform, state0%7:Uniform, more%8:Heap, lift'%9:Heap, error%10:Uniform, done%11:Uniform ->
+    more%8:Heap
+      (\$unit%12:Uniform ->
+        more%8:Heap
+          (\$unit%13:Uniform ->
+            let
+              a%14:Uniform = string.append environment%6:Uniform path%1:Heap
+            in more%8:Heap
+              (\$unit%15:Uniform ->
+                uncurried.call done%11:Uniform(state0%7:Uniform, a%14:Uniform, unit))))
+
+@export links = \root%2:Heap ->
+  runReader root%2:Heap
+    (bindReaderTStringIdentityDictBind
+      (local monadReaderReaderT (\section74%3:Heap -> string.append section74%3:Heap "/billing")
+        (link "/invoice"))
+      (\invoice%4:Heap ->
+        bindReaderTStringIdentityDictBind (link "/home")
+          (\home%5:Heap ->
+            applicativeReaderTStringIdentityDictPure
+              { invoice: invoice%4:Heap, home: home%5:Heap })))
+
+bindReaderTStringIdentityDictBind = bind bindReaderT
+
+applicativeReaderTStringIdentityDictPure = pure applicativeReaderT

@@ -1,0 +1,169 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+newtype Parser :: Prim.Type -> Prim.Type
+newtype Parser @a
+  | Parser ::
+    (forall r.
+  Data.Function.Uncurried.Fn3 Prim.Int (Data.Function.Uncurried.Fn2 Prim.Int a r) (Prim.Int -> r) r) ->
+      Main.Parser a
+
+invoke :: (Prim.Int -> Prim.Int -> Prim.Int) -> (Prim.Int -> Prim.Int) -> Prim.Int
+invoke = \f -> \input -> runFn2 (mkFn2 (runFn2 (mkFn2 (runFn2 (mkFn2 f))))) (input 3) (input 7)
+
+partial :: Data.Function.Uncurried.Fn2 Prim.Int Prim.Int Prim.Int ->
+(Prim.Int -> Prim.Int) ->
+Prim.Int ->
+Prim.Int
+partial = \f -> \input -> runFn2 (mkFn2 (runFn2 f)) (input 4)
+
+applyField :: { call :: Prim.Int -> Prim.Int -> Prim.Int } -> Prim.Int
+applyField = \r -> runFn2 (mkFn2 r.call) 5 2
+
+applyArgument :: { call :: Prim.Int -> Prim.Int -> Prim.Int } -> Prim.Int
+applyArgument = \r -> (\callback -> runFn2 (mkFn2 callback) 5 2) r.call
+
+applyLocal :: (Prim.Int -> { call :: Prim.Int -> Prim.Int -> Prim.Int }) -> Prim.Int
+applyLocal = \make ->
+  let
+    callback :: Prim.Int -> Prim.Int -> Prim.Int
+    callback = (make 4).call
+  in
+    runFn2 (mkFn2 callback) 5 2
+
+applyCaptured :: (Prim.Int -> { call :: Prim.Int -> Prim.Int -> Prim.Int }) -> Prim.Int
+applyCaptured = \make ->
+  let
+    callback :: Prim.Int -> Prim.Int -> Prim.Int
+    callback = (make 4).call
+  in
+    runFn2 (mkFn2 \x -> callback x) 5 2
+
+applyInside :: (Prim.Int -> { call :: Prim.Int -> Prim.Int -> Prim.Int }) -> Prim.Int
+applyInside = \make ->
+  runFn2
+    (mkFn2 \x ->
+      let
+        callback :: Prim.Int -> Prim.Int -> Prim.Int
+        callback = (make 4).call
+      in
+        callback x)
+    5
+    2
+
+applyNested :: (Prim.Int -> { call :: Prim.Int -> Prim.Int -> Prim.Int }) -> Prim.Int
+applyNested = \make ->
+  let
+    callback :: Prim.Int -> Prim.Int -> Prim.Int
+    callback = (make 4).call
+  in
+    runFn2 (mkFn2 (runFn2 (mkFn2 \x y -> callback x y))) 5 2
+
+applyAfterDiscard :: { call :: Prim.Int -> Prim.Int -> Prim.Int } -> Prim.Int
+applyAfterDiscard = \r ->
+  (\callback ->
+    let
+      unused :: Prim.Int -> Prim.Int -> Prim.Int
+      unused = runFn2 (mkFn2 callback)
+    in
+      callback)
+    r.call
+    5
+    2
+
+applyAfterCapture :: { call :: Prim.Int -> Prim.Int -> Prim.Int } -> Prim.Int
+applyAfterCapture = \r ->
+  (\callback ->
+    let
+      unused :: Prim.Int -> Prim.Int -> Prim.Int
+      unused = runFn2 (mkFn2 \x y -> callback x y)
+    in
+      callback)
+    r.call
+    5
+    2
+
+applyComputed :: (Prim.Int -> Prim.Int -> Prim.Int) ->
+(Prim.Int -> Prim.Int) ->
+{ call :: Data.Function.Uncurried.Fn2 Prim.Int Prim.Int Prim.Int } ->
+Prim.Int
+applyComputed = \f -> \input -> \r ->
+  let
+    first :: Prim.Int
+    first = input 1
+  in
+    runFn2 (mkFn2 f) first
+      (runFn2
+        (let
+          unused :: Data.Function.Uncurried.Fn2 Prim.Int Prim.Int Prim.Int
+          unused = mkFn2 f
+        in
+          r.call)
+        6
+        2)
+
+applyProjected :: (Prim.Int -> Prim.Int -> Prim.Int) ->
+{ call :: Data.Function.Uncurried.Fn2 Prim.Int Prim.Int Prim.Int } ->
+Prim.Int
+applyProjected = \f -> \r ->
+  let
+    result :: Prim.Int
+    result =
+      runFn2
+        (let
+          unused :: Data.Function.Uncurried.Fn2 Prim.Int Prim.Int Prim.Int
+          unused = { call: r.call }.call
+        in
+          r.call)
+        5
+        2
+  in
+    runFn2 (mkFn2 f) result 7
+
+applyAdapted :: { call :: Data.Function.Uncurried.Fn2 Prim.Int Prim.Int Prim.Int } -> Prim.Int
+applyAdapted = \r ->
+  let
+    callback :: Prim.Int -> Prim.Int -> Prim.Int
+    callback = runFn2 r.call
+  in
+    runFn2 (mkFn2 callback) 5 2
+
+applyPartial :: { call :: Data.Function.Uncurried.Fn2 Prim.Int Prim.Int Prim.Int } -> Prim.Int
+applyPartial = \r -> runFn2 (mkFn2 \x -> runFn2 r.call x) 5 2
+
+applyReturned :: (Prim.Int -> Prim.Int -> Prim.Int) ->
+{ call :: Data.Function.Uncurried.Fn2 Prim.Int Prim.Int Prim.Int } ->
+Prim.Int
+applyReturned = \f -> \r ->
+  (let
+    unused :: Prim.Int
+    unused = runFn2 (mkFn2 f) 1 2
+  in
+    runFn2 r.call)
+    5
+    2
+
+applyAlias :: (Prim.Int -> Prim.Int -> Prim.Int) ->
+{ call :: Data.Function.Uncurried.Fn2 Prim.Int Prim.Int Prim.Int } ->
+Prim.Int
+applyAlias = \f -> \r ->
+  (let
+    unused :: Prim.Int
+    unused = runFn2 (mkFn2 f) 1 2
+  in
+    let
+      callback :: Data.Function.Uncurried.Fn2 Prim.Int Prim.Int Prim.Int
+      callback = r.call
+    in
+      runFn2 callback)
+    5
+    2
+
+parser :: forall a. (forall r. Prim.Int -> (Prim.Int -> a -> r) -> (Prim.Int -> r) -> r) -> Main.Parser a
+parser = \action -> Parser (mkFn3 \pos ok err -> action pos (runFn2 ok) err)
+
+parse :: forall a r. Main.Parser a -> Prim.Int -> (Prim.Int -> a -> r) -> (Prim.Int -> r) -> r
+parse = \(Parser action) -> \pos -> \ok -> \err -> runFn3 action pos (mkFn2 ok) err
+
+orElse :: forall a. Main.Parser a -> Main.Parser a -> Main.Parser a
+orElse = \first -> \second -> parser \pos ok err -> parse first pos ok \_ -> parse second pos ok err

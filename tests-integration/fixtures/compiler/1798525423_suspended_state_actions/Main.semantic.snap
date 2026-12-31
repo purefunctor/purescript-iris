@@ -1,0 +1,13 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+read :: Library.State
+read = suspend {suspendState} \s -> Tuple s s
+
+advance :: (Prim.Int -> Prim.Int) -> Library.State
+advance = \f -> suspend {suspendState} \s -> Tuple s (f s)
+
+resumeWith :: { callback :: Data.Function.Uncurried.Fn2 Prim.Int Prim.Int Prim.Int } -> Prim.Int
+resumeWith = \r ->
+  case Tuple r.callback 5 of
+    (Tuple callback state) -> runFn2 callback state state

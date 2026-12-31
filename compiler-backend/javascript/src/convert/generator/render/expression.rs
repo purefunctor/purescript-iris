@@ -351,7 +351,8 @@ impl Generator<'_> {
                 }
 
                 let pure = *synthetic || self.pure_partials.contains(&expression);
-                let mut function = self.render_call_target(tree, writer, *function, context)?;
+                let (mut function, method) =
+                    self.render_call_target(tree, writer, *function, context)?;
 
                 if pure {
                     tree.clear_call_purity(&function.value);
@@ -364,23 +365,15 @@ impl Generator<'_> {
                     };
                     return Ok(RenderedExpression { value, pending_evaluation: true });
                 }
-                for (index, argument) in arguments.iter().enumerate() {
-                    let argument = if let Some(value) =
-                        self.try_inline_expression(tree, *argument, context)?
-                    {
-                        RenderedExpression { value, pending_evaluation: true }
-                    } else {
-                        if self.expression_rendering_is_eager(*argument, context) {
-                            self.materialize_rendered_expression(
-                                tree,
-                                writer,
-                                &mut function,
-                                "$function",
-                                context,
-                            );
-                        }
-                        self.render_non_inline_expression(tree, writer, *argument, context)?
-                    };
+                for (index, &argument) in arguments.iter().enumerate() {
+                    let mut renderer = self.renderer(tree, writer, context);
+                    let argument = render_call_argument(
+                        &mut renderer,
+                        &mut function,
+                        method && index == 0,
+                        &mut [],
+                        argument,
+                    )?;
                     let outermost = index + 1 == arguments.len();
                     let value = if pure && outermost {
                         tree.pure_call(function.value, vec![argument.value])
@@ -396,37 +389,25 @@ impl Generator<'_> {
                     return self.render_zip_fold(tree, writer, context, fold);
                 }
 
-                let mut function = self.render_call_target(tree, writer, *function, context)?;
+                let (mut function, method) =
+                    self.render_call_target(tree, writer, *function, context)?;
                 if *synthetic {
                     tree.clear_call_purity(&function.value);
                 }
+
                 let mut values = Vec::with_capacity(arguments.len());
-                for argument in arguments.iter() {
-                    let value = if let Some(value) =
-                        self.try_inline_expression(tree, *argument, context)?
-                    {
-                        RenderedExpression { value, pending_evaluation: true }
-                    } else {
-                        if self.expression_rendering_is_eager(*argument, context) {
-                            self.materialize_rendered_expression(
-                                tree,
-                                writer,
-                                &mut function,
-                                "$function",
-                                context,
-                            );
-                            self.materialize_rendered_expressions(
-                                tree,
-                                writer,
-                                &mut values,
-                                "$argument",
-                                context,
-                            );
-                        }
-                        self.render_non_inline_expression(tree, writer, *argument, context)?
-                    };
+                for &argument in arguments.iter() {
+                    let mut renderer = self.renderer(tree, writer, context);
+                    let value = render_call_argument(
+                        &mut renderer,
+                        &mut function,
+                        method,
+                        &mut values,
+                        argument,
+                    )?;
                     values.push(value);
                 }
+
                 let values = values.into_iter().map(|value| value.value).collect_vec();
                 let value = if *synthetic {
                     tree.pure_call(function.value, values)
@@ -489,32 +470,32 @@ impl Generator<'_> {
         }
     }
 
-    fn render_call_target<'t>(
+    pub(super) fn render_call_target<'t>(
         &self,
         tree: &mut Tree<'t>,
         writer: &mut Writer<'t>,
         function: FunctionalExpressionId,
         context: &mut FunctionContext,
-    ) -> ModuleResult<RenderedExpression> {
+    ) -> ModuleResult<(RenderedExpression, bool)> {
         let mut target = self.rendered_expression(tree, writer, function, context)?;
-        target.value = self.call_target(tree, function, target.value);
+        if let Some(name) = self.class_member(function) {
+            self.materialize_rendered_expression(tree, writer, &mut target, name, context);
+        }
 
-        Ok(target)
+        let method = matches!(&self.module.storage[function].kind,
+            ExpressionKind::Project { field, .. } if matches!(field.identity, FieldIdentity::Label(_))
+        );
+        Ok((target, method))
     }
 
-    pub fn call_target(
-        &self,
-        tree: &mut Tree,
-        function: FunctionalExpressionId,
-        value: ExpressionId,
-    ) -> ExpressionId {
+    pub(super) fn class_member(&self, function: FunctionalExpressionId) -> Option<&str> {
         if let ExpressionKind::Project { field, .. } = &self.module.storage[function].kind
             && matches!(field.identity, FieldIdentity::Member(..))
         {
-            return tree.unbound(value);
+            return Some(&field.name);
         }
 
-        value
+        None
     }
 
     fn render_zip_fold<'t>(
@@ -807,7 +788,8 @@ impl Generator<'_> {
             }
             ExpressionKind::Application { function, arguments, .. }
             | ExpressionKind::UncurriedApplication { function, arguments, .. } => {
-                self.expression_rendering_is_eager(*function, context)
+                self.class_member(*function).is_some()
+                    || self.expression_rendering_is_eager(*function, context)
                     || arguments
                         .iter()
                         .any(|argument| self.expression_rendering_is_eager(*argument, context))
@@ -1296,6 +1278,38 @@ pub(super) fn rendered_expression_is_reusable(
     expression: &RenderedExpression,
 ) -> bool {
     !expression.pending_evaluation || tree.expression_is_atomic(&expression.value)
+}
+
+fn render_call_argument(
+    renderer: &mut FunctionRenderer<'_, '_, '_>,
+    function: &mut RenderedExpression,
+    method: bool,
+    previous: &mut [RenderedExpression],
+    argument: FunctionalExpressionId,
+) -> ModuleResult<RenderedExpression> {
+    let FunctionRenderer { generator, tree, writer, context } = renderer;
+    if let Some(value) = generator.try_inline_expression(tree, argument, context)? {
+        return Ok(RenderedExpression { value, pending_evaluation: true });
+    }
+
+    if generator.expression_rendering_is_eager(argument, context) {
+        if method {
+            let outer_tail_calls = context.tail_calls.take();
+            let (closure, result) = writer.arrow(tree, None, Vec::new(), |tree, writer| {
+                generator.render_expression(tree, writer, argument, Destination::Return, context)
+            });
+            context.tail_calls = outer_tail_calls;
+            result?;
+
+            let value = tree.call(closure, Vec::new());
+            return Ok(RenderedExpression { value, pending_evaluation: true });
+        }
+
+        generator.materialize_rendered_expression(tree, writer, function, "$function", context);
+        generator.materialize_rendered_expressions(tree, writer, previous, "$argument", context);
+    }
+
+    generator.render_non_inline_expression(tree, writer, argument, context)
 }
 
 fn record_updates_reuse_source(updates: &[RecordUpdate]) -> bool {

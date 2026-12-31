@@ -1,0 +1,51 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+nested :: Prim.Int -> Prim.Int
+nested = \n ->
+  runCont
+    (bind {bindContT {bindIdentity}} (cont \k -> k (add {semiringInt} n 1)) \a ->
+      bind {bindContT {bindIdentity}} (cont \k -> k (mul {semiringInt} a 3)) \b ->
+        pure {applicativeContT {applicativeIdentity}} (add {semiringInt} a b))
+    (identity {categoryFn})
+
+twice :: Prim.Int -> Prim.Int
+twice = \n ->
+  runCont
+    (bind {bindContT {bindIdentity}}
+      (cont \k -> add {semiringInt} (k n) (k (add {semiringInt} n 2))) \a ->
+      pure {applicativeContT {applicativeIdentity}} (mul {semiringInt} a 3))
+    (identity {categoryFn})
+
+observe :: (Prim.Int -> Prim.Int) -> Prim.Int
+observe = \f ->
+  runCont
+    (bind {bindContT {bindIdentity}} (cont \k -> k (f 7)) \a ->
+      bind {bindContT {bindIdentity}} (cont \k -> add {semiringInt} (k 2) (k 5)) \b ->
+        pure {applicativeContT {applicativeIdentity}} (add {semiringInt} a (f b)))
+    (identity {categoryFn})
+
+skip :: (Prim.Int -> Prim.Int) -> Prim.Int
+skip = \f ->
+  runCont
+    (bind {bindContT {bindIdentity}} (cont \_ -> 42) \_ ->
+      pure {applicativeContT {applicativeIdentity}} (f 0))
+    (identity {categoryFn})
+
+contains :: { has :: Prim.Int -> Prim.Boolean } -> (Prim.Int -> Prim.Int) -> Prim.Boolean
+contains = \s -> \f ->
+  s.has
+    (runCont
+      (bind {bindContT {bindIdentity}} (cont \k -> k (f 1)) \a ->
+        pure {applicativeContT {applicativeIdentity}} (mul {semiringInt} a a))
+      (identity {categoryFn}))
+
+send :: { emit :: Data.Function.Uncurried.Fn2 Prim.Int Prim.Int Prim.Int } ->
+(Prim.Int -> Prim.Int) ->
+Prim.Int
+send = \r -> \f ->
+  runFn2 r.emit (f 2)
+    (runCont
+      (bind {bindContT {bindIdentity}} (cont \k -> k (f 3)) \a ->
+        pure {applicativeContT {applicativeIdentity}} (add {semiringInt} a a))
+      (identity {categoryFn}))

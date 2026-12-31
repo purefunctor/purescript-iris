@@ -1,6 +1,6 @@
 import * as $runtime from "../runtime.js";
 import * as Control_Apply from "../Control.Apply/index.js";
-import * as Control_Category from "../Control.Category/index.js";
+import "../Control.Category/index.js";
 import "../Data.Bifoldable/index.js";
 import "../Data.Bifunctor/index.js";
 import * as Data_Bitraversable from "../Data.Bitraversable/index.js";
@@ -114,10 +114,7 @@ export const bitraversablePair = /* @__PURE__ */ (() => {
   };
 })();
 export const mapped = true;
-export const folded = /* @__PURE__ */ (() => {
-  const secondFunction = /* @__PURE__ */ Control_Category.identity(Control_Category.categoryFn);
-  return Data_Show_showIntImpl(3 | 0) + secondFunction("right");
-})();
+export const folded = Data_Show_showIntImpl(3 | 0) + "right";
 export const traversed = /* @__PURE__ */ Data_Eq.eq(/* @__PURE__ */ Data_Maybe.eqMaybe(eqPairIntStringDict))(/* @__PURE__ */ Data_Bitraversable.bitraverse(bitraversablePair)(Data_Maybe.applicativeMaybe)((a) => ({
   tag: "Just",
   _1: a + (7 | 0) | 0

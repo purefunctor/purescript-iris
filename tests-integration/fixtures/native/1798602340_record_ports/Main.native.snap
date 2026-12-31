@@ -311,8 +311,9 @@ function Control.Semigroupoid.lambda$closure(v0: Heap, v1: Uniform) -> Uniform c
     v2: Heap = convert v1
     v3: Uniform = call Main.lambda$3(v2) unwind [v0]
     v4: Heap = convert v3
+    v5: Heap = constant 64
     drop v0
-    tail call Main.lambda$4(v4)
+    tail call Record.Builder.modify(v4, v5)
 
 function Main.lambda$closure$2(v0: Heap, v1: Uniform) -> Uniform closure/1
   b0():
@@ -927,9 +928,8 @@ function Main.lambda$3(v0: Heap) -> Uniform
     v5: Uniform = convert v4
     return v5
 
-function Main.lambda$4(v0: Heap) -> Uniform
+function Record.Builder.modify(v0: Heap, v1: &Heap) -> Uniform
   b0():
-    v1: Heap = constant 64
     v2: Heap = constant 69
     v3: Heap = foreign Record_Builder__unsafeModify(v1, v2, owned v0)
     v4: Uniform = convert v3

@@ -13,30 +13,30 @@ source: tests-integration/src/fixtures.rs
    | ^ 6:1 firstBind ask record = do
    |        ^ (firstBind) 6:1 firstBind ask record = do
    |                                       ^ 6:1 firstBind ask record = do
- 6 |   return (ask) => (record) => /* @__PURE__ */ Control_Bind.bind(/* @__PURE__ */ monadMDict.Bind1())(ask)((value) => /* @__PURE__ */ discardUnitDictDiscard(/* @__PURE__ */ monadMDict.Bind1())(record(value))(($unit) => /* @__PURE__ */ Control_Applicative.pure(/* @__PURE__ */ monadMDict.Applicative0())(value)));
+ 6 |   return (ask) => (record) => /* @__PURE__ */ Control_Bind.bind(/* @__PURE__ */ monadMDict.Bind1())(ask)((value) => /* @__PURE__ */ Control_Bind.bind(/* @__PURE__ */ monadMDict.Bind1())(record(value))(($unit) => /* @__PURE__ */ Control_Applicative.pure(/* @__PURE__ */ monadMDict.Applicative0())(value)));
    |   ^ (firstBind) 6:1 firstBind ask record = do
    |                               ^ 7:3 value <- ask
    |                                                                                                     ^ 7:12 ask
    |                                                                                                        ^ 7:3 value <- ask
    |                                                                                                                     ^ 8:3 record value
-   |                                                                                                                                                                                                       ^ 8:10 value
-   |                                                                                                                                                                                                            ^ 8:3 record value
-   |                                                                                                                                                                                                                          ^ 9:3 pure value
-   |                                                                                                                                                                                                                                                                                                              ^ 9:8 value
-   |                                                                                                                                                                                                                                                                                                                   ^ 9:3 pure value
-   |                                                                                                                                                                                                                                                                                                                    ^ 8:3 record value
-   |                                                                                                                                                                                                                                                                                                                     ^ 7:3 value <- ask
+   |                                                                                                                                                                                                  ^ 8:10 value
+   |                                                                                                                                                                                                       ^ 8:3 record value
+   |                                                                                                                                                                                                                     ^ 9:3 pure value
+   |                                                                                                                                                                                                                                                                                                         ^ 9:8 value
+   |                                                                                                                                                                                                                                                                                                              ^ 9:3 pure value
+   |                                                                                                                                                                                                                                                                                                               ^ 8:3 record value
+   |                                                                                                                                                                                                                                                                                                                ^ 7:3 value <- ask
  7 | }
    | ^ 6:1 firstBind ask record = do
  8 | export function firstDiscard(monadMDict) {
    | ^ 12:1 firstDiscard announce ask = do
    |        ^ (firstDiscard) 12:1 firstDiscard announce ask = do
    |                                          ^ 12:1 firstDiscard announce ask = do
- 9 |   return (announce) => (ask) => /* @__PURE__ */ discardUnitDictDiscard(/* @__PURE__ */ monadMDict.Bind1())(announce)(($unit) => ask);
+ 9 |   return (announce) => (ask) => /* @__PURE__ */ Control_Bind.bind(/* @__PURE__ */ monadMDict.Bind1())(announce)(($unit) => ask);
    |   ^ (firstDiscard) 12:1 firstDiscard announce ask = do
    |                                 ^ 13:3 announce
-   |                                                                                                                                 ^ 14:3 ask
-   |                                                                                                                                    ^ 13:3 announce
+   |                                                                                                                            ^ 14:3 ask
+   |                                                                                                                               ^ 13:3 announce
 10 | }
    | ^ 12:1 firstDiscard announce ask = do
 11 | export function firstAdoAction(applyFDict) {

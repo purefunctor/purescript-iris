@@ -240,7 +240,7 @@ function Control.Monad.State.Trans.lambda(v0: &Heap, v1: Heap) -> Uniform
 
 function Control.Monad.State.Trans.lambda$2(v0: &Heap, v1: Heap) -> Uniform
   b0():
-    v2: Uniform = call Control.Monad.State.Trans.lambda$5(v0, v1)
+    v2: Uniform = call Control.Monad.State.Trans.lambda$4(v0, v1)
     tail call Data.Identity.lambda$2(v2)
 
 function Data.Identity.lambda(v0: Uniform) -> Uniform
@@ -278,25 +278,21 @@ function Main.seed$closure(v0: Heap, v1: Uniform) -> Uniform closure/1
     v2: Heap = convert v1
     v3: Uniform = v2.newSeed
     dup v3
+    v4: Heap = construct 0 [v3, v1]
+    v5: Uniform = convert v4
     drop v0
-    tail call Control.Monad.State.Trans.lambda$4(v1, v3)
+    return v5
 
-function Control.Monad.State.Trans.lambda$4(v0: Uniform, v1: Uniform) -> Uniform
-  b0():
-    v2: Heap = construct 0 [v1, v0]
-    v3: Uniform = convert v2
-    return v3
-
-function Control.Monad.State.Trans.lambda$5(v0: &Heap, v1: Heap) -> Uniform
+function Control.Monad.State.Trans.lambda$4(v0: &Heap, v1: Heap) -> Uniform
   b0():
     v2: Uniform = call Control.Monad.State.Class.lambda(v0, v1)
     return v2
 
 function Data.Identity.lambda$2(v0: Uniform) -> Uniform
   b0():
-    tail call Control.Monad.State.Trans.lambda$6(v0)
+    tail call Control.Monad.State.Trans.lambda$5(v0)
 
-function Control.Monad.State.Trans.lambda$6(v0: Uniform) -> Uniform
+function Control.Monad.State.Trans.lambda$5(v0: Uniform) -> Uniform
   b0():
     v1: Heap = convert v0
     v2: Heap = convert v0

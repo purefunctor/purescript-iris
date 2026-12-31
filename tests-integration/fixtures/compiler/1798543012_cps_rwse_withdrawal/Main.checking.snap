@@ -1,0 +1,12 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Terms
+withdraw :: Prim.Int -> Uncurried.RWSE.RWSE Prim.Int Prim.String Prim.Int Prim.String Data.Unit.Unit
+run ::
+  Prim.Int ->
+  Prim.Int ->
+  Prim.Int ->
+  { balance :: Prim.Int, log :: Prim.String, status :: Prim.String }
+
+Types

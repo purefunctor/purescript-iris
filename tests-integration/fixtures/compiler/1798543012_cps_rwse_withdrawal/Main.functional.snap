@@ -1,0 +1,60 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+@export withdraw = \amount%5:Unboxed(Int) ->
+  bindRWSETIntStringIntDictBind (ask (monadAskRWSET monoidString))
+    (\minimum%0:Unboxed(Int) ->
+      bindRWSETIntStringIntDictBind
+        (uncurried \$r%28:Uniform, state0%29:Uniform, $function%30:Heap, $function%31:Heap, $fn3%32:Uniform, done%33:Uniform ->
+          uncurried.call done%33:Uniform(state0%29:Uniform, state0%29:Uniform, ""))
+        (\balance%1:Unboxed(Int) ->
+          let
+            remaining%2:Unboxed(Int) = integer.subtract balance%1:Unboxed(Int) amount%5:Unboxed(Int)
+          in let
+            kx%12:Uniform = if integer.less_than remaining%2:Unboxed(Int) minimum%0:Unboxed(Int)
+              then throwError (monadThrowRWSET monoidString) "below reserve"
+              else monadTellStringRWSETIntStringDictTell "approved;"
+          in uncurried \environment%13:Uniform, state0%14:Uniform, more%15:Heap, lift'%16:Heap, error%17:Uniform, done%18:Uniform ->
+            more%15:Heap
+              (\$unit%19:Uniform ->
+                uncurried.call kx%12:Uniform(environment%13:Uniform,
+                  state0%14:Uniform,
+                  more%15:Heap,
+                  lift'%16:Heap,
+                  error%17:Uniform,
+                  (uncurried \state1%20:Uniform, x%21:Uniform, w0%22:Uniform ->
+                    more%15:Heap
+                      (\$unit%23:Uniform ->
+                        more%15:Heap
+                          (\$unit%24:Uniform ->
+                            more%15:Heap
+                              (\$unit%25:Uniform ->
+                                more%15:Heap
+                                  (\$unit%26:Uniform ->
+                                    more%15:Heap
+                                      (\$unit%27:Uniform ->
+                                        uncurried.call done%18:Uniform(remaining%2:Unboxed(Int),
+                                          unit,
+                                          (string.append w0%22:Uniform "debited"))))))))))))
+
+@export run = \minimum%6:Unboxed(Int) initial%7:Unboxed(Int) amount%8:Unboxed(Int) ->
+  case runRWSE monoidString minimum%6:Unboxed(Int) initial%7:Unboxed(Int)
+    (withdraw amount%8:Unboxed(Int)) of
+    Tuple balance%9:Unboxed(Int) (Tuple result%10:Heap log%11:Heap) ->
+      {
+        balance: balance%9:Unboxed(Int),
+        status: either (identity categoryFn) (const "ok") result%10:Heap,
+        log: log%11:Heap
+      }
+
+bindRWSETIntStringIntDict = bindRWSET monoidString
+
+monadStateIntRWSETIntStringDict = monadStateRWSET monoidString
+
+discardUnitDictDiscard = discard discardUnit
+
+monadTellStringRWSETIntStringDict = monadTellRWSET monoidString
+
+bindRWSETIntStringIntDictBind = bind bindRWSETIntStringIntDict
+
+monadTellStringRWSETIntStringDictTell = tell monadTellStringRWSETIntStringDict

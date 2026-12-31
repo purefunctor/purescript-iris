@@ -129,9 +129,8 @@ impl Generator<'_> {
             return execute_effect(&mut renderer, effect, destination);
         }
 
-        let effect = self.expression_value(tree, writer, expression, context)?;
-        let effect = self.call_target(tree, expression, effect);
-        let value = tree.call(effect, Vec::new());
+        let (effect, _) = self.render_call_target(tree, writer, expression, context)?;
+        let value = tree.call(effect.value, Vec::new());
         self.render_destination(tree, writer, value, destination);
         Ok(())
     }

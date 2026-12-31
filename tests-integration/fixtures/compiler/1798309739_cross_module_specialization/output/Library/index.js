@@ -29,7 +29,8 @@ export function member(ordADict) {
           return false;
         }
         if ($currentArgument0.tag === "Node") {
-          const $scrutinee = /* @__PURE__ */ (0, ordADict.compare)(key)($currentArgument0._1);
+          const compare = ordADict.compare;
+          const $scrutinee = /* @__PURE__ */ compare(key)($currentArgument0._1);
           if ($scrutinee === "GT") {
             $argument0 = $currentArgument0._3;
             continue;

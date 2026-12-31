@@ -1,10 +1,10 @@
-import * as Control_Category from "../Control.Category/index.js";
+import "../Control.Category/index.js";
 function $function(left) {
   return ($int) => {
     return left;
   };
 }
 export function x(value) {
-  return /* @__PURE__ */ Control_Category.identity(Control_Category.categoryFn)(value);
+  return value;
 }
 export { $function as "function" };

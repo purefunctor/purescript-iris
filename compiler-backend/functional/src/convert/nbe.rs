@@ -18,9 +18,9 @@ use smol_str::SmolStr;
 use crate::optimize::{EffectPosition, ExpressionVisitation, for_each_evaluated_child, local_uses};
 use crate::tree::{
     BinaryOperator, Declaration, DeclarationKind, EffectExpression, ExpressionId, ExpressionKind,
-    Field, FieldIdentity, Global, GlobalId, InstanceIdentity, Literal, LocalId, Module, Origin,
-    Parameter, PatternId, PrimitiveType, Representation, Storage, SynthesizedEvidence,
-    UnaryOperator,
+    Field, FieldIdentity, Global, GlobalId, InstanceIdentity, Literal, LocalId, MethodDirective,
+    Module, Origin, Parameter, PatternId, PatternKind, PrimitiveType, Representation, Storage,
+    SynthesizedEvidence, UnaryOperator,
 };
 
 use super::known::KnownTerm;
@@ -30,6 +30,20 @@ use self::branch::Match;
 use self::emit::emit;
 
 type SharedValue = Rc<Value>;
+
+impl KnownTerm {
+    fn unfold_as_method(self) -> bool {
+        matches!(self, KnownTerm::ControlCategoryIdentity | KnownTerm::ControlBindDiscard)
+    }
+
+    fn function_adapter(self) -> Option<(usize, bool)> {
+        match self {
+            KnownTerm::DataFunctionUncurriedMkFn(arity @ 2..) => Some((arity, true)),
+            KnownTerm::DataFunctionUncurriedRunFn(arity @ 2..) => Some((arity, false)),
+            _ => None,
+        }
+    }
+}
 
 #[derive(Clone, Default)]
 struct Environment {
@@ -88,12 +102,23 @@ enum Value {
     Bind(SharedValue, Parameter, SharedValue, Option<Origin>),
     EffectCall(SharedValue, Vec<SharedValue>, Option<Origin>),
     Getter(Field),
+    Method(usize, SharedValue),
+    DirectProjection(SharedValue),
     Reflect(Literal),
     Primitive(BinaryOperator),
     Saved(SharedValue, SharedValue),
 }
 
 impl Value {
+    fn is_record_projection(&self) -> bool {
+        let mut value = self;
+        while let Value::Let(_, body) = value {
+            value = body;
+        }
+
+        matches!(value, Value::Project(_, field) if matches!(field.identity, FieldIdentity::Label(_)))
+    }
+
     fn dictionary(&self) -> Option<&[(Field, SharedValue)]> {
         let Value::Record(fields) = self else { return None };
         let member =
@@ -119,9 +144,85 @@ fn file(id: GlobalId) -> FileId {
     }
 }
 
+fn substitutable_projection(storage: &Storage, id: ExpressionId) -> bool {
+    if matches!(storage[id].kind, ExpressionKind::Let { .. }) {
+        return false;
+    }
+
+    let ExpressionKind::Project { mut record, .. } = storage[id].kind else {
+        return direct_projection(storage, id);
+    };
+
+    while let ExpressionKind::Project { record: inner, .. } = storage[record].kind {
+        record = inner;
+    }
+
+    matches!(storage[record].kind, ExpressionKind::Local { .. } | ExpressionKind::Global { .. })
+}
+
+pub fn direct_projection(storage: &Storage, id: ExpressionId) -> bool {
+    direct_target(storage, id)
+        .is_some_and(|target| matches!(storage[target].kind, ExpressionKind::Project { .. }))
+}
+
+fn direct_target(storage: &Storage, mut id: ExpressionId) -> Option<ExpressionId> {
+    loop {
+        id = match &storage[id].kind {
+            ExpressionKind::LetPattern { body, .. } => *body,
+            ExpressionKind::Let { recursive: false, bindings, body } => {
+                let mut pending: Vec<_> =
+                    bindings.iter().map(|binding| binding.expression).collect();
+                while let Some(value) = pending.pop() {
+                    match &storage[value].kind {
+                        ExpressionKind::Literal { .. } | ExpressionKind::Local { .. } => {}
+                        ExpressionKind::Application { function, arguments, synthetic: true }
+                            if matches!(storage[*function].kind, ExpressionKind::Global { .. }) =>
+                        {
+                            pending.extend(arguments.iter().copied());
+                        }
+                        ExpressionKind::Project { record, .. } => pending.push(*record),
+                        ExpressionKind::Let { recursive: false, bindings, body } => {
+                            pending.extend(bindings.iter().map(|binding| binding.expression));
+                            pending.push(*body);
+                        }
+                        _ => return None,
+                    }
+                }
+
+                *body
+            }
+            ExpressionKind::IfThenElse { condition, then, else_ } => {
+                match storage[*condition].kind {
+                    ExpressionKind::Literal { literal: Literal::Boolean(true) } => *then,
+                    ExpressionKind::Literal { literal: Literal::Boolean(false) } => *else_,
+                    _ => return None,
+                }
+            }
+            ExpressionKind::Case { scrutinees, alternatives } => {
+                let [scrutinee] = scrutinees.as_ref() else { return None };
+
+                let selected = alternatives.iter().find(|arm| {
+                    let [pattern] = arm.patterns.as_ref() else { return false };
+
+                    match (&storage[*pattern].kind, &storage[*scrutinee].kind) {
+                        (PatternKind::Literal(expected), ExpressionKind::Literal { literal }) => {
+                            expected == literal
+                        }
+                        _ => true,
+                    }
+                });
+
+                selected?.expression
+            }
+            _ => return Some(id),
+        };
+    }
+}
+
 struct Definitions<'a> {
     local: &'a [Declaration],
     directives: &'a FxHashMap<GlobalId, usize>,
+    methods: &'a [MethodDirective],
     closure_uses: &'a FxHashMap<GlobalId, usize>,
     modules: RefCell<FxHashMap<FileId, Option<Arc<Module>>>>,
     indices: RefCell<FxHashMap<GlobalId, usize>>,
@@ -132,6 +233,8 @@ struct Definitions<'a> {
 struct Evaluator<'a, 'c, Q> {
     context: &'a Context<'c, Q>,
     definitions: &'a Definitions<'a>,
+    detached: &'a FxHashSet<LocalId>,
+    new_detached: RefCell<Vec<LocalId>>,
 
     next: Cell<u32>,
     fuel: Cell<usize>,
@@ -157,6 +260,7 @@ pub fn normalize<Q>(
     context: &mut Context<'_, Q>,
     declarations: &[Declaration],
     directives: &FxHashMap<GlobalId, usize>,
+    methods: &[MethodDirective],
     closure_uses: &FxHashMap<GlobalId, usize>,
 ) -> ConversionResult<FxHashSet<GlobalId>>
 where
@@ -168,6 +272,7 @@ where
     let definitions = Definitions {
         local: declarations,
         directives,
+        methods,
         closure_uses,
         indices: RefCell::new(indices.collect()),
         foreign: RefCell::default(),
@@ -183,6 +288,8 @@ where
     };
 
     let mut pending = Vec::new();
+    let mut initializers = FxHashMap::default();
+
     for declaration in declarations {
         if let DeclarationKind::Value(root) = declaration.kind
             && (declaration.recursive_group.is_none() || worker(root, &context.storage))
@@ -191,8 +298,23 @@ where
             let generated =
                 (!declaration.exported && matches!(id, GlobalId::Generated(..))).then_some(id);
             let recursive = declaration.recursive_group.is_some();
-            pending.push((root, 0, generated, EffectPosition::Constructed, recursive));
+            let entry = (root, 0, generated, EffectPosition::Constructed, recursive, false);
+
+            if let GlobalId::Term(_, term) = id
+                && directives.get(&id) == Some(&0)
+                && !worker(root, &context.storage)
+            {
+                initializers.insert(term, entry);
+            } else {
+                pending.push(entry);
+            }
         }
+    }
+
+    if !initializers.is_empty() {
+        let grouped = context.queries.grouped(context.file_id)?;
+        let terms = grouped.term_scc.iter().rev().flat_map(|group| group.as_slice());
+        pending.extend(terms.filter_map(|term| initializers.get(term).copied()));
     }
 
     let original_count = context.storage.expression_count();
@@ -203,8 +325,9 @@ where
     let shared = RefCell::default();
     let uses = RefCell::default();
     let mut captures = Vec::new();
+    let mut detached = FxHashSet::default();
 
-    while let Some((id, mut round, generated, position, recursive_worker)) = pending.pop() {
+    while let Some((id, mut round, generated, position, recursive_worker, callee)) = pending.pop() {
         if !visited.insert(&context.storage, id) {
             continue;
         }
@@ -243,6 +366,8 @@ where
             let new_evaluator = |expand_matches| Evaluator {
                 context,
                 definitions: &definitions,
+                detached: &detached,
+                new_detached: RefCell::default(),
 
                 next: Cell::new(context.next_local),
                 fuel: Cell::new(4096),
@@ -277,7 +402,16 @@ where
             }
 
             let Some(normal) = normal else { break };
-            context.next_local = evaluator.next.get();
+            if callee
+                && evaluator.projects_field(&normal)
+                && (matches!(normal.as_ref(), Value::Let(..)) || !direct_projection(storage, id))
+            {
+                break;
+            }
+
+            let next_local = evaluator.next.get();
+            detached.extend(evaluator.new_detached.into_inner());
+            context.next_local = next_local;
 
             let origin = context.storage[id].origin;
             let replacement = context.with_origin(origin, |ctx| emit(ctx, &normal))?;
@@ -300,6 +434,11 @@ where
             ExpressionKind::Let { recursive: true, body, .. } => Some(*body),
             _ => None,
         };
+        let callee = match kind {
+            ExpressionKind::Application { function, .. }
+            | ExpressionKind::UncurriedApplication { function, .. } => Some(*function),
+            _ => None,
+        };
 
         for_each_evaluated_child(kind, position, |child, evaluation| {
             let original = (child.into_raw().into_u32() as usize) < original_count;
@@ -309,6 +448,7 @@ where
                 None,
                 evaluation.effect_position,
                 recursive_worker || recursive_binding.is_some_and(|body| child != body),
+                callee == Some(child),
             ));
         });
     }
@@ -421,6 +561,91 @@ where
         Some((Environment { module, bindings: vec![], unfolded: true }, root))
     }
 
+    fn methods(
+        &self,
+        global: &Global,
+        arguments: &[SharedValue],
+        value: SharedValue,
+    ) -> SharedValue {
+        let GlobalId::Instance(_) = global.id else { return value };
+        let applied = !arguments.is_empty();
+
+        let module = self.definitions.modules.borrow().get(&file(global.id)).cloned().flatten();
+        let module = module.as_deref();
+        let name = module.map_or(&self.context.module_name, |module| &module.name);
+        let local = self.definitions.methods;
+        let exports = module.map_or(local, |module| &module.method_directives);
+        let exported = exports.iter().filter(|rule| rule.module.is_none());
+        let overrides = local.iter().filter(|rule| rule.module.as_ref() == Some(name));
+        let rules = exported
+            .chain(overrides)
+            .filter(|rule| rule.instance == global.item_name && rule.applied == applied);
+
+        let mut rules = rules.peekable();
+        let shared =
+            matches!(value.as_ref(), Value::Global(Global { id: GlobalId::Generated(..), .. }));
+        if !shared && rules.peek().is_none() {
+            return value;
+        }
+
+        let mut record = Rc::clone(&value);
+        for depth in self.depth.get()..48 {
+            let Value::Global(target) = record.as_ref() else { break };
+            if self.tick().is_none() {
+                return value;
+            }
+
+            let previous = self.depth.replace(depth + 1);
+            let inner = self.unfold(target, 0);
+            self.depth.set(previous);
+
+            let Some(inner) = inner else { return value };
+            record = inner;
+        }
+
+        if rules.peek().is_none() {
+            return record;
+        }
+
+        let record = match record.as_ref() {
+            Value::Saved(_, inner) => inner.as_ref(),
+            other => other,
+        };
+        let Value::Record(fields) = record else { return value };
+        let mut fields = fields.clone();
+
+        for rule in rules {
+            if let Some((_, member)) =
+                fields.iter_mut().find(|(field, _)| field.name == rule.member)
+            {
+                let inner = match member.as_ref() {
+                    Value::Method(_, value) => value,
+                    _ => &*member,
+                };
+                *member = Rc::new(Value::Method(rule.arity, Rc::clone(inner)));
+            }
+        }
+
+        let retain = applied
+            && fields
+                .iter()
+                .any(|(_, member)| matches!(member.as_ref(), Value::Method(usize::MAX, _)));
+        let record = Rc::new(Value::Record(fields));
+
+        if retain && self.stable(&record) && arguments.iter().all(|value| self.stable(value)) {
+            let call = Value::Call {
+                function: Rc::new(Value::Global(Global::clone(global))),
+                arguments: arguments.to_vec(),
+                uncurried: false,
+                synthetic: true,
+                origin: self.call_origin.get(),
+            };
+            return Rc::new(Value::Saved(Rc::new(call), record));
+        }
+
+        record
+    }
+
     fn unfold(&self, global: &Global, arity: usize) -> Option<SharedValue> {
         let (environment, root) = self.definition(global, arity)?;
         let storage = self.storage(&environment);
@@ -452,11 +677,13 @@ where
             | ExpressionKind::Literal { .. }
             | ExpressionKind::Global { .. } => self.evaluate(&environment, root)?,
             ref kind
-                if matches!(global.id, GlobalId::Generated(..))
-                    || matches!(
-                        kind,
-                        ExpressionKind::Record { .. } | ExpressionKind::Construct { .. }
-                    ) =>
+                if matches!(
+                    global.id,
+                    GlobalId::Generated(..) | GlobalId::Instance(InstanceIdentity::Derived(..))
+                ) || matches!(
+                    kind,
+                    ExpressionKind::Record { .. } | ExpressionKind::Construct { .. }
+                ) =>
             {
                 if !self.active.borrow_mut().insert(global.id) {
                     return None;
@@ -472,12 +699,31 @@ where
             return None;
         }
 
+        let result = match result.as_ref() {
+            Value::Saved(_, inner)
+                if matches!(inner.as_ref(), Value::Record(_) | Value::Closure(..)) =>
+            {
+                Rc::clone(inner)
+            }
+            _ => result,
+        };
+        let result = self.methods(global, &[], result);
         self.protect(&result, usize::MAX)?;
 
         Some(result)
     }
 
     fn protect(&self, value: &SharedValue, level: usize) -> Option<()> {
+        if let Value::Method(_, member) = value.as_ref() {
+            return self.protect(member, level);
+        }
+
+        if let Value::Saved(original, _) = value.as_ref()
+            && matches!(original.as_ref(), Value::Local(..))
+        {
+            return Some(());
+        }
+
         if !matches!(
             value.as_ref(),
             Value::Saved(..)
@@ -517,6 +763,73 @@ where
         Some(())
     }
 
+    fn adapter_call<'a>(&self, value: &'a Value) -> Option<(&'a [SharedValue], usize, bool)> {
+        let Value::Call { function, arguments, uncurried: false, .. } = value else {
+            return None;
+        };
+
+        let Value::Global(global) = function.as_ref() else { return None };
+        let GlobalId::Term(file, term) = global.id else { return None };
+
+        let known = self.context.functional_core.known_terms.get(&(file, term))?;
+        let (arity, uncurried) = known.function_adapter()?;
+
+        Some((arguments, arity, uncurried))
+    }
+
+    fn projects_field(&self, value: &Value) -> bool {
+        match value {
+            Value::Original(id) => direct_projection(&self.context.storage, *id),
+            value => value.is_record_projection(),
+        }
+    }
+
+    fn adapts_record_field(&self, mut value: &Value) -> bool {
+        while let Value::Let(_, body) = value {
+            value = body;
+        }
+
+        let Some(([callback, ..], _, false)) = self.adapter_call(value) else {
+            return false;
+        };
+
+        self.projects_field(callback)
+    }
+
+    fn stable_adapter<'a>(&self, value: &'a Value) -> Option<(&'a SharedValue, usize, bool)> {
+        let ([callback], arity, uncurried) = self.adapter_call(value)? else { return None };
+
+        match callback.as_ref() {
+            Value::Local(..) => (),
+            Value::Saved(original, _) if matches!(original.as_ref(), Value::Local(..)) => (),
+            Value::Saved(_, inner) => {
+                let Value::Closure(_, patterns, 0, _, Lambda::Curried) = inner.as_ref() else {
+                    return None;
+                };
+
+                if patterns.len() < arity {
+                    return None;
+                }
+            }
+            Value::Call { .. } => {
+                self.stable_adapter(callback)?;
+            }
+            _ => return None,
+        }
+
+        Some((callback, arity, uncurried))
+    }
+
+    fn detach_callback(&self, mut callback: &Value) {
+        while let Some(([inner], ..)) = self.adapter_call(callback) {
+            callback = inner;
+        }
+
+        if let Value::Local(parameter, _) = callback {
+            self.new_detached.borrow_mut().push(parameter.id);
+        }
+    }
+
     fn stable(&self, value: &SharedValue) -> bool {
         let shared = || self.shared.borrow().contains_key(&Rc::as_ptr(value));
         match value.as_ref() {
@@ -540,6 +853,7 @@ where
                         .is_some_and(|declaration| declaration.recursive_group.is_none())
             }
             Value::Saved(_, _) => true,
+            Value::Method(_, member) => self.stable(member),
             Value::Record(fields) => shared() || fields.iter().all(|(_, value)| self.stable(value)),
             Value::Construct(_, arguments) | Value::Array(arguments) => {
                 shared() || arguments.iter().all(|value| self.stable(value))
@@ -566,6 +880,11 @@ where
             return Some(value);
         }
 
+        if self.stable_adapter(&value).is_some() {
+            let local = self.capture(Rc::clone(&value), name, representation, origin, lets)?;
+            return Some(Rc::new(Value::Saved(local, value)));
+        }
+
         if let Some(fields) = value.dictionary() {
             let members = fields.iter().map(|(field, value)| {
                 let member = self.strict(
@@ -582,6 +901,17 @@ where
             return Some(dictionary);
         }
 
+        self.capture(value, name, representation, origin, lets)
+    }
+
+    fn capture(
+        &self,
+        value: SharedValue,
+        name: &str,
+        representation: Representation,
+        origin: Option<Origin>,
+        lets: &mut Vec<LocalBinding>,
+    ) -> Option<SharedValue> {
         let parameter = self.fresh(name.into(), representation)?;
         lets.push(LocalBinding { parameter: Parameter::clone(&parameter), value, origin });
 

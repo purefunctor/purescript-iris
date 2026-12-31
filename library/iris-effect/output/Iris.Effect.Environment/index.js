@@ -22,7 +22,13 @@ export function union(extendLeftRightOutputDict) {
 export function update(hasServiceServicesDict) {
   return (serviceKeyServiceKeyDict) => {
     return (isSymbolKeyDict) => {
-      return ($function) => (environment) => insertKey(/* @__PURE__ */ Data_Symbol.reflectSymbol(isSymbolKeyDict)("Proxy"))($function((0, hasServiceServicesDict.getService)(environment)))(environment);
+      return ($function) => {
+        return (environment) => {
+          const $function$1 = insertKey(/* @__PURE__ */ Data_Symbol.reflectSymbol(isSymbolKeyDict)("Proxy"));
+          const getService = hasServiceServicesDict.getService;
+          return $function$1($function(getService(environment)))(environment);
+        };
+      };
     };
   };
 }

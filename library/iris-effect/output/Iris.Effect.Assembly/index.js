@@ -45,17 +45,17 @@ export function resource(serviceKeyValueKeyDict) {
           return (release) => {
             return (environment) => {
               return ($continue) => {
-                const $function = Iris_Effect_Eff.bracket((environment$1) => {
+                return Iris_Effect_Eff.bracket((environment$1) => {
                   return {
                     tag: "Run",
                     _1: () => {
                       return acquire(environment);
                     }
                   };
-                });
-                const composeOuter = Iris_Effect_Eff.provide(environment);
-                const $result = (composeArgument) => /* @__PURE__ */ composeOuter(/* @__PURE__ */ release(composeArgument));
-                return $function($result)((value) => $continue(/* @__PURE__ */ Iris_Effect_Environment_insertKey(/* @__PURE__ */ Data_Symbol.reflectSymbol(isSymbolKeyDict)("Proxy"))(value)(environment)));
+                })((composeArgument) => {
+                  const program = /* @__PURE__ */ release(composeArgument);
+                  return ($environment) => program(environment);
+                })((value) => $continue(/* @__PURE__ */ Iris_Effect_Environment_insertKey(/* @__PURE__ */ Data_Symbol.reflectSymbol(isSymbolKeyDict)("Proxy"))(value)(environment)));
               };
             };
           };

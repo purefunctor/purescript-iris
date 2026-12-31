@@ -1,0 +1,7 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Terms
+receipt :: Prim.String -> Prim.String -> { items :: Prim.String, text :: Prim.String }
+
+Types

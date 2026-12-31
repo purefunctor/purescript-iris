@@ -71,9 +71,7 @@ source: tests-integration/src/fixtures.rs
 
 @export mapped = true
 
-@export folded = let
-  secondFunction%49:Heap = identity categoryFn
-in string.append (showIntImpl 3) (secondFunction%49:Heap "right")
+@export folded = string.append (showIntImpl 3) "right"
 
 @export traversed = eq (eqMaybe eqPairIntStringDict)
   (bitraverse bitraversablePair applicativeMaybe

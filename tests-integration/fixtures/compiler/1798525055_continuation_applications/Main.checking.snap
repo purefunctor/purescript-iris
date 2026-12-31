@@ -1,0 +1,15 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Terms
+nested :: Prim.Int -> Prim.Int
+twice :: Prim.Int -> Prim.Int
+observe :: (Prim.Int -> Prim.Int) -> Prim.Int
+skip :: (Prim.Int -> Prim.Int) -> Prim.Int
+contains :: { has :: Prim.Int -> Prim.Boolean } -> (Prim.Int -> Prim.Int) -> Prim.Boolean
+send ::
+  { emit :: Data.Function.Uncurried.Fn2 Prim.Int Prim.Int Prim.Int } ->
+  (Prim.Int -> Prim.Int) ->
+  Prim.Int
+
+Types

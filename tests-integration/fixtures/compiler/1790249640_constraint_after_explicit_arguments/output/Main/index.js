@@ -31,7 +31,7 @@ export function interleaved(showADict) {
   return (value) => (eqBDict) => (left) => (right) => /* @__PURE__ */ Data_Eq.eq(eqBDict)(left)(right) ? /* @__PURE__ */ Data_Show.show(showADict)(value) : "different";
 }
 const categoryFunctionDictIdentity = /* @__PURE__ */ Control_Category.identity(Control_Category.categoryFn);
-export const test = /* @__PURE__ */ categoryFunctionDictIdentity(/* @__PURE__ */ categoryFunctionDictIdentity(/* @__PURE__ */ categoryFunctionDictIdentity(42 | 0)));
+export const test = 42 | 0;
 export const direct = "value=" + /* @__PURE__ */ Data_Show_showIntImpl(42 | 0);
 export const applied = /* @__PURE__ */ after("partial=")(Data_Show.showInt);
 export const dictionaryFirst = "before=" + /* @__PURE__ */ Data_Show_showIntImpl(17 | 0);

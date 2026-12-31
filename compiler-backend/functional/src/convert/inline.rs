@@ -11,8 +11,8 @@ use rustc_hash::{FxHashMap, FxHashSet};
 use crate::optimize::{for_each_expression_child, local_uses, reachable_expressions};
 use crate::tree::{
     BinaryOperator, Declaration, DeclarationKind, Expression, ExpressionId, ExpressionKind, Field,
-    FieldIdentity, Global, GlobalId, InstanceIdentity, Literal, Module, PatternKind, Storage,
-    SynthesizedEvidence,
+    FieldIdentity, Global, GlobalId, InstanceIdentity, Literal, MethodDirective, Module,
+    PatternKind, Storage, SynthesizedEvidence,
 };
 
 use self::factor::factor_evidence;
@@ -47,28 +47,75 @@ pub struct Summary {
     body: Body,
 }
 
-pub fn directives(source: &str, declarations: &[Declaration]) -> FxHashMap<GlobalId, usize> {
+#[derive(Default)]
+pub struct Directives {
+    pub local: FxHashMap<GlobalId, usize>,
+    pub exports: FxHashMap<GlobalId, usize>,
+    pub methods: Vec<MethodDirective>,
+}
+
+pub fn directives(source: &str, module_name: &str, declarations: &[Declaration]) -> Directives {
     let lines = source.lines().map(str::trim);
     let header = lines.take_while(|line| line.is_empty() || line.starts_with("--"));
+    let mut overrides = FxHashMap::default();
+    let mut result = Directives::default();
 
-    let directives = header.filter_map(|line| {
+    let exports = header.filter_map(|line| {
         let comment = line.strip_prefix("--")?.trim();
-        let (name, directive) = comment.strip_prefix("@inline export ")?.split_once(' ')?;
+        let text = comment.strip_prefix("@inline ")?.trim_start();
+        let export = text.strip_prefix("export ");
+        let (name, directive) =
+            export.unwrap_or(text).trim_start().split_once(char::is_whitespace)?;
         let arity = match directive.trim() {
             "never" => usize::MAX,
             "always" => 0,
-            text => text.strip_prefix("arity=")?.parse().ok()?,
+            text => {
+                text.strip_prefix("arity")?.trim_start().strip_prefix('=')?.trim().parse().ok()?
+            }
         };
-        Some((name, arity))
-    });
-    let directives = directives.collect::<FxHashMap<_, _>>();
 
-    let entries = declarations.iter().filter_map(|declaration| {
+        if let Some((path, member)) = name.rsplit_once('.') {
+            if export.is_none() && path == module_name {
+                overrides.insert(member, arity);
+                return None;
+            }
+
+            let factory = path.strip_suffix("(..)");
+            let path = factory.unwrap_or(path);
+            let (module, instance) = if export.is_some() {
+                (None, path)
+            } else {
+                let (module, instance) = path.rsplit_once('.')?;
+                (Some(module.into()), instance)
+            };
+
+            result.methods.push(MethodDirective {
+                module,
+                instance: instance.into(),
+                applied: factory.is_some(),
+                member: member.into(),
+                arity,
+            });
+            return None;
+        }
+
+        export.map(|_| (name, arity))
+    });
+    let exports = exports.collect::<FxHashMap<_, _>>();
+
+    for declaration in declarations {
         let global = &declaration.global;
-        Some((global.id, *directives.get(global.item_name.as_str())?))
-    });
+        let name = global.item_name.as_str();
+        let export = exports.get(name);
+        if let Some(&arity) = export {
+            result.exports.insert(global.id, arity);
+        }
+        if let Some(&arity) = overrides.get(name).or(export) {
+            result.local.insert(global.id, arity);
+        }
+    }
 
-    entries.collect()
+    result
 }
 
 pub fn closed_workers<Q>(

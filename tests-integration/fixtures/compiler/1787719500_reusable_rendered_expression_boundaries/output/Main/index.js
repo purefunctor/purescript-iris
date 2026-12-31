@@ -22,20 +22,15 @@ export function stableApplication($function) {
   };
 }
 export function observedApplication(condition) {
-  const $function = observed.apply;
-  let $result;
-  $case: {
+  return observed.apply((() => {
     if (condition === true) {
-      $result = observe("observed-then")(3 | 0);
-      break $case;
+      return observe("observed-then")(3 | 0);
     }
     if (condition === false) {
-      $result = observe("observed-else")(4 | 0);
-      break $case;
+      return observe("observed-else")(4 | 0);
     }
     throw $runtime.patternFailure();
-  }
-  return $function($result);
+  })());
 }
 export function stableArray(value) {
   return (condition) => {

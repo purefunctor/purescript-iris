@@ -1,0 +1,23 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+@export initialize = \force%1:Heap r%4:Heap ->
+  let
+    rec result%0:Unboxed(Int) = force%1:Heap (\$unit%2:Uniform@(_) -> read%3:Heap unit)
+    rec read%3:Heap = \$unit%6:Uniform@(_) ->
+      (let
+        unused%5:Unboxed(Int) = result%0:Unboxed(Int)
+      in runFn2 r%4:Heap.call)
+        5
+        2
+  in result%0:Unboxed(Int)
+
+@export unwrap = \r%7:Heap -> r%7:Heap
+
+@export invoke = \semiringIntDict%11:Heap ->
+  \handler%9:Heap ->
+    let
+      unused%13:Heap = add semiringIntDict%11:Heap
+    in let
+      k%14:Heap = handler%9:Heap.call
+    in k%14:Heap 5 2

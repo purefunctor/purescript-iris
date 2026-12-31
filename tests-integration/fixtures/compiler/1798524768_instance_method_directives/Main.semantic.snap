@@ -1,0 +1,145 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+newtype Handler :: Prim.Type
+newtype Handler
+  | Handler :: { f :: Data.Function.Uncurried.Fn2 Prim.Int Prim.Int Prim.Int } -> Main.Handler
+
+interface Select :: Prim.Type -> Prim.Constraint
+interface Select a where
+  select :: a -> Data.Function.Uncurried.Fn2 Prim.Int Prim.Int Prim.Int
+
+newtype Store :: Prim.Type
+newtype Store
+  | Store :: { has :: Prim.String -> Prim.Boolean } -> Main.Store
+
+newtype Reader :: Prim.Type -> Prim.Type
+newtype Reader @a
+  | Reader :: (Prim.Int -> a) -> Main.Reader a
+
+interface Chain :: (Prim.Type -> Prim.Type) -> Prim.Constraint
+interface Chain m where
+  next :: forall a b. m a -> (a -> m b) -> m b
+
+direct :: Prim.Int -> Prim.Int -> Prim.Int
+direct = \x -> \y -> combine {combineInt} x y
+
+applied :: Library.Box Prim.Int -> Library.Box Prim.Int -> Library.Box Prim.Int
+applied = \x -> \y -> combine {combineBox {semiringInt}} x y
+
+derived :: Library.Wrapped -> Library.Wrapped -> Library.Wrapped
+derived = \x -> \y -> combine {combineWrapped} x y
+
+shared :: Library.Box Prim.Int -> Library.Box Prim.Int
+shared = \x -> duplicate {combineBox {semiringInt}} x
+
+overridden :: Library.Wrapped -> Library.Wrapped
+overridden = \x -> duplicate {combineWrapped} x
+
+partial :: Library.Box Prim.Int -> Library.Box Prim.Int -> Library.Box Prim.Int
+partial = \x -> combine {combineBox {semiringInt}} x
+
+staged :: forall a. Library.Combine a => a -> a -> a
+staged = \{combineDict} -> \x -> \y ->
+  let
+    f :: a -> a
+    f = combine {combineDict} x
+  in
+    f y
+
+throughPartial :: Library.Box Prim.Int -> Library.Box Prim.Int -> Library.Box Prim.Int
+throughPartial = \x -> \y -> staged {combineBox {semiringInt}} x y
+
+forwarded :: Library.Count -> Library.Count -> Library.Count
+forwarded = \x -> \y -> combine {combineCount} x y
+
+kept :: Library.Keep -> Library.Keep -> Library.Keep
+kept = \x -> \y -> staged {combineKeep} x y
+
+withEmpty :: forall a. Data.Monoid.Monoid a => a -> a
+withEmpty = \{monoidDict} -> \x -> append {monoidDict.semigroupDict} x (mempty {monoidDict})
+
+emptyMember :: Library.Count -> Library.Count
+emptyMember = \x -> withEmpty {monoidCount} x
+
+callback :: Library.Count -> { f :: Data.Function.Uncurried.Fn2 Prim.Int Prim.Int Prim.Int } -> Prim.Int
+callback = \x -> \r -> invoke {invokeCount} x r.f
+
+selected :: Library.Count -> { f :: Data.Function.Uncurried.Fn2 Prim.Int Prim.Int Prim.Int } -> Prim.Int
+selected = \x -> \r -> invoke {invokeCount} x (applyFlipped r \v333 -> v333.f)
+
+dictionary selectHandler :: Main.Select Main.Handler where
+  select :: Main.Handler -> Data.Function.Uncurried.Fn2 Prim.Int Prim.Int Prim.Int
+  select = \(Handler r) -> r.f
+
+fromMember :: Library.Count -> Main.Handler -> Prim.Int
+fromMember = \x -> \r -> invoke {invokeCount} x (select {selectHandler} r)
+
+method :: { has :: Prim.String -> Prim.Boolean } -> Prim.Boolean
+method = \r -> r.has "a"
+
+immediate :: { has :: Prim.String -> Prim.Boolean } -> Prim.Boolean
+immediate = \r -> (\h -> h "a") r.has
+
+composed :: { has :: Prim.String -> Prim.Boolean } ->
+(Prim.String -> Prim.String) ->
+Prim.String ->
+Prim.Boolean
+composed = \r -> \f -> \x -> compose {semigroupoidFn} r.has f x
+
+nested :: { has :: Prim.String -> Prim.Boolean } -> Prim.Boolean
+nested = \r -> (\x -> (\h -> h x) r.has) "a"
+
+chosen :: { has :: Prim.String -> Prim.Boolean } -> { has :: Prim.String -> Prim.Boolean } -> Prim.Boolean
+chosen = \r -> \s -> (if false then s.has else r.has) "a"
+
+unwrapped :: Main.Store -> Prim.String -> Prim.Boolean
+unwrapped = \store -> \key -> has key
+  where
+  has :: Prim.String -> Prim.Boolean
+  has =
+    case store of
+      (Store s) -> s.has
+
+matched :: Main.Store -> Prim.String -> Prim.Boolean
+matched = \store -> \key ->
+  (let
+    (Store s) = store
+  in
+    s.has)
+    key
+
+flipped :: { f :: Prim.Int -> Prim.Int -> Prim.Int } -> Prim.Int
+flipped = \r -> flip r.f 1 2
+
+uncurried :: { f :: Prim.Int -> Prim.Int -> Prim.Int } -> Prim.Int
+uncurried = \r -> uncurry r.f (Tuple 1 2)
+
+run :: forall a. Main.Reader a -> Prim.Int -> a
+run = \(Reader f) -> \s -> f s
+
+chain :: forall a b. Main.Reader a -> (a -> Main.Reader b) -> Main.Reader b
+chain = \m -> \k -> Reader \s -> run (k (run m s)) s
+
+dictionary functorReader :: Data.Functor.Functor Main.Reader where
+  map :: forall a b. (a -> b) -> Main.Reader a -> Main.Reader b
+  map = \f -> \(Reader g) -> Reader \s -> f (g s)
+
+dictionary chainReader :: Main.Chain Main.Reader where
+  next :: forall a b. Main.Reader a -> (a -> Main.Reader b) -> Main.Reader b
+  next = \(Reader g) -> \k ->
+    Reader \s ->
+      case k (g s) of
+        (Reader h) -> h s
+
+repeated :: { f :: Prim.Int -> Prim.Int } -> Prim.Int -> Prim.Int
+repeated = \r -> \n ->
+  run
+    (next {chainReader} (map {functorReader} r.f (Reader \s -> s)) \a ->
+      map {functorReader} r.f (Reader \_ -> a))
+    n
+
+throughEither :: { has :: Prim.Int -> Prim.Boolean } -> (Prim.Int -> Prim.Int) -> Prim.Boolean -> Prim.Boolean
+throughEither = \r -> \t -> \b ->
+  either (const false) (compose {semigroupoidFn} r.has if b then t else identity {categoryFn})
+    (Right 3)

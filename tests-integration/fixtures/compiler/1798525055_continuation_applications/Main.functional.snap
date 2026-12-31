@@ -1,0 +1,40 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+@export nested = \n%1:Unboxed(Int) ->
+  let
+    composeArgument%34:Uniform = integer.add n%1:Unboxed(Int) 1
+  in integer.add composeArgument%34:Uniform (integer.multiply composeArgument%34:Uniform 3)
+
+@export twice = \n%6:Unboxed(Int) ->
+  integer.add (integer.multiply n%6:Unboxed(Int) 3) (integer.multiply (integer.add n%6:Unboxed(Int) 2) 3)
+
+@export observe = \f%9:Heap ->
+  let
+    composeArgument%28:Uniform = f%9:Heap 7
+  in integer.add (integer.add composeArgument%28:Uniform (f%9:Heap
+    2)) (integer.add composeArgument%28:Uniform (f%9:Heap 5))
+
+@export skip = \f%15:Heap -> 42
+
+@export contains = \s%16:Heap f%18:Heap ->
+  s%16:Heap.has
+    (let
+      composeArgument%26:Uniform = f%18:Heap 1
+    in integer.multiply composeArgument%26:Uniform composeArgument%26:Uniform)
+
+@export send = \r%20:Heap f%21:Heap ->
+  uncurried.call r%20:Heap.emit((f%21:Heap 2),
+    (let
+      composeArgument%24:Uniform = f%21:Heap 3
+    in integer.add composeArgument%24:Uniform composeArgument%24:Uniform))
+
+bindContTIntIdentityDict = bindContT bindIdentity
+
+applicativeContTIntIdentityDict = applicativeContT applicativeIdentity
+
+categoryFunctionDictIdentity = identity categoryFn
+
+bindContTIntIdentityDictBind = bind bindContTIntIdentityDict
+
+applicativeContTIntIdentityDictPure = pure applicativeContTIntIdentityDict

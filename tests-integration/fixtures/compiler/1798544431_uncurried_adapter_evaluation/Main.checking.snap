@@ -1,0 +1,56 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Terms
+invoke :: (Prim.Int -> Prim.Int -> Prim.Int) -> (Prim.Int -> Prim.Int) -> Prim.Int
+partial ::
+  Data.Function.Uncurried.Fn2 Prim.Int Prim.Int Prim.Int ->
+  (Prim.Int -> Prim.Int) ->
+  Prim.Int ->
+  Prim.Int
+applyField :: { call :: Prim.Int -> Prim.Int -> Prim.Int } -> Prim.Int
+applyArgument :: { call :: Prim.Int -> Prim.Int -> Prim.Int } -> Prim.Int
+applyLocal :: (Prim.Int -> { call :: Prim.Int -> Prim.Int -> Prim.Int }) -> Prim.Int
+applyCaptured :: (Prim.Int -> { call :: Prim.Int -> Prim.Int -> Prim.Int }) -> Prim.Int
+applyInside :: (Prim.Int -> { call :: Prim.Int -> Prim.Int -> Prim.Int }) -> Prim.Int
+applyNested :: (Prim.Int -> { call :: Prim.Int -> Prim.Int -> Prim.Int }) -> Prim.Int
+applyAfterDiscard :: { call :: Prim.Int -> Prim.Int -> Prim.Int } -> Prim.Int
+applyAfterCapture :: { call :: Prim.Int -> Prim.Int -> Prim.Int } -> Prim.Int
+applyComputed ::
+  (Prim.Int -> Prim.Int -> Prim.Int) ->
+  (Prim.Int -> Prim.Int) ->
+  { call :: Data.Function.Uncurried.Fn2 Prim.Int Prim.Int Prim.Int } ->
+  Prim.Int
+applyProjected ::
+  (Prim.Int -> Prim.Int -> Prim.Int) ->
+  { call :: Data.Function.Uncurried.Fn2 Prim.Int Prim.Int Prim.Int } ->
+  Prim.Int
+applyAdapted :: { call :: Data.Function.Uncurried.Fn2 Prim.Int Prim.Int Prim.Int } -> Prim.Int
+applyPartial :: { call :: Data.Function.Uncurried.Fn2 Prim.Int Prim.Int Prim.Int } -> Prim.Int
+applyReturned ::
+  (Prim.Int -> Prim.Int -> Prim.Int) ->
+  { call :: Data.Function.Uncurried.Fn2 Prim.Int Prim.Int Prim.Int } ->
+  Prim.Int
+applyAlias ::
+  (Prim.Int -> Prim.Int -> Prim.Int) ->
+  { call :: Data.Function.Uncurried.Fn2 Prim.Int Prim.Int Prim.Int } ->
+  Prim.Int
+Parser ::
+  forall @a.
+    (forall r.
+      Data.Function.Uncurried.Fn3
+        Prim.Int
+        (Data.Function.Uncurried.Fn2 Prim.Int a r)
+        (Prim.Int -> r)
+        r) ->
+    Main.Parser a
+parser ::
+  forall a. (forall r. Prim.Int -> (Prim.Int -> a -> r) -> (Prim.Int -> r) -> r) -> Main.Parser a
+parse :: forall a r. Main.Parser a -> Prim.Int -> (Prim.Int -> a -> r) -> (Prim.Int -> r) -> r
+orElse :: forall a. Main.Parser a -> Main.Parser a -> Main.Parser a
+
+Types
+Parser :: Prim.Type -> Prim.Type
+
+Roles
+Parser = [Representational]

@@ -168,10 +168,36 @@ where
         {
             return Ok(expression);
         }
+
+        let function = self.call_target(function)?;
         Ok(self.expression(ExpressionKind::Application {
             function,
             arguments: arguments.into(),
             synthetic,
+        }))
+    }
+
+    fn call_target(&mut self, function: ExpressionId) -> ConversionResult<ExpressionId> {
+        let mut result = function;
+        while let ExpressionKind::Let { body, .. } = self.storage[result].kind {
+            result = body;
+        }
+
+        if result == function
+            || !super::nbe::direct_projection(&self.storage, result)
+            || super::nbe::direct_projection(&self.storage, function)
+        {
+            return Ok(function);
+        }
+
+        let mut bindings = Vec::new();
+        let body =
+            self.let_bound_local(function, "callback", Representation::Heap, &mut bindings)?;
+
+        Ok(self.expression(ExpressionKind::Let {
+            recursive: false,
+            bindings: bindings.into(),
+            body,
         }))
     }
 
@@ -202,8 +228,10 @@ where
             {
                 return Ok(Some(self.expression(ExpressionKind::Record { fields })));
             }
+
+            let function = self.call_target(*function)?;
             return Ok(Some(self.expression(ExpressionKind::UncurriedApplication {
-                function: *function,
+                function,
                 arguments: arguments.into(),
                 synthetic,
             })));

@@ -1,0 +1,17 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Terms
+initialize ::
+  ((Data.Unit.Unit -> Prim.Int) -> Prim.Int) ->
+  { call :: Data.Function.Uncurried.Fn2 Prim.Int Prim.Int Prim.Int } ->
+  Prim.Int
+Handler :: { call :: Prim.Int -> Prim.Int -> Prim.Int } -> Main.Handler
+unwrap :: Main.Handler -> { call :: Prim.Int -> Prim.Int -> Prim.Int }
+invoke :: Data.Semiring.Semiring Prim.Int => Main.Handler -> Prim.Int
+
+Types
+Handler :: Prim.Type
+
+Roles
+Handler = []
