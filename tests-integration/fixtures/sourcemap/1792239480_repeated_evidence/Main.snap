@@ -51,7 +51,7 @@ source: tests-integration/src/fixtures.rs
    |   ^ 10:1 showIntegers first second =
 15 | }
    | ^ 10:1 showIntegers first second =
-16 | const showArrayIntDict = Data_Show.showArray(Data_Show.showInt);
+16 | const showArrayIntDict = /* @__PURE__ */ Data_Show.showArray(Data_Show.showInt);
    | ^ 11:3 show first <> show second
-17 | const showArrayIntDictShow = Data_Show.show(showArrayIntDict);
+17 | const showArrayIntDictShow = /* @__PURE__ */ Data_Show.show(showArrayIntDict);
    | ^ 11:3 show first <> show second

@@ -1,0 +1,8 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+deferred :: Library.Counter
+deferred = counter 3
+
+strict :: Library.Knot
+strict = knot 5

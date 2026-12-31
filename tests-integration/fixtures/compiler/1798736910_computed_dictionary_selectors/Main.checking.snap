@@ -1,0 +1,22 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Terms
+describe :: Main.Week -> Prim.String
+same :: Main.Week -> Main.Week -> Prim.Boolean
+order :: Main.Week -> Main.Week -> Data.Ordering.Ordering
+shared :: { describe :: Main.Week -> Prim.String }
+strict :: Library.Tagged Prim.Int -> Prim.String
+
+Types
+Week :: Prim.Type
+
+Synonyms
+type Week = { fri :: Prim.Int
+, mon :: Prim.Int
+, sat :: Prim.Int
+, sun :: Prim.Int
+, thu :: Prim.Int
+, tue :: Prim.Int
+, wed :: Prim.Int
+}

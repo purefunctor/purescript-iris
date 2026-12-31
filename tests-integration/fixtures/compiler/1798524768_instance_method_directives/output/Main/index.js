@@ -156,7 +156,7 @@ const combineBoxIntDict = /* @__PURE__ */ Library.combineBox(Data_Semiring.semir
 const invokeCountDictInvoke = /* @__PURE__ */ Library.invoke(Library.invokeCount);
 export const functorReader = { map: (f) => (g) => (s) => f(g(s)) };
 const functorReaderDictMap = /* @__PURE__ */ Data_Functor.map(functorReader);
-const combineBoxIntDictCombine = Library.combine(combineBoxIntDict);
+const combineBoxIntDictCombine = /* @__PURE__ */ Library.combine(combineBoxIntDict);
 export const selectHandler = { select: (r) => r.f };
 export const chainReader = /* @__PURE__ */ (() => {
   return { next: (g) => {

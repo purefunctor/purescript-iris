@@ -1,0 +1,34 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+interface Prepare :: Prim.Type -> Prim.Constraint
+interface Prepare a where
+  prepare :: Prim.Int -> Prim.Int -> a -> Prim.Int
+
+interface Ready :: Prim.Type -> Prim.Constraint
+interface Ready a where
+  ready :: a -> Prim.Int
+
+foreign import observe :: Prim.Int -> Prim.Int
+
+dictionary prepareInt :: Main.Prepare Prim.Int where
+  prepare :: Prim.Int -> Prim.Int -> Prim.Int -> Prim.Int
+  prepare = \a -> \b ->
+    let
+      value :: Prim.Int
+      value = observe (add {semiringInt} a b)
+    in
+      \c -> sub {ringInt} value c
+
+dictionary ready1 :: forall a. { prepareDict :: Main.Prepare a } => Main.Ready a where
+  ready :: a -> Prim.Int
+  ready = prepare {prepareDict} 5 6
+
+adjust :: Data.Tuple.Tuple Prim.Int Prim.Int -> Data.Tuple.Tuple Prim.Int Prim.Int
+adjust = bimap {bifunctorTuple} (\v111 -> add {semiringInt} v111 1) \v118 -> sub {ringInt} v118 2
+
+strict :: Prim.Int -> Prim.Int
+strict = prepare {prepareInt} 3 4
+
+forwarded :: Prim.Int -> Prim.Int
+forwarded = ready {ready1 {prepareInt}}

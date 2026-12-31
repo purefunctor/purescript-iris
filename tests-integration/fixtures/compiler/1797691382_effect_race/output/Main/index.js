@@ -152,14 +152,14 @@ export const cleanupDefect = (() => {
       }
     };
   };
-  const loser = Iris_Effect_Eff.finally($result)($specialized_Data_Functor_voidRight_0("late")(Iris_Effect_Time.sleep(6e4 | 0)));
+  const loser = Iris_Effect_Eff.finally($result)($specialized_Data_Functor_voidRight_0("late")(/* @__PURE__ */ Iris_Effect_Time.sleep(6e4 | 0)));
   return run(Iris_Effect_Concurrent.race((environment$1) => ({
     tag: "Pure",
     _1: "first"
   }))(loser));
 })();
 export const cancelled = (() => {
-  const effArgument = Iris_Effect_Eff.fork($specialized_Data_Functor_voidRight_0("late")(Iris_Effect_Time.sleep(6e4 | 0)));
+  const effArgument = Iris_Effect_Eff.fork($specialized_Data_Functor_voidRight_0("late")(/* @__PURE__ */ Iris_Effect_Time.sleep(6e4 | 0)));
   const $result = (environment) => {
     return {
       tag: "Run",

@@ -1,0 +1,12 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+foreign import run :: Effect.Uncurried.EffectFn1 (Data.Function.Uncurried.Fn2 Prim.Int Prim.Int Prim.Int) Prim.Int
+
+foreign import prepare :: Prim.Int -> Data.Function.Uncurried.Fn2 Prim.Int Prim.Int Prim.Int
+
+deferred :: Effect.Effect Prim.Int
+deferred = runEffectFn1 run (mkFn2 (sub {ringInt}))
+
+strict :: Effect.Effect Prim.Int
+strict = runEffectFn1 run (prepare 5)

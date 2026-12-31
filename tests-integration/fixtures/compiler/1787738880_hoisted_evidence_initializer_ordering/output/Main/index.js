@@ -8,6 +8,6 @@ export function compareArrays(left) {
     }
   };
 }
-const eqArrayIntDict = Data_Eq.eqArray(Data_Eq.eqInt);
-const eqArrayIntDictEq = Data_Eq.eq(eqArrayIntDict);
+const eqArrayIntDict = /* @__PURE__ */ Data_Eq.eqArray(Data_Eq.eqInt);
+const eqArrayIntDictEq = /* @__PURE__ */ Data_Eq.eq(eqArrayIntDict);
 export const initialized = compareArrays([1 | 0])([1 | 0]);

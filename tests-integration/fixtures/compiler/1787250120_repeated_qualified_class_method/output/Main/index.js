@@ -182,12 +182,12 @@ export function compareRecursiveTwice(left) {
     }
   };
 }
-const eqArrayIntDict = Data_Eq.eqArray(Data_Eq.eqInt);
-const eqArrayBooleanDict = Data_Eq.eqArray(Data_Eq.eqBoolean);
-const eqArrayIntDictEq = Data_Eq.eq(eqArrayIntDict);
-const eqArrayArrayIntDict = Data_Eq.eqArray(eqArrayIntDict);
-const eqArrayBooleanDictEq = Data_Eq.eq(eqArrayBooleanDict);
-const eqArrayArrayIntDictEq = Data_Eq.eq(eqArrayArrayIntDict);
+const eqArrayIntDict = /* @__PURE__ */ Data_Eq.eqArray(Data_Eq.eqInt);
+const eqArrayBooleanDict = /* @__PURE__ */ Data_Eq.eqArray(Data_Eq.eqBoolean);
+const eqArrayIntDictEq = /* @__PURE__ */ Data_Eq.eq(eqArrayIntDict);
+const eqArrayArrayIntDict = /* @__PURE__ */ Data_Eq.eqArray(eqArrayIntDict);
+const eqArrayBooleanDictEq = /* @__PURE__ */ Data_Eq.eq(eqArrayBooleanDict);
+const eqArrayArrayIntDictEq = /* @__PURE__ */ Data_Eq.eq(eqArrayArrayIntDict);
 export const firstComparison = false;
 export const secondComparison = false;
 export const eqRecursive = { eq: (left) => (right) => Data_Eq.eq(eqRecursive)(left)(right) };

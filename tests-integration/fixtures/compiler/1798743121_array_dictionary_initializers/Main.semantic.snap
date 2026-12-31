@@ -1,0 +1,10 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+describe :: Main.Rows -> Prim.String
+describe =
+  show {showArray {showRecord {trivial} {trivial} {showRecordFieldsConsNil {isSymbol("items")} {showArray {showInt}}}}}
+
+same :: Main.Rows -> Main.Rows -> Prim.Boolean
+same =
+  eq {eqArray {eqRec {trivial} {eqRowCons {eqRowNil} {trivial} {isSymbol("items")} {eqArray {eqInt}}}}}

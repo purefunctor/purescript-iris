@@ -1,0 +1,12 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Terms
+describe :: Main.Rows -> Prim.String
+same :: Main.Rows -> Main.Rows -> Prim.Boolean
+
+Types
+Rows :: Prim.Type
+
+Synonyms
+type Rows = Prim.Array { items :: Prim.Array Prim.Int }

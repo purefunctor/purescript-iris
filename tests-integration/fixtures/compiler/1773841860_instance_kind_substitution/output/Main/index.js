@@ -5,4 +5,4 @@ export function use(dictionary) {
 export function use1(rowToListRowXsDict) {
   return { use: "Proxy" };
 }
-export const test = use(use1({}));
+export const test = /* @__PURE__ */ use(/* @__PURE__ */ use1({}));

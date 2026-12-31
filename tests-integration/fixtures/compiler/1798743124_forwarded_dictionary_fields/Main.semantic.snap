@@ -1,0 +1,48 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+interface Scale :: Prim.Type -> Prim.Constraint
+interface Scale a where
+  scale :: Prim.Int -> Prim.Int -> a
+
+interface Distance :: Prim.Type -> Prim.Constraint
+interface Distance a where
+  micrometers :: Prim.Int -> a
+  millimeters :: Prim.Int -> a
+  centimeters :: Prim.Int -> a
+  meters :: Prim.Int -> a
+  kilometers :: Prim.Int -> a
+  inches :: Prim.Int -> a
+  feet :: Prim.Int -> a
+  yards :: Prim.Int -> a
+  miles :: Prim.Int -> a
+  nauticalMiles :: Prim.Int -> a
+
+dictionary scaleInt :: Main.Scale Prim.Int where
+  scale :: Prim.Int -> Prim.Int -> Prim.Int
+  scale = \factor -> \n -> mul {semiringInt} factor n
+
+dictionary distance1 :: forall a. { scaleDict :: Main.Scale a } => Main.Distance a where
+  micrometers :: Prim.Int -> a
+  micrometers = scale {scaleDict} 1
+  millimeters :: Prim.Int -> a
+  millimeters = scale {scaleDict} 1000
+  centimeters :: Prim.Int -> a
+  centimeters = scale {scaleDict} 10000
+  meters :: Prim.Int -> a
+  meters = scale {scaleDict} 1000000
+  kilometers :: Prim.Int -> a
+  kilometers = scale {scaleDict} 1000000000
+  inches :: Prim.Int -> a
+  inches = scale {scaleDict} 25400
+  feet :: Prim.Int -> a
+  feet = scale {scaleDict} 304800
+  yards :: Prim.Int -> a
+  yards = scale {scaleDict} 914400
+  miles :: Prim.Int -> a
+  miles = scale {scaleDict} 1609344000
+  nauticalMiles :: Prim.Int -> a
+  nauticalMiles = scale {scaleDict} 1852000000
+
+distance :: Prim.Int -> Prim.Int
+distance = feet {distance1 {scaleInt}}

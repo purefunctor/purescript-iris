@@ -1,0 +1,10 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Terms
+run :: Effect.Uncurried.EffectFn1 (Data.Function.Uncurried.Fn2 Prim.Int Prim.Int Prim.Int) Prim.Int
+prepare :: Prim.Int -> Data.Function.Uncurried.Fn2 Prim.Int Prim.Int Prim.Int
+deferred :: Effect.Effect Prim.Int
+strict :: Effect.Effect Prim.Int
+
+Types

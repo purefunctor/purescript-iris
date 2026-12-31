@@ -29,12 +29,12 @@ export function test2(choicePDict) {
   })))(choicePDict);
 }
 const eqMaybeEqIntDict = /* @__PURE__ */ Data_Maybe.eqMaybe(Data_Eq.eqInt);
-const eqArrayEqIntDict = Data_Eq.eqArray(Data_Eq.eqInt);
-const eqArrayEqMaybeEqIntDict = Data_Eq.eqArray(eqMaybeEqIntDict);
+const eqArrayEqIntDict = /* @__PURE__ */ Data_Eq.eqArray(Data_Eq.eqInt);
+const eqArrayEqMaybeEqIntDict = /* @__PURE__ */ Data_Eq.eqArray(eqMaybeEqIntDict);
 const eqEitherMaybeIntUnitDict = /* @__PURE__ */ Data_Either.eqEither(eqMaybeEqIntDict)(Data_Eq.eqUnit);
 const eqEitherArrayMaybeIntDict = /* @__PURE__ */ Data_Either.eqEither(eqArrayEqMaybeEqIntDict)(eqArrayEqIntDict);
-const eqEitherMaybeIntUnitDictEq = Data_Eq.eq(eqEitherMaybeIntUnitDict);
-const eqEitherArrayMaybeIntDictEq = Data_Eq.eq(eqEitherArrayMaybeIntDict);
+const eqEitherMaybeIntUnitDictEq = /* @__PURE__ */ Data_Eq.eq(eqEitherMaybeIntUnitDict);
+const eqEitherArrayMaybeIntDictEq = /* @__PURE__ */ Data_Eq.eq(eqEitherArrayMaybeIntDict);
 const $specialized_Data_Lens_Prism_below_7 = /* @__PURE__ */ Data_Lens_Prism.below(Data_Traversable.traversableArray);
 export const results = [
   eqEitherArrayMaybeIntDictEq(Data_Lens_Prism.matching($specialized_Data_Lens_Prism_below_7(test(Data_Lens_Internal_Market.choiceMarket))(Data_Lens_Internal_Market.choiceMarket))([{

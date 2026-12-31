@@ -1,0 +1,74 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+@export describe = show $specialized_Data_Show_showRecord_0
+
+@export same = eq
+  (eqRec
+    <trivial evidence>
+    (uncurried.call $build2((uncurried.call $build2((uncurried.call $build2((uncurried.call $build2(
+            (uncurried.call $build2((uncurried.call $build2((uncurried.call $build2(eqRowNil,
+                  "wed",
+                  eqInt)),
+                "tue",
+                eqInt)),
+              "thu",
+              eqInt)),
+            "sun",
+            eqInt)),
+          "sat",
+          eqInt)),
+        "mon",
+        eqInt)),
+      "fri",
+      eqInt)))
+
+@export order = compare
+  (ordRecord
+    <trivial evidence>
+    (uncurried.call $build3((uncurried.call $build3((uncurried.call $build3((uncurried.call $build3(
+            (uncurried.call $build3((uncurried.call $build3((uncurried.call $build3(ordRecordNil,
+                  "wed",
+                  ordInt)),
+                "tue",
+                ordInt)),
+              "thu",
+              ordInt)),
+            "sun",
+            ordInt)),
+          "sat",
+          ordInt)),
+        "mon",
+        ordInt)),
+      "fri",
+      ordInt)))
+
+@export shared = { describe: show $specialized_Data_Show_showRecord_0 }
+
+@export strict = show (showTagged formatInt)
+
+$specialized_Data_Show_showRecord_0 = showRecord
+  <trivial evidence>
+  <trivial evidence>
+  (uncurried.call $build1("fri",
+    (uncurried.call $build1("mon",
+      (uncurried.call $build1("sat",
+        (uncurried.call $build1("sun",
+          (uncurried.call $build1("thu",
+            (uncurried.call $build1("tue",
+              (showRecordFieldsConsNil (symbol "wed") showInt),
+              showInt)),
+            showInt)),
+          showInt)),
+        showInt)),
+      showInt)),
+    showInt))
+
+$build1 = uncurried \arg%0:Heap, arg%1:Heap, arg%2:Heap ->
+  showRecordFieldsCons { reflectSymbol: \_ -> arg%0:Heap } arg%1:Heap arg%2:Heap
+
+$build2 = uncurried \arg%3:Heap, arg%4:Heap, arg%5:Heap ->
+  eqRowCons arg%3:Heap <trivial evidence> { reflectSymbol: \_ -> arg%4:Heap } arg%5:Heap
+
+$build3 = uncurried \arg%6:Heap, arg%7:Heap, arg%8:Heap ->
+  ordRecordCons arg%6:Heap <trivial evidence> { reflectSymbol: \_ -> arg%7:Heap } arg%8:Heap

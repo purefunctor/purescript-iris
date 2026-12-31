@@ -1,0 +1,6 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+@export deferred = counter 3
+
+@export strict = knot 5

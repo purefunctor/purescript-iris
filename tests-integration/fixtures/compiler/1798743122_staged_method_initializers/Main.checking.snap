@@ -1,0 +1,24 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Terms
+observe :: Prim.Int -> Prim.Int
+prepare :: forall @a. Main.Prepare a => Prim.Int -> Prim.Int -> a -> Prim.Int
+ready :: forall @a. Main.Ready a => a -> Prim.Int
+adjust :: Data.Tuple.Tuple Prim.Int Prim.Int -> Data.Tuple.Tuple Prim.Int Prim.Int
+strict :: Prim.Int -> Prim.Int
+forwarded :: Prim.Int -> Prim.Int
+
+Types
+Prepare :: Prim.Type -> Prim.Constraint
+Ready :: Prim.Type -> Prim.Constraint
+
+Classes
+class forall (a :: Prim.Type). Main.Prepare a
+  prepare :: forall @a. Main.Prepare a => Prim.Int -> Prim.Int -> a -> Prim.Int
+class forall (a :: Prim.Type). Main.Ready a
+  ready :: forall @a. Main.Ready a => a -> Prim.Int
+
+Instances
+instance Main.Prepare Prim.Int
+instance forall a. Main.Prepare a => Main.Ready a

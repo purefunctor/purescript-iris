@@ -27,5 +27,5 @@ export function lookalikeLessThan(left) {
     return false;
   };
 }
-export const partiallyAppliedEqual = Data_Eq.eq(Data_Eq.eqInt)(1 | 0);
+export const partiallyAppliedEqual = /* @__PURE__ */ Data_Eq.eq(Data_Eq.eqInt)(1 | 0);
 export const partiallyAppliedLessThan = /* @__PURE__ */ Data_Ord.lessThan(Data_Ord.ordInt)(1 | 0);
