@@ -1,7 +1,7 @@
 use std::thread;
 use std::time::Duration;
 
-use iris_progress::{WatchOutcome, WatchSummary, render_watch_summary};
+use iris_watch::summary::{WatchOutcome, WatchSummary, render_watch_summary};
 use itertools::Itertools;
 
 fn main() {

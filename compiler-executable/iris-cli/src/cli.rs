@@ -179,7 +179,7 @@ pub struct ProjectBuildOptions {
     #[usage(short, long)]
     quiet: bool,
 
-    /// When to use colors in diagnostics and progress output.
+    /// When to use colors in diagnostics.
     #[usage(long, value_enum, default = "auto")]
     color: ColorChoice,
 

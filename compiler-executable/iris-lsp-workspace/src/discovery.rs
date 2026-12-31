@@ -4,8 +4,7 @@ use std::collections::BTreeMap;
 use std::io;
 use std::path::{Path, PathBuf};
 
-use iris_build::compile::{InitialBuildConfig, build_initial};
-use iris_build::events::BuildEventSink;
+use iris_build::compile::{BuildEvent, InitialBuildConfig, Progress, build_initial};
 use iris_build::plan::PackageInput;
 use itertools::Itertools;
 use path_absolutize::Absolutize;
@@ -71,7 +70,7 @@ fn discover_workspace(
 pub(crate) fn build_prepared_workspace(
     workspace: iris_build::Workspace,
     client_root: PathBuf,
-    events: &dyn BuildEventSink,
+    events: &(dyn Fn(BuildEvent) + Sync),
 ) -> Result<PreparedWorkspace, PreparationError> {
     let discovered = discover_workspace(&workspace, &client_root)?;
     let DiscoveredWorkspace { root, source_globs, packages, metadata, source_roots } = discovered;
@@ -88,7 +87,7 @@ pub(crate) fn build_prepared_workspace(
                 .cloned()
                 .expect("invariant violated: discovered source has no LSP metadata")
         },
-        events,
+        progress: Progress::Packages(events),
     })?;
 
     tracing::info!("Loaded {} files.", metadata.len());

@@ -1,4 +1,3 @@
-pub mod events;
 pub mod plan;
 
 pub mod compilation;

@@ -9,7 +9,6 @@ repository = "https://github.com/purefunctor/purescript-iris"
 
 [dependencies]
 building = { version = "0.1.0", path = "../../compiler-core/building" }
-iris-progress = { version = "0.1.0", path = "../iris-progress" }
 iris-spago = { version = "0.1.0", path = "../iris-spago" }
 iris-diagnostics = { version = "0.1.0", path = "../../compiler-services/iris-diagnostics" }
 dunce = "1.0.5"

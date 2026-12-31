@@ -1,5 +1,5 @@
 ---
-source: compiler-executable/iris-progress/src/tests.rs
+source: compiler-executable/iris-watch/src/summary/tests.rs
 ---
 12:35:04  Rebuild succeeded in 0.00 ms
           Changed 5 inputs: First, Second�Module, Third, Fourth, … +1 more

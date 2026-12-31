@@ -13,11 +13,11 @@ use std::path::PathBuf;
 use std::sync::Arc;
 use std::time::Duration;
 
+use crate::summary::WatchOutcome;
 use iris_build::{
     BuildSession, BuildSessionConfig, InputChange, PreparedProject, RebuildOutcome,
     initialize_project,
 };
-use iris_progress::WatchOutcome;
 use iris_watch_query::{BuildState, QueryCaches, QueryContext, QueryFailure, WaitAnswer};
 use iris_watch_server::QueryRequest;
 use iris_watch_server::protocol::{Query, Response};

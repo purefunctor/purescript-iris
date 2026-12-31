@@ -1,5 +1,5 @@
 ---
-source: compiler-executable/iris-progress/src/tests.rs
+source: compiler-executable/iris-watch/src/summary/tests.rs
 ---
 12:35:03  No input files; waiting for changes
           Changed 1 input: src/Main.purs

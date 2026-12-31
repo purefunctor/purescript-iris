@@ -3,14 +3,12 @@ use std::path::{Path, PathBuf};
 use std::process::{Command, ExitStatus};
 use std::{env, io, slice};
 
-use iris_progress::ProgressRuntime;
 use itertools::Itertools;
 use path_absolutize::Absolutize;
 use thiserror::Error;
 use url::Url;
 
 use super::compile::{self, Backend, CompileError, Teardown};
-use super::events::{ProgressEventSink, SilentBuildEvents};
 use super::fetch::FetchStamp;
 use super::output::BuildOutput;
 use super::ownership::SourceOwner;
@@ -219,8 +217,6 @@ fn compile_project(
     project: PreparedProject,
     config: BuildConfig,
 ) -> Result<BTreeSet<String>, ProjectFailure> {
-    let progress = ProgressRuntime::start(!config.quiet, config.color);
-    let events = ProgressEventSink::new(progress.reporter());
     let compiled = compile::build(compile::BuildConfig {
         root: project.root,
         output: BuildOutput::new(project.output, config.version),
@@ -229,7 +225,7 @@ fn compile_project(
         color: config.color,
         diagnostics: config.diagnostics,
         teardown: config.teardown,
-        events: &events,
+        quiet: config.quiet,
     })?;
     Ok(compiled)
 }
@@ -239,8 +235,6 @@ fn compile_native_project(
     config: BuildConfig,
     entries: &[String],
 ) -> Result<Vec<PathBuf>, ProjectFailure> {
-    let progress = ProgressRuntime::start(!config.quiet, config.color);
-    let events = ProgressEventSink::new(progress.reporter());
     let config = compile::BuildConfig {
         root: project.root,
         output: BuildOutput::new(project.output, config.version),
@@ -249,7 +243,7 @@ fn compile_native_project(
         color: config.color,
         diagnostics: config.diagnostics,
         teardown: config.teardown,
-        events: &events,
+        quiet: config.quiet,
     };
     Ok(compile::build_native(config, entries)?)
 }
@@ -258,8 +252,7 @@ fn initialize_project_inner(
     project: PreparedProject,
 ) -> Result<InitializedProject, ProjectFailure> {
     let PreparedProject { root, output, source_globs, packages } = &project;
-    let build =
-        compile::build_initial_packages(root, source_globs, output, packages, &SilentBuildEvents)?;
+    let build = compile::build_initial_packages(root, source_globs, output, packages, true)?;
     Ok(InitializedProject { project, build })
 }
 
