@@ -8,7 +8,9 @@ use files::FileId;
 use itertools::Itertools;
 use rustc_hash::{FxHashMap, FxHashSet};
 
-use crate::optimize::{for_each_expression_child, local_uses, reachable_expressions};
+use crate::optimize::{
+    ExpressionVisitation, for_each_expression_child, local_uses, reachable_expressions,
+};
 use crate::tree::{
     BinaryOperator, Declaration, DeclarationKind, Expression, ExpressionId, ExpressionKind, Field,
     FieldIdentity, Global, GlobalId, InstanceIdentity, Literal, MethodDirective, Module,
@@ -507,6 +509,17 @@ where
     let mut groups = FxHashMap::<(Global, Vec<Argument>), Vec<ExpressionId>>::default();
 
     let reachable = reachable_expressions(&context.storage, value_roots(declarations));
+    let mut callees = ExpressionVisitation::default();
+    callees.reset();
+
+    for id in reachable.iter() {
+        if let ExpressionKind::Application { function, .. }
+        | ExpressionKind::UncurriedApplication { function, .. } = context.storage[id].kind
+        {
+            callees.insert(&context.storage, function);
+        }
+    }
+
     for id in reachable.iter() {
         let storage = &context.storage;
         if let ExpressionKind::Global { global } | ExpressionKind::Constructor { global } =
@@ -567,6 +580,7 @@ where
 
         let kind = match &summary.body {
             Body::Curried => continue,
+            Body::Identity | Body::Selector(_) if callees.contains(&id) => continue,
             Body::Identity => {
                 let &[value] = arguments.as_ref() else { continue };
                 context.storage.replace_expression(id, value);

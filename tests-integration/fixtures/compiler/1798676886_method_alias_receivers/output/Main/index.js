@@ -45,17 +45,20 @@ export function foreignStep(n) {
   return Methods.withOps({ step: Other.inspect })(n);
 }
 export function selected(n) {
-  return ops.step(n);
+  const inspect = Other.inspect;
+  return inspect(n);
 }
 export function passed(n) {
-  return ops.step(n);
+  const inspect = Other.inspect;
+  return inspect(n);
 }
 export function passedImport(n) {
-  return Methods.inspect(n);
+  const inspect = Methods.inspect;
+  return inspect(n);
 }
 export function selectedFrom(record) {
   return (n) => {
-    return record.step(n);
+    return Methods.select(record)(n);
   };
 }
 export const local = Methods.inspectAlias;

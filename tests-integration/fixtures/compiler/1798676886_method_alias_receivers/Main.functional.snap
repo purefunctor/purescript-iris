@@ -7,8 +7,8 @@ source: tests-integration/src/fixtures.rs
 
 @export detached = \x%1:Unboxed(Int) ->
   let
-    inspect%17:Heap = inspect
-  in inspect%17:Heap x%1:Unboxed(Int)
+    inspect%21:Heap = inspect
+  in inspect%21:Heap x%1:Unboxed(Int)
 
 @export increment = \x%2:Unboxed(Int) -> integer.add x%2:Unboxed(Int) 1
 
@@ -22,8 +22,8 @@ source: tests-integration/src/fixtures.rs
 
 @export caseArgument = \x%6:Unboxed(Int) ->
   let
-    inspect%16:Heap = inspect
-  in inspect%16:Heap
+    inspect%20:Heap = inspect
+  in inspect%20:Heap
     (case x%6:Unboxed(Int) of
       0 ->
         1
@@ -40,10 +40,19 @@ source: tests-integration/src/fixtures.rs
 
 @export ops = { step: inspect }
 
-@export selected = \n%11:Unboxed(Int) -> ops.step n%11:Unboxed(Int)
+@export selected = \n%11:Unboxed(Int) ->
+  let
+    inspect%19:Heap = inspect
+  in inspect%19:Heap n%11:Unboxed(Int)
 
-@export passed = \n%12:Unboxed(Int) -> ops.step n%12:Unboxed(Int)
+@export passed = \n%12:Unboxed(Int) ->
+  let
+    inspect%18:Heap = inspect
+  in inspect%18:Heap n%12:Unboxed(Int)
 
-@export passedImport = \n%13:Unboxed(Int) -> inspect n%13:Unboxed(Int)
+@export passedImport = \n%13:Unboxed(Int) ->
+  let
+    inspect%16:Heap = inspect
+  in inspect%16:Heap n%13:Unboxed(Int)
 
-@export selectedFrom = \record%14:Heap n%15:Unboxed(Int) -> record%14:Heap.step n%15:Unboxed(Int)
+@export selectedFrom = \record%14:Heap n%15:Unboxed(Int) -> select record%14:Heap n%15:Unboxed(Int)

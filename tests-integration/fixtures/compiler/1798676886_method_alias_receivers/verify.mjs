@@ -11,3 +11,7 @@ strictEqual(Main.caseArgument(7), 9);
 strictEqual(Main.named(7), 22);
 strictEqual(Main.imported(7), 9);
 strictEqual(Main.foreignStep(7), 15);
+strictEqual(Main.selected(7), 7);
+strictEqual(Main.passed(7), 7);
+strictEqual(Main.passedImport(7), 7);
+strictEqual(Main.selectedFrom(Main.ops)(7), 7);
