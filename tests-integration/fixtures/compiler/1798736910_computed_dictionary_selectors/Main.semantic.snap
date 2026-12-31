@@ -1,0 +1,21 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+describe :: Main.Week -> Prim.String
+describe =
+  show {showRecord {trivial} {trivial} {showRecordFieldsCons {isSymbol("fri")} {showRecordFieldsCons {isSymbol("mon")} {showRecordFieldsCons {isSymbol("sat")} {showRecordFieldsCons {isSymbol("sun")} {showRecordFieldsCons {isSymbol("thu")} {showRecordFieldsCons {isSymbol("tue")} {showRecordFieldsConsNil {isSymbol("wed")} {showInt}} {showInt}} {showInt}} {showInt}} {showInt}} {showInt}} {showInt}}}
+
+same :: Main.Week -> Main.Week -> Prim.Boolean
+same =
+  eq {eqRec {trivial} {eqRowCons {eqRowCons {eqRowCons {eqRowCons {eqRowCons {eqRowCons {eqRowCons {eqRowNil} {trivial} {isSymbol("wed")} {eqInt}} {trivial} {isSymbol("tue")} {eqInt}} {trivial} {isSymbol("thu")} {eqInt}} {trivial} {isSymbol("sun")} {eqInt}} {trivial} {isSymbol("sat")} {eqInt}} {trivial} {isSymbol("mon")} {eqInt}} {trivial} {isSymbol("fri")} {eqInt}}}
+
+order :: Main.Week -> Main.Week -> Data.Ordering.Ordering
+order =
+  compare {ordRecord {trivial} {ordRecordCons {ordRecordCons {ordRecordCons {ordRecordCons {ordRecordCons {ordRecordCons {ordRecordCons {ordRecordNil} {trivial} {isSymbol("wed")} {ordInt}} {trivial} {isSymbol("tue")} {ordInt}} {trivial} {isSymbol("thu")} {ordInt}} {trivial} {isSymbol("sun")} {ordInt}} {trivial} {isSymbol("sat")} {ordInt}} {trivial} {isSymbol("mon")} {ordInt}} {trivial} {isSymbol("fri")} {ordInt}}}
+
+shared :: { describe :: Main.Week -> Prim.String }
+shared =
+  { describe: show {showRecord {trivial} {trivial} {showRecordFieldsCons {isSymbol("fri")} {showRecordFieldsCons {isSymbol("mon")} {showRecordFieldsCons {isSymbol("sat")} {showRecordFieldsCons {isSymbol("sun")} {showRecordFieldsCons {isSymbol("thu")} {showRecordFieldsCons {isSymbol("tue")} {showRecordFieldsConsNil {isSymbol("wed")} {showInt}} {showInt}} {showInt}} {showInt}} {showInt}} {showInt}} {showInt}}} }
+
+strict :: Library.Tagged Prim.Int -> Prim.String
+strict = show {showTagged {formatInt}}
