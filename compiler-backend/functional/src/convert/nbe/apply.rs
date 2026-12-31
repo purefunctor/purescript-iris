@@ -9,7 +9,7 @@ use super::{
 
 impl<Q> Evaluator<'_, '_, Q>
 where
-    Q: checking::ExternalQueries + crate::ExternalQueries,
+    Q: crate::ExternalQueries,
 {
     pub fn apply(
         &self,

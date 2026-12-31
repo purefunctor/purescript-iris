@@ -288,7 +288,7 @@ pub fn normalize<Q>(
     closure_uses: &FxHashMap<GlobalId, usize>,
 ) -> ConversionResult<FxHashSet<GlobalId>>
 where
-    Q: checking::ExternalQueries + crate::ExternalQueries,
+    Q: crate::ExternalQueries,
 {
     let indices =
         declarations.iter().enumerate().map(|(index, declaration)| (declaration.global.id, index));
@@ -536,7 +536,7 @@ where
 
 impl<Q> Evaluator<'_, '_, Q>
 where
-    Q: checking::ExternalQueries + crate::ExternalQueries,
+    Q: crate::ExternalQueries,
 {
     fn storage<'a>(&'a self, environment: &'a Environment) -> &'a Storage {
         environment.module.as_ref().map_or(&self.context.storage, |module| &module.storage)

@@ -16,7 +16,7 @@ use super::{
 
 impl<Q> Evaluator<'_, '_, Q>
 where
-    Q: checking::ExternalQueries + crate::ExternalQueries,
+    Q: crate::ExternalQueries,
 {
     pub fn evaluate(&self, environment: &Environment, id: ExpressionId) -> Option<SharedValue> {
         self.tick()?;

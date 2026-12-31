@@ -16,7 +16,7 @@ fn set_field(fields: &mut Fields, field: Field, value: SharedValue) {
 
 impl<Q> Evaluator<'_, '_, Q>
 where
-    Q: checking::ExternalQueries + crate::ExternalQueries,
+    Q: crate::ExternalQueries,
 {
     pub fn build_record(
         &self,

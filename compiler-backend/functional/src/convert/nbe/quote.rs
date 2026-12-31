@@ -69,7 +69,7 @@ fn cost(storage: &Storage, root: ExpressionId) -> Cost {
 
 impl<Q> Evaluator<'_, '_, Q>
 where
-    Q: checking::ExternalQueries + crate::ExternalQueries,
+    Q: crate::ExternalQueries,
 {
     pub fn normal_form(
         &mut self,

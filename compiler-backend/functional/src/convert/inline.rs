@@ -151,7 +151,7 @@ pub fn closed_workers<Q>(
     directives: &FxHashMap<GlobalId, InlineHint>,
 ) -> ConversionResult<FxHashMap<GlobalId, Summary>>
 where
-    Q: checking::ExternalQueries + crate::ExternalQueries,
+    Q: crate::ExternalQueries,
 {
     let mut summaries = FxHashMap::default();
     let mut vacuous = FxHashMap::<GlobalId, Global>::default();
@@ -516,7 +516,7 @@ pub fn inline_imports<Q>(
     directives: &Directives<'_>,
 ) -> ConversionResult<FxHashMap<GlobalId, usize>>
 where
-    Q: checking::ExternalQueries + crate::ExternalQueries,
+    Q: crate::ExternalQueries,
 {
     let mut imports = FxHashMap::default();
     let mut dictionaries = FxHashMap::default();

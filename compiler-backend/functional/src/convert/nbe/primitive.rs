@@ -15,7 +15,7 @@ use super::{Evaluator, InlineHint, KnownTerm, LocalBinding, SharedValue, Value};
 
 impl<Q> Evaluator<'_, '_, Q>
 where
-    Q: checking::ExternalQueries + crate::ExternalQueries,
+    Q: crate::ExternalQueries,
 {
     pub fn project(&self, record: SharedValue, field: &Field) -> Option<SharedValue> {
         self.tick()?;

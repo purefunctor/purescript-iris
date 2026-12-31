@@ -63,7 +63,7 @@ impl Match {
 
 impl<Q> Evaluator<'_, '_, Q>
 where
-    Q: checking::ExternalQueries + crate::ExternalQueries,
+    Q: crate::ExternalQueries,
 {
     fn reflect_pattern(
         &self,
