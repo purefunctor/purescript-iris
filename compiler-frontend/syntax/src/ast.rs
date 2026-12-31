@@ -57,7 +57,7 @@ impl<N: AstNode> Iterator for AstChildren<N> {
 }
 
 pub mod support {
-    use super::*;
+    use crate::ast::*;
 
     pub fn child<N: AstNode>(node: &SyntaxNode) -> Option<N> {
         node.child::<N>()

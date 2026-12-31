@@ -81,7 +81,7 @@ pub fn extract_executable(
 
 #[cfg(all(test, not(windows)))]
 mod tests {
-    use super::*;
+    use crate::archive::*;
 
     const EXECUTABLE: &str = "iris-x86_64-unknown-linux-musl/iris";
 

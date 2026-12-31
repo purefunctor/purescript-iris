@@ -1,4 +1,4 @@
-use super::support::TestWorkspace;
+use crate::support::TestWorkspace;
 
 #[test]
 fn runs_the_configured_module_with_node() {

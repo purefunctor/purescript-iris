@@ -1540,8 +1540,10 @@ mod tests {
 
     use files::Files;
 
-    use super::{PatternConstructor, PatternId, PatternMatrix, canonicalise_record_constructor};
     use crate::core::Type;
+    use crate::core::exhaustive::{
+        PatternConstructor, PatternId, PatternMatrix, canonicalise_record_constructor,
+    };
     use crate::interners::CoreInterners;
     use crate::state::CheckState;
 

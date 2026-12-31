@@ -535,8 +535,8 @@ mod tests {
     use oxc_allocator::Allocator;
     use oxc_ast::ast::Expression;
 
-    use super::{Tree, oxc_string_value};
     use crate::program_text::ProgramText;
+    use crate::tree::{Tree, oxc_string_value};
 
     #[test]
     fn duplicated_call_keeps_independent_purity() {

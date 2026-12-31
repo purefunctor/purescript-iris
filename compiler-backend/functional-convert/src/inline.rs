@@ -5,35 +5,20 @@ use std::collections::hash_map::Entry;
 use std::sync::Arc;
 
 use files::FileId;
+use functional::optimize::{
+    ExpressionVisitation, for_each_expression_child, local_uses, reachable_expressions,
+};
+use functional::tree::{
+    Declaration, DeclarationKind, Expression, ExpressionId, ExpressionKind, Field, FieldIdentity,
+    Global, GlobalId, InlineBody, InlineHint, InlineSummary, InstanceIdentity, Literal,
+    MethodDirective, Module, PatternKind, Storage, SynthesizedEvidence,
+};
 use itertools::Itertools;
 use rustc_hash::{FxHashMap, FxHashSet};
 
-use crate::optimize::{
-    ExpressionVisitation, for_each_expression_child, local_uses, reachable_expressions,
-};
-use crate::tree::{
-    BinaryOperator, Declaration, DeclarationKind, Expression, ExpressionId, ExpressionKind, Field,
-    FieldIdentity, Global, GlobalId, InlineHint, InstanceIdentity, Literal, MethodDirective,
-    Module, PatternKind, Storage, SynthesizedEvidence,
-};
-
-use self::factor::factor_evidence;
-use super::{Context, ConversionResult};
-
-#[derive(Debug, PartialEq, Eq)]
-enum Body {
-    Identity,
-    Selector(Field),
-    Binary(BinaryOperator, Literal),
-    Constant(Global, Option<Literal>),
-    Curried,
-    Closed(Global),
-    SharedAlias,
-    Delayed,
-    MemberAlias(FileId, indexing::TermItemId),
-    Dictionary(Option<GlobalId>),
-    PartialMember(usize, GlobalId),
-}
+use crate::inline::factor::factor_evidence;
+use crate::known::KnownTerm;
+use crate::{Context, ConversionResult, FunctionalCore};
 
 #[derive(PartialEq, Eq, Hash)]
 enum Argument {
@@ -41,12 +26,6 @@ enum Argument {
     Symbol(lowering::StringLiteral),
     Instance(GlobalId),
     Constructed(ExpressionId),
-}
-
-#[derive(Debug, PartialEq, Eq)]
-pub struct Summary {
-    arity: usize,
-    body: Body,
 }
 
 #[derive(Default)]
@@ -149,7 +128,7 @@ pub fn closed_workers<Q>(
     context: &mut Context<'_, Q>,
     declarations: &mut Vec<Declaration>,
     directives: &FxHashMap<GlobalId, InlineHint>,
-) -> ConversionResult<FxHashMap<GlobalId, Summary>>
+) -> ConversionResult<FxHashMap<GlobalId, InlineSummary>>
 where
     Q: crate::ExternalQueries,
 {
@@ -190,7 +169,7 @@ where
             let Ok(module) = context.queries.functional(file)? else { continue };
             if !matches!(
                 module.inline.get(&global.id).map(|summary| &summary.body),
-                Some(Body::Curried)
+                Some(InlineBody::Curried)
             ) {
                 continue;
             }
@@ -236,7 +215,10 @@ where
             }
 
             if let Some(worker) = vacuous.get(&target_id) {
-                summaries.insert(id, Summary { arity, body: Body::Closed(Global::clone(worker)) });
+                summaries.insert(
+                    id,
+                    InlineSummary { arity, body: InlineBody::Closed(Global::clone(worker)) },
+                );
                 continue;
             }
 
@@ -257,7 +239,8 @@ where
             })
         });
 
-        summaries.insert(id, Summary { arity, body: Body::Closed(Global::clone(&global)) });
+        summaries
+            .insert(id, InlineSummary { arity, body: InlineBody::Closed(Global::clone(&global)) });
         workers.push(Declaration {
             global,
             exported: true,
@@ -271,7 +254,7 @@ where
     Ok(summaries)
 }
 
-pub fn summarize_exports(mut module: Module, core: &super::FunctionalCore) -> Module {
+pub fn summarize_exports(mut module: Module, core: &FunctionalCore) -> Module {
     for declaration in module.declarations.iter() {
         let directive = match module.directives.get(&declaration.global.id) {
             Some(InlineHint::Explicit(arity)) => Some(*arity),
@@ -291,8 +274,8 @@ fn summarize(
     module: &Module,
     declaration: &Declaration,
     directive: Option<usize>,
-    core: &super::FunctionalCore,
-) -> Option<Summary> {
+    core: &FunctionalCore,
+) -> Option<InlineSummary> {
     if !declaration.exported
         || declaration.recursive_group.is_some()
         || directive == Some(usize::MAX)
@@ -306,10 +289,10 @@ fn summarize(
         && arguments.len() == 1
         && let ExpressionKind::Global { global } = &storage[*function].kind
         && let GlobalId::Term(file, term) = global.id
-        && let Some(super::known::KnownTerm::DataFunctionUncurriedRunFn(arity @ 2..)) =
+        && let Some(KnownTerm::DataFunctionUncurriedRunFn(arity @ 2..)) =
             core.known_terms.get(&(file, term))
     {
-        return Some(Summary { arity: *arity, body: Body::Curried });
+        return Some(InlineSummary { arity: *arity, body: InlineBody::Curried });
     }
 
     let ExpressionKind::Abstraction { parameters, body, implicit } = &storage[root].kind else {
@@ -330,9 +313,9 @@ fn summarize(
     };
 
     let body = match &storage[*body].kind {
-        ExpressionKind::Local { .. } if argument(*body) => Body::Identity,
+        ExpressionKind::Local { .. } if argument(*body) => InlineBody::Identity,
         ExpressionKind::Project { record, field } if (!implicit || forced) && argument(*record) => {
-            Body::Selector(Field::clone(field))
+            InlineBody::Selector(Field::clone(field))
         }
         ExpressionKind::Binary { operator, left, right } if forced && argument(*left) => {
             let ExpressionKind::Literal { literal } = &storage[*right].kind else { return None };
@@ -340,10 +323,10 @@ fn summarize(
                 return None;
             }
 
-            Body::Binary(*operator, Literal::clone(literal))
+            InlineBody::Binary(*operator, Literal::clone(literal))
         }
         _ if !implicit => return None,
-        ExpressionKind::Abstraction { implicit: false, .. } => Body::Delayed,
+        ExpressionKind::Abstraction { implicit: false, .. } => InlineBody::Delayed,
         ExpressionKind::Record { fields }
             if matches!(declaration.global.id, GlobalId::Instance(_)) =>
         {
@@ -405,16 +388,16 @@ fn summarize(
                             let kind = &storage[*pattern].kind;
                             matches!(kind, PatternKind::Variable(p) if p.id == parameter.id)
                         })?;
-                        return Some(Summary {
+                        return Some(InlineSummary {
                             arity,
-                            body: Body::PartialMember(index, global.id),
+                            body: InlineBody::PartialMember(index, global.id),
                         });
                     }
                     _ => return None,
                 }
             }
 
-            Body::Dictionary(delayed)
+            InlineBody::Dictionary(delayed)
         }
         ExpressionKind::Global { global } => {
             if let GlobalId::Term(file, _) = global.id
@@ -425,14 +408,14 @@ fn summarize(
                     .iter()
                     .find(|declaration| declaration.global.id == global.id)?;
                 if !target.exported && matches!(target.kind, DeclarationKind::Foreign { .. }) {
-                    Body::SharedAlias
+                    InlineBody::SharedAlias
                 } else if target.exported {
-                    Body::Constant(Global::clone(global), None)
+                    InlineBody::Constant(Global::clone(global), None)
                 } else {
                     return None;
                 }
             } else {
-                Body::Constant(Global::clone(global), None)
+                InlineBody::Constant(Global::clone(global), None)
             }
         }
         ExpressionKind::Application { function, arguments, .. } => {
@@ -440,7 +423,7 @@ fn summarize(
             let ExpressionKind::Global { global } = &storage[*function].kind else { return None };
             let GlobalId::Term(file, term) = global.id else { return None };
             if argument(*value) {
-                return Some(Summary { arity, body: Body::MemberAlias(file, term) });
+                return Some(InlineSummary { arity, body: InlineBody::MemberAlias(file, term) });
             }
 
             let ExpressionKind::Literal { literal } = &storage[*value].kind else { return None };
@@ -457,12 +440,12 @@ fn summarize(
                 return None;
             }
 
-            Body::Constant(Global::clone(global), Some(Literal::clone(literal)))
+            InlineBody::Constant(Global::clone(global), Some(Literal::clone(literal)))
         }
         _ => return None,
     };
 
-    Some(Summary { arity, body })
+    Some(InlineSummary { arity, body })
 }
 
 pub fn imported(id: GlobalId, current: FileId) -> Option<FileId> {
@@ -571,11 +554,11 @@ where
 
         if matches!(
             summary.body,
-            Body::Identity
-                | Body::Selector(_)
-                | Body::Binary(..)
-                | Body::Closed(_)
-                | Body::Constant(..)
+            InlineBody::Identity
+                | InlineBody::Selector(_)
+                | InlineBody::Binary(..)
+                | InlineBody::Closed(_)
+                | InlineBody::Constant(..)
         ) && let Some(InlineHint::Explicit(minimum)) = directives.imported(module, global)
             && arguments.len() < minimum
         {
@@ -597,18 +580,18 @@ where
         };
 
         let kind = match &summary.body {
-            Body::Curried => continue,
-            Body::Identity | Body::Selector(_) if callees.contains(&id) => continue,
-            Body::Identity => {
+            InlineBody::Curried => continue,
+            InlineBody::Identity | InlineBody::Selector(_) if callees.contains(&id) => continue,
+            InlineBody::Identity => {
                 let &[value] = arguments.as_ref() else { continue };
                 context.storage.replace_expression(id, value);
                 continue;
             }
-            Body::Selector(field) => {
+            InlineBody::Selector(field) => {
                 let &[record] = arguments.as_ref() else { continue };
                 ExpressionKind::Project { record, field: Field::clone(field) }
             }
-            Body::Binary(operator, literal) => {
+            InlineBody::Binary(operator, literal) => {
                 let &[left] = arguments.as_ref() else { continue };
                 let kind = ExpressionKind::Literal { literal: Literal::clone(literal) };
                 let right = context
@@ -617,7 +600,7 @@ where
                 ExpressionKind::Binary { operator: *operator, left, right }
             }
             _ if !synthetic => continue,
-            Body::MemberAlias(file, term) => {
+            InlineBody::MemberAlias(file, term) => {
                 if let [argument] = arguments.as_ref()
                     && let Some(key @ Argument::Instance(_)) = evidence(argument)
                     && matches!(
@@ -629,8 +612,8 @@ where
                 }
                 continue;
             }
-            Body::Dictionary(_) | Body::PartialMember(..) => {
-                if let Body::PartialMember(index, member) = summary.body
+            InlineBody::Dictionary(_) | InlineBody::PartialMember(..) => {
+                if let InlineBody::PartialMember(index, member) = summary.body
                     && arguments.get(index).and_then(|id| delayed.get(id)) != Some(&member)
                 {
                     continue;
@@ -643,12 +626,12 @@ where
                 let group = groups.entry((Global::clone(global), keys)).or_default();
                 dictionaries.insert(id, group.first().copied().unwrap_or(id));
                 group.push(id);
-                if let Body::Dictionary(Some(member)) = summary.body {
+                if let InlineBody::Dictionary(Some(member)) = summary.body {
                     delayed.insert(id, member);
                 }
                 continue;
             }
-            Body::Delayed => {
+            InlineBody::Delayed => {
                 let Some(keys) = arguments.iter().map(evidence).collect::<Option<Vec<_>>>() else {
                     continue;
                 };
@@ -657,16 +640,16 @@ where
                 continue;
             }
             _ if !arguments.iter().all(|argument| evidence(argument).is_some()) => continue,
-            Body::Closed(target) => {
+            InlineBody::Closed(target) => {
                 forwarders.insert(id);
                 closed.push((id, Global::clone(target)));
                 continue;
             }
-            Body::SharedAlias => {
+            InlineBody::SharedAlias => {
                 groups.entry((Global::clone(global), Vec::new())).or_default().push(id);
                 continue;
             }
-            Body::Constant(target, literal) => {
+            InlineBody::Constant(target, literal) => {
                 let Some(file) = imported(target.id, context.file_id) else { continue };
                 if context.module_is_virtual(file) {
                     continue;
@@ -681,7 +664,7 @@ where
                     if let Ok(module) = context.queries.functional(file)?
                         && matches!(
                             module.inline.get(&target.id).map(|summary| &summary.body),
-                            Some(Body::Curried)
+                            Some(InlineBody::Curried)
                         )
                     {
                         forwarders.insert(id);
@@ -737,14 +720,14 @@ where
         let module = imports.get(&file)?.as_ref()?;
         let body = &module.inline.get(&global.id)?.body;
 
-        if matches!(body, Body::Delayed | Body::Constant(..)) {
+        if matches!(body, InlineBody::Delayed | InlineBody::Constant(..)) {
             group.retain(|id| forwarders.contains(id));
             if group.len() < 3 {
                 return None;
             }
         }
 
-        let closure = matches!(body, Body::Delayed)
+        let closure = matches!(body, InlineBody::Delayed)
             && !arguments.iter().any(|argument| matches!(argument, Argument::Constructed(_)));
         Some((group, closure, file, global.item_name))
     });

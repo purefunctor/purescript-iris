@@ -369,8 +369,8 @@ where
 
 #[cfg(test)]
 mod tests {
-    use super::*;
     use crate::CoreInterners;
+    use crate::core::normalise::*;
 
     #[test]
     #[should_panic(expected = "cyclic type reduction")]

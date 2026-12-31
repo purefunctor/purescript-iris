@@ -6,8 +6,8 @@ use std::time::{Duration, Instant};
 
 use serde_json::{Value, json};
 
-use super::support::{TestWorkspace, assert_success};
-use super::watch::WatchProcess;
+use crate::support::{TestWorkspace, assert_success};
+use crate::watch::WatchProcess;
 
 struct McpClient {
     child: Child,

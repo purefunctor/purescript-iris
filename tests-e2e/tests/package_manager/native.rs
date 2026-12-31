@@ -1,6 +1,6 @@
 use std::process::Command;
 
-use super::support::{TestWorkspace, assert_success};
+use crate::support::{TestWorkspace, assert_success};
 
 fn native_workspace(main: &str, foreign: &str, manifest: &str) -> TestWorkspace {
     let workspace = TestWorkspace::empty();

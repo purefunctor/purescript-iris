@@ -1099,7 +1099,7 @@ fn is_unquoted_record_label(label: &str) -> bool {
 
 #[cfg(test)]
 mod tests {
-    use super::*;
+    use crate::core::pretty::*;
 
     fn smol_str(text: &str) -> SmolStr {
         SmolStr::new(text)

@@ -1,10 +1,10 @@
-use crate::optimize::local_uses;
-use crate::tree::{
+use functional::optimize::local_uses;
+use functional::tree::{
     Binding, ExpressionId, ExpressionKind, FieldIdentity, Parameter, Representation,
 };
 
-use super::known::KnownTerm;
-use super::{Context, ConversionResult};
+use crate::known::KnownTerm;
+use crate::{Context, ConversionResult};
 
 impl<'c, Q> Context<'c, Q>
 where

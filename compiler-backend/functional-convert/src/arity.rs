@@ -1,14 +1,13 @@
 use std::sync::Arc;
 
-use rustc_hash::{FxHashMap, FxHashSet};
-
-use crate::optimize::{for_each_expression_child, local_uses};
-use crate::tree::{
+use functional::optimize::{for_each_expression_child, local_uses};
+use functional::tree::{
     Declaration, DeclarationKind, ExpressionKind, Global, GlobalId, InlineHint, PatternKind,
     Storage,
 };
+use rustc_hash::{FxHashMap, FxHashSet};
 
-use super::inline::call;
+use crate::inline::call;
 
 pub fn optimize(
     storage: &mut Storage,

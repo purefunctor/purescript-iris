@@ -8,12 +8,12 @@ use path_absolutize::Absolutize;
 use thiserror::Error;
 use url::Url;
 
-use super::compile::{self, Backend, CompileError, Teardown};
-use super::fetch::FetchStamp;
-use super::output::BuildOutput;
-use super::ownership::SourceOwner;
-use super::packages::DiscoveredPackage;
-use super::workspace::{Workspace, WorkspaceError};
+use crate::compile::{self, Backend, CompileError, Teardown};
+use crate::fetch::FetchStamp;
+use crate::output::BuildOutput;
+use crate::ownership::SourceOwner;
+use crate::packages::DiscoveredPackage;
+use crate::workspace::{Workspace, WorkspaceError};
 
 const NODE_RUNNER: &str = include_str!("../bundled/runner.mjs");
 
@@ -480,7 +480,7 @@ fn ensure_node_success(status: ExitStatus) -> Result<(), ProjectFailure> {
 
 #[cfg(all(test, windows))]
 mod tests {
-    use super::*;
+    use crate::project::*;
 
     #[test]
     fn configured_output_uses_a_compatible_windows_path() {

@@ -132,7 +132,7 @@ mod tests {
         TextDocumentClientCapabilities,
     };
 
-    use super::*;
+    use crate::capabilities::*;
 
     fn client_capabilities(
         position_encodings: Option<Vec<PositionEncodingKind>>,

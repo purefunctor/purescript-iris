@@ -11,14 +11,13 @@ use smol_str::SmolStr;
 use syntax::ast::{AstNode, AstPtr};
 use syntax::{SyntaxToken, TokenAtOffset, cst};
 
+use crate::completion::edit;
+use crate::completion::filter::{NoFilter, Qualifier};
+use crate::completion::item::CompletionItemSpec;
+use crate::completion::prelude::{CompletionContext, CompletionSource, Filter};
+use crate::completion::resolve::CompletionResolveData;
 use crate::nominal::NamedItem;
 use crate::{AnalyzerError, type_search};
-
-use super::edit;
-use super::filter::{NoFilter, Qualifier};
-use super::item::CompletionItemSpec;
-use super::prelude::{CompletionContext, CompletionSource, Filter};
-use super::resolve::CompletionResolveData;
 
 fn module_name(
     context: &CompletionContext<impl crate::AnalyzerHost>,

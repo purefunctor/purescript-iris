@@ -10,7 +10,7 @@ use iris_analysis::{AnalyzerCapabilities, AnalyzerContext};
 use itertools::Itertools;
 use lsp_types::Location;
 
-use super::{IntegrationAnalyzerHost, render_location};
+use crate::generated::lsp::{IntegrationAnalyzerHost, render_location};
 
 pub(super) const DIRECTIVE: &str = "-- nominal ";
 

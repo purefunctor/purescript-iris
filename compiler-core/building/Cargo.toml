@@ -10,7 +10,9 @@ checking = { version = "0.1.0", path = "../../compiler-frontend/checking" }
 documenting = { version = "0.1.0", path = "../../compiler-frontend/documenting" }
 files = { version = "0.1.0", path = "../files" }
 foreign-javascript = { version = "0.1.0", path = "../../compiler-backend/foreign-javascript" }
+foreign-types = { version = "0.1.0", path = "../../compiler-backend/foreign-types" }
 functional = { version = "0.1.0", path = "../../compiler-backend/functional" }
+functional-convert = { version = "0.1.0", path = "../../compiler-backend/functional-convert" }
 indexing = { version = "0.1.0", path = "../../compiler-frontend/indexing" }
 interner = { version = "0.1.0", path = "../interner" }
 javascript = { version = "0.1.0", path = "../../compiler-backend/javascript" }

@@ -1,6 +1,6 @@
 use serde_json::{Value, json};
 
-use super::{Configuration, ConfigurationSettings, Diagnostics};
+use crate::{Configuration, ConfigurationSettings, Diagnostics};
 
 fn settings(value: Value) -> ConfigurationSettings {
     #[cfg(feature = "schema")]

@@ -7,16 +7,15 @@ use functional::tree::{
 };
 use smol_str::{SmolStr, format_smolstr};
 
-use crate::error::ModuleResult;
-use crate::program_text::NameIndex;
-use crate::tree::{ArrayElement, ExpressionId, ObjectProperty, Tree};
-
-use super::expression::local_expression;
-use super::syntax::{
+use crate::convert::generator::render::expression::local_expression;
+use crate::convert::generator::render::syntax::{
     binary_expression, curried_call_expression, literal_expression,
     synthesized_evidence_expression, unary_expression,
 };
-use super::{FunctionContext, Generator, LocalBinding, global_file};
+use crate::convert::generator::render::{FunctionContext, Generator, LocalBinding, global_file};
+use crate::error::ModuleResult;
+use crate::program_text::NameIndex;
+use crate::tree::{ArrayElement, ExpressionId, ObjectProperty, Tree};
 
 pub(super) const MAX_INLINE_BINARY_DEPTH: usize = 32;
 

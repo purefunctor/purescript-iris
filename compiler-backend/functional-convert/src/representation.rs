@@ -5,11 +5,10 @@ use checking::core::Name;
 use checking::tree::{CheckedTree, DataDeclaration, TermDeclarationKind, TypeDeclarationKind};
 use checking::{Type, TypeId};
 use files::FileId;
+use functional::tree::{ForeignSignature, ForeignType, Representation, UnboxedPrimitive};
 use indexing::TypeItemId;
 
-use crate::tree::{ForeignSignature, ForeignType, Representation, UnboxedPrimitive};
-
-use super::Context;
+use crate::Context;
 
 /// Bounds how many synonyms and newtypes one walk unwraps. Recursive synonyms are rejected by the
 /// checker, but recursive newtypes such as `newtype Mu f = In (f (Mu f))` can unwrap forever, so

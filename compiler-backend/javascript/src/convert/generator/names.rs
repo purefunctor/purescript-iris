@@ -153,7 +153,7 @@ mod tests {
     use rustc_hash::FxHashSet;
     use smol_str::{SmolStr, format_smolstr};
 
-    use super::{NameAllocator, identifier_is_binding};
+    use crate::convert::generator::names::{NameAllocator, identifier_is_binding};
 
     fn reserved(names: &[&str]) -> Rc<FxHashSet<SmolStr>> {
         Rc::new(names.iter().map(SmolStr::new).collect())

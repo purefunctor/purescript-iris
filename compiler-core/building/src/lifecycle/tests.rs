@@ -1,11 +1,11 @@
 use std::sync::Arc;
 
-use super::{
+use crate::QueryEngine;
+use crate::lifecycle::{
     AnalysisInvalidation, ContentAuthority, DiskObservation, DocumentKey, DocumentKind,
     FileLifecycle, ForeignEvent, LifecycleEvent, LifecycleWarning, ReloadFailure, SourceEvent,
     SourceUnitKey,
 };
-use crate::QueryEngine;
 use files::ForeignSourceKind;
 
 fn unit() -> SourceUnitKey {

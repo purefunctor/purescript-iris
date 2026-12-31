@@ -5,11 +5,11 @@ use functional::tree::{
     PatternKind,
 };
 
-use super::value::{
-    Binding, Code, Environment, EnvironmentNode, Group, GroupScope, Origin, Static, Value, bind,
-    lookup, lookup_group,
+use crate::lower::value::{
+    Binding, Code, Environment, EnvironmentNode, Group, GroupScope, Intrinsic, Origin, Static,
+    Value, bind, lookup, lookup_group,
 };
-use super::{EVALUATION_FUEL, GlobalKind, Lowerer};
+use crate::lower::{EVALUATION_FUEL, GlobalKind, Lowerer};
 
 impl Lowerer<'_> {
     pub(crate) fn abstraction(&self, code: Code) -> (&[PatternId], ExpressionId) {
@@ -476,11 +476,7 @@ impl Lowerer<'_> {
     }
 }
 
-pub(crate) fn saturate_intrinsic(
-    intrinsic: super::value::Intrinsic,
-    mut arguments: Vec<Value>,
-) -> Option<Value> {
-    use super::value::Intrinsic;
+pub(crate) fn saturate_intrinsic(intrinsic: Intrinsic, mut arguments: Vec<Value>) -> Option<Value> {
     let value = match intrinsic {
         Intrinsic::Identity => arguments.pop().unwrap_or_else(|| {
             unreachable!("invariant violated: an identity application has no argument")

@@ -217,7 +217,7 @@ pub fn extract_annotation(text: &str) -> Option<String> {
 mod tests {
     use indexing::IndexedTermItemKind;
 
-    use super::*;
+    use crate::annotation::*;
 
     #[test]
     fn multiline_annotation_extraction_preserves_line_semantics() {

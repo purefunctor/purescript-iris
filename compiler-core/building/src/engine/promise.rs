@@ -112,7 +112,7 @@ impl<T> Drop for Promise<T> {
 
 #[cfg(test)]
 mod tests {
-    use super::{Future, Resolution};
+    use crate::engine::promise::{Future, Resolution};
 
     #[test]
     fn test_future_promise() {

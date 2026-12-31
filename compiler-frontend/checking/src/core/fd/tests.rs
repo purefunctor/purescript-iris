@@ -1,6 +1,6 @@
 use itertools::Itertools;
 
-use super::*;
+use crate::core::fd::*;
 
 fn compute_covering_sets(functional_dependencies: &[Fd], argument_count: usize) -> Vec<Positions> {
     let all_argument_positions = Positions::all(argument_count);

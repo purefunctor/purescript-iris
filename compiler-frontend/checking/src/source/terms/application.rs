@@ -5,11 +5,10 @@ use crate::core::substitute::{NameToType, SubstituteName};
 use crate::core::{ForallBinderId, Type, TypeId, normalise, unification};
 use crate::error::TypeErrorKind;
 use crate::evidence::EvidenceVarId;
+use crate::source::terms::ElaboratedExpression;
 use crate::source::types;
 use crate::state::CheckState;
 use crate::{ExternalQueries, tree};
-
-use super::ElaboratedExpression;
 
 pub struct UnanchoredApplication {
     pub implicit: Vec<ImplicitApplication>,

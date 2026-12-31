@@ -9,10 +9,9 @@ use stabilizing::ExpectId;
 use syntax::ast::{AstNode, support};
 use syntax::{SyntaxKind, SyntaxToken, cst};
 
+use crate::algorithm::{CollectArc, Context, ItemGraph, LetBindingContext, State};
 use crate::literal::{StringLiteral, decode_normal_string, decode_raw_string};
 use crate::*;
-
-use super::{CollectArc, Context, ItemGraph, LetBindingContext, State};
 
 fn string_text(source: &str, token: SyntaxToken) -> Option<SmolStr> {
     string_literal_text(source, token)?.to_utf8().ok().map(SmolStr::from)

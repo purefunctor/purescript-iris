@@ -367,7 +367,7 @@ mod tests {
     use lsp_types::{Position, PositionEncodingKind};
     use syntax::{TextRange, TextSize};
 
-    use super::{PositionConverter, PositionEncoding, Utf8Position, Utf8Range};
+    use crate::position::{PositionConverter, PositionEncoding, Utf8Position, Utf8Range};
 
     #[test]
     fn utf16_protocol_position_maps_to_utf8_column() {

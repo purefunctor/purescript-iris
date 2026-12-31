@@ -1,7 +1,7 @@
 use std::path::Path;
 use std::{env, fs};
 
-use super::support::{
+use crate::support::{
     TestWorkspace, assert_success, install_failing_spago_launcher, install_spago_launcher,
 };
 

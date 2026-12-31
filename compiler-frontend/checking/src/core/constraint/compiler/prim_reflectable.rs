@@ -2,13 +2,14 @@ use building_types::QueryResult;
 
 use crate::ExternalQueries;
 use crate::context::CheckContext;
+use crate::core::constraint::compiler::{
+    CompilerMatch, CompilerResolution, extract_integer, extract_symbol,
+};
 use crate::core::constraint::matching::MatchInstance;
 use crate::core::unification::{CanUnify, can_unify};
 use crate::core::{Type, TypeId, normalise};
 use crate::error::ConstraintErrorKind;
 use crate::state::CheckState;
-
-use super::{CompilerMatch, CompilerResolution, extract_integer, extract_symbol};
 
 pub fn match_reflectable<Q>(
     state: &mut CheckState,

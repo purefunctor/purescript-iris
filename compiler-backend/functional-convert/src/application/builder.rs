@@ -1,11 +1,11 @@
-use smol_str::SmolStr;
-
-use crate::convert::known::{KnownInstance, KnownTerm};
-use crate::convert::{Context, ConversionResult};
-use crate::tree::{
+use functional::tree::{
     Binding, ExpressionId, ExpressionKind, Field, PatternKind, RecordField, RecordUpdate,
     Representation, SynthesizedEvidence,
 };
+use smol_str::SmolStr;
+
+use crate::known::{KnownInstance, KnownTerm};
+use crate::{Context, ConversionResult};
 
 enum BuilderStep {
     Insert { field: Field, value: usize },

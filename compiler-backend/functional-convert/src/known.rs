@@ -1,13 +1,12 @@
 use building_types::QueryResult;
 use files::FileId;
+use functional::tree::{ExpressionId, ExpressionKind, Global, GlobalId, InstanceIdentity};
 use indexing::{IndexedTermItemKind, InstanceId, InstanceSourceItemId, TermItemId, TypeItemId};
 use itertools::Itertools;
 use rustc_hash::FxHashMap;
 
-use crate::tree::{ExpressionId, ExpressionKind, Global, GlobalId, InstanceIdentity};
-
-use super::Context;
-use super::stylex::IrisStyleXCore;
+use crate::Context;
+use crate::stylex::IrisStyleXCore;
 
 #[derive(Debug, PartialEq, Eq)]
 pub struct FunctionalCore {

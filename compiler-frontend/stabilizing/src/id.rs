@@ -138,7 +138,7 @@ mod tests {
 
     use syntax::cst;
 
-    use super::{AstId, AstIdMap};
+    use crate::id::{AstId, AstIdMap};
 
     fn id(raw: u32) -> AstId<cst::Annotation> {
         AstId::new(NonZeroU32::new(raw).unwrap())

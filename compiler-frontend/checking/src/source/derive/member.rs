@@ -4,9 +4,8 @@ use crate::ExternalQueries;
 use crate::context::CheckContext;
 use crate::core::Type;
 use crate::error::ErrorCrumb;
+use crate::source::derive::{DeriveHeadResult, DeriveStrategy, field, generate, tools, variance};
 use crate::state::CheckState;
-
-use super::{DeriveHeadResult, DeriveStrategy, field, generate, tools, variance};
 
 pub fn check_derive_members<Q>(
     state: &mut CheckState,

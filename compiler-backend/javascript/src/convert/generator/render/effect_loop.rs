@@ -4,11 +4,11 @@ use functional::tree::{
 
 use smol_str::SmolStr;
 
-use super::effect::{
+use crate::convert::generator::render::effect::{
     CapturedEffectAction, capture_effect_action, capture_effect_value,
     execute_effect_action_destination, execute_effect_action_value,
 };
-use super::{Destination, FunctionRenderer};
+use crate::convert::generator::render::{Destination, FunctionRenderer};
 use crate::error::ModuleResult;
 use crate::tree::{BinaryOperator, ExpressionId, Tree, UnaryOperator};
 

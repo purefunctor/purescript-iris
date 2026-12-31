@@ -8,9 +8,8 @@ use crate::context::CheckContext;
 use crate::core::substitute::SubstituteName;
 use crate::core::{ApplicationArgument, Name, Type, TypeId, constraint, normalise, toolkit};
 use crate::error::DeriveErrorKind;
+use crate::source::derive::tools;
 use crate::state::CheckState;
-
-use super::tools;
 
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub(in crate::source) enum Variance {

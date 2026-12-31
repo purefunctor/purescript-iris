@@ -107,7 +107,7 @@ pub fn inline_simple_bindings(
 }
 
 #[derive(Default)]
-pub(crate) struct ExpressionVisitation {
+pub struct ExpressionVisitation {
     marks: Vec<u8>,
     generation: u8,
 }
@@ -129,12 +129,12 @@ impl ExpressionVisitation {
         std::mem::replace(&mut self.marks[index], self.generation) != self.generation
     }
 
-    pub(crate) fn contains(&self, expression: &ExpressionId) -> bool {
+    pub fn contains(&self, expression: &ExpressionId) -> bool {
         let index = expression.into_raw().into_u32() as usize;
         self.marks.get(index) == Some(&self.generation)
     }
 
-    pub(crate) fn iter(&self) -> impl Iterator<Item = ExpressionId> {
+    pub fn iter(&self) -> impl Iterator<Item = ExpressionId> {
         self.marks
             .iter()
             .enumerate()
@@ -143,7 +143,7 @@ impl ExpressionVisitation {
     }
 }
 
-pub(crate) fn reachable_expressions(
+pub fn reachable_expressions(
     storage: &Storage,
     roots: impl IntoIterator<Item = ExpressionId>,
 ) -> ExpressionVisitation {
@@ -153,13 +153,13 @@ pub(crate) fn reachable_expressions(
 }
 
 #[derive(Default)]
-pub(crate) struct ExpressionReachability {
+pub struct ExpressionReachability {
     visited: ExpressionVisitation,
     pending: Vec<ExpressionId>,
 }
 
 impl ExpressionReachability {
-    pub(crate) fn visit(
+    pub fn visit(
         &mut self,
         storage: &Storage,
         roots: impl IntoIterator<Item = ExpressionId>,
@@ -961,7 +961,7 @@ fn try_for_each_update_child<Error>(
 
 #[cfg(test)]
 mod tests {
-    use super::*;
+    use crate::optimize::*;
     use crate::stylex::{
         StyleXCondition, StyleXConditionalCase, StyleXExpression, StyleXWhenRelation,
     };

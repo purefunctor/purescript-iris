@@ -11,9 +11,9 @@ use functional::tree::{
 use itertools::Itertools;
 use rustc_hash::{FxHashMap, FxHashSet};
 
-use super::global_file;
-use super::inline::is_abstraction;
-use super::references::GlobalTraversal;
+use crate::convert::generator::render::global_file;
+use crate::convert::generator::render::inline::is_abstraction;
+use crate::convert::generator::render::references::GlobalTraversal;
 
 pub(super) fn collect_module_references(module: &Module) -> Vec<Global> {
     let mut seen = FxHashSet::default();

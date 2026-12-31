@@ -4,7 +4,7 @@ use std::path::Path;
 use std::process::Command;
 use std::time::{Duration, SystemTime};
 
-use super::support::{TestWorkspace, assert_success};
+use crate::support::{TestWorkspace, assert_success};
 
 #[test]
 fn reports_each_source_module_on_stderr_unless_quiet() {

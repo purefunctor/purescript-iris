@@ -149,7 +149,9 @@ pub fn encode_normal_string_content(value: &StringLiteral) -> String {
 
 #[cfg(test)]
 mod tests {
-    use super::{StringLiteral, decode_normal_string, decode_raw_string, encode_normal_string};
+    use crate::literal::{
+        StringLiteral, decode_normal_string, decode_raw_string, encode_normal_string,
+    };
 
     #[test]
     fn normal_strings_round_trip_every_unicode_scalar_value() {

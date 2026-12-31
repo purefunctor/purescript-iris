@@ -4,8 +4,8 @@ use std::{fmt, fs};
 
 use serde::{Deserialize, Serialize};
 
-use super::error::VerifierError;
-use super::selection::{SelectedPackage, SelectionMode};
+use crate::verifier::error::VerifierError;
+use crate::verifier::selection::{SelectedPackage, SelectionMode};
 
 pub const REPORT_SCHEMA_VERSION: u32 = 2;
 
@@ -424,12 +424,11 @@ impl Report {
 mod tests {
     use tempfile::tempdir;
 
-    use super::super::selection::{SelectedPackage, SelectionMode};
-
-    use super::{
+    use crate::verifier::report::{
         CompilationStage, CompilerDiagnostic, DiagnosticSeverity, PackageSetReport,
         REPORT_SCHEMA_VERSION, Report, SelectionReport, SourcePosition, SpanReport, VerifierIssue,
     };
+    use crate::verifier::selection::{SelectedPackage, SelectionMode};
 
     #[test]
     fn json_round_trip_preserves_report_details() {

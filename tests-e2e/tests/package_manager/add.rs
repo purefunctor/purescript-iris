@@ -1,6 +1,6 @@
 use std::path::Path;
 
-use super::support::{TestWorkspace, assert_success, install_spago_launcher};
+use crate::support::{TestWorkspace, assert_success, install_spago_launcher};
 
 #[test]
 fn adds_a_workspace_dependency_with_real_spago() {

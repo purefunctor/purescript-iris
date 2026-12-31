@@ -14,6 +14,23 @@ use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 
 use crate::convert::generator::names::NameAllocator;
+use crate::convert::generator::render::declaration::{
+    render_constructors, render_foreign_declarations, render_lazy_initializers,
+    render_source_functions, render_value_declarations,
+};
+use crate::convert::generator::render::references::GlobalTraversal;
+use crate::convert::generator::render::structure::{
+    ReachableExpressions, collect_module_references, has_local_lazy_initializers,
+    has_runtime_operators, instance_initializers,
+};
+use crate::convert::generator::render::stylex::{collect_stylex_references, collect_stylex_theme};
+use crate::convert::generator::render::tail_call::{
+    TailCallIdentity, TailCallProfile, global_profiles, tail_call_groups,
+};
+use crate::convert::generator::render::{
+    ForeignImport, FunctionContext, FunctionRenderer, Generator, ModuleRenderer, NamedImport,
+    OutputFile, global_file,
+};
 use crate::error::{ModuleDiagnostic, ModuleResult};
 use crate::module::{
     Module, ModuleFiles, STYLEX_THEME_FILENAME, foreign_filename, foreign_module_filename,
@@ -22,22 +39,6 @@ use crate::module::{
 use crate::program_text::ProgramText;
 use crate::tree::Tree;
 use crate::writer::Writer;
-
-use super::declaration::{
-    render_constructors, render_foreign_declarations, render_lazy_initializers,
-    render_source_functions, render_value_declarations,
-};
-use super::references::GlobalTraversal;
-use super::structure::{
-    ReachableExpressions, collect_module_references, has_local_lazy_initializers,
-    has_runtime_operators, instance_initializers,
-};
-use super::stylex::{collect_stylex_references, collect_stylex_theme};
-use super::tail_call::{TailCallIdentity, TailCallProfile, global_profiles, tail_call_groups};
-use super::{
-    ForeignImport, FunctionContext, FunctionRenderer, Generator, ModuleRenderer, NamedImport,
-    OutputFile, global_file,
-};
 
 impl<'m> Generator<'m> {
     pub fn new<Q>(

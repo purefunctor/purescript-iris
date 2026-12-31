@@ -441,8 +441,8 @@ mod tests {
 
     use interner::Id;
 
-    use super::retain_innermost_given_evidence;
     use crate::core::constraint::canonical::CanonicalConstraint;
+    use crate::core::constraint::elaborate::retain_innermost_given_evidence;
     use crate::evidence::{Evidence, EvidenceBinderId, Evidences};
 
     #[test]

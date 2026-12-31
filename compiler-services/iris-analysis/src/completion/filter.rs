@@ -1,6 +1,6 @@
 use strsim::jaro_winkler;
 
-use super::prelude::*;
+use crate::completion::prelude::*;
 
 #[derive(Debug, Default, Clone, Copy)]
 pub struct NoFilter;

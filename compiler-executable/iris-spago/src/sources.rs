@@ -7,7 +7,7 @@ use std::path::PathBuf;
 
 use smol_str::SmolStr;
 
-use super::manifest::Package;
+use crate::manifest::Package;
 
 /// Library source directory within a package.
 pub const SRC_DIRECTORY: &str = "src";

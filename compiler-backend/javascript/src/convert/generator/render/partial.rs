@@ -6,9 +6,9 @@ use functional::tree::{
 };
 use rustc_hash::FxHashSet;
 
-use super::global_file;
-use super::inline::{is_abstraction, pattern_can_inline};
 use crate::ExternalQueries;
+use crate::convert::generator::render::global_file;
+use crate::convert::generator::render::inline::{is_abstraction, pattern_can_inline};
 
 pub fn pure_partials<Q>(
     queries: &Q,
@@ -408,7 +408,7 @@ where
 
                 match declaration.kind {
                     DeclarationKind::Foreign { .. } => {
-                        self.queries.foreign_pure_prefix(file, &global.item_name)
+                        Ok(self.queries.foreign_binding(file, &global.item_name)?.pure_prefix)
                     }
                     DeclarationKind::Value(value) => self.function(owner, value),
                     DeclarationKind::Constructor { arity, .. } => Ok(arity.saturating_sub(1)),

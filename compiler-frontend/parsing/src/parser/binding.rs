@@ -1,6 +1,6 @@
 use syntax::{SyntaxKind, TokenSet};
 
-use super::{Parser, binders, expressions, generic};
+use crate::parser::{Parser, binders, expressions, generic};
 
 const LET_BINDING_START: TokenSet = TokenSet::new(&[SyntaxKind::LOWER])
     .union(expressions::EXPRESSION_START)

@@ -1,4 +1,4 @@
-use super::*;
+use crate::summary::*;
 
 fn successful_initial_build(color: bool) -> String {
     let inputs = vec!["Application".to_owned(), "Library".to_owned()];

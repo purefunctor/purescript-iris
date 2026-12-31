@@ -1,16 +1,15 @@
 use std::sync::Arc;
 
-use smol_str::SmolStr;
-
-use crate::tree::{
+use functional::tree::{
     ArrayElement, BinaryOperator, EffectExpression, ExpressionId, ExpressionKind, Field, Global,
     GlobalId, Literal, Origin, Parameter, RecordUpdate, Representation, SynthesizedEvidence,
     UnaryOperator,
 };
+use smol_str::SmolStr;
 
-use super::{
+use crate::nbe::{
     Environment, Evaluator, InlineHint, KnownTerm, Lambda, LocalBinding, Receiver, Value, ValueId,
-    direct_projection, substitutable_projection,
+    direct_projection, direct_target, file, substitutable_projection,
 };
 
 impl<Q> Evaluator<'_, '_, Q>
@@ -46,10 +45,10 @@ where
         if let ExpressionKind::Global { global } = &storage[head].kind {
             let source =
                 environment.module.as_ref().map_or(self.context.file_id, |module| module.file_id);
-            if super::file(global.id) != source {
+            if file(global.id) != source {
                 self.qualified.push(function);
             }
-        } else if let Value::Global(global) = &self.values[function]
+        } else if let Value::Global { global } = &self.values[function]
             && direct_projection(storage, head)
             && self.changes_receiver(global, Receiver::Record)
         {
@@ -65,19 +64,19 @@ where
         let expression = &storage[id].kind;
 
         let term = match expression {
-            ExpressionKind::Global { global } => Value::Global(Global::clone(global)),
+            ExpressionKind::Global { global } => Value::Global { global: Global::clone(global) },
             ExpressionKind::Local { parameter } => {
                 if let Some((_, value)) =
                     environment.bindings.iter().rev().find(|(key, _)| *key == parameter.id)
                 {
-                    if let Value::Local(local, None) = &self.values[*value]
+                    if let Value::Local { parameter: local, origin: None } = &self.values[*value]
                         && environment.module.is_none()
                         && !environment.unfolded
                     {
-                        return Some(
-                            self.values
-                                .alloc(Value::Local(Parameter::clone(local), storage[id].origin)),
-                        );
+                        return Some(self.values.alloc(Value::Local {
+                            parameter: Parameter::clone(local),
+                            origin: storage[id].origin,
+                        }));
                     }
 
                     return Some(*value);
@@ -87,38 +86,38 @@ where
                     return None;
                 }
 
-                Value::Local(
-                    Parameter::clone(parameter),
-                    self.local_origin(environment, storage[id].origin),
-                )
+                Value::Local {
+                    parameter: Parameter::clone(parameter),
+                    origin: self.local_origin(environment, storage[id].origin),
+                }
             }
             ExpressionKind::Literal { literal: Literal::Integer(i) }
                 if i32::try_from(*i).is_err() =>
             {
                 return None;
             }
-            ExpressionKind::Literal { literal } => Value::Literal(
-                Literal::clone(literal),
-                self.local_origin(environment, storage[id].origin),
-            ),
+            ExpressionKind::Literal { literal } => Value::Literal {
+                literal: Literal::clone(literal),
+                origin: self.local_origin(environment, storage[id].origin),
+            },
             ExpressionKind::TrivialEvidence => Value::Trivial,
             ExpressionKind::SynthesizedEvidence { evidence } => {
-                Value::Evidence(SynthesizedEvidence::clone(evidence))
+                Value::Evidence { evidence: SynthesizedEvidence::clone(evidence) }
             }
-            ExpressionKind::Abstraction { parameters, body, implicit } => Value::Closure(
-                Environment::clone(environment),
-                Arc::clone(parameters),
-                0,
-                *body,
-                if *implicit { Lambda::Implicit } else { Lambda::Curried },
-            ),
-            ExpressionKind::UncurriedAbstraction { parameters, body } => Value::Closure(
-                Environment::clone(environment),
-                Arc::clone(parameters),
-                0,
-                *body,
-                Lambda::Uncurried,
-            ),
+            ExpressionKind::Abstraction { parameters, body, implicit } => Value::Closure {
+                environment: Environment::clone(environment),
+                patterns: Arc::clone(parameters),
+                offset: 0,
+                body: *body,
+                kind: if *implicit { Lambda::Implicit } else { Lambda::Curried },
+            },
+            ExpressionKind::UncurriedAbstraction { parameters, body } => Value::Closure {
+                environment: Environment::clone(environment),
+                patterns: Arc::clone(parameters),
+                offset: 0,
+                body: *body,
+                kind: Lambda::Uncurried,
+            },
             ExpressionKind::Application { synthetic, .. }
             | ExpressionKind::UncurriedApplication { synthetic, .. } => {
                 let mut head = id;
@@ -151,7 +150,7 @@ where
 
                 let function = self.callee(environment, head)?;
                 if self.adapts_record_field(function) {
-                    let target = super::direct_target(storage, head)?;
+                    let target = direct_target(storage, head)?;
                     if !matches!(storage[target].kind, ExpressionKind::Application { .. }) {
                         return None;
                     }
@@ -173,9 +172,9 @@ where
                     if matches!(storage[head].kind, ExpressionKind::Abstraction { .. })
                         && substitutable_projection(storage, argument)
                         && (self.is_record_projection(value)
-                            || matches!(&self.values[value], Value::Original(_)))
+                            || matches!(&self.values[value], Value::Original { .. }))
                     {
-                        values.push(self.values.alloc(Value::DirectProjection(value)));
+                        values.push(self.values.alloc(Value::DirectProjection { value }));
                     } else {
                         values.push(value);
                     }
@@ -198,21 +197,24 @@ where
                     Some((Field::clone(&field.field), value))
                 });
 
-                Value::Record(fields.collect::<Option<_>>()?)
+                Value::Record { fields: fields.collect::<Option<_>>()? }
             }
             ExpressionKind::Construct { constructor, arguments } => {
                 let arguments = arguments
                     .iter()
                     .map(|argument| self.evaluate(environment, *argument))
                     .collect::<Option<_>>()?;
-                Value::Construct(Global::clone(storage.constructor_global(*constructor)), arguments)
+                Value::Construct {
+                    constructor: Global::clone(storage.constructor_global(*constructor)),
+                    arguments,
+                }
             }
-            ExpressionKind::Array { elements } => Value::Array(
-                elements
+            ExpressionKind::Array { elements } => Value::Array {
+                items: elements
                     .iter()
                     .map(|argument| self.evaluate(environment, *argument))
                     .collect::<Option<_>>()?,
-            ),
+            },
             ExpressionKind::ArrayConcatenation { elements } => {
                 let mut items = Vec::new();
                 for element in elements.iter() {
@@ -220,29 +222,31 @@ where
                     match element {
                         ArrayElement::Value(_) => items.push(item),
                         ArrayElement::Spread(_) => {
-                            let Value::Array(values) = &self.values[item] else { return None };
+                            let Value::Array { items: values } = &self.values[item] else {
+                                return None;
+                            };
                             items.extend(values.iter().copied());
                         }
                     }
                 }
-                return Some(self.alloc_reduced(Value::Array(items)));
+                return Some(self.alloc_reduced(Value::Array { items }));
             }
             ExpressionKind::RecordUpdate { record, updates } => {
                 let record = self.evaluate(environment, *record)?;
                 if let [RecordUpdate::Write { field, expression }] = updates.as_ref()
-                    && matches!(&self.values[record], Value::Local(..))
+                    && matches!(&self.values[record], Value::Local { .. })
                 {
                     let value = self.evaluate(environment, *expression)?;
-                    return Some(self.values.alloc(Value::Write(
+                    return Some(self.values.alloc(Value::Write {
                         record,
-                        Field::clone(field),
+                        field: Field::clone(field),
                         value,
-                    )));
+                    }));
                 }
 
                 let empty =
-                    matches!(&self.values[record], Value::Record(fields) if fields.is_empty());
-                if empty || matches!(&self.values[record], Value::Global(_)) {
+                    matches!(&self.values[record], Value::Record { fields } if fields.is_empty());
+                if empty || matches!(&self.values[record], Value::Global { .. }) {
                     let base = (!empty).then_some(record);
                     let fields = updates.iter().map(|update| {
                         let RecordUpdate::Leaf { field, expression } = update else { return None };
@@ -251,10 +255,10 @@ where
                     });
 
                     let fields = fields.collect::<Option<_>>()?;
-                    return Some(self.values.alloc(Value::Update(base, fields)));
+                    return Some(self.values.alloc(Value::Update { base, fields }));
                 }
 
-                let Value::Record(fields) = &self.values[record] else { return None };
+                let Value::Record { fields } = &self.values[record] else { return None };
                 if !self.stable(record) {
                     return None;
                 }
@@ -271,26 +275,33 @@ where
                         fields.iter_mut().rev().find(|(f, _)| f.identity == field.identity)?;
                     *old = value;
                 }
-                return Some(self.alloc_reduced(Value::Record(fields)));
+                return Some(self.alloc_reduced(Value::Record { fields }));
             }
             ExpressionKind::Index { value, index } => {
                 let array = self.evaluate(environment, *value)?;
                 let index = self.evaluate(environment, *index)?;
-                if let (Value::Array(values), Value::Literal(Literal::Integer(i), _)) =
-                    (&self.values[array], &self.values[index])
+                if let (
+                    Value::Array { items: values },
+                    Value::Literal { literal: Literal::Integer(i), .. },
+                ) = (&self.values[array], &self.values[index])
                     && self.stable(array)
                     && let Some(element) = values.get(*i as usize)
                 {
                     return Some(self.reduce(*element));
                 }
-                Value::Index(array, index)
+                Value::Index { array, index }
             }
             ExpressionKind::Binary { operator, left, right } => {
                 let left = self.evaluate(environment, *left)?;
                 if matches!(
                     (operator, &self.values[left]),
-                    (BinaryOperator::BooleanAnd, Value::Literal(Literal::Boolean(false), _))
-                        | (BinaryOperator::BooleanOr, Value::Literal(Literal::Boolean(true), _))
+                    (
+                        BinaryOperator::BooleanAnd,
+                        Value::Literal { literal: Literal::Boolean(false), .. }
+                    ) | (
+                        BinaryOperator::BooleanOr,
+                        Value::Literal { literal: Literal::Boolean(true), .. }
+                    )
                 ) {
                     return Some(self.reduce(left));
                 }
@@ -303,7 +314,8 @@ where
             }
             ExpressionKind::IfThenElse { condition, then, else_ } => {
                 let test = self.evaluate(environment, *condition)?;
-                if let Value::Literal(Literal::Boolean(result), _) = &self.values[test] {
+                if let Value::Literal { literal: Literal::Boolean(result), .. } = &self.values[test]
+                {
                     let branch = if *result { *then } else { *else_ };
                     let value = self.evaluate(environment, branch)?;
                     return Some(self.reduce(value));
@@ -313,17 +325,17 @@ where
                 let no = self.evaluate(environment, *else_)?;
                 match (&self.values[yes], &self.values[no]) {
                     (
-                        Value::Literal(Literal::Boolean(true), _),
-                        Value::Literal(Literal::Boolean(false), _),
+                        Value::Literal { literal: Literal::Boolean(true), .. },
+                        Value::Literal { literal: Literal::Boolean(false), .. },
                     ) => return Some(self.reduce(test)),
                     (
-                        Value::Literal(Literal::Boolean(false), _),
-                        Value::Literal(Literal::Boolean(true), _),
+                        Value::Literal { literal: Literal::Boolean(false), .. },
+                        Value::Literal { literal: Literal::Boolean(true), .. },
                     ) => {
                         let value = self.unary(UnaryOperator::BooleanNot, test);
                         return Some(self.reduce(value));
                     }
-                    _ => Value::Branch(test, yes, no),
+                    _ => Value::Branch { condition: test, then: yes, else_: no },
                 }
             }
             ExpressionKind::Let { recursive: true, bindings, body } => {
@@ -338,12 +350,12 @@ where
 
                 let specializable =
                     environment.bindings.iter().any(|(_, value)| match &self.values[*value] {
-                        Value::Saved(_, inner) => {
-                            matches!(&self.values[*inner], Value::Closure(..))
+                        Value::Saved { inner, .. } => {
+                            matches!(&self.values[*inner], Value::Closure { .. })
                         }
-                        Value::Global(Global { id: GlobalId::Instance(instance), .. }) => {
-                            self.context.functional_core.known_instances.contains_key(instance)
-                        }
+                        Value::Global {
+                            global: Global { id: GlobalId::Instance(instance), .. },
+                        } => self.context.functional_core.known_instances.contains_key(instance),
                         _ => false,
                     });
                 if !specializable && !self.reify_method && self.ordering.is_none() {
@@ -352,8 +364,8 @@ where
 
                 let mut inner = environment.nested(1);
                 for (_, value) in &mut inner.bindings {
-                    if let Value::Saved(original, _) = &self.values[*value]
-                        && let Value::Original(id) = &self.values[*original]
+                    if let Value::Saved { original, .. } = &self.values[*value]
+                        && let Value::Original { expression: id } = &self.values[*original]
                         && matches!(&self.context.storage[*id].kind, ExpressionKind::Construct { arguments, .. } if arguments.is_empty())
                     {
                         *value = *original;
@@ -365,7 +377,8 @@ where
                     self.fresh(SmolStr::clone(&parameter.name), parameter.representation)?;
                 inner.bindings.push((
                     parameter.id,
-                    self.values.alloc(Value::Local(Parameter::clone(&worker), None)),
+                    self.values
+                        .alloc(Value::Local { parameter: Parameter::clone(&worker), origin: None }),
                 ));
 
                 let binding = LocalBinding {
@@ -373,7 +386,7 @@ where
                     value: self.evaluate(&inner, binding.expression)?,
                     origin: self.local_origin(environment, binding.origin),
                 };
-                Value::Recursive(binding, self.evaluate(&inner, *body)?)
+                Value::Recursive { binding, body: self.evaluate(&inner, *body)? }
             }
             ExpressionKind::Let { recursive: false, bindings, body } => {
                 let mut inner = environment.nested(bindings.len());
@@ -384,7 +397,7 @@ where
                     let origin = self.local_origin(environment, binding.origin);
 
                     if let ExpressionKind::Global { global } = &storage[binding.expression].kind
-                        && super::file(global.id) != self.context.file_id
+                        && file(global.id) != self.context.file_id
                     {
                         let local = self.capture(
                             value,
@@ -402,7 +415,7 @@ where
                         && !self.detached.contains(&parameter.id)
                         && substitutable_projection(storage, binding.expression)
                     {
-                        value = self.values.alloc(Value::DirectProjection(value));
+                        value = self.values.alloc(Value::DirectProjection { value });
                     }
 
                     let value = self.strict(
@@ -447,7 +460,7 @@ where
                 return self.case(environment, scrutinees, alternatives);
             }
             ExpressionKind::Effect { effect: EffectExpression::Pure(value) } => {
-                Value::Pure(self.evaluate(environment, *value)?)
+                Value::Pure { value: self.evaluate(environment, *value)? }
             }
             ExpressionKind::Effect {
                 effect: EffectExpression::Bind { action, parameter, body },
@@ -456,7 +469,9 @@ where
                 let fresh =
                     self.fresh(SmolStr::clone(&parameter.name), parameter.representation)?;
                 let mut inner = environment.nested(1);
-                let bound = self.values.alloc(Value::Local(Parameter::clone(&fresh), None));
+                let bound = self
+                    .values
+                    .alloc(Value::Local { parameter: Parameter::clone(&fresh), origin: None });
                 inner.bindings.push((parameter.id, bound));
 
                 let level = self.level;
@@ -465,19 +480,19 @@ where
                 self.level = level;
 
                 let result = result?;
-                if let Value::Pure(value) = &self.values[result]
-                    && let Value::Local(local, _) = &self.values[*value]
+                if let Value::Pure { value } = &self.values[result]
+                    && let Value::Local { parameter: local, .. } = &self.values[*value]
                     && local.id == fresh.id
                 {
                     return Some(self.reduce(action));
                 }
 
-                Value::Bind(
+                Value::Bind {
                     action,
-                    fresh,
-                    result,
-                    self.local_origin(environment, storage[id].origin),
-                )
+                    parameter: fresh,
+                    body: result,
+                    origin: self.local_origin(environment, storage[id].origin),
+                }
             }
             ExpressionKind::Effect {
                 effect: EffectExpression::UncurriedApplication { function, arguments },
@@ -488,13 +503,13 @@ where
                     .map(|id| self.evaluate(environment, *id))
                     .collect::<Option<_>>()?;
 
-                Value::EffectCall(
+                Value::EffectCall {
                     function,
                     arguments,
-                    self.local_origin(environment, storage[id].origin),
-                )
+                    origin: self.local_origin(environment, storage[id].origin),
+                }
             }
-            _ if input => Value::Original(id),
+            _ if input => Value::Original { expression: id },
             _ => return None,
         };
 
@@ -525,7 +540,7 @@ where
                     matches!(storage[last].kind, ExpressionKind::Abstraction { .. })
                 }) =>
             {
-                let original = self.values.alloc(Value::Original(id));
+                let original = self.values.alloc(Value::Original { expression: id });
                 let reductions = self.reductions;
                 let callbacks = self.callbacks;
                 let forced = self.forced;
@@ -539,9 +554,9 @@ where
                 self.preferred = preferred;
 
                 if let Some(value) = value
-                    && matches!(&self.values[value], Value::Closure(_, _, 0, ..))
+                    && matches!(&self.values[value], Value::Closure { offset: 0, .. })
                 {
-                    return Some(self.values.alloc(Value::Saved(original, value)));
+                    return Some(self.values.alloc(Value::Saved { original, inner: value }));
                 }
 
                 self.forced = forced;
@@ -556,7 +571,7 @@ where
             | ExpressionKind::UncurriedAbstraction { .. }
             | ExpressionKind::Application { synthetic: true, .. }
             | ExpressionKind::UncurriedApplication { synthetic: true, .. } => {
-                let original = self.values.alloc(Value::Original(id));
+                let original = self.values.alloc(Value::Original { expression: id });
                 let reductions = self.reductions;
                 let preferred = self.preferred;
                 let value = self.evaluate(environment, id);
@@ -566,11 +581,13 @@ where
                     if self.stable(value) {
                         self.reductions = reductions;
                         let value = match &self.values[value] {
-                            Value::Saved(_, inner)
-                            | Value::Method(InlineHint::Explicit(0), inner) => *inner,
+                            Value::Saved { inner, .. }
+                            | Value::Method { hint: InlineHint::Explicit(0), member: inner } => {
+                                *inner
+                            }
                             _ => value,
                         };
-                        return Some(self.values.alloc(Value::Saved(original, value)));
+                        return Some(self.values.alloc(Value::Saved { original, inner: value }));
                     }
 
                     if self.values[value].dictionary().is_some() {
@@ -581,7 +598,7 @@ where
                 self.reductions = reductions;
                 Some(original)
             }
-            _ => Some(self.values.alloc(Value::Original(id))),
+            _ => Some(self.values.alloc(Value::Original { expression: id })),
         }
     }
 }

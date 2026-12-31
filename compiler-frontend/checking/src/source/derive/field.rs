@@ -6,9 +6,8 @@ use crate::ExternalQueries;
 use crate::context::CheckContext;
 use crate::core::substitute::SubstituteName;
 use crate::core::{ApplicationArgument, Type, TypeId, normalise, toolkit};
+use crate::source::derive::tools;
 use crate::state::CheckState;
-
-use super::tools;
 
 #[derive(Clone, Copy)]
 pub enum ComparisonStyle {

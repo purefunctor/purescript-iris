@@ -1,17 +1,17 @@
 use std::sync::Arc;
 
 use files::FileId;
+use functional::optimize::reachable_expressions;
+use functional::tree::{
+    Declaration, DeclarationKind, Expression, ExpressionId, ExpressionKind, Global, InlineBody,
+    InlineSummary, Literal, Module, Parameter, PatternKind, RecordField, Representation,
+    SynthesizedEvidence,
+};
 use itertools::Itertools;
 use rustc_hash::FxHashMap;
 use smol_str::format_smolstr;
 
-use crate::optimize::reachable_expressions;
-use crate::tree::{
-    Declaration, DeclarationKind, Expression, ExpressionId, ExpressionKind, Global, Literal,
-    Module, Parameter, PatternKind, RecordField, Representation, SynthesizedEvidence,
-};
-
-use super::{Body, Context, ConversionResult, Summary, call, imported, value_roots};
+use crate::inline::{Context, ConversionResult, call, imported, value_roots};
 
 #[derive(Clone, Copy, PartialEq, Eq, Hash)]
 enum Slot {
@@ -36,7 +36,8 @@ where
         let Some(file) = imported(global.id, context.file_id) else { continue };
         let Some(module) = imports.get(&file).and_then(Option::as_ref) else { continue };
 
-        let Some(Summary { arity, body: Body::Dictionary(_) }) = module.inline.get(&global.id)
+        let Some(InlineSummary { arity, body: InlineBody::Dictionary(_) }) =
+            module.inline.get(&global.id)
         else {
             continue;
         };

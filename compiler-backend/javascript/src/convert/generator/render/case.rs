@@ -3,12 +3,13 @@ use functional::tree::{
     GuardedAlternative,
 };
 
+use crate::convert::generator::render::syntax::combine_conditions;
+use crate::convert::generator::render::{
+    Destination, FunctionContext, FunctionRenderer, Generator, PatternPlan,
+};
 use crate::error::ModuleResult;
 use crate::tree::{ExpressionId, Tree};
 use crate::writer::Writer;
-
-use super::syntax::combine_conditions;
-use super::{Destination, FunctionContext, FunctionRenderer, Generator, PatternPlan};
 
 enum CaseScrutinee {
     Reusable(FunctionalExpressionId),

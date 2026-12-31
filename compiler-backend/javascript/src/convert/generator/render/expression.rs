@@ -8,23 +8,22 @@ use rustc_hash::FxHashSet;
 use smol_str::{SmolStr, format_smolstr};
 use std::rc::Rc;
 
+use crate::convert::generator::render::case::{render_case, render_guarded};
+use crate::convert::generator::render::effect::effect_expression;
+use crate::convert::generator::render::inline::{MAX_INLINE_BINARY_DEPTH, is_abstraction};
+use crate::convert::generator::render::syntax::{binary_expression, unary_expression};
+use crate::convert::generator::render::tail_call::{
+    TailCallContext, TailCallIdentity, TailCallProfile, local_profiles, tail_call_groups,
+};
+use crate::convert::generator::render::{
+    AbstractionBinding, Destination, FunctionContext, FunctionRenderer, Generator, LocalBinding,
+    RenderedExpression, TailCallWrapper, binding_source_name, global_file,
+};
 use crate::error::{ModuleResult, UnsupportedState};
 use crate::tree::{
     ArrayElement, BinaryOperator, ExpressionId, ObjectProperty, Tree, UnaryOperator,
 };
 use crate::writer::{BindingCallTarget, Writer};
-
-use super::case::{render_case, render_guarded};
-use super::effect::effect_expression;
-use super::inline::{MAX_INLINE_BINARY_DEPTH, is_abstraction};
-use super::syntax::{binary_expression, unary_expression};
-use super::tail_call::{
-    TailCallContext, TailCallIdentity, TailCallProfile, local_profiles, tail_call_groups,
-};
-use super::{
-    AbstractionBinding, Destination, FunctionContext, FunctionRenderer, Generator, LocalBinding,
-    RenderedExpression, TailCallWrapper, binding_source_name, global_file,
-};
 
 #[derive(Clone, Copy)]
 enum SequenceItem<'a> {

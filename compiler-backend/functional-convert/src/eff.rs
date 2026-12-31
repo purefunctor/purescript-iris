@@ -1,16 +1,15 @@
 use std::sync::Arc;
 
-use itertools::Itertools;
-use rustc_hash::FxHashMap;
-
-use crate::optimize::{local_uses, reachable_expressions};
-use crate::tree::{
+use functional::optimize::{local_uses, reachable_expressions};
+use functional::tree::{
     Binding, Declaration, DeclarationKind, EffExpression, EffectExpression, ExpressionId,
     ExpressionKind, Global, Origin, Parameter, Representation,
 };
+use itertools::Itertools;
+use rustc_hash::FxHashMap;
 
-use super::known::{KnownInstance, KnownStepConstructors, KnownTerm};
-use super::{Context, ConversionResult};
+use crate::known::{KnownInstance, KnownStepConstructors, KnownTerm};
+use crate::{Context, ConversionError, ConversionResult};
 
 #[derive(Clone, Copy)]
 enum EffOperation {
@@ -369,7 +368,7 @@ where
             let lowered = self.with_origin(origin, |context| {
                 let effect = context.sequence_statement(body, None, &mut effects)?;
                 let step = context.deferred_step(effect);
-                Ok::<_, super::ConversionError>(context.parameter_abstraction([environment], step))
+                Ok::<_, ConversionError>(context.parameter_abstraction([environment], step))
             })?;
             let kind = ExpressionKind::clone(&self.storage[lowered].kind);
             self.storage.replace_expression_kind(program, kind);

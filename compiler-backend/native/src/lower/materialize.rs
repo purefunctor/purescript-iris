@@ -3,9 +3,8 @@ use std::rc::Rc;
 use functional::tree::ExpressionId;
 
 use crate::ir::{BlockId, Constant, ConstantId, Type, Value as InstructionValue, Variable, Word};
-
-use super::value::{Captures, Environment, Key, Origin, Static, Value};
-use super::{BuiltRecords, FunctionLowering, GlobalKind, KeyPolicy, Lowerer};
+use crate::lower::value::{Captures, Environment, Key, Origin, Static, Value};
+use crate::lower::{BuiltRecords, FunctionLowering, GlobalKind, KeyPolicy, Lowerer};
 
 impl<'m> Lowerer<'m> {
     fn constant<C>(&mut self, key: (Key, Option<u32>), constant: C) -> ConstantId

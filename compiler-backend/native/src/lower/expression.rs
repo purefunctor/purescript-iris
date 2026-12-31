@@ -14,14 +14,13 @@ use crate::ir::{
     BlockId, Cleanup, Comparison, ForeignId, Instruction, Operand, Primitive, Terminator, Type,
     Value as Instruction_Value, Variable,
 };
-
-use super::evaluate::{literal_value, project, saturate_intrinsic};
-use super::initialization::{GroupMember, Initialization};
-use super::value::{
+use crate::lower::evaluate::{literal_value, project, saturate_intrinsic};
+use crate::lower::initialization::{GroupMember, Initialization};
+use crate::lower::value::{
     Binding, Captures, Code, Environment, EnvironmentNode, Group, GroupScope, Intrinsic, Key,
     Static, Value, bind, lookup,
 };
-use super::{
+use crate::lower::{
     EVALUATION_FUEL, FunctionLowering, GlobalKind, KeyPolicy, MAXIMUM_KEY_DEPTH, MAXIMUM_VARIANTS,
     Mode, operand_type, representation_type,
 };

@@ -25,9 +25,9 @@ pub use source_map::{Position, SourceMap, SourceMapping, source_map};
 use building_types::QueryResult;
 use files::{FileId, ForeignFileId};
 
-pub trait ExternalQueries: functional::ExternalQueries {
+pub trait ExternalQueries: functional_convert::ExternalQueries {
     fn foreign_file(&self, file_id: FileId) -> QueryResult<Option<ForeignFileId>>;
-    fn foreign_pure_prefix(&self, file_id: FileId, name: &str) -> QueryResult<usize>;
+
     fn foreign_forwarders(
         &self,
         file_id: FileId,

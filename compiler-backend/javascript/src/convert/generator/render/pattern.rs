@@ -5,15 +5,14 @@ use functional::tree::{
 };
 use smol_str::SmolStr;
 
+use crate::convert::generator::render::inline::pattern_parameter;
+use crate::convert::generator::render::syntax::{combine_conditions, literal_expression};
+use crate::convert::generator::render::{
+    FunctionContext, Generator, LocalBinding, PatternBinding, PatternPlan, RenderedExpression,
+};
 use crate::error::ModuleResult;
 use crate::tree::{BinaryOperator, ExpressionId, Tree};
 use crate::writer::Writer;
-
-use super::inline::pattern_parameter;
-use super::syntax::{combine_conditions, literal_expression};
-use super::{
-    FunctionContext, Generator, LocalBinding, PatternBinding, PatternPlan, RenderedExpression,
-};
 
 impl Generator<'_> {
     fn can_project_field(&self, body: FunctionalExpressionId, local: LocalId) -> bool {

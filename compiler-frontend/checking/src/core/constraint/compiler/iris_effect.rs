@@ -8,13 +8,14 @@ use smol_str::SmolStr;
 use crate::ExternalQueries;
 use crate::context::CheckContext;
 use crate::core::constraint::canonical::{CanonicalConstraint, CanonicalConstraintId};
+use crate::core::constraint::compiler::{
+    CompilerMatch, CompilerResolution, intern_symbol, recursively_normalise,
+};
 use crate::core::constraint::matching;
 use crate::core::pretty::services_in_display_order;
 use crate::core::{ApplicationArgument, ServiceMember, Type, TypeId, normalise, toolkit};
 use crate::error::ServiceErrorKind;
 use crate::state::CheckState;
-
-use super::{CompilerMatch, CompilerResolution, intern_symbol, recursively_normalise};
 
 enum ServiceKey {
     Known((FileId, TypeItemId)),

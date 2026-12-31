@@ -10,9 +10,9 @@ use prim_constants::MODULE_MAP;
 use rayon::prelude::*;
 use smol_str::SmolStr;
 
-use super::compile::{BuildEvent, CompileError, Progress};
-use super::plan::BuildPlan;
-use super::schedule::{self, TaskGraph, TaskId};
+use crate::compile::{BuildEvent, CompileError, Progress};
+use crate::plan::BuildPlan;
+use crate::schedule::{self, TaskGraph, TaskId};
 
 const RESOLVE_COST_PER_SOURCE_BYTE: u64 = 1;
 const CHECK_COST_PER_SOURCE_BYTE: u64 = 4;

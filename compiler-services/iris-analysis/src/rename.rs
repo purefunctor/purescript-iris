@@ -908,7 +908,7 @@ fn valid_new_name(new_name: &str, kind: NameKind) -> bool {
 
 #[cfg(test)]
 mod tests {
-    use super::{NameKind, valid_new_name};
+    use crate::rename::{NameKind, valid_new_name};
 
     #[test]
     fn validates_new_names_by_kind() {

@@ -3,9 +3,10 @@ use indexing::TypeItemId;
 
 use crate::ExternalQueries;
 use crate::context::CheckContext;
-
-use super::variance::{FunctionPolicy, ParameterConfig, UnaryClass, Variance, VarianceConfig};
-use super::{DeriveStrategy, DerivedData};
+use crate::source::derive::variance::{
+    FunctionPolicy, ParameterConfig, UnaryClass, Variance, VarianceConfig,
+};
+use crate::source::derive::{DeriveStrategy, DerivedData};
 
 pub fn check_derive_functor(
     class_file: FileId,

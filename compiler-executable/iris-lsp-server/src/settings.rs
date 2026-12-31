@@ -152,7 +152,7 @@ pub(crate) fn to_value(parameters: impl serde::Serialize) -> Value {
 mod tests {
     use lsp_types::{DidChangeConfigurationClientCapabilities, WorkspaceClientCapabilities};
 
-    use super::*;
+    use crate::settings::*;
 
     fn capabilities(configuration: Option<bool>, registration: Option<bool>) -> ClientCapabilities {
         ClientCapabilities {

@@ -27,9 +27,8 @@ use crate::ir::{
     BlockId, Caf, CafId, Cleanup, Comparison, ConstantId, Foreign, ForeignId, Function, FunctionId,
     FunctionKind, LabelId, Operand, Primitive, Program, ShapeId, Terminator, Type, Variable,
 };
-
-use self::builder::Builder;
-use self::value::{
+use crate::lower::builder::Builder;
+use crate::lower::value::{
     Binding, Captures, Code, Environment, EnvironmentNode, GlobalIndex, Group, GroupScope,
     Intrinsic, Key, Members, Origin, Slots, Static, Value, bind, empty_environment, lookup,
     lookup_group,

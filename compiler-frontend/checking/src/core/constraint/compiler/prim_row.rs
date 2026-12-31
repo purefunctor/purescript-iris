@@ -8,12 +8,11 @@ use smol_str::SmolStr;
 use crate::ExternalQueries;
 use crate::context::CheckContext;
 use crate::core::constraint::canonical;
+use crate::core::constraint::compiler::{RowView, extract_row, extract_symbol, match_equality};
 use crate::core::constraint::matching::{self, MatchInstance};
 use crate::core::{RowField, Type, TypeId, normalise};
 use crate::source::types;
 use crate::state::CheckState;
-
-use super::{RowView, extract_row, extract_symbol, match_equality};
 
 fn make_prim_row_constraint<Q>(
     state: &mut CheckState,

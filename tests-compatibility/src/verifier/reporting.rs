@@ -3,11 +3,11 @@ use std::fs::{self, OpenOptions};
 use std::io::Write;
 use std::path::Path;
 
-use super::comparison::{
+use crate::verifier::comparison::{
     ComparisonReport, DiagnosticChange, DiagnosticKey, VerifierChange, diagnostic_groups,
 };
-use super::error::VerifierError;
-use super::report::{CompilerDiagnostic, DiagnosticSeverity, Report, VerifierIssue};
+use crate::verifier::error::VerifierError;
+use crate::verifier::report::{CompilerDiagnostic, DiagnosticSeverity, Report, VerifierIssue};
 
 #[derive(Clone, Copy)]
 enum ChangeKind {
@@ -432,14 +432,13 @@ fn escape_markdown_text(value: &str) -> String {
 
 #[cfg(test)]
 mod tests {
-    use super::super::comparison::compare_reports;
-    use super::super::report::{
+    use crate::verifier::comparison::compare_reports;
+    use crate::verifier::report::{
         CompilationStage, CompilerDiagnostic, DiagnosticSeverity, PackageSetReport, Report,
         SelectionReport, SourcePosition, SpanReport,
     };
-    use super::super::selection::{SelectedPackage, SelectionMode};
-
-    use super::{github_annotations, render_markdown};
+    use crate::verifier::reporting::{github_annotations, render_markdown};
+    use crate::verifier::selection::{SelectedPackage, SelectionMode};
 
     #[test]
     fn renders_warnings_safely_in_markdown_and_annotations() {

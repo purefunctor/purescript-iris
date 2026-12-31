@@ -3,8 +3,8 @@ use std::rc::Rc;
 use functional::tree::{Binding, ExpressionId, LocalId};
 use rustc_hash::FxHashSet;
 
-use super::Lowerer;
-use super::value::{Code, Environment, EnvironmentNode, GroupScope};
+use crate::lower::Lowerer;
+use crate::lower::value::{Code, Environment, EnvironmentNode, GroupScope};
 
 pub(crate) struct GroupMember<'b> {
     pub(crate) binding: &'b Binding,

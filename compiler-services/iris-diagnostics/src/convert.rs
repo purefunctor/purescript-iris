@@ -9,7 +9,7 @@ use checking::holes::HoleBinding;
 use files::FileId;
 use foreign_javascript::ForeignError;
 use functional::tree::{GlobalId, InstanceIdentity};
-use functional::{
+use functional_convert::{
     ModuleError as FunctionalModuleError, UnsupportedState as FunctionalUnsupportedState,
 };
 use indexing::{

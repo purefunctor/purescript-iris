@@ -5,14 +5,14 @@ use std::{env, fs, io};
 
 use building::QueryError;
 use files::FileId;
-use functional::ModuleError;
 use functional::tree::Module;
+use functional_convert::ModuleError;
 use native::{ForeignConfiguration, Platform, Toolchain};
 use thiserror::Error;
 
-use super::compile::ProjectCompilation;
-use super::ownership::SourceOwner;
-use super::packages::DiscoveredPackage;
+use crate::compile::ProjectCompilation;
+use crate::ownership::SourceOwner;
+use crate::packages::DiscoveredPackage;
 
 #[derive(Debug, Error)]
 pub enum NativeBuildError {
