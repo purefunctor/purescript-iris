@@ -30,7 +30,7 @@ export function test(rowToListOutputOutputListDict) {
   return (produceContextInputOutputDict) => {
     return (input) => {
       return bind(/* @__PURE__ */ ask(askM))((context) => {
-        const output = /* @__PURE__ */ produce(produceContextInputOutputDict)(context)(input);
+        const output = produce(produceContextInputOutputDict)(context)(input);
         return {
           tag: "M",
           _1: {}

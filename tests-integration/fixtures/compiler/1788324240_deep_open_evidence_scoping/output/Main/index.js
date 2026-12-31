@@ -18,7 +18,7 @@ export function chainValue(chainValueNumberDict) {
 }
 export function useTwice(baseValueDict) {
   return (proxy) => {
-    const chain$1 = /* @__PURE__ */ base(baseValueDict);
+    const chain$1 = base(baseValueDict);
     return [0 | 0, 0 | 0];
   };
 }

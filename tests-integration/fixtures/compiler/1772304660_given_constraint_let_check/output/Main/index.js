@@ -3,7 +3,7 @@ export function eq(dictionary) {
 }
 export const test = /* @__PURE__ */ (() => {
   const impl = (eqADict) => {
-    return (a) => /* @__PURE__ */ eq(eqADict)(a)(a);
+    return (a) => eq(eqADict)(a)(a);
   };
   return 42 | 0;
 })();

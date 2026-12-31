@@ -137,6 +137,45 @@ impl<'m> ReachableExpressions<'m> {
         ReachableExpressions { module, reachable: OnceCell::new() }
     }
 
+    pub fn discarded_values(&self) -> FxHashSet<ExpressionId> {
+        let storage = &self.module.storage;
+        let reachable = self.reachable.get_or_init(|| reachable_expressions(self.module));
+        let mut definitions = FxHashMap::default();
+        for &id in reachable {
+            if let ExpressionKind::Let { bindings, .. } = &storage[id].kind {
+                for binding in bindings.iter() {
+                    definitions.insert(binding.parameter.id, binding.expression);
+                }
+            }
+        }
+
+        let mut pending = Vec::new();
+        for declaration in self.module.declarations.iter() {
+            if let DeclarationKind::Value(root) = declaration.kind {
+                pending.push(root);
+            }
+        }
+
+        let mut discarded = reachable.clone();
+        while let Some(id) = pending.pop() {
+            if !discarded.remove(&id) {
+                continue;
+            }
+
+            match &storage[id].kind {
+                ExpressionKind::Let { body, .. } => pending.push(*body),
+                ExpressionKind::Local { parameter } => {
+                    if let Some(&definition) = definitions.get(&parameter.id) {
+                        pending.push(definition);
+                    }
+                }
+                kind => for_each_expression_child(kind, |child| pending.push(child)),
+            }
+        }
+
+        discarded
+    }
+
     pub fn direct_calls(&self) -> impl Iterator<Item = GlobalId> {
         let storage = &self.module.storage;
         let reachable = self.reachable.get_or_init(|| reachable_expressions(self.module));

@@ -5,7 +5,7 @@ export function merge(unionR1R2R3Dict) {
 export function merge2(mergeR1R2R3Dict) {
   return (r1) => {
     return (r2) => {
-      const unionR1R2R3Dict = /* @__PURE__ */ mergeR1R2R3Dict.Union0();
+      const unionR1R2R3Dict = mergeR1R2R3Dict.Union0();
       return unsafeCoerce({});
     };
   };

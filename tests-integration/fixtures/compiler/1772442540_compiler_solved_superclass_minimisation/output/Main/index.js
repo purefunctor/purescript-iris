@@ -10,7 +10,7 @@ export function testMin(mergeR1R2R3Dict) {
     return (r1) => {
       return (r2) => {
         const value = unsafeCoerce(0 | 0);
-        const unionR1R2R3Dict = /* @__PURE__ */ mergeR1R2R3Dict.Union0();
+        const unionR1R2R3Dict = mergeR1R2R3Dict.Union0();
         return unsafeCoerce(0 | 0);
       };
     };

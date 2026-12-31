@@ -350,7 +350,7 @@ impl Generator<'_> {
                     return Ok(RenderedExpression { value, pending_evaluation: true });
                 }
 
-                let pure = *synthetic || self.pure_partials.contains(&expression);
+                let pure = self.annotate_pure(expression, *synthetic);
                 let (mut function, method) =
                     self.render_call_target(tree, writer, *function, context)?;
 
@@ -389,9 +389,10 @@ impl Generator<'_> {
                     return self.render_zip_fold(tree, writer, context, fold);
                 }
 
+                let pure = self.annotate_pure(expression, *synthetic);
                 let (mut function, method) =
                     self.render_call_target(tree, writer, *function, context)?;
-                if *synthetic {
+                if pure {
                     tree.clear_call_purity(&function.value);
                 }
 
@@ -409,7 +410,7 @@ impl Generator<'_> {
                 }
 
                 let values = values.into_iter().map(|value| value.value).collect_vec();
-                let value = if *synthetic {
+                let value = if pure {
                     tree.pure_call(function.value, values)
                 } else {
                     tree.call(function.value, values)
