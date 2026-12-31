@@ -7,12 +7,13 @@ source: tests-integration/src/fixtures.rs
 
 @export instance chainZero = { chain: 0 }
 
-@export instance chainNext = \chainPreviousDict%1:Heap -> { chain: observe 0 }
+@export instance chainNext = \chainPreviousDict%1:Heap ->
+  { chain: observe (chain chainPreviousDict%1:Heap) }
 
 @export pair = \dictionary%2:Heap -> dictionary%2:Heap.pair
 
 @export instance pairInstance = \chainNumberDict%3:Heap chainNumberDict%4:Heap ->
-  { pair: \$proxy%5:Heap@(_) -> 0 }
+  { pair: \$proxy%5:Heap@(_) -> chain chainNumberDict%4:Heap }
 
 @export foreign observe
 

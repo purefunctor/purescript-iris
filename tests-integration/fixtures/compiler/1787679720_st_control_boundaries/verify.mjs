@@ -5,6 +5,10 @@ import { readTrace, resetTrace } from "./output/Main/foreign.js";
 const startupTrace = readTrace();
 
 resetTrace();
+const deferredValue = Main.deferredST();
+const deferredTrace = readTrace();
+
+resetTrace();
 const branchedThen = Main.branched(true)("then");
 const branchedThenConstruction = readTrace();
 const branchedThenValue = branchedThen();
@@ -30,6 +34,8 @@ const aliasedTrace = readTrace();
 
 const actual = {
   startupTrace,
+  deferredValue,
+  deferredTrace,
   branchedThenConstruction,
   branchedThenValue,
   branchedThenTrace,
@@ -46,6 +52,8 @@ const actual = {
 
 const expected = {
   startupTrace: ["mark:deferred-value", "construct:deferred-action"],
+  deferredValue: "deferred",
+  deferredTrace: ["run:deferred-action", "construct:deferred-result", "run:deferred-result"],
   branchedThenConstruction: ["construct:branch-action"],
   branchedThenValue: "then",
   branchedThenTrace: [

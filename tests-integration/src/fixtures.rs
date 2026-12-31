@@ -253,54 +253,31 @@ fn verify_output(expected: &Path, generated_files: &BTreeMap<PathBuf, String>) -
     Err(FixtureFailure(message).into())
 }
 
-fn run_javascript_verification(folder: &Path, workspace: &Path) -> FixtureResult {
-    let script = folder.join("verify.mjs");
-    if !script.exists() {
-        return Ok(());
+fn run_javascript(workspace: &Path, entry: &str) -> FixtureResult<String> {
+    std::fs::write(workspace.join("package.json"), "{\"type\":\"module\"}\n")?;
+    let mut node = Command::new("node");
+    node.current_dir(workspace).arg(entry);
+    let direct = run_program(&mut node, entry)?;
+
+    let bundler = Path::new(env!("CARGO_MANIFEST_DIR")).join("tools/bundle.mjs");
+    let mut bundle = Command::new("node");
+    bundle.current_dir(workspace).arg(bundler).arg(entry);
+    run_program(&mut bundle, "JavaScript bundling")?;
+
+    for script in ["rolldown.mjs", "esbuild.mjs"] {
+        let mut node = Command::new("node");
+        node.current_dir(workspace).arg(script);
+        let bundled = run_program(&mut node, script)?;
+        if bundled.stdout != direct.stdout {
+            let message = format!(
+                "{script} output differs from {entry}\n{entry}:\n{}\n{script}:\n{}",
+                direct.stdout, bundled.stdout
+            );
+            return Err(FixtureFailure(message).into());
+        }
     }
 
-    std::fs::copy(&script, workspace.join("verify.mjs"))?;
-    std::fs::write(workspace.join("package.json"), "{\"type\":\"module\"}\n")?;
-    let mut stdout = tempfile::tempfile()?;
-    let mut stderr = tempfile::tempfile()?;
-    let mut child = Command::new("node")
-        .arg("verify.mjs")
-        .current_dir(workspace)
-        .stdout(Stdio::from(stdout.try_clone()?))
-        .stderr(Stdio::from(stderr.try_clone()?))
-        .spawn()
-        .map_err(|error| {
-            FixtureFailure(format!("failed to start Node for {}: {error}", script.display()))
-        })?;
-    let status = child
-        .controlled()
-        .time_limit(JAVASCRIPT_VERIFICATION_TIMEOUT)
-        .terminate_for_timeout()
-        .wait()?;
-    let Some(status) = status else {
-        let message = format!(
-            "Node verification timed out after {} seconds for {}",
-            JAVASCRIPT_VERIFICATION_TIMEOUT.as_secs(),
-            script.display()
-        );
-        return Err(FixtureFailure(message).into());
-    };
-    if status.success() {
-        return Ok(());
-    }
-    stdout.rewind()?;
-    stderr.rewind()?;
-    let mut stdout_bytes = Vec::new();
-    let mut stderr_bytes = Vec::new();
-    stdout.read_to_end(&mut stdout_bytes)?;
-    stderr.read_to_end(&mut stderr_bytes)?;
-    let message = format!(
-        "Node verification failed for {}\nstdout:\n{}\nstderr:\n{}",
-        script.display(),
-        String::from_utf8_lossy(&stdout_bytes),
-        String::from_utf8_lossy(&stderr_bytes)
-    );
-    Err(FixtureFailure(message).into())
+    Ok(direct.stdout)
 }
 
 pub fn compiler(path: &Path) -> FixtureResult {
@@ -338,20 +315,11 @@ pub fn compiler(path: &Path) -> FixtureResult {
             false,
         ));
     }
-    let mut settings = insta::Settings::clone_current();
-    settings.set_snapshot_path(&fixture);
-    settings.set_prepend_module_to_snapshot(false);
-    settings.set_omit_expression(true);
-    settings.bind(|| {
-        insta::assert_snapshot!(format!("{file}.checking"), checking_report);
-        insta::assert_snapshot!(format!("{file}.diagnostics"), diagnostics_report);
-        insta::assert_snapshot!(format!("{file}.semantic"), semantic_report);
-        insta::assert_snapshot!(format!("{file}.functional"), functional_report);
-    });
 
     let generated = tempfile::tempdir()?;
     let output = generated.path().join("output");
     std::fs::create_dir(&output)?;
+    let script = fixture.join("verify.mjs");
     let mut expected_paths = BTreeSet::new();
     match javascript_modules(&loaded.engine, id)? {
         Ok(modules) => {
@@ -383,12 +351,28 @@ pub fn compiler(path: &Path) -> FixtureResult {
                         .iter()
                         .any(|diagnostic| diagnostic.severity == Severity::Error)
             });
-            if !reported || fixture.join("verify.mjs").exists() {
+            if !reported || script.exists() {
                 return Err(error.into());
             }
         }
     }
-    run_javascript_verification(&fixture, generated.path())?;
+
+    if script.exists() {
+        std::fs::copy(script, generated.path().join("verify.mjs"))?;
+        run_javascript(generated.path(), "verify.mjs")?;
+    }
+
+    let mut settings = insta::Settings::clone_current();
+    settings.set_snapshot_path(&fixture);
+    settings.set_prepend_module_to_snapshot(false);
+    settings.set_omit_expression(true);
+    settings.bind(|| {
+        insta::assert_snapshot!(format!("{file}.checking"), checking_report);
+        insta::assert_snapshot!(format!("{file}.diagnostics"), diagnostics_report);
+        insta::assert_snapshot!(format!("{file}.semantic"), semantic_report);
+        insta::assert_snapshot!(format!("{file}.functional"), functional_report);
+    });
+
     let mut generated_files = output_files(&output)?;
     generated_files.retain(|path, _| expected_paths.contains(path));
     verify_output(&fixture.join("output"), &generated_files)?;
@@ -768,13 +752,9 @@ fn run_javascript_main(
         }
     };
     modules.write_to(files, &output)?;
-    std::fs::write(workspace.join("package.json"), "{\"type\":\"module\"}\n")?;
     let script = "import { main } from \"./output/Main/index.js\";\nmain();\n";
     std::fs::write(workspace.join("run.mjs"), script)?;
-    let mut command = Command::new("node");
-    command.arg("run.mjs").current_dir(workspace);
-    let output = run_program(&mut command, "Node")?;
-    Ok(output.stdout)
+    run_javascript(workspace, "run.mjs")
 }
 
 pub fn native(path: &Path) -> FixtureResult {

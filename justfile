@@ -18,8 +18,9 @@ coverage-full: coverage
 coverage-html:
   cargo llvm-cov report --html
 
-[doc("Prepare locked registry sources for integration tests")]
+[doc("Prepare registry sources and JavaScript bundlers for integration tests")]
 @integration-prepare:
+  pnpm --dir tests-integration/tools install --frozen-lockfile
   cargo build -q --workspace --exclude tests-compatibility --bin tests-support
   "${CARGO_TARGET_DIR:-target}/debug/tests-support" prepare tests-integration/packages.json target/integration-packages
 

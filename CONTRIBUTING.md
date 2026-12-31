@@ -24,16 +24,15 @@ resulting changes into the relevant commits in the branch.
 
 Run `just t compiler` (alias `just t c`) for the unified compiler integration
 category. It prepares the registry package set pinned in
-[`tests-integration/packages.json`](tests-integration/packages.json)
-before starting the fixture runner. Runs write snapshots and generated JavaScript
-in place, so review changed expectations with `git diff`. Node.js 22 is required for JavaScript
-execution. Lowering, resolving, and LSP are unchanged and do not load registry
-packages.
+[`tests-integration/packages.json`](tests-integration/packages.json) and installs
+Rolldown and esbuild with pnpm before starting the fixture runner. Runs write
+snapshots and generated JavaScript in place, so review changed expectations with
+`git diff`. JavaScript execution requires Node.js 22.12 or newer on the 22.x line.
+Lowering, resolving, and LSP do not load registry packages.
 
 `just t <category>` and `just integration` without filters compile the registry
 packages once for all fixtures. Direct nextest use compiles them again for every
-fixture, so it takes about a minute for the compiler category instead of 5 seconds.
-Prepare the packages first:
+fixture. Prepare the packages and bundlers first:
 
 ```sh
 just integration-prepare
@@ -68,8 +67,11 @@ are kept in `output/`; registry output and `runtime.js` are not goldens.
 An optional `verify.mjs` is staged beside a fresh temporary `output/` containing
 the complete generated program. Use imports such as `./output/Main/index.js` and
 Node built-ins. The runner supplies ESM configuration; fixtures do not need a
-`package.json`. Verification never executes tracked goldens. It must pass before
-`just t compiler` writes new goldens.
+`package.json`. Node runs the script directly and as minified ESM bundles built
+by Rolldown and esbuild. All three runs must pass and print the same output
+before `just t compiler` writes new goldens. Native fixtures also compare their
+output with all three runs, preserving JavaScript identifiers in the bundles
+because runtime error messages can include them.
 
 Use real package modules rather than local library stand-ins. Tests that must
 deliberately replace a compiler-known module can declare the module and its reason

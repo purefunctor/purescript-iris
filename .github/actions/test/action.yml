@@ -35,7 +35,7 @@ runs:
       uses: actions/cache@v6
       with:
         path: ${{ steps.pnpm-store.outputs.path }}
-        key: v2-e2e-pnpm-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('tests-e2e/tools/pnpm-lock.yaml') }}
+        key: v3-test-pnpm-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('tests-*/tools/pnpm-lock.yaml') }}
 
     - name: Install Rust toolchain
       shell: bash
@@ -68,7 +68,9 @@ runs:
 
     - name: Prepare integration packages
       shell: bash
-      run: cargo run -p tests-support --locked -- prepare tests-integration/packages.json target/integration-packages
+      run: |
+        pnpm --dir tests-integration/tools install --frozen-lockfile
+        cargo run -p tests-support --locked -- prepare tests-integration/packages.json target/integration-packages
 
     - name: Run tests
       if: inputs.filter == ''
