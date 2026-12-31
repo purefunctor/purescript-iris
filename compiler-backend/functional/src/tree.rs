@@ -17,8 +17,6 @@ use syntax::SyntaxNodePtr;
 
 use crate::stylex::StyleXExpression;
 
-pub use crate::convert::InlineSummary;
-
 pub type ExpressionId = Idx<Expression>;
 pub type PatternId = Idx<Pattern>;
 
@@ -38,6 +36,27 @@ pub struct Module {
     pub stylex_theme_imports: FxHashSet<GlobalId>,
     pub stylex_import: Option<ImportId>,
     pub storage: Storage,
+}
+
+#[derive(Debug, PartialEq, Eq)]
+pub struct InlineSummary {
+    pub arity: usize,
+    pub body: InlineBody,
+}
+
+#[derive(Debug, PartialEq, Eq)]
+pub enum InlineBody {
+    Identity,
+    Selector(Field),
+    Binary(BinaryOperator, Literal),
+    Constant(Global, Option<Literal>),
+    Curried,
+    Closed(Global),
+    SharedAlias,
+    Delayed,
+    MemberAlias(FileId, TermItemId),
+    Dictionary(Option<GlobalId>),
+    PartialMember(usize, GlobalId),
 }
 
 #[derive(Debug, PartialEq, Eq)]
@@ -94,7 +113,7 @@ impl Storage {
         self.expressions.iter()
     }
 
-    pub(crate) fn expression_count(&self) -> usize {
+    pub fn expression_count(&self) -> usize {
         self.expressions.len()
     }
 
@@ -105,30 +124,22 @@ impl Storage {
         global
     }
 
-    pub(crate) fn replace_expression_kind(
-        &mut self,
-        expression: ExpressionId,
-        kind: ExpressionKind,
-    ) {
+    pub fn replace_expression_kind(&mut self, expression: ExpressionId, kind: ExpressionKind) {
         self.expressions[expression].kind = kind;
     }
 
-    pub(crate) fn replace_expression(
-        &mut self,
-        expression: ExpressionId,
-        replacement: ExpressionId,
-    ) {
+    pub fn replace_expression(&mut self, expression: ExpressionId, replacement: ExpressionId) {
         let Expression { kind, origin } = Expression::clone(&self.expressions[replacement]);
         let expression = &mut self.expressions[expression];
         expression.kind = kind;
         expression.origin = origin.or(expression.origin);
     }
 
-    pub(crate) fn set_pattern_origin(&mut self, pattern: PatternId, origin: Origin) {
+    pub fn set_pattern_origin(&mut self, pattern: PatternId, origin: Origin) {
         self.patterns[pattern].origin = Some(origin);
     }
 
-    pub(crate) fn relocate_expression(
+    pub fn relocate_expression(
         &mut self,
         expression: ExpressionId,
         replacement: ExpressionKind,

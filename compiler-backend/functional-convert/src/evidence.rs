@@ -4,20 +4,18 @@ use building_types::QueryResult;
 use checking::evidence::{
     Evidence, EvidenceBinderId, EvidenceId, EvidenceState, EvidenceVarId, InstanceCandidateOrigin,
 };
-use itertools::Itertools;
-use rustc_hash::{FxHashMap, FxHashSet};
-use smol_str::{SmolStr, format_smolstr};
-
-use crate::error::UnsupportedState;
-use crate::initializers::cyclic_initializers;
-use crate::optimize::{ExpressionReachability, reachable_expressions};
-use crate::tree::{
+use functional::initializers::cyclic_initializers;
+use functional::optimize::{ExpressionReachability, reachable_expressions};
+use functional::tree::{
     Binding, Declaration, DeclarationKind, ExpressionId, ExpressionKind, Field, FieldIdentity,
     Global, GlobalId, InstanceIdentity, Parameter, RecordField, ReflectableEvidence,
     ReflectableOrdering, Representation, Storage, SynthesizedEvidence,
 };
+use itertools::Itertools;
+use rustc_hash::{FxHashMap, FxHashSet};
+use smol_str::{SmolStr, format_smolstr};
 
-use super::{BindingSource, Context, ConversionResult, lowercase_initial};
+use crate::{BindingSource, Context, ConversionResult, UnsupportedState, lowercase_initial};
 
 const MAX_EVIDENCE_NAME_FRAGMENTS: usize = 4;
 const MAX_INLINE_EVIDENCE_DEPTH: usize = 32;
@@ -1192,9 +1190,9 @@ mod tests {
     use std::num::NonZeroU32;
 
     use checking::evidence::{Evidences, ReflectableEvidence, SynthesizedEvidence};
+    use functional::tree::Expression;
 
-    use super::*;
-    use crate::tree::Expression;
+    use crate::evidence::*;
 
     #[test]
     fn cut_points_account_for_branching_evidence() {
@@ -1299,7 +1297,7 @@ mod tests {
     fn instance_chain(length: u32, recursive_tail: bool) -> (Storage, Vec<Declaration>) {
         let file_id = files::FileId::new(0);
         let generated = |index| Global {
-            id: GlobalId::Generated(file_id, crate::tree::GeneratedGlobalId(index)),
+            id: GlobalId::Generated(file_id, functional::tree::GeneratedGlobalId(index)),
             item_name: SmolStr::new("value"),
         };
         let instance =

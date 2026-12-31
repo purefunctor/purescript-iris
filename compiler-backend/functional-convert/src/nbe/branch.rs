@@ -1,16 +1,15 @@
 use std::sync::Arc;
 
+use functional::tree::{
+    BinaryOperator, CaseAlternative, Comparison, ExpressionId, ExpressionKind, FieldIdentity,
+    Global, GlobalId, Literal, LocalId, Parameter, PatternId, PatternKind, Storage,
+};
 use itertools::{Itertools, izip};
 use la_arena::Arena;
 use smol_str::SmolStr;
 
-use crate::tree::{
-    BinaryOperator, CaseAlternative, Comparison, ExpressionId, ExpressionKind, FieldIdentity,
-    Global, GlobalId, Literal, LocalId, Parameter, PatternId, PatternKind, Storage,
-};
-
-use super::super::inline::call;
-use super::{
+use crate::inline::call;
+use crate::nbe::{
     Context, ConversionResult, Environment, Evaluator, KnownTerm, Lambda, Value, ValueId, file,
 };
 

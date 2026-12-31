@@ -250,6 +250,7 @@ dependencies = [
  "files",
  "foreign-javascript",
  "functional",
+ "functional-convert",
  "indexing",
  "interner",
  "javascript",
@@ -1079,19 +1080,32 @@ dependencies = [
 name = "functional"
 version = "0.1.0"
 dependencies = [
- "building-types",
- "checking",
  "files",
  "indexing",
- "itertools 0.15.0",
  "la-arena",
  "lowering",
  "pretty",
- "resolving",
  "rustc-hash",
  "smol_str",
  "stabilizing",
  "syntax",
+]
+
+[[package]]
+name = "functional-convert"
+version = "0.1.0"
+dependencies = [
+ "building-types",
+ "checking",
+ "files",
+ "functional",
+ "indexing",
+ "itertools 0.15.0",
+ "la-arena",
+ "lowering",
+ "resolving",
+ "rustc-hash",
+ "smol_str",
  "thiserror",
 ]
 
@@ -1677,6 +1691,7 @@ dependencies = [
  "dunce",
  "files",
  "functional",
+ "functional-convert",
  "globset",
  "ignore",
  "iris-diagnostics",
@@ -1742,6 +1757,7 @@ dependencies = [
  "files",
  "foreign-javascript",
  "functional",
+ "functional-convert",
  "gen-lsp-types",
  "indexing",
  "itertools 0.15.0",
@@ -1981,6 +1997,7 @@ dependencies = [
  "building-types",
  "files",
  "functional",
+ "functional-convert",
  "itertools 0.15.0",
  "la-arena",
  "line-index",

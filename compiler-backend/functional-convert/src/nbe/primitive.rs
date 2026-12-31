@@ -1,15 +1,15 @@
-use crate::tree::{
+use functional::tree::{
     BinaryOperator, Comparison, ExpressionKind, Field, FieldIdentity, Global, GlobalId,
     InstanceIdentity, Literal, PatternKind, PrimitiveType, Representation, SynthesizedEvidence,
     UnaryOperator,
 };
 
-use super::super::application::{
+use crate::application::{
     BINARY_FUNCTIONS, BINARY_INSTANCE_MEMBERS, EQ_INSTANCES, ORD_FUNCTIONS, ORD_INSTANCES,
 };
-use super::super::inline::call;
-use super::super::known::KnownInstance;
-use super::{Evaluator, InlineHint, KnownTerm, Value, ValueId};
+use crate::inline::call;
+use crate::known::KnownInstance;
+use crate::nbe::{Evaluator, InlineHint, KnownTerm, Value, ValueId};
 
 impl<Q> Evaluator<'_, '_, Q>
 where

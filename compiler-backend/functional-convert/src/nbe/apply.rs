@@ -1,8 +1,8 @@
 use std::sync::Arc;
 
-use crate::tree::{ExpressionKind, GlobalId, PatternKind, Representation};
+use functional::tree::{ExpressionKind, GlobalId, PatternKind, Representation};
 
-use super::{Evaluator, InlineHint, KnownTerm, Lambda, Receiver, Value, ValueId, file};
+use crate::nbe::{Evaluator, InlineHint, KnownTerm, Lambda, Receiver, Value, ValueId, file};
 
 impl<Q> Evaluator<'_, '_, Q>
 where

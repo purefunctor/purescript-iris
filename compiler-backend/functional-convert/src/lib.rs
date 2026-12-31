@@ -5,6 +5,7 @@ mod arity;
 mod declaration;
 mod eff;
 mod eff_operands;
+mod error;
 mod evidence;
 mod expression;
 mod inline;
@@ -16,10 +17,20 @@ mod stylex;
 use std::cell::RefCell;
 use std::sync::Arc;
 
+pub use error::{ModuleError, ModuleResult, UnsupportedState};
+pub use known::FunctionalCore;
+
 use building_types::{QueryError, QueryResult};
 use checking::evidence::{EvidenceBinderId, InstanceCandidateOrigin};
 use checking::tree as checking_tree;
 use files::FileId;
+use functional::optimize::inline_simple_bindings;
+use functional::tree::{
+    Declaration, DeclarationKind, Expression, ExpressionId, ExpressionKind, Field, FieldIdentity,
+    GeneratedGlobalId, Global, GlobalId, IndirectModuleExports, InstanceIdentity, LocalId, Module,
+    ModuleDependency, ModuleSurface, Origin, Parameter, Pattern, PatternId, PatternKind,
+    RecursiveGroupId, Representation, Storage, SuperclassIdentity,
+};
 use indexing::{
     ImportId, ImportKind, IndexedTermItemKind, IndexedTypeItemKind, OrderedTermItemId, TermItemId,
 };
@@ -28,20 +39,16 @@ use rustc_hash::{FxHashMap, FxHashSet};
 use smol_str::{SmolStr, format_smolstr};
 use thiserror::Error;
 
-use crate::error::{ModuleError, ModuleResult, UnsupportedState};
-use crate::optimize::inline_simple_bindings;
-use crate::tree::{
-    Declaration, DeclarationKind, Expression, ExpressionId, ExpressionKind, Field, FieldIdentity,
-    GeneratedGlobalId, Global, GlobalId, IndirectModuleExports, InstanceIdentity, LocalId, Module,
-    ModuleDependency, ModuleSurface, Origin, Parameter, Pattern, PatternId, PatternKind,
-    RecursiveGroupId, Representation, Storage, SuperclassIdentity,
-};
+use crate::declaration::{derive_declaration, instance_declaration, term_declaration};
+use crate::evidence::{EvidenceHoisting, EvidenceKeys, EvidenceScope};
 
-use self::declaration::{derive_declaration, instance_declaration, term_declaration};
-use self::evidence::{EvidenceHoisting, EvidenceKeys, EvidenceScope};
+pub trait ExternalQueries: checking::ExternalQueries<FunctionalCore = Arc<FunctionalCore>> {
+    fn functional(&self, file_id: FileId) -> QueryResult<ModuleResult<Arc<Module>>>;
 
-pub use self::inline::Summary as InlineSummary;
-pub use self::known::FunctionalCore;
+    fn foreign_constant(&self, file_id: FileId, name: &str) -> QueryResult<bool>;
+
+    fn foreign_ignores_receiver(&self, file_id: FileId, name: &str) -> QueryResult<bool>;
+}
 
 type ConversionResult<T> = Result<T, ConversionError>;
 
@@ -69,7 +76,7 @@ struct Dependency {
 
 pub fn convert_module<Q>(queries: &Q, file_id: FileId) -> QueryResult<ModuleResult<Module>>
 where
-    Q: crate::ExternalQueries,
+    Q: ExternalQueries,
 {
     if checking::has_frontend_errors(queries, file_id)? {
         return Ok(Err(ModuleError::SourceErrors { file_id }));
@@ -84,7 +91,7 @@ where
 
 fn convert_module_inner<Q>(queries: &Q, file_id: FileId) -> ConversionResult<Module>
 where
-    Q: crate::ExternalQueries,
+    Q: ExternalQueries,
 {
     let functional_core = queries.functional_core()?;
     let checked = queries.checked(file_id)?;
@@ -198,7 +205,7 @@ where
 
 fn convert<Q>(mut context: Context<'_, Q>) -> ConversionResult<Module>
 where
-    Q: crate::ExternalQueries,
+    Q: ExternalQueries,
 {
     let exported = context.queries.exported(context.file_id)?;
     let RuntimeExports { local, surface } = runtime_exports(&mut context, &exported)?;
@@ -957,7 +964,7 @@ where
     }
 
     fn unsupported(&self, state: UnsupportedState) -> ConversionError {
-        crate::ModuleError::Unsupported { file_id: self.file_id, state }.into()
+        ModuleError::Unsupported { file_id: self.file_id, state }.into()
     }
 }
 

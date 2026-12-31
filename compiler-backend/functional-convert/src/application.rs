@@ -2,20 +2,20 @@ use std::sync::Arc;
 
 use building_types::QueryResult;
 use files::FileId;
-use indexing::{IndexedTermItemKind, TypeItemId};
-use itertools::Itertools;
-use smol_str::SmolStr;
-
-use crate::optimize::local_uses;
-use crate::tree::{
+use functional::optimize::local_uses;
+use functional::tree::{
     ArrayElement, BinaryOperator, Binding, CaseAlternative, Comparison, EffectExpression,
     EffectLoop, EffectStatement, ExpressionId, ExpressionKind, FieldIdentity, Global, GlobalId,
     InstanceIdentity, Literal, Parameter, PatternId, PatternKind, PrimitiveType, RecordField,
     RecordUpdate, Representation, UnaryOperator, UnboxedPrimitive,
 };
+use indexing::{IndexedTermItemKind, TypeItemId};
+use itertools::Itertools;
+use smol_str::SmolStr;
 
-use super::known::{KnownInstance, KnownTerm};
-use super::{Context, ConversionResult};
+use crate::known::{KnownInstance, KnownTerm};
+use crate::nbe::direct_projection;
+use crate::{Context, ConversionResult};
 
 mod builder;
 
@@ -184,8 +184,8 @@ where
         }
 
         if result == function
-            || !super::nbe::direct_projection(&self.storage, result)
-            || super::nbe::direct_projection(&self.storage, function)
+            || !direct_projection(&self.storage, result)
+            || direct_projection(&self.storage, function)
         {
             return Ok(function);
         }

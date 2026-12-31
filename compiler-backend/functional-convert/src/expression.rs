@@ -1,15 +1,13 @@
 use checking::tree as checking_tree;
-use smol_str::format_smolstr;
-
-use crate::error::UnsupportedState;
-use crate::tree::{
+use functional::tree::{
     CaseAlternative, ExpressionId, ExpressionKind, Literal, Origin, PatternId, PatternKind,
     RecordField, RecordPatternField, RecordUpdate, Representation,
 };
+use smol_str::format_smolstr;
 
-use super::declaration::{function_patterns, guarded_expression, let_bindings};
-use super::evidence::{EvidenceScope, evidence_variable};
-use super::{BindingSource, Context, ConversionResult};
+use crate::declaration::{function_patterns, guarded_expression, let_bindings};
+use crate::evidence::{EvidenceScope, evidence_variable};
+use crate::{BindingSource, Context, ConversionResult, UnsupportedState};
 
 pub(super) enum Step<'a> {
     Argument(checking_tree::ExpressionId, checking::TypeId),

@@ -1,16 +1,15 @@
 use std::sync::Arc;
 
-use rustc_hash::FxHashSet;
-use smol_str::SmolStr;
-
-use crate::optimize::{EffectPosition, ExpressionReachability, for_each_expression_child};
-use crate::tree::{
+use functional::optimize::{EffectPosition, ExpressionReachability, for_each_expression_child};
+use functional::tree::{
     BinaryOperator, DeclarationKind, ExpressionId, ExpressionKind, FieldIdentity, Global, GlobalId,
     Guard, Literal, Parameter, PatternKind, Representation, Storage,
 };
+use rustc_hash::FxHashSet;
+use smol_str::SmolStr;
 
-use super::super::inline::call;
-use super::{
+use crate::inline::call;
+use crate::nbe::{
     Environment, Evaluator, InlineHint, Lambda, LocalBinding, Receiver, Value, ValueId, file,
 };
 

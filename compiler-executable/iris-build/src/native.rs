@@ -5,8 +5,8 @@ use std::{env, fs, io};
 
 use building::QueryError;
 use files::FileId;
-use functional::ModuleError;
 use functional::tree::Module;
+use functional_convert::ModuleError;
 use native::{ForeignConfiguration, Platform, Toolchain};
 use thiserror::Error;
 

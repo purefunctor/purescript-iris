@@ -1,6 +1,6 @@
-use crate::tree::{Field, Literal, Representation};
+use functional::tree::{Field, Literal, Representation};
 
-use super::{Evaluator, KnownTerm, LocalBinding, Value, ValueId};
+use crate::nbe::{Evaluator, KnownTerm, LocalBinding, Value, ValueId};
 
 type Fields = Vec<(Field, ValueId)>;
 

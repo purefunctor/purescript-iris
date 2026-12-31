@@ -8,6 +8,7 @@ license.workspace = true
 building-types = { version = "0.1.0", path = "../../compiler-core/building-types" }
 files = { version = "0.1.0", path = "../../compiler-core/files" }
 functional = { version = "0.1.0", path = "../functional" }
+functional-convert = { version = "0.1.0", path = "../functional-convert" }
 itertools = "0.15.0"
 la-arena = "0.3.1"
 line-index = "0.1.2"

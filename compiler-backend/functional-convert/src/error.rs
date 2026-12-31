@@ -2,10 +2,9 @@ use building_types::Severity;
 use checking::evidence::EvidenceVarId;
 use checking::tree as checked_tree;
 use files::FileId;
+use functional::tree::GlobalId;
 use indexing::TermItemId;
 use thiserror::Error;
-
-use crate::tree::GlobalId;
 
 pub type ModuleResult<T> = Result<T, ModuleError>;
 

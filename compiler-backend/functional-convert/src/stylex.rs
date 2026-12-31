@@ -4,24 +4,22 @@ use std::sync::Arc;
 
 use building_types::QueryResult;
 use files::FileId;
+use functional::optimize::{
+    inline_simple_bindings, reachable_expressions, try_for_each_expression_child,
+};
+use functional::stylex::{
+    StyleXCallTarget, StyleXCondition, StyleXConditionalCase, StyleXExpression, StyleXIntrinsic,
+    StyleXRootCall, StyleXRootIntrinsic, StyleXTypeCall, StyleXWhenRelation,
+};
+use functional::tree::{
+    Binding, Declaration, DeclarationKind, ExpressionId, ExpressionKind, Field, GlobalId, LocalId,
+    Parameter, PatternKind, RecordField, Representation,
+};
 use indexing::TermItemId;
 use rustc_hash::{FxHashMap, FxHashSet};
 use smol_str::SmolStr;
 
-use crate::error::UnsupportedState;
-use crate::optimize::{
-    inline_simple_bindings, reachable_expressions, try_for_each_expression_child,
-};
-use crate::stylex::{
-    StyleXCallTarget, StyleXCondition, StyleXConditionalCase, StyleXExpression, StyleXIntrinsic,
-    StyleXRootCall, StyleXRootIntrinsic, StyleXTypeCall, StyleXWhenRelation,
-};
-use crate::tree::{
-    Binding, Declaration, DeclarationKind, ExpressionId, ExpressionKind, Field, GlobalId, LocalId,
-    Parameter, PatternKind, RecordField, Representation,
-};
-
-use super::{Context, ConversionResult, term_declaration};
+use crate::{Context, ConversionError, ConversionResult, UnsupportedState, term_declaration};
 
 #[derive(Debug, PartialEq, Eq)]
 pub(super) struct IrisStyleXCore {
@@ -933,7 +931,7 @@ where
         requirement: &str,
         hint: Option<&str>,
         declaration: GlobalId,
-    ) -> super::ConversionError {
+    ) -> ConversionError {
         self.unsupported(UnsupportedState::InvalidStyleXContext {
             function: intrinsic.qualified_name(),
             requirement: requirement.to_owned(),

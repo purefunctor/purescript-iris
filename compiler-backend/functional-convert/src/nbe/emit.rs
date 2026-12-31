@@ -1,14 +1,13 @@
 use std::sync::Arc;
 
-use la_arena::Arena;
-
-use crate::tree::{
+use functional::tree::{
     Binding, CaseAlternative, EffectExpression, ExpressionId, ExpressionKind, Field, Global,
     Literal, Parameter, PatternKind, RecordField, RecordUpdate, Representation,
     SynthesizedEvidence,
 };
+use la_arena::Arena;
 
-use super::{Context, ConversionResult, Lambda, Value, ValueId, file};
+use crate::nbe::{Context, ConversionResult, Lambda, Value, ValueId, file};
 
 pub fn emit<Q>(
     context: &mut Context<'_, Q>,

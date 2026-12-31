@@ -12,24 +12,24 @@ use std::sync::Arc;
 
 use building_types::QueryError;
 use files::FileId;
-use la_arena::{Arena, Idx};
-use rustc_hash::{FxHashMap, FxHashSet};
-use smol_str::SmolStr;
-
-use crate::optimize::{EffectPosition, ExpressionVisitation, for_each_evaluated_child, local_uses};
-use crate::tree::{
+use functional::optimize::{
+    EffectPosition, ExpressionVisitation, for_each_evaluated_child, local_uses,
+};
+use functional::tree::{
     BinaryOperator, Declaration, DeclarationKind, EffectExpression, ExpressionId, ExpressionKind,
     Field, FieldIdentity, Global, GlobalId, InlineHint, InstanceIdentity, Literal, LocalId, Module,
     Origin, Parameter, PatternId, PatternKind, PrimitiveType, Representation, Storage,
     SynthesizedEvidence, UnaryOperator,
 };
+use la_arena::{Arena, Idx};
+use rustc_hash::{FxHashMap, FxHashSet};
+use smol_str::SmolStr;
 
-use super::inline::Directives;
-use super::known::KnownTerm;
-use super::{Context, ConversionResult};
-
-use self::branch::Match;
-use self::emit::emit;
+use crate::inline::Directives;
+use crate::known::KnownTerm;
+use crate::nbe::branch::Match;
+use crate::nbe::emit::emit;
+use crate::{Context, ConversionResult};
 
 type ValueId = Idx<Value>;
 

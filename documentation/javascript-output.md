@@ -176,17 +176,17 @@ When output is surprising, read the implementation.
 | Topic                                        | Source                                                                                          |
 | -------------------------------------------- | ----------------------------------------------------------------------------------------------- |
 | Constructor, literal, and operator emission  | [render/syntax.rs](../compiler-backend/javascript/src/convert/generator/render/syntax.rs)       |
-| Newtype lowering                             | [convert/expression.rs](../compiler-backend/functional/src/convert/expression.rs)               |
-| Dictionary creation                          | [convert/declaration.rs](../compiler-backend/functional/src/convert/declaration.rs)             |
-| Evidence sharing                             | [convert/evidence.rs](../compiler-backend/functional/src/convert/evidence.rs)                   |
+| Newtype lowering                             | [expression.rs](../compiler-backend/functional-convert/src/expression.rs)                       |
+| Dictionary creation                          | [declaration.rs](../compiler-backend/functional-convert/src/declaration.rs)                     |
+| Evidence sharing                             | [evidence.rs](../compiler-backend/functional-convert/src/evidence.rs)                           |
 | Let inlining and literal folding             | [optimize.rs](../compiler-backend/functional/src/optimize.rs)                                   |
-| Cross-module inlining                        | [convert/inline.rs](../compiler-backend/functional/src/convert/inline.rs)                       |
-| Normalization by evaluation                  | [convert/nbe.rs](../compiler-backend/functional/src/convert/nbe.rs)                             |
-| Call and primitive operation recognition     | [convert/application.rs](../compiler-backend/functional/src/convert/application.rs)             |
+| Cross-module inlining                        | [inline.rs](../compiler-backend/functional-convert/src/inline.rs)                               |
+| Normalization by evaluation                  | [nbe.rs](../compiler-backend/functional-convert/src/nbe.rs)                                     |
+| Call and primitive operation recognition     | [application.rs](../compiler-backend/functional-convert/src/application.rs)                     |
 | Initializers, patterns, effects, and exports | [render.rs](../compiler-backend/javascript/src/convert/generator/render.rs)                     |
 | Cycle selection                              | [render/structure.rs](../compiler-backend/javascript/src/convert/generator/render/structure.rs) |
 | Record emission                              | [tree.rs](../compiler-backend/javascript/src/tree.rs)                                           |
-| StyleX lowering                              | [convert/stylex.rs](../compiler-backend/functional/src/convert/stylex.rs)                       |
+| StyleX lowering                              | [stylex.rs](../compiler-backend/functional-convert/src/stylex.rs)                               |
 | Foreign validation                           | [foreign-javascript/src/lib.rs](../compiler-backend/foreign-javascript/src/lib.rs)              |
 
 For fixtures and golden regeneration, see [CONTRIBUTING.md](../CONTRIBUTING.md).

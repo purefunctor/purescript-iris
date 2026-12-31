@@ -287,9 +287,11 @@ struct DerivedStorage {
     checked_core: Slot<DerivedState<Arc<checking::CheckedCore>>>,
     checked: Shards<FileId, DerivedState<Arc<CheckedModule>>>,
     documented: Shards<FileId, DerivedState<Arc<DocumentedModule>>>,
-    functional_core: Slot<DerivedState<Arc<functional::FunctionalCore>>>,
-    functional:
-        Shards<FileId, DerivedState<functional::ModuleResult<Arc<functional::tree::Module>>>>,
+    functional_core: Slot<DerivedState<Arc<functional_convert::FunctionalCore>>>,
+    functional: Shards<
+        FileId,
+        DerivedState<functional_convert::ModuleResult<Arc<functional::tree::Module>>>,
+    >,
     javascript: Shards<FileId, DerivedState<javascript::ModuleResult<Arc<javascript::Module>>>>,
     source_map: Shards<FileId, DerivedState<javascript::ModuleResult<javascript::SourceMap>>>,
 }
@@ -1560,13 +1562,13 @@ impl QueryEngine {
         )
     }
 
-    pub fn functional_core(&self) -> QueryResult<Arc<functional::FunctionalCore>> {
+    pub fn functional_core(&self) -> QueryResult<Arc<functional_convert::FunctionalCore>> {
         self.query(
             QueryKey::FunctionalCore,
             (),
             |derived| &derived.functional_core,
             |this| {
-                let core = functional::FunctionalCore::new(this)?;
+                let core = functional_convert::FunctionalCore::new(this)?;
                 Ok(Arc::new(core))
             },
         )
@@ -1575,13 +1577,13 @@ impl QueryEngine {
     pub fn functional(
         &self,
         id: FileId,
-    ) -> QueryResult<functional::ModuleResult<Arc<functional::tree::Module>>> {
+    ) -> QueryResult<functional_convert::ModuleResult<Arc<functional::tree::Module>>> {
         self.query(
             QueryKey::Functional(id),
             id,
             |derived| &derived.functional,
             |this| {
-                let converted = functional::convert_module(this, id)?;
+                let converted = functional_convert::convert_module(this, id)?;
                 Ok(converted.map(Arc::new))
             },
         )
@@ -1673,7 +1675,7 @@ impl QueryProxy for QueryEngine {
 
     type Checked = Arc<checking::CheckedModule>;
 
-    type FunctionalCore = Arc<functional::FunctionalCore>;
+    type FunctionalCore = Arc<functional_convert::FunctionalCore>;
 
     fn content(&self, id: FileId) -> QueryResult<Arc<str>> {
         QueryEngine::content(self, id)
@@ -1727,7 +1729,7 @@ impl QueryProxy for QueryEngine {
         QueryEngine::checked(self, id)
     }
 
-    fn functional_core(&self) -> QueryResult<Arc<functional::FunctionalCore>> {
+    fn functional_core(&self) -> QueryResult<Arc<functional_convert::FunctionalCore>> {
         QueryEngine::functional_core(self)
     }
 
@@ -1744,11 +1746,11 @@ impl QueryProxy for QueryEngine {
     }
 }
 
-impl functional::ExternalQueries for QueryEngine {
+impl functional_convert::ExternalQueries for QueryEngine {
     fn functional(
         &self,
         file_id: FileId,
-    ) -> QueryResult<functional::ModuleResult<Arc<functional::tree::Module>>> {
+    ) -> QueryResult<functional_convert::ModuleResult<Arc<functional::tree::Module>>> {
         QueryEngine::functional(self, file_id)
     }
 
@@ -2548,12 +2550,14 @@ mod tests {
         engine.insert_module_file("Main", main);
 
         let functional_error = engine.functional(main).unwrap().unwrap_err();
-        assert!(matches!(functional_error, functional::ModuleError::Unsupported { .. }));
+        assert!(matches!(functional_error, functional_convert::ModuleError::Unsupported { .. }));
 
         let javascript_error = engine.javascript(main).unwrap().unwrap_err();
         assert!(matches!(
             javascript_error,
-            javascript::ModuleError::Functional(functional::ModuleError::Unsupported { .. })
+            javascript::ModuleError::Functional(
+                functional_convert::ModuleError::Unsupported { .. }
+            )
         ));
 
         engine.set_content(main, "module Main where\n\nlife = 42");

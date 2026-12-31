@@ -22,7 +22,7 @@ impl ModuleDiagnostic {
 #[derive(Debug, Clone, PartialEq, Eq, Error)]
 pub enum ModuleError {
     #[error(transparent)]
-    Functional(#[from] functional::ModuleError),
+    Functional(#[from] functional_convert::ModuleError),
     #[error("cannot convert functional module {file_id:?} to JavaScript: {state}")]
     Unsupported { file_id: FileId, state: UnsupportedState },
 }

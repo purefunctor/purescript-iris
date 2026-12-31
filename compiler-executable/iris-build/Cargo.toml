@@ -14,6 +14,7 @@ iris-diagnostics = { version = "0.1.0", path = "../../compiler-services/iris-dia
 dunce = "1.0.5"
 files = { version = "0.1.0", path = "../../compiler-core/files" }
 functional = { version = "0.1.0", path = "../../compiler-backend/functional" }
+functional-convert = { version = "0.1.0", path = "../../compiler-backend/functional-convert" }
 globset = "0.4.20"
 ignore = "0.4.33"
 itertools = "0.15.0"

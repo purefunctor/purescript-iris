@@ -55,7 +55,7 @@ pub enum StyleXCondition {
 }
 
 impl StyleXConditionalCase {
-    pub(crate) fn intrinsic(&self) -> StyleXIntrinsic {
+    pub fn intrinsic(&self) -> StyleXIntrinsic {
         match self.condition {
             StyleXCondition::Expression(_) => {
                 StyleXIntrinsic::Root(StyleXRootIntrinsic::ConditionalCase)
@@ -203,14 +203,14 @@ impl StyleXTypeCall {
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub(crate) enum StyleXIntrinsic {
+pub enum StyleXIntrinsic {
     Root(StyleXRootIntrinsic),
     When { relation: StyleXWhenRelation, marker: bool },
     Types(StyleXTypeCall),
 }
 
 impl StyleXIntrinsic {
-    pub(crate) fn qualified_name(self) -> String {
+    pub fn qualified_name(self) -> String {
         let module_name = match self {
             StyleXIntrinsic::Root(_) => "Iris.StyleX",
             StyleXIntrinsic::When { .. } => "Iris.StyleX.When",
@@ -241,7 +241,7 @@ impl StyleXIntrinsic {
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub(crate) enum StyleXRootIntrinsic {
+pub enum StyleXRootIntrinsic {
     Call(StyleXRootCall),
     ClassName,
     RecordProps,

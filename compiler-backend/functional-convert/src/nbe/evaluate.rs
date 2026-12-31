@@ -1,16 +1,15 @@
 use std::sync::Arc;
 
-use smol_str::SmolStr;
-
-use crate::tree::{
+use functional::tree::{
     ArrayElement, BinaryOperator, EffectExpression, ExpressionId, ExpressionKind, Field, Global,
     GlobalId, Literal, Origin, Parameter, RecordUpdate, Representation, SynthesizedEvidence,
     UnaryOperator,
 };
+use smol_str::SmolStr;
 
-use super::{
+use crate::nbe::{
     Environment, Evaluator, InlineHint, KnownTerm, Lambda, LocalBinding, Receiver, Value, ValueId,
-    direct_projection, substitutable_projection,
+    direct_projection, direct_target, file, substitutable_projection,
 };
 
 impl<Q> Evaluator<'_, '_, Q>
@@ -46,7 +45,7 @@ where
         if let ExpressionKind::Global { global } = &storage[head].kind {
             let source =
                 environment.module.as_ref().map_or(self.context.file_id, |module| module.file_id);
-            if super::file(global.id) != source {
+            if file(global.id) != source {
                 self.qualified.push(function);
             }
         } else if let Value::Global(global) = &self.values[function]
@@ -151,7 +150,7 @@ where
 
                 let function = self.callee(environment, head)?;
                 if self.adapts_record_field(function) {
-                    let target = super::direct_target(storage, head)?;
+                    let target = direct_target(storage, head)?;
                     if !matches!(storage[target].kind, ExpressionKind::Application { .. }) {
                         return None;
                     }
@@ -384,7 +383,7 @@ where
                     let origin = self.local_origin(environment, binding.origin);
 
                     if let ExpressionKind::Global { global } = &storage[binding.expression].kind
-                        && super::file(global.id) != self.context.file_id
+                        && file(global.id) != self.context.file_id
                     {
                         let local = self.capture(
                             value,
