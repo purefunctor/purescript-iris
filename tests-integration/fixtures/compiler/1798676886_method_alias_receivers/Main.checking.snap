@@ -1,0 +1,10 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Terms
+direct :: Prim.Int -> Prim.Int
+local :: Prim.Int -> Prim.Int
+detached :: Prim.Int -> Prim.Int
+increment :: Prim.Int -> Prim.Int
+
+Types

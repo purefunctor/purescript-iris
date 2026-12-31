@@ -1,0 +1,14 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+direct :: Prim.Int -> Prim.Int
+direct = \x -> inspectAlias x
+
+local :: Prim.Int -> Prim.Int
+local = inspectAlias
+
+detached :: Prim.Int -> Prim.Int
+detached = \x -> local x
+
+increment :: Prim.Int -> Prim.Int
+increment = \x -> incrementAlias x
