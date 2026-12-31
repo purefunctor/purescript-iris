@@ -4,7 +4,7 @@ import { _crashWith as Partial__crashWith } from "../Partial/foreign.js";
 export function crashing(x) {
   return {
     kept: x,
-    crash: /* @__PURE__ */ Partial__crashWith("discarded field")
+    crash: Partial__crashWith("discarded field")
   }.kept;
 }
 export function computed(x) {

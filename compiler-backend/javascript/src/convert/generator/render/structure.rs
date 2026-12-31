@@ -7,6 +7,7 @@ use functional::initializers::{cyclic_initializers, initializer_postorder};
 use functional::optimize::for_each_expression_child;
 use functional::tree::{
     BinaryOperator, DeclarationKind, ExpressionId, ExpressionKind, Global, GlobalId, Module,
+    RecordUpdate,
 };
 use itertools::Itertools;
 use rustc_hash::{FxHashMap, FxHashSet};
@@ -157,7 +158,7 @@ impl<'m> ReachableExpressions<'m> {
         }
 
         let mut discarded = reachable.clone();
-        while let Some(id) = pending.pop() {
+        'values: while let Some(id) = pending.pop() {
             if !discarded.remove(&id) {
                 continue;
             }
@@ -167,6 +168,34 @@ impl<'m> ReachableExpressions<'m> {
                 ExpressionKind::Local { parameter } => {
                     if let Some(&definition) = definitions.get(&parameter.id) {
                         pending.push(definition);
+                    }
+                }
+                ExpressionKind::Project { record, field } => {
+                    let mut source = *record;
+                    while let ExpressionKind::RecordUpdate { record, updates } =
+                        &storage[source].kind
+                    {
+                        for update in updates.iter().rev() {
+                            let (label, value) = match update {
+                                RecordUpdate::Leaf { field, expression }
+                                | RecordUpdate::Write { field, expression } => (field, *expression),
+                                RecordUpdate::Branch { .. } => continue,
+                            };
+                            if label.identity == field.identity {
+                                pending.push(value);
+                                continue 'values;
+                            }
+                        }
+                        source = *record;
+                    }
+
+                    if let ExpressionKind::Record { fields } = &storage[source].kind {
+                        let selected = fields.iter().rfind(|f| f.field.identity == field.identity);
+                        if let Some(entry) = selected {
+                            pending.push(entry.expression);
+                        }
+                    } else {
+                        pending.push(source);
                     }
                 }
                 kind => for_each_expression_child(kind, |child| pending.push(child)),
