@@ -1,0 +1,24 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Terms
+direct :: Prim.Int -> Prim.Int
+local :: Prim.Int -> Prim.Int
+detached :: Prim.Int -> Prim.Int
+increment :: Prim.Int -> Prim.Int
+hidden :: Prim.Int -> Prim.Int
+external :: Prim.Int -> Prim.Int
+ordinary :: Prim.Int -> Prim.Int
+alias :: Prim.Int -> Prim.Int
+caseArgument :: Prim.Int -> Prim.Int
+step :: Prim.Int -> Prim.Int
+named :: Prim.Int -> Prim.Int
+imported :: Prim.Int -> Prim.Int
+foreignStep :: Prim.Int -> Prim.Int
+ops :: { step :: Prim.Int -> Prim.Int }
+selected :: Prim.Int -> Prim.Int
+passed :: Prim.Int -> Prim.Int
+passedImport :: Prim.Int -> Prim.Int
+selectedFrom :: { step :: Prim.Int -> Prim.Int } -> Prim.Int -> Prim.Int
+
+Types

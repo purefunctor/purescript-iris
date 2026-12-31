@@ -3,7 +3,7 @@ use std::sync::Arc;
 
 use crate::tree::{ExpressionKind, GlobalId, Literal, PatternKind, Representation};
 
-use super::{Evaluator, KnownTerm, Lambda, LocalBinding, SharedValue, Value};
+use super::{Evaluator, KnownTerm, Lambda, LocalBinding, Receiver, SharedValue, Value, file};
 
 impl<Q> Evaluator<'_, '_, Q>
 where
@@ -158,7 +158,15 @@ where
 
                 let value = self.unfold(global, arguments.len())?;
                 match value.as_ref() {
-                    Value::Global(_) => {
+                    Value::Global(target) => {
+                        if self.is_qualified(function) {
+                            if self.changes_receiver(target, Receiver::Namespace(file(global.id))) {
+                                return None;
+                            }
+
+                            self.qualified.borrow_mut().push(Rc::clone(&value));
+                        }
+
                         let call = self.apply(value, arguments.to_vec(), uncurried, synthetic)?;
                         return Some(self.reduce(call));
                     }

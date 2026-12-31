@@ -482,6 +482,12 @@ impl Generator<'_> {
             self.materialize_rendered_expression(tree, writer, &mut target, name, context);
         }
 
+        if let ExpressionKind::Global { global } = &self.module.storage[function].kind
+            && global_file(global.id) != self.module.file_id
+        {
+            target.pending_evaluation = false;
+        }
+
         let method = matches!(&self.module.storage[function].kind,
             ExpressionKind::Project { field, .. } if matches!(field.identity, FieldIdentity::Label(_))
         );
@@ -1178,6 +1184,21 @@ pub fn render_let(
         let name = context.allocate(&binding.parameter.name);
         let source_name = binding_source_name(binding);
         let mut value = binding.expression;
+
+        if let ExpressionKind::Global { global } = &generator.module.storage[value].kind
+            && !generator.external_named_imports.contains_key(&global.id)
+            && let Some(namespace) =
+                generator.external_module_namespaces.get(&global_file(global.id))
+        {
+            let key = (SmolStr::clone(namespace), SmolStr::clone(&global.item_name));
+            if let Some(alias) = writer.namespace_aliases.get(&key) {
+                context.bind_direct(&binding.parameter, SmolStr::clone(alias));
+                continue;
+            }
+
+            writer.namespace_aliases.insert(key, SmolStr::clone(&name));
+        }
+
         while let ExpressionKind::Let { recursive: false, bindings, body } =
             &generator.module.storage[value].kind
         {

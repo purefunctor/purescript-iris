@@ -1,0 +1,23 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+step :: Prim.Int -> Prim.Int
+step = \x -> double (increment x)
+
+control :: Prim.Int -> Prim.Int
+control = step
+
+aliased :: Prim.Int -> Prim.Int
+aliased = \x -> again (twice x)
+
+partial :: Prim.Int -> Prim.String -> Prim.String
+partial = \x -> render {showInt} x
+
+other :: Prim.Int -> Prim.String -> Prim.String
+other = \x -> render {showInt} (step x)
+
+third :: Prim.Int -> Prim.String -> Prim.String
+third = \x -> render {showInt} (control x)
+
+full :: Prim.Int -> Prim.String -> Prim.String
+full = \x -> \suffix -> render {showInt} x suffix

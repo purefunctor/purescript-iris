@@ -149,7 +149,6 @@ export function run(report) {
               return {
                 tag: "Run",
                 _1: () => {
-                  const $function = Iris_Effect_Eff.fork;
                   const effArgument$3 = delay(10 | 0);
                   const effArgument$4 = say("sibling completed");
                   const $result = (environment$2) => {
@@ -171,7 +170,7 @@ export function run(report) {
                       }
                     };
                   };
-                  const effArgument$2 = $function($result);
+                  const effArgument$2 = Iris_Effect_Eff.fork($result);
                   return {
                     tag: "Bind",
                     _1: effArgument$2(environment$1),
@@ -426,7 +425,6 @@ export function serviceStartupDefect(report) {
   };
 }
 export function forkServiceStartupDefect(report) {
-  const $function = Iris_Effect_Eff.run;
   const effArgument = Iris_Effect_Eff.fork((environment) => {
     return {
       tag: "Run",
@@ -446,19 +444,19 @@ export function forkServiceStartupDefect(report) {
       }
     };
   };
-  const $action$2 = $function($result)((parent) => {
+  const $action$2 = Iris_Effect_Eff.run($result)((parent) => {
     const $action = report("parent " + describe(parent));
     return () => {
       $action();
       if (parent.tag === "Succeeded") {
         const { _1: child } = parent;
-        const $function$1 = Iris_Effect_Eff.run(Iris_Effect_Eff.await(child));
+        const $function = Iris_Effect_Eff.run(Iris_Effect_Eff.await(child));
         const composeOuter = /* @__PURE__ */ Data_Semigroup.append(Data_Semigroup.semigroupString)("child ");
         const composeInner = (composeArgument) => {
           return /* @__PURE__ */ composeOuter(/* @__PURE__ */ describeAwaited(composeArgument));
         };
         const $result$1 = (composeArgument$1) => /* @__PURE__ */ report(/* @__PURE__ */ composeInner(composeArgument$1));
-        const $action$1 = $function$1($result$1);
+        const $action$1 = $function($result$1);
         $action$1();
         return Data_Unit.unit;
       }
@@ -482,7 +480,6 @@ export function finallyServiceStartupDefect(report) {
       }
     };
   });
-  const $function = Iris_Effect_Eff.run;
   const effArgument = Iris_Effect_Eff.finally(release)(die("body"));
   const $result$1 = (environment$1) => {
     return {
@@ -492,7 +489,7 @@ export function finallyServiceStartupDefect(report) {
       }
     };
   };
-  const $result = $function($result$1)((composeArgument) => /* @__PURE__ */ report(/* @__PURE__ */ describe(composeArgument)));
+  const $result = Iris_Effect_Eff.run($result$1)((composeArgument) => /* @__PURE__ */ report(/* @__PURE__ */ describe(composeArgument)));
   return () => {
     $result();
     return Data_Unit.unit;

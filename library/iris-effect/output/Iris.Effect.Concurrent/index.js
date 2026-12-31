@@ -7,7 +7,6 @@ import * as Iris_Effect_Eff from "../Iris.Effect.Eff/index.js";
 import * as Iris_Effect_Fiber from "../Iris.Effect.Fiber/index.js";
 export function race(left) {
   return (right) => {
-    const $function = Iris_Effect_Eff.supervise;
     const effArgument = Iris_Effect_Eff.fork(left);
     const $result = (environment) => {
       return {
@@ -63,9 +62,8 @@ export function race(left) {
                                       return Data_Unit.unit;
                                     };
                                   };
-                                  const $function$1 = Iris_Effect_Eff.finally;
-                                  const $function$2 = Control_Bind.join(Effect.bindEffect);
-                                  const effArgument$3 = /* @__PURE__ */ $function$2(() => {
+                                  const $function = Control_Bind.join(Effect.bindEffect);
+                                  const effArgument$3 = /* @__PURE__ */ $function(() => {
                                     return onCancel.value;
                                   });
                                   const $result$1 = (environment$1) => {
@@ -80,7 +78,7 @@ export function race(left) {
                                       }
                                     };
                                   };
-                                  const $function$3 = $function$1($result$1);
+                                  const $function$1 = Iris_Effect_Eff.finally($result$1);
                                   const effArgument$4 = Iris_Effect_Fiber.watchFiber(leftFiber)(settle);
                                   const $result$2 = (environment$2) => {
                                     return {
@@ -115,7 +113,7 @@ export function race(left) {
                                       }
                                     };
                                   };
-                                  return $function$3($result$2)(environment);
+                                  return $function$1($result$2)(environment);
                                 }
                               };
                             }
@@ -131,6 +129,6 @@ export function race(left) {
         }
       };
     };
-    return $function($result);
+    return Iris_Effect_Eff.supervise($result);
   };
 }

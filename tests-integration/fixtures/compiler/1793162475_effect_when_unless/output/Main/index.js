@@ -29,8 +29,7 @@ export function finalWhen(flag) {
   };
 }
 export function stateUnless(count) {
-  const $function = Control_Monad_ST_Internal.run;
-  return $function(() => {
+  return Control_Monad_ST_Internal.run(() => {
     let ref = count;
     const $condition = !(count > (0 | 0));
     if ($condition) {

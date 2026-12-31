@@ -35,7 +35,6 @@ export function deadline(milliseconds) {
   };
 }
 export function expires(report) {
-  const $function = Iris_Effect_Eff.finally;
   const effArgument = Iris_Effect_Time.sleep(0 | 0);
   const effArgument$1 = report("cleanup");
   const $result = (environment) => {
@@ -61,7 +60,7 @@ export function expires(report) {
       }
     };
   };
-  const work = $function($result)(Iris_Effect_Eff.async(($function$1) => {
+  const work = Iris_Effect_Eff.finally($result)(Iris_Effect_Eff.async(($function) => {
     const effArgument$2 = report("cancel");
     const $result$1 = (environment$1) => {
       return {

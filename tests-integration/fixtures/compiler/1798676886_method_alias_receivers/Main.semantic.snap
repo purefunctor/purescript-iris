@@ -1,0 +1,59 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+direct :: Prim.Int -> Prim.Int
+direct = \x -> inspectAlias x
+
+local :: Prim.Int -> Prim.Int
+local = inspectAlias
+
+detached :: Prim.Int -> Prim.Int
+detached = \x -> local x
+
+increment :: Prim.Int -> Prim.Int
+increment = \x -> incrementAlias x
+
+hidden :: Prim.Int -> Prim.Int
+hidden = \x -> hiddenAlias x
+
+external :: Prim.Int -> Prim.Int
+external = \x -> externalAlias x
+
+ordinary :: Prim.Int -> Prim.Int
+ordinary = \x -> ordinaryAlias x
+
+alias :: Prim.Int -> Prim.Int
+alias = inspect
+
+caseArgument :: Prim.Int -> Prim.Int
+caseArgument = \x ->
+  alias case x of
+    0 -> 1
+    _ -> add {semiringInt} x 2
+
+step :: Prim.Int -> Prim.Int
+step = \n -> mul {semiringInt} n 3
+
+named :: Prim.Int -> Prim.Int
+named = \n -> withOps { step } n
+
+imported :: Prim.Int -> Prim.Int
+imported = \n -> withOps { step: increment } n
+
+foreignStep :: Prim.Int -> Prim.Int
+foreignStep = \n -> withOps { step: inspect } n
+
+ops :: { step :: Prim.Int -> Prim.Int }
+ops = { step: inspect }
+
+selected :: Prim.Int -> Prim.Int
+selected = \n -> select ops n
+
+passed :: Prim.Int -> Prim.Int
+passed = \n -> pass ops.step n
+
+passedImport :: Prim.Int -> Prim.Int
+passedImport = \n -> pass inspect n
+
+selectedFrom :: { step :: Prim.Int -> Prim.Int } -> Prim.Int -> Prim.Int
+selectedFrom = \record -> \n -> select record n

@@ -46,8 +46,7 @@ export function visitWithFunction(values) {
   };
 }
 export function sumState(values) {
-  const $function = Control_Monad_ST_Internal.run;
-  return $function(() => {
+  return Control_Monad_ST_Internal.run(() => {
     let total = 0 | 0;
     const $length = values.length;
     for (let $index = 0; $index < $length; $index++) {

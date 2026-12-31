@@ -55,7 +55,6 @@ export function separate(hasClockServicesDict) {
   };
 }
 export const run = /* @__PURE__ */ (() => {
-  const $function = Iris_Effect_Eff.run;
   const effArgument = /* @__PURE__ */ Iris_Effect_Environment_insertKey("Main.Clock")(7 | 0)(Iris_Effect_Environment_insertKey("Main.Logger")(31 | 0)(Iris_Effect_Environment.none));
   const $result = (environment) => {
     return {
@@ -79,5 +78,5 @@ export const run = /* @__PURE__ */ (() => {
       }
     };
   };
-  return $function($result);
+  return Iris_Effect_Eff.run($result);
 })();

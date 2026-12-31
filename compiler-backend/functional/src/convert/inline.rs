@@ -8,7 +8,9 @@ use files::FileId;
 use itertools::Itertools;
 use rustc_hash::{FxHashMap, FxHashSet};
 
-use crate::optimize::{for_each_expression_child, local_uses, reachable_expressions};
+use crate::optimize::{
+    ExpressionVisitation, for_each_expression_child, local_uses, reachable_expressions,
+};
 use crate::tree::{
     BinaryOperator, Declaration, DeclarationKind, Expression, ExpressionId, ExpressionKind, Field,
     FieldIdentity, Global, GlobalId, InstanceIdentity, Literal, MethodDirective, Module,
@@ -48,16 +50,27 @@ pub struct Summary {
 }
 
 #[derive(Default)]
-pub struct Directives {
+pub struct Directives<'a> {
     pub local: FxHashMap<GlobalId, usize>,
     pub exports: FxHashMap<GlobalId, usize>,
     pub methods: Vec<MethodDirective>,
+    qualified: FxHashMap<(&'a str, &'a str), usize>,
 }
 
-pub fn directives(source: &str, module_name: &str, declarations: &[Declaration]) -> Directives {
+impl Directives<'_> {
+    pub fn imported(&self, module: &Module, global: &Global) -> Option<usize> {
+        let key = (module.name.as_str(), global.item_name.as_str());
+        self.qualified.get(&key).or_else(|| module.directives.get(&global.id)).copied()
+    }
+}
+
+pub fn directives<'a>(
+    source: &'a str,
+    module_name: &str,
+    declarations: &[Declaration],
+) -> Directives<'a> {
     let lines = source.lines().map(str::trim);
     let header = lines.take_while(|line| line.is_empty() || line.starts_with("--"));
-    let mut overrides = FxHashMap::default();
     let mut result = Directives::default();
 
     let exports = header.filter_map(|line| {
@@ -75,8 +88,8 @@ pub fn directives(source: &str, module_name: &str, declarations: &[Declaration])
         };
 
         if let Some((path, member)) = name.rsplit_once('.') {
-            if export.is_none() && path == module_name {
-                overrides.insert(member, arity);
+            if export.is_none() && path.rsplit('.').next()?.starts_with(char::is_uppercase) {
+                result.qualified.insert((path, member), arity);
                 return None;
             }
 
@@ -110,7 +123,7 @@ pub fn directives(source: &str, module_name: &str, declarations: &[Declaration])
         if let Some(&arity) = export {
             result.exports.insert(global.id, arity);
         }
-        if let Some(&arity) = overrides.get(name).or(export) {
+        if let Some(&arity) = result.qualified.get(&(module_name, name)).or(export) {
             result.local.insert(global.id, arity);
         }
     }
@@ -483,6 +496,7 @@ pub fn call(
 pub fn inline_imports<Q>(
     context: &mut Context<'_, Q>,
     declarations: &mut Vec<Declaration>,
+    directives: &Directives<'_>,
 ) -> ConversionResult<FxHashMap<GlobalId, usize>>
 where
     Q: checking::ExternalQueries + crate::ExternalQueries,
@@ -495,6 +509,17 @@ where
     let mut groups = FxHashMap::<(Global, Vec<Argument>), Vec<ExpressionId>>::default();
 
     let reachable = reachable_expressions(&context.storage, value_roots(declarations));
+    let mut callees = ExpressionVisitation::default();
+    callees.reset();
+
+    for id in reachable.iter() {
+        if let ExpressionKind::Application { function, .. }
+        | ExpressionKind::UncurriedApplication { function, .. } = context.storage[id].kind
+        {
+            callees.insert(&context.storage, function);
+        }
+    }
+
     for id in reachable.iter() {
         let storage = &context.storage;
         if let ExpressionKind::Global { global } | ExpressionKind::Constructor { global } =
@@ -521,10 +546,21 @@ where
             }
         };
 
-        let Some(summary) = module.as_ref().and_then(|module| module.inline.get(&global.id)) else {
-            continue;
-        };
+        let Some(module) = module.as_ref() else { continue };
+        let Some(summary) = module.inline.get(&global.id) else { continue };
         if summary.arity != arguments.len() {
+            continue;
+        }
+
+        if matches!(
+            summary.body,
+            Body::Identity
+                | Body::Selector(_)
+                | Body::Binary(..)
+                | Body::Closed(_)
+                | Body::Constant(..)
+        ) && directives.imported(module, global).is_some_and(|minimum| arguments.len() < minimum)
+        {
             continue;
         }
 
@@ -544,6 +580,7 @@ where
 
         let kind = match &summary.body {
             Body::Curried => continue,
+            Body::Identity | Body::Selector(_) if callees.contains(&id) => continue,
             Body::Identity => {
                 let &[value] = arguments.as_ref() else { continue };
                 context.storage.replace_expression(id, value);

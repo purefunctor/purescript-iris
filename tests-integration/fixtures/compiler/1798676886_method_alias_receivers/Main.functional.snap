@@ -1,0 +1,58 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+@export direct = \x%0:Unboxed(Int) -> inspect x%0:Unboxed(Int)
+
+@export local = inspectAlias
+
+@export detached = \x%1:Unboxed(Int) ->
+  let
+    inspect%21:Heap = inspect
+  in inspect%21:Heap x%1:Unboxed(Int)
+
+@export increment = \x%2:Unboxed(Int) -> integer.add x%2:Unboxed(Int) 1
+
+@export hidden = \x%3:Unboxed(Int) -> hiddenAlias x%3:Unboxed(Int)
+
+@export external = \x%4:Unboxed(Int) -> externalAlias x%4:Unboxed(Int)
+
+@export ordinary = \x%5:Unboxed(Int) -> ordinaryAlias x%5:Unboxed(Int)
+
+@export alias = inspect
+
+@export caseArgument = \x%6:Unboxed(Int) ->
+  let
+    inspect%20:Heap = inspect
+  in inspect%20:Heap
+    (case x%6:Unboxed(Int) of
+      0 ->
+        1
+      _ ->
+        integer.add x%6:Unboxed(Int) 2)
+
+@export step = \n%7:Unboxed(Int) -> integer.multiply n%7:Unboxed(Int) 3
+
+@export named = \n%8:Unboxed(Int) -> integer.add (integer.multiply n%8:Unboxed(Int) 3) 1
+
+@export imported = \n%9:Unboxed(Int) -> integer.add (integer.add n%9:Unboxed(Int) 1) 1
+
+@export foreignStep = \n%10:Unboxed(Int) -> withOps { step: inspect } n%10:Unboxed(Int)
+
+@export ops = { step: inspect }
+
+@export selected = \n%11:Unboxed(Int) ->
+  let
+    inspect%19:Heap = inspect
+  in inspect%19:Heap n%11:Unboxed(Int)
+
+@export passed = \n%12:Unboxed(Int) ->
+  let
+    inspect%18:Heap = inspect
+  in inspect%18:Heap n%12:Unboxed(Int)
+
+@export passedImport = \n%13:Unboxed(Int) ->
+  let
+    inspect%16:Heap = inspect
+  in inspect%16:Heap n%13:Unboxed(Int)
+
+@export selectedFrom = \record%14:Heap n%15:Unboxed(Int) -> select record%14:Heap n%15:Unboxed(Int)

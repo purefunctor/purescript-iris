@@ -1,0 +1,9 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Terms
+eager :: (Data.Unit.Unit -> Prim.Int) -> Data.Maybe.Maybe Prim.Int -> Prim.Int
+partial :: (Data.Unit.Unit -> Prim.Int) -> Data.Maybe.Maybe Prim.Int -> Prim.Int
+saturated :: (Data.Unit.Unit -> Prim.Int) -> Data.Maybe.Maybe Prim.Int -> Prim.Int
+
+Types

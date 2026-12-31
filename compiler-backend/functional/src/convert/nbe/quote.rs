@@ -10,7 +10,7 @@ use crate::tree::{
 };
 
 use super::super::inline::call;
-use super::{Environment, Evaluator, Lambda, LocalBinding, SharedValue, Value, file};
+use super::{Environment, Evaluator, Lambda, LocalBinding, Receiver, SharedValue, Value, file};
 
 fn case_cost(arms: usize) -> usize {
     6 + 4 * arms
@@ -347,6 +347,90 @@ where
         }
     }
 
+    pub fn is_qualified(&self, value: &SharedValue) -> bool {
+        self.qualified.borrow().iter().any(|head| Rc::ptr_eq(head, value))
+    }
+
+    pub fn needs_detachment(&self, value: &SharedValue) -> bool {
+        let Value::Global(global) = value.as_ref() else { return false };
+        file(global.id) != self.context.file_id
+            && !self.is_qualified(value)
+            && self.changes_receiver(global, Receiver::Detached)
+    }
+
+    pub fn changes_receiver(&self, global: &Global, receiver: Receiver) -> bool {
+        let mut id = global.id;
+        for _ in self.depth.get()..48 {
+            let module = if file(id) == self.context.file_id {
+                None
+            } else {
+                let Some(module) = self.module(file(id)) else { return true };
+                Some(module)
+            };
+            let (declarations, storage) = match &module {
+                Some(module) => (module.declarations.as_ref(), &module.storage),
+                None => (self.definitions.local, &self.context.storage),
+            };
+            let indices = self.definitions.indices.borrow();
+            let Some(declaration) = indices.get(&id).and_then(|&index| declarations.get(index))
+            else {
+                return true;
+            };
+
+            if id == global.id {
+                let target = if module.is_some() && declaration.exported {
+                    Receiver::Namespace(file(id))
+                } else {
+                    Receiver::Detached
+                };
+                if receiver == target {
+                    return false;
+                }
+            }
+
+            if let DeclarationKind::Foreign { .. } = declaration.kind {
+                let name = &declaration.global.item_name;
+                return match self.context.queries.foreign_ignores_receiver(file(id), name) {
+                    Ok(independent) => !independent,
+                    Err(error) => {
+                        self.definitions.error.replace(Some(error));
+                        true
+                    }
+                };
+            }
+
+            let DeclarationKind::Value(root) = declaration.kind else { return true };
+            match &storage[root].kind {
+                ExpressionKind::Abstraction { .. }
+                | ExpressionKind::UncurriedAbstraction { .. } => return false,
+                ExpressionKind::Global { global } => id = global.id,
+                _ => return true,
+            }
+        }
+
+        true
+    }
+
+    fn detach_call(&self, mut call: Value) -> Option<Value> {
+        let (function, origin) = match &mut call {
+            Value::Call { function, origin, .. } | Value::EffectCall(function, _, origin) => {
+                (function, *origin)
+            }
+            _ => return Some(call),
+        };
+        if !self.needs_detachment(function) {
+            return Some(call);
+        }
+
+        let Value::Global(global) = function.as_ref() else { return None };
+        let parameter = self.fresh(SmolStr::clone(&global.item_name), Representation::Heap)?;
+        let local = Rc::new(Value::Local(Parameter::clone(&parameter), origin));
+        let value = std::mem::replace(function, local);
+        let binding = LocalBinding { parameter, value, origin };
+
+        Some(Value::Let(binding, Rc::new(call)))
+    }
+
     fn can_substitute_callee(&self, value: &Value) -> bool {
         match value {
             Value::Original(id) => {
@@ -544,8 +628,15 @@ where
                             {
                                 Some(first)
                             }
-                            Value::Let(LocalBinding { value: first, .. }, _)
-                            | Value::Project(first, _)
+                            Value::Let(binding, body) => match binding.value.as_ref() {
+                                Value::Global(global)
+                                    if file(global.id) != self.context.file_id =>
+                                {
+                                    Some(body)
+                                }
+                                _ => Some(&mut binding.value),
+                            },
+                            Value::Project(first, _)
                             | Value::Unary(_, first)
                             | Value::Branch(first, _, _)
                             | Value::Binary(
@@ -616,7 +707,7 @@ where
                     origin: *origin,
                 };
 
-                (call, cost)
+                (self.detach_call(call)?, cost)
             }
             Value::Construct(global, arguments) => {
                 self.visible(global)?;
@@ -708,7 +799,7 @@ where
                             origin: *origin,
                         };
 
-                        (parameter, Rc::new(body), 4)
+                        (parameter, Rc::new(self.detach_call(body)?), 4)
                     }
                     _ => return None,
                 };
@@ -727,7 +818,7 @@ where
             Value::EffectCall(function, arguments, origin) => {
                 let function = child(function)?;
                 let actual = arguments.iter().map(child).collect::<Option<_>>()?;
-                (Value::EffectCall(function, actual, *origin), 3)
+                (self.detach_call(Value::EffectCall(function, actual, *origin))?, 3)
             }
             Value::Reflect(_)
             | Value::Method(..)

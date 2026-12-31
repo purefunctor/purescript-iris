@@ -15,6 +15,7 @@ use oxc_ast::builder::AstBuilder;
 use oxc_codegen::{Codegen, CodegenOptions, CodegenReturn, IndentChar};
 use oxc_span::{SourceType, Span};
 use oxc_syntax::operator::{AssignmentOperator, BinaryOperator, UpdateOperator};
+use rustc_hash::FxHashMap;
 use smol_str::SmolStr;
 
 use crate::convert::identifier_is_binding;
@@ -26,6 +27,7 @@ pub(crate) struct Writer<'a> {
     allocator: &'a Allocator,
     builder: AstBuilder<'a>,
     statements: ArenaVec<'a, Statement<'a>>,
+    pub namespace_aliases: FxHashMap<(SmolStr, SmolStr), SmolStr>,
     program_text: ProgramText,
     has_eager_throw: bool,
 }
@@ -36,6 +38,7 @@ impl<'a> Writer<'a> {
             allocator,
             builder: AstBuilder::new(allocator),
             statements: ArenaVec::new_in(&allocator),
+            namespace_aliases: FxHashMap::default(),
             program_text,
             has_eager_throw: false,
         }
@@ -46,6 +49,7 @@ impl<'a> Writer<'a> {
             allocator: self.allocator,
             builder: AstBuilder::new(self.allocator),
             statements: ArenaVec::with_capacity_in(1, &self.allocator),
+            namespace_aliases: FxHashMap::default(),
             program_text: ProgramText::clone(&self.program_text),
             has_eager_throw: false,
         }

@@ -30,8 +30,7 @@ export function incrementCounter(counter) {
   };
 }
 export function countTwice(value) {
-  const $function = Control_Monad_ST_Internal.run;
-  return $function(() => {
+  return Control_Monad_ST_Internal.run(() => {
     let counter = value;
     const section156 = counter;
     const $value = section156 * (2 | 0) | 0;
@@ -47,8 +46,7 @@ export function countTwice(value) {
   });
 }
 export function swapCounter(value) {
-  const $function = Control_Monad_ST_Internal.run;
-  return $function(() => {
+  return Control_Monad_ST_Internal.run(() => {
     let counter = value;
     let previous;
     const old = counter;

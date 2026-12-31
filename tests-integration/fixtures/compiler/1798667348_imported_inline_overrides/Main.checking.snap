@@ -1,0 +1,13 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Terms
+step :: Prim.Int -> Prim.Int
+control :: Prim.Int -> Prim.Int
+aliased :: Prim.Int -> Prim.Int
+partial :: Prim.Int -> Prim.String -> Prim.String
+other :: Prim.Int -> Prim.String -> Prim.String
+third :: Prim.Int -> Prim.String -> Prim.String
+full :: Prim.Int -> Prim.String -> Prim.String
+
+Types

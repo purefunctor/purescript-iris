@@ -1,0 +1,17 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Terms
+checked :: Prim.Int -> Prim.Int
+directAlias :: Prim.Int -> Prim.Int
+repeated :: Prim.Int -> Prim.Int
+viaAlias :: Prim.Int -> Prim.Int
+viaPartial :: Prim.Int -> Prim.Int
+callback :: Prim.Int -> Prim.Int
+nested :: Prim.Int -> Prim.Int
+uncurried :: Prim.Int -> Prim.Int
+run :: (Prim.Int -> Prim.Int) -> Prim.Int -> Prim.Int
+composed :: Prim.Int -> Prim.Int
+addLimit :: Prim.Int -> Prim.Int
+
+Types

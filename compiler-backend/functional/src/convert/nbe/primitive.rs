@@ -90,7 +90,9 @@ where
 
                 if let Value::Method(0, value) = member.as_ref() {
                     self.forced.set(true);
-                    return Some(self.reduce(Rc::clone(value)));
+                    if !matches!(value.as_ref(), Value::Closure(..) | Value::Global(_)) {
+                        return Some(self.reduce(Rc::clone(value)));
+                    }
                 }
 
                 return Some(self.reduce(Rc::clone(member)));

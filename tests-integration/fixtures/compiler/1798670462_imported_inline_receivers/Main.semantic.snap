@@ -1,0 +1,42 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+checked :: Prim.Int -> Prim.Int
+checked = \x -> checked x
+
+directAlias :: Prim.Int -> Prim.Int
+directAlias = \x -> inspectAlias x
+
+repeated :: Prim.Int -> Prim.Int
+repeated = \x -> checked (checked x)
+
+viaAlias :: Prim.Int -> Prim.Int
+viaAlias = \x -> viaAlias x
+
+viaPartial :: Prim.Int -> Prim.Int
+viaPartial = \x -> viaPartial x
+
+callback :: Prim.Int -> Prim.Int
+callback = \x -> invoke inspect x
+
+nested :: Prim.Int -> Prim.Int
+nested = \x -> inspect (invoke inspect x)
+
+uncurried :: Prim.Int -> Prim.Int
+uncurried = \x ->
+  invoke2 difference
+    (let
+      n :: Prim.Int
+      n = inspect x
+    in
+      add {semiringInt} n n)
+    3
+
+run :: (Prim.Int -> Prim.Int) -> Prim.Int -> Prim.Int
+run = \f -> \x -> f x
+
+composed :: Prim.Int -> Prim.Int
+composed = \x -> run (composeWith \n -> add {semiringInt} n 1) x
+
+addLimit :: Prim.Int -> Prim.Int
+addLimit = \x -> addLimit x

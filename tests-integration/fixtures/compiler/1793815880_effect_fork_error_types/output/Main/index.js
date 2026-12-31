@@ -162,7 +162,6 @@ export function run(report) {
                                                                               return {
                                                                                 tag: "Run",
                                                                                 _1: () => {
-                                                                                  const $function = Iris_Effect_Eff.fork;
                                                                                   const effArgument$11 = delay(10 | 0);
                                                                                   const $result = (environment$5) => {
                                                                                     return {
@@ -179,7 +178,7 @@ export function run(report) {
                                                                                       }
                                                                                     };
                                                                                   };
-                                                                                  const effArgument$10 = $function($result);
+                                                                                  const effArgument$10 = Iris_Effect_Eff.fork($result);
                                                                                   return {
                                                                                     tag: "Bind",
                                                                                     _1: effArgument$10(environment$4),
@@ -187,7 +186,6 @@ export function run(report) {
                                                                                       return {
                                                                                         tag: "Run",
                                                                                         _1: () => {
-                                                                                          const $function$1 = Iris_Effect_Eff.fork;
                                                                                           const effArgument$13 = delay(10 | 0);
                                                                                           const $result$1 = (environment$6) => {
                                                                                             return {
@@ -211,7 +209,7 @@ export function run(report) {
                                                                                               }
                                                                                             };
                                                                                           };
-                                                                                          const effArgument$12 = $function$1($result$1);
+                                                                                          const effArgument$12 = Iris_Effect_Eff.fork($result$1);
                                                                                           return {
                                                                                             tag: "Bind",
                                                                                             _1: effArgument$12(environment$4),
@@ -299,7 +297,6 @@ export function run(report) {
                                                                                                                                       return {
                                                                                                                                         tag: "Run",
                                                                                                                                         _1: () => {
-                                                                                                                                          const $function$2 = Iris_Effect_Eff.fork;
                                                                                                                                           const effArgument$20 = Iris_Effect_Eff.join(guarded);
                                                                                                                                           const $result$2 = (environment$7) => {
                                                                                                                                             return {
@@ -329,7 +326,7 @@ export function run(report) {
                                                                                                                                               }
                                                                                                                                             };
                                                                                                                                           };
-                                                                                                                                          const effArgument$19 = $function$2($result$2);
+                                                                                                                                          const effArgument$19 = Iris_Effect_Eff.fork($result$2);
                                                                                                                                           return {
                                                                                                                                             tag: "Bind",
                                                                                                                                             _1: effArgument$19(environment$4),

@@ -18,11 +18,12 @@ use smol_str::SmolStr;
 use crate::optimize::{EffectPosition, ExpressionVisitation, for_each_evaluated_child, local_uses};
 use crate::tree::{
     BinaryOperator, Declaration, DeclarationKind, EffectExpression, ExpressionId, ExpressionKind,
-    Field, FieldIdentity, Global, GlobalId, InstanceIdentity, Literal, LocalId, MethodDirective,
-    Module, Origin, Parameter, PatternId, PatternKind, PrimitiveType, Representation, Storage,
-    SynthesizedEvidence, UnaryOperator,
+    Field, FieldIdentity, Global, GlobalId, InstanceIdentity, Literal, LocalId, Module, Origin,
+    Parameter, PatternId, PatternKind, PrimitiveType, Representation, Storage, SynthesizedEvidence,
+    UnaryOperator,
 };
 
+use super::inline::Directives;
 use super::known::KnownTerm;
 use super::{Context, ConversionResult};
 
@@ -134,6 +135,13 @@ enum Lambda {
     Uncurried,
 }
 
+#[derive(PartialEq)]
+enum Receiver {
+    Detached,
+    Namespace(FileId),
+    Record,
+}
+
 fn file(id: GlobalId) -> FileId {
     match id {
         GlobalId::Term(file, _)
@@ -221,8 +229,7 @@ fn direct_target(storage: &Storage, mut id: ExpressionId) -> Option<ExpressionId
 
 struct Definitions<'a> {
     local: &'a [Declaration],
-    directives: &'a FxHashMap<GlobalId, usize>,
-    methods: &'a [MethodDirective],
+    directives: &'a Directives<'a>,
     closure_uses: &'a FxHashMap<GlobalId, usize>,
     modules: RefCell<FxHashMap<FileId, Option<Arc<Module>>>>,
     indices: RefCell<FxHashMap<GlobalId, usize>>,
@@ -235,6 +242,7 @@ struct Evaluator<'a, 'c, Q> {
     definitions: &'a Definitions<'a>,
     detached: &'a FxHashSet<LocalId>,
     new_detached: RefCell<Vec<LocalId>>,
+    qualified: RefCell<Vec<SharedValue>>,
 
     next: Cell<u32>,
     fuel: Cell<usize>,
@@ -256,11 +264,19 @@ struct Evaluator<'a, 'c, Q> {
     uses: &'a RefCell<FxHashMap<LocalId, usize>>,
 }
 
+struct PendingExpression {
+    id: ExpressionId,
+    round: u8,
+    generated: Option<GlobalId>,
+    position: EffectPosition,
+    recursive_worker: bool,
+    callee: bool,
+}
+
 pub fn normalize<Q>(
     context: &mut Context<'_, Q>,
     declarations: &[Declaration],
-    directives: &FxHashMap<GlobalId, usize>,
-    methods: &[MethodDirective],
+    directives: &Directives<'_>,
     closure_uses: &FxHashMap<GlobalId, usize>,
 ) -> ConversionResult<FxHashSet<GlobalId>>
 where
@@ -272,7 +288,6 @@ where
     let definitions = Definitions {
         local: declarations,
         directives,
-        methods,
         closure_uses,
         indices: RefCell::new(indices.collect()),
         foreign: RefCell::default(),
@@ -297,11 +312,18 @@ where
             let id = declaration.global.id;
             let generated =
                 (!declaration.exported && matches!(id, GlobalId::Generated(..))).then_some(id);
-            let recursive = declaration.recursive_group.is_some();
-            let entry = (root, 0, generated, EffectPosition::Constructed, recursive, false);
+
+            let entry = PendingExpression {
+                id: root,
+                round: 0,
+                generated,
+                position: EffectPosition::Constructed,
+                recursive_worker: declaration.recursive_group.is_some(),
+                callee: false,
+            };
 
             if let GlobalId::Term(_, term) = id
-                && directives.get(&id) == Some(&0)
+                && directives.local.get(&id) == Some(&0)
                 && !worker(root, &context.storage)
             {
                 initializers.insert(term, entry);
@@ -314,7 +336,7 @@ where
     if !initializers.is_empty() {
         let grouped = context.queries.grouped(context.file_id)?;
         let terms = grouped.term_scc.iter().rev().flat_map(|group| group.as_slice());
-        pending.extend(terms.filter_map(|term| initializers.get(term).copied()));
+        pending.extend(terms.filter_map(|term| initializers.remove(term)));
     }
 
     let original_count = context.storage.expression_count();
@@ -327,7 +349,9 @@ where
     let mut captures = Vec::new();
     let mut detached = FxHashSet::default();
 
-    while let Some((id, mut round, generated, position, recursive_worker, callee)) = pending.pop() {
+    while let Some(entry) = pending.pop() {
+        let PendingExpression { id, mut round, generated, position, .. } = entry;
+
         if !visited.insert(&context.storage, id) {
             continue;
         }
@@ -368,6 +392,7 @@ where
                 definitions: &definitions,
                 detached: &detached,
                 new_detached: RefCell::default(),
+                qualified: RefCell::default(),
 
                 next: Cell::new(context.next_local),
                 fuel: Cell::new(4096),
@@ -376,7 +401,7 @@ where
                 forced: Cell::new(false),
                 reductions: Cell::new(0),
                 callbacks: Cell::new(0),
-                recursive_worker,
+                recursive_worker: entry.recursive_worker,
                 reify_method: false,
                 ordering: None,
                 expand_matches,
@@ -397,12 +422,19 @@ where
                 normal = evaluator.normal_form(id, round == 0, generated, position);
             }
 
+            if entry.callee
+                && let Some(value) = &normal
+                && evaluator.needs_detachment(value)
+            {
+                normal = None;
+            }
+
             if let Some(error) = definitions.error.take() {
                 return Err(error.into());
             }
 
             let Some(normal) = normal else { break };
-            if callee
+            if entry.callee
                 && evaluator.projects_field(&normal)
                 && (matches!(normal.as_ref(), Value::Let(..)) || !direct_projection(storage, id))
             {
@@ -442,14 +474,15 @@ where
 
         for_each_evaluated_child(kind, position, |child, evaluation| {
             let original = (child.into_raw().into_u32() as usize) < original_count;
-            pending.push((
-                child,
-                if original { 0 } else { round },
-                None,
-                evaluation.effect_position,
-                recursive_worker || recursive_binding.is_some_and(|body| child != body),
-                callee == Some(child),
-            ));
+            pending.push(PendingExpression {
+                id: child,
+                round: if original { 0 } else { round },
+                generated: None,
+                position: evaluation.effect_position,
+                recursive_worker: entry.recursive_worker
+                    || recursive_binding.is_some_and(|body| child != body),
+                callee: callee == Some(child),
+            });
         });
     }
 
@@ -547,11 +580,14 @@ where
         }
 
         let DeclarationKind::Value(root) = declaration.kind else { return None };
-        let directives =
-            module.as_ref().map_or(self.definitions.directives, |module| &module.directives);
+        let directives = self.definitions.directives;
+        let minimum = match &module {
+            Some(module) => directives.imported(module, global),
+            None => directives.local.get(&id).copied(),
+        };
 
-        if let Some(minimum) = directives.get(&id) {
-            if arity < *minimum {
+        if let Some(minimum) = minimum {
+            if arity < minimum {
                 return None;
             }
 
@@ -573,7 +609,7 @@ where
         let module = self.definitions.modules.borrow().get(&file(global.id)).cloned().flatten();
         let module = module.as_deref();
         let name = module.map_or(&self.context.module_name, |module| &module.name);
-        let local = self.definitions.methods;
+        let local = self.definitions.directives.methods.as_slice();
         let exports = module.map_or(local, |module| &module.method_directives);
         let exported = exports.iter().filter(|rule| rule.module.is_none());
         let overrides = local.iter().filter(|rule| rule.module.as_ref() == Some(name));
@@ -660,16 +696,31 @@ where
             ) = self.context.functional_core.known_terms.get(&(file, term))
             && *n == arity
             && let [argument] = arguments.as_ref()
-            && let ExpressionKind::Global { global: target } = &storage[*argument].kind
+            && matches!(storage[*argument].kind, ExpressionKind::Global { .. })
         {
             return Some(Rc::new(Value::Call {
                 function: Rc::new(Value::Global(Global::clone(head))),
-                arguments: vec![Rc::new(Value::Global(Global::clone(target)))],
+                arguments: vec![self.evaluate(&environment, *argument)?],
                 uncurried: false,
                 synthetic: false,
                 origin: self.call_origin.get(),
             }));
         }
+
+        let selection = match &storage[root].kind {
+            ExpressionKind::Project { field, .. } => {
+                arity > 0
+                    && matches!(global.id, GlobalId::Term(..))
+                    && matches!(field.identity, FieldIdentity::Member(..))
+            }
+            ExpressionKind::Application { function, arguments, synthetic: true } => {
+                arity > 0
+                    && matches!(global.id, GlobalId::Term(..))
+                    && arguments.len() == 1
+                    && matches!(storage[*function].kind, ExpressionKind::Global { .. })
+            }
+            _ => false,
+        };
 
         let result = match storage[root].kind {
             ExpressionKind::Abstraction { .. }
@@ -677,13 +728,15 @@ where
             | ExpressionKind::Literal { .. }
             | ExpressionKind::Global { .. } => self.evaluate(&environment, root)?,
             ref kind
-                if matches!(
-                    global.id,
-                    GlobalId::Generated(..) | GlobalId::Instance(InstanceIdentity::Derived(..))
-                ) || matches!(
-                    kind,
-                    ExpressionKind::Record { .. } | ExpressionKind::Construct { .. }
-                ) =>
+                if selection
+                    || matches!(
+                        global.id,
+                        GlobalId::Generated(..) | GlobalId::Instance(InstanceIdentity::Derived(..))
+                    )
+                    || matches!(
+                        kind,
+                        ExpressionKind::Record { .. } | ExpressionKind::Construct { .. }
+                    ) =>
             {
                 if !self.active.borrow_mut().insert(global.id) {
                     return None;
@@ -694,6 +747,30 @@ where
             }
             _ => return None,
         };
+
+        if selection {
+            let Value::Method(minimum, member) = result.as_ref() else { return None };
+            if arity < *minimum {
+                return None;
+            }
+
+            if matches!(member.as_ref(), Value::Global(_)) && self.stable(member) {
+                self.forced.set(true);
+                return Some(Rc::clone(member));
+            }
+        }
+
+        if self.definitions.closure_uses.contains_key(&global.id)
+            && let Value::Call { function, arguments, uncurried: false, .. } = result.as_ref()
+            && let Value::Global(head) = function.as_ref()
+            && let Some(module) = self.module(file(head.id))
+            && let Some(minimum) = self.definitions.directives.imported(&module, head)
+            && arguments.len() < minimum
+            && arguments.len() + arity >= minimum
+            && arguments.iter().all(|argument| self.stable(argument))
+        {
+            return Some(result);
+        }
 
         if !self.stable(&result) {
             return None;

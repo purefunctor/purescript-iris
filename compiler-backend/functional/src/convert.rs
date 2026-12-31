@@ -221,7 +221,10 @@ where
     }
 
     validate_runtime_exports(&context, &declarations, &surface)?;
-    let closures = inline::inline_imports(&mut context, &mut declarations)?;
+
+    let source = context.queries.content(context.file_id)?;
+    let directives = inline::directives(&source, &context.module_name, &declarations);
+    let closures = inline::inline_imports(&mut context, &mut declarations, &directives)?;
     context.lower_eff_programs(&declarations)?;
 
     let recursive_globals = declarations
@@ -240,15 +243,7 @@ where
     let runtime_imports = runtime_imports.filter_map(|&id| inline::imported(id, context.file_id));
     let runtime_imports = runtime_imports.collect::<FxHashSet<_>>();
 
-    let source = context.queries.content(context.file_id)?;
-    let directives = inline::directives(&source, &context.module_name, &declarations);
-    let foreign_references = nbe::normalize(
-        &mut context,
-        &declarations,
-        &directives.local,
-        &directives.methods,
-        &closures,
-    )?;
+    let foreign_references = nbe::normalize(&mut context, &declarations, &directives, &closures)?;
     let inline = inline::closed_workers(&mut context, &mut declarations, &directives.exports)?;
     arity::optimize(
         &mut context.storage,

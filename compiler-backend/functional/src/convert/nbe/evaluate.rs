@@ -10,8 +10,8 @@ use crate::tree::{
 };
 
 use super::{
-    Environment, Evaluator, KnownTerm, Lambda, LocalBinding, SharedValue, Value, direct_projection,
-    substitutable_projection,
+    Environment, Evaluator, KnownTerm, Lambda, LocalBinding, Receiver, SharedValue, Value,
+    direct_projection, substitutable_projection,
 };
 
 impl<Q> Evaluator<'_, '_, Q>
@@ -38,6 +38,26 @@ where
         }
 
         origin.or(enclosing)
+    }
+
+    fn callee(&self, environment: &Environment, head: ExpressionId) -> Option<SharedValue> {
+        let function = self.evaluate(environment, head)?;
+        let storage = self.storage(environment);
+
+        if let ExpressionKind::Global { global } = &storage[head].kind {
+            let source =
+                environment.module.as_ref().map_or(self.context.file_id, |module| module.file_id);
+            if super::file(global.id) != source {
+                self.qualified.borrow_mut().push(Rc::clone(&function));
+            }
+        } else if let Value::Global(global) = function.as_ref()
+            && direct_projection(storage, head)
+            && self.changes_receiver(global, Receiver::Record)
+        {
+            return None;
+        }
+
+        Some(function)
     }
 
     fn expression(&self, environment: &Environment, id: ExpressionId) -> Option<SharedValue> {
@@ -130,7 +150,7 @@ where
                     return None;
                 }
 
-                let function = self.evaluate(environment, head)?;
+                let function = self.callee(environment, head)?;
                 if self.adapts_record_field(&function) {
                     let target = super::direct_target(storage, head)?;
                     if !matches!(storage[target].kind, ExpressionKind::Application { .. }) {
@@ -329,6 +349,22 @@ where
                 for binding in bindings.iter() {
                     let parameter = &binding.parameter;
                     let mut value = self.evaluate(&inner, binding.expression)?;
+                    let origin = self.local_origin(environment, binding.origin);
+
+                    if let ExpressionKind::Global { global } = &storage[binding.expression].kind
+                        && super::file(global.id) != self.context.file_id
+                    {
+                        let local = self.capture(
+                            value,
+                            &parameter.name,
+                            parameter.representation,
+                            origin,
+                            &mut lets,
+                        )?;
+                        inner.bindings.push((parameter.id, local));
+                        continue;
+                    }
+
                     if !environment.unfolded
                         && value.is_record_projection()
                         && !self.detached.contains(&parameter.id)
@@ -341,7 +377,7 @@ where
                         value,
                         &parameter.name,
                         parameter.representation,
-                        self.local_origin(environment, binding.origin),
+                        origin,
                         &mut lets,
                     )?;
 
@@ -411,7 +447,7 @@ where
             ExpressionKind::Effect {
                 effect: EffectExpression::UncurriedApplication { function, arguments },
             } if !input => {
-                let function = self.evaluate(environment, *function)?;
+                let function = self.callee(environment, *function)?;
                 let arguments = arguments
                     .iter()
                     .map(|id| self.evaluate(environment, *id))
@@ -464,7 +500,6 @@ where
                 let value = self.evaluate(environment, id);
                 self.reductions.set(reductions);
                 self.callbacks.set(callbacks);
-                self.forced.set(forced);
 
                 if let Some(value) = value
                     && matches!(value.as_ref(), Value::Closure(_, _, 0, ..))
@@ -472,6 +507,7 @@ where
                     return Some(Rc::new(Value::Saved(original, value)));
                 }
 
+                self.forced.set(forced);
                 self.simplified_match.set(simplified);
                 self.expanded_match.set(expanded);
                 Some(original)
@@ -489,7 +525,7 @@ where
                     if self.stable(&value) {
                         self.reductions.set(reductions);
                         let value = match value.as_ref() {
-                            Value::Saved(_, inner) => Rc::clone(inner),
+                            Value::Saved(_, inner) | Value::Method(0, inner) => Rc::clone(inner),
                             _ => value,
                         };
                         return Some(Rc::new(Value::Saved(original, value)));

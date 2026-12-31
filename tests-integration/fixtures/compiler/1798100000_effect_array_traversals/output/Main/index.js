@@ -139,8 +139,7 @@ export function forRange(counter) {
   };
 }
 export function stSum(elements) {
-  const $function = Control_Monad_ST_Internal.run;
-  return $function(() => {
+  return Control_Monad_ST_Internal.run(() => {
     let total = 0 | 0;
     const $length = elements.length;
     const $actions = [];

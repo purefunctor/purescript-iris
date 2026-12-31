@@ -6,8 +6,7 @@ export function runPure(value) {
   return value * (2 | 0) | 0;
 }
 export function runReference(value) {
-  const $function = Control_Monad_ST_Internal.run;
-  return $function(() => {
+  return Control_Monad_ST_Internal.run(() => {
     let bindValue = value;
     return bindValue;
   });
