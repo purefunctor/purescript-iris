@@ -38,8 +38,8 @@ export function getWrapper(genericWrapperARepDict) {
   return "Proxy";
 }
 export const genericVoidNoConstructors = {
-  to: (value) => /* @__PURE__ */ Data_Generic_Rep.to(genericVoidNoConstructors)(value),
-  from: (value$1) => /* @__PURE__ */ Data_Generic_Rep.from(genericVoidNoConstructors)(value$1)
+  to: (value) => Data_Generic_Rep.to(genericVoidNoConstructors)(value),
+  from: (value$1) => Data_Generic_Rep.from(genericVoidNoConstructors)(value$1)
 };
 export const genericMyUnitConstructorNoArguments = /* @__PURE__ */ (() => {
   return {

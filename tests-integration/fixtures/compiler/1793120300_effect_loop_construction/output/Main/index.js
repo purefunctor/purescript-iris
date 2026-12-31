@@ -86,7 +86,7 @@ export function forPartial(count) {
   return Effect.forE(0 | 0)(count);
 }
 export const mark = $foreign["mark"];
-export const fresh = /* @__PURE__ */ (() => {
+export const fresh = (() => {
   return () => {
     return { value: 0 | 0 };
   };

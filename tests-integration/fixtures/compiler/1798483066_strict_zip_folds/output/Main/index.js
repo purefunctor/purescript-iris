@@ -5,7 +5,7 @@ export function every(f) {
   return (xs) => {
     return (ys) => {
       Data_Array_allImpl;
-      /* @__PURE__ */ Control_Category.identity(Control_Category.categoryFn);
+      Control_Category.identity(Control_Category.categoryFn);
       Data_Array_zipWithImpl;
       const $combine = f;
       const $left = xs;

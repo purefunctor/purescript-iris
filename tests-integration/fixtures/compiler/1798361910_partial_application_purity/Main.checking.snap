@@ -6,5 +6,23 @@ partial :: Prim.Int -> Prim.Array Prim.Int
 foreignPartial :: Prim.Int -> Prim.Array Prim.Int
 strict :: Prim.Int -> Prim.Array Prim.Int
 saturated :: Prim.Int
+mapped :: Prim.Int
+shared :: Prim.Int
+sharedPair :: { a :: Prim.Int -> Prim.Array Prim.Int, b :: Prim.Int -> Prim.Array Prim.Int }
+factory :: Prim.Int -> { run :: Prim.Int -> Prim.Int, value :: Prim.Int }
+strictFields :: { run :: Prim.Int -> Prim.Int, value :: Prim.Int }
+render :: forall a. Data.Show.Show a => a -> Prim.String
+describe :: Main.Week -> Prim.String
 
 Types
+Week :: Prim.Type
+
+Synonyms
+type Week = { fri :: Prim.Int
+, mon :: Prim.Int
+, sat :: Prim.Int
+, sun :: Prim.Int
+, thu :: Prim.Int
+, tue :: Prim.Int
+, wed :: Prim.Int
+}

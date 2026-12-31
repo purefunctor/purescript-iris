@@ -6,7 +6,7 @@ import * as Iris_Effect_Environment from "../Iris.Effect.Environment/index.js";
 import { insertKey as Iris_Effect_Environment_insertKey } from "../Iris.Effect.Environment/foreign.js";
 import * as $foreign from "./foreign.js";
 function throughMonad(monadMonadDict) {
-  return (action) => /* @__PURE__ */ Control_Bind.bind(/* @__PURE__ */ monadMonadDict.Bind1())(action)((value) => /* @__PURE__ */ Control_Applicative.pure(/* @__PURE__ */ monadMonadDict.Applicative0())(value * (3 | 0) | 0));
+  return (action) => Control_Bind.bind(monadMonadDict.Bind1())(action)((value) => Control_Applicative.pure(monadMonadDict.Applicative0())(value * (3 | 0) | 0));
 }
 function program(hasCounterServicesDict) {
   return (input) => {
@@ -24,7 +24,7 @@ function program(hasCounterServicesDict) {
             tag: "Pure",
             _1: effArgument$2
           });
-          const effArgument$1 = /* @__PURE__ */ $function($result);
+          const effArgument$1 = $function($result);
           return {
             tag: "Bind",
             _1: effArgument$1(environment),
@@ -59,7 +59,7 @@ function program(hasCounterServicesDict) {
 }
 export function runOrdered($unit) {
   const environment = mark("environment")(Iris_Effect_Environment_insertKey("Main.Counter")(7 | 0)(Iris_Effect_Environment.none));
-  const stored = mark("program")({ action: /* @__PURE__ */ program({ getService: (environment$1) => environment$1["Main.Counter"] })(11 | 0) });
+  const stored = mark("program")({ action: program({ getService: (environment$1) => environment$1["Main.Counter"] })(11 | 0) });
   const $function = Iris_Effect_Eff.launch({ onUncaught: failure });
   const effArgument = stored.action;
   const $result = (environment$2) => {
@@ -96,10 +96,10 @@ const step = $foreign["step"];
 const complete = $foreign["complete"];
 const failure = $foreign["failure"];
 const mark = $foreign["mark"];
-export const provided = /* @__PURE__ */ (() => {
+export const provided = (() => {
   const $function = Iris_Effect_Eff.launch({ onUncaught: failure });
   const effArgument = Iris_Effect_Environment_insertKey("Main.Counter")(3 | 0)(Iris_Effect_Environment.none);
-  const effArgument$1 = /* @__PURE__ */ program({ getService: (environment) => environment["Main.Counter"] })(5 | 0);
+  const effArgument$1 = program({ getService: (environment) => environment["Main.Counter"] })(5 | 0);
   const $result = (environment$1) => {
     return {
       tag: "Run",

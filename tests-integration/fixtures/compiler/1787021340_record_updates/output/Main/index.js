@@ -5,7 +5,7 @@ export const model = {
     label: "before"
   }
 };
-export const updated = /* @__PURE__ */ (() => {
+export const updated = (() => {
   return {
     ...model,
     count: 1 | 0,

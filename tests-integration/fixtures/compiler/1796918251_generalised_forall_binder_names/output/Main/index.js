@@ -4,7 +4,7 @@ import * as Data_Show from "../Data.Show/index.js";
 import * as Helper from "../Helper/index.js";
 export function mapShow(functorFDict) {
   return (showADict) => {
-    return /* @__PURE__ */ Data_Functor.map(functorFDict)(/* @__PURE__ */ Data_Show.show(showADict));
+    return Data_Functor.map(functorFDict)(Data_Show.show(showADict));
   };
 }
 export function unwrapWithDefault(value) {

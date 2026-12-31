@@ -21,9 +21,9 @@ export function append(xs) {
 }
 export function callbacks(f) {
   return [
-    /* @__PURE__ */ $specialized_Library_ignore_1(f),
-    /* @__PURE__ */ $specialized_Library_ignore_1((x) => f(x + (1 | 0) | 0)),
-    /* @__PURE__ */ $specialized_Library_ignore_1((x$1) => f(x$1 + (2 | 0) | 0))
+    $specialized_Library_ignore_1(f),
+    $specialized_Library_ignore_1((x) => f(x + (1 | 0) | 0)),
+    $specialized_Library_ignore_1((x$1) => f(x$1 + (2 | 0) | 0))
   ];
 }
 export function indexed(xs) {
@@ -40,7 +40,7 @@ export function indexed(xs) {
     const len$1 = Data_Array_ST_pushImpl(7 | 0, arr);
     Data_Array_ST_pushImpl(len$1, arr);
     const $function = Library.twice(Control_Monad_ST_Internal.bindST);
-    const action = /* @__PURE__ */ $function(() => {
+    const action = $function(() => {
       return Data_Array_ST_pushImpl(8 | 0, arr);
     })((len$2) => {
       const $argument$1 = len$2 + (10 | 0) | 0;

@@ -336,7 +336,7 @@ impl Generator<'_> {
                 let value = self.render_closure(tree, writer, expression, None, context)?;
                 Ok(RenderedExpression { value, pending_evaluation: false })
             }
-            ExpressionKind::Application { function, arguments, synthetic } => {
+            ExpressionKind::Application { function, arguments, .. } => {
                 if let Some((target, forwarded, 0)) = self.forwarded_call(expression, context)
                     && forwarded.is_empty()
                 {
@@ -345,7 +345,7 @@ impl Generator<'_> {
                     return Ok(RenderedExpression { value, pending_evaluation: true });
                 }
 
-                let pure = self.annotate_pure(expression, *synthetic);
+                let pure = self.pure_partials.contains(&expression);
                 let (mut function, method) =
                     self.render_call_target(tree, writer, *function, context)?;
 
@@ -353,11 +353,7 @@ impl Generator<'_> {
                     tree.clear_call_purity(&function.value);
                 }
                 if arguments.is_empty() {
-                    let value = if pure {
-                        tree.pure_call(function.value, Vec::new())
-                    } else {
-                        tree.call(function.value, Vec::new())
-                    };
+                    let value = tree.call_with_purity(function.value, Vec::new(), pure);
                     return Ok(RenderedExpression { value, pending_evaluation: true });
                 }
                 for (index, &argument) in arguments.iter().enumerate() {
@@ -370,26 +366,22 @@ impl Generator<'_> {
                         argument,
                     )?;
                     let outermost = index + 1 == arguments.len();
-                    let value = if pure && outermost {
-                        tree.pure_call(function.value, vec![argument.value])
-                    } else {
-                        tree.call(function.value, vec![argument.value])
-                    };
+                    let value = tree.call_with_purity(
+                        function.value,
+                        vec![argument.value],
+                        pure && outermost,
+                    );
                     function = RenderedExpression { value, pending_evaluation: true };
                 }
                 Ok(function)
             }
-            ExpressionKind::UncurriedApplication { function, arguments, synthetic } => {
+            ExpressionKind::UncurriedApplication { function, arguments, .. } => {
                 if let Some(fold) = self.zip_fold(*function, arguments) {
                     return self.render_zip_fold(tree, writer, context, fold);
                 }
 
-                let pure = self.annotate_pure(expression, *synthetic);
                 let (mut function, method) =
                     self.render_call_target(tree, writer, *function, context)?;
-                if pure {
-                    tree.clear_call_purity(&function.value);
-                }
 
                 let mut values = Vec::with_capacity(arguments.len());
                 for &argument in arguments.iter() {
@@ -405,11 +397,8 @@ impl Generator<'_> {
                 }
 
                 let values = values.into_iter().map(|value| value.value).collect_vec();
-                let value = if pure {
-                    tree.pure_call(function.value, values)
-                } else {
-                    tree.call(function.value, values)
-                };
+                let pure = self.pure_partials.contains(&expression);
+                let value = tree.call_with_purity(function.value, values, pure);
                 Ok(RenderedExpression { value, pending_evaluation: true })
             }
             ExpressionKind::StyleX(stylex) => {

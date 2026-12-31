@@ -13,7 +13,7 @@ export function eqMaybe(eqADict) {
         return true;
       }
       if (left.tag === "Just" && right.tag === "Just") {
-        return /* @__PURE__ */ Data_Eq.eq(eqADict)(left._1)(right._1);
+        return Data_Eq.eq(eqADict)(left._1)(right._1);
       }
       return false;
     };
@@ -21,7 +21,7 @@ export function eqMaybe(eqADict) {
 }
 export function ordMaybe(ordADict) {
   return {
-    Eq0: () => /* @__PURE__ */ eqMaybe(/* @__PURE__ */ ordADict.Eq0()),
+    Eq0: () => eqMaybe(ordADict.Eq0()),
     compare: (left) => {
       return (right) => {
         if (left === "Nothing" && right === "Nothing") {
@@ -34,7 +34,7 @@ export function ordMaybe(ordADict) {
           return "GT";
         }
         if (left.tag === "Just" && right.tag === "Just") {
-          return /* @__PURE__ */ Data_Ord.compare(ordADict)(left._1)(right._1);
+          return Data_Ord.compare(ordADict)(left._1)(right._1);
         }
         throw $runtime.patternFailure();
       };

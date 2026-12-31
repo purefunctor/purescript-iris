@@ -11,7 +11,7 @@ export function foldableRightNestedType(bitraversablePDict) {
       return (accumulator) => {
         return (value) => {
           if (value.tag === "RightNested") {
-            return /* @__PURE__ */ Data_Bifoldable.bifoldr(/* @__PURE__ */ bitraversablePDict.Bifoldable1())((ignored) => (accumulator$1) => accumulator$1)((element) => (accumulator$2) => $function(element)(accumulator$2))(accumulator)(value._1);
+            return Data_Bifoldable.bifoldr(bitraversablePDict.Bifoldable1())((ignored) => (accumulator$1) => accumulator$1)((element) => (accumulator$2) => $function(element)(accumulator$2))(accumulator)(value._1);
           }
           throw $runtime.patternFailure();
         };
@@ -21,7 +21,7 @@ export function foldableRightNestedType(bitraversablePDict) {
       return (accumulator$3) => {
         return (value$1) => {
           if (value$1.tag === "RightNested") {
-            return /* @__PURE__ */ Data_Bifoldable.bifoldl(/* @__PURE__ */ bitraversablePDict.Bifoldable1())((accumulator$4) => (ignored$1) => accumulator$4)((accumulator$5) => (element$1) => $function$1(accumulator$5)(element$1))(accumulator$3)(value$1._1);
+            return Data_Bifoldable.bifoldl(bitraversablePDict.Bifoldable1())((accumulator$4) => (ignored$1) => accumulator$4)((accumulator$5) => (element$1) => $function$1(accumulator$5)(element$1))(accumulator$3)(value$1._1);
           }
           throw $runtime.patternFailure();
         };
@@ -31,7 +31,7 @@ export function foldableRightNestedType(bitraversablePDict) {
       return ($function$2) => {
         return (value$2) => {
           if (value$2.tag === "RightNested") {
-            return /* @__PURE__ */ Data_Bifoldable.bifoldMap(/* @__PURE__ */ bitraversablePDict.Bifoldable1())(monoidMDict)((ignored$2) => /* @__PURE__ */ Data_Monoid.mempty(monoidMDict))((element$2) => $function$2(element$2))(value$2._1);
+            return Data_Bifoldable.bifoldMap(bitraversablePDict.Bifoldable1())(monoidMDict)((ignored$2) => Data_Monoid.mempty(monoidMDict))((element$2) => $function$2(element$2))(value$2._1);
           }
           throw $runtime.patternFailure();
         };

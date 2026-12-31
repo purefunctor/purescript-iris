@@ -13,4 +13,4 @@ export function integerModulo(left) {
 export function halveAndRemainder(value) {
   return /* @__PURE__ */ $runtime.intDiv(value, 2 | 0) + /* @__PURE__ */ $runtime.intMod(value, 2 | 0) | 0;
 }
-export const partiallyAppliedDivide = /* @__PURE__ */ Data_EuclideanRing.div(Data_EuclideanRing.euclideanRingInt)(100 | 0);
+export const partiallyAppliedDivide = Data_EuclideanRing.div(Data_EuclideanRing.euclideanRingInt)(100 | 0);

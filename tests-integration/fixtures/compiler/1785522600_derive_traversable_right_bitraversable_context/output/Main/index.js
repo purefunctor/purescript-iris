@@ -16,7 +16,7 @@ export function functorRightNestedType(bifunctorPDict) {
       if ($rightNested.tag === "RightNested") {
         return {
           tag: "RightNested",
-          _1: /* @__PURE__ */ Data_Bifunctor.bimap(bifunctorPDict)((fixed) => fixed)($function)($rightNested._1)
+          _1: Data_Bifunctor.bimap(bifunctorPDict)((fixed) => fixed)($function)($rightNested._1)
         };
       } else {
         throw $runtime.patternFailure();
@@ -30,7 +30,7 @@ export function foldableRightNestedType(bifoldablePDict) {
       return (initial) => {
         return ($rightNested) => {
           if ($rightNested.tag === "RightNested") {
-            return /* @__PURE__ */ Data_Bifoldable.bifoldr(bifoldablePDict)(($int) => (accumulated) => accumulated)($function)(initial)($rightNested._1);
+            return Data_Bifoldable.bifoldr(bifoldablePDict)(($int) => (accumulated) => accumulated)($function)(initial)($rightNested._1);
           } else {
             throw $runtime.patternFailure();
           }
@@ -41,7 +41,7 @@ export function foldableRightNestedType(bifoldablePDict) {
       return (initial$1) => {
         return ($rightNested$1) => {
           if ($rightNested$1.tag === "RightNested") {
-            return /* @__PURE__ */ Data_Bifoldable.bifoldl(bifoldablePDict)((accumulated$1) => ($int$1) => accumulated$1)($function$1)(initial$1)($rightNested$1._1);
+            return Data_Bifoldable.bifoldl(bifoldablePDict)((accumulated$1) => ($int$1) => accumulated$1)($function$1)(initial$1)($rightNested$1._1);
           } else {
             throw $runtime.patternFailure();
           }
@@ -52,7 +52,7 @@ export function foldableRightNestedType(bifoldablePDict) {
       return ($function$2) => {
         return ($rightNested$2) => {
           if ($rightNested$2.tag === "RightNested") {
-            return /* @__PURE__ */ Data_Bifoldable.bifoldMap(bifoldablePDict)(monoidMDict)(($int$2) => /* @__PURE__ */ Data_Monoid.mempty(monoidMDict))($function$2)($rightNested$2._1);
+            return Data_Bifoldable.bifoldMap(bifoldablePDict)(monoidMDict)(($int$2) => Data_Monoid.mempty(monoidMDict))($function$2)($rightNested$2._1);
           } else {
             throw $runtime.patternFailure();
           }
@@ -63,21 +63,21 @@ export function foldableRightNestedType(bifoldablePDict) {
 }
 export function traversableRightNestedType(bitraversablePDict) {
   return {
-    Functor0: () => /* @__PURE__ */ functorRightNestedType(/* @__PURE__ */ bitraversablePDict.Bifunctor0()),
-    Foldable1: () => /* @__PURE__ */ foldableRightNestedType(/* @__PURE__ */ bitraversablePDict.Bifoldable1()),
+    Functor0: () => functorRightNestedType(bitraversablePDict.Bifunctor0()),
+    Foldable1: () => foldableRightNestedType(bitraversablePDict.Bifoldable1()),
     traverse: (applicativeMDict) => {
       return ($function) => {
         return (value) => {
           if (value.tag === "RightNested") {
-            return /* @__PURE__ */ Data_Functor.map(/* @__PURE__ */ (/* @__PURE__ */ applicativeMDict.Apply0()).Functor0())((field0Result) => ({
+            return Data_Functor.map(applicativeMDict.Apply0().Functor0())((field0Result) => ({
               tag: "RightNested",
               _1: field0Result
-            }))(/* @__PURE__ */ Data_Bitraversable.bitraverse(bitraversablePDict)(applicativeMDict)((unchanged) => /* @__PURE__ */ Control_Applicative.pure(applicativeMDict)(unchanged))((element) => $function(element))(value._1));
+            }))(Data_Bitraversable.bitraverse(bitraversablePDict)(applicativeMDict)((unchanged) => Control_Applicative.pure(applicativeMDict)(unchanged))((element) => $function(element))(value._1));
           }
           throw $runtime.patternFailure();
         };
       };
     },
-    sequence: (applicativeMDict$1) => (value$1) => /* @__PURE__ */ Data_Traversable.traverse(/* @__PURE__ */ traversableRightNestedType(bitraversablePDict))(applicativeMDict$1)((effect0) => effect0)(value$1)
+    sequence: (applicativeMDict$1) => (value$1) => Data_Traversable.traverse(traversableRightNestedType(bitraversablePDict))(applicativeMDict$1)((effect0) => effect0)(value$1)
   };
 }

@@ -14,15 +14,15 @@ export function read(hasBundleTagABundleDict) {
 export function reordered(hasBundleClockTagIntDict) {
   return (env) => {
     const service1Dict = hasBundleClockTagIntDict.service1;
-    return /* @__PURE__ */ read({
+    return read({
       service0: service1Dict,
       service1: service1Dict,
       service2: hasBundleClockTagIntDict.service0
     })(env);
   };
 }
-export const result = /* @__PURE__ */ (() => {
-  const env = /* @__PURE__ */ Iris_Effect_Environment_insertKey("Main.Tag")(7 | 0)(Iris_Effect_Environment_insertKey("Main.Clock")(31 | 0)(Iris_Effect_Environment.none));
+export const result = (() => {
+  const env = Iris_Effect_Environment_insertKey("Main.Tag")(7 | 0)(Iris_Effect_Environment_insertKey("Main.Clock")(31 | 0)(Iris_Effect_Environment.none));
   return {
     tag: env["Main.Tag"],
     clock: env["Main.Clock"]

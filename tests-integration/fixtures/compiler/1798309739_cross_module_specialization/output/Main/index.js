@@ -79,16 +79,16 @@ export function large(n) {
 export function membership(key) {
   return (tree) => {
     return [
-      /* @__PURE__ */ $specialized_Library_member_0(key)(tree),
-      /* @__PURE__ */ $specialized_Library_member_0(1)(tree),
-      /* @__PURE__ */ $specialized_Library_member_0(2)(tree),
-      /* @__PURE__ */ $specialized_Library_member_0(3)(tree),
-      /* @__PURE__ */ $specialized_Library_member_0(4)(tree),
-      /* @__PURE__ */ $specialized_Library_member_0(5)(tree),
-      /* @__PURE__ */ $specialized_Library_member_0(6)(tree),
-      /* @__PURE__ */ $specialized_Library_member_0(7)(tree),
-      /* @__PURE__ */ $specialized_Library_member_0(8)(tree),
-      /* @__PURE__ */ $specialized_Library_member_0(9)(tree)
+      $specialized_Library_member_0(key)(tree),
+      $specialized_Library_member_0(1)(tree),
+      $specialized_Library_member_0(2)(tree),
+      $specialized_Library_member_0(3)(tree),
+      $specialized_Library_member_0(4)(tree),
+      $specialized_Library_member_0(5)(tree),
+      $specialized_Library_member_0(6)(tree),
+      $specialized_Library_member_0(7)(tree),
+      $specialized_Library_member_0(8)(tree),
+      $specialized_Library_member_0(9)(tree)
     ];
   };
 }

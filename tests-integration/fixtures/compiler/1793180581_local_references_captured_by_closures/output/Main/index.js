@@ -33,7 +33,7 @@ export function countDown(start) {
     return steps;
   };
 }
-export const closureWrites = /* @__PURE__ */ (() => {
+export const closureWrites = (() => {
   return () => {
     let reference = 0 | 0;
     const increment = () => {

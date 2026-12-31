@@ -94,7 +94,7 @@ function $await(state) {
         const $value = {
           tag: "Waiting",
           _1: next + 1,
-          _2: /* @__PURE__ */ Data_Map_Internal.insert(Data_Ord.ordNumber)(next)((composeArgument) => /* @__PURE__ */ callback({
+          _2: Data_Map_Internal.insert(Data_Ord.ordNumber)(next)((composeArgument) => callback({
             tag: "Right",
             _1: composeArgument
           }))(waiters)
@@ -108,7 +108,7 @@ function $await(state) {
               $result = {
                 tag: "Waiting",
                 _1: section420._1,
-                _2: /* @__PURE__ */ Data_Map_Internal.delete(Data_Ord.ordNumber)(next)(section420._2)
+                _2: Data_Map_Internal.delete(Data_Ord.ordNumber)(next)(section420._2)
               };
               break $case;
             }
@@ -136,7 +136,7 @@ function $await(state) {
     };
   });
 }
-const $new = /* @__PURE__ */ (() => {
+const $new = (() => {
   const $function = (value) => value;
   const $value = {
     tag: "Waiting",

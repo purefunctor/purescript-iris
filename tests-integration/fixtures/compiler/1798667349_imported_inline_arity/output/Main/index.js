@@ -4,7 +4,7 @@ import * as Data_Semiring from "../Data.Semiring/index.js";
 import * as Data_Unit from "../Data.Unit/index.js";
 export function eager(f) {
   const $b = f(Data_Unit.unit);
-  const $function = /* @__PURE__ */ semiringIntDictAdd(1 | 0);
+  const $function = semiringIntDictAdd(1 | 0);
   return ($maybe) => {
     if ($maybe === "Nothing") {
       return $b;
@@ -16,11 +16,11 @@ export function eager(f) {
   };
 }
 export function partial(f) {
-  return Data_Maybe["maybe'"](f)(/* @__PURE__ */ semiringIntDictAdd(1 | 0));
+  return Data_Maybe["maybe'"](f)(semiringIntDictAdd(1 | 0));
 }
 export function saturated(f) {
   return (m) => {
-    const $function = /* @__PURE__ */ semiringIntDictAdd(1 | 0);
+    const $function = semiringIntDictAdd(1 | 0);
     if (m === "Nothing") {
       return f(Data_Unit.unit);
     }

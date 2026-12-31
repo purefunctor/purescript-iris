@@ -7,14 +7,14 @@ export function method(dictionary) {
   return dictionary.method;
 }
 export function routeCase(routeRouteDict) {
-  const $scrutinee = /* @__PURE__ */ method(routeRouteDict);
+  const $scrutinee = method(routeRouteDict);
   if ($scrutinee.tag === "Box") {
     return $scrutinee._1;
   }
   throw $runtime.patternFailure();
 }
 export function routeLet(routeRouteDict) {
-  const $scrutinee = /* @__PURE__ */ method(routeRouteDict);
+  const $scrutinee = method(routeRouteDict);
   if ($scrutinee.tag === "Box") {
     return $scrutinee._1;
   } else {
@@ -23,11 +23,11 @@ export function routeLet(routeRouteDict) {
 }
 export function routeGuard(routeRouteDict) {
   {
-    const $scrutinee = /* @__PURE__ */ method(routeRouteDict);
+    const $scrutinee = method(routeRouteDict);
     if ($scrutinee.tag === "Box") {
       const { _1: value } = $scrutinee;
       return value;
     }
   }
-  return /* @__PURE__ */ routeCase(routeRouteDict);
+  return routeCase(routeRouteDict);
 }

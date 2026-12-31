@@ -75,13 +75,13 @@ export const traversableCovariantRecord = /* @__PURE__ */ (() => {
     traverse: (applicativeMDict) => {
       return ($function) => {
         return (value) => {
-          const Functor0Dict = /* @__PURE__ */ (/* @__PURE__ */ applicativeMDict.Apply0()).Functor0();
+          const Functor0Dict = applicativeMDict.Apply0().Functor0();
           if (value.tag === "CovariantRecord") {
             const { _1: field0 } = value;
-            return /* @__PURE__ */ Data_Functor.map(Functor0Dict)((field0Result) => ({
+            return Data_Functor.map(Functor0Dict)((field0Result) => ({
               tag: "CovariantRecord",
               _1: field0Result
-            }))(/* @__PURE__ */ Data_Functor.map(Functor0Dict)((recordField0) => {
+            }))(Data_Functor.map(Functor0Dict)((recordField0) => {
               return {
                 ...field0,
                 value: recordField0
@@ -92,7 +92,7 @@ export const traversableCovariantRecord = /* @__PURE__ */ (() => {
         };
       };
     },
-    sequence: (applicativeMDict$1) => (value$1) => /* @__PURE__ */ Data_Traversable.traverse(traversableCovariantRecord)(applicativeMDict$1)((effect0) => effect0)(value$1)
+    sequence: (applicativeMDict$1) => (value$1) => Data_Traversable.traverse(traversableCovariantRecord)(applicativeMDict$1)((effect0) => effect0)(value$1)
   };
 })();
 export const bifunctorBivariantRecord = /* @__PURE__ */ (() => {

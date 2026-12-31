@@ -29,7 +29,7 @@ export const contravariantTripleNegative = /* @__PURE__ */ (() => {
       if (value.tag === "TripleNegative") {
         return {
           tag: "TripleNegative",
-          _1: /* @__PURE__ */ contravariantPredicateDictCmap((element) => /* @__PURE__ */ contravariantPredicateDictCmap((element$1) => /* @__PURE__ */ contravariantPredicateDictCmap((element$2) => $function(element$2))(element$1))(element))(value._1)
+          _1: contravariantPredicateDictCmap((element) => contravariantPredicateDictCmap((element$1) => contravariantPredicateDictCmap((element$2) => $function(element$2))(element$1))(element))(value._1)
         };
       }
       throw $runtime.patternFailure();

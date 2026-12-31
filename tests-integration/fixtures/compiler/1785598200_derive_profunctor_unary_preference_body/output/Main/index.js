@@ -45,7 +45,7 @@ export const profunctorNestedRightType = /* @__PURE__ */ (() => {
         if (value.tag === "NestedRight") {
           return {
             tag: "NestedRight",
-            _1: /* @__PURE__ */ Data_Functor.map(functorFunction)((element) => secondFunction(element))(value._1)
+            _1: Data_Functor.map(functorFunction)((element) => secondFunction(element))(value._1)
           };
         }
         throw $runtime.patternFailure();

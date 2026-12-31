@@ -5,7 +5,7 @@ import { bindE as Effect_bindE } from "../Effect/foreign.js";
 import * as $foreign from "./foreign.js";
 export function computedBind($unit) {
   const $value = Data_Unit.unit;
-  return /* @__PURE__ */ Effect_bindE(() => {
+  return Effect_bindE(() => {
     return $value;
   })(makeContinuation(Data_Unit.unit));
 }

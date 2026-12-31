@@ -15,9 +15,9 @@ export function unusedDictionary(value) {
   return value + (1 | 0) | 0;
 }
 export function forwardedDictionary(value) {
-  return /* @__PURE__ */ positive({})(value);
+  return positive({})(value);
 }
 export function forwardedCrash(value) {
-  return /* @__PURE__ */ Partial__crashWith("crashed with " + /* @__PURE__ */ Data_Show_showIntImpl(value));
+  return Partial__crashWith("crashed with " + Data_Show_showIntImpl(value));
 }
-export const extraArguments = /* @__PURE__ */ ((left) => (right) => /* @__PURE__ */ positive({})(left) + right | 0)(10 | 0);
+export const extraArguments = /* @__PURE__ */ ((left) => (right) => positive({})(left) + right | 0)(10 | 0);

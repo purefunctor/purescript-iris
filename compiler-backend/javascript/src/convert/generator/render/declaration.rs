@@ -137,7 +137,7 @@ pub(super) fn render_value_declarations(
         if cyclic {
             initializer_cycle.push(declaration.global.id);
             let source_name = declaration_source_name(writer, declaration);
-            writer.constant_iife(name, source_name, exported, |writer| {
+            writer.constant_iife(name, source_name, exported, false, |writer| {
                 writer.throw_error(INITIALIZER_CYCLE_MESSAGE);
             });
             continue;
@@ -155,7 +155,8 @@ pub(super) fn render_value_declarations(
             writer.constant(tree, name, value, exported);
         } else {
             let source_name = declaration_source_name(writer, declaration);
-            writer.constant_iife(name, source_name, exported, |writer| {
+            let pure = generator.pure_partials.contains(&expression);
+            writer.constant_iife(name, source_name, exported, pure, |writer| {
                 generator.render_expression(
                     tree,
                     writer,

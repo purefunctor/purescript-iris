@@ -21,7 +21,7 @@ export const ordBox = /* @__PURE__ */ (() => {
     compare: (left) => {
       return (right) => {
         if (left.tag === "Box" && right.tag === "Box") {
-          const left$1 = /* @__PURE__ */ Data_Ord.compare(Data_Ord.ordInt)(left._1.value)(right._1.value);
+          const left$1 = Data_Ord.compare(Data_Ord.ordInt)(left._1.value)(right._1.value);
           let $result;
           $case: {
             if (left$1 === "EQ") {

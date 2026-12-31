@@ -17,7 +17,7 @@ export const annotated = (() => {
   }
   throw $runtime.patternFailure();
 })();
-export const withFallback = /* @__PURE__ */ (() => {
+export const withFallback = (() => {
   {
     if (false) {
       return 1 | 0;

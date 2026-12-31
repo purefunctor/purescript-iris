@@ -3,4 +3,4 @@ export const apply = $foreign["apply"];
 export const identity = $foreign["identity"];
 export const constrainedValue = $foreign["constrainedValue"];
 export const consumeConstrained = $foreign["consumeConstrained"];
-export const constrainedSubtree = apply(consumeConstrained)((firstIntDict) => apply(identity)(/* @__PURE__ */ constrainedValue(firstIntDict)));
+export const constrainedSubtree = apply(consumeConstrained)((firstIntDict) => apply(identity)(constrainedValue(firstIntDict)));

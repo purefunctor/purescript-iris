@@ -1,4 +1,4 @@
-export const freshEffect = /* @__PURE__ */ (() => {
+export const freshEffect = (() => {
   const $value = () => {
     return 1 | 0;
   };
@@ -6,7 +6,7 @@ export const freshEffect = /* @__PURE__ */ (() => {
     return { value: $value };
   };
 })();
-export const freshFunction = /* @__PURE__ */ (() => {
+export const freshFunction = (() => {
   const $value = (x) => x + (1 | 0) | 0;
   return () => {
     return { value: $value };

@@ -44,7 +44,7 @@ export function run(f) {
 }
 export function composed(x) {
   const partial = Receiver.partial;
-  return /* @__PURE__ */ partial(x + (1 | 0) | 0);
+  return partial(x + (1 | 0) | 0);
 }
 export function addLimit(x) {
   return x + Receiver.limit | 0;

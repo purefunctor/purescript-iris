@@ -42,4 +42,4 @@ export const literalAppend = [
   2 | 0,
   3 | 0
 ];
-export const partiallyAppliedAppend = /* @__PURE__ */ Data_Semigroup.append(Data_Semigroup.semigroupArray)([0 | 0]);
+export const partiallyAppliedAppend = Data_Semigroup.append(Data_Semigroup.semigroupArray)([0 | 0]);

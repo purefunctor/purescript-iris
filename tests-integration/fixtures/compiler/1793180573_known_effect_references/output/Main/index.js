@@ -25,7 +25,7 @@ export function incrementCounter(counter) {
 }
 export function addToField(step) {
   return (state) => {
-    const modifyFunction = /* @__PURE__ */ Data_Semiring.add(Data_Semiring.semiringInt)(step);
+    const modifyFunction = Data_Semiring.add(Data_Semiring.semiringInt)(step);
     const modifyReference = state.counter;
     return () => {
       const value = modifyReference.value;

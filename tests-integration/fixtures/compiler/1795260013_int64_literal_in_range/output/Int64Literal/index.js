@@ -2,7 +2,7 @@ import * as Data_Symbol from "../Data.Symbol/index.js";
 export function int64Digits(int64RangeNDict) {
   return (toStringNDigitsDict) => {
     return (isSymbolDigitsDict) => {
-      return /* @__PURE__ */ Data_Symbol.reflectSymbol(isSymbolDigitsDict)("Proxy");
+      return Data_Symbol.reflectSymbol(isSymbolDigitsDict)("Proxy");
     };
   };
 }

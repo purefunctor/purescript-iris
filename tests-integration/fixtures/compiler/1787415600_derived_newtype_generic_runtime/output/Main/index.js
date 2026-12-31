@@ -12,7 +12,7 @@ export const Pair = ($value0) => ($value1) => ({
   _2: $value1
 });
 export function roundTrip(value) {
-  return /* @__PURE__ */ Data_Generic_Rep.to(genericChoiceSumConstructorNoArgumentsSumConstructorArgumentIntConstructorProductArgumentIntArgumentInt)(/* @__PURE__ */ Data_Generic_Rep.from(genericChoiceSumConstructorNoArgumentsSumConstructorArgumentIntConstructorProductArgumentIntArgumentInt)(value));
+  return Data_Generic_Rep.to(genericChoiceSumConstructorNoArgumentsSumConstructorArgumentIntConstructorProductArgumentIntArgumentInt)(Data_Generic_Rep.from(genericChoiceSumConstructorNoArgumentsSumConstructorArgumentIntConstructorProductArgumentIntArgumentInt)(value));
 }
 export const newtypeIdentifierInt = { Coercible0: () => ({}) };
 export const wrapped = 42 | 0;
@@ -84,6 +84,6 @@ export const pairRoundTrip = {
   _2: 8 | 0
 };
 export const genericVoidNoConstructors = {
-  to: (value) => /* @__PURE__ */ Data_Generic_Rep.to(genericVoidNoConstructors)(value),
-  from: (value$1) => /* @__PURE__ */ Data_Generic_Rep.from(genericVoidNoConstructors)(value$1)
+  to: (value) => Data_Generic_Rep.to(genericVoidNoConstructors)(value),
+  from: (value$1) => Data_Generic_Rep.from(genericVoidNoConstructors)(value$1)
 };

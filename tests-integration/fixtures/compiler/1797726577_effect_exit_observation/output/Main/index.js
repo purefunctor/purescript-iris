@@ -47,7 +47,7 @@ function interrupt(wait) {
                               return {
                                 tag: "Run",
                                 _1: () => {
-                                  const effArgument$2 = /* @__PURE__ */ Control_Apply.applySecond(Effect.applyEffect)(report("throw"))(Effect_Exception.throw("boom"));
+                                  const effArgument$2 = Control_Apply.applySecond(Effect.applyEffect)(report("throw"))(Effect_Exception.throw("boom"));
                                   const value = effArgument$2();
                                   return {
                                     tag: "Pure",
@@ -89,7 +89,7 @@ function interrupt(wait) {
                                               return {
                                                 tag: "Run",
                                                 _1: () => {
-                                                  const effArgument$6 = /* @__PURE__ */ ((composeArgument$1) => /* @__PURE__ */ report(/* @__PURE__ */ describe(composeArgument$1)))(composeArgument);
+                                                  const effArgument$6 = ((composeArgument$1) => report(describe(composeArgument$1)))(composeArgument);
                                                   const value$1 = effArgument$6();
                                                   return {
                                                     tag: "Pure",
@@ -102,7 +102,7 @@ function interrupt(wait) {
                                         }
                                       };
                                     };
-                                    const effArgument$4 = /* @__PURE__ */ $function(Iris_Effect_Eff.fork($result$1));
+                                    const effArgument$4 = $function(Iris_Effect_Eff.fork($result$1));
                                     const join = ($unit$1) => {
                                       const effArgument$7 = Iris_Effect_Deferred.complete(gate)(Data_Unit.unit);
                                       const $value = {
@@ -136,7 +136,7 @@ function interrupt(wait) {
                                                                   return {
                                                                     tag: "Run",
                                                                     _1: () => {
-                                                                      const effArgument$11 = /* @__PURE__ */ ((composeArgument$3) => /* @__PURE__ */ report(/* @__PURE__ */ describe(composeArgument$3)))(composeArgument$2);
+                                                                      const effArgument$11 = ((composeArgument$3) => report(describe(composeArgument$3)))(composeArgument$2);
                                                                       const value$2 = effArgument$11();
                                                                       return {
                                                                         tag: "Pure",
@@ -168,11 +168,11 @@ function interrupt(wait) {
                                         _1: effArgument$4(environment),
                                         _2: (value$3) => ({
                                           tag: "Run",
-                                          _1: () => (/* @__PURE__ */ join(value$3))()
+                                          _1: () => join(value$3)()
                                         })
                                       };
                                     } else {
-                                      return (/* @__PURE__ */ join(Data_Unit.unit))();
+                                      return join(Data_Unit.unit)();
                                     }
                                   }
                                 };
@@ -188,7 +188,7 @@ function interrupt(wait) {
             };
           }
         };
-      })((composeArgument$4) => /* @__PURE__ */ report(/* @__PURE__ */ describe(composeArgument$4)));
+      })((composeArgument$4) => report(describe(composeArgument$4)));
       return () => {
         $action();
         return Data_Unit.unit;
@@ -197,8 +197,8 @@ function interrupt(wait) {
   };
 }
 export const joinInterrupted = /* @__PURE__ */ interrupt(Iris_Effect_Eff.join);
-export const awaitInterrupted = /* @__PURE__ */ (() => {
-  const composeOuter = /* @__PURE__ */ Data_Functor.void(Iris_Effect_Eff.functorEff);
-  const $result = (composeArgument) => /* @__PURE__ */ composeOuter(/* @__PURE__ */ Iris_Effect_Eff.await(composeArgument));
+export const awaitInterrupted = (() => {
+  const composeOuter = Data_Functor.void(Iris_Effect_Eff.functorEff);
+  const $result = (composeArgument) => composeOuter(Iris_Effect_Eff.await(composeArgument));
   return interrupt($result);
 })();

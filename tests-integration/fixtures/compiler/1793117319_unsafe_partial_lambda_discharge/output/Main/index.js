@@ -8,10 +8,10 @@ export function positive(partialDict) {
   };
 }
 export function unsafePositive(value) {
-  return /* @__PURE__ */ positive({})(value);
+  return positive({})(value);
 }
 export function unsafePositiveApplied(value) {
-  return /* @__PURE__ */ positive({})(value);
+  return positive({})(value);
 }
 export function unsafeLambda($int) {
   if ($int === (1 | 0)) {

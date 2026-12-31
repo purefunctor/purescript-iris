@@ -8,9 +8,9 @@ export function combine(dictionary) {
   return dictionary.combine;
 }
 export function operatorName(combineADict) {
-  return /* @__PURE__ */ combine(combineADict);
+  return combine(combineADict);
 }
 export function operatorApplication(combineADict) {
-  return (left) => (right) => /* @__PURE__ */ combine(combineADict)(left)(right);
+  return (left) => (right) => combine(combineADict)(left)(right);
 }
 export const constructorOperator = Cons;

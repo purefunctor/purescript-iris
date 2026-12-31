@@ -65,7 +65,7 @@ export function run(report) {
               return {
                 tag: "Run",
                 _1: () => {
-                  const effArgument$1 = report$1("nested forks " + /* @__PURE__ */ Data_Show_showIntImpl(forked));
+                  const effArgument$1 = report$1("nested forks " + Data_Show_showIntImpl(forked));
                   effArgument$1();
                   const effArgument$2 = countdown(1e5 | 0);
                   return {
@@ -75,7 +75,7 @@ export function run(report) {
                       return {
                         tag: "Run",
                         _1: () => {
-                          const effArgument$3 = report$1("binds " + /* @__PURE__ */ Data_Show_showIntImpl(counted));
+                          const effArgument$3 = report$1("binds " + Data_Show_showIntImpl(counted));
                           const value = effArgument$3();
                           return {
                             tag: "Pure",

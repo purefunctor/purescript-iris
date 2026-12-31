@@ -31,10 +31,10 @@ export function combinedInstance(leftDict) {
 }
 export const observe = $foreign["observe"];
 export const seed = {};
-export const result = /* @__PURE__ */ (() => {
+export const result = (() => {
   const leftNextDict = leftNext({})(leftNext({})(leftNext({})(leftNext({})(leftNext({})(leftNext({})(leftNext({})(leftNext({})(leftNext({})(leftNext({})(leftNext({})(leftNext({})(leftNext({})(leftNext({})(leftNext({})(leftNext({})(leftNext({})(leftNext({})(leftNext({})(leftNext({})(leftNext({})(leftNext({})(leftNext({})(leftNext({})(leftNext({})(leftNext({})(leftNext({})(leftNext({})(leftNext({})(leftNext({})(leftZero(seed)))))))))))))))))))))))))))))));
   const leftNextDict$1 = { left: 0 | 0 };
   const rightNextDict = rightNext({})(rightNext({})(rightNext({})(rightNext({})(rightNext({})(rightNext({})(rightNext({})(rightNext({})(rightNext({})(rightNext({})(rightNext({})(rightNext({})(rightNext({})(rightNext({})(rightNext({})(rightNext({})(rightNext({})(rightNext({})(rightNext({})(rightNext({})(rightNext({})(rightNext({})(rightNext({})(rightNext({})(rightNext({})(rightNext({})(rightNext({})(rightNext({})(rightNext({})(rightNext({})(rightZero(seed)))))))))))))))))))))))))))))));
   const $result = { combined: 0 | 0 };
-  return /* @__PURE__ */ combined($result);
+  return combined($result);
 })();

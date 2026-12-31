@@ -54,8 +54,8 @@ export const ordColour = /* @__PURE__ */ (() => {
 export const eqName = { eq: (left) => (right) => left === right };
 export const ordName = {
   Eq0: () => eqName,
-  compare: (left) => (right) => /* @__PURE__ */ Data_Ord.compare(Data_Ord.ordString)(left)(right)
+  compare: (left) => (right) => Data_Ord.compare(Data_Ord.ordString)(left)(right)
 };
 export const eqVoid = { eq: (left) => (right) => false };
 export const sameColour = true;
-export const sameName = true && /* @__PURE__ */ Data_Ord.lessThan(ordName)("Alice")("Bob");
+export const sameName = true && Data_Ord.lessThan(ordName)("Alice")("Bob");

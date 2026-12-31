@@ -8,7 +8,7 @@ import * as Iris_Effect_Eff from "../Iris.Effect.Eff/index.js";
 import { showIntImpl as Data_Show_showIntImpl } from "../Data.Show/foreign.js";
 function describe(section59) {
   if (section59.tag === "Succeeded") {
-    return "succeeded " + /* @__PURE__ */ Data_Show_showIntImpl(section59._1);
+    return "succeeded " + Data_Show_showIntImpl(section59._1);
   }
   if (section59.tag === "Failed") {
     return "failed " + section59._1;

@@ -78,8 +78,8 @@ export function bifunctorWrapBothTypeType(functorFDict) {
           if (value.tag === "WrapBoth") {
             return {
               tag: "WrapBoth",
-              _1: /* @__PURE__ */ Data_Functor.map(functorFDict)((element) => firstFunction(element))(value._1),
-              _2: /* @__PURE__ */ Data_Functor.map(functorGDict)((element$1) => secondFunction(element$1))(value._2)
+              _1: Data_Functor.map(functorFDict)((element) => firstFunction(element))(value._1),
+              _2: Data_Functor.map(functorGDict)((element$1) => secondFunction(element$1))(value._2)
             };
           }
           throw $runtime.patternFailure();
@@ -225,7 +225,7 @@ export const bifunctorOneSided = /* @__PURE__ */ (() => {
         if (value.tag === "OneSidedSecond") {
           return {
             tag: "OneSidedSecond",
-            _1: /* @__PURE__ */ Data_Functor.map(functorTuple)((element) => secondFunction(element))(value._1)
+            _1: Data_Functor.map(functorTuple)((element) => secondFunction(element))(value._1)
           };
         }
         throw $runtime.patternFailure();
@@ -354,7 +354,7 @@ export const bifunctorNestedTripleLastType = /* @__PURE__ */ (() => {
         if (value.tag === "NestedTripleLast") {
           return {
             tag: "NestedTripleLast",
-            _1: /* @__PURE__ */ Data_Functor.map(functorTriple)((element) => secondFunction(element))(value._1)
+            _1: Data_Functor.map(functorTriple)((element) => secondFunction(element))(value._1)
           };
         }
         throw $runtime.patternFailure();

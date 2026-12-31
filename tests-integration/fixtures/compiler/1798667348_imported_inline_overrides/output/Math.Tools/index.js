@@ -6,5 +6,5 @@ export function double(x) {
   return x * (2 | 0) | 0;
 }
 export function render(showADict) {
-  return (x) => (suffix) => /* @__PURE__ */ Data_Show.show(showADict)(x) + suffix;
+  return (x) => (suffix) => Data_Show.show(showADict)(x) + suffix;
 }

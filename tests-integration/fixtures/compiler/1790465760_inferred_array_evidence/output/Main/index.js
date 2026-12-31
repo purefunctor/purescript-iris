@@ -38,7 +38,7 @@ export function extract(dictionary) {
   return dictionary.extract;
 }
 export function test2(partialDict) {
-  return [/* @__PURE__ */ extract(extractChoice), ($choice) => {
+  return [extract(extractChoice), ($choice) => {
     if ($choice.tag === "Chosen") {
       return 29 | 0;
     } else {

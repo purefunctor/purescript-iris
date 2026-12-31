@@ -1,8 +1,8 @@
 import * as Control_Applicative from "../Control.Applicative/index.js";
 function test_(applicativeFDict) {
-  return /* @__PURE__ */ Control_Applicative.pure(applicativeFDict)(1 | 0);
+  return Control_Applicative.pure(applicativeFDict)(1 | 0);
 }
-export const test = /* @__PURE__ */ (() => {
+export const test = (() => {
   return () => {
     return 1 | 0;
   };

@@ -15,7 +15,7 @@ export function forConstruction(counter) {
     const $actions = [];
     for (let $index = $length - 1; $index >= 0; $index--) {
       const element = $array[$index];
-      const $function = mark("element " + /* @__PURE__ */ Data_Show_showIntImpl(element));
+      const $function = mark("element " + Data_Show_showIntImpl(element));
       $actions.push($function(() => {
         const section124 = counter.value;
         const $value = section124 + element | 0;
@@ -69,7 +69,7 @@ export function traverseResults(counter) {
   };
 }
 export function traversePartial(counter) {
-  return /* @__PURE__ */ Data_Foldable.traverse_(Effect.applicativeEffect)(Data_Foldable.foldableArray)((element) => {
+  return Data_Foldable.traverse_(Effect.applicativeEffect)(Data_Foldable.foldableArray)((element) => {
     return () => {
       const section237 = counter.value;
       const $value = section237 + element | 0;
@@ -158,7 +158,7 @@ export function stSum(elements) {
   });
 }
 export const mark = $foreign["mark"];
-export const fresh = /* @__PURE__ */ (() => {
+export const fresh = (() => {
   return () => {
     return { value: 0 | 0 };
   };

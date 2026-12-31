@@ -401,7 +401,7 @@ export function killWithThrowingCanceler(report) {
   };
 }
 export function liftEffectDefect(report) {
-  const $action = Iris_Effect_Eff.run(die("action"))((composeArgument) => /* @__PURE__ */ report(/* @__PURE__ */ describe(composeArgument)));
+  const $action = Iris_Effect_Eff.run(die("action"))((composeArgument) => report(describe(composeArgument)));
   return () => {
     $action();
     return Data_Unit.unit;
@@ -418,7 +418,7 @@ export function serviceStartupDefect(report) {
         };
       }
     };
-  })((composeArgument) => /* @__PURE__ */ report(/* @__PURE__ */ describe(composeArgument)));
+  })((composeArgument) => report(describe(composeArgument)));
   return () => {
     $action();
     return Data_Unit.unit;
@@ -451,11 +451,11 @@ export function forkServiceStartupDefect(report) {
       if (parent.tag === "Succeeded") {
         const { _1: child } = parent;
         const $function = Iris_Effect_Eff.run(Iris_Effect_Eff.await(child));
-        const composeOuter = /* @__PURE__ */ Data_Semigroup.append(Data_Semigroup.semigroupString)("child ");
+        const composeOuter = Data_Semigroup.append(Data_Semigroup.semigroupString)("child ");
         const composeInner = (composeArgument) => {
-          return /* @__PURE__ */ composeOuter(/* @__PURE__ */ describeAwaited(composeArgument));
+          return composeOuter(describeAwaited(composeArgument));
         };
-        const $result$1 = (composeArgument$1) => /* @__PURE__ */ report(/* @__PURE__ */ composeInner(composeArgument$1));
+        const $result$1 = (composeArgument$1) => report(composeInner(composeArgument$1));
         const $action$1 = $function($result$1);
         $action$1();
         return Data_Unit.unit;
@@ -469,7 +469,7 @@ export function forkServiceStartupDefect(report) {
   };
 }
 export function finallyServiceStartupDefect(report) {
-  const release = /* @__PURE__ */ Data_Functor.void(Iris_Effect_Eff.functorEff)((environment) => {
+  const release = Data_Functor.void(Iris_Effect_Eff.functorEff)((environment) => {
     return {
       tag: "Run",
       _1: () => {
@@ -489,7 +489,7 @@ export function finallyServiceStartupDefect(report) {
       }
     };
   };
-  const $result = Iris_Effect_Eff.run($result$1)((composeArgument) => /* @__PURE__ */ report(/* @__PURE__ */ describe(composeArgument)));
+  const $result = Iris_Effect_Eff.run($result$1)((composeArgument) => report(describe(composeArgument)));
   return () => {
     $result();
     return Data_Unit.unit;
@@ -522,7 +522,7 @@ function resumeAfterCallback(report, label, callback) {
       $case: {
         if (exit.tag === "Succeeded" && exit._1.tag === "Succeeded") {
           const { _1: value } = exit._1;
-          $result = label + (": awaited succeeded " + /* @__PURE__ */ Data_Show_showIntImpl(value));
+          $result = label + (": awaited succeeded " + Data_Show_showIntImpl(value));
           break $case;
         }
         $result = label + (": " + describeAwaited(exit));
@@ -556,7 +556,7 @@ const throwHostile = $foreign["throwHostile"];
 const setTimeout = $foreign["setTimeout"];
 const clearTimeout = $foreign["clearTimeout"];
 const startupEnvironment = $foreign["startupEnvironment"];
-export const superviseChildDefect = /* @__PURE__ */ (() => {
+export const superviseChildDefect = (() => {
   const $action = Iris_Effect_Eff.run(Iris_Effect_Eff.supervise(Iris_Effect_Eff.fork(die("child"))))(ignoreExit);
   return () => {
     $action();

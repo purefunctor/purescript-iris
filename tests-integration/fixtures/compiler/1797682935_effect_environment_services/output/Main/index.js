@@ -36,7 +36,7 @@ function lookup(hasPoolServicesDict) {
         _1: () => {
           const getService = hasPoolServicesDict.getService;
           const name = getService(environment);
-          const $result = name + ("#" + /* @__PURE__ */ Data_Show_showIntImpl(bookId));
+          const $result = name + ("#" + Data_Show_showIntImpl(bookId));
           return {
             tag: "Pure",
             _1: $result
@@ -69,7 +69,7 @@ function live(hasBundlePoolMetricsServicesDict) {
 function title(hasCatalogueServicesDict) {
   return (bookId) => {
     const $function = Iris_Effect_Eff.within(hasCatalogueServicesDict)(newtypeCatalogueEnvironmentServices);
-    const effArgument = /* @__PURE__ */ record({ getService: (environment) => environment["Main.Metrics"] });
+    const effArgument = record({ getService: (environment) => environment["Main.Metrics"] });
     const $result = (environment$1) => {
       return {
         tag: "Run",
@@ -83,7 +83,7 @@ function title(hasCatalogueServicesDict) {
                 _1: () => {
                   return {
                     tag: "Pure",
-                    _1: environment$1["Main.Pool"] + ("#" + /* @__PURE__ */ Data_Show_showIntImpl(bookId))
+                    _1: environment$1["Main.Pool"] + ("#" + Data_Show_showIntImpl(bookId))
                   };
                 }
               };
@@ -92,14 +92,14 @@ function title(hasCatalogueServicesDict) {
         }
       };
     };
-    return /* @__PURE__ */ $function($result);
+    return $function($result);
   };
 }
 export function run(report) {
   return () => {
     const lookups = { value: 0 | 0 };
-    const environment = /* @__PURE__ */ Iris_Effect_Environment_insertKey("Main.Metrics")(lookups)(Iris_Effect_Environment_insertKey("Main.Unrelated")(0 | 0)(Iris_Effect_Environment.none));
-    const effArgument = /* @__PURE__ */ Iris_Effect_Environment_insertKey("Main.Pool")("primary")(environment);
+    const environment = Iris_Effect_Environment_insertKey("Main.Metrics")(lookups)(Iris_Effect_Environment_insertKey("Main.Unrelated")(0 | 0)(Iris_Effect_Environment.none));
+    const effArgument = Iris_Effect_Environment_insertKey("Main.Pool")("primary")(environment);
     const effArgument$1 = (environment$1) => {
       return {
         tag: "Run",
@@ -129,8 +129,8 @@ export function run(report) {
               return {
                 tag: "Run",
                 _1: () => {
-                  const effArgument$2 = /* @__PURE__ */ Iris_Effect_Environment_insertKey("Main.Catalogue")(catalogue)(Iris_Effect_Environment_insertKey("Main.Pool")("shadow")(Iris_Effect_Environment.none));
-                  const effArgument$3 = /* @__PURE__ */ title({ getService: (environment$3) => environment$3["Main.Catalogue"] })(1 | 0);
+                  const effArgument$2 = Iris_Effect_Environment_insertKey("Main.Catalogue")(catalogue)(Iris_Effect_Environment_insertKey("Main.Pool")("shadow")(Iris_Effect_Environment.none));
+                  const effArgument$3 = title({ getService: (environment$3) => environment$3["Main.Catalogue"] })(1 | 0);
                   return {
                     tag: "Bind",
                     _1: effArgument$3(effArgument$2),
@@ -138,7 +138,7 @@ export function run(report) {
                       return {
                         tag: "Run",
                         _1: () => {
-                          const effArgument$4 = /* @__PURE__ */ title({ getService: (environment$4) => environment$4["Main.Catalogue"] })(2 | 0);
+                          const effArgument$4 = title({ getService: (environment$4) => environment$4["Main.Catalogue"] })(2 | 0);
                           return {
                             tag: "Bind",
                             _1: effArgument$4(effArgument$2),
@@ -170,7 +170,7 @@ export function run(report) {
     const $action = Iris_Effect_Eff.run(program)(($exit) => {
       return () => {
         const count = lookups.value;
-        return report("lookups " + /* @__PURE__ */ Data_Show_showIntImpl(count))();
+        return report("lookups " + Data_Show_showIntImpl(count))();
       };
     });
     $action();

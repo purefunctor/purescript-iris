@@ -127,12 +127,12 @@ export function killDetached(report) {
 }
 export function forkDuringCleanup(report) {
   const forking = Iris_Effect_Eff.async(($function) => {
-    const $value = /* @__PURE__ */ Data_Functor.void(Iris_Effect_Eff.functorEff)(Iris_Effect_Eff.fork(mark(report, "escaped")));
+    const $value = Data_Functor.void(Iris_Effect_Eff.functorEff)(Iris_Effect_Eff.fork(mark(report, "escaped")));
     return () => {
       return $value;
     };
   });
-  const $result = Iris_Effect_Eff.run(Iris_Effect_Eff.supervise(/* @__PURE__ */ Data_Functor.void(Iris_Effect_Eff.functorEff)(Iris_Effect_Eff.fork(forking))))(reportExit(report));
+  const $result = Iris_Effect_Eff.run(Iris_Effect_Eff.supervise(Data_Functor.void(Iris_Effect_Eff.functorEff)(Iris_Effect_Eff.fork(forking))))(reportExit(report));
   return () => {
     $result();
     return Data_Unit.unit;
@@ -222,7 +222,7 @@ function scopedScenario(report, killParent, body) {
     const childLabels = $action$2();
     const $action$3 = registered("grandchild", grandchildRelease);
     const grandchildLabels = $action$3();
-    const $action$4 = report("registered " + /* @__PURE__ */ Data_Show_showArrayImpl(Data_Show_showStringImpl)([...childLabels, ...grandchildLabels]));
+    const $action$4 = report("registered " + Data_Show_showArrayImpl(Data_Show_showStringImpl)([...childLabels, ...grandchildLabels]));
     $action$4();
     const $action$5 = release(report, "child", childRelease);
     $action$5();

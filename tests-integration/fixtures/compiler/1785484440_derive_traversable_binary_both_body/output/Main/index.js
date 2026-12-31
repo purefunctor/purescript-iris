@@ -14,7 +14,7 @@ export function functorDuplicateType(bifunctorPDict) {
       if ($duplicate.tag === "Duplicate") {
         return {
           tag: "Duplicate",
-          _1: /* @__PURE__ */ Data_Bifunctor.bimap(bifunctorPDict)($function)($function)($duplicate._1)
+          _1: Data_Bifunctor.bimap(bifunctorPDict)($function)($function)($duplicate._1)
         };
       } else {
         throw $runtime.patternFailure();
@@ -28,7 +28,7 @@ export function foldableDuplicateType(bifoldablePDict) {
       return (initial) => {
         return ($duplicate) => {
           if ($duplicate.tag === "Duplicate") {
-            return /* @__PURE__ */ Data_Bifoldable.bifoldr(bifoldablePDict)($function)($function)(initial)($duplicate._1);
+            return Data_Bifoldable.bifoldr(bifoldablePDict)($function)($function)(initial)($duplicate._1);
           } else {
             throw $runtime.patternFailure();
           }
@@ -39,7 +39,7 @@ export function foldableDuplicateType(bifoldablePDict) {
       return (initial$1) => {
         return ($duplicate$1) => {
           if ($duplicate$1.tag === "Duplicate") {
-            return /* @__PURE__ */ Data_Bifoldable.bifoldl(bifoldablePDict)($function$1)($function$1)(initial$1)($duplicate$1._1);
+            return Data_Bifoldable.bifoldl(bifoldablePDict)($function$1)($function$1)(initial$1)($duplicate$1._1);
           } else {
             throw $runtime.patternFailure();
           }
@@ -50,7 +50,7 @@ export function foldableDuplicateType(bifoldablePDict) {
       return ($function$2) => {
         return ($duplicate$2) => {
           if ($duplicate$2.tag === "Duplicate") {
-            return /* @__PURE__ */ Data_Bifoldable.bifoldMap(bifoldablePDict)(monoidMDict)($function$2)($function$2)($duplicate$2._1);
+            return Data_Bifoldable.bifoldMap(bifoldablePDict)(monoidMDict)($function$2)($function$2)($duplicate$2._1);
           } else {
             throw $runtime.patternFailure();
           }
@@ -61,21 +61,21 @@ export function foldableDuplicateType(bifoldablePDict) {
 }
 export function traversableDuplicateType(bitraversablePDict) {
   return {
-    Functor0: () => /* @__PURE__ */ functorDuplicateType(/* @__PURE__ */ bitraversablePDict.Bifunctor0()),
-    Foldable1: () => /* @__PURE__ */ foldableDuplicateType(/* @__PURE__ */ bitraversablePDict.Bifoldable1()),
+    Functor0: () => functorDuplicateType(bitraversablePDict.Bifunctor0()),
+    Foldable1: () => foldableDuplicateType(bitraversablePDict.Bifoldable1()),
     traverse: (applicativeMDict) => {
       return ($function) => {
         return (value) => {
           if (value.tag === "Duplicate") {
-            return /* @__PURE__ */ Data_Functor.map(/* @__PURE__ */ (/* @__PURE__ */ applicativeMDict.Apply0()).Functor0())((field0Result) => ({
+            return Data_Functor.map(applicativeMDict.Apply0().Functor0())((field0Result) => ({
               tag: "Duplicate",
               _1: field0Result
-            }))(/* @__PURE__ */ Data_Bitraversable.bitraverse(bitraversablePDict)(applicativeMDict)((element) => $function(element))((element$1) => $function(element$1))(value._1));
+            }))(Data_Bitraversable.bitraverse(bitraversablePDict)(applicativeMDict)((element) => $function(element))((element$1) => $function(element$1))(value._1));
           }
           throw $runtime.patternFailure();
         };
       };
     },
-    sequence: (applicativeMDict$1) => (value$1) => /* @__PURE__ */ Data_Traversable.traverse(/* @__PURE__ */ traversableDuplicateType(bitraversablePDict))(applicativeMDict$1)((effect0) => effect0)(value$1)
+    sequence: (applicativeMDict$1) => (value$1) => Data_Traversable.traverse(traversableDuplicateType(bitraversablePDict))(applicativeMDict$1)((effect0) => effect0)(value$1)
   };
 }

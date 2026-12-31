@@ -23,15 +23,15 @@ export function patternLet(seed) {
   };
 }
 export function genericBind(bindMDict) {
-  return /* @__PURE__ */ Control_Bind.bind(bindMDict);
+  return Control_Bind.bind(bindMDict);
 }
 export function aliased(seed) {
-  return /* @__PURE__ */ Control_Monad_ST_Internal_bind_(constructST("alias-first")(seed))((value) => constructST("alias-second")(value));
+  return Control_Monad_ST_Internal_bind_(constructST("alias-first")(seed))((value) => constructST("alias-second")(value));
 }
 export const constructST = $foreign["constructST"];
 export const mark = $foreign["mark"];
 export const deferredValue = mark("deferred-value")("deferred");
-export const deferredST = /* @__PURE__ */ (() => {
+export const deferredST = (() => {
   const $action = constructST("deferred-action")("ignored");
   return () => {
     $action();

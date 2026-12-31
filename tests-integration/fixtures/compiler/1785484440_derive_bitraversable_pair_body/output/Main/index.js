@@ -60,7 +60,7 @@ export const bifoldablePair = /* @__PURE__ */ (() => {
           return (value$2) => {
             if (value$2.tag === "Pair") {
               const { _2: field1$2 } = value$2;
-              return /* @__PURE__ */ Data_Semigroup.append(/* @__PURE__ */ monoidMDict.Semigroup0())(firstFunction$2(value$2._1))(secondFunction$2(value$2._3));
+              return Data_Semigroup.append(monoidMDict.Semigroup0())(firstFunction$2(value$2._1))(secondFunction$2(value$2._3));
             }
             throw $runtime.patternFailure();
           };
@@ -77,10 +77,10 @@ export const bitraversablePair = /* @__PURE__ */ (() => {
       return (firstFunction) => {
         return (secondFunction) => {
           return (value) => {
-            const Apply0Dict = /* @__PURE__ */ applicativeFDict.Apply0();
+            const Apply0Dict = applicativeFDict.Apply0();
             if (value.tag === "Pair") {
               const { _2: field1 } = value;
-              return /* @__PURE__ */ Control_Apply.apply(Apply0Dict)(/* @__PURE__ */ Data_Functor.map(/* @__PURE__ */ Apply0Dict.Functor0())((field0Result) => (field2Result) => ({
+              return Control_Apply.apply(Apply0Dict)(Data_Functor.map(Apply0Dict.Functor0())((field0Result) => (field2Result) => ({
                 tag: "Pair",
                 _1: field0Result,
                 _2: field1,
@@ -92,6 +92,6 @@ export const bitraversablePair = /* @__PURE__ */ (() => {
         };
       };
     },
-    bisequence: (applicativeFDict$1) => (value$1) => /* @__PURE__ */ Data_Bitraversable.bitraverse(bitraversablePair)(applicativeFDict$1)((effect0) => effect0)((effect1) => effect1)(value$1)
+    bisequence: (applicativeFDict$1) => (value$1) => Data_Bitraversable.bitraverse(bitraversablePair)(applicativeFDict$1)((effect0) => effect0)((effect1) => effect1)(value$1)
   };
 })();

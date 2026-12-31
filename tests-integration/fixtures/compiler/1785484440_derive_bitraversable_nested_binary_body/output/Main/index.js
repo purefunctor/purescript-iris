@@ -14,7 +14,7 @@ export function bifunctorNestedTypeType(bifunctorPDict) {
         if (value.tag === "Nested") {
           return {
             tag: "Nested",
-            _1: /* @__PURE__ */ Data_Bifunctor.bimap(bifunctorPDict)((element) => firstFunction(element))((element$1) => secondFunction(element$1))(value._1)
+            _1: Data_Bifunctor.bimap(bifunctorPDict)((element) => firstFunction(element))((element$1) => secondFunction(element$1))(value._1)
           };
         }
         throw $runtime.patternFailure();
@@ -29,7 +29,7 @@ export function bifoldableNestedTypeType(bifoldablePDict) {
         return (accumulator) => {
           return (value) => {
             if (value.tag === "Nested") {
-              return /* @__PURE__ */ Data_Bifoldable.bifoldr(bifoldablePDict)((element) => (accumulator$1) => firstFunction(element)(accumulator$1))((element$1) => (accumulator$2) => secondFunction(element$1)(accumulator$2))(accumulator)(value._1);
+              return Data_Bifoldable.bifoldr(bifoldablePDict)((element) => (accumulator$1) => firstFunction(element)(accumulator$1))((element$1) => (accumulator$2) => secondFunction(element$1)(accumulator$2))(accumulator)(value._1);
             }
             throw $runtime.patternFailure();
           };
@@ -41,7 +41,7 @@ export function bifoldableNestedTypeType(bifoldablePDict) {
         return (accumulator$3) => {
           return (value$1) => {
             if (value$1.tag === "Nested") {
-              return /* @__PURE__ */ Data_Bifoldable.bifoldl(bifoldablePDict)((accumulator$4) => (element$2) => firstFunction$1(accumulator$4)(element$2))((accumulator$5) => (element$3) => secondFunction$1(accumulator$5)(element$3))(accumulator$3)(value$1._1);
+              return Data_Bifoldable.bifoldl(bifoldablePDict)((accumulator$4) => (element$2) => firstFunction$1(accumulator$4)(element$2))((accumulator$5) => (element$3) => secondFunction$1(accumulator$5)(element$3))(accumulator$3)(value$1._1);
             }
             throw $runtime.patternFailure();
           };
@@ -53,7 +53,7 @@ export function bifoldableNestedTypeType(bifoldablePDict) {
         return (secondFunction$2) => {
           return (value$2) => {
             if (value$2.tag === "Nested") {
-              return /* @__PURE__ */ Data_Bifoldable.bifoldMap(bifoldablePDict)(monoidMDict)((element$4) => firstFunction$2(element$4))((element$5) => secondFunction$2(element$5))(value$2._1);
+              return Data_Bifoldable.bifoldMap(bifoldablePDict)(monoidMDict)((element$4) => firstFunction$2(element$4))((element$5) => secondFunction$2(element$5))(value$2._1);
             }
             throw $runtime.patternFailure();
           };
@@ -64,23 +64,23 @@ export function bifoldableNestedTypeType(bifoldablePDict) {
 }
 export function bitraversableNestedTypeType(bitraversablePDict) {
   return {
-    Bifunctor0: () => /* @__PURE__ */ bifunctorNestedTypeType(/* @__PURE__ */ bitraversablePDict.Bifunctor0()),
-    Bifoldable1: () => /* @__PURE__ */ bifoldableNestedTypeType(/* @__PURE__ */ bitraversablePDict.Bifoldable1()),
+    Bifunctor0: () => bifunctorNestedTypeType(bitraversablePDict.Bifunctor0()),
+    Bifoldable1: () => bifoldableNestedTypeType(bitraversablePDict.Bifoldable1()),
     bitraverse: (applicativeFDict) => {
       return (firstFunction) => {
         return (secondFunction) => {
           return (value) => {
             if (value.tag === "Nested") {
-              return /* @__PURE__ */ Data_Functor.map(/* @__PURE__ */ (/* @__PURE__ */ applicativeFDict.Apply0()).Functor0())((field0Result) => ({
+              return Data_Functor.map(applicativeFDict.Apply0().Functor0())((field0Result) => ({
                 tag: "Nested",
                 _1: field0Result
-              }))(/* @__PURE__ */ Data_Bitraversable.bitraverse(bitraversablePDict)(applicativeFDict)((element) => firstFunction(element))((element$1) => secondFunction(element$1))(value._1));
+              }))(Data_Bitraversable.bitraverse(bitraversablePDict)(applicativeFDict)((element) => firstFunction(element))((element$1) => secondFunction(element$1))(value._1));
             }
             throw $runtime.patternFailure();
           };
         };
       };
     },
-    bisequence: (applicativeFDict$1) => (value$1) => /* @__PURE__ */ Data_Bitraversable.bitraverse(/* @__PURE__ */ bitraversableNestedTypeType(bitraversablePDict))(applicativeFDict$1)((effect0) => effect0)((effect1) => effect1)(value$1)
+    bisequence: (applicativeFDict$1) => (value$1) => Data_Bitraversable.bitraverse(bitraversableNestedTypeType(bitraversablePDict))(applicativeFDict$1)((effect0) => effect0)((effect1) => effect1)(value$1)
   };
 }

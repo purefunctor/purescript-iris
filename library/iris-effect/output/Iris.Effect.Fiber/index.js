@@ -106,7 +106,7 @@ export function mapStep($function) {
       _1: step,
       _2: (composeArgument) => ({
         tag: "Pure",
-        _1: /* @__PURE__ */ $function(composeArgument)
+        _1: $function(composeArgument)
       })
     };
   };

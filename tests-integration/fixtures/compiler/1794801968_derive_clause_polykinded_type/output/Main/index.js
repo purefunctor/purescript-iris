@@ -43,6 +43,6 @@ export const traversableProxyType = /* @__PURE__ */ (() => {
         };
       };
     },
-    sequence: (applicativeMDict$1) => (value$1) => /* @__PURE__ */ Data_Traversable.traverse(traversableProxyType)(applicativeMDict$1)((effect0) => effect0)(value$1)
+    sequence: (applicativeMDict$1) => (value$1) => Data_Traversable.traverse(traversableProxyType)(applicativeMDict$1)((effect0) => effect0)(value$1)
   };
 })();

@@ -24,7 +24,7 @@ export function describe(section74) {
 }
 export function run(action) {
   return (report) => {
-    const $action = Iris_Effect_Eff.run(action)((composeArgument) => /* @__PURE__ */ report(/* @__PURE__ */ describe(composeArgument)));
+    const $action = Iris_Effect_Eff.run(action)((composeArgument) => report(describe(composeArgument)));
     return () => {
       $action();
       return Data_Unit.unit;
@@ -79,7 +79,7 @@ export function pending(report) {
   };
 }
 export function leftWins(report) {
-  const winner = /* @__PURE__ */ $specialized_Data_Functor_voidRight_0("left")(Iris_Effect_Eff.fork(pending(report)("child")));
+  const winner = $specialized_Data_Functor_voidRight_0("left")(Iris_Effect_Eff.fork(pending(report)("child")));
   return run(Iris_Effect_Concurrent.race(winner)(pending(report)("right")))(report);
 }
 export function rightWins(report) {
@@ -90,7 +90,7 @@ export function rightWins(report) {
 }
 export function interrupt(report) {
   const action = Iris_Effect_Concurrent.race(pending(report)("left"))(pending(report)("right"));
-  const $action = Iris_Effect_Eff.run(action)((composeArgument) => /* @__PURE__ */ report(/* @__PURE__ */ describe(composeArgument)));
+  const $action = Iris_Effect_Eff.run(action)((composeArgument) => report(describe(composeArgument)));
   return () => {
     const fiber = $action();
     const $action$1 = Iris_Effect_Fiber.killFiber(fiber)(report("done"));
@@ -99,7 +99,7 @@ export function interrupt(report) {
   };
 }
 const $specialized_Data_Functor_voidRight_0 = /* @__PURE__ */ Data_Functor.voidRight(Iris_Effect_Eff.functorEff);
-export const defect = /* @__PURE__ */ (() => {
+export const defect = (() => {
   const effArgument = Effect_Exception.throw("broken");
   const $result = (environment) => {
     return {
@@ -118,7 +118,7 @@ export const defect = /* @__PURE__ */ (() => {
     _1: "late"
   })));
 })();
-export const losingDefect = /* @__PURE__ */ (() => {
+export const losingDefect = (() => {
   const $function = Iris_Effect_Concurrent.race((environment) => ({
     tag: "Pure",
     _1: "first"
@@ -138,7 +138,7 @@ export const losingDefect = /* @__PURE__ */ (() => {
   };
   return run($function($result));
 })();
-export const cleanupDefect = /* @__PURE__ */ (() => {
+export const cleanupDefect = (() => {
   const effArgument = Effect_Exception.throw("cleanup");
   const $result = (environment) => {
     return {
@@ -152,14 +152,14 @@ export const cleanupDefect = /* @__PURE__ */ (() => {
       }
     };
   };
-  const loser = Iris_Effect_Eff.finally($result)(/* @__PURE__ */ $specialized_Data_Functor_voidRight_0("late")(Iris_Effect_Time.sleep(6e4 | 0)));
+  const loser = Iris_Effect_Eff.finally($result)($specialized_Data_Functor_voidRight_0("late")(Iris_Effect_Time.sleep(6e4 | 0)));
   return run(Iris_Effect_Concurrent.race((environment$1) => ({
     tag: "Pure",
     _1: "first"
   }))(loser));
 })();
-export const cancelled = /* @__PURE__ */ (() => {
-  const effArgument = Iris_Effect_Eff.fork(/* @__PURE__ */ $specialized_Data_Functor_voidRight_0("late")(Iris_Effect_Time.sleep(6e4 | 0)));
+export const cancelled = (() => {
+  const effArgument = Iris_Effect_Eff.fork($specialized_Data_Functor_voidRight_0("late")(Iris_Effect_Time.sleep(6e4 | 0)));
   const $result = (environment) => {
     return {
       tag: "Run",
@@ -175,7 +175,7 @@ export const cancelled = /* @__PURE__ */ (() => {
                 return {
                   tag: "Bind",
                   _1: effArgument$1(environment),
-                  _2: ($unit) => Iris_Effect_Concurrent.race(Iris_Effect_Eff.join(fiber))(/* @__PURE__ */ $specialized_Data_Functor_voidRight_0("late")(Iris_Effect_Time.sleep(6e4 | 0)))(environment)
+                  _2: ($unit) => Iris_Effect_Concurrent.race(Iris_Effect_Eff.join(fiber))($specialized_Data_Functor_voidRight_0("late")(Iris_Effect_Time.sleep(6e4 | 0)))(environment)
                 };
               }
             };

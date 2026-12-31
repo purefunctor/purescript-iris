@@ -16,7 +16,7 @@ function handle(hasLoggerServicesDict) {
           _1: () => {
             const getService = hasClockServicesDict.getService;
             const now = getService(environment);
-            return /* @__PURE__ */ Logging.logLine(hasLoggerServicesDict)(/* @__PURE__ */ Data_Show_showIntImpl(now) + (" " + request))(environment);
+            return Logging.logLine(hasLoggerServicesDict)(Data_Show_showIntImpl(now) + (" " + request))(environment);
           }
         };
       };
@@ -32,7 +32,7 @@ function labelled(showValueDict) {
           _1: () => {
             const getService = hasLabelValueServicesDict.getService;
             const value = getService(environment);
-            return /* @__PURE__ */ Logging.logLine(hasLoggerServicesDict)(/* @__PURE__ */ Data_Show.show(showValueDict)(value))(environment);
+            return Logging.logLine(hasLoggerServicesDict)(Data_Show.show(showValueDict)(value))(environment);
           }
         };
       };
@@ -41,9 +41,9 @@ function labelled(showValueDict) {
 }
 export function run(write) {
   const $function = Iris_Effect_Eff.launch({ onUncaught: write });
-  const environment = /* @__PURE__ */ Iris_Effect_Environment_insertKey("Logging.Logger")(write)(Iris_Effect_Environment_insertKey("Main.Label")(true)(Iris_Effect_Environment.none));
-  const effArgument = /* @__PURE__ */ Iris_Effect_Environment_insertKey("Main.Clock")(12 | 0)(environment);
-  const effArgument$1 = /* @__PURE__ */ handle({ getService: (environment$1) => environment$1["Logging.Logger"] })({ getService: (environment$2) => environment$2["Main.Clock"] })("first");
+  const environment = Iris_Effect_Environment_insertKey("Logging.Logger")(write)(Iris_Effect_Environment_insertKey("Main.Label")(true)(Iris_Effect_Environment.none));
+  const effArgument = Iris_Effect_Environment_insertKey("Main.Clock")(12 | 0)(environment);
+  const effArgument$1 = handle({ getService: (environment$1) => environment$1["Logging.Logger"] })({ getService: (environment$2) => environment$2["Main.Clock"] })("first");
   const $result = (environment$3) => {
     return {
       tag: "Run",
@@ -51,7 +51,7 @@ export function run(write) {
         return {
           tag: "Bind",
           _1: effArgument$1(effArgument),
-          _2: ($unit) => /* @__PURE__ */ labelled(Data_Show.showBoolean)({ getService: (environment$4) => environment$4["Main.Label"] })({ getService: (environment$5) => environment$5["Logging.Logger"] })(effArgument)
+          _2: ($unit) => labelled(Data_Show.showBoolean)({ getService: (environment$4) => environment$4["Main.Label"] })({ getService: (environment$5) => environment$5["Logging.Logger"] })(effArgument)
         };
       }
     };

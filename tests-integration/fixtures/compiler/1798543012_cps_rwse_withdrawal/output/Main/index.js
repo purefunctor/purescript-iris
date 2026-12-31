@@ -12,10 +12,10 @@ import * as Uncurried_RWSE from "../Uncurried.RWSE/index.js";
 import * as Uncurried_RWSET from "../Uncurried.RWSET/index.js";
 import * as Data_Unit from "../Data.Unit/index.js";
 export function withdraw(amount) {
-  return /* @__PURE__ */ bindRWSETIntStringIntDictBind(/* @__PURE__ */ Control_Monad_Reader_Class.ask(/* @__PURE__ */ Uncurried_RWSET.monadAskRWSET(Data_Monoid.monoidString)))((minimum) => {
-    return /* @__PURE__ */ bindRWSETIntStringIntDictBind(($r, state0, $function, $function$1, $fn3, done) => done(state0, state0, ""))((balance) => {
+  return bindRWSETIntStringIntDictBind(Control_Monad_Reader_Class.ask(Uncurried_RWSET.monadAskRWSET(Data_Monoid.monoidString)))((minimum) => {
+    return bindRWSETIntStringIntDictBind(($r, state0, $function, $function$1, $fn3, done) => done(state0, state0, ""))((balance) => {
       const remaining = balance - amount | 0;
-      const kx = remaining < minimum ? /* @__PURE__ */ Control_Monad_Error_Class.throwError(/* @__PURE__ */ Uncurried_RWSET.monadThrowRWSET(Data_Monoid.monoidString))("below reserve") : /* @__PURE__ */ monadTellStringRWSETIntStringDictTell("approved;");
+      const kx = remaining < minimum ? Control_Monad_Error_Class.throwError(Uncurried_RWSET.monadThrowRWSET(Data_Monoid.monoidString))("below reserve") : monadTellStringRWSETIntStringDictTell("approved;");
       return (environment, state0$1, more, lift_, error, done$1) => more(($unit) => kx(environment, state0$1, more, lift_, error, (state1, x, w0) => more(($unit$1) => more(($unit$2) => more(($unit$3) => more(($unit$4) => more(($unit$5) => done$1(remaining, Data_Unit.unit, w0 + "debited"))))))));
     });
   });
@@ -23,12 +23,12 @@ export function withdraw(amount) {
 export function run(minimum) {
   return (initial) => {
     return (amount) => {
-      const $scrutinee = /* @__PURE__ */ Uncurried_RWSE.runRWSE(Data_Monoid.monoidString)(minimum)(initial)(withdraw(amount));
+      const $scrutinee = Uncurried_RWSE.runRWSE(Data_Monoid.monoidString)(minimum)(initial)(withdraw(amount));
       if ($scrutinee.tag === "Tuple" && $scrutinee._2.tag === "Tuple") {
         const { _1: result, _2: log } = $scrutinee._2;
         return {
           balance: $scrutinee._1,
-          status: Data_Either.either(/* @__PURE__ */ Control_Category.identity(Control_Category.categoryFn))(($b) => "ok")(result),
+          status: Data_Either.either(Control_Category.identity(Control_Category.categoryFn))(($b) => "ok")(result),
           log
         };
       }
@@ -40,5 +40,5 @@ const bindRWSETIntStringIntDict = /* @__PURE__ */ Uncurried_RWSET.bindRWSET(Data
 const monadStateIntRWSETIntStringDict = /* @__PURE__ */ Uncurried_RWSET.monadStateRWSET(Data_Monoid.monoidString);
 const discardUnitDictDiscard = /* @__PURE__ */ Control_Bind.discard(Control_Bind.discardUnit);
 const monadTellStringRWSETIntStringDict = /* @__PURE__ */ Uncurried_RWSET.monadTellRWSET(Data_Monoid.monoidString);
-const bindRWSETIntStringIntDictBind = /* @__PURE__ */ Control_Bind.bind(bindRWSETIntStringIntDict);
-const monadTellStringRWSETIntStringDictTell = /* @__PURE__ */ Control_Monad_Writer_Class.tell(monadTellStringRWSETIntStringDict);
+const bindRWSETIntStringIntDictBind = Control_Bind.bind(bindRWSETIntStringIntDict);
+const monadTellStringRWSETIntStringDictTell = Control_Monad_Writer_Class.tell(monadTellStringRWSETIntStringDict);

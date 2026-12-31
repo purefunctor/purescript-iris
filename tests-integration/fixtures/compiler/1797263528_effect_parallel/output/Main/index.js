@@ -11,7 +11,7 @@ import * as Iris_Effect_Fiber from "../Iris.Effect.Fiber/index.js";
 export function concurrent(left) {
   return (right) => {
     return (use) => {
-      const effArgument = /* @__PURE__ */ Control_Apply.apply(Iris_Effect_Eff.applyParEff)(/* @__PURE__ */ Data_Functor.map(Iris_Effect_Eff.functorParEff)(($unit) => ($unit$1) => Data_Unit.unit)(left))(right);
+      const effArgument = Control_Apply.apply(Iris_Effect_Eff.applyParEff)(Data_Functor.map(Iris_Effect_Eff.functorParEff)(($unit) => ($unit$1) => Data_Unit.unit)(left))(right);
       return (environment) => {
         return {
           tag: "Run",
@@ -95,7 +95,7 @@ function die(defect) {
 }
 function start(report, program) {
   return Iris_Effect_Eff.run(program)((composeArgument) => {
-    return /* @__PURE__ */ report(/* @__PURE__ */ ((section207) => {
+    return report(((section207) => {
       if (section207.tag === "Succeeded") {
         return "Succeeded";
       }
@@ -140,9 +140,9 @@ function resumeWith(combine) {
       const $action$1 = report("resume");
       $action$1();
       const $function = Control_Bind.join(Effect.bindEffect);
-      return (/* @__PURE__ */ $function(() => {
+      return $function(() => {
         return resumeReference.value;
-      }))();
+      })();
     };
   };
 }
@@ -208,9 +208,9 @@ export function asyncLeftFailure(report) {
     const $action$1 = report("fail left");
     $action$1();
     const $function = Control_Bind.join(Effect.bindEffect);
-    return (/* @__PURE__ */ $function(() => {
+    return $function(() => {
       return failLeftReference;
-    }))();
+    })();
   };
 }
 export function killPendingBranches(report) {

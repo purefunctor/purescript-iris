@@ -6,7 +6,7 @@ export function chain(dictionary) {
   return dictionary.chain;
 }
 export function chainZero(baseValueDict) {
-  return { chain: /* @__PURE__ */ base(baseValueDict) };
+  return { chain: base(baseValueDict) };
 }
 export function chainNext(addPreviousCurrentDict) {
   return (chainValuePreviousDict) => {
@@ -14,7 +14,7 @@ export function chainNext(addPreviousCurrentDict) {
   };
 }
 export function chainValue(chainValueNumberDict) {
-  return ($proxy) => ($proxy$1) => /* @__PURE__ */ chain(chainValueNumberDict);
+  return ($proxy) => ($proxy$1) => chain(chainValueNumberDict);
 }
 export function useTwice(baseValueDict) {
   return (proxy) => {

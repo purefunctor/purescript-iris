@@ -141,13 +141,13 @@ export function runHook(dictionary) {
   return dictionary.runHook;
 }
 export function discardMethod(port) {
-  return Library.config([/* @__PURE__ */ runHook(hookInt)])(port).port;
+  return Library.config([runHook(hookInt)])(port).port;
 }
 export function defaultValue(dictionary) {
   return dictionary.defaultValue;
 }
 export function discardDefault(port) {
-  return Library.config([(q) => q + /* @__PURE__ */ defaultValue(defaultInt) | 0])(port).port;
+  return Library.config([(q) => q + defaultValue(defaultInt) | 0])(port).port;
 }
 export function beside(f) {
   return (make) => {
@@ -175,7 +175,7 @@ export function ordered(make) {
 }
 const functorFunctionIntDictMap = /* @__PURE__ */ Data_Functor.map(Data_Functor.functorFn);
 export const overridden = Override.options;
-export const initial = /* @__PURE__ */ functorFunctionIntDictMap((section585) => section585 + (1 | 0) | 0)((section593) => section593 * (3 | 0) | 0)(5 | 0);
+export const initial = functorFunctionIntDictMap((section585) => section585 + (1 | 0) | 0)((section593) => section593 * (3 | 0) | 0)(5 | 0);
 export const initialHooks = [(q) => initial + q | 0];
 export const hookInt = { runHook: (q) => initial + q | 0 };
-export const defaultInt = { defaultValue: /* @__PURE__ */ functorFunctionIntDictMap((section767) => section767 + (1 | 0) | 0)((section775) => section775 * (3 | 0) | 0)(7 | 0) };
+export const defaultInt = { defaultValue: functorFunctionIntDictMap((section767) => section767 + (1 | 0) | 0)((section775) => section775 * (3 | 0) | 0)(7 | 0) };

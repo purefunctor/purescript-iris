@@ -31,7 +31,7 @@ export const profunctorNestedLeftType = /* @__PURE__ */ (() => {
         if (value.tag === "NestedLeft") {
           return {
             tag: "NestedLeft",
-            _1: /* @__PURE__ */ Data_Profunctor.dimap(profunctorFunction)((element) => firstFunction(element))((unchanged) => unchanged)(value._1)
+            _1: Data_Profunctor.dimap(profunctorFunction)((element) => firstFunction(element))((unchanged) => unchanged)(value._1)
           };
         }
         throw $runtime.patternFailure();

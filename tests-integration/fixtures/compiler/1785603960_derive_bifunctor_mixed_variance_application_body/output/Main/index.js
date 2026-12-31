@@ -50,7 +50,7 @@ export const bifunctorMixed = /* @__PURE__ */ (() => {
         if (value.tag === "Mixed") {
           return {
             tag: "Mixed",
-            _1: /* @__PURE__ */ Data_Profunctor.dimap(profunctorFunction)((element) => /* @__PURE__ */ Data_Functor_Contravariant.cmap(contravariantPredicate)((element$1) => firstFunction(element$1))(element))((element$2) => secondFunction(element$2))(value._1)
+            _1: Data_Profunctor.dimap(profunctorFunction)((element) => Data_Functor_Contravariant.cmap(contravariantPredicate)((element$1) => firstFunction(element$1))(element))((element$2) => secondFunction(element$2))(value._1)
           };
         }
         throw $runtime.patternFailure();

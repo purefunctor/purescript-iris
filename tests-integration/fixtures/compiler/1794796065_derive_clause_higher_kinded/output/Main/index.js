@@ -28,8 +28,8 @@ export function eqList(eqADict) {
         return true;
       }
       if (left.tag === "Cons" && right.tag === "Cons") {
-        if (/* @__PURE__ */ Data_Eq.eq(eqADict)(left._1)(right._1)) {
-          return /* @__PURE__ */ Data_Eq.eq(/* @__PURE__ */ eqList(eqADict))(left._2)(right._2);
+        if (Data_Eq.eq(eqADict)(left._1)(right._1)) {
+          return Data_Eq.eq(eqList(eqADict))(left._2)(right._2);
         } else {
           return false;
         }
@@ -48,7 +48,7 @@ export const functorList = /* @__PURE__ */ (() => {
         return {
           tag: "Cons",
           _1: $function(value._1),
-          _2: /* @__PURE__ */ Data_Functor.map(functorList)((element) => $function(element))(value._2)
+          _2: Data_Functor.map(functorList)((element) => $function(element))(value._2)
         };
       }
       throw $runtime.patternFailure();
@@ -64,7 +64,7 @@ export const foldableList = /* @__PURE__ */ (() => {
             return accumulator;
           }
           if (value.tag === "Cons") {
-            return $function(value._1)(/* @__PURE__ */ Data_Foldable.foldr(foldableList)((element) => (accumulator$1) => $function(element)(accumulator$1))(accumulator)(value._2));
+            return $function(value._1)(Data_Foldable.foldr(foldableList)((element) => (accumulator$1) => $function(element)(accumulator$1))(accumulator)(value._2));
           }
           throw $runtime.patternFailure();
         };
@@ -77,7 +77,7 @@ export const foldableList = /* @__PURE__ */ (() => {
             return accumulator$2;
           }
           if (value$1.tag === "Cons") {
-            return /* @__PURE__ */ Data_Foldable.foldl(foldableList)((accumulator$3) => (element$1) => $function$1(accumulator$3)(element$1))($function$1(accumulator$2)(value$1._1))(value$1._2);
+            return Data_Foldable.foldl(foldableList)((accumulator$3) => (element$1) => $function$1(accumulator$3)(element$1))($function$1(accumulator$2)(value$1._1))(value$1._2);
           }
           throw $runtime.patternFailure();
         };
@@ -87,10 +87,10 @@ export const foldableList = /* @__PURE__ */ (() => {
       return ($function$2) => {
         return (value$2) => {
           if (value$2 === "Nil") {
-            return /* @__PURE__ */ Data_Monoid.mempty(monoidMDict);
+            return Data_Monoid.mempty(monoidMDict);
           }
           if (value$2.tag === "Cons") {
-            return /* @__PURE__ */ Data_Semigroup.append(/* @__PURE__ */ monoidMDict.Semigroup0())($function$2(value$2._1))(/* @__PURE__ */ Data_Foldable.foldMap(foldableList)(monoidMDict)((element$2) => $function$2(element$2))(value$2._2));
+            return Data_Semigroup.append(monoidMDict.Semigroup0())($function$2(value$2._1))(Data_Foldable.foldMap(foldableList)(monoidMDict)((element$2) => $function$2(element$2))(value$2._2));
           }
           throw $runtime.patternFailure();
         };
@@ -105,22 +105,22 @@ export const traversableList = /* @__PURE__ */ (() => {
     traverse: (applicativeMDict) => {
       return ($function) => {
         return (value) => {
-          const Apply0Dict = /* @__PURE__ */ applicativeMDict.Apply0();
+          const Apply0Dict = applicativeMDict.Apply0();
           if (value === "Nil") {
-            return /* @__PURE__ */ Control_Applicative.pure(applicativeMDict)("Nil");
+            return Control_Applicative.pure(applicativeMDict)("Nil");
           }
           if (value.tag === "Cons") {
-            return /* @__PURE__ */ Control_Apply.apply(Apply0Dict)(/* @__PURE__ */ Data_Functor.map(/* @__PURE__ */ Apply0Dict.Functor0())((field0Result) => (field1Result) => ({
+            return Control_Apply.apply(Apply0Dict)(Data_Functor.map(Apply0Dict.Functor0())((field0Result) => (field1Result) => ({
               tag: "Cons",
               _1: field0Result,
               _2: field1Result
-            }))($function(value._1)))(/* @__PURE__ */ Data_Traversable.traverse(traversableList)(applicativeMDict)((element) => $function(element))(value._2));
+            }))($function(value._1)))(Data_Traversable.traverse(traversableList)(applicativeMDict)((element) => $function(element))(value._2));
           }
           throw $runtime.patternFailure();
         };
       };
     },
-    sequence: (applicativeMDict$1) => (value$1) => /* @__PURE__ */ Data_Traversable.traverse(traversableList)(applicativeMDict$1)((effect0) => effect0)(value$1)
+    sequence: (applicativeMDict$1) => (value$1) => Data_Traversable.traverse(traversableList)(applicativeMDict$1)((effect0) => effect0)(value$1)
   };
 })();
 export const bifunctorEither2 = /* @__PURE__ */ (() => {

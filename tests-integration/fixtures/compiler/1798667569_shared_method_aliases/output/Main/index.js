@@ -6,14 +6,14 @@ export function adjust(dictionary) {
   return dictionary.adjust;
 }
 export function adjustInt(typeEqualsAIntDict) {
-  const composeInner = /* @__PURE__ */ Type_Equality.to(typeEqualsAIntDict);
-  const $result = (composeArgument) => /* @__PURE__ */ increment(/* @__PURE__ */ composeInner(composeArgument));
+  const composeInner = Type_Equality.to(typeEqualsAIntDict);
+  const $result = (composeArgument) => increment(composeInner(composeArgument));
   return { adjust: $result };
 }
 export function twice(n) {
-  return /* @__PURE__ */ increment(/* @__PURE__ */ increment(n));
+  return increment(increment(n));
 }
-const adjustIntDict = /* @__PURE__ */ adjustInt(Type_Equality.refl);
-const adjustIntDictAdjust = /* @__PURE__ */ adjust(adjustIntDict);
+const adjustIntDict = adjustInt(Type_Equality.refl);
+const adjustIntDictAdjust = adjust(adjustIntDict);
 export const first = adjustIntDictAdjust;
 export const second = adjustIntDictAdjust;

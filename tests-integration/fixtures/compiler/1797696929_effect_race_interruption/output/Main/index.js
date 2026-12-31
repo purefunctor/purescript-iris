@@ -48,7 +48,7 @@ export function duringStartup(report) {
                           return {
                             tag: "Run",
                             _1: () => {
-                              const effArgument$2 = /* @__PURE__ */ Control_Apply.applySecond(Effect.applyEffect)(report("cleanup"))(Effect_Exception.throw("startup"));
+                              const effArgument$2 = Control_Apply.applySecond(Effect.applyEffect)(report("cleanup"))(Effect_Exception.throw("startup"));
                               return Iris_Effect_Concurrent.race(Iris_Effect_Eff.finally((environment$2) => {
                                 return {
                                   tag: "Run",

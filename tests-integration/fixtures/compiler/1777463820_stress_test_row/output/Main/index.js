@@ -14,7 +14,7 @@ export function build(buildNRDict) {
   return ($proxy) => "Proxy";
 }
 export const buildIntRowRow = {};
-export const test = /* @__PURE__ */ (() => {
+export const test = (() => {
   const buildIntRowIntDict = {};
   const buildIntRowIntDict$1 = {};
   const buildIntRowIntDict$2 = {};
@@ -328,5 +328,5 @@ export const test = /* @__PURE__ */ (() => {
   const buildIntRowIntDict$310 = {};
   const buildIntRowIntDict$311 = {};
   const $result = {};
-  return /* @__PURE__ */ build($result)("Proxy");
+  return build($result)("Proxy");
 })();

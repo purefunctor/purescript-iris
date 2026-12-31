@@ -11,10 +11,10 @@ export function dimap(dictionary) {
 }
 export function lens(pack) {
   return (unpack) => {
-    return (profunctorPDict) => (pab) => /* @__PURE__ */ dimap(profunctorPDict)(unpack)(pack)(pab);
+    return (profunctorPDict) => (pab) => dimap(profunctorPDict)(unpack)(pack)(pab);
   };
 }
 export function wrapped(profunctorPDict) {
-  return /* @__PURE__ */ lens((value) => value)((section183) => section183)(profunctorPDict);
+  return lens((value) => value)((section183) => section183)(profunctorPDict);
 }
 export const profunctorFn = { dimap: (ab) => (cd) => (bc) => (a) => cd(bc(ab(a))) };

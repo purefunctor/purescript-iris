@@ -3,7 +3,7 @@ import * as $foreign from "./foreign.js";
 export function singleton(serviceKeyServiceKeyDict) {
   return (isSymbolKeyDict) => {
     return (singletonServiceServicesDict) => {
-      return (service) => insertKey(/* @__PURE__ */ Data_Symbol.reflectSymbol(isSymbolKeyDict)("Proxy"))(service)(none);
+      return (service) => insertKey(Data_Symbol.reflectSymbol(isSymbolKeyDict)("Proxy"))(service)(none);
     };
   };
 }
@@ -11,7 +11,7 @@ export function insert(serviceKeyServiceKeyDict) {
   return (isSymbolKeyDict) => {
     return (singletonServiceAddedDict) => {
       return (extendInputAddedOutputDict) => {
-        return (service) => insertKey(/* @__PURE__ */ Data_Symbol.reflectSymbol(isSymbolKeyDict)("Proxy"))(service);
+        return (service) => insertKey(Data_Symbol.reflectSymbol(isSymbolKeyDict)("Proxy"))(service);
       };
     };
   };
@@ -24,7 +24,7 @@ export function update(hasServiceServicesDict) {
     return (isSymbolKeyDict) => {
       return ($function) => {
         return (environment) => {
-          const $function$1 = insertKey(/* @__PURE__ */ Data_Symbol.reflectSymbol(isSymbolKeyDict)("Proxy"));
+          const $function$1 = insertKey(Data_Symbol.reflectSymbol(isSymbolKeyDict)("Proxy"));
           const getService = hasServiceServicesDict.getService;
           return $function$1($function(getService(environment)))(environment);
         };
@@ -42,7 +42,7 @@ export function joinEnvironment(serviceKeyRightKeyDict) {
   return (isSymbolKeyDict) => {
     return (singletonRightAddedDict) => {
       return (extendLeftAddedServicesDict) => {
-        return { join: (environment) => (service) => /* @__PURE__ */ insertKey(/* @__PURE__ */ Data_Symbol.reflectSymbol(isSymbolKeyDict)("Proxy"))(service)(environment) };
+        return { join: (environment) => (service) => insertKey(Data_Symbol.reflectSymbol(isSymbolKeyDict)("Proxy"))(service)(environment) };
       };
     };
   };
@@ -51,7 +51,7 @@ export function joinEnvironment1(serviceKeyLeftKeyDict) {
   return (isSymbolKeyDict) => {
     return (singletonLeftAddedDict) => {
       return (extendRightAddedServicesDict) => {
-        return { join: (service) => (environment) => /* @__PURE__ */ insertKey(/* @__PURE__ */ Data_Symbol.reflectSymbol(isSymbolKeyDict)("Proxy"))(service)(environment) };
+        return { join: (service) => (environment) => insertKey(Data_Symbol.reflectSymbol(isSymbolKeyDict)("Proxy"))(service)(environment) };
       };
     };
   };
@@ -63,7 +63,7 @@ export function join1(serviceKeyLeftLeftKeyDict) {
         return (isSymbolRightKeyDict) => {
           return (singletonRightRightAddedDict) => {
             return (extendRightAddedLeftAddedServicesDict) => {
-              return { join: (left) => (right) => /* @__PURE__ */ insertKey(/* @__PURE__ */ Data_Symbol.reflectSymbol(isSymbolLeftKeyDict)("Proxy"))(left)(/* @__PURE__ */ singleton(serviceKeyRightRightKeyDict)(isSymbolRightKeyDict)(singletonRightRightAddedDict)(right)) };
+              return { join: (left) => (right) => insertKey(Data_Symbol.reflectSymbol(isSymbolLeftKeyDict)("Proxy"))(left)(singleton(serviceKeyRightRightKeyDict)(isSymbolRightKeyDict)(singletonRightRightAddedDict)(right)) };
             };
           };
         };

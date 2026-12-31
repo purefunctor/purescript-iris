@@ -10,7 +10,7 @@ export function contravariantNestedType(contravariantFDict) {
       if (value.tag === "Nested") {
         return {
           tag: "Nested",
-          _1: /* @__PURE__ */ Data_Functor_Contravariant.cmap(contravariantFDict)((element) => $function(element))(value._1)
+          _1: Data_Functor_Contravariant.cmap(contravariantFDict)((element) => $function(element))(value._1)
         };
       }
       throw $runtime.patternFailure();

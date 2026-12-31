@@ -5,7 +5,7 @@ export function both(hasBundleFirstSecondServicesDict) {
 }
 export function reading(bothServicesDict) {
   return (services) => {
-    const Has0Dict = /* @__PURE__ */ bothServicesDict.Has0();
+    const Has0Dict = bothServicesDict.Has0();
     const getService = Has0Dict.service0.getService;
     const $scrutinee = getService(services);
     const getService$1 = Has0Dict.service1.getService;
@@ -15,7 +15,7 @@ export function reading(bothServicesDict) {
     return (first * (100 | 0) | 0) + second | 0;
   };
 }
-export const readingValue = /* @__PURE__ */ reading(/* @__PURE__ */ both({
+export const readingValue = reading(both({
   service0: { getService: (environment) => environment["Main.First"] },
   service1: { getService: (environment$1) => environment$1["Main.Second"] }
-}))(/* @__PURE__ */ Iris_Effect_Environment_insertKey("Main.First")(3 | 0)(Iris_Effect_Environment_insertKey("Main.Second")(7 | 0)(Iris_Effect_Environment.none)));
+}))(Iris_Effect_Environment_insertKey("Main.First")(3 | 0)(Iris_Effect_Environment_insertKey("Main.Second")(7 | 0)(Iris_Effect_Environment.none)));

@@ -12,3 +12,35 @@ strict = collect (observe 7) 8
 
 saturated :: Prim.Int
 saturated = observe 9
+
+mapped :: Prim.Int
+mapped = map {functorFn} observe observe 11
+
+shared :: Prim.Int
+shared =
+  let
+    x :: Prim.Int
+    x = observe 13
+  in
+    add {semiringInt} x x
+
+sharedPair :: { a :: Prim.Int -> Prim.Array Prim.Int, b :: Prim.Int -> Prim.Array Prim.Int }
+sharedPair =
+  let
+    f :: Prim.Int -> Prim.Array Prim.Int
+    f = pair 17
+  in
+    { a: f, b: f }
+
+factory :: Prim.Int -> { run :: Prim.Int -> Prim.Int, value :: Prim.Int }
+factory = \n -> { run: \x -> add {semiringInt} n x, value: observe n }
+
+strictFields :: { run :: Prim.Int -> Prim.Int, value :: Prim.Int }
+strictFields = factory 19
+
+render :: forall a. Data.Show.Show a => a -> Prim.String
+render = \{showDict} -> \value -> append {semigroupString} "week: " (show {showDict} value)
+
+describe :: Main.Week -> Prim.String
+describe =
+  render {showRecord {trivial} {trivial} {showRecordFieldsCons {isSymbol("fri")} {showRecordFieldsCons {isSymbol("mon")} {showRecordFieldsCons {isSymbol("sat")} {showRecordFieldsCons {isSymbol("sun")} {showRecordFieldsCons {isSymbol("thu")} {showRecordFieldsCons {isSymbol("tue")} {showRecordFieldsConsNil {isSymbol("wed")} {showInt}} {showInt}} {showInt}} {showInt}} {showInt}} {showInt}} {showInt}}}

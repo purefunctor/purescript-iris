@@ -7,7 +7,7 @@ export function implementation(secondBDict) {
 }
 export function exampleAB(firstADict) {
   return (secondBDict) => {
-    return { example: /* @__PURE__ */ implementation(secondBDict) };
+    return { example: implementation(secondBDict) };
   };
 }
 export const boolean = $foreign["boolean"];

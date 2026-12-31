@@ -8,7 +8,7 @@ import * as Uncurried_StateT from "../Uncurried.StateT/index.js";
 import * as Data_Unit from "../Data.Unit/index.js";
 export function pack(size) {
   return (stock) => {
-    const $scrutinee = Uncurried_State.runState(stock)(/* @__PURE__ */ Control_Monad_Rec_Class.tailRecM(Uncurried_StateT.monadRecStateT)((boxes) => {
+    const $scrutinee = Uncurried_State.runState(stock)(Control_Monad_Rec_Class.tailRecM(Uncurried_StateT.monadRecStateT)((boxes) => {
       return (environment, state0, more, lift_, error, done) => {
         return more(($unit) => {
           return more(($unit$1) => {
@@ -43,4 +43,4 @@ export function pack(size) {
     throw $runtime.patternFailure();
   };
 }
-const applicativeStateTIntIdentityDictPure = /* @__PURE__ */ Control_Applicative.pure(Uncurried_StateT.applicativeStateT);
+const applicativeStateTIntIdentityDictPure = Control_Applicative.pure(Uncurried_StateT.applicativeStateT);

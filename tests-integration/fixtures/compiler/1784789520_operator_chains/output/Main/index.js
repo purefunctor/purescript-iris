@@ -16,7 +16,7 @@ export function append(left) {
 }
 export function implicitApplications(firstADict) {
   return (secondBDict) => {
-    return (left) => (right) => /* @__PURE__ */ interleaved(firstADict)(left)(secondBDict)(right);
+    return (left) => (right) => interleaved(firstADict)(left)(secondBDict)(right);
   };
 }
 export const interleaved = $foreign["interleaved"];

@@ -5,7 +5,7 @@ export function readBoth(showIntDict) {
   return (hasLoggerServicesDict) => {
     return (hasClockServicesDict) => {
       return ($a) => {
-        const env = /* @__PURE__ */ Iris_Effect_Environment_insertKey("Main.Logger")(31 | 0)(Iris_Effect_Environment_insertKey("Main.Clock")(7 | 0)(Iris_Effect_Environment.none));
+        const env = Iris_Effect_Environment_insertKey("Main.Logger")(31 | 0)(Iris_Effect_Environment_insertKey("Main.Clock")(7 | 0)(Iris_Effect_Environment.none));
         const getService = hasLoggerServicesDict.getService;
         const $scrutinee = getService(env);
         const getService$1 = hasClockServicesDict.getService;
@@ -17,4 +17,4 @@ export function readBoth(showIntDict) {
     };
   };
 }
-export const aliased = /* @__PURE__ */ readBoth(Data_Show.showInt)({ getService: (environment) => environment["Main.Logger"] })({ getService: (environment$1) => environment$1["Main.Clock"] })(true);
+export const aliased = readBoth(Data_Show.showInt)({ getService: (environment) => environment["Main.Logger"] })({ getService: (environment$1) => environment$1["Main.Clock"] })(true);

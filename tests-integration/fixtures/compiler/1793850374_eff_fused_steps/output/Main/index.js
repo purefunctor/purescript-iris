@@ -39,14 +39,14 @@ function lowered(hasOffsetServicesDict) {
   };
 }
 function generic(monadMonadDict) {
-  return (step) => (suspend) => (finish) => /* @__PURE__ */ Control_Bind.bind(/* @__PURE__ */ monadMonadDict.Bind1())(step(4 | 0))((first) => /* @__PURE__ */ Control_Bind.bind(/* @__PURE__ */ monadMonadDict.Bind1())(step(first + (1 | 0) | 0))((second) => /* @__PURE__ */ Control_Bind.bind(/* @__PURE__ */ monadMonadDict.Bind1())(suspend)((third) => /* @__PURE__ */ Control_Bind.bind(/* @__PURE__ */ monadMonadDict.Bind1())(step(second + third | 0))((fourth) => finish(fourth)))));
+  return (step) => (suspend) => (finish) => Control_Bind.bind(monadMonadDict.Bind1())(step(4 | 0))((first) => Control_Bind.bind(monadMonadDict.Bind1())(step(first + (1 | 0) | 0))((second) => Control_Bind.bind(monadMonadDict.Bind1())(suspend)((third) => Control_Bind.bind(monadMonadDict.Bind1())(step(second + third | 0))((fourth) => finish(fourth)))));
 }
 const record = $foreign["record"];
 const later = $foreign["later"];
 const complete = $foreign["complete"];
 const pause = /* @__PURE__ */ (() => {
   return /* @__PURE__ */ Iris_Effect_Eff.async((callback) => {
-    const $action = later((composeArgument) => /* @__PURE__ */ callback({
+    const $action = later((composeArgument) => callback({
       tag: "Right",
       _1: composeArgument
     }));
@@ -59,9 +59,9 @@ const pause = /* @__PURE__ */ (() => {
     };
   });
 })();
-export const runLowered = /* @__PURE__ */ (() => {
+export const runLowered = (() => {
   const effArgument = Iris_Effect_Environment_insertKey("Main.Offset")(3 | 0)(Iris_Effect_Environment.none);
-  const effArgument$1 = /* @__PURE__ */ lowered({ getService: (environment) => environment["Main.Offset"] });
+  const effArgument$1 = lowered({ getService: (environment) => environment["Main.Offset"] });
   const $result = (environment$1) => {
     return {
       tag: "Run",
@@ -72,9 +72,9 @@ export const runLowered = /* @__PURE__ */ (() => {
   };
   return Iris_Effect_Eff.run($result);
 })();
-export const runGeneric = /* @__PURE__ */ (() => {
-  return Iris_Effect_Eff.run(/* @__PURE__ */ generic(Iris_Effect_Eff.monadEff)((composeArgument) => {
-    const effArgument = /* @__PURE__ */ record(composeArgument);
+export const runGeneric = (() => {
+  return Iris_Effect_Eff.run(generic(Iris_Effect_Eff.monadEff)((composeArgument) => {
+    const effArgument = record(composeArgument);
     return (environment) => {
       return {
         tag: "Run",
@@ -88,7 +88,7 @@ export const runGeneric = /* @__PURE__ */ (() => {
       };
     };
   })(pause)((composeArgument$1) => {
-    const effArgument$1 = /* @__PURE__ */ complete(composeArgument$1);
+    const effArgument$1 = complete(composeArgument$1);
     return (environment$1) => {
       return {
         tag: "Run",

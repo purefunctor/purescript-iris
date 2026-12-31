@@ -8,10 +8,10 @@ export const Box = ($value0) => ({
   _1: $value0
 });
 export function liftApplicative(applicativeFunctorDict) {
-  return ($function) => (value) => /* @__PURE__ */ Control_Apply.apply(/* @__PURE__ */ applicativeFunctorDict.Apply0())(/* @__PURE__ */ Control_Applicative.pure(applicativeFunctorDict)($function))(value);
+  return ($function) => (value) => Control_Apply.apply(applicativeFunctorDict.Apply0())(Control_Applicative.pure(applicativeFunctorDict)($function))(value);
 }
 export function applyMonad(monadMonadDict) {
-  return (functions) => (values) => /* @__PURE__ */ Control_Bind.bind(/* @__PURE__ */ monadMonadDict.Bind1())(functions)(($function) => /* @__PURE__ */ Control_Bind.bind(/* @__PURE__ */ monadMonadDict.Bind1())(values)((value) => /* @__PURE__ */ Control_Applicative.pure(/* @__PURE__ */ monadMonadDict.Applicative0())($function(value))));
+  return (functions) => (values) => Control_Bind.bind(monadMonadDict.Bind1())(functions)(($function) => Control_Bind.bind(monadMonadDict.Bind1())(values)((value) => Control_Applicative.pure(monadMonadDict.Applicative0())($function(value))));
 }
 export function seed(dictionary) {
   return dictionary.seed;
@@ -26,10 +26,10 @@ export function use(n) {
   if (n === (0 | 0)) {
     return 1 | 0;
   }
-  return /* @__PURE__ */ check(testInt)(n);
+  return check(testInt)(n);
 }
 const $lazy_seedBox = $runtime.binding("seedBox", () => {
-  return { seed: /* @__PURE__ */ step(stepBox)({
+  return { seed: step(stepBox)({
     tag: "Box",
     _1: result
   }) };
@@ -63,7 +63,7 @@ export const bindBox = /* @__PURE__ */ (() => {
   };
 })();
 export const result = (() => {
-  const $scrutinee = /* @__PURE__ */ Data_Functor.map(functorBox)((value) => value)({
+  const $scrutinee = Data_Functor.map(functorBox)((value) => value)({
     tag: "Box",
     _1: 42 | 0
   });
@@ -77,7 +77,7 @@ export const stepBox = /* @__PURE__ */ (() => {
     Seed0: () => $lazy_seedBox(),
     step: ($box) => {
       if ($box.tag === "Box" && $box._1 === (0 | 0)) {
-        return /* @__PURE__ */ seed($lazy_seedBox());
+        return seed($lazy_seedBox());
       }
       if ($box.tag === "Box") {
         return {

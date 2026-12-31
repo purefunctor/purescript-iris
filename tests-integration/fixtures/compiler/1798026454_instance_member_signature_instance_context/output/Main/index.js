@@ -9,7 +9,7 @@ export function extract(dictionary) {
   return dictionary.extract;
 }
 export function extractBox(valueADict) {
-  return { extract: ($box) => /* @__PURE__ */ value(valueADict) };
+  return { extract: ($box) => value(valueADict) };
 }
 export const valueInt = { value: 42 | 0 };
 export const extracted = 42 | 0;

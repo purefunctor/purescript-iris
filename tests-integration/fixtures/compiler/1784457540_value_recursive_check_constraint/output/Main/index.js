@@ -4,6 +4,6 @@ export function append(dictionary) {
 export function test(semigroupADict) {
   return (value) => {
     const append$1 = semigroupADict.append;
-    return /* @__PURE__ */ append$1(value)(/* @__PURE__ */ test(semigroupADict)(value));
+    return append$1(value)(test(semigroupADict)(value));
   };
 }

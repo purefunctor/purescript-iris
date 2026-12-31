@@ -7,7 +7,7 @@ export function nested(x) {
   return x;
 }
 export function projectedCall(x) {
-  return /* @__PURE__ */ Data_Show_showIntImpl(x);
+  return Data_Show_showIntImpl(x);
 }
 export function discardedOperators(x) {
   return (y) => {

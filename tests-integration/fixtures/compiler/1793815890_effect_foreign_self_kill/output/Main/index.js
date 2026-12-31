@@ -243,7 +243,7 @@ export function beforeImmediateCallback(report) {
                           return {
                             tag: "Bind",
                             _1: effArgument$2(environment),
-                            _2: (value) => say(report, "after callback " + /* @__PURE__ */ Data_Show_showIntImpl(value))(environment)
+                            _2: (value) => say(report, "after callback " + Data_Show_showIntImpl(value))(environment)
                           };
                         }
                       };

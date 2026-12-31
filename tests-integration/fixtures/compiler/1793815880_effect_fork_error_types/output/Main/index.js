@@ -35,7 +35,7 @@ function describe(section137) {
     return "failed " + section137._1;
   }
   if (section137.tag === "Right") {
-    return "succeeded " + /* @__PURE__ */ Data_Show_showIntImpl(section137._1);
+    return "succeeded " + Data_Show_showIntImpl(section137._1);
   }
   throw $runtime.patternFailure();
 }
@@ -55,7 +55,7 @@ function describeExit(section179) {
   throw $runtime.patternFailure();
 }
 export function run(report) {
-  const $action = Iris_Effect_Eff.launch({ onUncaught: (code) => report("uncaught " + /* @__PURE__ */ Data_Show_showIntImpl(code)) })(((report$1) => {
+  const $action = Iris_Effect_Eff.launch({ onUncaught: (code) => report("uncaught " + Data_Show_showIntImpl(code)) })(((report$1) => {
     const effArgument = Iris_Effect_Eff.fork((environment) => {
       return {
         tag: "Run",
@@ -455,7 +455,7 @@ export function run(report) {
 }
 const setTimeout = $foreign["setTimeout"];
 const clearTimeout = $foreign["clearTimeout"];
-const innerRelease = /* @__PURE__ */ (() => {
+const innerRelease = (() => {
   return Iris_Effect_Eff.bracket((environment) => ({
     tag: "Pure",
     _1: Data_Unit.unit

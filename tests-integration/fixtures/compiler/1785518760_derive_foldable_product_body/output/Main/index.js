@@ -34,10 +34,10 @@ export const foldableProduct = /* @__PURE__ */ (() => {
     foldMap: (monoidMDict) => {
       return ($function$2) => {
         return (value$2) => {
-          const Semigroup0Dict = /* @__PURE__ */ monoidMDict.Semigroup0();
+          const Semigroup0Dict = monoidMDict.Semigroup0();
           if (value$2.tag === "Product") {
             const { _2: field1$2 } = value$2;
-            return /* @__PURE__ */ Data_Semigroup.append(Semigroup0Dict)($function$2(value$2._1))(/* @__PURE__ */ Data_Semigroup.append(Semigroup0Dict)($function$2(value$2._3))($function$2(value$2._4)));
+            return Data_Semigroup.append(Semigroup0Dict)($function$2(value$2._1))(Data_Semigroup.append(Semigroup0Dict)($function$2(value$2._3))($function$2(value$2._4)));
           }
           throw $runtime.patternFailure();
         };

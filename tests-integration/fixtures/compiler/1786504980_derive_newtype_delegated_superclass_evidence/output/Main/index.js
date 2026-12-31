@@ -9,7 +9,7 @@ export function parentWrapper(gateDict) {
   return { parent: (value) => value };
 }
 export function parentFromChild(childValueDict) {
-  return /* @__PURE__ */ parent(/* @__PURE__ */ childValueDict.Parent0());
+  return parent(childValueDict.Parent0());
 }
 export const parentRepresentation = { parent: (value) => value };
 export const childRepresentation = {
@@ -17,4 +17,4 @@ export const childRepresentation = {
   child: (value) => value
 };
 export const childWrapper = childRepresentation;
-export const useDelegateSuperclass = /* @__PURE__ */ parentFromChild(childWrapper);
+export const useDelegateSuperclass = parentFromChild(childWrapper);

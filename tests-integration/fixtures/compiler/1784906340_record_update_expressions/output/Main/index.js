@@ -6,26 +6,26 @@ export const record = {
   nested: { value: 2 | 0 },
   transform: identity
 };
-export const leaf = /* @__PURE__ */ (() => {
+export const leaf = (() => {
   return {
     ...record,
     first: 2 | 0
   };
 })();
-export const typeChanging = /* @__PURE__ */ (() => {
+export const typeChanging = (() => {
   return {
     ...record,
     first: "two"
   };
 })();
-export const multiple = /* @__PURE__ */ (() => {
+export const multiple = (() => {
   return {
     ...record,
     first: 2 | 0,
     transform: identity
   };
 })();
-export const nested = /* @__PURE__ */ (() => {
+export const nested = (() => {
   return {
     ...record,
     nested: {
@@ -34,19 +34,19 @@ export const nested = /* @__PURE__ */ (() => {
     }
   };
 })();
-export const accessValue = /* @__PURE__ */ (() => {
+export const accessValue = (() => {
   return {
     ...record,
     first: 2 | 0
   };
 })();
-export const applicationBase = /* @__PURE__ */ (() => {
+export const applicationBase = (() => {
   return {
     ...record,
     first: 2 | 0
   };
 })();
-export const argument = /* @__PURE__ */ (() => {
+export const argument = (() => {
   return {
     ...record,
     first: 2 | 0

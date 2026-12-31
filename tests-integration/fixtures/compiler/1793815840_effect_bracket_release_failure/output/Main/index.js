@@ -10,7 +10,7 @@ function describe(section58) {
     return "failed " + section58._1;
   }
   if (section58.tag === "Right") {
-    return "succeeded " + /* @__PURE__ */ Data_Show_showIntImpl(section58._1);
+    return "succeeded " + Data_Show_showIntImpl(section58._1);
   }
   throw $runtime.patternFailure();
 }

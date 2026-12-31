@@ -114,10 +114,10 @@ function guardThenContinue(action) {
                 {
                   const n = value;
                   if (n > (10 | 0)) {
-                    return (/* @__PURE__ */ join(size + "!"))();
+                    return join(size + "!")();
                   }
                 }
-                return (/* @__PURE__ */ join(size + "."))();
+                return join(size + ".")();
               }
             };
           }
@@ -129,7 +129,7 @@ function guardThenContinue(action) {
 export function run(report) {
   const check = (program) => {
     const $action = Iris_Effect_Eff.run(program)((composeArgument) => {
-      return /* @__PURE__ */ report(/* @__PURE__ */ ((section287) => {
+      return report(((section287) => {
         if (section287.tag === "Succeeded") {
           return "succeeded " + section287._1;
         }

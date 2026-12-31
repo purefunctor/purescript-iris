@@ -9,31 +9,31 @@ export function partial(composeArgument) {
   return ((composeArgument + (3 | 0) | 0) + (5 | 0) | 0) * (2 | 0) | 0;
 }
 export function after(prefix) {
-  return (showADict) => (value) => prefix + /* @__PURE__ */ Data_Show.show(showADict)(value);
+  return (showADict) => (value) => prefix + Data_Show.show(showADict)(value);
 }
 export function before(showADict) {
-  return (prefix) => (value) => prefix + /* @__PURE__ */ Data_Show.show(showADict)(value);
+  return (prefix) => (value) => prefix + Data_Show.show(showADict)(value);
 }
 export function branches($boolean) {
   return (showADict) => {
     return ($a) => {
       if ($boolean === true) {
-        return "true=" + /* @__PURE__ */ Data_Show.show(showADict)($a);
+        return "true=" + Data_Show.show(showADict)($a);
       }
       if ($boolean === false) {
-        return "false=" + /* @__PURE__ */ Data_Show.show(showADict)($a);
+        return "false=" + Data_Show.show(showADict)($a);
       }
       throw $runtime.patternFailure();
     };
   };
 }
 export function interleaved(showADict) {
-  return (value) => (eqBDict) => (left) => (right) => /* @__PURE__ */ Data_Eq.eq(eqBDict)(left)(right) ? /* @__PURE__ */ Data_Show.show(showADict)(value) : "different";
+  return (value) => (eqBDict) => (left) => (right) => Data_Eq.eq(eqBDict)(left)(right) ? Data_Show.show(showADict)(value) : "different";
 }
 const categoryFunctionDictIdentity = /* @__PURE__ */ Control_Category.identity(Control_Category.categoryFn);
 export const test = 42 | 0;
-export const direct = "value=" + /* @__PURE__ */ Data_Show_showIntImpl(42 | 0);
+export const direct = "value=" + Data_Show_showIntImpl(42 | 0);
 export const applied = /* @__PURE__ */ after("partial=")(Data_Show.showInt);
-export const dictionaryFirst = "before=" + /* @__PURE__ */ Data_Show_showIntImpl(17 | 0);
+export const dictionaryFirst = "before=" + Data_Show_showIntImpl(17 | 0);
 export const eta = after;
-export const local = "local=" + /* @__PURE__ */ Data_Show_showIntImpl(13 | 0);
+export const local = "local=" + Data_Show_showIntImpl(13 | 0);

@@ -280,7 +280,7 @@ function runWithCanceler(report, observe, program) {
 }
 function recordExit(report) {
   return (composeArgument) => {
-    return /* @__PURE__ */ report(/* @__PURE__ */ ((section434) => {
+    return report(((section434) => {
       if (section434.tag === "Succeeded") {
         return "Succeeded";
       }
@@ -313,9 +313,9 @@ function waitForResume(resume) {
   });
 }
 function resumeWaiting(resume) {
-  return /* @__PURE__ */ Effect_bindE(() => {
+  return Effect_bindE(() => {
     return resume.value;
-  })(/* @__PURE__ */ Data_Foldable.sequence_(Effect.applicativeEffect)(Data_Foldable.foldableMaybe));
+  })(Data_Foldable.sequence_(Effect.applicativeEffect)(Data_Foldable.foldableMaybe));
 }
 export function runServiceCanceler(report) {
   const $action$1 = runWithCanceler(report, recordExit(report), Iris_Effect_Eff.async((callback) => {
@@ -368,7 +368,7 @@ export function runSelfKill(report) {
       return () => {
         $action();
         const fiber = self;
-        const $action$1 = /* @__PURE__ */ Data_Foldable.for_(Effect.applicativeEffect)(Data_Foldable.foldableMaybe)(fiber)((target) => runWithCanceler(report, recordExit(report), Iris_Effect_Eff.kill(target)));
+        const $action$1 = Data_Foldable.for_(Effect.applicativeEffect)(Data_Foldable.foldableMaybe)(fiber)((target) => runWithCanceler(report, recordExit(report), Iris_Effect_Eff.kill(target)));
         $action$1();
         const $action$2 = report("registered");
         $action$2();

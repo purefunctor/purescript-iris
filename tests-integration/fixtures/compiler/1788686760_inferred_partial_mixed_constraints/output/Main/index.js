@@ -13,7 +13,7 @@ export function mixed(partialDict) {
     return (choice) => {
       return (fallback) => {
         if (choice.tag === "Just") {
-          return /* @__PURE__ */ select(selectADict)(choice._1)(fallback);
+          return select(selectADict)(choice._1)(fallback);
         } else {
           throw $runtime.patternFailure();
         }
@@ -23,4 +23,4 @@ export function mixed(partialDict) {
 }
 export const unsafePartial = $foreign["unsafePartial"];
 export const selectInt = { select: (first) => (second) => second };
-export const discharged = unsafePartial((partialDict) => /* @__PURE__ */ mixed(partialDict)(selectInt));
+export const discharged = unsafePartial((partialDict) => mixed(partialDict)(selectInt));

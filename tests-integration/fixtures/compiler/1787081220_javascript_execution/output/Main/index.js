@@ -176,7 +176,7 @@ export const model = {
   "hostile-field": $await,
   ["__proto__"]: "data, not a prototype"
 };
-export const updated = /* @__PURE__ */ (() => {
+export const updated = (() => {
   return {
     ...model,
     count: 1 | 0,
@@ -195,5 +195,5 @@ export const pair = {
 export const crossModule = unwrapWrapped(Library.wrapped);
 export const forwardReference = Library.forward;
 export const measureInt = { measure: /* @__PURE__ */ addInt(1 | 0) };
-export const evidenceValue = /* @__PURE__ */ measure(measureInt)(41 | 0);
+export const evidenceValue = measure(measureInt)(41 | 0);
 export { $await as "await" };

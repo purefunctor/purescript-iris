@@ -141,7 +141,7 @@ export function run(count) {
 export function share(left) {
   return (pair) => {
     if (pair === "Empty") {
-      return /* @__PURE__ */ Control_Category.identity(Control_Category.categoryFn);
+      return Control_Category.identity(Control_Category.categoryFn);
     }
     if (pair.tag === "Pair") {
       const { _1: x, _2: y } = pair;
