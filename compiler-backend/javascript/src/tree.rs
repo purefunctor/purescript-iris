@@ -276,7 +276,7 @@ impl<'a> Tree<'a> {
         self.call_with_purity(callee, arguments, true)
     }
 
-    fn call_with_purity(
+    pub fn call_with_purity(
         &mut self,
         callee: ExpressionId,
         arguments: Vec<ExpressionId>,

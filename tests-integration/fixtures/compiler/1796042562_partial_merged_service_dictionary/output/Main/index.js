@@ -15,7 +15,7 @@ export function readBoth(hasLoggerServicesDict) {
   };
 }
 export const partial = (() => {
-  const readClock = readBoth({ getService: (environment) => environment["Main.Logger"] });
+  const readClock = /* @__PURE__ */ readBoth({ getService: (environment) => environment["Main.Logger"] });
   return readClock({ getService: (environment$1) => environment$1["Main.Clock"] })(true);
 })();
 export const full = readBoth({ getService: (environment) => environment["Main.Logger"] })({ getService: (environment$1) => environment$1["Main.Clock"] })(0 | 0);

@@ -10,7 +10,7 @@ export function reverse(hasLoggerServicesDict) {
   };
 }
 export const discard = 17 | 0;
-export const unused = (() => {
+export const unused = /* @__PURE__ */ (() => {
   const h = f;
   return 19 | 0;
 })();

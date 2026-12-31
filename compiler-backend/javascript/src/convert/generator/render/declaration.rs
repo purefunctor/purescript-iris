@@ -155,8 +155,7 @@ pub(super) fn render_value_declarations(
             writer.constant(tree, name, value, exported);
         } else {
             let source_name = declaration_source_name(writer, declaration);
-            let pure = generator.direct_instances.contains(&declaration.global.id)
-                || generator.pure_partials.contains(&expression);
+            let pure = generator.pure_partials.contains(&expression);
             writer.constant_iife(name, source_name, exported, pure, |writer| {
                 generator.render_expression(
                     tree,

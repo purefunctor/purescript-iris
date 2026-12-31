@@ -353,11 +353,7 @@ impl Generator<'_> {
                     tree.clear_call_purity(&function.value);
                 }
                 if arguments.is_empty() {
-                    let value = if pure {
-                        tree.pure_call(function.value, Vec::new())
-                    } else {
-                        tree.call(function.value, Vec::new())
-                    };
+                    let value = tree.call_with_purity(function.value, Vec::new(), pure);
                     return Ok(RenderedExpression { value, pending_evaluation: true });
                 }
                 for (index, &argument) in arguments.iter().enumerate() {
@@ -370,11 +366,11 @@ impl Generator<'_> {
                         argument,
                     )?;
                     let outermost = index + 1 == arguments.len();
-                    let value = if pure && outermost {
-                        tree.pure_call(function.value, vec![argument.value])
-                    } else {
-                        tree.call(function.value, vec![argument.value])
-                    };
+                    let value = tree.call_with_purity(
+                        function.value,
+                        vec![argument.value],
+                        pure && outermost,
+                    );
                     function = RenderedExpression { value, pending_evaluation: true };
                 }
                 Ok(function)
@@ -401,7 +397,8 @@ impl Generator<'_> {
                 }
 
                 let values = values.into_iter().map(|value| value.value).collect_vec();
-                let value = tree.call(function.value, values);
+                let pure = self.pure_partials.contains(&expression);
+                let value = tree.call_with_purity(function.value, values, pure);
                 Ok(RenderedExpression { value, pending_evaluation: true })
             }
             ExpressionKind::StyleX(stylex) => {

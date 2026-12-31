@@ -91,25 +91,22 @@ where
     }
 
     let mut unavailable = initializer_positions.keys().copied().collect();
-    'instances: for position in initializer_postorder(&initializer_dependencies) {
+    for position in initializer_postorder(&initializer_dependencies) {
         let Some(&(declaration, root)) = initializers.get(position) else {
             unreachable!("invariant violated: postorder must refer to an initializer")
         };
 
         let id = declaration.global.id;
-        if !matches!(id, GlobalId::Instance(_)) {
+        if !matches!(id, GlobalId::Instance(_))
+            || !matches!(module.storage[root].kind, ExpressionKind::Record { .. })
+        {
             continue;
         }
 
-        let ExpressionKind::Record { fields } = &module.storage[root].kind else { continue };
-        for field in fields.iter() {
-            if !super::partial::inert(queries, module, &unavailable, partials, field.expression)? {
-                continue 'instances;
-            }
+        if super::partial::inert(queries, module, &unavailable, partials, &[], root)? {
+            direct.insert(id);
+            unavailable.remove(&id);
         }
-
-        direct.insert(id);
-        unavailable.remove(&id);
     }
 
     for ((declaration, _), cyclic) in initializers.into_iter().zip(cyclic) {

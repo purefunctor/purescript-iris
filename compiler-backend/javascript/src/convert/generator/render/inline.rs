@@ -317,7 +317,7 @@ impl Generator<'_> {
                     .iter()
                     .map(|argument| self.inline_expression(tree, *argument, context))
                     .collect::<ModuleResult<Vec<_>>>()?;
-                tree.call(function, arguments)
+                tree.call_with_purity(function, arguments, self.pure_partials.contains(&expression))
             }
             ExpressionKind::StyleX(stylex) => {
                 self.inline_stylex_expression(tree, stylex, context)?

@@ -9,7 +9,7 @@ export const local = {
   _1: 1 | 0,
   _2: "local"
 };
-export const partial = Local(2 | 0);
+export const partial = /* @__PURE__ */ Local(2 | 0);
 export const empty = "Empty";
 export const external = {
   tag: "External",

@@ -1,10 +1,12 @@
 use building_types::QueryResult;
 use functional::tree::{
-    DeclarationKind, ExpressionId, ExpressionKind, FieldIdentity, GlobalId, Module, PatternKind,
+    Binding, DeclarationKind, ExpressionId, ExpressionKind, FieldIdentity, GlobalId, Module,
+    PatternKind,
 };
 use rustc_hash::FxHashSet;
 
 use super::global_file;
+use super::inline::is_abstraction;
 use crate::ExternalQueries;
 
 pub fn pure_partials<Q>(
@@ -24,17 +26,7 @@ where
             continue;
         }
 
-        match &module.storage[root].kind {
-            ExpressionKind::Application { .. } => {
-                inert(queries, module, lazy, partials, root)?;
-            }
-            ExpressionKind::Record { fields } => {
-                for field in fields.iter() {
-                    inert(queries, module, lazy, partials, field.expression)?;
-                }
-            }
-            _ => (),
-        }
+        inert(queries, module, lazy, partials, &[], root)?;
     }
 
     Ok(())
@@ -45,19 +37,60 @@ pub fn inert<Q>(
     module: &Module,
     unavailable: &FxHashSet<GlobalId>,
     partials: &mut FxHashSet<ExpressionId>,
+    locals: &[Binding],
     expression: ExpressionId,
 ) -> QueryResult<bool>
 where
     Q: ExternalQueries,
 {
     match &module.storage[expression].kind {
-        ExpressionKind::Global { global } => Ok(!unavailable.contains(&global.id)),
+        ExpressionKind::Global { global } => return Ok(!unavailable.contains(&global.id)),
+        ExpressionKind::Local { parameter } => {
+            return Ok(locals.iter().any(|binding| binding.parameter.id == parameter.id));
+        }
         ExpressionKind::Literal { .. }
         | ExpressionKind::Constructor { .. }
         | ExpressionKind::Abstraction { .. }
         | ExpressionKind::UncurriedAbstraction { .. }
-        | ExpressionKind::TrivialEvidence => Ok(true),
-        ExpressionKind::Construct { arguments, .. } => Ok(arguments.is_empty()),
+        | ExpressionKind::SynthesizedEvidence { .. }
+        | ExpressionKind::TrivialEvidence => return Ok(true),
+        ExpressionKind::Construct { arguments, .. } => return Ok(arguments.is_empty()),
+        ExpressionKind::Record { fields } => {
+            let mut pure = true;
+            for field in fields.iter() {
+                pure &= inert(queries, module, unavailable, partials, locals, field.expression)?;
+            }
+
+            if !pure {
+                return Ok(false);
+            }
+        }
+        ExpressionKind::Let { recursive, bindings, body } => {
+            for binding in bindings.iter() {
+                if *recursive && !is_abstraction(&module.storage[binding.expression].kind) {
+                    return Ok(false);
+                }
+
+                if !inert(queries, module, unavailable, partials, locals, binding.expression)? {
+                    return Ok(false);
+                }
+            }
+
+            if !inert(queries, module, unavailable, partials, bindings, *body)? {
+                return Ok(false);
+            }
+        }
+        ExpressionKind::UncurriedApplication { function, arguments, .. } => {
+            if !inert_factory(queries, module, *function, arguments.len())? {
+                return Ok(false);
+            }
+
+            for &argument in arguments.iter() {
+                if !inert(queries, module, unavailable, partials, locals, argument)? {
+                    return Ok(false);
+                }
+            }
+        }
         ExpressionKind::Application { function, arguments, synthetic } => {
             if *synthetic
                 && let [argument] = arguments.as_ref()
@@ -82,7 +115,7 @@ where
                     return Ok(false);
                 }
                 for &argument in &**arguments {
-                    if !inert(queries, module, unavailable, partials, argument)? {
+                    if !inert(queries, module, unavailable, partials, locals, argument)? {
                         return Ok(false);
                     }
                 }
@@ -90,17 +123,67 @@ where
                 head = *function;
             }
 
-            if !inert(queries, module, unavailable, partials, head)?
-                || pure_prefix(queries, module, head, 0)? < count
-            {
+            if let ExpressionKind::Local { parameter } = &module.storage[head].kind {
+                let Some(binding) = locals.iter().find(|b| b.parameter.id == parameter.id) else {
+                    return Ok(false);
+                };
+                head = binding.expression;
+            } else if !inert(queries, module, unavailable, partials, locals, head)? {
                 return Ok(false);
             }
 
-            partials.insert(expression);
-            Ok(true)
+            if pure_prefix(queries, module, head, 0)? < count {
+                return Ok(false);
+            }
         }
-        _ => Ok(false),
+        _ => return Ok(false),
     }
+
+    partials.insert(expression);
+    Ok(true)
+}
+
+fn inert_factory<Q>(
+    queries: &Q,
+    module: &Module,
+    function: ExpressionId,
+    arity: usize,
+) -> QueryResult<bool>
+where
+    Q: ExternalQueries,
+{
+    let storage = &module.storage;
+    let ExpressionKind::Global { global } = &storage[function].kind else { return Ok(false) };
+    let Some(declaration) = module.declarations.iter().find(|d| d.global.id == global.id) else {
+        return Ok(false);
+    };
+    let DeclarationKind::Value(value) = declaration.kind else { return Ok(false) };
+    let ExpressionKind::UncurriedAbstraction { parameters, body } = &storage[value].kind else {
+        return Ok(false);
+    };
+    if parameters.len() != arity
+        || !parameters.iter().all(|&id| matches!(storage[id].kind, PatternKind::Variable(_)))
+    {
+        return Ok(false);
+    }
+
+    let ExpressionKind::Application { function, arguments, .. } = &storage[*body].kind else {
+        return Ok(false);
+    };
+    let ExpressionKind::Global { global } = &storage[*function].kind else { return Ok(false) };
+    if global_file(global.id) == module.file_id || arguments.is_empty() {
+        return Ok(false);
+    }
+
+    let forwarded = arguments.iter().all(|&argument| match &storage[argument].kind {
+        ExpressionKind::Local { .. } | ExpressionKind::TrivialEvidence => true,
+        ExpressionKind::Record { fields } => {
+            fields.iter().all(|field| is_abstraction(&storage[field.expression].kind))
+        }
+        _ => false,
+    });
+
+    Ok(forwarded && pure_prefix(queries, module, *function, 0)? >= arguments.len())
 }
 
 fn has_member<Q>(
@@ -155,7 +238,7 @@ where
     }
 
     match &module.storage[expression].kind {
-        ExpressionKind::Global { global } => {
+        ExpressionKind::Global { global } | ExpressionKind::Constructor { global } => {
             let file = global_file(global.id);
             let imported;
             let owner = if file == module.file_id {

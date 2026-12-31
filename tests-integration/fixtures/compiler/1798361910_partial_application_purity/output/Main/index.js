@@ -22,12 +22,12 @@ export const shared = (() => {
   const x = Library.observe(13 | 0);
   return x + x | 0;
 })();
-export const sharedPair = (() => {
-  const f = Library.pair(17 | 0);
+export const sharedPair = /* @__PURE__ */ (() => {
+  const f = /* @__PURE__ */ Library.pair(17 | 0);
   return {
     a: f,
     b: f
   };
 })();
 export const strictFields = factory(19 | 0);
-export const describe = render(Data_Show.showRecord({})({})($build0("fri", $build0("mon", $build0("sat", $build0("sun", $build0("thu", $build0("tue", Data_Show.showRecordFieldsConsNil({ reflectSymbol: ($proxy) => "wed" })(Data_Show.showInt), Data_Show.showInt), Data_Show.showInt), Data_Show.showInt), Data_Show.showInt), Data_Show.showInt), Data_Show.showInt)));
+export const describe = /* @__PURE__ */ render(/* @__PURE__ */ Data_Show.showRecord({})({})(/* @__PURE__ */ $build0("fri", /* @__PURE__ */ $build0("mon", /* @__PURE__ */ $build0("sat", /* @__PURE__ */ $build0("sun", /* @__PURE__ */ $build0("thu", /* @__PURE__ */ $build0("tue", /* @__PURE__ */ Data_Show.showRecordFieldsConsNil({ reflectSymbol: ($proxy) => "wed" })(Data_Show.showInt), Data_Show.showInt), Data_Show.showInt), Data_Show.showInt), Data_Show.showInt), Data_Show.showInt), Data_Show.showInt)));
