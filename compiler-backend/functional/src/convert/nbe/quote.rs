@@ -1,17 +1,17 @@
-use std::rc::Rc;
+use std::sync::Arc;
 
 use rustc_hash::FxHashSet;
 use smol_str::SmolStr;
 
 use crate::optimize::{EffectPosition, ExpressionReachability, for_each_expression_child};
 use crate::tree::{
-    BinaryOperator, DeclarationKind, ExpressionId, ExpressionKind, Field, FieldIdentity, Global,
-    GlobalId, Guard, Literal, Parameter, PatternKind, Representation, Storage,
+    BinaryOperator, DeclarationKind, ExpressionId, ExpressionKind, FieldIdentity, Global, GlobalId,
+    Guard, Literal, Parameter, PatternKind, Representation, Storage,
 };
 
 use super::super::inline::call;
 use super::{
-    Environment, Evaluator, InlineHint, Lambda, LocalBinding, Receiver, SharedValue, Value, file,
+    Environment, Evaluator, InlineHint, Lambda, LocalBinding, Receiver, Value, ValueId, file,
 };
 
 fn case_cost(arms: usize) -> usize {
@@ -77,7 +77,7 @@ where
         first: bool,
         generated: Option<GlobalId>,
         position: EffectPosition,
-    ) -> Option<SharedValue> {
+    ) -> Option<ValueId> {
         debug_assert!(self.active.borrow().is_empty());
         self.shared.borrow_mut().clear();
         self.uses.borrow_mut().clear();
@@ -93,29 +93,29 @@ where
                     _ => None,
                 };
 
-                let body = Rc::new(Value::Original(arm.expression));
-                match known.as_deref() {
+                let body = self.values.alloc(Value::Original(arm.expression));
+                match known.map(|id| &self.values[id]) {
                     Some(Value::Literal(Literal::Boolean(false), _)) => continue,
                     Some(Value::Literal(Literal::Boolean(true), _)) => {
                         let mut result = body;
                         for (test, value) in branches.into_iter().rev() {
-                            result = Rc::new(Value::Branch(test, value, result));
+                            result = self.values.alloc(Value::Branch(test, value, result));
                         }
                         return Some(result);
                     }
-                    _ => branches.push((Rc::new(Value::Original(*test)), body)),
+                    _ => branches.push((self.values.alloc(Value::Original(*test)), body)),
                 }
             }
             return None;
         }
 
         let value = self.evaluate(&Environment::default(), id)?;
-        if self.reductions.get() == 0 {
+        if self.reductions == 0 {
             return None;
         }
 
         if generated.is_some()
-            && let Value::Project(_, field) = value.as_ref()
+            && let Value::Project(_, field) = &self.values[value]
             && matches!(field.identity, FieldIdentity::Member(..))
         {
             return None;
@@ -123,26 +123,26 @@ where
 
         let mut score = Cost::default();
         if let Some(global) = generated
-            && let Value::Closure(environment, _, _, body, _) = value.as_ref()
+            && let Value::Closure(environment, _, _, body, _) = &self.values[value]
             && environment.module.is_some()
             && environment.bindings.is_empty()
             && matches!(
-                self.storage(environment)[*body].kind,
+                self.storage(environment.module.as_deref())[*body].kind,
                 ExpressionKind::Let { recursive: true, .. }
             )
-            && self.can_extract_method(id, global, &value)
+            && self.can_extract_method(id, global, value)
         {
             self.reify_method = true;
-            self.shared.borrow_mut().remove(&Rc::as_ptr(&value));
-            let normal = self.quote(&value, &mut score, 0)?;
+            self.shared.borrow_mut().remove(&value);
+            let normal = self.quote(value, &mut score, 0)?;
             return (score.structure + score.text <= 60).then_some(normal);
         }
 
         if let Some(uses) = generated.and_then(|id| self.definitions.closure_uses.get(&id))
-            && let Value::Closure(environment, _, _, body, Lambda::Curried) = value.as_ref()
+            && let Value::Closure(environment, _, _, body, Lambda::Curried) = &self.values[value]
             && environment.module.is_some()
             && matches!(
-                self.storage(environment)[*body].kind,
+                self.storage(environment.module.as_deref())[*body].kind,
                 ExpressionKind::Let { recursive: true, .. }
             )
             && let ExpressionKind::Application { arguments, .. } = &storage[id].kind
@@ -151,27 +151,28 @@ where
             && let Some(operand) = self.ordering_operand(global, 8)
         {
             self.ordering = Some((global.id, operand));
-            let normal = self.quote(&value, &mut score, 0)?;
+            let normal = self.quote(value, &mut score, 0)?;
             if score.structure + score.text > (uses * 5).min(60) {
                 return None;
             }
 
             let evidence = LocalBinding {
                 parameter: self.fresh("ordering".into(), Representation::Heap)?,
-                value: Rc::new(Value::Original(argument)),
+                value: self.values.alloc(Value::Original(argument)),
                 origin: storage[argument].origin,
             };
-            return Some(Rc::new(Value::Let(evidence, normal)));
+            return Some(self.values.alloc(Value::Let(evidence, normal)));
         }
 
-        let preferred = self.preferred.get();
-        let normal = self.quote(&value, &mut score, 0)?;
+        let preferred = self.preferred;
+        let normal = self.quote(value, &mut score, 0)?;
 
-        if self.built_record.get() || score.updates {
+        if self.built_record || score.updates {
             self.preserve_initializers(id, &score.globals)?;
         }
 
-        if position == EffectPosition::Executed && matches!(normal.as_ref(), Value::EffectCall(..))
+        if position == EffectPosition::Executed
+            && matches!(&self.values[normal], Value::EffectCall(..))
         {
             score.structure = score.structure.saturating_sub(2);
         }
@@ -183,7 +184,7 @@ where
         };
 
         if let ExpressionKind::Case { alternatives, .. } = &storage[id].kind {
-            if !self.simplified_match.get() {
+            if !self.simplified_match {
                 return None;
             }
 
@@ -191,50 +192,51 @@ where
             return (score < original - 1 + case_cost(alternatives.len())).then_some(normal);
         }
 
-        let partial = matches!(value.as_ref(), Value::Closure(_, _, offset, ..) if *offset > 0);
+        let partial =
+            matches!(&self.values[value], Value::Closure(_, _, offset, ..) if *offset > 0);
         let preferred =
-            preferred && !self.expanded_match.get() && matches!(normal.as_ref(), Value::Lambda(..));
+            preferred && !self.expanded_match && matches!(&self.values[normal], Value::Lambda(..));
 
-        if !first || (partial && !self.forced.get() && !preferred && !self.built_record.get()) {
+        if !first || (partial && !self.forced && !preferred && !self.built_record) {
             let (score, original) = costs();
             return (score < original).then_some(normal);
         }
 
-        let mut result = normal.as_ref();
+        let mut result = &self.values[normal];
         while let Value::Let(_, body) = result {
-            result = body.as_ref();
+            result = &self.values[*body];
         }
 
         if generated.is_some()
             && let Value::Lambda(_, body, _) = result
-            && matches!(body.as_ref(), Value::Recursive(..))
+            && matches!(&self.values[*body], Value::Recursive(..))
         {
             return (score.structure + score.text <= 60).then_some(normal);
         }
 
-        let growth = if self.forced.get() {
+        let growth = if self.forced {
             80
-        } else if self.built_record.get() {
+        } else if self.built_record {
             32
         } else if matches!(result, Value::Lambda(_, _, Lambda::Uncurried))
-            && self.simplified_match.get()
-            && !self.expanded_match.get()
+            && self.simplified_match
+            && !self.expanded_match
         {
-            24 + 12 * self.callbacks.get().min(4)
+            24 + 12 * self.callbacks.min(4)
         } else if matches!(result, Value::Recursive(..)) {
-            let savings = 12 * self.callbacks.get() + 2 * self.reductions.get().min(6);
+            let savings = 12 * self.callbacks + 2 * self.reductions.min(6);
             (savings + self.removed_function_cost(id)).min(64)
-        } else if self.reductions.get() >= 16
+        } else if self.reductions >= 16
             && let Value::Binary(_, _, right) = result
-            && (self.stable(right)
-                || (!self.expanded_match.get()
+            && (self.stable(*right)
+                || (!self.expanded_match
                     && matches!(
-                        right.as_ref(),
+                        &self.values[*right],
                         Value::Binary(BinaryOperator::BooleanAnd | BinaryOperator::BooleanOr, ..)
                     )))
         {
             60
-        } else if self.expanded_match.get() {
+        } else if self.expanded_match {
             return None;
         } else if preferred {
             6
@@ -377,12 +379,7 @@ where
         cost(storage, value).structure
     }
 
-    fn can_extract_method(
-        &self,
-        root: ExpressionId,
-        method: GlobalId,
-        value: &SharedValue,
-    ) -> bool {
+    fn can_extract_method(&self, root: ExpressionId, method: GlobalId, value: ValueId) -> bool {
         let storage = &self.context.storage;
         let ExpressionKind::Application { arguments, .. } = &storage[root].kind else {
             return false;
@@ -395,9 +392,9 @@ where
             return false;
         }
 
-        let member = self.shared.borrow().values().any(|(record, _)| {
-            let Some(fields) = record.dictionary() else { return false };
-            fields.len() > 1 && fields.iter().any(|(_, field)| Rc::ptr_eq(field, value))
+        let member = self.shared.borrow().keys().any(|&record| {
+            let Some(fields) = self.values[record].dictionary() else { return false };
+            fields.len() > 1 && fields.iter().any(|(_, field)| *field == value)
         });
 
         member && self.exclusive_use(root, dictionary.id, Some(method))
@@ -473,12 +470,12 @@ where
         }
     }
 
-    pub fn is_qualified(&self, value: &SharedValue) -> bool {
-        self.qualified.borrow().iter().any(|head| Rc::ptr_eq(head, value))
+    pub fn is_qualified(&self, value: ValueId) -> bool {
+        self.qualified.contains(&value)
     }
 
-    pub fn needs_detachment(&self, value: &SharedValue) -> bool {
-        let Value::Global(global) = value.as_ref() else { return false };
+    pub fn needs_detachment(&self, value: ValueId) -> bool {
+        let Value::Global(global) = &self.values[value] else { return false };
         file(global.id) != self.context.file_id
             && !self.is_qualified(value)
             && self.changes_receiver(global, Receiver::Detached)
@@ -486,7 +483,7 @@ where
 
     pub fn changes_receiver(&self, global: &Global, receiver: Receiver) -> bool {
         let mut id = global.id;
-        for _ in self.depth.get()..48 {
+        for _ in self.depth..48 {
             let module = if file(id) == self.context.file_id {
                 None
             } else {
@@ -537,28 +534,28 @@ where
         true
     }
 
-    fn detach_call(&self, mut call: Value) -> Option<Value> {
+    fn detach_call(&mut self, mut call: Value) -> Option<Value> {
         let (function, origin) = match &mut call {
             Value::Call { function, origin, .. } | Value::EffectCall(function, _, origin) => {
                 (function, *origin)
             }
             _ => return Some(call),
         };
-        if !self.needs_detachment(function) {
+        if !self.needs_detachment(*function) {
             return Some(call);
         }
 
-        let Value::Global(global) = function.as_ref() else { return None };
+        let Value::Global(global) = &self.values[*function] else { return None };
         let parameter = self.fresh(SmolStr::clone(&global.item_name), Representation::Heap)?;
-        let local = Rc::new(Value::Local(Parameter::clone(&parameter), origin));
+        let local = self.values.alloc(Value::Local(Parameter::clone(&parameter), origin));
         let value = std::mem::replace(function, local);
         let binding = LocalBinding { parameter, value, origin };
 
-        Some(Value::Let(binding, Rc::new(call)))
+        Some(Value::Let(binding, self.values.alloc(call)))
     }
 
-    fn can_substitute_callee(&self, value: &Value) -> bool {
-        match value {
+    fn can_substitute_callee(&self, value: ValueId) -> bool {
+        match &self.values[value] {
             Value::Original(id) => {
                 let storage = &self.context.storage;
                 let mut kind = &storage[*id].kind;
@@ -594,57 +591,71 @@ where
         }
     }
 
-    fn quote(&self, value: &SharedValue, score: &mut Cost, depth: usize) -> Option<SharedValue> {
+    fn quote_values(
+        &mut self,
+        values: &mut [ValueId],
+        score: &mut Cost,
+        depth: usize,
+    ) -> Option<()> {
+        for value in values {
+            *value = self.quote(*value, score, depth)?;
+        }
+
+        Some(())
+    }
+
+    fn quote(&mut self, value: ValueId, score: &mut Cost, depth: usize) -> Option<ValueId> {
         self.tick()?;
         if depth > 48 || score.structure > 176 {
             return None;
         }
 
-        if let Some((_, level)) = self.shared.borrow_mut().get_mut(&Rc::as_ptr(value)) {
-            if self.level.get() != *level {
+        if let Some(level) = self.shared.borrow_mut().get_mut(&value) {
+            if self.level != *level {
                 return None;
             }
             *level = usize::MAX;
         }
 
         let initial_score = score.structure;
-        let mut child = |value: &SharedValue| self.quote(value, score, depth + 1);
-        let (normal, cost) = match value.as_ref() {
-            Value::Method(hint, member) if *hint != InlineHint::Explicit(usize::MAX) => {
-                return child(member);
+        let depth = depth + 1;
+        let (normal, cost) = match self.values[value] {
+            Value::Method(hint, member) if hint != InlineHint::Explicit(usize::MAX) => {
+                return self.quote(member, score, depth);
             }
             Value::Saved(original, _) | Value::DirectProjection(original) => {
-                return child(original);
+                return self.quote(original, score, depth);
             }
             Value::Original(id) => {
-                let original = cost(&self.context.storage, *id);
+                let original = cost(&self.context.storage, id);
                 score.structure += original.structure;
                 score.text += original.text;
-                return Some(Rc::clone(value));
+                return Some(value);
             }
-            Value::Global(global) => {
+            Value::Global(ref global) => {
                 self.visible(global)?;
                 score.globals.push(global.id);
                 score.structure += 1;
-                return Some(Rc::clone(value));
+                return Some(value);
             }
-            Value::Local(parameter, _) => {
+            Value::Local(ref parameter, origin) => {
                 *self.uses.borrow_mut().entry(parameter.id).or_default() += 1;
                 score.structure += 1;
-                return Some(Rc::clone(value));
+                return Some(self.values.alloc(Value::Local(parameter.clone(), origin)));
             }
-            Value::Literal(literal, _) => {
+            Value::Literal(ref literal, _) => {
                 score.add_literal(literal);
-                return Some(Rc::clone(value));
+                return Some(value);
             }
             Value::Trivial | Value::Evidence(_) => {
                 score.structure += 1;
-                return Some(Rc::clone(value));
+                return Some(value);
             }
-            Value::Closure(environment, patterns, offset, body, kind) => {
-                let storage = self.storage(environment);
-                let patterns = patterns.get(*offset..)?;
+            Value::Closure(ref environment, ref patterns, offset, body, kind) => {
+                let patterns = Arc::clone(patterns);
+                let patterns = patterns.get(offset..)?;
                 let mut inner = environment.nested(patterns.len());
+                let storage = self.storage(inner.module.as_deref());
                 let mut parameters = Vec::with_capacity(patterns.len());
                 for pattern in patterns {
                     let fresh = match &storage[*pattern].kind {
@@ -657,62 +668,64 @@ where
                         _ => return None,
                     };
 
-                    let local = Rc::new(Value::Local(Parameter::clone(&fresh), None));
-                    if !self.match_pattern(storage, &mut inner.bindings, *pattern, &local)? {
+                    let local = self.values.alloc(Value::Local(Parameter::clone(&fresh), None));
+                    if !self.match_pattern(storage, &mut inner.bindings, *pattern, local)? {
                         return None;
                     }
                     parameters.push(fresh);
                 }
 
-                let level = self.level.get();
-                self.level.set(level + 1);
-                let body = child(&self.evaluate(&inner, *body)?)?;
-                self.level.set(level);
+                let level = self.level;
+                self.level = level + 1;
+                let body = self.evaluate(&inner, body)?;
+                let body = self.quote(body, score, depth)?;
+                self.level = level;
 
-                (Value::Lambda(parameters, body, *kind), 3 * patterns.len())
+                (Value::Lambda(parameters, body, kind), 3 * patterns.len())
             }
-            Value::Recursive(binding, body) => {
-                let callbacks = self.callbacks.get();
-                let value = child(&binding.value)?;
-                if !self.reify_method && self.callbacks.get() == callbacks {
+            Value::Recursive(ref binding, body) => {
+                let callbacks = self.callbacks;
+                let mut binding = binding.clone();
+                binding.value = self.quote(binding.value, score, depth)?;
+                if !self.reify_method && self.callbacks == callbacks {
                     return None;
                 }
 
-                let binding = LocalBinding { value, ..LocalBinding::clone(binding) };
-                (Value::Recursive(binding, child(body)?), 4)
+                (Value::Recursive(binding, self.quote(body, score, depth)?), 4)
             }
-            Value::Let(binding, body) => {
-                let LocalBinding { parameter, value: rhs, origin } = binding;
-                let bound = |value: &SharedValue| {
-                    let Value::Local(local, _) = value.as_ref() else { return false };
+            Value::Let(ref binding, body) => {
+                let LocalBinding { parameter, value: rhs, origin } = binding.clone();
+                let bound = |value: &Value| {
+                    let Value::Local(local, _) = value else { return false };
                     local.id == parameter.id
                 };
 
-                if bound(body) {
-                    return child(rhs);
+                if bound(&self.values[body]) {
+                    return self.quote(rhs, score, depth);
                 }
 
                 let substitute_callee = self.can_substitute_callee(rhs);
-                let (rhs, mut body) = if let Some((callback, ..)) = self.stable_adapter(rhs) {
-                    let body = child(body)?;
+                let (rhs, body) = if let Some((callback, ..)) = self.stable_adapter(rhs) {
+                    let body = self.quote(body, score, depth)?;
                     if self.uses.borrow().get(&parameter.id) == Some(&0) {
                         self.detach_callback(callback);
                         return Some(body);
                     }
 
-                    (child(rhs)?, body)
+                    (self.quote(rhs, score, depth)?, body)
                 } else {
-                    (child(rhs)?, child(body)?)
+                    (self.quote(rhs, score, depth)?, self.quote(body, score, depth)?)
                 };
 
                 let substitute_callee =
-                    substitute_callee && !self.new_detached.borrow().contains(&parameter.id);
+                    substitute_callee && !self.new_detached.contains(&parameter.id);
                 let mut binding_cost = 4;
 
                 if self.uses.borrow().get(&parameter.id) == Some(&1) {
                     let small_bind = score.structure - initial_score <= 32;
-                    let demanded = |value: &&mut SharedValue| bound(value) || !self.stable(value);
-                    let effect = |value: &SharedValue| match value.as_ref() {
+                    let bound = |id: &ValueId| bound(&self.values[*id]);
+                    let demanded = |value: &&ValueId| bound(value) || !self.stable(**value);
+                    let effect = |value: &ValueId| match &self.values[*value] {
                         Value::Original(id) => {
                             matches!(self.context.storage[*id].kind, ExpressionKind::Effect { .. })
                         }
@@ -721,49 +734,52 @@ where
                     };
 
                     let mut in_argument = false;
-                    let mut position = &mut body;
+                    let mut position = body;
 
                     loop {
-                        if bound(position) {
-                            *position = rhs;
+                        if bound(&position) {
+                            if position != body {
+                                self.values[position] = self.values[rhs].clone();
+                            }
                             score.structure -= 1;
-                            return Some(body);
+                            return Some(if position == body { rhs } else { body });
                         }
 
                         if in_argument
                             && !substitute_callee
-                            && let Value::Call { function, .. } = position.as_ref()
+                            && let Value::Call { function, .. } = &self.values[position]
                             && bound(function)
                         {
-                            self.new_detached.borrow_mut().push(parameter.id);
-                            let binding =
-                                LocalBinding { value: rhs, ..LocalBinding::clone(binding) };
-                            *position = Rc::new(Value::Let(binding, Rc::clone(position)));
+                            self.new_detached.push(parameter.id);
+                            let binding = LocalBinding { parameter, value: rhs, origin };
+                            let call =
+                                std::mem::replace(&mut self.values[position], Value::Trivial);
+                            let call = self.values.alloc(call);
+                            self.values[position] = Value::Let(binding, call);
                             score.structure += binding_cost;
                             return Some(body);
                         }
 
-                        let Some(value) = Rc::get_mut(position) else { break };
-                        let next = match value {
+                        let next = match &self.values[position] {
                             Value::Void(Some(first), call)
-                                if call == origin || (bound(first) && effect(&rhs)) =>
+                                if *call == origin || (bound(first) && effect(&rhs)) =>
                             {
                                 Some(first)
                             }
                             Value::Bind(first, _, then, call)
                                 if bound(first)
                                     && (effect(&rhs)
-                                        || (call == origin && (effect(then) || small_bind))) =>
+                                        || (*call == origin && (effect(then) || small_bind))) =>
                             {
                                 Some(first)
                             }
-                            Value::Let(binding, body) => match binding.value.as_ref() {
+                            Value::Let(binding, body) => match &self.values[binding.value] {
                                 Value::Global(global)
                                     if file(global.id) != self.context.file_id =>
                                 {
                                     Some(body)
                                 }
-                                _ => Some(&mut binding.value),
+                                _ => Some(&binding.value),
                             },
                             Value::Project(first, _)
                             | Value::Unary(_, first)
@@ -778,12 +794,12 @@ where
                             }
                             Value::Call { function, arguments, uncurried, .. } => {
                                 if bound(function) && (*uncurried || !substitute_callee) {
-                                    let projection = match rhs.as_ref() {
+                                    let projection = match &self.values[rhs] {
                                         Value::Original(id) => matches!(
                                             self.context.storage[*id].kind,
                                             ExpressionKind::Project { .. }
                                         ),
-                                        value => value.is_record_projection(),
+                                        _ => self.is_record_projection(rhs),
                                     };
                                     if projection {
                                         binding_cost = 1;
@@ -793,74 +809,66 @@ where
                                 }
 
                                 let count = if *uncurried { arguments.len() } else { 1 };
-                                in_argument = self.stable(function);
+                                in_argument = self.stable(*function);
 
                                 std::iter::once(function)
-                                    .chain(arguments.iter_mut().take(count))
+                                    .chain(arguments.iter().take(count))
                                     .find(demanded)
                             }
                             Value::Case(values, _)
                             | Value::Construct(_, values)
-                            | Value::Array(values) => values.iter_mut().find(demanded),
+                            | Value::Array(values) => values.iter().find(demanded),
                             Value::Record(fields) | Value::Update(None, fields) => {
-                                fields.iter_mut().map(|(_, value)| value).find(demanded)
+                                fields.iter().map(|(_, value)| value).find(demanded)
                             }
                             _ => None,
                         };
                         let Some(next) = next else { break };
-                        position = next;
+                        position = *next;
                     }
                 }
 
                 if !substitute_callee {
-                    self.new_detached.borrow_mut().push(parameter.id);
+                    self.new_detached.push(parameter.id);
                 }
 
-                let binding = LocalBinding {
-                    parameter: Parameter::clone(parameter),
-                    value: rhs,
-                    origin: *origin,
-                };
+                let binding = LocalBinding { parameter, value: rhs, origin };
                 (Value::Let(binding, body), binding_cost)
             }
-            Value::Call { function, arguments, uncurried, synthetic, origin } => {
-                let function = child(function)?;
-                let cost = if *uncurried && !synthetic { 1 } else { arguments.len().max(1) * 2 };
-                let arguments = arguments.iter().map(child).collect::<Option<_>>()?;
+            Value::Call { function, ref arguments, uncurried, synthetic, origin } => {
+                let mut arguments = arguments.clone();
+                let function = self.quote(function, score, depth)?;
+                let cost = if uncurried && !synthetic { 1 } else { arguments.len().max(1) * 2 };
+                self.quote_values(&mut arguments, score, depth)?;
 
-                let call = Value::Call {
-                    function,
-                    arguments,
-                    uncurried: *uncurried,
-                    synthetic: *synthetic,
-                    origin: *origin,
-                };
+                let call = Value::Call { function, arguments, uncurried, synthetic, origin };
 
                 (self.detach_call(call)?, cost)
             }
-            Value::Construct(global, arguments) => {
+            Value::Construct(ref global, ref arguments) => {
                 self.visible(global)?;
-                (
-                    Value::Construct(
-                        Global::clone(global),
-                        arguments.iter().map(child).collect::<Option<_>>()?,
-                    ),
-                    2,
-                )
+                let global = global.clone();
+                let mut arguments = arguments.clone();
+                self.quote_values(&mut arguments, score, depth)?;
+                (Value::Construct(global, arguments), 2)
             }
-            Value::Array(items) => {
-                (Value::Array(items.iter().map(child).collect::<Option<_>>()?), 1)
+            Value::Array(ref items) => {
+                let mut items = items.clone();
+                self.quote_values(&mut items, score, depth)?;
+                (Value::Array(items), 1)
             }
-            Value::Record(fields) | Value::Update(_, fields) => {
-                let base = match value.as_ref() {
-                    Value::Update(Some(record), _) => Some(child(record)?),
+            Value::Record(ref fields) | Value::Update(_, ref fields) => {
+                let mut fields = fields.clone();
+                let base = match self.values[value] {
+                    Value::Update(Some(record), _) => Some(self.quote(record, score, depth)?),
                     _ => None,
                 };
-                let fields =
-                    fields.iter().map(|(field, value)| Some((Field::clone(field), child(value)?)));
-                let fields: Vec<_> = fields.collect::<Option<_>>()?;
+                for (_, field) in &mut fields {
+                    *field = self.quote(*field, score, depth)?;
+                }
+
                 let size = 1 + fields.len() * 3;
-                match value.as_ref() {
+                match &self.values[value] {
                     Value::Update(..) => {
                         score.updates = true;
                         (Value::Update(base, fields), size)
@@ -868,38 +876,63 @@ where
                     _ => (Value::Record(fields), size),
                 }
             }
-            Value::Write(record, field, value) => {
-                (Value::Write(child(record)?, Field::clone(field), child(value)?), 3)
+            Value::Write(record, ref field, value) => {
+                let field = field.clone();
+                let record = self.quote(record, score, depth)?;
+                (Value::Write(record, field, self.quote(value, score, depth)?), 3)
             }
-            Value::Project(record, field) => {
-                (Value::Project(child(record)?, Field::clone(field)), 1 + field.name.len() / 3)
+            Value::Project(record, ref field) => {
+                let field = field.clone();
+                let size = 1 + field.name.len() / 3;
+                (Value::Project(self.quote(record, score, depth)?, field), size)
             }
-            Value::Index(array, index) => (Value::Index(child(array)?, child(index)?), 1),
-            Value::Branch(condition, then, else_) => {
-                (Value::Branch(child(condition)?, child(then)?, child(else_)?), 2)
+            Value::Index(array, index) => (
+                Value::Index(self.quote(array, score, depth)?, self.quote(index, score, depth)?),
+                1,
+            ),
+            Value::Branch(condition, then, else_) => (
+                Value::Branch(
+                    self.quote(condition, score, depth)?,
+                    self.quote(then, score, depth)?,
+                    self.quote(else_, score, depth)?,
+                ),
+                2,
+            ),
+            Value::Case(ref values, ref arms) => {
+                let mut values = values.clone();
+                let mut arms = arms.clone();
+                let cost = case_cost(arms.len());
+                self.quote_values(&mut values, score, depth)?;
+                for (_, body, _) in &mut arms {
+                    *body = self.quote(*body, score, depth)?;
+                }
+
+                (Value::Case(values, arms), cost)
             }
-            Value::Case(values, arms) => {
-                let values = values.iter().map(&mut child).collect::<Option<_>>()?;
-                let branches = arms.iter().map(|(pattern, value, origin)| {
-                    Some((pattern.clone(), child(value)?, *origin))
-                });
-                (Value::Case(values, branches.collect::<Option<_>>()?), case_cost(arms.len()))
+            Value::Unary(operator, value) => {
+                (Value::Unary(operator, self.quote(value, score, depth)?), 1)
             }
-            Value::Unary(operator, value) => (Value::Unary(*operator, child(value)?), 1),
-            Value::Binary(operator, left, right) => {
-                (Value::Binary(*operator, child(left)?, child(right)?), 1)
+            Value::Binary(operator, left, right) => (
+                Value::Binary(
+                    operator,
+                    self.quote(left, score, depth)?,
+                    self.quote(right, score, depth)?,
+                ),
+                1,
+            ),
+            Value::Pure(value) => (Value::Pure(self.quote(value, score, depth)?), 2),
+            Value::Void(Some(action), origin) => {
+                (Value::Void(Some(self.quote(action, score, depth)?), origin), 3)
             }
-            Value::Pure(value) => (Value::Pure(child(value)?), 2),
-            Value::Void(Some(action), origin) => (Value::Void(Some(child(action)?), *origin), 3),
             Value::Void(None, _) => return None,
             Value::BindWith(action, continuation, origin) => {
-                let action = child(action)?;
-                let continuation = child(continuation)?;
-                let (parameter, body, cost) = match continuation.as_ref() {
+                let action = self.quote(action, score, depth)?;
+                let continuation = self.quote(continuation, score, depth)?;
+                let (parameter, body, cost) = match &self.values[continuation] {
                     Value::Original(id)
                         if let Some((parameter, body)) = self.context.effect_lambda(*id) =>
                     {
-                        (parameter, Rc::new(Value::Original(body)), 1)
+                        (parameter, self.values.alloc(Value::Original(body)), 1)
                     }
                     Value::Original(id) => {
                         let lambda = &self.context.storage[*id];
@@ -924,43 +957,47 @@ where
                             *body,
                             lambda.origin,
                         );
-                        (parameter, Rc::new(body), 1)
+                        (parameter, self.values.alloc(body), 1)
                     }
                     Value::Lambda(parameters, body, Lambda::Curried) => {
                         let [parameter] = parameters.as_slice() else { return None };
-                        (Parameter::clone(parameter), Rc::clone(body), 1)
+                        (Parameter::clone(parameter), *body, 1)
                     }
                     Value::Global(_) | Value::Local(..) => {
                         let parameter = self.fresh("bindValue".into(), Representation::Uniform)?;
-                        let value = Rc::new(Value::Local(Parameter::clone(&parameter), None));
+                        let value =
+                            self.values.alloc(Value::Local(Parameter::clone(&parameter), None));
                         let body = Value::Call {
                             function: continuation,
                             arguments: vec![value],
                             uncurried: false,
                             synthetic: false,
-                            origin: *origin,
+                            origin,
                         };
 
-                        (parameter, Rc::new(self.detach_call(body)?), 4)
+                        let body = self.detach_call(body)?;
+                        (parameter, self.values.alloc(body), 4)
                     }
                     _ => return None,
                 };
 
-                (Value::Bind(action, parameter, body, *origin), cost)
+                (Value::Bind(action, parameter, body, origin), cost)
             }
-            Value::Bind(action, parameter, body, origin) => {
-                let action = child(action)?;
-                let level = self.level.get();
-                self.level.set(level + 1);
-                let body = child(body)?;
-                self.level.set(level);
+            Value::Bind(action, ref parameter, body, origin) => {
+                let parameter = parameter.clone();
+                let action = self.quote(action, score, depth)?;
+                let level = self.level;
+                self.level = level + 1;
+                let body = self.quote(body, score, depth)?;
+                self.level = level;
 
-                (Value::Bind(action, Parameter::clone(parameter), body, *origin), 4)
+                (Value::Bind(action, parameter, body, origin), 4)
             }
-            Value::EffectCall(function, arguments, origin) => {
-                let function = child(function)?;
-                let actual = arguments.iter().map(child).collect::<Option<_>>()?;
-                (self.detach_call(Value::EffectCall(function, actual, *origin))?, 3)
+            Value::EffectCall(function, ref arguments, origin) => {
+                let mut actual = arguments.clone();
+                let function = self.quote(function, score, depth)?;
+                self.quote_values(&mut actual, score, depth)?;
+                (self.detach_call(Value::EffectCall(function, actual, origin))?, 3)
             }
             Value::Reflect(_)
             | Value::Building(..)
@@ -974,6 +1011,6 @@ where
         };
 
         score.structure += cost;
-        Some(Rc::new(normal))
+        Some(self.values.alloc(normal))
     }
 }

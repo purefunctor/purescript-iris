@@ -8,11 +8,11 @@ mod quote;
 
 use std::cell::{Cell, RefCell};
 use std::collections::hash_map::Entry;
-use std::rc::Rc;
 use std::sync::Arc;
 
 use building_types::QueryError;
 use files::FileId;
+use la_arena::{Arena, Idx};
 use rustc_hash::{FxHashMap, FxHashSet};
 use smol_str::SmolStr;
 
@@ -31,7 +31,7 @@ use super::{Context, ConversionResult};
 use self::branch::Match;
 use self::emit::emit;
 
-type SharedValue = Rc<Value>;
+type ValueId = Idx<Value>;
 
 impl KnownTerm {
     fn unfold_as_method(self) -> bool {
@@ -50,7 +50,7 @@ impl KnownTerm {
 #[derive(Clone, Default)]
 struct Environment {
     module: Option<Arc<Module>>,
-    bindings: Vec<(LocalId, SharedValue)>,
+    bindings: Vec<(LocalId, ValueId)>,
     unfolded: bool,
 }
 
@@ -66,10 +66,11 @@ impl Environment {
 #[derive(Clone)]
 struct LocalBinding {
     parameter: Parameter,
-    value: SharedValue,
+    value: ValueId,
     origin: Option<Origin>,
 }
 
+#[derive(Clone)]
 enum Value {
     Original(ExpressionId),
     Global(Global),
@@ -78,53 +79,44 @@ enum Value {
     Evidence(SynthesizedEvidence),
     Trivial,
     Closure(Environment, Arc<[PatternId]>, usize, ExpressionId, Lambda),
-    Lambda(Vec<Parameter>, SharedValue, Lambda),
-    Let(LocalBinding, SharedValue),
+    Lambda(Vec<Parameter>, ValueId, Lambda),
+    Let(LocalBinding, ValueId),
     LetPattern(PatternId, Parameter, ExpressionId, Option<Origin>),
-    Recursive(LocalBinding, SharedValue),
+    Recursive(LocalBinding, ValueId),
     Call {
-        function: SharedValue,
-        arguments: Vec<SharedValue>,
+        function: ValueId,
+        arguments: Vec<ValueId>,
         uncurried: bool,
         synthetic: bool,
         origin: Option<Origin>,
     },
-    Record(Vec<(Field, SharedValue)>),
-    Building(SharedValue),
-    Update(Option<SharedValue>, Vec<(Field, SharedValue)>),
-    Write(SharedValue, Field, SharedValue),
-    Array(Vec<SharedValue>),
-    Construct(Global, Vec<SharedValue>),
-    Project(SharedValue, Field),
-    Index(SharedValue, SharedValue),
-    Unary(UnaryOperator, SharedValue),
-    Binary(BinaryOperator, SharedValue, SharedValue),
-    Branch(SharedValue, SharedValue, SharedValue),
-    Case(Vec<SharedValue>, Vec<(Vec<Match>, SharedValue, Option<Origin>)>),
-    Pure(SharedValue),
-    Void(Option<SharedValue>, Option<Origin>),
-    BindWith(SharedValue, SharedValue, Option<Origin>),
-    Bind(SharedValue, Parameter, SharedValue, Option<Origin>),
-    EffectCall(SharedValue, Vec<SharedValue>, Option<Origin>),
+    Record(Vec<(Field, ValueId)>),
+    Building(ValueId),
+    Update(Option<ValueId>, Vec<(Field, ValueId)>),
+    Write(ValueId, Field, ValueId),
+    Array(Vec<ValueId>),
+    Construct(Global, Vec<ValueId>),
+    Project(ValueId, Field),
+    Index(ValueId, ValueId),
+    Unary(UnaryOperator, ValueId),
+    Binary(BinaryOperator, ValueId, ValueId),
+    Branch(ValueId, ValueId, ValueId),
+    Case(Vec<ValueId>, Vec<(Vec<Match>, ValueId, Option<Origin>)>),
+    Pure(ValueId),
+    Void(Option<ValueId>, Option<Origin>),
+    BindWith(ValueId, ValueId, Option<Origin>),
+    Bind(ValueId, Parameter, ValueId, Option<Origin>),
+    EffectCall(ValueId, Vec<ValueId>, Option<Origin>),
     Getter(Field),
-    Method(InlineHint, SharedValue),
-    DirectProjection(SharedValue),
+    Method(InlineHint, ValueId),
+    DirectProjection(ValueId),
     Reflect(Literal),
     Primitive(BinaryOperator),
-    Saved(SharedValue, SharedValue),
+    Saved(ValueId, ValueId),
 }
 
 impl Value {
-    fn is_record_projection(&self) -> bool {
-        let mut value = self;
-        while let Value::Let(_, body) = value {
-            value = body;
-        }
-
-        matches!(value, Value::Project(_, field) if matches!(field.identity, FieldIdentity::Label(_)))
-    }
-
-    fn dictionary(&self) -> Option<&[(Field, SharedValue)]> {
+    fn dictionary(&self) -> Option<&[(Field, ValueId)]> {
         let Value::Record(fields) = self else { return None };
         let member =
             fields.iter().any(|(field, _)| matches!(field.identity, FieldIdentity::Member(..)));
@@ -242,33 +234,34 @@ struct Definitions<'a> {
 }
 
 struct Evaluator<'a, 'c, Q> {
+    values: Arena<Value>,
     context: &'a Context<'c, Q>,
     definitions: &'a Definitions<'a>,
     detached: &'a FxHashSet<LocalId>,
-    new_detached: RefCell<Vec<LocalId>>,
-    qualified: RefCell<Vec<SharedValue>>,
+    new_detached: Vec<LocalId>,
+    qualified: Vec<ValueId>,
 
-    next: Cell<u32>,
+    next: u32,
     fuel: Cell<usize>,
-    depth: Cell<usize>,
-    call_origin: Cell<Option<Origin>>,
-    forced: Cell<bool>,
-    preferred: Cell<bool>,
-    builder_seen: Cell<bool>,
+    depth: usize,
+    call_origin: Option<Origin>,
+    forced: bool,
+    preferred: bool,
+    builder_seen: bool,
     specialize_builders: bool,
-    built_record: Cell<bool>,
-    reductions: Cell<usize>,
-    callbacks: Cell<usize>,
+    built_record: bool,
+    reductions: usize,
+    callbacks: usize,
     recursive_worker: bool,
     reify_method: bool,
     ordering: Option<(GlobalId, PrimitiveType)>,
     expand_matches: bool,
-    expanded_match: Cell<bool>,
-    simplified_match: Cell<bool>,
+    expanded_match: bool,
+    simplified_match: bool,
 
     active: &'a RefCell<FxHashSet<GlobalId>>,
-    level: Cell<usize>,
-    shared: &'a RefCell<FxHashMap<*const Value, (SharedValue, usize)>>,
+    level: usize,
+    shared: &'a RefCell<FxHashMap<ValueId, usize>>,
     uses: &'a RefCell<FxHashMap<LocalId, usize>>,
 }
 
@@ -351,6 +344,7 @@ where
     let mut visited = ExpressionVisitation::default();
     visited.reset();
 
+    let mut values = Arena::new();
     let active = RefCell::default();
     let shared = RefCell::default();
     let uses = RefCell::default();
@@ -395,81 +389,86 @@ where
                 break;
             }
 
-            let new_evaluator = |expand_matches| Evaluator {
+            let new_evaluator = |expand_matches, values| Evaluator {
+                values,
                 context,
                 definitions: &definitions,
                 detached: &detached,
-                new_detached: RefCell::default(),
-                qualified: RefCell::default(),
+                new_detached: Vec::new(),
+                qualified: Vec::new(),
 
-                next: Cell::new(context.next_local),
+                next: context.next_local,
                 fuel: Cell::new(4096),
-                depth: Cell::new(0),
-                call_origin: Cell::new(None),
-                forced: Cell::new(false),
-                preferred: Cell::new(false),
-                builder_seen: Cell::new(false),
+                depth: 0,
+                call_origin: None,
+                forced: false,
+                preferred: false,
+                builder_seen: false,
                 specialize_builders: false,
-                built_record: Cell::new(false),
-                reductions: Cell::new(0),
-                callbacks: Cell::new(0),
+                built_record: false,
+                reductions: 0,
+                callbacks: 0,
                 recursive_worker: entry.recursive_worker,
                 reify_method: false,
                 ordering: None,
                 expand_matches,
-                expanded_match: Cell::new(false),
-                simplified_match: Cell::new(false),
+                expanded_match: false,
+                simplified_match: false,
 
                 active: &active,
-                level: Cell::new(0),
+                level: 0,
                 shared: &shared,
                 uses: &uses,
             };
 
-            let mut evaluator = new_evaluator(true);
+            values.clear();
+            let mut evaluator = new_evaluator(true, values);
             let mut normal = evaluator.normal_form(id, round == 0, generated, position);
 
-            if normal.is_none() && evaluator.expanded_match.get() {
-                evaluator = new_evaluator(false);
+            if normal.is_none() && evaluator.expanded_match {
+                evaluator.values.clear();
+                evaluator = new_evaluator(false, evaluator.values);
                 normal = evaluator.normal_form(id, round == 0, generated, position);
             }
 
-            if evaluator.builder_seen.get() {
-                let mut builder = new_evaluator(evaluator.expand_matches);
+            if evaluator.builder_seen {
+                let mut builder = new_evaluator(evaluator.expand_matches, evaluator.values);
                 builder.specialize_builders = true;
                 if let Some(record) = builder.normal_form(id, round == 0, generated, position)
-                    && builder.built_record.get()
+                    && builder.built_record
                 {
                     evaluator = builder;
                     normal = Some(record);
+                } else {
+                    evaluator.values = builder.values;
                 }
             }
 
             if entry.callee
-                && let Some(value) = &normal
-                && evaluator.needs_detachment(value)
+                && let Some(value) = normal
             {
-                normal = None;
+                let changes_receiver = evaluator.projects_field(value)
+                    && (matches!(evaluator.values[value], Value::Let(..))
+                        || !direct_projection(storage, id));
+
+                if evaluator.needs_detachment(value) || changes_receiver {
+                    normal = None;
+                }
             }
 
             if let Some(error) = definitions.error.take() {
                 return Err(error.into());
             }
 
+            values = evaluator.values;
             let Some(normal) = normal else { break };
-            if entry.callee
-                && evaluator.projects_field(&normal)
-                && (matches!(normal.as_ref(), Value::Let(..)) || !direct_projection(storage, id))
-            {
-                break;
-            }
 
-            let next_local = evaluator.next.get();
-            detached.extend(evaluator.new_detached.into_inner());
+            let next_local = evaluator.next;
+            detached.extend(evaluator.new_detached);
             context.next_local = next_local;
 
             let origin = context.storage[id].origin;
-            let replacement = context.with_origin(origin, |ctx| emit(ctx, &normal))?;
+            let replacement = context.with_origin(origin, |ctx| emit(ctx, &values, normal))?;
             context.storage.replace_expression(id, replacement);
             round += 1;
         }
@@ -534,12 +533,15 @@ where
     Ok(definitions.foreign.into_inner())
 }
 
-impl<Q> Evaluator<'_, '_, Q>
+impl<'a, Q> Evaluator<'a, '_, Q>
 where
     Q: crate::ExternalQueries,
 {
-    fn storage<'a>(&'a self, environment: &'a Environment) -> &'a Storage {
-        environment.module.as_ref().map_or(&self.context.storage, |module| &module.storage)
+    fn storage<'b>(&self, module: Option<&'b Module>) -> &'b Storage
+    where
+        'a: 'b,
+    {
+        module.map_or(&self.context.storage, |module| &module.storage)
     }
 
     fn tick(&self) -> Option<()> {
@@ -547,14 +549,19 @@ where
         Some(())
     }
 
-    fn reduce(&self, value: SharedValue) -> SharedValue {
-        self.reductions.set(self.reductions.get() + 1);
+    fn reduce(&mut self, value: ValueId) -> ValueId {
+        self.reductions += 1;
         value
     }
 
-    fn fresh(&self, name: SmolStr, representation: Representation) -> Option<Parameter> {
-        let id = self.next.get();
-        self.next.set(id.checked_add(1)?);
+    fn alloc_reduced(&mut self, value: Value) -> ValueId {
+        let id = self.values.alloc(value);
+        self.reduce(id)
+    }
+
+    fn fresh(&mut self, name: SmolStr, representation: Representation) -> Option<Parameter> {
+        let id = self.next;
+        self.next = id.checked_add(1)?;
         Some(Parameter { id: LocalId(id), name, representation })
     }
 
@@ -589,7 +596,7 @@ where
         module
     }
 
-    fn definition(&self, global: &Global, arity: usize) -> Option<(Environment, ExpressionId)> {
+    fn definition(&mut self, global: &Global, arity: usize) -> Option<(Environment, ExpressionId)> {
         let id = global.id;
         let module =
             if file(id) == self.context.file_id { None } else { Some(self.module(file(id))?) };
@@ -611,20 +618,15 @@ where
 
         match hint {
             Some(InlineHint::Explicit(minimum)) if arity < minimum => return None,
-            Some(InlineHint::Explicit(_)) => self.forced.set(true),
-            Some(InlineHint::Preferred(minimum)) if arity >= minimum => self.preferred.set(true),
+            Some(InlineHint::Explicit(_)) => self.forced = true,
+            Some(InlineHint::Preferred(minimum)) if arity >= minimum => self.preferred = true,
             _ => (),
         }
 
         Some((Environment { module, bindings: vec![], unfolded: true }, root))
     }
 
-    fn methods(
-        &self,
-        global: &Global,
-        arguments: &[SharedValue],
-        value: SharedValue,
-    ) -> SharedValue {
+    fn methods(&mut self, global: &Global, arguments: &[ValueId], value: ValueId) -> ValueId {
         let GlobalId::Instance(_) = global.id else { return value };
         let applied = !arguments.is_empty();
 
@@ -640,22 +642,26 @@ where
             .filter(|rule| rule.instance == global.item_name && rule.applied == applied);
 
         let mut rules = rules.peekable();
-        let shared =
-            matches!(value.as_ref(), Value::Global(Global { id: GlobalId::Generated(..), .. }));
+        let shared = matches!(
+            &self.values[value],
+            Value::Global(Global { id: GlobalId::Generated(..), .. })
+        );
         if !shared && rules.peek().is_none() {
             return value;
         }
 
-        let mut record = Rc::clone(&value);
-        for depth in self.depth.get()..48 {
-            let Value::Global(target) = record.as_ref() else { break };
+        let mut record = value;
+        for depth in self.depth..48 {
+            let Value::Global(target) = &self.values[record] else { break };
             if self.tick().is_none() {
                 return value;
             }
 
-            let previous = self.depth.replace(depth + 1);
-            let inner = self.unfold(target, 0);
-            self.depth.set(previous);
+            let target = target.clone();
+            let previous = self.depth;
+            self.depth = depth + 1;
+            let inner = self.unfold(&target, 0);
+            self.depth = previous;
 
             let Some(inner) = inner else { return value };
             record = inner;
@@ -665,8 +671,8 @@ where
             return record;
         }
 
-        let record = match record.as_ref() {
-            Value::Saved(_, inner) => inner.as_ref(),
+        let record = match &self.values[record] {
+            Value::Saved(_, inner) => &self.values[*inner],
             other => other,
         };
         let Value::Record(fields) = record else { return value };
@@ -676,40 +682,41 @@ where
             if let Some((_, member)) =
                 fields.iter_mut().find(|(field, _)| field.name == rule.member)
             {
-                let inner = match member.as_ref() {
+                let inner = match self.values[*member] {
                     Value::Method(_, value) => value,
-                    _ => &*member,
+                    _ => *member,
                 };
                 *member = match rule.hint {
-                    InlineHint::Default => Rc::clone(inner),
-                    hint => Rc::new(Value::Method(hint, Rc::clone(inner))),
+                    InlineHint::Default => inner,
+                    hint => self.values.alloc(Value::Method(hint, inner)),
                 };
             }
         }
 
         let retain = applied
             && fields.iter().any(|(_, member)| {
-                matches!(member.as_ref(), Value::Method(InlineHint::Explicit(usize::MAX), _))
+                matches!(&self.values[*member], Value::Method(InlineHint::Explicit(usize::MAX), _))
             });
-        let record = Rc::new(Value::Record(fields));
+        let record = self.values.alloc(Value::Record(fields));
 
-        if retain && self.stable(&record) && arguments.iter().all(|value| self.stable(value)) {
+        if retain && self.stable(record) && arguments.iter().all(|value| self.stable(*value)) {
             let call = Value::Call {
-                function: Rc::new(Value::Global(Global::clone(global))),
+                function: self.values.alloc(Value::Global(Global::clone(global))),
                 arguments: arguments.to_vec(),
                 uncurried: false,
                 synthetic: true,
-                origin: self.call_origin.get(),
+                origin: self.call_origin,
             };
-            return Rc::new(Value::Saved(Rc::new(call), record));
+            let call = self.values.alloc(call);
+            return self.values.alloc(Value::Saved(call, record));
         }
 
         record
     }
 
-    fn unfold(&self, global: &Global, arity: usize) -> Option<SharedValue> {
+    fn unfold(&mut self, global: &Global, arity: usize) -> Option<ValueId> {
         let (environment, root) = self.definition(global, arity)?;
-        let storage = self.storage(&environment);
+        let storage = self.storage(environment.module.as_deref());
 
         if let ExpressionKind::Application { function, arguments, .. } = &storage[root].kind
             && let ExpressionKind::Global { global: head } = &storage[*function].kind
@@ -723,12 +730,14 @@ where
             && let [argument] = arguments.as_ref()
             && matches!(storage[*argument].kind, ExpressionKind::Global { .. })
         {
-            return Some(Rc::new(Value::Call {
-                function: Rc::new(Value::Global(Global::clone(head))),
-                arguments: vec![self.evaluate(&environment, *argument)?],
+            let function = self.values.alloc(Value::Global(Global::clone(head)));
+            let argument = self.evaluate(&environment, *argument)?;
+            return Some(self.values.alloc(Value::Call {
+                function,
+                arguments: vec![argument],
                 uncurried: false,
                 synthetic: false,
-                origin: self.call_origin.get(),
+                origin: self.call_origin,
             }));
         }
 
@@ -774,63 +783,63 @@ where
         };
 
         if selection {
-            let Value::Method(hint, member) = result.as_ref() else { return None };
+            let Value::Method(hint, member) = &self.values[result] else { return None };
             if let InlineHint::Explicit(minimum) = hint {
                 if arity < *minimum {
                     return None;
                 }
 
-                if matches!(member.as_ref(), Value::Global(_)) && self.stable(member) {
-                    self.forced.set(true);
-                    return Some(Rc::clone(member));
+                if matches!(&self.values[*member], Value::Global(_)) && self.stable(*member) {
+                    self.forced = true;
+                    return Some(*member);
                 }
             }
         }
 
         if self.definitions.closure_uses.contains_key(&global.id)
-            && let Value::Call { function, arguments, uncurried: false, .. } = result.as_ref()
-            && let Value::Global(head) = function.as_ref()
+            && let Value::Call { function, arguments, uncurried: false, .. } = &self.values[result]
+            && let Value::Global(head) = &self.values[*function]
             && let Some(module) = self.module(file(head.id))
             && let Some(InlineHint::Explicit(minimum) | InlineHint::Preferred(minimum)) =
                 self.definitions.directives.imported(&module, head)
             && arguments.len() < minimum
             && arguments.len() + arity >= minimum
-            && arguments.iter().all(|argument| self.stable(argument))
+            && arguments.iter().all(|argument| self.stable(*argument))
         {
             return Some(result);
         }
 
-        if !self.stable(&result) {
+        if !self.stable(result) {
             return None;
         }
 
-        let result = match result.as_ref() {
+        let result = match &self.values[result] {
             Value::Saved(_, inner)
-                if matches!(inner.as_ref(), Value::Record(_) | Value::Closure(..)) =>
+                if matches!(&self.values[*inner], Value::Record(_) | Value::Closure(..)) =>
             {
-                Rc::clone(inner)
+                *inner
             }
             _ => result,
         };
         let result = self.methods(global, &[], result);
-        self.protect(&result, usize::MAX)?;
+        self.protect(result, usize::MAX)?;
 
         Some(result)
     }
 
-    fn protect(&self, value: &SharedValue, level: usize) -> Option<()> {
-        if let Value::Method(_, member) = value.as_ref() {
-            return self.protect(member, level);
+    fn protect(&self, value: ValueId, level: usize) -> Option<()> {
+        if let Value::Method(_, member) = &self.values[value] {
+            return self.protect(*member, level);
         }
 
-        if let Value::Saved(original, _) = value.as_ref()
-            && matches!(original.as_ref(), Value::Local(..))
+        if let Value::Saved(original, _) = &self.values[value]
+            && matches!(&self.values[*original], Value::Local(..))
         {
             return Some(());
         }
 
         if !matches!(
-            value.as_ref(),
+            &self.values[value],
             Value::Saved(..)
                 | Value::Closure(..)
                 | Value::Construct(..)
@@ -845,36 +854,36 @@ where
 
         self.tick()?;
         let mut shared = self.shared.borrow_mut();
-        let Entry::Vacant(entry) = shared.entry(Rc::as_ptr(value)) else {
+        let Entry::Vacant(entry) = shared.entry(value) else {
             return Some(());
         };
-        entry.insert((Rc::clone(value), level));
+        entry.insert(level);
         drop(shared);
 
-        match value.as_ref() {
+        match &self.values[value] {
             Value::Record(fields) | Value::Update(None, fields) => {
                 for (_, item) in fields {
-                    self.protect(item, level)?;
+                    self.protect(*item, level)?;
                 }
             }
             Value::Construct(_, arguments) | Value::Array(arguments) => {
                 for item in arguments {
-                    self.protect(item, level)?;
+                    self.protect(*item, level)?;
                 }
             }
-            Value::Saved(_, inner) => self.protect(inner, usize::MAX)?,
+            Value::Saved(_, inner) => self.protect(*inner, usize::MAX)?,
             _ => (),
         }
 
         Some(())
     }
 
-    fn adapter_call<'a>(&self, value: &'a Value) -> Option<(&'a [SharedValue], usize, bool)> {
-        let Value::Call { function, arguments, uncurried: false, .. } = value else {
+    fn adapter_call(&self, value: ValueId) -> Option<(&[ValueId], usize, bool)> {
+        let Value::Call { function, arguments, uncurried: false, .. } = &self.values[value] else {
             return None;
         };
 
-        let Value::Global(global) = function.as_ref() else { return None };
+        let Value::Global(global) = &self.values[*function] else { return None };
         let GlobalId::Term(file, term) = global.id else { return None };
 
         let known = self.context.functional_core.known_terms.get(&(file, term))?;
@@ -883,15 +892,23 @@ where
         Some((arguments, arity, uncurried))
     }
 
-    fn projects_field(&self, value: &Value) -> bool {
-        match value {
+    fn is_record_projection(&self, mut value: ValueId) -> bool {
+        while let Value::Let(_, body) = self.values[value] {
+            value = body;
+        }
+
+        matches!(&self.values[value], Value::Project(_, field) if matches!(field.identity, FieldIdentity::Label(_)))
+    }
+
+    fn projects_field(&self, value: ValueId) -> bool {
+        match &self.values[value] {
             Value::Original(id) => direct_projection(&self.context.storage, *id),
-            value => value.is_record_projection(),
+            _ => self.is_record_projection(value),
         }
     }
 
-    fn adapts_record_field(&self, mut value: &Value) -> bool {
-        while let Value::Let(_, body) = value {
+    fn adapts_record_field(&self, mut value: ValueId) -> bool {
+        while let Value::Let(_, body) = self.values[value] {
             value = body;
         }
 
@@ -899,17 +916,18 @@ where
             return false;
         };
 
-        self.projects_field(callback)
+        self.projects_field(*callback)
     }
 
-    fn stable_adapter<'a>(&self, value: &'a Value) -> Option<(&'a SharedValue, usize, bool)> {
+    fn stable_adapter(&self, value: ValueId) -> Option<(ValueId, usize, bool)> {
         let ([callback], arity, uncurried) = self.adapter_call(value)? else { return None };
 
-        match callback.as_ref() {
+        match &self.values[*callback] {
             Value::Local(..) => (),
-            Value::Saved(original, _) if matches!(original.as_ref(), Value::Local(..)) => (),
+            Value::Saved(original, _) if matches!(&self.values[*original], Value::Local(..)) => (),
             Value::Saved(_, inner) => {
-                let Value::Closure(_, patterns, 0, _, Lambda::Curried) = inner.as_ref() else {
+                let Value::Closure(_, patterns, 0, _, Lambda::Curried) = &self.values[*inner]
+                else {
                     return None;
                 };
 
@@ -918,27 +936,27 @@ where
                 }
             }
             Value::Call { .. } => {
-                self.stable_adapter(callback)?;
+                self.stable_adapter(*callback)?;
             }
             _ => return None,
         }
 
-        Some((callback, arity, uncurried))
+        Some((*callback, arity, uncurried))
     }
 
-    fn detach_callback(&self, mut callback: &Value) {
+    fn detach_callback(&mut self, mut callback: ValueId) {
         while let Some(([inner], ..)) = self.adapter_call(callback) {
-            callback = inner;
+            callback = *inner;
         }
 
-        if let Value::Local(parameter, _) = callback {
-            self.new_detached.borrow_mut().push(parameter.id);
+        if let Value::Local(parameter, _) = &self.values[callback] {
+            self.new_detached.push(parameter.id);
         }
     }
 
-    fn stable(&self, value: &SharedValue) -> bool {
-        let shared = || self.shared.borrow().contains_key(&Rc::as_ptr(value));
-        match value.as_ref() {
+    fn stable(&self, value: ValueId) -> bool {
+        let shared = || self.shared.borrow().contains_key(&value);
+        match &self.values[value] {
             Value::Literal(..)
             | Value::Local(..)
             | Value::Closure(..)
@@ -959,60 +977,56 @@ where
                         .is_some_and(|declaration| declaration.recursive_group.is_none())
             }
             Value::Saved(_, _) => true,
-            Value::Method(_, member) => self.stable(member),
+            Value::Method(_, member) => self.stable(*member),
             Value::Update(None, fields) if self.specialize_builders => {
-                shared() || fields.iter().all(|(_, value)| self.stable(value))
+                shared() || fields.iter().all(|(_, value)| self.stable(*value))
             }
-            Value::Record(fields) => shared() || fields.iter().all(|(_, value)| self.stable(value)),
+            Value::Record(fields) => {
+                shared() || fields.iter().all(|(_, value)| self.stable(*value))
+            }
             Value::Construct(_, arguments) | Value::Array(arguments) => {
-                shared() || arguments.iter().all(|value| self.stable(value))
+                shared() || arguments.iter().all(|value| self.stable(*value))
             }
             _ => false,
         }
     }
 
     fn strict(
-        &self,
-        mut value: SharedValue,
+        &mut self,
+        mut value: ValueId,
         name: &str,
         representation: Representation,
         origin: Option<Origin>,
         lets: &mut Vec<LocalBinding>,
-    ) -> Option<SharedValue> {
-        while let Value::Let(binding, body) = value.as_ref() {
+    ) -> Option<ValueId> {
+        while let Value::Let(binding, body) = &self.values[value] {
             lets.push(LocalBinding::clone(binding));
-            value = Rc::clone(body);
+            value = *body;
         }
 
-        if matches!(value.as_ref(), Value::Building(..)) {
+        if matches!(&self.values[value], Value::Building(..)) {
             return Some(value);
         }
 
-        if self.stable(&value) {
-            self.protect(&value, self.level.get())?;
+        if self.stable(value) {
+            self.protect(value, self.level)?;
             return Some(value);
         }
 
-        if self.stable_adapter(&value).is_some() {
-            let local = self.capture(Rc::clone(&value), name, representation, origin, lets)?;
-            return Some(Rc::new(Value::Saved(local, value)));
+        if self.stable_adapter(value).is_some() {
+            let local = self.capture(value, name, representation, origin, lets)?;
+            return Some(self.values.alloc(Value::Saved(local, value)));
         }
 
-        if let Value::Record(fields) = value.as_ref()
-            && value.dictionary().is_some()
-        {
-            let members = fields.iter().map(|(field, value)| {
-                let member = self.strict(
-                    Rc::clone(value),
-                    &field.name,
-                    Representation::Uniform,
-                    origin,
-                    lets,
-                )?;
-                Some((Field::clone(field), member))
-            });
-            let record = Rc::new(Value::Record(members.collect::<Option<_>>()?));
-            self.protect(&record, self.level.get())?;
+        if let Some(fields) = self.values[value].dictionary() {
+            let mut members = fields.to_vec();
+            for (field, member) in &mut members {
+                *member =
+                    self.strict(*member, &field.name, Representation::Uniform, origin, lets)?;
+            }
+
+            let record = self.values.alloc(Value::Record(members));
+            self.protect(record, self.level)?;
             return Some(record);
         }
 
@@ -1020,20 +1034,22 @@ where
     }
 
     fn capture(
-        &self,
-        value: SharedValue,
+        &mut self,
+        value: ValueId,
         name: &str,
         representation: Representation,
         origin: Option<Origin>,
         lets: &mut Vec<LocalBinding>,
-    ) -> Option<SharedValue> {
+    ) -> Option<ValueId> {
         let parameter = self.fresh(name.into(), representation)?;
         lets.push(LocalBinding { parameter: Parameter::clone(&parameter), value, origin });
 
-        Some(Rc::new(Value::Local(parameter, None)))
+        Some(self.values.alloc(Value::Local(parameter, None)))
     }
 
-    fn wrap(&self, lets: Vec<LocalBinding>, body: SharedValue) -> SharedValue {
-        lets.into_iter().rev().fold(body, |body, binding| Rc::new(Value::Let(binding, body)))
+    fn wrap(&mut self, lets: Vec<LocalBinding>, body: ValueId) -> ValueId {
+        lets.into_iter()
+            .rev()
+            .fold(body, |body, binding| self.values.alloc(Value::Let(binding, body)))
     }
 }

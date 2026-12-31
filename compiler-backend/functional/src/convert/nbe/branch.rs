@@ -1,7 +1,7 @@
-use std::rc::Rc;
 use std::sync::Arc;
 
 use itertools::{Itertools, izip};
+use la_arena::Arena;
 use smol_str::SmolStr;
 
 use crate::tree::{
@@ -11,7 +11,7 @@ use crate::tree::{
 
 use super::super::inline::call;
 use super::{
-    Context, ConversionResult, Environment, Evaluator, KnownTerm, Lambda, SharedValue, Value, file,
+    Context, ConversionResult, Environment, Evaluator, KnownTerm, Lambda, Value, ValueId, file,
 };
 
 #[derive(Clone)]
@@ -23,12 +23,12 @@ pub enum Match {
 }
 
 impl Match {
-    fn refinement(&self) -> Option<Value> {
+    fn refinement(&self, arena: &mut Arena<Value>) -> Option<Value> {
         match self {
             Match::Constructor(global, arguments) => {
                 let fields = arguments.iter().map(|argument| {
                     let Match::Bind(parameter) = argument else { return None };
-                    Some(Rc::new(Value::Local(Parameter::clone(parameter), None)))
+                    Some(arena.alloc(Value::Local(Parameter::clone(parameter), None)))
                 });
                 Some(Value::Construct(Global::clone(global), fields.collect::<Option<_>>()?))
             }
@@ -66,9 +66,9 @@ where
     Q: crate::ExternalQueries,
 {
     fn reflect_pattern(
-        &self,
+        &mut self,
         storage: &Storage,
-        bindings: &mut Vec<(LocalId, SharedValue)>,
+        bindings: &mut Vec<(LocalId, ValueId)>,
         id: PatternId,
         depth: usize,
     ) -> Option<Match> {
@@ -81,8 +81,10 @@ where
             PatternKind::Variable(parameter) => {
                 let fresh =
                     self.fresh(SmolStr::clone(&parameter.name), parameter.representation)?;
-                bindings
-                    .push((parameter.id, Rc::new(Value::Local(Parameter::clone(&fresh), None))));
+                bindings.push((
+                    parameter.id,
+                    self.values.alloc(Value::Local(Parameter::clone(&fresh), None)),
+                ));
                 Match::Bind(fresh)
             }
             PatternKind::Wildcard => Match::Ignore,
@@ -100,13 +102,13 @@ where
     }
 
     fn ordering_case(
-        &self,
+        &mut self,
         environment: &Environment,
         scrutinee: ExpressionId,
         alternatives: &[CaseAlternative],
-    ) -> Option<SharedValue> {
+    ) -> Option<ValueId> {
         let (dictionary, operand) = self.ordering?;
-        let storage = self.storage(environment);
+        let storage = self.storage(environment.module.as_deref());
         let (head, arguments, _) = call(storage, scrutinee)?;
         let &[left, right] = arguments.as_ref() else { return None };
         let ExpressionKind::Project { record, field } = &storage[head].kind else { return None };
@@ -118,7 +120,7 @@ where
         }
 
         let evidence = self.evaluate(environment, *record)?;
-        if !matches!(evidence.as_ref(), Value::Global(global) if global.id == dictionary) {
+        if !matches!(&self.values[evidence], Value::Global(global) if global.id == dictionary) {
             return None;
         }
 
@@ -140,29 +142,33 @@ where
 
         let left = self.evaluate(environment, left)?;
         let right = self.evaluate(environment, right)?;
-        if !matches!(left.as_ref(), Value::Local(..)) || !matches!(right.as_ref(), Value::Local(..))
+        if !matches!(&self.values[left], Value::Local(..))
+            || !matches!(&self.values[right], Value::Local(..))
         {
             return None;
         }
 
-        let test = |comparison| {
+        let mut test = |comparison| {
             let operator = BinaryOperator::Comparison { operand, comparison };
-            self.binary(operator, Rc::clone(&left), Rc::clone(&right))
+            self.binary(operator, left, right)
         };
+        let is_equal = test(Comparison::Equal);
+        let is_less = test(Comparison::LessThan);
+
         let less = self.evaluate(environment, less)?;
         let equal = self.evaluate(environment, equal)?;
         let greater = self.evaluate(environment, greater)?;
-        let otherwise = Rc::new(Value::Branch(test(Comparison::Equal), equal, greater));
-        self.callbacks.set(self.callbacks.get() + 1);
-        Some(self.reduce(Rc::new(Value::Branch(test(Comparison::LessThan), less, otherwise))))
+        let otherwise = self.values.alloc(Value::Branch(is_equal, equal, greater));
+        self.callbacks += 1;
+        Some(self.alloc_reduced(Value::Branch(is_less, less, otherwise)))
     }
 
     pub fn case(
-        &self,
+        &mut self,
         environment: &Environment,
         scrutinees: &[ExpressionId],
         alternatives: &[CaseAlternative],
-    ) -> Option<SharedValue> {
+    ) -> Option<ValueId> {
         if let [scrutinee] = scrutinees
             && alternatives.len() == 3
             && self.ordering.is_some()
@@ -173,15 +179,15 @@ where
 
         let values = scrutinees.iter().map(|id| self.evaluate(environment, *id));
         let values = values.collect::<Option<Vec<_>>>()?;
-        let storage = self.storage(environment);
+        let storage = self.storage(environment.module.as_deref());
 
         if let [value] = values.as_slice()
-            && !self.stable(value)
+            && !self.stable(*value)
             && let [arm] = alternatives
             && let [pattern] = arm.patterns.as_ref()
             && !matches!(storage[arm.expression].kind, ExpressionKind::Guarded { .. })
         {
-            let bindings = match (&storage[*pattern].kind, value.as_ref()) {
+            let bindings = match (&storage[*pattern].kind, &self.values[*value]) {
                 (
                     PatternKind::Constructor { global, arguments },
                     Value::Construct(head, fields),
@@ -211,17 +217,19 @@ where
                     arm.expression,
                     Lambda::Curried,
                 );
-                let body = self.apply(Rc::new(continuation), fields.to_vec(), false, false)?;
-                self.simplified_match.set(true);
+                let fields = fields.to_vec();
+                let continuation = self.values.alloc(continuation);
+                let body = self.apply(continuation, fields, false, false)?;
+                self.simplified_match = true;
                 return Some(self.reduce(body));
             }
         }
 
-        let stable = values.iter().map(|value| self.stable(value)).collect_vec();
+        let stable = values.iter().map(|value| self.stable(*value)).collect_vec();
 
         for (value, &stable) in values.iter().zip(&stable) {
             if stable {
-                self.protect(value, self.level.get())?;
+                self.protect(*value, self.level)?;
             }
         }
 
@@ -237,7 +245,7 @@ where
             for (&pattern, &id, value, &stable) in inputs {
                 if stable {
                     let start = inner.bindings.len();
-                    match self.match_pattern(storage, &mut inner.bindings, pattern, value) {
+                    match self.match_pattern(storage, &mut inner.bindings, pattern, *value) {
                         Some(false) => continue 'arms,
                         Some(true) => {
                             patterns.push(Match::Ignore);
@@ -249,11 +257,11 @@ where
 
                 let pattern = self.reflect_pattern(storage, &mut inner.bindings, pattern, 0)?;
                 if let ExpressionKind::Local { parameter } = &storage[id].kind
-                    && matches!(value.as_ref(), Value::Local(..))
-                    && let Some(known) = pattern.refinement()
+                    && matches!(&self.values[*value], Value::Local(..))
+                    && let Some(known) = pattern.refinement(&mut self.values)
                 {
-                    let refined = Value::Saved(Rc::clone(value), Rc::new(known));
-                    inner.bindings.push((parameter.id, Rc::new(refined)));
+                    let refined = Value::Saved(*value, self.values.alloc(known));
+                    inner.bindings.push((parameter.id, self.values.alloc(refined)));
                 }
                 patterns.push(pattern);
             }
@@ -264,15 +272,16 @@ where
 
             let known = patterns.iter().all(|pattern| matches!(pattern, Match::Ignore));
             if known && arms.is_empty() && stable.iter().all(|&is_stable| is_stable) {
-                self.simplified_match.set(true);
-                return Some(self.reduce(self.evaluate(&inner, arm.expression)?));
+                self.simplified_match = true;
+                let value = self.evaluate(&inner, arm.expression)?;
+                return Some(self.reduce(value));
             }
 
             if arms.is_empty() && (values.len() > 1 || environment.module.is_some()) {
-                if !self.expand_matches || (alternatives.len() > 4 && !self.forced.get()) {
+                if !self.expand_matches || (alternatives.len() > 4 && !self.forced) {
                     return None;
                 }
-                self.expanded_match.set(true);
+                self.expanded_match = true;
             }
 
             let origin = arm.origin.filter(|_| environment.module.is_none());
@@ -289,18 +298,18 @@ where
         if let [value] = values.as_slice()
             && let Some(((patterns, body, _), prefix)) = arms.split_last()
             && let [Match::Bind(binding)] = patterns.as_slice()
-            && let Value::Local(local, _) = body.as_ref()
+            && let Value::Local(local, _) = &self.values[*body]
             && binding.id == local.id
             && prefix.iter().all(|(patterns, body, _)| {
                 matches!(
-                    (patterns.as_slice(), body.as_ref()),
+                    (patterns.as_slice(), &self.values[*body]),
                     ([Match::Constructor(pattern, fields)], Value::Construct(result, arguments))
                         if fields.is_empty() && arguments.is_empty() && pattern.id == result.id
                 )
             })
         {
-            self.simplified_match.set(true);
-            return Some(self.reduce(Rc::clone(value)));
+            self.simplified_match = true;
+            return Some(self.reduce(*value));
         }
 
         let mut values = values;
@@ -316,9 +325,9 @@ where
         }
 
         let simplified = values.len() < scrutinees.len() || arms.len() < alternatives.len();
-        let result = Rc::new(Value::Case(values, arms));
+        let result = self.values.alloc(Value::Case(values, arms));
         if simplified {
-            self.simplified_match.set(true);
+            self.simplified_match = true;
             return Some(self.reduce(result));
         }
 
@@ -328,13 +337,13 @@ where
     pub fn match_pattern(
         &self,
         storage: &Storage,
-        bindings: &mut Vec<(LocalId, SharedValue)>,
+        bindings: &mut Vec<(LocalId, ValueId)>,
         id: PatternId,
-        value: &SharedValue,
+        value: ValueId,
     ) -> Option<bool> {
         self.tick()?;
 
-        let known = match value.as_ref() {
+        let known = match self.values[value] {
             Value::Saved(_, value) => value,
             _ => value,
         };
@@ -342,15 +351,15 @@ where
         match &storage[id].kind {
             PatternKind::Wildcard => Some(true),
             PatternKind::Variable(parameter) => {
-                bindings.push((parameter.id, Rc::clone(value)));
+                bindings.push((parameter.id, value));
                 Some(true)
             }
             PatternKind::Named { parameter, pattern } => {
-                bindings.push((parameter.id, Rc::clone(value)));
+                bindings.push((parameter.id, value));
                 self.match_pattern(storage, bindings, *pattern, value)
             }
             PatternKind::Literal(expected) => {
-                let Value::Literal(actual, _) = known.as_ref() else { return None };
+                let Value::Literal(actual, _) = &self.values[known] else { return None };
 
                 if matches!(expected, Literal::Number(_))
                     || std::mem::discriminant(expected) != std::mem::discriminant(actual)
@@ -361,14 +370,16 @@ where
                 Some(expected == actual)
             }
             PatternKind::Constructor { global, arguments } => {
-                let Value::Construct(constructor, fields) = known.as_ref() else { return None };
+                let Value::Construct(constructor, fields) = &self.values[known] else {
+                    return None;
+                };
 
                 if global.id != constructor.id {
                     return (global.item_name != constructor.item_name).then_some(false);
                 }
 
                 for (pattern, argument) in arguments.iter().zip(fields) {
-                    if !self.match_pattern(storage, bindings, *pattern, argument)? {
+                    if !self.match_pattern(storage, bindings, *pattern, *argument)? {
                         return Some(false);
                     }
                 }
@@ -376,14 +387,14 @@ where
                 Some(true)
             }
             PatternKind::Array(patterns) => {
-                let Value::Array(items) = known.as_ref() else { return None };
+                let Value::Array(items) = &self.values[known] else { return None };
 
                 if patterns.len() != items.len() {
                     return Some(false);
                 }
 
                 for (pattern, item) in patterns.iter().zip(items) {
-                    if !self.match_pattern(storage, bindings, *pattern, item)? {
+                    if !self.match_pattern(storage, bindings, *pattern, *item)? {
                         return Some(false);
                     }
                 }
@@ -391,7 +402,7 @@ where
                 Some(true)
             }
             PatternKind::Record(fields) => {
-                let Value::Record(items) = known.as_ref() else { return None };
+                let Value::Record(items) = &self.values[known] else { return None };
 
                 for field_pattern in fields.iter() {
                     let (_, argument) = items
@@ -399,7 +410,7 @@ where
                         .rev()
                         .find(|(field, _)| field.identity == field_pattern.field.identity)?;
 
-                    if !self.match_pattern(storage, bindings, field_pattern.pattern, argument)? {
+                    if !self.match_pattern(storage, bindings, field_pattern.pattern, *argument)? {
                         return Some(false);
                     }
                 }

@@ -29,7 +29,7 @@ dictionary chainNext ::
   Main.Chain (Main.Succ @Prim.Type previous)
   where
   chain :: Prim.Int
-  chain = observe 0
+  chain = observe (chain {chainDict})
 
 dictionary pairInstance ::
   forall number.
@@ -38,7 +38,7 @@ dictionary pairInstance ::
   Main.Pair number
   where
   pair :: Main.Proxy @Prim.Type number -> Prim.Int
-  pair = \_ -> 0
+  pair = \_ -> chain {chainDict1}
 
 foreign import observe :: Prim.Int -> Prim.Int
 

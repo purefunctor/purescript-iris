@@ -53,13 +53,13 @@ class Chain (number :: Type) where
 instance chainZero :: Chain Zero where
   chain = 0
 else instance chainNext :: Chain previous => Chain (Succ previous) where
-  chain = observe 0
+  chain = observe (chain @previous)
 
 class Pair (number :: Type) where
   pair :: Proxy number -> Int
 
 instance pairInstance :: (Chain number, Chain number) => Pair number where
-  pair _ = 0
+  pair _ = chain @number
 
 foreign import observe :: Int -> Int
 

@@ -1,5 +1,3 @@
-use std::rc::Rc;
-
 use crate::tree::{
     BinaryOperator, Comparison, ExpressionKind, Field, FieldIdentity, Global, GlobalId,
     InstanceIdentity, Literal, PatternKind, PrimitiveType, Representation, SynthesizedEvidence,
@@ -11,33 +9,36 @@ use super::super::application::{
 };
 use super::super::inline::call;
 use super::super::known::KnownInstance;
-use super::{Evaluator, InlineHint, KnownTerm, LocalBinding, SharedValue, Value};
+use super::{Evaluator, InlineHint, KnownTerm, Value, ValueId};
 
 impl<Q> Evaluator<'_, '_, Q>
 where
     Q: crate::ExternalQueries,
 {
-    pub fn project(&self, record: SharedValue, field: &Field) -> Option<SharedValue> {
+    pub fn project(&mut self, record: ValueId, field: &Field) -> Option<ValueId> {
         self.tick()?;
 
-        match record.as_ref() {
+        match &self.values[record] {
             Value::Local(..)
                 if self.recursive_worker && matches!(field.identity, FieldIdentity::Member(..)) =>
             {
-                return Some(Rc::new(Value::Project(record, Field::clone(field))));
+                return Some(self.values.alloc(Value::Project(record, Field::clone(field))));
             }
             Value::Saved(_, value) => {
-                let projected = self.project(Rc::clone(value), field)?;
-                if matches!(projected.as_ref(), Value::Method(InlineHint::Explicit(usize::MAX), _))
-                {
-                    return Some(Rc::new(Value::Project(record, Field::clone(field))));
+                let projected = self.project(*value, field)?;
+                if matches!(
+                    &self.values[projected],
+                    Value::Method(InlineHint::Explicit(usize::MAX), _)
+                ) {
+                    return Some(self.values.alloc(Value::Project(record, Field::clone(field))));
                 }
 
                 return Some(projected);
             }
             Value::Let(binding, body) => {
-                let projected = self.project(Rc::clone(body), field)?;
-                return Some(Rc::new(Value::Let(LocalBinding::clone(binding), projected)));
+                let binding = binding.clone();
+                let projected = self.project(*body, field)?;
+                return Some(self.values.alloc(Value::Let(binding, projected)));
             }
             Value::Global(global) => {
                 if let GlobalId::Instance(instance) = global.id
@@ -69,54 +70,56 @@ where
                         operator
                     };
 
-                    return Some(self.reduce(Rc::new(Value::Primitive(operator))));
+                    return Some(self.alloc_reduced(Value::Primitive(operator)));
                 }
 
-                if let Some(value) = self.unfold(global, 0)
-                    && matches!(value.as_ref(), Value::Record(_) | Value::Global(_))
+                if let Some(value) = self.unfold(&global.clone(), 0)
+                    && matches!(&self.values[value], Value::Record(_) | Value::Global(_))
                 {
-                    let depth = self.depth.get();
+                    let depth = self.depth;
                     if depth >= 48 {
                         return None;
                     }
-                    self.depth.set(depth + 1);
+                    self.depth = depth + 1;
                     let projected = self.project(value, field);
-                    self.depth.set(depth);
+                    self.depth = depth;
 
                     if matches!(
-                        projected.as_deref(),
+                        projected.map(|id| &self.values[id]),
                         Some(Value::Method(InlineHint::Explicit(usize::MAX), _))
                     ) {
-                        return Some(Rc::new(Value::Project(record, Field::clone(field))));
+                        return Some(
+                            self.values.alloc(Value::Project(record, Field::clone(field))),
+                        );
                     }
 
                     return projected;
                 }
             }
-            Value::Record(fields) if self.stable(&record) => {
+            Value::Record(fields) if self.stable(record) => {
                 let (_, member) = fields.iter().rev().find(|(f, _)| {
                     f.identity == field.identity
                         || (f.name == field.name && matches!(f.identity, FieldIdentity::Label(_)))
                 })?;
 
-                if let Value::Method(InlineHint::Preferred(0), value) = member.as_ref() {
-                    self.preferred.set(true);
-                    return Some(self.reduce(Rc::clone(value)));
+                if let Value::Method(InlineHint::Preferred(0), value) = &self.values[*member] {
+                    self.preferred = true;
+                    return Some(self.reduce(*value));
                 }
 
-                if let Value::Method(InlineHint::Explicit(0), value) = member.as_ref() {
-                    self.forced.set(true);
-                    if !matches!(value.as_ref(), Value::Closure(..) | Value::Global(_)) {
-                        return Some(self.reduce(Rc::clone(value)));
+                if let Value::Method(InlineHint::Explicit(0), value) = &self.values[*member] {
+                    self.forced = true;
+                    if !matches!(&self.values[*value], Value::Closure(..) | Value::Global(_)) {
+                        return Some(self.reduce(*value));
                     }
                 }
 
-                return Some(self.reduce(Rc::clone(member)));
+                return Some(self.reduce(*member));
             }
             Value::Evidence(SynthesizedEvidence::IsSymbol(symbol))
                 if field.name == "reflectSymbol" =>
             {
-                return Some(self.reduce(Rc::new(Value::Reflect(Literal::String(symbol.clone())))));
+                return Some(self.alloc_reduced(Value::Reflect(Literal::String(symbol.clone()))));
             }
             _ => (),
         }
@@ -125,10 +128,14 @@ where
             return None;
         }
 
-        Some(Rc::new(Value::Project(record, Field::clone(field))))
+        Some(self.values.alloc(Value::Project(record, Field::clone(field))))
     }
 
-    pub fn ordering_operand(&self, dictionary: &Global, remaining: usize) -> Option<PrimitiveType> {
+    pub fn ordering_operand(
+        &mut self,
+        dictionary: &Global,
+        remaining: usize,
+    ) -> Option<PrimitiveType> {
         let GlobalId::Instance(id) = dictionary.id else { return None };
         let core = &self.context.functional_core;
         if let Some(instance) = core.known_instances.get(&id) {
@@ -138,7 +145,7 @@ where
         let remaining = remaining.checked_sub(1)?;
         let InstanceIdentity::Derived(owner, _) = id else { return None };
         let (environment, root) = self.definition(dictionary, 0)?;
-        let storage = self.storage(&environment);
+        let storage = self.storage(environment.module.as_deref());
         if let ExpressionKind::Global { global } = &storage[root].kind {
             return self.ordering_operand(global, remaining);
         }
@@ -192,37 +199,36 @@ where
         self.ordering_operand(global, remaining)
     }
 
-    pub fn foreign(&self, known: KnownTerm, arguments: &[SharedValue]) -> Option<SharedValue> {
+    pub fn foreign(&mut self, known: KnownTerm, arguments: &[ValueId]) -> Option<ValueId> {
         if let [a, b] = arguments
             && let Some((_, operator)) = BINARY_FUNCTIONS.iter().find(|(k, _)| *k == known)
         {
-            return Some(self.binary(*operator, Rc::clone(a), Rc::clone(b)));
+            return Some(self.binary(*operator, *a, *b));
         }
 
         if let [evidence, a, b] = arguments
-            && let Value::Global(dictionary) = evidence.as_ref()
+            && let Value::Global(dictionary) = &self.values[*evidence]
             && (matches!(known, KnownTerm::DataOrdMax | KnownTerm::DataOrdMin)
                 || ORD_FUNCTIONS.iter().any(|(k, _)| *k == known))
-            && let Some(operand) = self.ordering_operand(dictionary, 8)
+            && let Some(operand) = self.ordering_operand(&dictionary.clone(), 8)
         {
             if matches!(known, KnownTerm::DataOrdMax | KnownTerm::DataOrdMin) {
                 let mut lets = Vec::new();
-                let origin = self.call_origin.get();
-                let left =
-                    self.strict(Rc::clone(a), "left", Representation::Uniform, origin, &mut lets)?;
-                let right =
-                    self.strict(Rc::clone(b), "right", Representation::Uniform, origin, &mut lets)?;
+                let origin = self.call_origin;
+                let left = self.strict(*a, "left", Representation::Uniform, origin, &mut lets)?;
+                let right = self.strict(*b, "right", Representation::Uniform, origin, &mut lets)?;
                 let comparison = if known == KnownTerm::DataOrdMax {
                     Comparison::LessThan
                 } else {
                     Comparison::LessThanOrEqual
                 };
                 let operator = BinaryOperator::Comparison { operand, comparison };
-                let test = self.binary(operator, Rc::clone(&left), Rc::clone(&right));
+                let test = self.binary(operator, left, right);
                 let (yes, no) =
                     if known == KnownTerm::DataOrdMax { (right, left) } else { (left, right) };
 
-                return Some(self.wrap(lets, Rc::new(Value::Branch(test, yes, no))));
+                let branch = self.values.alloc(Value::Branch(test, yes, no));
+                return Some(self.wrap(lets, branch));
             }
 
             if operand == PrimitiveType::Number {
@@ -230,7 +236,7 @@ where
             }
             let (_, comparison) = ORD_FUNCTIONS.iter().find(|(k, _)| *k == known)?;
             let operator = BinaryOperator::Comparison { operand, comparison: *comparison };
-            return Some(self.binary(operator, Rc::clone(a), Rc::clone(b)));
+            return Some(self.binary(operator, *a, *b));
         }
 
         if matches!(
@@ -239,37 +245,36 @@ where
                 | KnownTerm::ControlApplyApplySecond
                 | KnownTerm::ControlBindBind
         ) && let [dictionary, rest @ ..] = arguments
-            && let Value::Global(global) = dictionary.as_ref()
+            && let Value::Global(global) = &self.values[*dictionary]
             && let GlobalId::Instance(InstanceIdentity::Declared(file, id)) = global.id
             && self.context.functional_core.known_thunk_instances.contains_key(&(file, id))
         {
             match (known, rest) {
                 (KnownTerm::DataFunctorVoid, [] | [_]) => {
                     self.context.functional_core.known_unit_term?;
-                    return Some(Rc::new(Value::Void(
-                        rest.first().cloned(),
-                        self.call_origin.get(),
-                    )));
+                    return Some(
+                        self.values.alloc(Value::Void(rest.first().copied(), self.call_origin)),
+                    );
                 }
                 (KnownTerm::ControlBindBind, [action, continuation])
-                    if self.stable(continuation) =>
+                    if self.stable(*continuation) =>
                 {
-                    return Some(Rc::new(Value::BindWith(
-                        Rc::clone(action),
-                        Rc::clone(continuation),
-                        self.call_origin.get(),
+                    return Some(self.values.alloc(Value::BindWith(
+                        *action,
+                        *continuation,
+                        self.call_origin,
                     )));
                 }
                 (KnownTerm::ControlApplyApplySecond, [first, second])
-                    if matches!(first.as_ref(), Value::Local(..))
-                        && matches!(second.as_ref(), Value::Local(..)) =>
+                    if matches!(&self.values[*first], Value::Local(..))
+                        && matches!(&self.values[*second], Value::Local(..)) =>
                 {
                     let ignored = self.fresh("ignored".into(), Representation::Uniform)?;
-                    return Some(Rc::new(Value::Bind(
-                        Rc::clone(first),
+                    return Some(self.values.alloc(Value::Bind(
+                        *first,
                         ignored,
-                        Rc::clone(second),
-                        self.call_origin.get(),
+                        *second,
+                        self.call_origin,
                     )));
                 }
                 _ => (),
@@ -285,49 +290,49 @@ where
                 _,
             ) => self.builder_step(known, arguments),
             (KnownTerm::RecordUnsafeUnsafeGet, [label, rest @ ..]) => {
-                let Value::Literal(Literal::String(label), _) = label.as_ref() else { return None };
+                let Value::Literal(Literal::String(label), _) = &self.values[*label] else {
+                    return None;
+                };
                 let field = self.context.label_field(label.to_utf8().ok()?.into());
                 match rest {
-                    [] => Some(Rc::new(Value::Getter(field))),
-                    [value] => self.project(Rc::clone(value), &field),
+                    [] => Some(self.values.alloc(Value::Getter(field))),
+                    [value] => self.project(*value, &field),
                     _ => None,
                 }
             }
-            (KnownTerm::UnsafeCoerceUnsafeCoerce, [value]) => Some(Rc::clone(value)),
+            (KnownTerm::UnsafeCoerceUnsafeCoerce, [value]) => Some(*value),
             (KnownTerm::DataArrayLength, [value]) => {
-                Some(self.unary(UnaryOperator::ArrayLength, Rc::clone(value)))
+                Some(self.unary(UnaryOperator::ArrayLength, *value))
             }
             (KnownTerm::DataFunctionUncurriedRunFn(n), [f, rest @ ..]) if n == rest.len() => {
-                self.apply(Rc::clone(f), rest.to_vec(), true, false)
+                self.apply(*f, rest.to_vec(), true, false)
             }
             (
                 KnownTerm::ControlMonadSTUncurriedRunSTFn(n)
                 | KnownTerm::EffectUncurriedRunEffectFn(n),
                 [f, rest @ ..],
-            ) if n > 0 && n == rest.len() => Some(Rc::new(Value::EffectCall(
-                Rc::clone(f),
-                rest.to_vec(),
-                self.call_origin.get(),
-            ))),
-            (KnownTerm::EffectUnsafePerformEffect, [action]) => match action.as_ref() {
-                Value::Pure(value) => Some(Rc::clone(value)),
+            ) if n > 0 && n == rest.len() => {
+                Some(self.values.alloc(Value::EffectCall(*f, rest.to_vec(), self.call_origin)))
+            }
+            (KnownTerm::EffectUnsafePerformEffect, [action]) => match &self.values[*action] {
+                Value::Pure(value) => Some(*value),
                 Value::EffectCall(f, arguments, _) => {
-                    self.apply(Rc::clone(f), arguments.clone(), true, false)
+                    self.apply(*f, arguments.clone(), true, false)
                 }
-                _ => Some(Rc::new(Value::Call {
-                    function: Rc::clone(action),
+                _ => Some(self.values.alloc(Value::Call {
+                    function: *action,
                     arguments: Vec::new(),
                     uncurried: true,
                     synthetic: false,
-                    origin: self.call_origin.get(),
+                    origin: self.call_origin,
                 })),
             },
             _ => None,
         }
     }
 
-    pub fn unary(&self, operator: UnaryOperator, value: SharedValue) -> SharedValue {
-        let result = match (operator, value.as_ref()) {
+    pub fn unary(&mut self, operator: UnaryOperator, value: ValueId) -> ValueId {
+        let result = match (operator, &self.values[value]) {
             (UnaryOperator::BooleanNot, Value::Literal(Literal::Boolean(b), _)) => {
                 Literal::Boolean(!b)
             }
@@ -337,22 +342,19 @@ where
             (UnaryOperator::IntegerComplement, Value::Literal(Literal::Integer(i), _)) => {
                 Literal::Integer((!(*i as i32)).into())
             }
-            (UnaryOperator::ArrayLength, Value::Array(items)) if self.stable(&value) => {
+            (UnaryOperator::ArrayLength, Value::Array(items)) if self.stable(value) => {
                 Literal::Integer(items.len() as i64)
             }
-            _ => return Rc::new(Value::Unary(operator, value)),
+            _ => return self.values.alloc(Value::Unary(operator, value)),
         };
 
-        self.reduce(Rc::new(Value::Literal(result, self.call_origin.get())))
+        self.alloc_reduced(Value::Literal(result, self.call_origin))
     }
 
-    pub fn binary(
-        &self,
-        operator: BinaryOperator,
-        left: SharedValue,
-        right: SharedValue,
-    ) -> SharedValue {
-        if let (Value::Literal(a, _), Value::Literal(b, _)) = (left.as_ref(), right.as_ref()) {
+    pub fn binary(&mut self, operator: BinaryOperator, left: ValueId, right: ValueId) -> ValueId {
+        if let (Value::Literal(a, _), Value::Literal(b, _)) =
+            (&self.values[left], &self.values[right])
+        {
             let literal = match (operator, a, b) {
                 (BinaryOperator::IntegerAdd, Literal::Integer(a), Literal::Integer(b)) => {
                     Some(Literal::Integer((*a as i32).wrapping_add(*b as i32).into()))
@@ -397,12 +399,12 @@ where
             };
 
             if let Some(literal) = literal {
-                return self.reduce(Rc::new(Value::Literal(literal, self.call_origin.get())));
+                return self.alloc_reduced(Value::Literal(literal, self.call_origin));
             }
         }
 
         if matches!(
-            (operator, left.as_ref()),
+            (operator, &self.values[left]),
             (BinaryOperator::BooleanAnd, Value::Literal(Literal::Boolean(true), _))
                 | (BinaryOperator::BooleanOr, Value::Literal(Literal::Boolean(false), _))
         ) {
@@ -410,13 +412,13 @@ where
         }
 
         if matches!(
-            (operator, right.as_ref()),
+            (operator, &self.values[right]),
             (BinaryOperator::BooleanAnd, Value::Literal(Literal::Boolean(true), _))
                 | (BinaryOperator::BooleanOr, Value::Literal(Literal::Boolean(false), _))
         ) {
             return self.reduce(left);
         }
 
-        Rc::new(Value::Binary(operator, left, right))
+        self.values.alloc(Value::Binary(operator, left, right))
     }
 }
