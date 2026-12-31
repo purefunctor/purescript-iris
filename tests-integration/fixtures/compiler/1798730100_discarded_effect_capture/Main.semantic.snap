@@ -1,0 +1,10 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+capture :: (Prim.Int -> Prim.Int) -> Prim.Int -> Effect.Effect Prim.Int
+capture = \f -> \n ->
+  let
+    x :: Prim.Int
+    x = map {functorFn} f f n
+  in
+    bind {bindEffect} (pure {applicativeEffect} \_ -> x) \_ -> pure {applicativeEffect} n

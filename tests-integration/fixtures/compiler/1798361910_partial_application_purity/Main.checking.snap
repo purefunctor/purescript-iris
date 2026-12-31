@@ -6,5 +6,7 @@ partial :: Prim.Int -> Prim.Array Prim.Int
 foreignPartial :: Prim.Int -> Prim.Array Prim.Int
 strict :: Prim.Int -> Prim.Array Prim.Int
 saturated :: Prim.Int
+mapped :: Prim.Int
+shared :: Prim.Int
 
 Types
