@@ -38,7 +38,7 @@ where
         self.preferred = preferred;
         self.built_record = built_record;
 
-        if matches!(&self.values[function], Value::Closure(..))
+        if matches!(&self.values[function], Value::Closure { .. })
             && self.shared.borrow().contains_key(&function)
         {
             return None;
@@ -67,7 +67,7 @@ where
             && let [argument] = arguments
             && let Value::Call { function: copy, arguments: source, uncurried: false, .. } =
                 &self.values[*argument]
-            && let Value::Global(global) = &self.values[*copy]
+            && let Value::Global { global } = &self.values[*copy]
             && let GlobalId::Term(file, term) = global.id
             && self.context.functional_core.known_terms.get(&(file, term))
                 == Some(&KnownTerm::RecordBuilderCopyRecord)
@@ -100,21 +100,21 @@ where
                 let result = self.wrap(lets, result);
                 return Some(self.reduce(result));
             }
-            Value::Method(InlineHint::Preferred(minimum), member) => {
+            Value::Method { hint: InlineHint::Preferred(minimum), member } => {
                 let minimum = *minimum;
                 let result = self.apply_inner(*member, arguments, uncurried, synthetic)?;
                 if arguments.len() >= minimum {
                     self.preferred = true;
-                } else if matches!(&self.values[result], Value::Closure(..)) {
+                } else if matches!(&self.values[result], Value::Closure { .. }) {
                     let hint = InlineHint::Preferred(minimum - arguments.len());
-                    return Some(self.values.alloc(Value::Method(hint, result)));
+                    return Some(self.values.alloc(Value::Method { hint, member: result }));
                 }
 
                 return Some(result);
             }
-            Value::Method(InlineHint::Explicit(minimum), member) => {
+            Value::Method { hint: InlineHint::Explicit(minimum), member } => {
                 if arguments.len() < *minimum {
-                    let Value::Closure(_, patterns, offset, ..) = &self.values[*member] else {
+                    let Value::Closure { patterns, offset, .. } = &self.values[*member] else {
                         return None;
                     };
                     if *minimum == usize::MAX || arguments.len() >= patterns.len() - offset {
@@ -123,22 +123,22 @@ where
 
                     let hint = InlineHint::Explicit(minimum - arguments.len());
                     let partial = self.apply_inner(*member, arguments, uncurried, synthetic)?;
-                    return Some(self.values.alloc(Value::Method(hint, partial)));
+                    return Some(self.values.alloc(Value::Method { hint, member: partial }));
                 }
 
                 let result = self.apply(*member, arguments.to_vec(), uncurried, synthetic)?;
                 self.forced = true;
                 return Some(result);
             }
-            Value::Saved(original, value) => {
+            Value::Saved { original, inner: value } => {
                 let (original, value) = (*original, *value);
                 let callbacks = self.callbacks;
                 let result = self.apply_inner(value, arguments, uncurried, synthetic)?;
-                if let Value::Local(parameter, _) = &self.values[original] {
+                if let Value::Local { parameter, .. } = &self.values[original] {
                     self.uses.borrow_mut().entry(parameter.id).or_default();
                 }
 
-                if let Value::Closure(_, patterns, offset, ..) = &self.values[value]
+                if let Value::Closure { patterns, offset, .. } = &self.values[value]
                     && let Some(parameters) = patterns.get(*offset..)
                     && arguments.len() >= parameters.len()
                 {
@@ -146,23 +146,23 @@ where
                 }
                 return Some(result);
             }
-            Value::Let(binding, body) => {
+            Value::Let { binding, body } => {
                 let binding = binding.clone();
                 let projection = self.is_record_projection(*body);
                 let value = self.apply(*body, arguments.to_vec(), uncurried, synthetic)?;
-                let result = self.values.alloc(Value::Let(binding, value));
+                let result = self.values.alloc(Value::Let { binding, body: value });
                 if projection {
                     return Some(self.reduce(result));
                 }
 
                 return Some(result);
             }
-            Value::Recursive(binding, body) => {
+            Value::Recursive { binding, body } => {
                 let binding = binding.clone();
                 let value = self.apply(*body, arguments.to_vec(), uncurried, synthetic)?;
-                return Some(self.values.alloc(Value::Recursive(binding, value)));
+                return Some(self.values.alloc(Value::Recursive { binding, body: value }));
             }
-            Value::Global(global) => {
+            Value::Global { global } => {
                 let global = global.clone();
                 let known = match global.id {
                     GlobalId::Term(file, term) => {
@@ -216,7 +216,7 @@ where
 
                     if matches!(known, KnownTerm::DataFunctionUncurriedRunFn(2..))
                         && let [argument] = arguments
-                        && matches!(&self.values[*argument], Value::Global(_))
+                        && matches!(&self.values[*argument], Value::Global { .. })
                         && self.stable(*argument)
                     {
                         return Some(self.alloc_reduced(Value::Call {
@@ -231,7 +231,7 @@ where
 
                 let value = self.unfold(&global, arguments.len())?;
                 match &self.values[value] {
-                    Value::Global(target) => {
+                    Value::Global { global: target } => {
                         if self.is_qualified(function) {
                             if self.changes_receiver(target, Receiver::Namespace(file(global.id))) {
                                 return None;
@@ -243,14 +243,14 @@ where
                         let call = self.apply(value, arguments.to_vec(), uncurried, synthetic)?;
                         return Some(self.reduce(call));
                     }
-                    Value::Closure(..) => {
+                    Value::Closure { .. } => {
                         let result = self.apply_inner(value, arguments, uncurried, synthetic)?;
 
                         if known.is_some_and(KnownTerm::unfold_as_method)
                             && let [dictionary] = arguments
-                            && matches!(&self.values[*dictionary], Value::Global(_))
+                            && matches!(&self.values[*dictionary], Value::Global { .. })
                             && self.stable(*dictionary)
-                            && matches!(&self.values[result], Value::Closure(..))
+                            && matches!(&self.values[result], Value::Closure { .. })
                         {
                             let original = Value::Call {
                                 function,
@@ -260,12 +260,14 @@ where
                                 origin: self.call_origin,
                             };
                             let original = self.values.alloc(original);
-                            return Some(self.values.alloc(Value::Saved(original, result)));
+                            return Some(
+                                self.values.alloc(Value::Saved { original, inner: result }),
+                            );
                         }
 
                         return Some(self.methods(&global, arguments, result));
                     }
-                    Value::Method(..) => {
+                    Value::Method { .. } => {
                         return self.apply_inner(value, arguments, uncurried, synthetic);
                     }
                     Value::Call { function: head, arguments: prefix, uncurried: false, .. }
@@ -277,7 +279,7 @@ where
                     _ => return None,
                 }
             }
-            Value::Closure(environment, patterns, offset, body, kind) => {
+            Value::Closure { environment, patterns, offset, body, kind } => {
                 let parameters = patterns.get(*offset..)?;
                 if (*kind == Lambda::Uncurried) != uncurried
                     || (uncurried && parameters.len() != arguments.len())
@@ -289,7 +291,7 @@ where
                     && parameters.len() == 1
                 {
                     match &self.values[*argument] {
-                        Value::Case(scrutinees, arms) => {
+                        Value::Case { scrutinees, arms } => {
                             let scrutinees = scrutinees.clone();
                             let mut branches = arms.clone();
                             for (_, value, _) in &mut branches {
@@ -297,13 +299,19 @@ where
                                     self.apply(function, vec![*value], uncurried, synthetic)?;
                             }
 
-                            return Some(self.values.alloc(Value::Case(scrutinees, branches)));
+                            return Some(
+                                self.values.alloc(Value::Case { scrutinees, arms: branches }),
+                            );
                         }
-                        Value::Branch(condition, yes, no) => {
+                        Value::Branch { condition, then: yes, else_: no } => {
                             let (condition, no) = (*condition, *no);
                             let yes = self.apply(function, vec![*yes], uncurried, synthetic)?;
                             let no = self.apply(function, vec![no], uncurried, synthetic)?;
-                            return Some(self.values.alloc(Value::Branch(condition, yes, no)));
+                            return Some(self.values.alloc(Value::Branch {
+                                condition,
+                                then: yes,
+                                else_: no,
+                            }));
                         }
                         _ => (),
                     }
@@ -324,13 +332,13 @@ where
                     };
 
                     let known = match &self.values[*argument] {
-                        Value::Saved(_, value) => &self.values[*value],
+                        Value::Saved { inner: value, .. } => &self.values[*value],
                         value => value,
                     };
                     let capture =
                         matches!(storage[body].kind, ExpressionKind::UncurriedAbstraction { .. })
                             && matches!(storage[pattern].kind, PatternKind::Variable(_))
-                            && matches!(known, Value::Construct(..));
+                            && matches!(known, Value::Construct { .. });
 
                     let argument = *argument;
                     let origin = self.call_origin;
@@ -346,8 +354,13 @@ where
                 }
 
                 if arguments.len() < parameters.len() {
-                    let partial =
-                        Value::Closure(inner, patterns, offset + arguments.len(), body, kind);
+                    let partial = Value::Closure {
+                        environment: inner,
+                        patterns,
+                        offset: offset + arguments.len(),
+                        body,
+                        kind,
+                    };
                     let partial = self.values.alloc(partial);
                     let result = self.wrap(lets, partial);
                     return Some(self.reduce(result));
@@ -355,23 +368,23 @@ where
 
                 (self.evaluate(&inner, body)?, arguments.get(parameters.len()..)?)
             }
-            Value::Getter(field) if !uncurried => {
+            Value::Getter { field } if !uncurried => {
                 let (record, remaining) = arguments.split_first()?;
                 (self.project(*record, &field.clone())?, remaining)
             }
-            Value::Void(None, _) if !uncurried => {
+            Value::Void { action: None, .. } if !uncurried => {
                 let [action] = arguments else { return None };
-                let value = Value::Void(Some(*action), self.call_origin);
+                let value = Value::Void { action: Some(*action), origin: self.call_origin };
                 return Some(self.alloc_reduced(value));
             }
-            Value::Reflect(literal) if !uncurried => {
+            Value::Reflect { literal } if !uncurried => {
                 let literal = literal.clone();
                 let (proxy, remaining) = arguments.split_first()?;
                 self.strict(*proxy, "proxy", Representation::Heap, self.call_origin, &mut lets)?;
-                let value = Value::Literal(literal, self.call_origin);
+                let value = Value::Literal { literal, origin: self.call_origin };
                 (self.values.alloc(value), remaining)
             }
-            Value::Primitive(operator) if !uncurried => {
+            Value::Primitive { operator } if !uncurried => {
                 let [left, right, remaining @ ..] = arguments else { return None };
                 self.callbacks += 2;
                 (self.binary(*operator, *left, *right), remaining)

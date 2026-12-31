@@ -72,17 +72,50 @@ struct LocalBinding {
 
 #[derive(Clone)]
 enum Value {
-    Original(ExpressionId),
-    Global(Global),
-    Local(Parameter, Option<Origin>),
-    Literal(Literal, Option<Origin>),
-    Evidence(SynthesizedEvidence),
+    Original {
+        expression: ExpressionId,
+    },
+    Global {
+        global: Global,
+    },
+    Local {
+        parameter: Parameter,
+        origin: Option<Origin>,
+    },
+    Literal {
+        literal: Literal,
+        origin: Option<Origin>,
+    },
+    Evidence {
+        evidence: SynthesizedEvidence,
+    },
     Trivial,
-    Closure(Environment, Arc<[PatternId]>, usize, ExpressionId, Lambda),
-    Lambda(Vec<Parameter>, ValueId, Lambda),
-    Let(LocalBinding, ValueId),
-    LetPattern(PatternId, Parameter, ExpressionId, Option<Origin>),
-    Recursive(LocalBinding, ValueId),
+    Closure {
+        environment: Environment,
+        patterns: Arc<[PatternId]>,
+        offset: usize,
+        body: ExpressionId,
+        kind: Lambda,
+    },
+    Lambda {
+        parameters: Vec<Parameter>,
+        body: ValueId,
+        kind: Lambda,
+    },
+    Let {
+        binding: LocalBinding,
+        body: ValueId,
+    },
+    LetPattern {
+        pattern: PatternId,
+        parameter: Parameter,
+        body: ExpressionId,
+        origin: Option<Origin>,
+    },
+    Recursive {
+        binding: LocalBinding,
+        body: ValueId,
+    },
     Call {
         function: ValueId,
         arguments: Vec<ValueId>,
@@ -90,34 +123,102 @@ enum Value {
         synthetic: bool,
         origin: Option<Origin>,
     },
-    Record(Vec<(Field, ValueId)>),
-    Building(ValueId),
-    Update(Option<ValueId>, Vec<(Field, ValueId)>),
-    Write(ValueId, Field, ValueId),
-    Array(Vec<ValueId>),
-    Construct(Global, Vec<ValueId>),
-    Project(ValueId, Field),
-    Index(ValueId, ValueId),
-    Unary(UnaryOperator, ValueId),
-    Binary(BinaryOperator, ValueId, ValueId),
-    Branch(ValueId, ValueId, ValueId),
-    Case(Vec<ValueId>, Vec<(Vec<Match>, ValueId, Option<Origin>)>),
-    Pure(ValueId),
-    Void(Option<ValueId>, Option<Origin>),
-    BindWith(ValueId, ValueId, Option<Origin>),
-    Bind(ValueId, Parameter, ValueId, Option<Origin>),
-    EffectCall(ValueId, Vec<ValueId>, Option<Origin>),
-    Getter(Field),
-    Method(InlineHint, ValueId),
-    DirectProjection(ValueId),
-    Reflect(Literal),
-    Primitive(BinaryOperator),
-    Saved(ValueId, ValueId),
+    Record {
+        fields: Vec<(Field, ValueId)>,
+    },
+    Building {
+        record: ValueId,
+    },
+    Update {
+        base: Option<ValueId>,
+        fields: Vec<(Field, ValueId)>,
+    },
+    Write {
+        record: ValueId,
+        field: Field,
+        value: ValueId,
+    },
+    Array {
+        items: Vec<ValueId>,
+    },
+    Construct {
+        constructor: Global,
+        arguments: Vec<ValueId>,
+    },
+    Project {
+        record: ValueId,
+        field: Field,
+    },
+    Index {
+        array: ValueId,
+        index: ValueId,
+    },
+    Unary {
+        operator: UnaryOperator,
+        value: ValueId,
+    },
+    Binary {
+        operator: BinaryOperator,
+        left: ValueId,
+        right: ValueId,
+    },
+    Branch {
+        condition: ValueId,
+        then: ValueId,
+        else_: ValueId,
+    },
+    Case {
+        scrutinees: Vec<ValueId>,
+        arms: Vec<(Vec<Match>, ValueId, Option<Origin>)>,
+    },
+    Pure {
+        value: ValueId,
+    },
+    Void {
+        action: Option<ValueId>,
+        origin: Option<Origin>,
+    },
+    BindWith {
+        action: ValueId,
+        continuation: ValueId,
+        origin: Option<Origin>,
+    },
+    Bind {
+        action: ValueId,
+        parameter: Parameter,
+        body: ValueId,
+        origin: Option<Origin>,
+    },
+    EffectCall {
+        function: ValueId,
+        arguments: Vec<ValueId>,
+        origin: Option<Origin>,
+    },
+    Getter {
+        field: Field,
+    },
+    Method {
+        hint: InlineHint,
+        member: ValueId,
+    },
+    DirectProjection {
+        value: ValueId,
+    },
+    Reflect {
+        literal: Literal,
+    },
+    Primitive {
+        operator: BinaryOperator,
+    },
+    Saved {
+        original: ValueId,
+        inner: ValueId,
+    },
 }
 
 impl Value {
     fn dictionary(&self) -> Option<&[(Field, ValueId)]> {
-        let Value::Record(fields) = self else { return None };
+        let Value::Record { fields } = self else { return None };
         let member =
             fields.iter().any(|(field, _)| matches!(field.identity, FieldIdentity::Member(..)));
         member.then_some(fields)
@@ -448,7 +549,7 @@ where
                 && let Some(value) = normal
             {
                 let changes_receiver = evaluator.projects_field(value)
-                    && (matches!(evaluator.values[value], Value::Let(..))
+                    && (matches!(evaluator.values[value], Value::Let { .. })
                         || !direct_projection(storage, id));
 
                 if evaluator.needs_detachment(value) || changes_receiver {
@@ -644,7 +745,7 @@ where
         let mut rules = rules.peekable();
         let shared = matches!(
             &self.values[value],
-            Value::Global(Global { id: GlobalId::Generated(..), .. })
+            Value::Global { global: Global { id: GlobalId::Generated(..), .. } }
         );
         if !shared && rules.peek().is_none() {
             return value;
@@ -652,7 +753,7 @@ where
 
         let mut record = value;
         for depth in self.depth..48 {
-            let Value::Global(target) = &self.values[record] else { break };
+            let Value::Global { global: target } = &self.values[record] else { break };
             if self.tick().is_none() {
                 return value;
             }
@@ -672,10 +773,10 @@ where
         }
 
         let record = match &self.values[record] {
-            Value::Saved(_, inner) => &self.values[*inner],
+            Value::Saved { inner, .. } => &self.values[*inner],
             other => other,
         };
-        let Value::Record(fields) = record else { return value };
+        let Value::Record { fields } = record else { return value };
         let mut fields = fields.clone();
 
         for rule in rules {
@@ -683,32 +784,35 @@ where
                 fields.iter_mut().find(|(field, _)| field.name == rule.member)
             {
                 let inner = match self.values[*member] {
-                    Value::Method(_, value) => value,
+                    Value::Method { member: value, .. } => value,
                     _ => *member,
                 };
                 *member = match rule.hint {
                     InlineHint::Default => inner,
-                    hint => self.values.alloc(Value::Method(hint, inner)),
+                    hint => self.values.alloc(Value::Method { hint, member: inner }),
                 };
             }
         }
 
         let retain = applied
             && fields.iter().any(|(_, member)| {
-                matches!(&self.values[*member], Value::Method(InlineHint::Explicit(usize::MAX), _))
+                matches!(
+                    &self.values[*member],
+                    Value::Method { hint: InlineHint::Explicit(usize::MAX), .. }
+                )
             });
-        let record = self.values.alloc(Value::Record(fields));
+        let record = self.values.alloc(Value::Record { fields });
 
         if retain && self.stable(record) && arguments.iter().all(|value| self.stable(*value)) {
             let call = Value::Call {
-                function: self.values.alloc(Value::Global(Global::clone(global))),
+                function: self.values.alloc(Value::Global { global: Global::clone(global) }),
                 arguments: arguments.to_vec(),
                 uncurried: false,
                 synthetic: true,
                 origin: self.call_origin,
             };
             let call = self.values.alloc(call);
-            return self.values.alloc(Value::Saved(call, record));
+            return self.values.alloc(Value::Saved { original: call, inner: record });
         }
 
         record
@@ -730,7 +834,7 @@ where
             && let [argument] = arguments.as_ref()
             && matches!(storage[*argument].kind, ExpressionKind::Global { .. })
         {
-            let function = self.values.alloc(Value::Global(Global::clone(head)));
+            let function = self.values.alloc(Value::Global { global: Global::clone(head) });
             let argument = self.evaluate(&environment, *argument)?;
             return Some(self.values.alloc(Value::Call {
                 function,
@@ -783,13 +887,13 @@ where
         };
 
         if selection {
-            let Value::Method(hint, member) = &self.values[result] else { return None };
+            let Value::Method { hint, member } = &self.values[result] else { return None };
             if let InlineHint::Explicit(minimum) = hint {
                 if arity < *minimum {
                     return None;
                 }
 
-                if matches!(&self.values[*member], Value::Global(_)) && self.stable(*member) {
+                if matches!(&self.values[*member], Value::Global { .. }) && self.stable(*member) {
                     self.forced = true;
                     return Some(*member);
                 }
@@ -798,7 +902,7 @@ where
 
         if self.definitions.closure_uses.contains_key(&global.id)
             && let Value::Call { function, arguments, uncurried: false, .. } = &self.values[result]
-            && let Value::Global(head) = &self.values[*function]
+            && let Value::Global { global: head } = &self.values[*function]
             && let Some(module) = self.module(file(head.id))
             && let Some(InlineHint::Explicit(minimum) | InlineHint::Preferred(minimum)) =
                 self.definitions.directives.imported(&module, head)
@@ -814,8 +918,8 @@ where
         }
 
         let result = match &self.values[result] {
-            Value::Saved(_, inner)
-                if matches!(&self.values[*inner], Value::Record(_) | Value::Closure(..)) =>
+            Value::Saved { inner, .. }
+                if matches!(&self.values[*inner], Value::Record { .. } | Value::Closure { .. }) =>
             {
                 *inner
             }
@@ -828,26 +932,26 @@ where
     }
 
     fn protect(&self, value: ValueId, level: usize) -> Option<()> {
-        if let Value::Method(_, member) = &self.values[value] {
+        if let Value::Method { member, .. } = &self.values[value] {
             return self.protect(*member, level);
         }
 
-        if let Value::Saved(original, _) = &self.values[value]
-            && matches!(&self.values[*original], Value::Local(..))
+        if let Value::Saved { original, .. } = &self.values[value]
+            && matches!(&self.values[*original], Value::Local { .. })
         {
             return Some(());
         }
 
         if !matches!(
             &self.values[value],
-            Value::Saved(..)
-                | Value::Closure(..)
-                | Value::Construct(..)
-                | Value::Array(_)
-                | Value::Record(_)
-                | Value::Update(None, _)
+            Value::Saved { .. }
+                | Value::Closure { .. }
+                | Value::Construct { .. }
+                | Value::Array { .. }
+                | Value::Record { .. }
+                | Value::Update { base: None, .. }
                 | Value::Trivial
-                | Value::Evidence(_)
+                | Value::Evidence { .. }
         ) {
             return Some(());
         }
@@ -861,17 +965,17 @@ where
         drop(shared);
 
         match &self.values[value] {
-            Value::Record(fields) | Value::Update(None, fields) => {
+            Value::Record { fields } | Value::Update { base: None, fields } => {
                 for (_, item) in fields {
                     self.protect(*item, level)?;
                 }
             }
-            Value::Construct(_, arguments) | Value::Array(arguments) => {
+            Value::Construct { arguments, .. } | Value::Array { items: arguments } => {
                 for item in arguments {
                     self.protect(*item, level)?;
                 }
             }
-            Value::Saved(_, inner) => self.protect(*inner, usize::MAX)?,
+            Value::Saved { inner, .. } => self.protect(*inner, usize::MAX)?,
             _ => (),
         }
 
@@ -883,7 +987,7 @@ where
             return None;
         };
 
-        let Value::Global(global) = &self.values[*function] else { return None };
+        let Value::Global { global } = &self.values[*function] else { return None };
         let GlobalId::Term(file, term) = global.id else { return None };
 
         let known = self.context.functional_core.known_terms.get(&(file, term))?;
@@ -893,22 +997,25 @@ where
     }
 
     fn is_record_projection(&self, mut value: ValueId) -> bool {
-        while let Value::Let(_, body) = self.values[value] {
+        while let Value::Let { body, .. } = self.values[value] {
             value = body;
         }
 
-        matches!(&self.values[value], Value::Project(_, field) if matches!(field.identity, FieldIdentity::Label(_)))
+        matches!(
+            &self.values[value],
+            Value::Project { field: Field { identity: FieldIdentity::Label(_), .. }, .. }
+        )
     }
 
     fn projects_field(&self, value: ValueId) -> bool {
         match &self.values[value] {
-            Value::Original(id) => direct_projection(&self.context.storage, *id),
+            Value::Original { expression: id } => direct_projection(&self.context.storage, *id),
             _ => self.is_record_projection(value),
         }
     }
 
     fn adapts_record_field(&self, mut value: ValueId) -> bool {
-        while let Value::Let(_, body) = self.values[value] {
+        while let Value::Let { body, .. } = self.values[value] {
             value = body;
         }
 
@@ -923,10 +1030,12 @@ where
         let ([callback], arity, uncurried) = self.adapter_call(value)? else { return None };
 
         match &self.values[*callback] {
-            Value::Local(..) => (),
-            Value::Saved(original, _) if matches!(&self.values[*original], Value::Local(..)) => (),
-            Value::Saved(_, inner) => {
-                let Value::Closure(_, patterns, 0, _, Lambda::Curried) = &self.values[*inner]
+            Value::Local { .. } => {}
+            Value::Saved { original, .. }
+                if matches!(&self.values[*original], Value::Local { .. }) => {}
+            Value::Saved { inner, .. } => {
+                let Value::Closure { patterns, offset: 0, kind: Lambda::Curried, .. } =
+                    &self.values[*inner]
                 else {
                     return None;
                 };
@@ -949,7 +1058,7 @@ where
             callback = *inner;
         }
 
-        if let Value::Local(parameter, _) = &self.values[callback] {
+        if let Value::Local { parameter, .. } = &self.values[callback] {
             self.new_detached.push(parameter.id);
         }
     }
@@ -957,16 +1066,16 @@ where
     fn stable(&self, value: ValueId) -> bool {
         let shared = || self.shared.borrow().contains_key(&value);
         match &self.values[value] {
-            Value::Literal(..)
-            | Value::Local(..)
-            | Value::Closure(..)
-            | Value::Evidence(_)
+            Value::Literal { .. }
+            | Value::Local { .. }
+            | Value::Closure { .. }
+            | Value::Evidence { .. }
             | Value::Trivial
-            | Value::Reflect(_)
-            | Value::Void(None, _)
-            | Value::Primitive(_)
-            | Value::Getter(_) => true,
-            Value::Global(global) => {
+            | Value::Reflect { .. }
+            | Value::Void { action: None, .. }
+            | Value::Primitive { .. }
+            | Value::Getter { .. } => true,
+            Value::Global { global } => {
                 file(global.id) != self.context.file_id
                     || self
                         .definitions
@@ -976,15 +1085,15 @@ where
                         .and_then(|&index| self.definitions.local.get(index))
                         .is_some_and(|declaration| declaration.recursive_group.is_none())
             }
-            Value::Saved(_, _) => true,
-            Value::Method(_, member) => self.stable(*member),
-            Value::Update(None, fields) if self.specialize_builders => {
+            Value::Saved { .. } => true,
+            Value::Method { member, .. } => self.stable(*member),
+            Value::Update { base: None, fields } if self.specialize_builders => {
                 shared() || fields.iter().all(|(_, value)| self.stable(*value))
             }
-            Value::Record(fields) => {
+            Value::Record { fields } => {
                 shared() || fields.iter().all(|(_, value)| self.stable(*value))
             }
-            Value::Construct(_, arguments) | Value::Array(arguments) => {
+            Value::Construct { arguments, .. } | Value::Array { items: arguments } => {
                 shared() || arguments.iter().all(|value| self.stable(*value))
             }
             _ => false,
@@ -999,12 +1108,12 @@ where
         origin: Option<Origin>,
         lets: &mut Vec<LocalBinding>,
     ) -> Option<ValueId> {
-        while let Value::Let(binding, body) = &self.values[value] {
+        while let Value::Let { binding, body } = &self.values[value] {
             lets.push(LocalBinding::clone(binding));
             value = *body;
         }
 
-        if matches!(&self.values[value], Value::Building(..)) {
+        if matches!(&self.values[value], Value::Building { .. }) {
             return Some(value);
         }
 
@@ -1015,7 +1124,7 @@ where
 
         if self.stable_adapter(value).is_some() {
             let local = self.capture(value, name, representation, origin, lets)?;
-            return Some(self.values.alloc(Value::Saved(local, value)));
+            return Some(self.values.alloc(Value::Saved { original: local, inner: value }));
         }
 
         if let Some(fields) = self.values[value].dictionary() {
@@ -1025,7 +1134,7 @@ where
                     self.strict(*member, &field.name, Representation::Uniform, origin, lets)?;
             }
 
-            let record = self.values.alloc(Value::Record(members));
+            let record = self.values.alloc(Value::Record { fields: members });
             self.protect(record, self.level)?;
             return Some(record);
         }
@@ -1044,12 +1153,12 @@ where
         let parameter = self.fresh(name.into(), representation)?;
         lets.push(LocalBinding { parameter: Parameter::clone(&parameter), value, origin });
 
-        Some(self.values.alloc(Value::Local(parameter, None)))
+        Some(self.values.alloc(Value::Local { parameter, origin: None }))
     }
 
     fn wrap(&mut self, lets: Vec<LocalBinding>, body: ValueId) -> ValueId {
         lets.into_iter()
             .rev()
-            .fold(body, |body, binding| self.values.alloc(Value::Let(binding, body)))
+            .fold(body, |body, binding| self.values.alloc(Value::Let { binding, body }))
     }
 }

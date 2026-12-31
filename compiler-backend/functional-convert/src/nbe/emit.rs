@@ -18,13 +18,13 @@ where
     Q: checking::ExternalQueries,
 {
     let origin = match &arena[value] {
-        Value::Local(_, origin)
-        | Value::Literal(_, origin)
+        Value::Local { origin, .. }
+        | Value::Literal { origin, .. }
         | Value::Call { origin, .. }
-        | Value::EffectCall(_, _, origin)
-        | Value::LetPattern(_, _, _, origin)
-        | Value::Void(_, origin)
-        | Value::Bind(_, _, _, origin) => *origin,
+        | Value::EffectCall { origin, .. }
+        | Value::LetPattern { origin, .. }
+        | Value::Void { origin, .. }
+        | Value::Bind { origin, .. } => *origin,
         _ => None,
     };
     context.with_origin(origin, |context| emit_expression(context, arena, value))
@@ -39,26 +39,28 @@ where
     Q: checking::ExternalQueries,
 {
     let kind = match &arena[value] {
-        Value::Original(id) => return Ok(*id),
-        Value::Global(global) => {
+        Value::Original { expression: id } => return Ok(*id),
+        Value::Global { global } => {
             context.register_dependency(file(global.id), None)?;
             ExpressionKind::Global { global: Global::clone(global) }
         }
-        Value::Local(parameter, _) => {
+        Value::Local { parameter, .. } => {
             ExpressionKind::Local { parameter: Parameter::clone(parameter) }
         }
-        Value::LetPattern(pattern, parameter, body, _) => ExpressionKind::LetPattern {
+        Value::LetPattern { pattern, parameter, body, .. } => ExpressionKind::LetPattern {
             pattern: *pattern,
             value: context
                 .expression(ExpressionKind::Local { parameter: Parameter::clone(parameter) }),
             body: *body,
         },
-        Value::Literal(literal, _) => ExpressionKind::Literal { literal: Literal::clone(literal) },
-        Value::Evidence(evidence) => {
+        Value::Literal { literal, .. } => {
+            ExpressionKind::Literal { literal: Literal::clone(literal) }
+        }
+        Value::Evidence { evidence } => {
             ExpressionKind::SynthesizedEvidence { evidence: SynthesizedEvidence::clone(evidence) }
         }
         Value::Trivial => ExpressionKind::TrivialEvidence,
-        Value::Lambda(parameters, body, kind) => {
+        Value::Lambda { parameters, body, kind } => {
             let parameters = parameters
                 .iter()
                 .map(|parameter| {
@@ -76,8 +78,8 @@ where
                 },
             }
         }
-        Value::Let(local, body) | Value::Recursive(local, body) => {
-            let recursive = matches!(&arena[value], Value::Recursive(..));
+        Value::Let { binding: local, body } | Value::Recursive { binding: local, body } => {
+            let recursive = matches!(&arena[value], Value::Recursive { .. });
             let expression =
                 context.with_origin(local.origin, |ctx| emit(ctx, arena, local.value))?;
             let binding = Binding {
@@ -105,7 +107,7 @@ where
                 ExpressionKind::Application { function, arguments, synthetic: *synthetic }
             }
         }
-        Value::Construct(global, arguments) => {
+        Value::Construct { constructor: global, arguments } => {
             context.register_dependency(file(global.id), None)?;
             let constructor =
                 context.expression(ExpressionKind::Constructor { global: Global::clone(global) });
@@ -115,7 +117,7 @@ where
                 .collect::<ConversionResult<_>>()?;
             ExpressionKind::Construct { constructor, arguments }
         }
-        Value::Record(fields) => {
+        Value::Record { fields } => {
             let fields = fields.iter().map(|(field, value)| {
                 Ok(RecordField {
                     field: Field::clone(field),
@@ -124,7 +126,7 @@ where
             });
             ExpressionKind::Record { fields: fields.collect::<ConversionResult<_>>()? }
         }
-        Value::Update(record, fields) => {
+        Value::Update { base: record, fields } => {
             let record = match record {
                 Some(record) => emit(context, arena, *record)?,
                 None => context.expression(ExpressionKind::Record { fields: Arc::from([]) }),
@@ -140,27 +142,27 @@ where
                 updates: updates.collect::<ConversionResult<_>>()?,
             }
         }
-        Value::Write(record, field, value) => {
+        Value::Write { record, field, value } => {
             let record = emit(context, arena, *record)?;
             let expression = emit(context, arena, *value)?;
             let write = RecordUpdate::Write { field: Field::clone(field), expression };
             ExpressionKind::RecordUpdate { record, updates: Arc::from([write]) }
         }
-        Value::Array(items) => ExpressionKind::Array {
+        Value::Array { items } => ExpressionKind::Array {
             elements: items
                 .iter()
                 .map(|value| emit(context, arena, *value))
                 .collect::<ConversionResult<_>>()?,
         },
-        Value::Project(value, field) => ExpressionKind::Project {
+        Value::Project { record: value, field } => ExpressionKind::Project {
             record: emit(context, arena, *value)?,
             field: Field::clone(field),
         },
-        Value::Index(array, index) => ExpressionKind::Index {
+        Value::Index { array, index } => ExpressionKind::Index {
             value: emit(context, arena, *array)?,
             index: emit(context, arena, *index)?,
         },
-        Value::Case(values, arms) => {
+        Value::Case { scrutinees: values, arms } => {
             let scrutinees = values
                 .iter()
                 .map(|value| emit(context, arena, *value))
@@ -180,25 +182,25 @@ where
                 alternatives: alternatives.collect::<ConversionResult<_>>()?,
             }
         }
-        Value::Branch(condition, then, else_) => ExpressionKind::IfThenElse {
+        Value::Branch { condition, then, else_ } => ExpressionKind::IfThenElse {
             condition: emit(context, arena, *condition)?,
             then: emit(context, arena, *then)?,
             else_: emit(context, arena, *else_)?,
         },
-        Value::Unary(operator, value) => {
+        Value::Unary { operator, value } => {
             ExpressionKind::Unary { operator: *operator, value: emit(context, arena, *value)? }
         }
-        Value::Binary(operator, left, right) => ExpressionKind::Binary {
+        Value::Binary { operator, left, right } => ExpressionKind::Binary {
             operator: *operator,
             left: emit(context, arena, *left)?,
             right: emit(context, arena, *right)?,
         },
-        Value::Pure(value) => {
+        Value::Pure { value } => {
             ExpressionKind::Effect { effect: EffectExpression::Pure(emit(context, arena, *value)?) }
         }
-        Value::Void(Some(action), _) => {
+        Value::Void { action: Some(action), .. } => {
             let action = match &arena[*action] {
-                Value::Local(..) => emit_expression(context, arena, *action)?,
+                Value::Local { .. } => emit_expression(context, arena, *action)?,
                 _ => emit(context, arena, *action)?,
             };
             let unit = context.unit_value()?.expect("void requires a known unit term");
@@ -224,14 +226,14 @@ where
 
             ExpressionKind::Effect { effect: context.void_effect(action, unit)? }
         }
-        Value::Bind(action, parameter, body, _) => ExpressionKind::Effect {
+        Value::Bind { action, parameter, body, .. } => ExpressionKind::Effect {
             effect: EffectExpression::Bind {
                 action: emit(context, arena, *action)?,
                 parameter: Parameter::clone(parameter),
                 body: emit(context, arena, *body)?,
             },
         },
-        Value::EffectCall(function, arguments, _) => ExpressionKind::Effect {
+        Value::EffectCall { function, arguments, .. } => ExpressionKind::Effect {
             effect: EffectExpression::UncurriedApplication {
                 function: emit(context, arena, *function)?,
                 arguments: arguments
@@ -240,16 +242,16 @@ where
                     .collect::<ConversionResult<_>>()?,
             },
         },
-        Value::Closure(..)
-        | Value::BindWith(..)
-        | Value::Void(None, _)
-        | Value::Building(..)
-        | Value::Saved(..)
-        | Value::Method(..)
-        | Value::DirectProjection(_)
-        | Value::Getter(_)
-        | Value::Reflect(_)
-        | Value::Primitive(_) => {
+        Value::Closure { .. }
+        | Value::BindWith { .. }
+        | Value::Void { action: None, .. }
+        | Value::Building { .. }
+        | Value::Saved { .. }
+        | Value::Method { .. }
+        | Value::DirectProjection { .. }
+        | Value::Getter { .. }
+        | Value::Reflect { .. }
+        | Value::Primitive { .. } => {
             unreachable!("invariant violated: unquoted value reached emission")
         }
     };
