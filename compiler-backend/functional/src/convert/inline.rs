@@ -13,8 +13,8 @@ use crate::optimize::{
 };
 use crate::tree::{
     BinaryOperator, Declaration, DeclarationKind, Expression, ExpressionId, ExpressionKind, Field,
-    FieldIdentity, Global, GlobalId, InstanceIdentity, Literal, MethodDirective, Module,
-    PatternKind, Storage, SynthesizedEvidence,
+    FieldIdentity, Global, GlobalId, InlineHint, InstanceIdentity, Literal, MethodDirective,
+    Module, PatternKind, Storage, SynthesizedEvidence,
 };
 
 use self::factor::factor_evidence;
@@ -51,14 +51,14 @@ pub struct Summary {
 
 #[derive(Default)]
 pub struct Directives<'a> {
-    pub local: FxHashMap<GlobalId, usize>,
-    pub exports: FxHashMap<GlobalId, usize>,
+    pub local: FxHashMap<GlobalId, InlineHint>,
+    pub exports: FxHashMap<GlobalId, InlineHint>,
     pub methods: Vec<MethodDirective>,
-    qualified: FxHashMap<(&'a str, &'a str), usize>,
+    qualified: FxHashMap<(&'a str, &'a str), InlineHint>,
 }
 
 impl Directives<'_> {
-    pub fn imported(&self, module: &Module, global: &Global) -> Option<usize> {
+    pub fn imported(&self, module: &Module, global: &Global) -> Option<InlineHint> {
         let key = (module.name.as_str(), global.item_name.as_str());
         self.qualified.get(&key).or_else(|| module.directives.get(&global.id)).copied()
     }
@@ -71,31 +71,45 @@ pub fn directives<'a>(
 ) -> Directives<'a> {
     let lines = source.lines().map(str::trim);
     let header = lines.take_while(|line| line.is_empty() || line.starts_with("--"));
-    let mut result = Directives::default();
-
-    let exports = header.filter_map(|line| {
+    let hints = header.filter_map(|line| {
         let comment = line.strip_prefix("--")?.trim();
         let text = comment.strip_prefix("@inline ")?.trim_start();
         let export = text.strip_prefix("export ");
-        let (name, directive) =
-            export.unwrap_or(text).trim_start().split_once(char::is_whitespace)?;
-        let arity = match directive.trim() {
-            "never" => usize::MAX,
-            "always" => 0,
+        Some((export.is_some(), false, export.unwrap_or(text).trim_start()))
+    });
+    let defaults = include_str!("inline/defaults.txt").lines().filter_map(|line| {
+        let target = line.strip_prefix(module_name)?.strip_prefix('.')?;
+        if target.starts_with(char::is_uppercase) {
+            return None;
+        }
+
+        Some((true, true, target))
+    });
+
+    let mut result = Directives::default();
+    let exports = defaults.chain(hints).filter_map(|(export, builtin, text)| {
+        let (name, directive) = text.split_once(char::is_whitespace)?;
+        let hint = match directive.trim() {
+            "default" => InlineHint::Default,
+            "never" => InlineHint::Explicit(usize::MAX),
+            "always" if builtin => InlineHint::Preferred(0),
+            "always" => InlineHint::Explicit(0),
             text => {
-                text.strip_prefix("arity")?.trim_start().strip_prefix('=')?.trim().parse().ok()?
+                let number = text.strip_prefix("arity")?.trim_start().strip_prefix('=')?;
+                let arity = number.trim().parse().ok()?;
+                if builtin { InlineHint::Preferred(arity) } else { InlineHint::Explicit(arity) }
             }
         };
 
         if let Some((path, member)) = name.rsplit_once('.') {
-            if export.is_none() && path.rsplit('.').next()?.starts_with(char::is_uppercase) {
-                result.qualified.insert((path, member), arity);
+            if !export && path.rsplit('.').next()?.starts_with(char::is_uppercase) {
+                result.qualified.insert((path, member), hint);
                 return None;
             }
 
             let factory = path.strip_suffix("(..)");
             let path = factory.unwrap_or(path);
-            let (module, instance) = if export.is_some() {
+            let (module, instance) = if export {
                 (None, path)
             } else {
                 let (module, instance) = path.rsplit_once('.')?;
@@ -107,12 +121,12 @@ pub fn directives<'a>(
                 instance: instance.into(),
                 applied: factory.is_some(),
                 member: member.into(),
-                arity,
+                hint,
             });
             return None;
         }
 
-        export.map(|_| (name, arity))
+        export.then_some((name, hint))
     });
     let exports = exports.collect::<FxHashMap<_, _>>();
 
@@ -120,11 +134,11 @@ pub fn directives<'a>(
         let global = &declaration.global;
         let name = global.item_name.as_str();
         let export = exports.get(name);
-        if let Some(&arity) = export {
-            result.exports.insert(global.id, arity);
+        if let Some(&hint) = export {
+            result.exports.insert(global.id, hint);
         }
-        if let Some(&arity) = result.qualified.get(&(module_name, name)).or(export) {
-            result.local.insert(global.id, arity);
+        if let Some(&hint) = result.qualified.get(&(module_name, name)).or(export) {
+            result.local.insert(global.id, hint);
         }
     }
 
@@ -134,10 +148,10 @@ pub fn directives<'a>(
 pub fn closed_workers<Q>(
     context: &mut Context<'_, Q>,
     declarations: &mut Vec<Declaration>,
-    directives: &FxHashMap<GlobalId, usize>,
+    directives: &FxHashMap<GlobalId, InlineHint>,
 ) -> ConversionResult<FxHashMap<GlobalId, Summary>>
 where
-    Q: checking::ExternalQueries + crate::ExternalQueries,
+    Q: crate::ExternalQueries,
 {
     let mut summaries = FxHashMap::default();
     let mut vacuous = FxHashMap::<GlobalId, Global>::default();
@@ -148,7 +162,7 @@ where
         if !declaration.exported
             || declaration.recursive_group.is_some()
             || !matches!(id, GlobalId::Term(..))
-            || directives.contains_key(&id)
+            || matches!(directives.get(&id), Some(InlineHint::Explicit(_)))
         {
             continue;
         }
@@ -202,7 +216,7 @@ where
                 continue;
             };
             if target.recursive_group.is_some()
-                || directives.contains_key(&global.id)
+                || matches!(directives.get(&global.id), Some(InlineHint::Explicit(_)))
                 || parameters.len() != arguments.len()
                 || !matches!(
                     storage[*body].kind,
@@ -259,7 +273,10 @@ where
 
 pub fn summarize_exports(mut module: Module, core: &super::FunctionalCore) -> Module {
     for declaration in module.declarations.iter() {
-        let directive = module.directives.get(&declaration.global.id).copied();
+        let directive = match module.directives.get(&declaration.global.id) {
+            Some(InlineHint::Explicit(arity)) => Some(*arity),
+            _ => None,
+        };
         if !module.inline.contains_key(&declaration.global.id)
             && let Some(summary) = summarize(&module, declaration, directive, core)
         {
@@ -499,7 +516,7 @@ pub fn inline_imports<Q>(
     directives: &Directives<'_>,
 ) -> ConversionResult<FxHashMap<GlobalId, usize>>
 where
-    Q: checking::ExternalQueries + crate::ExternalQueries,
+    Q: crate::ExternalQueries,
 {
     let mut imports = FxHashMap::default();
     let mut dictionaries = FxHashMap::default();
@@ -559,7 +576,8 @@ where
                 | Body::Binary(..)
                 | Body::Closed(_)
                 | Body::Constant(..)
-        ) && directives.imported(module, global).is_some_and(|minimum| arguments.len() < minimum)
+        ) && let Some(InlineHint::Explicit(minimum)) = directives.imported(module, global)
+            && arguments.len() < minimum
         {
             continue;
         }

@@ -17,23 +17,19 @@ function Main.main() -> Uniform
     drop v2
     v5: Uniform = call Effect.Aff.launchAff(v4) unwind [v4]
     drop v4
-    v6: Uniform = call Control.Monad.lambda(v5) unwind [v5]
     drop v5
-    drop v6
-    v7: Boolean = true
-    v8: Uniform = global Effect.Aff.never
-    v9: Uniform = foreign Effect_Aff___fork(v7, v8)
-    v10: Heap = constant 1
-    v11: Uniform = foreign Effect_Aff___bind(v9, v10) unwind [v9]
-    drop v9
-    v12: Uniform = call Effect.Aff.launchAff(v11) unwind [v11]
+    v6: Boolean = true
+    v7: Uniform = global Effect.Aff.never
+    v8: Uniform = foreign Effect_Aff___fork(v6, v7)
+    v9: Heap = constant 1
+    v10: Uniform = foreign Effect_Aff___bind(v8, v9) unwind [v8]
+    drop v8
+    v11: Uniform = call Effect.Aff.launchAff(v10) unwind [v10]
+    drop v10
     drop v11
-    v13: Uniform = call Control.Monad.lambda(v12) unwind [v12]
-    drop v12
-    drop v13
-    v14: Heap = constant 2
-    v15: Uniform = foreign Effect_Console__log(v14)
-    return v15
+    v12: Heap = constant 2
+    v13: Uniform = foreign Effect_Console__log(v12)
+    return v13
 
 function Effect.Aff.never$init() -> Uniform initializer
   b0():
@@ -67,11 +63,6 @@ function Effect.Aff.launchAff(v0: &Uniform) -> Uniform
     drop v7
     v8: Uniform = convert v4
     return v8
-
-function Control.Monad.lambda(v0: &Uniform) -> Uniform
-  b0():
-    v1: Uniform = call Data.Function.const(v0)
-    return v1
 
 function Main.lambda$closure$2(v0: Heap, v1: Uniform) -> Uniform closure/1
   b0():
@@ -161,11 +152,6 @@ function Effect.Aff.lambda$closure$3(v0: Heap, v1: Uniform) -> Uniform closure/1
     dup v2
     drop v0
     return v2
-
-function Data.Function.const(v0: &Uniform) -> Uniform
-  b0():
-    v1: Uniform = unit
-    return v1
 
 function Effect.Aff.lambda$closure$4(v0: Heap, v1: Uniform) -> Uniform closure/1
   b0():

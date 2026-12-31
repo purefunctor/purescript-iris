@@ -539,9 +539,9 @@ function Main.main() -> Uniform
     drop v375
     v376: Heap = constant 4
     v377: Heap = constant 43
-    v378: Uniform = call Data.String.CodeUnits.lambda(v376, v377)
+    v494: Boolean = call Data.String.CodeUnits.lambda(v376, v377)
+    v378: Uniform = convert v494
     v379: Boolean = convert v378
-    drop v378
     v380: Uniform = call Data.Show.lambda(v379)
     v381: Heap = convert v380
     v382: Uniform = foreign Effect_Console__log(v381) unwind [v381]
@@ -940,7 +940,7 @@ function Data.String.CodeUnits.stripSuffix(v0: &Heap, v1: &Heap) -> Uniform
     v15: Uniform = convert v14
     return v15
 
-function Data.String.CodeUnits.lambda(v0: &Heap, v1: &Heap) -> Uniform
+function Data.String.CodeUnits.lambda(v0: &Heap, v1: &Heap) -> Boolean
   b0():
     v2: Heap = constant 2
     v3: Uniform = convert v2
@@ -948,8 +948,7 @@ function Data.String.CodeUnits.lambda(v0: &Heap, v1: &Heap) -> Uniform
     v5: Uniform = convert v4
     v6: Heap = foreign Data_String_CodeUnits___indexOf(v3, v5, v1, v0)
     v7: Boolean = false
-    v8: Boolean = true
-    tail call Data.Maybe.maybe(v7, v8, v6)
+    tail call Data.Maybe.maybe(v7, v6)
 
 function Data.String.CodePoints.toCodePointArrayFallback$closure(v0: Heap, v1: Uniform) -> Uniform closure/1
   b0():
@@ -2173,10 +2172,11 @@ function Data.Maybe.maybe$closure(v0: Heap, v1: Uniform) -> Uniform closure/1
     fail "pattern match failure"
   b4():
     v11: Uniform = field v2.0
-    unpack v2/1 keep [0]
+    drop v2
     v12: Boolean = false
+    v13: Uniform = convert v12
     drop v0
-    tail call Data.Function.const(v12, v11)
+    return v13
 
 function Data.Maybe.fromJust$closure(v0: Heap, v1: Uniform) -> Uniform closure/1
   b0():
@@ -2273,34 +2273,28 @@ function Data.String.CodePoints.lambda$4(v0: &Uniform) -> Uniform
     v10: Uniform = convert v9
     return v10
 
-function Data.Function.const(v0: Boolean, v1: Uniform) -> Uniform
+function Data.Maybe.maybe(v0: Boolean, v1: Heap) -> Boolean
   b0():
-    drop v1
-    v2: Uniform = convert v0
-    return v2
-
-function Data.Maybe.maybe(v0: Boolean, v1: Boolean, v2: Heap) -> Uniform
-  b0():
-    v3: Int = tag v2
-    v4: Int = 0
-    v5: Boolean = integer.equal v3, v4
-    branch v5 b2 b1
+    v2: Int = tag v1
+    v3: Int = 0
+    v4: Boolean = integer.equal v2, v3
+    branch v4 b2 b1
   b1():
-    v7: Int = tag v2
-    v8: Int = 1
-    v9: Boolean = integer.equal v7, v8
-    branch v9 b4 b3
+    v6: Int = tag v1
+    v7: Int = 1
+    v8: Boolean = integer.equal v6, v7
+    branch v8 b4 b3
   b2():
-    drop v2
-    v6: Uniform = convert v0
-    return v6
+    drop v1
+    return v0
   b3():
-    drop v2
+    drop v1
     fail "pattern match failure"
   b4():
-    v10: Uniform = field v2.0
-    unpack v2/1 keep [0]
-    tail call Data.Function.const(v1, v10)
+    v9: Uniform = field v1.0
+    drop v1
+    v10: Boolean = true
+    return v10
 
 
 -- stdout

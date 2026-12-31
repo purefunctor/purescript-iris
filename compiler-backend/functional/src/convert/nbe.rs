@@ -1,5 +1,6 @@
 mod apply;
 mod branch;
+mod builder;
 mod emit;
 mod evaluate;
 mod primitive;
@@ -18,9 +19,9 @@ use smol_str::SmolStr;
 use crate::optimize::{EffectPosition, ExpressionVisitation, for_each_evaluated_child, local_uses};
 use crate::tree::{
     BinaryOperator, Declaration, DeclarationKind, EffectExpression, ExpressionId, ExpressionKind,
-    Field, FieldIdentity, Global, GlobalId, InstanceIdentity, Literal, LocalId, Module, Origin,
-    Parameter, PatternId, PatternKind, PrimitiveType, Representation, Storage, SynthesizedEvidence,
-    UnaryOperator,
+    Field, FieldIdentity, Global, GlobalId, InlineHint, InstanceIdentity, Literal, LocalId, Module,
+    Origin, Parameter, PatternId, PatternKind, PrimitiveType, Representation, Storage,
+    SynthesizedEvidence, UnaryOperator,
 };
 
 use super::inline::Directives;
@@ -89,6 +90,9 @@ enum Value {
         origin: Option<Origin>,
     },
     Record(Vec<(Field, SharedValue)>),
+    Building(SharedValue),
+    Update(Option<SharedValue>, Vec<(Field, SharedValue)>),
+    Write(SharedValue, Field, SharedValue),
     Array(Vec<SharedValue>),
     Construct(Global, Vec<SharedValue>),
     Project(SharedValue, Field),
@@ -103,7 +107,7 @@ enum Value {
     Bind(SharedValue, Parameter, SharedValue, Option<Origin>),
     EffectCall(SharedValue, Vec<SharedValue>, Option<Origin>),
     Getter(Field),
-    Method(usize, SharedValue),
+    Method(InlineHint, SharedValue),
     DirectProjection(SharedValue),
     Reflect(Literal),
     Primitive(BinaryOperator),
@@ -249,6 +253,10 @@ struct Evaluator<'a, 'c, Q> {
     depth: Cell<usize>,
     call_origin: Cell<Option<Origin>>,
     forced: Cell<bool>,
+    preferred: Cell<bool>,
+    builder_seen: Cell<bool>,
+    specialize_builders: bool,
+    built_record: Cell<bool>,
     reductions: Cell<usize>,
     callbacks: Cell<usize>,
     recursive_worker: bool,
@@ -280,7 +288,7 @@ pub fn normalize<Q>(
     closure_uses: &FxHashMap<GlobalId, usize>,
 ) -> ConversionResult<FxHashSet<GlobalId>>
 where
-    Q: checking::ExternalQueries + crate::ExternalQueries,
+    Q: crate::ExternalQueries,
 {
     let indices =
         declarations.iter().enumerate().map(|(index, declaration)| (declaration.global.id, index));
@@ -323,7 +331,7 @@ where
             };
 
             if let GlobalId::Term(_, term) = id
-                && directives.local.get(&id) == Some(&0)
+                && directives.local.get(&id) == Some(&InlineHint::Explicit(0))
                 && !worker(root, &context.storage)
             {
                 initializers.insert(term, entry);
@@ -399,6 +407,10 @@ where
                 depth: Cell::new(0),
                 call_origin: Cell::new(None),
                 forced: Cell::new(false),
+                preferred: Cell::new(false),
+                builder_seen: Cell::new(false),
+                specialize_builders: false,
+                built_record: Cell::new(false),
                 reductions: Cell::new(0),
                 callbacks: Cell::new(0),
                 recursive_worker: entry.recursive_worker,
@@ -420,6 +432,17 @@ where
             if normal.is_none() && evaluator.expanded_match.get() {
                 evaluator = new_evaluator(false);
                 normal = evaluator.normal_form(id, round == 0, generated, position);
+            }
+
+            if evaluator.builder_seen.get() {
+                let mut builder = new_evaluator(evaluator.expand_matches);
+                builder.specialize_builders = true;
+                if let Some(record) = builder.normal_form(id, round == 0, generated, position)
+                    && builder.built_record.get()
+                {
+                    evaluator = builder;
+                    normal = Some(record);
+                }
             }
 
             if entry.callee
@@ -513,7 +536,7 @@ where
 
 impl<Q> Evaluator<'_, '_, Q>
 where
-    Q: checking::ExternalQueries + crate::ExternalQueries,
+    Q: crate::ExternalQueries,
 {
     fn storage<'a>(&'a self, environment: &'a Environment) -> &'a Storage {
         environment.module.as_ref().map_or(&self.context.storage, |module| &module.storage)
@@ -581,17 +604,16 @@ where
 
         let DeclarationKind::Value(root) = declaration.kind else { return None };
         let directives = self.definitions.directives;
-        let minimum = match &module {
+        let hint = match &module {
             Some(module) => directives.imported(module, global),
             None => directives.local.get(&id).copied(),
         };
 
-        if let Some(minimum) = minimum {
-            if arity < minimum {
-                return None;
-            }
-
-            self.forced.set(true);
+        match hint {
+            Some(InlineHint::Explicit(minimum)) if arity < minimum => return None,
+            Some(InlineHint::Explicit(_)) => self.forced.set(true),
+            Some(InlineHint::Preferred(minimum)) if arity >= minimum => self.preferred.set(true),
+            _ => (),
         }
 
         Some((Environment { module, bindings: vec![], unfolded: true }, root))
@@ -658,14 +680,17 @@ where
                     Value::Method(_, value) => value,
                     _ => &*member,
                 };
-                *member = Rc::new(Value::Method(rule.arity, Rc::clone(inner)));
+                *member = match rule.hint {
+                    InlineHint::Default => Rc::clone(inner),
+                    hint => Rc::new(Value::Method(hint, Rc::clone(inner))),
+                };
             }
         }
 
         let retain = applied
-            && fields
-                .iter()
-                .any(|(_, member)| matches!(member.as_ref(), Value::Method(usize::MAX, _)));
+            && fields.iter().any(|(_, member)| {
+                matches!(member.as_ref(), Value::Method(InlineHint::Explicit(usize::MAX), _))
+            });
         let record = Rc::new(Value::Record(fields));
 
         if retain && self.stable(&record) && arguments.iter().all(|value| self.stable(value)) {
@@ -749,14 +774,16 @@ where
         };
 
         if selection {
-            let Value::Method(minimum, member) = result.as_ref() else { return None };
-            if arity < *minimum {
-                return None;
-            }
+            let Value::Method(hint, member) = result.as_ref() else { return None };
+            if let InlineHint::Explicit(minimum) = hint {
+                if arity < *minimum {
+                    return None;
+                }
 
-            if matches!(member.as_ref(), Value::Global(_)) && self.stable(member) {
-                self.forced.set(true);
-                return Some(Rc::clone(member));
+                if matches!(member.as_ref(), Value::Global(_)) && self.stable(member) {
+                    self.forced.set(true);
+                    return Some(Rc::clone(member));
+                }
             }
         }
 
@@ -764,7 +791,8 @@ where
             && let Value::Call { function, arguments, uncurried: false, .. } = result.as_ref()
             && let Value::Global(head) = function.as_ref()
             && let Some(module) = self.module(file(head.id))
-            && let Some(minimum) = self.definitions.directives.imported(&module, head)
+            && let Some(InlineHint::Explicit(minimum) | InlineHint::Preferred(minimum)) =
+                self.definitions.directives.imported(&module, head)
             && arguments.len() < minimum
             && arguments.len() + arity >= minimum
             && arguments.iter().all(|argument| self.stable(argument))
@@ -808,6 +836,7 @@ where
                 | Value::Construct(..)
                 | Value::Array(_)
                 | Value::Record(_)
+                | Value::Update(None, _)
                 | Value::Trivial
                 | Value::Evidence(_)
         ) {
@@ -823,7 +852,7 @@ where
         drop(shared);
 
         match value.as_ref() {
-            Value::Record(fields) => {
+            Value::Record(fields) | Value::Update(None, fields) => {
                 for (_, item) in fields {
                     self.protect(item, level)?;
                 }
@@ -931,6 +960,9 @@ where
             }
             Value::Saved(_, _) => true,
             Value::Method(_, member) => self.stable(member),
+            Value::Update(None, fields) if self.specialize_builders => {
+                shared() || fields.iter().all(|(_, value)| self.stable(value))
+            }
             Value::Record(fields) => shared() || fields.iter().all(|(_, value)| self.stable(value)),
             Value::Construct(_, arguments) | Value::Array(arguments) => {
                 shared() || arguments.iter().all(|value| self.stable(value))
@@ -952,6 +984,10 @@ where
             value = Rc::clone(body);
         }
 
+        if matches!(value.as_ref(), Value::Building(..)) {
+            return Some(value);
+        }
+
         if self.stable(&value) {
             self.protect(&value, self.level.get())?;
             return Some(value);
@@ -962,7 +998,9 @@ where
             return Some(Rc::new(Value::Saved(local, value)));
         }
 
-        if let Some(fields) = value.dictionary() {
+        if let Value::Record(fields) = value.as_ref()
+            && value.dictionary().is_some()
+        {
             let members = fields.iter().map(|(field, value)| {
                 let member = self.strict(
                     Rc::clone(value),
@@ -973,9 +1011,9 @@ where
                 )?;
                 Some((Field::clone(field), member))
             });
-            let dictionary = Rc::new(Value::Record(members.collect::<Option<_>>()?));
-            self.protect(&dictionary, self.level.get())?;
-            return Some(dictionary);
+            let record = Rc::new(Value::Record(members.collect::<Option<_>>()?));
+            self.protect(&record, self.level.get())?;
+            return Some(record);
         }
 
         self.capture(value, name, representation, origin, lets)

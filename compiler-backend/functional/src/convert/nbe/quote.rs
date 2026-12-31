@@ -3,14 +3,16 @@ use std::rc::Rc;
 use rustc_hash::FxHashSet;
 use smol_str::SmolStr;
 
-use crate::optimize::{EffectPosition, for_each_expression_child};
+use crate::optimize::{EffectPosition, ExpressionReachability, for_each_expression_child};
 use crate::tree::{
     BinaryOperator, DeclarationKind, ExpressionId, ExpressionKind, Field, FieldIdentity, Global,
     GlobalId, Guard, Literal, Parameter, PatternKind, Representation, Storage,
 };
 
 use super::super::inline::call;
-use super::{Environment, Evaluator, Lambda, LocalBinding, Receiver, SharedValue, Value, file};
+use super::{
+    Environment, Evaluator, InlineHint, Lambda, LocalBinding, Receiver, SharedValue, Value, file,
+};
 
 fn case_cost(arms: usize) -> usize {
     6 + 4 * arms
@@ -20,6 +22,8 @@ fn case_cost(arms: usize) -> usize {
 struct Cost {
     structure: usize,
     text: usize,
+    updates: bool,
+    globals: Vec<GlobalId>,
 }
 
 impl Cost {
@@ -65,7 +69,7 @@ fn cost(storage: &Storage, root: ExpressionId) -> Cost {
 
 impl<Q> Evaluator<'_, '_, Q>
 where
-    Q: checking::ExternalQueries + crate::ExternalQueries,
+    Q: crate::ExternalQueries,
 {
     pub fn normal_form(
         &mut self,
@@ -160,7 +164,12 @@ where
             return Some(Rc::new(Value::Let(evidence, normal)));
         }
 
+        let preferred = self.preferred.get();
         let normal = self.quote(&value, &mut score, 0)?;
+
+        if self.built_record.get() || score.updates {
+            self.preserve_initializers(id, &score.globals)?;
+        }
 
         if position == EffectPosition::Executed && matches!(normal.as_ref(), Value::EffectCall(..))
         {
@@ -183,7 +192,10 @@ where
         }
 
         let partial = matches!(value.as_ref(), Value::Closure(_, _, offset, ..) if *offset > 0);
-        if !first || (partial && !self.forced.get()) {
+        let preferred =
+            preferred && !self.expanded_match.get() && matches!(normal.as_ref(), Value::Lambda(..));
+
+        if !first || (partial && !self.forced.get() && !preferred && !self.built_record.get()) {
             let (score, original) = costs();
             return (score < original).then_some(normal);
         }
@@ -202,6 +214,8 @@ where
 
         let growth = if self.forced.get() {
             80
+        } else if self.built_record.get() {
+            32
         } else if matches!(result, Value::Lambda(_, _, Lambda::Uncurried))
             && self.simplified_match.get()
             && !self.expanded_match.get()
@@ -222,12 +236,124 @@ where
             60
         } else if self.expanded_match.get() {
             return None;
+        } else if preferred {
+            6
         } else {
             0
         };
 
         let (score, original) = costs();
         (score <= original + growth).then_some(normal)
+    }
+
+    fn preserve_initializers(&self, id: ExpressionId, globals: &[GlobalId]) -> Option<()> {
+        let mut seen = FxHashSet::default();
+        let mut expressions = ExpressionReachability::default();
+        let mut visit = |storage: &Storage, root, pending: &mut Vec<_>| {
+            expressions.visit(storage, [root], |kind| {
+                if let ExpressionKind::Global { global } = kind
+                    && !globals.contains(&global.id)
+                {
+                    pending.push((global.id, 0));
+                }
+            });
+        };
+
+        let mut pending = Vec::new();
+        visit(&self.context.storage, id, &mut pending);
+
+        while let Some((id, arity)) = pending.pop() {
+            if !seen.insert((id, arity)) {
+                continue;
+            }
+
+            let module =
+                if file(id) == self.context.file_id { None } else { Some(self.module(file(id))?) };
+            let (declarations, storage) = match &module {
+                Some(module) => (module.declarations.as_ref(), &module.storage),
+                None => (self.definitions.local, &self.context.storage),
+            };
+
+            let index = *self.definitions.indices.borrow().get(&id)?;
+            let declaration = declarations.get(index)?;
+            let root = match declaration.kind {
+                DeclarationKind::Value(root) => root,
+                _ if arity == 0 => continue,
+                _ => return None,
+            };
+
+            if declaration.recursive_group.is_some()
+                && !matches!(
+                    storage[root].kind,
+                    ExpressionKind::Abstraction { .. }
+                        | ExpressionKind::UncurriedAbstraction { .. }
+                )
+            {
+                return None;
+            }
+
+            let mut remaining = arity;
+            let mut value = root;
+            while remaining > 0 {
+                let ExpressionKind::Abstraction { parameters, body, .. } = &storage[value].kind
+                else {
+                    return None;
+                };
+
+                for parameter in parameters.iter().take(remaining) {
+                    if !matches!(
+                        storage[*parameter].kind,
+                        PatternKind::Variable(_) | PatternKind::Wildcard
+                    ) {
+                        return None;
+                    }
+                }
+
+                if remaining < parameters.len() {
+                    break;
+                }
+
+                remaining -= parameters.len();
+                value = *body;
+            }
+
+            let mut values = vec![value];
+            while let Some(value) = values.pop() {
+                match &storage[value].kind {
+                    ExpressionKind::Abstraction { .. }
+                    | ExpressionKind::UncurriedAbstraction { .. }
+                    | ExpressionKind::Global { .. }
+                    | ExpressionKind::TrivialEvidence
+                    | ExpressionKind::Literal { .. }
+                    | ExpressionKind::Constructor { .. } => (),
+                    ExpressionKind::Construct { arguments, .. } if arguments.is_empty() => (),
+                    ExpressionKind::Record { fields } => {
+                        values.extend(fields.iter().map(|field| field.expression));
+                    }
+                    ExpressionKind::Project { record, field } => {
+                        if !matches!(field.identity, FieldIdentity::Member(..))
+                            || !matches!(storage[*record].kind, ExpressionKind::Local { .. })
+                        {
+                            return None;
+                        }
+                    }
+                    ExpressionKind::Application { .. } if arity == 0 => {
+                        let (head, arguments, _) = call(storage, value)?;
+                        let ExpressionKind::Global { global } = &storage[head].kind else {
+                            return None;
+                        };
+
+                        pending.push((global.id, arguments.len()));
+                        values.extend(arguments.iter().copied());
+                    }
+                    _ => return None,
+                }
+            }
+
+            visit(storage, root, &mut pending);
+        }
+
+        Some(())
     }
 
     fn removed_function_cost(&self, root: ExpressionId) -> usize {
@@ -484,7 +610,9 @@ where
         let initial_score = score.structure;
         let mut child = |value: &SharedValue| self.quote(value, score, depth + 1);
         let (normal, cost) = match value.as_ref() {
-            Value::Method(minimum, member) if *minimum != usize::MAX => return child(member),
+            Value::Method(hint, member) if *hint != InlineHint::Explicit(usize::MAX) => {
+                return child(member);
+            }
             Value::Saved(original, _) | Value::DirectProjection(original) => {
                 return child(original);
             }
@@ -496,6 +624,7 @@ where
             }
             Value::Global(global) => {
                 self.visible(global)?;
+                score.globals.push(global.id);
                 score.structure += 1;
                 return Some(Rc::clone(value));
             }
@@ -673,7 +802,7 @@ where
                             Value::Case(values, _)
                             | Value::Construct(_, values)
                             | Value::Array(values) => values.iter_mut().find(demanded),
-                            Value::Record(fields) => {
+                            Value::Record(fields) | Value::Update(None, fields) => {
                                 fields.iter_mut().map(|(_, value)| value).find(demanded)
                             }
                             _ => None,
@@ -722,12 +851,25 @@ where
             Value::Array(items) => {
                 (Value::Array(items.iter().map(child).collect::<Option<_>>()?), 1)
             }
-            Value::Record(fields) => {
+            Value::Record(fields) | Value::Update(_, fields) => {
+                let base = match value.as_ref() {
+                    Value::Update(Some(record), _) => Some(child(record)?),
+                    _ => None,
+                };
                 let fields =
                     fields.iter().map(|(field, value)| Some((Field::clone(field), child(value)?)));
                 let fields: Vec<_> = fields.collect::<Option<_>>()?;
                 let size = 1 + fields.len() * 3;
-                (Value::Record(fields), size)
+                match value.as_ref() {
+                    Value::Update(..) => {
+                        score.updates = true;
+                        (Value::Update(base, fields), size)
+                    }
+                    _ => (Value::Record(fields), size),
+                }
+            }
+            Value::Write(record, field, value) => {
+                (Value::Write(child(record)?, Field::clone(field), child(value)?), 3)
             }
             Value::Project(record, field) => {
                 (Value::Project(child(record)?, Field::clone(field)), 1 + field.name.len() / 3)
@@ -821,6 +963,7 @@ where
                 (self.detach_call(Value::EffectCall(function, actual, *origin))?, 3)
             }
             Value::Reflect(_)
+            | Value::Building(..)
             | Value::Method(..)
             | Value::Getter(_)
             | Value::Primitive(_)

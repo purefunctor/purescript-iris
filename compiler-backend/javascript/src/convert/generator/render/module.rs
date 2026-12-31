@@ -3,7 +3,7 @@ use functional::initializers::{
     cyclic_initializers, initializer_components, initializer_postorder,
 };
 use functional::tree::{
-    Declaration, DeclarationKind, EffectExpression, ExpressionKind, GlobalId,
+    Declaration, DeclarationKind, EffectExpression, ExpressionKind, GlobalId, InlineHint,
     Module as FunctionalModule, Origin,
 };
 use itertools::{Itertools, izip};
@@ -56,7 +56,10 @@ impl<'m> Generator<'m> {
             global_names.insert(declaration.global.id, name);
 
             if declaration.exported
-                && module.directives.get(&declaration.global.id).is_none_or(|&arity| arity <= 1)
+                && !matches!(
+                    module.directives.get(&declaration.global.id),
+                    Some(InlineHint::Explicit(2..))
+                )
                 && let Some(reader) = super::effect::reference_reader(&module.storage, declaration)
             {
                 reference_readers.insert(declaration.global.id, reader);
@@ -225,6 +228,7 @@ impl<'m> Generator<'m> {
             lazy_global_names,
             direct_instances,
             pure_partials,
+            discarded_values: reachable.discarded_values(),
             foreign_forwarders,
             global_tail_call_groups,
             global_tail_call_group_positions,

@@ -10,13 +10,13 @@ use crate::tree::{
 };
 
 use super::{
-    Environment, Evaluator, KnownTerm, Lambda, LocalBinding, Receiver, SharedValue, Value,
-    direct_projection, substitutable_projection,
+    Environment, Evaluator, InlineHint, KnownTerm, Lambda, LocalBinding, Receiver, SharedValue,
+    Value, direct_projection, substitutable_projection,
 };
 
 impl<Q> Evaluator<'_, '_, Q>
 where
-    Q: checking::ExternalQueries + crate::ExternalQueries,
+    Q: crate::ExternalQueries,
 {
     pub fn evaluate(&self, environment: &Environment, id: ExpressionId) -> Option<SharedValue> {
         self.tick()?;
@@ -166,7 +166,7 @@ where
                 let mut values = Vec::with_capacity(arguments.len());
 
                 for &argument in arguments {
-                    let value = if input {
+                    let value = if input && !self.specialize_builders {
                         self.argument(environment, argument)?
                     } else {
                         self.evaluate(environment, argument)?
@@ -229,6 +229,25 @@ where
             }
             ExpressionKind::RecordUpdate { record, updates } => {
                 let record = self.evaluate(environment, *record)?;
+                if let [RecordUpdate::Write { field, expression }] = updates.as_ref()
+                    && matches!(record.as_ref(), Value::Local(..))
+                {
+                    let value = self.evaluate(environment, *expression)?;
+                    return Some(Rc::new(Value::Write(record, Field::clone(field), value)));
+                }
+
+                let empty = matches!(record.as_ref(), Value::Record(fields) if fields.is_empty());
+                if empty || matches!(record.as_ref(), Value::Global(_)) {
+                    let base = (!empty).then_some(record);
+                    let fields = updates.iter().map(|update| {
+                        let RecordUpdate::Leaf { field, expression } = update else { return None };
+                        let value = self.evaluate(environment, *expression)?;
+                        Some((Field::clone(field), value))
+                    });
+
+                    return Some(Rc::new(Value::Update(base, fields.collect::<Option<_>>()?)));
+                }
+
                 let Value::Record(fields) = record.as_ref() else { return None };
                 if !self.stable(&record) {
                     return None;
@@ -494,12 +513,14 @@ where
                 let reductions = self.reductions.get();
                 let callbacks = self.callbacks.get();
                 let forced = self.forced.get();
+                let preferred = self.preferred.get();
                 let simplified = self.simplified_match.get();
                 let expanded = self.expanded_match.get();
 
                 let value = self.evaluate(environment, id);
                 self.reductions.set(reductions);
                 self.callbacks.set(callbacks);
+                self.preferred.set(preferred);
 
                 if let Some(value) = value
                     && matches!(value.as_ref(), Value::Closure(_, _, 0, ..))
@@ -521,11 +542,16 @@ where
             | ExpressionKind::UncurriedApplication { synthetic: true, .. } => {
                 let original = Rc::new(Value::Original(id));
                 let reductions = self.reductions.get();
-                if let Some(value) = self.evaluate(environment, id) {
+                let preferred = self.preferred.get();
+                let value = self.evaluate(environment, id);
+                self.preferred.set(preferred);
+
+                if let Some(value) = value {
                     if self.stable(&value) {
                         self.reductions.set(reductions);
                         let value = match value.as_ref() {
-                            Value::Saved(_, inner) | Value::Method(0, inner) => Rc::clone(inner),
+                            Value::Saved(_, inner)
+                            | Value::Method(InlineHint::Explicit(0), inner) => Rc::clone(inner),
                             _ => value,
                         };
                         return Some(Rc::new(Value::Saved(original, value)));

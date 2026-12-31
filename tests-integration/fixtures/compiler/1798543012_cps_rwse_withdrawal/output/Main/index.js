@@ -6,7 +6,7 @@ import * as Control_Monad_Reader_Class from "../Control.Monad.Reader.Class/index
 import "../Control.Monad.State.Class/index.js";
 import * as Control_Monad_Writer_Class from "../Control.Monad.Writer.Class/index.js";
 import * as Data_Either from "../Data.Either/index.js";
-import * as Data_Function from "../Data.Function/index.js";
+import "../Data.Function/index.js";
 import * as Data_Monoid from "../Data.Monoid/index.js";
 import * as Uncurried_RWSE from "../Uncurried.RWSE/index.js";
 import * as Uncurried_RWSET from "../Uncurried.RWSET/index.js";
@@ -28,7 +28,7 @@ export function run(minimum) {
         const { _1: result, _2: log } = $scrutinee._2;
         return {
           balance: $scrutinee._1,
-          status: Data_Either.either(/* @__PURE__ */ Control_Category.identity(Control_Category.categoryFn))(Data_Function.const("ok"))(result),
+          status: Data_Either.either(/* @__PURE__ */ Control_Category.identity(Control_Category.categoryFn))(($b) => "ok")(result),
           log
         };
       }

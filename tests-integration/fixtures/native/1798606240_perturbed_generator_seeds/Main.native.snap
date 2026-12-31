@@ -306,17 +306,11 @@ function Control.Monad.State.Trans.lambda$5(v0: Uniform) -> Uniform
   b2():
     v6: Uniform = field v2.0
     v7: Uniform = field v2.1
-    unpack v2/2 keep [0, 1] reuse v11
-    v8: Uniform = call Data.Function.const(v6) unwind [v6, v7, token v11]
-    drop v6
+    unpack v2/2 keep [1] reuse v11
+    v8: Uniform = unit
     v9: Heap = construct 0 [v8, v7] reusing v11
     v10: Uniform = convert v9
     return v10
-
-function Data.Function.const(v0: &Uniform) -> Uniform
-  b0():
-    v1: Uniform = unit
-    return v1
 
 function Control.Monad.State.Class.lambda(v0: &Heap, v1: Heap) -> Uniform
   b0():

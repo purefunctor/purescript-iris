@@ -1,0 +1,149 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+interface Hook :: Prim.Type -> Prim.Constraint
+interface Hook a where
+  runHook :: a -> a
+
+interface Default :: Prim.Type -> Prim.Constraint
+interface Default a where
+  defaultValue :: a
+
+adjust :: (Prim.Int -> Prim.Int) -> { x :: Prim.Int } -> { x :: Prim.Int, y :: Prim.Int }
+adjust = \f -> build (adjust f)
+
+capture :: { x :: Prim.Int } -> { x :: Data.Unit.Unit -> Prim.Int, y :: Prim.Int }
+capture = build (adjust \x _ -> x)
+
+direct :: (Prim.Int -> Prim.Int) -> Prim.Int
+direct = \f -> (build (handler f) { x: 11 }).run 4
+
+detached :: (Prim.Int -> Prim.Int) -> Prim.Int
+detached = \f ->
+  let
+    run :: Prim.Int -> Prim.Int
+    run = (build (handler f) { x: 11 }).run
+  in
+    run 4
+
+options :: Prim.Int -> { port :: Prim.Int, secure :: Prim.Boolean }
+options = \n -> merge {trivial} {trivial} (buildFromScratch (options n)) { port: 80, secure: true }
+
+overridden :: Prim.Int -> { port :: Prim.Int }
+overridden = options
+
+literalTotal :: Prim.Int -> Prim.Int
+literalTotal = \n -> withLiteral (\r -> add {semiringInt} r.x r.y) n
+
+sourceTotal :: { x :: Prim.Int } -> Prim.Int
+sourceTotal = \source -> withSource (\r -> add {semiringInt} r.x r.y) source
+
+reshape :: Prim.Int -> { y :: Prim.Int }
+reshape = \n -> build (reshape n) { x: 3 }
+
+reshapeUnknown :: Prim.Int -> { x :: Prim.Int } -> { y :: Prim.Int }
+reshapeUnknown = \n -> build (reshape n)
+
+overwrite :: (Prim.Int -> Prim.Int) -> (Prim.Int -> Prim.Int) -> { x :: Prim.Int, y :: Prim.Int }
+overwrite = \f -> \g ->
+  build
+    (composeFlipped {semigroupoidBuilder} (adjust (compose {semigroupoidFn} f g))
+      (merge {trivial} {trivial} { x: 9 }))
+    { x: 4 }
+
+overwriteTwice :: (Prim.Int -> Prim.Int) -> Prim.Int -> { x :: Prim.Int }
+overwriteTwice = \f -> \n -> replace (compose {semigroupoidFn} f f) n
+
+overwriteInput :: (Prim.Int -> Prim.Int) -> Prim.Int -> { x :: Prim.Int }
+overwriteInput = \f -> \n ->
+  let
+    x :: Prim.Int
+    x = map {functorFn} f f n
+  in
+    replace (identity {categoryFn}) x
+
+discardHooks :: (Prim.Int -> Prim.Int) -> Prim.Int -> Prim.Int -> { count :: Prim.Int, port :: Prim.Int }
+discardHooks = \f -> \n ->
+  let
+    x :: Prim.Int
+    x = map {functorFn} f f n
+    hooks :: Prim.Array (Prim.Int -> Prim.Int)
+    hooks = [\q -> add {semiringInt} x q]
+  in
+    \port ->
+      let
+        c :: { hooks :: Prim.Array (Prim.Int -> Prim.Int), port :: Prim.Int }
+        c = config hooks port
+      in
+        { port: add {semiringInt} c.port 1, count: 0 }
+
+discardRecursive :: (Prim.Int -> Prim.Int) -> Prim.Int -> Prim.Int -> { count :: Prim.Int, port :: Prim.Int }
+discardRecursive = \f -> \n ->
+  let
+    x :: Prim.Int
+    x = map {functorFn} f f n
+    hook :: Prim.Int -> Prim.Int
+    hook = \0 -> x
+    hook = \q -> hook (sub {ringInt} q 1)
+  in
+    \port ->
+      let
+        c :: { hooks :: Prim.Array (Prim.Int -> Prim.Int), port :: Prim.Int }
+        c = config [hook] port
+      in
+        { port: add {semiringInt} c.port 1, count: 0 }
+
+initial :: Prim.Int
+initial = map {functorFn} (\v585 -> add {semiringInt} v585 1) (\v593 -> mul {semiringInt} v593 3) 5
+
+initialHooks :: Prim.Array (Prim.Int -> Prim.Int)
+initialHooks = [\q -> add {semiringInt} initial q]
+
+discardGlobal :: Prim.Int -> { count :: Prim.Int, port :: Prim.Int }
+discardGlobal = \port ->
+  let
+    c :: { hooks :: Prim.Array (Prim.Int -> Prim.Int), port :: Prim.Int }
+    c = config initialHooks port
+  in
+    { port: add {semiringInt} c.port 1, count: 0 }
+
+hook :: Prim.Int -> Prim.Int
+hook = \q -> add {semiringInt} initial q
+
+discardNamed :: Prim.Int -> Prim.Int
+discardNamed = \port -> (config [hook] port).port
+
+discardImported :: Prim.Int -> Prim.Int
+discardImported = \port -> (configured port).port
+
+dictionary hookInt :: Main.Hook Prim.Int where
+  runHook :: Prim.Int -> Prim.Int
+  runHook = \q -> add {semiringInt} initial q
+
+discardMethod :: Prim.Int -> Prim.Int
+discardMethod = \port -> (config [runHook {hookInt}] port).port
+
+dictionary defaultInt :: Main.Default Prim.Int where
+  defaultValue :: Prim.Int
+  defaultValue =
+    map {functorFn} (\v767 -> add {semiringInt} v767 1) (\v775 -> mul {semiringInt} v775 3) 7
+
+discardDefault :: Prim.Int -> Prim.Int
+discardDefault = \port -> (config [\q -> add {semiringInt} q (defaultValue {defaultInt})] port).port
+
+beside :: (Prim.Int -> Prim.Int) -> (Prim.Int -> Prim.Int -> Prim.Int) -> Prim.Int -> Prim.Int
+beside = \f -> \make -> \n ->
+  let
+    r :: { run :: Prim.Int -> Prim.Int, x :: Prim.Int }
+    r = { run: make n, x: f n }
+  in
+    add {semiringInt} (r.run 3) (build (adjust f) { x: n }).x
+
+ordered :: (Prim.Int -> Prim.Int -> Prim.Int) ->
+(Prim.Int -> { x :: Prim.Int }) ->
+{ x :: Prim.Int, y :: Prim.Int }
+ordered = \make -> \source ->
+  build
+    (compose {semigroupoidBuilder} (modify {trivial} {trivial} {isSymbol("y")} y (make 1))
+      (adjust (make 2)))
+    (source 3)

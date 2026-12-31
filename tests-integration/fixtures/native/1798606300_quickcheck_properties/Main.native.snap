@@ -1048,12 +1048,10 @@ function Test.QuickCheck.Gen.vectorOf(v0: Int, v1: &Heap) -> Uniform
   b0():
     v2: Uniform = call Test.QuickCheck.Gen.replicateMRec(v0, v1)
     v3: Boolean = true
-    v4: Boolean = false
-    v5: Uniform = convert v3
-    v6: Uniform = convert v4
-    v7: Heap = closure Control.Monad.State.Trans.lambda$closure$4/1 [v5, v6, v2]
-    v8: Uniform = convert v7
-    return v8
+    v4: Uniform = convert v3
+    v5: Heap = closure Control.Monad.State.Trans.lambda$closure$4/1 [v4, v2]
+    v6: Uniform = convert v5
+    return v6
 
 function Test.QuickCheck.Gen.replicateMRec(v0: Int, v1: &Heap) -> Uniform
   b0():
@@ -1091,81 +1089,78 @@ function Control.Monad.State.Trans.lambda$closure$4(v0: Heap, v1: Uniform) -> Un
     v2: Uniform = capture v0.0
     v3: Boolean = convert v2
     v4: Uniform = capture v0.1
-    v5: Boolean = convert v4
-    v6: Uniform = capture v0.2
-    v7: Heap = convert v6
-    dup v7
-    v8: Uniform = apply v7(v1) unwind [v0]
+    v5: Heap = convert v4
+    dup v5
+    v6: Uniform = apply v5(v1) unwind [v0]
     drop v0
-    tail call Data.Identity.lambda$3(v3, v5, v8)
+    tail call Data.Identity.lambda$3(v3, v6)
 
-function Data.Identity.lambda$3(v0: Boolean, v1: Boolean, v2: Uniform) -> Uniform
+function Data.Identity.lambda$3(v0: Boolean, v1: Uniform) -> Uniform
   b0():
-    tail call Control.Monad.State.Trans.lambda$3(v2, v0, v1)
+    tail call Control.Monad.State.Trans.lambda$3(v1, v0)
 
-function Control.Monad.State.Trans.lambda$3(v0: Uniform, v1: Boolean, v2: Boolean) -> Uniform
+function Control.Monad.State.Trans.lambda$3(v0: Uniform, v1: Boolean) -> Uniform
   b0():
+    v2: Heap = convert v0
     v3: Heap = convert v0
-    v4: Heap = convert v0
-    v5: Int = tag v4
-    v6: Int = 0
-    v7: Boolean = integer.equal v5, v6
-    branch v7 b2 b1
+    v4: Int = tag v3
+    v5: Int = 0
+    v6: Boolean = integer.equal v4, v5
+    branch v6 b2 b1
   b1():
-    drop v4
+    drop v3
     fail "pattern match failure"
   b2():
-    v8: Uniform = field v4.0
-    v9: Uniform = field v4.1
-    unpack v4/2 keep [0, 1] reuse v25
-    v10: Uniform = convert v1
-    v11: Uniform = convert v2
-    v12: Heap = closure Data.Maybe.maybe$closure/1 [v10, v11]
+    v7: Uniform = field v3.0
+    v8: Uniform = field v3.1
+    unpack v3/2 keep [0, 1] reuse v23
+    v9: Uniform = convert v1
+    v10: Heap = closure Data.Maybe.maybe$closure/1 [v9]
+    v11: Uniform = convert v10
+    v12: Heap = constant 40
     v13: Uniform = convert v12
-    v14: Heap = constant 40
+    v14: Heap = constant 41
     v15: Uniform = convert v14
-    v16: Heap = constant 41
+    v16: Heap = constant 42
     v17: Uniform = convert v16
-    v18: Heap = constant 42
-    v19: Uniform = convert v18
-    v20: Heap = constant 43
-    v21: Heap = foreign Data_Unfoldable__unfoldrArrayImpl(v13, v15, v17, v19, v20, v8) unwind [v8, v9, v13, token v25]
-    drop v8
-    drop v13
+    v18: Heap = constant 43
+    v19: Heap = foreign Data_Unfoldable__unfoldrArrayImpl(v11, v13, v15, v17, v18, v7) unwind [v7, v8, v11, token v23]
+    drop v7
+    drop v11
+    v20: Uniform = convert v19
+    v21: Heap = construct 0 [v20, v8] reusing v23
     v22: Uniform = convert v21
-    v23: Heap = construct 0 [v22, v9] reusing v25
-    v24: Uniform = convert v23
-    return v24
+    return v22
 
 function Data.Maybe.maybe$closure(v0: Heap, v1: Uniform) -> Uniform closure/1
   b0():
     v2: Uniform = capture v0.0
     v3: Boolean = convert v2
-    v4: Uniform = capture v0.1
-    v5: Boolean = convert v4
-    v6: Heap = convert v1
-    v7: Int = tag v6
-    v8: Int = 0
-    v9: Boolean = integer.equal v7, v8
-    branch v9 b2 b1
+    v4: Heap = convert v1
+    v5: Int = tag v4
+    v6: Int = 0
+    v7: Boolean = integer.equal v5, v6
+    branch v7 b2 b1
   b1():
-    v11: Int = tag v6
-    v12: Int = 1
-    v13: Boolean = integer.equal v11, v12
-    branch v13 b4 b3
+    v9: Int = tag v4
+    v10: Int = 1
+    v11: Boolean = integer.equal v9, v10
+    branch v11 b4 b3
   b2():
-    drop v6
-    v10: Uniform = convert v3
+    drop v4
+    v8: Uniform = convert v3
     drop v0
-    return v10
+    return v8
   b3():
-    drop v6
+    drop v4
     fail "pattern match failure"
   b4():
-    v14: Uniform = field v6.0
-    unpack v6/1 keep [0]
+    v12: Uniform = field v4.0
+    drop v4
+    v13: Boolean = false
+    v14: Uniform = convert v13
     drop v0
-    tail call Data.Function.const$2(v5, v14)
+    return v14
 
 function Data.Maybe.fromJust$closure(v0: Heap, v1: Uniform) -> Uniform closure/1
   b0():
@@ -1287,12 +1282,6 @@ function Data.List.lambda(v0: &Heap) -> Uniform
     v3: Heap = construct 0 [v1, v2]
     v4: Uniform = convert v3
     return v4
-
-function Data.Function.const$2(v0: Boolean, v1: Uniform) -> Uniform
-  b0():
-    drop v1
-    v2: Uniform = convert v0
-    return v2
 
 function Control.Monad.State.Trans.lambda$closure$5(v0: Heap, v1: Uniform) -> Uniform closure/1
   b0():
@@ -3071,4 +3060,4 @@ Test 1 (seed 42) failed:
 [-633823,-935954,-741045,97249,-4191,-980882,-122386,979317]
 
 -- statistics
-allocations=18251 reuses=3062 peak_bytes=1216 immortal_bytes=136 live_bytes=0 live_objects=0
+allocations=18251 reuses=3062 peak_bytes=1208 immortal_bytes=136 live_bytes=0 live_objects=0

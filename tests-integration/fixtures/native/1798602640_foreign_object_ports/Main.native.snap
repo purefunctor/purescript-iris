@@ -317,7 +317,7 @@ function Main.sample$init() -> Uniform initializer
     v3: Uniform = convert v2
     v4: Heap = construct 0 [v1, v3]
     v5: Uniform = convert v4
-    v6: Heap = constant 45
+    v6: Heap = constant 44
     v7: Uniform = convert v6
     v8: Int = 2
     v9: Uniform = convert v8
@@ -335,7 +335,7 @@ function Main.sample$init() -> Uniform initializer
     v21: Uniform = convert v20
     v22: Heap = construct 0 [v19, v21]
     v23: Uniform = convert v22
-    v24: Heap = constant 46
+    v24: Heap = constant 45
     v25: Uniform = convert v24
     v26: Int = 5
     v27: Uniform = convert v26
@@ -347,13 +347,13 @@ function Main.sample$init() -> Uniform initializer
     v33: Uniform = convert v32
     v34: Heap = construct 0 [v31, v33]
     v35: Uniform = convert v34
-    v36: Heap = constant 47
+    v36: Heap = constant 46
     v37: Uniform = convert v36
     v38: Int = 7
     v39: Uniform = convert v38
     v40: Heap = construct 0 [v37, v39]
     v41: Uniform = convert v40
-    v42: Heap = constant 48
+    v42: Heap = constant 47
     v43: Uniform = convert v42
     v44: Int = 8
     v45: Uniform = convert v44
@@ -423,7 +423,7 @@ function Data.Maybe.lambda(v0: &Heap) -> Uniform
     branch v14 b4 b3
   b2():
     v4: Uniform = field v0.0
-    v5: Heap = constant 43
+    v5: Heap = constant 42
     v6: Int = convert v4
     v7: Heap = foreign Data_Show__showIntImpl(v6)
     v8: Heap = constant 28
@@ -436,7 +436,7 @@ function Data.Maybe.lambda(v0: &Heap) -> Uniform
   b3():
     fail "pattern match failure"
   b4():
-    v15: Heap = constant 44
+    v15: Heap = constant 43
     v16: Uniform = convert v15
     return v16
 
@@ -460,13 +460,13 @@ function Data.Show.lambda(v0: Boolean) -> Uniform
     v6: Boolean = boolean.equal v0, v5
     branch v6 b4 b3
   b2():
-    v3: Heap = constant 41
+    v3: Heap = constant 40
     v4: Uniform = convert v3
     return v4
   b3():
     fail "pattern match failure"
   b4():
-    v7: Heap = constant 42
+    v7: Heap = constant 41
     v8: Uniform = convert v7
     return v8
 
@@ -511,7 +511,7 @@ function Main.lambda$closure$2(v0: Heap, v1: Uniform, v2: Uniform) -> Uniform cl
     v3: Heap = convert v1
     v4: Int = convert v2
     drop v2
-    v5: Heap = constant 40
+    v5: Heap = constant 39
     v6: Heap = foreign Data_Show__showIntImpl(v4) unwind [v0, v3]
     v7: Heap = string.append v5, v6
     drop v6
@@ -527,7 +527,7 @@ function Foreign.Object.lambda$2(v0: &Uniform) -> Uniform
     v1: Heap = constant 26
     v2: Heap = constant 27
     v3: Heap = foreign Foreign_Object__toArrayWithKey(v2, v0)
-    v4: Heap = constant 39
+    v4: Heap = constant 38
     v5: Heap = foreign Data_Show__showArrayImpl(v4, v3) unwind [v3]
     drop v3
     v6: Heap = constant 28
@@ -656,7 +656,7 @@ function Foreign.Object.mutate$3(v0: Uniform, v1: Uniform) -> Uniform
     drop v3
     return v4
 
-function Data.Function.const$closure(v0: Heap, v1: Uniform) -> Uniform closure/1
+function Data.Maybe.lambda$closure(v0: Heap, v1: Uniform) -> Uniform closure/1
   b0():
     drop v1
     v2: Boolean = false
@@ -1279,7 +1279,7 @@ function Foreign.Object.lambda$7(v0: &Heap) -> Uniform
   b0():
     v4: Boolean = call Main.lambda$4(v0)
     v1: Uniform = convert v4
-    v2: Heap = closure Data.Function.const$closure$2/1 [v1]
+    v2: Heap = closure Data.Function.const$closure/1 [v1]
     v3: Uniform = convert v2
     return v3
 
@@ -1306,7 +1306,7 @@ function Main.lambda$4(v0: &Heap) -> Boolean
     v2: Boolean = string.greater_than v0, v1
     return v2
 
-function Data.Function.const$closure$2(v0: Heap, v1: Uniform) -> Uniform closure/1
+function Data.Function.const$closure(v0: Heap, v1: Uniform) -> Uniform closure/1
   b0():
     drop v1
     v2: Uniform = capture v0.0
@@ -1331,42 +1331,30 @@ function Foreign.Object.go$closure$2(v0: Heap) -> Uniform closure/0
 function Foreign.Object.lambda$closure$10(v0: Heap, v1: Uniform, v2: Uniform, v3: Uniform) -> Uniform closure/3
   b0():
     v4: Heap = convert v2
-    v5: Uniform = call Data.Function.const$2(v4) unwind [v0, v1, v3, v4]
-    v6: Heap = convert v5
-    dup v3
-    v7: Uniform = apply v6(v3) unwind [v0, v1, v3, v4]
-    v8: Boolean = convert v7
-    drop v7
-    branch v8 b1 b2
+    v5: Int = convert v3
+    v13: Boolean = call Main.lambda$5(v5) unwind [v0, v1, v3, v4]
+    v6: Uniform = convert v13
+    v7: Boolean = convert v6
+    branch v7 b1 b2
   b1():
-    v9: Uniform = convert v4
-    v10: Heap = closure Foreign.Object.ST.poke$closure$2/0 [v9, v3, v1]
-    v11: Uniform = convert v10
+    v8: Uniform = convert v4
+    v9: Heap = closure Foreign.Object.ST.poke$closure$2/0 [v8, v3, v1]
+    v10: Uniform = convert v9
     drop v0
-    return v11
+    return v10
   b2():
     drop v3
     drop v4
-    v12: Heap = closure Foreign.Object.lambda$closure$9/0 [v1]
-    v13: Uniform = convert v12
+    v11: Heap = closure Foreign.Object.lambda$closure$9/0 [v1]
+    v12: Uniform = convert v11
     drop v0
-    return v13
+    return v12
 
-function Data.Function.const$2(v0: &Heap) -> Uniform
+function Main.lambda$5(v0: Int) -> Boolean
   b0():
-    v1: Heap = constant 38
-    v2: Uniform = convert v1
+    v1: Int = 3
+    v2: Boolean = integer.greater_than v0, v1
     return v2
-
-function Main.lambda$closure$7(v0: Heap, v1: Uniform) -> Uniform closure/1
-  b0():
-    v2: Int = convert v1
-    drop v1
-    v3: Int = 3
-    v4: Boolean = integer.greater_than v2, v3
-    v5: Uniform = convert v4
-    drop v0
-    return v5
 
 function Data.Tuple.lambda$closure$2(v0: Heap, v1: Uniform) -> Uniform closure/1
   b0():
@@ -1444,7 +1432,7 @@ function Foreign.Object.lambda$closure$13(v0: Heap) -> Uniform closure/0
     v1: Uniform = capture v0.0
     v2: Heap = convert v1
     v3: Uniform = foreign Foreign_Object_ST__new() unwind [v0]
-    v4: Heap = constant 49
+    v4: Heap = constant 48
     v5: Uniform = convert v4
     v6: Uniform = convert v2
     v7: Heap = foreign Data_Array__fromFoldableImpl(v5, v6) unwind [v0, v3]

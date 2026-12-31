@@ -1,0 +1,13 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+distance :: (Prim.Int -> Prim.Int) -> Prim.Int -> Prim.Int -> Prim.Int
+distance = \project -> on (sub {ringInt}) project
+
+select :: (Prim.Int -> Prim.Int -> Prim.Int) -> (Prim.Int -> Prim.Int) -> Prim.Int -> Prim.Int
+select = \f -> \g -> apply {applyFn} f g
+
+inherited :: Prim.Int
+inherited =
+  add {semiringInt} (distance (\v79 -> add {semiringInt} v79 2) 11 4)
+    (select (\x y -> sub {ringInt} (mul {semiringInt} x 2) y) (\v109 -> add {semiringInt} v109 3) 8)

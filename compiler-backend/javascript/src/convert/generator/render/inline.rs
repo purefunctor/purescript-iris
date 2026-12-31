@@ -42,6 +42,11 @@ pub struct ZipFold {
 }
 
 impl Generator<'_> {
+    pub fn annotate_pure(&self, expression: FunctionalExpressionId, synthetic: bool) -> bool {
+        (synthetic || self.pure_partials.contains(&expression))
+            && !self.discarded_values.contains(&expression)
+    }
+
     pub fn zip_fold(
         &self,
         function: FunctionalExpressionId,
@@ -300,7 +305,7 @@ impl Generator<'_> {
                     return Ok(body);
                 }
 
-                let pure = *synthetic || self.pure_partials.contains(&expression);
+                let pure = self.annotate_pure(expression, *synthetic);
                 let function = self.inline_expression(tree, *function, context)?;
                 if pure {
                     tree.clear_call_purity(&function);
@@ -312,15 +317,16 @@ impl Generator<'_> {
                 curried_call_expression(tree, function, arguments, pure)
             }
             ExpressionKind::UncurriedApplication { function, arguments, synthetic } => {
+                let pure = self.annotate_pure(expression, *synthetic);
                 let function = self.inline_expression(tree, *function, context)?;
-                if *synthetic {
+                if pure {
                     tree.clear_call_purity(&function);
                 }
                 let arguments = arguments
                     .iter()
                     .map(|argument| self.inline_expression(tree, *argument, context))
                     .collect::<ModuleResult<Vec<_>>>()?;
-                if *synthetic {
+                if pure {
                     tree.pure_call(function, arguments)
                 } else {
                     tree.call(function, arguments)

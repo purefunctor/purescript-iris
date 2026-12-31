@@ -26,20 +26,23 @@ function Main.main() -> Uniform
 function Main.make(v0: Int) -> Uniform
   b0():
     v1: Heap = constant 0
-    v2: Uniform = call Main.traced(v1, v0)
+    v8: Int = call Main.traced(v1, v0)
+    v2: Uniform = convert v8
     v3: Int = 1
     v4: Int = integer.add v0, v3
     v5: Heap = constant 1
-    v6: Uniform = call Main.traced(v5, v4) unwind [v2]
+    v9: Int = call Main.traced(v5, v4)
+    v6: Uniform = convert v9
     v7: Int = 2
     tail call Wrap.lambda(v7, v2, v6)
 
-function Main.traced(v0: &Heap, v1: Int) -> Uniform
+function Main.traced(v0: &Heap, v1: Int) -> Int
   b0():
     v2: Uniform = foreign Effect_Console__log(v0)
-    tail call Control.Monad.lambda(v2, v1)
+    drop v2
+    return v1
 
-function Wrap.lambda(v0: Int, v1: Uniform, v2: Uniform) -> Uniform
+function Wrap.lambda(v0: Int, v1: &Uniform, v2: Uniform) -> Uniform
   b0():
     v3: Int = 100
     v4: Boolean = integer.greater_than v0, v3
@@ -51,33 +54,21 @@ function Wrap.lambda(v0: Int, v1: Uniform, v2: Uniform) -> Uniform
   b2():
     tail call Main.lambda(v0, v1, v2)
 
-function Main.lambda(v0: Int, v1: Uniform, v2: Uniform) -> Uniform
+function Main.lambda(v0: Int, v1: &Uniform, v2: Uniform) -> Uniform
   b0():
     tail call Main.lambda$2(v0, v1, v2)
 
-function Main.lambda$2(v0: Int, v1: Uniform, v2: Uniform) -> Uniform
+function Main.lambda$2(v0: Int, v1: &Uniform, v2: Uniform) -> Uniform
   b0():
     v3: Int = 0
     v4: Boolean = integer.less_than_or_equal v0, v3
     branch v4 b1 b2
   b1():
-    drop v1
     return v2
   b2():
     v5: Int = 1
     v6: Int = integer.subtract v0, v5
     tail call Wrap.lambda(v6, v1, v2)
-
-function Control.Monad.lambda(v0: Uniform, v1: Int) -> Uniform
-  b0():
-    v3: Int = call Data.Function.const(v1, v0) unwind [v0]
-    drop v0
-    v2: Uniform = convert v3
-    return v2
-
-function Data.Function.const(v0: Int, v1: &Uniform) -> Int
-  b0():
-    return v0
 
 
 -- stdout

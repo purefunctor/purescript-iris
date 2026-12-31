@@ -16,7 +16,7 @@ use std::sync::Arc;
 use building_types::QueryResult;
 use files::FileId;
 
-pub trait ExternalQueries {
+pub trait ExternalQueries: checking::ExternalQueries<FunctionalCore = Arc<FunctionalCore>> {
     fn functional(&self, file_id: FileId) -> QueryResult<ModuleResult<Arc<tree::Module>>>;
 
     fn foreign_constant(&self, file_id: FileId, name: &str) -> QueryResult<bool>;

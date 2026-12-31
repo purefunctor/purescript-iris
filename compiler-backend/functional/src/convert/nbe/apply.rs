@@ -3,11 +3,13 @@ use std::sync::Arc;
 
 use crate::tree::{ExpressionKind, GlobalId, Literal, PatternKind, Representation};
 
-use super::{Evaluator, KnownTerm, Lambda, LocalBinding, Receiver, SharedValue, Value, file};
+use super::{
+    Evaluator, InlineHint, KnownTerm, Lambda, LocalBinding, Receiver, SharedValue, Value, file,
+};
 
 impl<Q> Evaluator<'_, '_, Q>
 where
-    Q: checking::ExternalQueries + crate::ExternalQueries,
+    Q: crate::ExternalQueries,
 {
     pub fn apply(
         &self,
@@ -24,6 +26,8 @@ where
 
         let reductions = self.reductions.get();
         let callbacks = self.callbacks.get();
+        let preferred = self.preferred.get();
+        let built_record = self.built_record.get();
         self.depth.set(depth + 1);
         let result = self.apply_inner(&function, &arguments, uncurried, synthetic);
         self.depth.set(depth);
@@ -34,6 +38,9 @@ where
 
         self.reductions.set(reductions);
         self.callbacks.set(callbacks);
+        self.preferred.set(preferred);
+        self.built_record.set(built_record);
+
         if matches!(function.as_ref(), Value::Closure(..))
             && self.shared.borrow().contains_key(&Rc::as_ptr(&function))
         {
@@ -58,6 +65,21 @@ where
     ) -> Option<SharedValue> {
         let mut lets = Vec::new();
 
+        if self.specialize_builders
+            && !uncurried
+            && let [argument] = arguments
+            && let Value::Call { function: copy, arguments: source, uncurried: false, .. } =
+                argument.as_ref()
+            && let Value::Global(global) = copy.as_ref()
+            && let GlobalId::Term(file, term) = global.id
+            && self.context.functional_core.known_terms.get(&(file, term))
+                == Some(&KnownTerm::RecordBuilderCopyRecord)
+            && let [record] = source.as_slice()
+            && let Some(result) = self.build_record(function, Some((record, argument)))
+        {
+            return Some(self.reduce(result));
+        }
+
         let (value, remaining) = match function.as_ref() {
             Value::Call { .. } => {
                 let (callback, arity, expects_uncurried) = self.stable_adapter(function)?;
@@ -80,7 +102,18 @@ where
                 self.detach_callback(callback);
                 return Some(self.reduce(self.wrap(lets, result)));
             }
-            Value::Method(minimum, member) => {
+            Value::Method(InlineHint::Preferred(minimum), member) => {
+                let result = self.apply_inner(member, arguments, uncurried, synthetic)?;
+                if arguments.len() >= *minimum {
+                    self.preferred.set(true);
+                } else if matches!(result.as_ref(), Value::Closure(..)) {
+                    let hint = InlineHint::Preferred(minimum - arguments.len());
+                    return Some(Rc::new(Value::Method(hint, result)));
+                }
+
+                return Some(result);
+            }
+            Value::Method(InlineHint::Explicit(minimum), member) => {
                 if arguments.len() < *minimum {
                     let Value::Closure(_, patterns, offset, ..) = member.as_ref() else {
                         return None;
@@ -90,7 +123,8 @@ where
                     }
 
                     let partial = self.apply_inner(member, arguments, uncurried, synthetic)?;
-                    return Some(Rc::new(Value::Method(minimum - arguments.len(), partial)));
+                    let hint = InlineHint::Explicit(minimum - arguments.len());
+                    return Some(Rc::new(Value::Method(hint, partial)));
                 }
 
                 let result =
@@ -130,12 +164,50 @@ where
             }
             Value::Global(global) => {
                 let known = match global.id {
-                    GlobalId::Term(file, term) if !uncurried => {
+                    GlobalId::Term(file, term) => {
                         self.context.functional_core.known_terms.get(&(file, term)).copied()
                     }
                     _ => None,
                 };
 
+                if matches!(
+                    known,
+                    Some(
+                        KnownTerm::RecordBuilderBuild
+                            | KnownTerm::RecordBuilderBuildFromScratch
+                            | KnownTerm::RecordBuilderCopyRecord
+                            | KnownTerm::RecordUnsafeUnionUnsafeUnionFn
+                    )
+                ) {
+                    self.builder_seen.set(true);
+                }
+
+                if self.specialize_builders {
+                    let record = match (known, uncurried, arguments) {
+                        (Some(KnownTerm::RecordBuilderBuildFromScratch), false, [builder]) => {
+                            self.definition(global, arguments.len())?;
+                            self.build_record(builder, None)
+                        }
+                        (Some(KnownTerm::RecordUnsafeUnionUnsafeUnionFn), true, [left, right]) => {
+                            let module = self.module(file(global.id))?;
+                            let hint = self.definitions.directives.imported(&module, global);
+                            if let Some(InlineHint::Explicit(minimum)) = hint
+                                && arguments.len() < minimum
+                            {
+                                return None;
+                            }
+
+                            self.union_records(left, right)
+                        }
+                        _ => None,
+                    };
+
+                    if let Some(record) = record {
+                        return Some(self.reduce(record));
+                    }
+                }
+
+                let known = known.filter(|_| !uncurried);
                 if let Some(known) = known {
                     if let Some(value) = self.foreign(known, arguments) {
                         return Some(self.reduce(value));

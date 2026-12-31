@@ -69,7 +69,7 @@ struct Dependency {
 
 pub fn convert_module<Q>(queries: &Q, file_id: FileId) -> QueryResult<ModuleResult<Module>>
 where
-    Q: checking::ExternalQueries<FunctionalCore = Arc<FunctionalCore>> + crate::ExternalQueries,
+    Q: crate::ExternalQueries,
 {
     if checking::has_frontend_errors(queries, file_id)? {
         return Ok(Err(ModuleError::SourceErrors { file_id }));
@@ -84,7 +84,7 @@ where
 
 fn convert_module_inner<Q>(queries: &Q, file_id: FileId) -> ConversionResult<Module>
 where
-    Q: checking::ExternalQueries<FunctionalCore = Arc<FunctionalCore>> + crate::ExternalQueries,
+    Q: crate::ExternalQueries,
 {
     let functional_core = queries.functional_core()?;
     let checked = queries.checked(file_id)?;
@@ -198,7 +198,7 @@ where
 
 fn convert<Q>(mut context: Context<'_, Q>) -> ConversionResult<Module>
 where
-    Q: checking::ExternalQueries + crate::ExternalQueries,
+    Q: crate::ExternalQueries,
 {
     let exported = context.queries.exported(context.file_id)?;
     let RuntimeExports { local, surface } = runtime_exports(&mut context, &exported)?;

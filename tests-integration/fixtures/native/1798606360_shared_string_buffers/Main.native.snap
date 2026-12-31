@@ -1056,10 +1056,11 @@ function Data.Maybe.maybe$closure(v0: Heap, v1: Uniform) -> Uniform closure/1
     fail "pattern match failure"
   b4():
     v11: Uniform = field v2.0
-    unpack v2/1 keep [0]
+    drop v2
     v12: Boolean = false
+    v13: Uniform = convert v12
     drop v0
-    tail call Data.Function.const(v12, v11)
+    return v13
 
 function Data.Maybe.fromJust$closure(v0: Heap, v1: Uniform) -> Uniform closure/1
   b0():
@@ -1235,12 +1236,6 @@ function Data.String.CodePoints.lambda$2(v0: &Uniform) -> Uniform
     v9: Heap = construct 0 [v7, v8]
     v10: Uniform = convert v9
     return v10
-
-function Data.Function.const(v0: Boolean, v1: Uniform) -> Uniform
-  b0():
-    drop v1
-    v2: Uniform = convert v0
-    return v2
 
 function closure$3(v0: Heap) -> Uniform closure/0
   b0():

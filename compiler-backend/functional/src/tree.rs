@@ -30,7 +30,7 @@ pub struct Module {
     pub surface: ModuleSurface,
     pub declarations: Arc<[Declaration]>,
     pub inline: FxHashMap<GlobalId, InlineSummary>,
-    pub directives: FxHashMap<GlobalId, usize>,
+    pub directives: FxHashMap<GlobalId, InlineHint>,
     pub method_directives: Vec<MethodDirective>,
     pub foreign_references: FxHashSet<GlobalId>,
     /// Imported `defineVars`, `defineConsts`, and `defineMarker` values that StyleX evaluates
@@ -46,7 +46,14 @@ pub struct MethodDirective {
     pub instance: SmolStr,
     pub applied: bool,
     pub member: SmolStr,
-    pub arity: usize,
+    pub hint: InlineHint,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum InlineHint {
+    Default,
+    Preferred(usize),
+    Explicit(usize),
 }
 
 #[derive(Debug, Default, PartialEq, Eq)]
@@ -487,6 +494,7 @@ pub struct RecordField {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum RecordUpdate {
     Leaf { field: Field, expression: ExpressionId },
+    Write { field: Field, expression: ExpressionId },
     Branch { field: Field, updates: Arc<[RecordUpdate]> },
 }
 

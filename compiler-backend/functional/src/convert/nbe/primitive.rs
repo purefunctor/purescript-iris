@@ -10,11 +10,12 @@ use super::super::application::{
     BINARY_FUNCTIONS, BINARY_INSTANCE_MEMBERS, EQ_INSTANCES, ORD_FUNCTIONS, ORD_INSTANCES,
 };
 use super::super::inline::call;
-use super::{Evaluator, KnownTerm, LocalBinding, SharedValue, Value};
+use super::super::known::KnownInstance;
+use super::{Evaluator, InlineHint, KnownTerm, LocalBinding, SharedValue, Value};
 
 impl<Q> Evaluator<'_, '_, Q>
 where
-    Q: checking::ExternalQueries + crate::ExternalQueries,
+    Q: crate::ExternalQueries,
 {
     pub fn project(&self, record: SharedValue, field: &Field) -> Option<SharedValue> {
         self.tick()?;
@@ -27,7 +28,8 @@ where
             }
             Value::Saved(_, value) => {
                 let projected = self.project(Rc::clone(value), field)?;
-                if matches!(projected.as_ref(), Value::Method(usize::MAX, _)) {
+                if matches!(projected.as_ref(), Value::Method(InlineHint::Explicit(usize::MAX), _))
+                {
                     return Some(Rc::new(Value::Project(record, Field::clone(field))));
                 }
 
@@ -44,6 +46,12 @@ where
                         self.context.functional_core.known_terms.get(&(file, term))
                     && !member.unfold_as_method()
                     && let Some(known) = self.context.functional_core.known_instances.get(&instance)
+                    && !(self.specialize_builders
+                        && matches!(
+                            known,
+                            KnownInstance::SemigroupoidBuilder
+                                | KnownInstance::SemigroupoidFunction
+                        ))
                 {
                     let operator = if *member == KnownTerm::DataEqEq {
                         let &(_, operand) = EQ_INSTANCES.iter().find(|(i, _)| i == known)?;
@@ -75,7 +83,10 @@ where
                     let projected = self.project(value, field);
                     self.depth.set(depth);
 
-                    if matches!(projected.as_deref(), Some(Value::Method(usize::MAX, _))) {
+                    if matches!(
+                        projected.as_deref(),
+                        Some(Value::Method(InlineHint::Explicit(usize::MAX), _))
+                    ) {
                         return Some(Rc::new(Value::Project(record, Field::clone(field))));
                     }
 
@@ -88,7 +99,12 @@ where
                         || (f.name == field.name && matches!(f.identity, FieldIdentity::Label(_)))
                 })?;
 
-                if let Value::Method(0, value) = member.as_ref() {
+                if let Value::Method(InlineHint::Preferred(0), value) = member.as_ref() {
+                    self.preferred.set(true);
+                    return Some(self.reduce(Rc::clone(value)));
+                }
+
+                if let Value::Method(InlineHint::Explicit(0), value) = member.as_ref() {
                     self.forced.set(true);
                     if !matches!(value.as_ref(), Value::Closure(..) | Value::Global(_)) {
                         return Some(self.reduce(Rc::clone(value)));
@@ -261,6 +277,13 @@ where
         }
 
         match (known, arguments) {
+            (
+                KnownTerm::RecordBuilderUnsafeInsert
+                | KnownTerm::RecordBuilderUnsafeModify
+                | KnownTerm::RecordBuilderUnsafeDelete
+                | KnownTerm::RecordBuilderUnsafeRename,
+                _,
+            ) => self.builder_step(known, arguments),
             (KnownTerm::RecordUnsafeUnsafeGet, [label, rest @ ..]) => {
                 let Value::Literal(Literal::String(label), _) = label.as_ref() else { return None };
                 let field = self.context.label_field(label.to_utf8().ok()?.into());
