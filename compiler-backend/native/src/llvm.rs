@@ -1637,7 +1637,7 @@ impl FunctionWriter<'_, '_> {
 
 #[cfg(test)]
 mod tests {
-    use super::*;
+    use crate::llvm::*;
 
     #[test]
     fn only_fresh_constructors_store_retained_fields() {

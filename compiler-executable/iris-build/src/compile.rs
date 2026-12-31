@@ -14,13 +14,13 @@ use smol_str::SmolStr;
 use thiserror::Error;
 use url::Url;
 
-use super::compilation::{CompilationState, MaterializedPrim};
-use super::native::{self, NativeBuildError};
-use super::output::{BuildOutput, GeneratedModule, OutputError};
-use super::ownership::{SourceOwner, SourcePackage};
-use super::packages::DiscoveredPackage;
-use super::plan::{BuildPlan, BuildPlanError, PackageInput, SelectedSource};
-use super::{modules, walk};
+use crate::compilation::{CompilationState, MaterializedPrim};
+use crate::native::{self, NativeBuildError};
+use crate::output::{BuildOutput, GeneratedModule, OutputError};
+use crate::ownership::{SourceOwner, SourcePackage};
+use crate::packages::DiscoveredPackage;
+use crate::plan::{BuildPlan, BuildPlanError, PackageInput, SelectedSource};
+use crate::{modules, walk};
 
 #[derive(Clone, Copy)]
 pub enum Progress<'a> {

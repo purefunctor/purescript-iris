@@ -728,7 +728,7 @@ impl fmt::Debug for SyntaxToken {
 
 #[cfg(test)]
 mod tests {
-    use super::*;
+    use crate::tree::*;
 
     fn root_with_boundary_tokens() -> SyntaxNode {
         let mut builder = TreeBuilder::with_capacity(4);

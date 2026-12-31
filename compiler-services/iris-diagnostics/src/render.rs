@@ -397,7 +397,7 @@ mod tests {
     use line_index::LineIndex;
     use lsp_types::{Message, PositionEncodingKind, Uri};
 
-    use super::{
+    use crate::render::{
         ANSI_CYAN, ANSI_RESET, format_rich_with_path, paint_quoted_text, to_lsp_diagnostic,
     };
     use crate::{Diagnostic, Severity, Span};

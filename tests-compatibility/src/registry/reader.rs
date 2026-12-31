@@ -1,9 +1,9 @@
 use std::fs;
 use std::io::BufRead;
 
-use super::error::{RegistryError, Result};
-use super::layout::RegistryLayout;
-use super::types::{Manifest, PackageSet};
+use crate::registry::error::{RegistryError, Result};
+use crate::registry::layout::RegistryLayout;
+use crate::registry::types::{Manifest, PackageSet};
 
 pub trait RegistryReader {
     fn list_package_sets(&self) -> Result<Vec<String>>;

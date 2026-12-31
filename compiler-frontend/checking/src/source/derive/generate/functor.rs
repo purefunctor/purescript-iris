@@ -9,15 +9,18 @@ use crate::core::substitute::RigidRenaming;
 use crate::core::{ApplicationArgument, TypeId, signature, toolkit};
 use crate::source::derive::builder::DerivedTreeBuilder;
 use crate::source::derive::field;
+use crate::source::derive::generate::traversal::{
+    InstantiatedDataType, Mappings, TraversalKind, extract_record_row,
+};
+use crate::source::derive::generate::{
+    DeriveHeadResult, DeriveStrategy, ResolvedMember, generated_member, resolve_member,
+};
 use crate::source::derive::variance::{
     ConstructorRecipe, RecordFieldRecipe, TraversalOperation, Variance, VarianceRecipe,
 };
 use crate::source::terms::{ElaboratedExpression, equations};
 use crate::state::CheckState;
 use crate::{ExternalQueries, tree};
-
-use super::traversal::{InstantiatedDataType, Mappings, TraversalKind, extract_record_row};
-use super::{DeriveHeadResult, DeriveStrategy, ResolvedMember, generated_member, resolve_member};
 
 struct DecodedTraversalMember {
     member: ResolvedMember,

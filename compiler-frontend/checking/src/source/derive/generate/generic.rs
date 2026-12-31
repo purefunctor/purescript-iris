@@ -4,14 +4,13 @@ use smol_str::format_smolstr;
 use crate::context::{CheckContext, KnownGeneric};
 use crate::core::{ApplicationArgument, TypeId, normalise, toolkit};
 use crate::source::derive::builder::DerivedTreeBuilder;
+use crate::source::derive::generate::{
+    DeriveHeadResult, DeriveStrategy, ResolvedMember, generated_member, resolve_known_member,
+};
 use crate::source::derive::{field, tools};
 use crate::source::terms::ElaboratedExpression;
 use crate::state::CheckState;
 use crate::{ExternalQueries, tree};
-
-use super::{
-    DeriveHeadResult, DeriveStrategy, ResolvedMember, generated_member, resolve_known_member,
-};
 
 struct GenericMember {
     member: ResolvedMember,

@@ -8,9 +8,8 @@ use crate::ExternalQueries;
 use crate::context::{CheckContext, KnownGeneric};
 use crate::core::{Type, TypeId, toolkit, unification};
 use crate::error::DeriveErrorKind;
+use crate::source::derive::{DeriveStrategy, DerivedData, tools};
 use crate::state::CheckState;
-
-use super::{DeriveStrategy, DerivedData, tools};
 
 pub fn check_derive_generic<Q>(
     state: &mut CheckState,

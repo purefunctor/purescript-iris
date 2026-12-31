@@ -189,7 +189,7 @@ fn write_file(path: &Path, content: &str) -> Result<(), PackageManagerError> {
 
 #[cfg(test)]
 mod tests {
-    use super::*;
+    use crate::*;
 
     #[test]
     fn validates_package_names() {

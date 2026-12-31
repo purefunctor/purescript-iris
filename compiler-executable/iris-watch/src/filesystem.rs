@@ -227,7 +227,7 @@ fn persistent_watch_root(root: &Path) -> PathBuf {
 
 #[cfg(test)]
 mod tests {
-    use super::*;
+    use crate::filesystem::*;
 
     fn source_paths() -> SourcePaths {
         let source_roots = [

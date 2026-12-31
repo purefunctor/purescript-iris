@@ -2,12 +2,13 @@ use functional::tree::{ExpressionId as FunctionalExpressionId, ExpressionKind, P
 use itertools::Itertools;
 use smol_str::SmolStr;
 
+use crate::convert::generator::render::{
+    AbstractionBinding, Destination, FunctionContext, FunctionRenderer, Generator,
+};
 use crate::error::ModuleResult;
 use crate::program_text::NameIndex;
 use crate::tree::{ExpressionId, Tree};
 use crate::writer::Writer;
-
-use super::{AbstractionBinding, Destination, FunctionContext, FunctionRenderer, Generator};
 
 struct CurriedParameter<'a> {
     pattern: PatternId,

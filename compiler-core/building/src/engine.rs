@@ -1918,10 +1918,9 @@ mod tests {
     use resolving::ResolvedModule;
     use rustc_hash::FxHashSet;
 
+    use crate::engine::promise::Future;
+    use crate::engine::{DerivedState, QueryEngine, QueryKey, SnapshotId, Waiter, computed_trace};
     use crate::prim;
-
-    use super::promise::Future;
-    use super::{DerivedState, QueryEngine, QueryKey, SnapshotId, Waiter, computed_trace};
 
     #[derive(Debug)]
     struct Trace<'a> {

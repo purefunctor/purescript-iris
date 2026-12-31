@@ -1,6 +1,6 @@
 use lsp_types::*;
 
-use super::resolve::CompletionResolveData;
+use crate::completion::resolve::CompletionResolveData;
 
 pub struct CompletionItemSpec {
     name: String,

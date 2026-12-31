@@ -6,9 +6,9 @@ use functional::tree::{
 };
 use rustc_hash::FxHashSet;
 
-use super::global_file;
-use super::inline::{is_abstraction, pattern_can_inline};
 use crate::ExternalQueries;
+use crate::convert::generator::render::global_file;
+use crate::convert::generator::render::inline::{is_abstraction, pattern_can_inline};
 
 pub fn pure_partials<Q>(
     queries: &Q,

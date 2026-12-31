@@ -125,7 +125,7 @@ fn arena_hasher<T: Hash>(arena: &[T], id: NonZeroU32) -> u64 {
 mod tests {
     use std::num::NonZeroU32;
 
-    use super::{Interner, id_from_index};
+    use crate::{Interner, id_from_index};
 
     #[test]
     fn test_id_from_index() {

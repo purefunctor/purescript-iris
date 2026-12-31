@@ -9,11 +9,10 @@ use crate::error::{NativeResult, unsupported};
 use crate::ir::{
     BlockId, Comparison, Operand, Primitive, Terminator, Type, Value as InstructionValue,
 };
-
-use super::evaluate::{literal_value, project};
-use super::expression::{Destination, Join};
-use super::value::{Code, Environment, Static, Value, bind};
-use super::{FunctionLowering, GlobalKind, Mode};
+use crate::lower::evaluate::{literal_value, project};
+use crate::lower::expression::{Destination, Join};
+use crate::lower::value::{Code, Environment, Static, Value, bind};
+use crate::lower::{FunctionLowering, GlobalKind, Mode};
 
 impl FunctionLowering<'_, '_> {
     pub(crate) fn case(

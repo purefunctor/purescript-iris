@@ -1,4 +1,4 @@
-use super::support::{TestWorkspace, assert_success};
+use crate::support::{TestWorkspace, assert_success};
 
 #[test]
 fn vendors_an_editable_package_before_adding_it_as_a_dependency() {

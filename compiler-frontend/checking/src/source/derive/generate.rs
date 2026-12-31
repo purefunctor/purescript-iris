@@ -6,16 +6,15 @@ use crate::context::CheckContext;
 use crate::core::{ApplicationArgument, TypeId, signature, toolkit};
 use crate::evidence::Evidence;
 use crate::source::derive::builder::DerivedTreeBuilder;
+use crate::source::derive::generate::traversal::TraversalKind;
+use crate::source::derive::variance::VarianceRecipe;
+use crate::source::derive::{DeriveDispatch, DeriveHeadResult, DeriveStrategy, derive_dispatch};
 use crate::source::term_items::{
     emit_instance_superclass_constraints, freshen_instance_rigids, instantiate_class_member_type,
 };
 use crate::source::terms::{ElaboratedExpression, equations};
 use crate::state::CheckState;
 use crate::{ExternalQueries, tree};
-
-use self::traversal::TraversalKind;
-use super::variance::VarianceRecipe;
-use super::{DeriveDispatch, DeriveHeadResult, DeriveStrategy, derive_dispatch};
 
 mod eq_ord;
 mod foldable;

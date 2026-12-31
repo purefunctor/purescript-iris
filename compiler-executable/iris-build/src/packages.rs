@@ -17,7 +17,7 @@ use smol_str::SmolStr;
 use thiserror::Error;
 use unicode_general_category::{GeneralCategory, get_general_category};
 
-use super::workspace::Workspace;
+use crate::workspace::Workspace;
 
 #[derive(Debug, Error)]
 pub enum PackagesError {

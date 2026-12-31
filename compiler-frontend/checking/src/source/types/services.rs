@@ -6,10 +6,9 @@ use crate::context::CheckContext;
 use crate::core::constraint::bundles;
 use crate::core::{ServiceMember, Type, TypeId, normalise, toolkit, unification};
 use crate::error::ServiceErrorKind;
+use crate::source::types::{check_kind, infer_kind, instantiate_kind_applications};
 use crate::state::CheckState;
 use crate::{ExternalQueries, OperatorBranchTypes};
-
-use super::{check_kind, infer_kind, instantiate_kind_applications};
 
 pub fn check_services<Q>(
     state: &mut CheckState,

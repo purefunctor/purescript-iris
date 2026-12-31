@@ -310,7 +310,7 @@ impl BuildProgress {
 
 #[cfg(test)]
 mod tests {
-    use super::*;
+    use crate::preparation::*;
 
     #[test]
     fn build_events_report_completed_packages_with_monotonic_percentages() {

@@ -2,7 +2,7 @@ use std::iter;
 
 use rustc_hash::FxHashMap;
 
-use super::SnapshotId;
+use crate::engine::SnapshotId;
 
 #[derive(Debug, Default)]
 pub(crate) struct SnapshotGraph {
@@ -29,7 +29,7 @@ impl SnapshotGraph {
 
 #[cfg(test)]
 mod tests {
-    use super::{SnapshotGraph, SnapshotId};
+    use crate::engine::graph::{SnapshotGraph, SnapshotId};
 
     #[test]
     fn test_basic_cycle() {

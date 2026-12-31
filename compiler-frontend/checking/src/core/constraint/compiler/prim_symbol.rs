@@ -4,11 +4,12 @@ use building_types::QueryResult;
 
 use crate::ExternalQueries;
 use crate::context::CheckContext;
+use crate::core::constraint::compiler::{
+    extract_symbol, intern_symbol, intern_symbol_literal, match_equality,
+};
 use crate::core::constraint::matching::{self, MatchInstance};
 use crate::core::{Type, TypeId, normalise};
 use crate::state::CheckState;
-
-use super::{extract_symbol, intern_symbol, intern_symbol_literal, match_equality};
 
 pub fn match_append<Q>(
     state: &mut CheckState,

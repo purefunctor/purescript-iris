@@ -5,8 +5,8 @@ use serde::{Deserialize, Serialize};
 use tests_compatibility::registry::{Manifest, RegistryError, RegistryReader};
 use tests_compatibility::{Preset, preset_package_names};
 
-use super::error::VerifierError;
-use super::report::VerifierIssue;
+use crate::verifier::error::VerifierError;
+use crate::verifier::report::VerifierIssue;
 
 #[derive(Debug, Clone, Copy, Deserialize, Serialize, PartialEq, Eq)]
 #[serde(rename_all = "camelCase")]
@@ -119,8 +119,8 @@ mod tests {
 
     use tests_compatibility::registry::{Location, Manifest};
 
-    use super::super::report::VerifierIssueKind;
-    use super::resolve_closure_with;
+    use crate::verifier::report::VerifierIssueKind;
+    use crate::verifier::selection::resolve_closure_with;
 
     fn manifest(name: &str, version: &str, deps: &[&str]) -> Manifest {
         Manifest {

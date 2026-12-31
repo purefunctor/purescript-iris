@@ -13,10 +13,10 @@ use stabilizing::AstId;
 use syntax::ast::AstNode;
 use syntax::{SyntaxNode, SyntaxNodePtr, SyntaxToken, TextRange, TokenAtOffset, WalkEvent, cst};
 
-use super::{NameKind, RenameTarget};
 use crate::position::{
     Utf8Range, binder_name_range, let_binding_equation_name_range, let_binding_signature_name_range,
 };
+use crate::rename::{NameKind, RenameTarget};
 use crate::{AnalyzerContext, AnalyzerError, AnalyzerHost, common, position};
 
 macro_rules! push_name_edits {

@@ -7,7 +7,7 @@ use std::time::{Duration, Instant};
 
 use itertools::Itertools;
 
-use super::support::{OPERATING_SYSTEM_ERROR, TestWorkspace, assert_success};
+use crate::support::{OPERATING_SYSTEM_ERROR, TestWorkspace, assert_success};
 
 #[test]
 fn watches_a_single_package_with_real_spago() {

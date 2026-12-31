@@ -484,7 +484,7 @@ fn render_hover(format: &MarkupKind, code: Option<String>, annotation: Option<St
 
 #[cfg(test)]
 mod tests {
-    use super::*;
+    use crate::hover::*;
 
     #[test]
     fn markdown_hover_keeps_source_backticks_inside_the_code_block() {

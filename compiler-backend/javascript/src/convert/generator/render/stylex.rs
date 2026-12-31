@@ -10,11 +10,12 @@ use functional::tree::{
 use rustc_hash::{FxHashMap, FxHashSet};
 use smol_str::SmolStr;
 
+use crate::convert::generator::render::{
+    Destination, FunctionContext, Generator, RenderedExpression,
+};
 use crate::error::ModuleResult;
 use crate::tree::{BinaryOperator, ExpressionId, ObjectProperty, Tree};
 use crate::writer::Writer;
-
-use super::{Destination, FunctionContext, Generator, RenderedExpression};
 
 pub(super) fn collect_stylex_references(module: &Module) -> Vec<Global> {
     let mut expressions = Vec::new();

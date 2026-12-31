@@ -230,7 +230,7 @@ impl ForeignFiles {
 
 #[cfg(test)]
 mod tests {
-    use super::{Files, ForeignFiles, ForeignSourceKind};
+    use crate::{Files, ForeignFiles, ForeignSourceKind};
 
     #[test]
     fn test_basic() {

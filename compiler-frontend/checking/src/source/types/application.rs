@@ -5,9 +5,8 @@ use crate::context::CheckContext;
 use crate::core::substitute::SubstituteName;
 use crate::core::{Type, TypeId, normalise, unification};
 use crate::error::TypeErrorKind;
+use crate::source::types::{check_kind, infer_kind, instantiate_kind_applications};
 use crate::state::CheckState;
-
-use super::{check_kind, infer_kind, instantiate_kind_applications};
 
 pub type FnTypeKind = (TypeId, TypeId);
 

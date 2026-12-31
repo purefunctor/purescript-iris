@@ -2,12 +2,11 @@ use building_types::QueryResult;
 
 use crate::ExternalQueries;
 use crate::context::CheckContext;
+use crate::core::constraint::compiler::{RowView, extract_row, intern_symbol, match_equality};
 use crate::core::constraint::matching::{self, MatchInstance};
 use crate::core::{RowField, Type, TypeId, normalise};
 use crate::source::types;
 use crate::state::CheckState;
-
-use super::{RowView, extract_row, intern_symbol, match_equality};
 
 pub fn match_row_to_list<Q>(
     state: &mut CheckState,

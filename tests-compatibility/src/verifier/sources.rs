@@ -2,7 +2,7 @@ use std::path::{Path, PathBuf};
 
 use walkdir::WalkDir;
 
-use super::error::VerifierError;
+use crate::verifier::error::VerifierError;
 
 #[derive(Debug, Clone)]
 pub struct SourceFile {
@@ -44,7 +44,7 @@ mod tests {
 
     use tempfile::tempdir;
 
-    use super::discover_sources;
+    use crate::verifier::sources::discover_sources;
 
     #[test]
     fn finds_only_src_purs_files() {

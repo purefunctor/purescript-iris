@@ -331,7 +331,7 @@ pub fn bracketed(
 
 #[cfg(test)]
 mod tests {
-    use super::*;
+    use crate::bracketing::*;
 
     const ALL_ASSOCIATIVITIES: [Associativity; 3] =
         [Associativity::None, Associativity::Left, Associativity::Right];

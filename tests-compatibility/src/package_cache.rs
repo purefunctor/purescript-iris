@@ -113,7 +113,7 @@ fn ensure_relative_archive_path(path: &Path) -> Result<()> {
 mod tests {
     use std::path::Path;
 
-    use super::{PackageCache, stripped_archive_path};
+    use crate::package_cache::{PackageCache, stripped_archive_path};
 
     #[test]
     fn deterministic_cache_paths() {

@@ -188,8 +188,8 @@ mod tests {
     use num_bigint::BigInt;
     use smol_str::SmolStr;
 
-    use super::CoreInterners;
     use crate::core::{Depth, ForallBinder, Name, RowField, RowType, Type};
+    use crate::interners::CoreInterners;
 
     #[test]
     fn borrowed_values_remain_stable_during_concurrent_interning() {

@@ -2,8 +2,8 @@ use std::sync::Arc;
 
 use files::FileId;
 
-use super::*;
 use crate::QueryEngine;
+use crate::lifecycle::*;
 
 impl<Version, Metadata> FileLifecycle<Version, Metadata>
 where

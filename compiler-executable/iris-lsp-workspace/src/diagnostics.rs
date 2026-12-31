@@ -155,7 +155,7 @@ mod tests {
     };
     use files::Files;
 
-    use super::DiagnosticScheduler;
+    use crate::diagnostics::DiagnosticScheduler;
     use crate::state::SourceMetadata;
 
     fn file_id() -> files::FileId {

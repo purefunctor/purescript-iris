@@ -3,7 +3,7 @@ use std::sync::Arc;
 use files::FileId;
 use rustc_hash::FxHashSet;
 
-use super::LifecycleWarning;
+use crate::lifecycle::LifecycleWarning;
 
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub enum AnalysisInvalidation {

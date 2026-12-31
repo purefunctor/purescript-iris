@@ -961,7 +961,7 @@ fn try_for_each_update_child<Error>(
 
 #[cfg(test)]
 mod tests {
-    use super::*;
+    use crate::optimize::*;
     use crate::stylex::{
         StyleXCondition, StyleXConditionalCase, StyleXExpression, StyleXWhenRelation,
     };

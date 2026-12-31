@@ -184,7 +184,7 @@ impl<Version: Clone + Ord, Metadata: Clone> CompilationState<Version, Metadata> 
 
 #[cfg(test)]
 mod tests {
-    use super::*;
+    use crate::compilation::*;
 
     #[test]
     fn prim_modules_are_materialized() {

@@ -461,7 +461,7 @@ pub fn validate_module(
 mod tests {
     use files::ForeignSourceKind;
 
-    use super::parse_module;
+    use crate::parse_module;
 
     #[test]
     fn pure_prefix_stops_before_eager_code_or_parameter_binding() {

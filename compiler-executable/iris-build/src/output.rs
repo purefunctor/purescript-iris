@@ -9,8 +9,8 @@ use serde::Serialize;
 use thiserror::Error;
 use url::Url;
 
-use super::compile::ProjectCompilation;
-use super::ownership::{SourceOwner, SourcePackage};
+use crate::compile::ProjectCompilation;
+use crate::ownership::{SourceOwner, SourcePackage};
 
 const METADATA_VERSION: u32 = 1;
 const METADATA_FILENAME: &str = "metadata.json";
@@ -203,7 +203,7 @@ fn replace(path: &Path, content: &[u8]) -> io::Result<()> {
 
 #[cfg(all(test, windows))]
 mod tests {
-    use super::*;
+    use crate::output::*;
 
     #[test]
     fn source_map_sources_on_another_volume_are_absolute() {

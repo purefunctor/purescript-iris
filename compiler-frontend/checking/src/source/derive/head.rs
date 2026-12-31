@@ -8,14 +8,13 @@ use crate::ExternalQueries;
 use crate::context::CheckContext;
 use crate::core::{Type, TypeId, constraint, generalise, signature, toolkit, unification, zonk};
 use crate::error::{DeriveErrorKind, ErrorCrumb};
-use crate::source::types;
-use crate::source::types::application;
-use crate::state::CheckState;
-
-use super::{
+use crate::source::derive::{
     DeriveDispatch, DeriveHeadResult, DeriveStrategy, DerivedData, contravariant, derive_dispatch,
     eq1_ord1, foldable, functor, generic, newtype, tools, traversable,
 };
+use crate::source::types;
+use crate::source::types::application;
+use crate::state::CheckState;
 
 pub fn check_derive_declarations<Q>(
     state: &mut CheckState,

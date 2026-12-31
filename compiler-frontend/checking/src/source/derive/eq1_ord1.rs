@@ -4,9 +4,8 @@ use indexing::TypeItemId;
 use crate::ExternalQueries;
 use crate::context::CheckContext;
 use crate::error::DeriveErrorKind;
+use crate::source::derive::{DeriveStrategy, DerivedData};
 use crate::state::CheckState;
-
-use super::{DeriveStrategy, DerivedData};
 
 pub fn check_derive_eq1<Q>(
     state: &mut CheckState,

@@ -297,7 +297,7 @@ where
 
 #[cfg(test)]
 mod tests {
-    use super::{Interner, Location, MINIMUM_SLOTS};
+    use crate::parallel::{Interner, Location, MINIMUM_SLOTS};
 
     #[test]
     fn test_basic() {

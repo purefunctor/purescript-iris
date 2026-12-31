@@ -102,7 +102,7 @@ pub fn cyclic_initializers(dependencies: &[Vec<usize>]) -> Vec<bool> {
 
 #[cfg(test)]
 mod tests {
-    use super::{cyclic_initializers, initializer_components, initializer_postorder};
+    use crate::initializers::{cyclic_initializers, initializer_components, initializer_postorder};
 
     /// Builds a graph where each initializer depends on the next one.
     fn chain(length: usize) -> Vec<Vec<usize>> {

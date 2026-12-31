@@ -22,8 +22,8 @@ use crate::evidence::{ReflectableEvidence, ReflectableOrdering, SynthesizedEvide
 use crate::state::CheckState;
 use building_types::QueryResult;
 
-use super::CanonicalConstraintId;
-use super::matching::MatchInstance;
+use crate::core::constraint::CanonicalConstraintId;
+use crate::core::constraint::matching::MatchInstance;
 
 pub enum CompilerResolution {
     Trivial,

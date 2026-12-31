@@ -158,7 +158,7 @@ pub fn latest_canary(commits: &[GitHubCommit], releases: &[GitHubRelease]) -> Op
 
 #[cfg(test)]
 mod tests {
-    use super::*;
+    use crate::release::*;
 
     fn commit(sha: &str) -> GitHubCommit {
         GitHubCommit { sha: sha.to_string() }

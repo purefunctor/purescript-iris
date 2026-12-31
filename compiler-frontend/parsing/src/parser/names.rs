@@ -2,7 +2,7 @@ use syntax::{SyntaxKind, TokenSet};
 
 pub(super) use syntax::names::{KEYWORD, LOWER, OPERATOR, OPERATOR_NAME, RECORD_LABEL, ROLE};
 
-use super::{Event, Parser, ParserError};
+use crate::parser::{Event, Parser, ParserError};
 
 pub(super) fn module_name(p: &mut Parser) {
     p.output.push(Event::StartName { kind: SyntaxKind::ModuleName });

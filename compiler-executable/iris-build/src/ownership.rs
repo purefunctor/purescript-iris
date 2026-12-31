@@ -3,8 +3,8 @@ use std::path::{Path, PathBuf};
 use globset::{GlobSet, GlobSetBuilder};
 use smol_str::SmolStr;
 
-use super::packages::{DiscoveredPackage, PackagesError};
-use super::walk;
+use crate::packages::{DiscoveredPackage, PackagesError};
+use crate::walk;
 
 #[derive(Clone, Debug)]
 pub(crate) struct SourcePackage {

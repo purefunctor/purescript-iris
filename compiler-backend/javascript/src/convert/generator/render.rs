@@ -27,14 +27,15 @@ use functional::tree::{
 use rustc_hash::{FxHashMap, FxHashSet};
 use smol_str::SmolStr;
 
-use super::names::NameAllocator;
+use crate::convert::generator::names::NameAllocator;
+use crate::convert::generator::render::stylex::StyleXTheme;
+use crate::convert::generator::render::tail_call::{
+    TailCallContext, TailCallGroup, TailCallProfile,
+};
 use crate::error::{ModuleError, UnsupportedState};
 use crate::program_text::NameIndex;
 use crate::tree::{ExpressionId, Tree};
 use crate::writer::Writer;
-
-use self::stylex::StyleXTheme;
-use self::tail_call::{TailCallContext, TailCallGroup, TailCallProfile};
 
 pub(crate) struct Generator<'m> {
     module: &'m FunctionalModule,

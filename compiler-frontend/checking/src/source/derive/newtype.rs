@@ -6,11 +6,10 @@ use crate::ExternalQueries;
 use crate::context::CheckContext;
 use crate::core::{Type, TypeId, normalise, toolkit, unification};
 use crate::error::DeriveErrorKind;
+use crate::source::derive::{DeriveStrategy, DerivedData};
 use crate::source::types;
 use crate::source::types::application::{self, Argument, Options};
 use crate::state::CheckState;
-
-use super::{DeriveStrategy, DerivedData};
 
 pub fn check_derive_newtype<Q>(
     state: &mut CheckState,

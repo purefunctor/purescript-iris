@@ -230,8 +230,8 @@ impl Index<EvidenceId> for Evidences {
 mod tests {
     use std::num::NonZeroU32;
 
-    use super::{Evidence, EvidenceState, Evidences};
     use crate::TypeId;
+    use crate::evidence::{Evidence, EvidenceState, Evidences};
 
     #[test]
     fn trivial_proofs_solve_wanted_occurrences() {

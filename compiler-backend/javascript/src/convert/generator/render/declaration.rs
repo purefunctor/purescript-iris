@@ -1,14 +1,15 @@
 use functional::tree::{Declaration, DeclarationKind, ExpressionKind, GlobalId};
 use rustc_hash::FxHashSet;
 
+use crate::convert::generator::render::function::render_named_function;
+use crate::convert::generator::render::inline::is_abstraction;
+use crate::convert::generator::render::syntax::constructor_expression;
+use crate::convert::generator::render::tail_call::render_global_tail_call_group;
+use crate::convert::generator::render::{
+    Destination, FunctionContext, ModuleRenderer, declaration_source_name,
+};
 use crate::error::ModuleResult;
 use crate::writer::BindingCallTarget;
-
-use super::function::render_named_function;
-use super::inline::is_abstraction;
-use super::syntax::constructor_expression;
-use super::tail_call::render_global_tail_call_group;
-use super::{Destination, FunctionContext, ModuleRenderer, declaration_source_name};
 
 const INITIALIZER_CYCLE_MESSAGE: &str = "Top-level value initializer cycle";
 

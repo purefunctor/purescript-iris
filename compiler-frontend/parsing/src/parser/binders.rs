@@ -1,6 +1,6 @@
 use syntax::{SyntaxKind, TokenSet};
 
-use super::{NodeMarker, Parser, generic, names, types};
+use crate::parser::{NodeMarker, Parser, generic, names, types};
 
 /// Parses the `binder <-` prefix of binds in do statements and pattern guards.
 pub(super) fn binder_left_arrow(p: &mut Parser) {

@@ -136,7 +136,7 @@ fn glob_literal_base(pattern: &str) -> PathBuf {
 
 #[cfg(test)]
 mod tests {
-    use super::*;
+    use crate::walk::*;
     use std::fs;
 
     fn touch(path: &Path) {

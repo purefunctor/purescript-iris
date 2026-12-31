@@ -743,7 +743,7 @@ fn report_error(arguments: &[&OsStr], error: usage::Error) {
 
 #[cfg(test)]
 mod tests {
-    use super::*;
+    use crate::cli::*;
 
     #[test]
     fn maps_build_options_to_configuration() {

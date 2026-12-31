@@ -10,9 +10,9 @@ use functional_convert::ModuleError;
 use native::{ForeignConfiguration, Platform, Toolchain};
 use thiserror::Error;
 
-use super::compile::ProjectCompilation;
-use super::ownership::SourceOwner;
-use super::packages::DiscoveredPackage;
+use crate::compile::ProjectCompilation;
+use crate::ownership::SourceOwner;
+use crate::packages::DiscoveredPackage;
 
 #[derive(Debug, Error)]
 pub enum NativeBuildError {

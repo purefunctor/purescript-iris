@@ -6,10 +6,9 @@ use smol_str::SmolStr;
 use crate::context::CheckContext;
 use crate::core::{RowField, Type, TypeId, normalise, toolkit, unification};
 use crate::error::ErrorCrumb;
+use crate::source::terms::ElaboratedExpression;
 use crate::state::CheckState;
 use crate::{ExternalQueries, tree};
-
-use super::ElaboratedExpression;
 
 struct InferredRecordFieldExpression {
     elaborated: ElaboratedExpression,

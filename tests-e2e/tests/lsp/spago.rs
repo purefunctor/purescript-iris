@@ -4,7 +4,7 @@ use std::sync::mpsc::{self, Receiver, RecvTimeoutError};
 use std::thread;
 use std::time::Duration;
 
-use super::support::TestWorkspace;
+use crate::support::TestWorkspace;
 
 const TIMEOUT: Duration = Duration::from_secs(30);
 

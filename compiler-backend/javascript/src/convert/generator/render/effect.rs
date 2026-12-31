@@ -9,13 +9,14 @@ use functional::tree::{
 use rustc_hash::FxHashMap;
 use smol_str::SmolStr;
 
+use crate::convert::generator::render::effect_loop::{CapturedLoop, capture_loop, execute_loop};
+use crate::convert::generator::render::expression::{render_let, rendered_expression_is_reusable};
+use crate::convert::generator::render::{
+    Destination, FunctionContext, FunctionRenderer, Generator, LocalBinding,
+};
 use crate::error::ModuleResult;
 use crate::tree::{ExpressionId, ObjectProperty, Tree, UnaryOperator};
 use crate::writer::Writer;
-
-use super::effect_loop::{CapturedLoop, capture_loop, execute_loop};
-use super::expression::{render_let, rendered_expression_is_reusable};
-use super::{Destination, FunctionContext, FunctionRenderer, Generator, LocalBinding};
 
 pub(super) enum CapturedEffectAction {
     Expression { value: ExpressionId, origin: Option<Origin> },

@@ -329,7 +329,7 @@ fn row_unions_sources() -> Vec<(String, String)> {
 }
 
 mod core_build {
-    use super::{BorrowedCore, Query};
+    use crate::{BorrowedCore, Query};
 
     #[divan::bench(sample_count = 3)]
     fn full(bencher: divan::Bencher) {
@@ -340,7 +340,7 @@ mod core_build {
 }
 
 mod core_stages {
-    use super::{BorrowedCore, Query};
+    use crate::{BorrowedCore, Query};
 
     #[divan::bench(sample_count = 3)]
     fn parse(bencher: divan::Bencher) {
@@ -379,7 +379,7 @@ mod core_stages {
 }
 
 mod core_incremental {
-    use super::{BODY_EDIT_ORIGINAL, BODY_EDIT_REPLACEMENT, EDITED_MODULE, IncrementalCase};
+    use crate::{BODY_EDIT_ORIGINAL, BODY_EDIT_REPLACEMENT, EDITED_MODULE, IncrementalCase};
 
     #[divan::bench(sample_count = 3)]
     fn edit_comment(bencher: divan::Bencher) {
@@ -416,7 +416,7 @@ mod core_incremental {
 }
 
 mod stress {
-    use super::{Query, Workspace, nested_synonyms_sources, row_unions_sources};
+    use crate::{Query, Workspace, nested_synonyms_sources, row_unions_sources};
 
     #[divan::bench(sample_count = 5)]
     fn nested_synonyms(bencher: divan::Bencher) {

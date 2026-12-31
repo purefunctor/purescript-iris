@@ -5,7 +5,7 @@ use std::{fs, io};
 
 use iris_spago::MANIFEST_FILE;
 
-use super::workspace::Workspace;
+use crate::workspace::Workspace;
 
 const SPAGO_DIRECTORY: &str = ".spago";
 const LOCK_FILE: &str = "spago.lock";

@@ -12,12 +12,12 @@ use prim_constants::MODULE_MAP;
 use thiserror::Error;
 use url::Url;
 
-use super::compile::{self, CompileError, Compiled, InitialBuildReport, ProjectCompilation};
-use super::output::{BuildOutput, OutputError};
-use super::ownership::{SourceOwner, SourceOwnership, SourcePackage};
-use super::packages::PackagesError;
-use super::project::InitializedProject;
-use super::walk;
+use crate::compile::{self, CompileError, Compiled, InitialBuildReport, ProjectCompilation};
+use crate::output::{BuildOutput, OutputError};
+use crate::ownership::{SourceOwner, SourceOwnership, SourcePackage};
+use crate::packages::PackagesError;
+use crate::project::InitializedProject;
+use crate::walk;
 
 pub struct BuildSessionConfig {
     pub color: bool,

@@ -11,14 +11,13 @@ use itertools::Itertools;
 use rustc_hash::FxHashMap;
 use smol_str::{SmolStr, format_smolstr};
 
-use crate::error::ModuleResult;
-use crate::tree::{Tree, UnaryOperator};
-use crate::writer::Writer;
-
-use super::{
+use crate::convert::generator::render::{
     Destination, FunctionContext, Generator, LocalBinding, OutputFile, TailCallWrapper,
     declaration_source_name,
 };
+use crate::error::ModuleResult;
+use crate::tree::{Tree, UnaryOperator};
+use crate::writer::Writer;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub(super) enum TailCallIdentity {

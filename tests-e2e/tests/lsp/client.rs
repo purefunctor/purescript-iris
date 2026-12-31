@@ -20,8 +20,8 @@ use serde::Serialize;
 use serde_json::{Value, json};
 use url::Url;
 
-use super::snapshot_json;
-use super::support::TestWorkspace;
+use crate::snapshot_json;
+use crate::support::TestWorkspace;
 
 pub struct ClientState {
     pub progress_tokens: Mutex<Vec<ProgressToken>>,

@@ -94,7 +94,7 @@ impl BuildPlan {
 
 #[cfg(test)]
 mod tests {
-    use super::*;
+    use crate::plan::*;
 
     fn source(path: &str) -> SelectedSource {
         SelectedSource { path: PathBuf::from(path), identity: PathBuf::from(path) }

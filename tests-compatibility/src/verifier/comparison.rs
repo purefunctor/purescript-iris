@@ -4,8 +4,8 @@ use std::path::Path;
 
 use serde::Serialize;
 
-use super::error::VerifierError;
-use super::report::{
+use crate::verifier::error::VerifierError;
+use crate::verifier::report::{
     CompilationStage, CompilerDiagnostic, DiagnosticSeverity, IssueLocation, PackageSetReport,
     Report, Summary, VerifierIssue, VerifierIssueKind,
 };
@@ -299,13 +299,12 @@ fn comparison_summary(
 
 #[cfg(test)]
 mod tests {
-    use super::super::report::{
+    use crate::verifier::comparison::compare_reports;
+    use crate::verifier::report::{
         CompilationStage, CompilerDiagnostic, DiagnosticSeverity, PackageSetReport, Report,
         SelectionReport, SourcePosition, SpanReport, VerifierIssue,
     };
-    use super::super::selection::{SelectedPackage, SelectionMode};
-
-    use super::compare_reports;
+    use crate::verifier::selection::{SelectedPackage, SelectionMode};
 
     #[test]
     fn ignores_diagnostic_message_and_span_changes() {

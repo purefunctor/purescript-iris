@@ -11,12 +11,12 @@ use line_index::LineIndex;
 use rayon::prelude::*;
 use url::Url;
 
-use super::error::VerifierError;
-use super::report::{
+use crate::verifier::error::VerifierError;
+use crate::verifier::report::{
     CompilationStage, CompilerDiagnostic, DiagnosticSeverity, IssueLocation, SourcePosition,
     SpanReport, VerifierIssue,
 };
-use super::sources::SourceFile;
+use crate::verifier::sources::SourceFile;
 
 #[derive(Debug, Default)]
 pub struct CompileReport {
@@ -478,12 +478,11 @@ mod tests {
     use line_index::LineIndex;
     use tempfile::tempdir;
 
-    use super::super::report::{
+    use crate::verifier::compile::{compile_sources, source_position};
+    use crate::verifier::report::{
         CompilationStage, DiagnosticSeverity, IssueLocation, SourcePosition, VerifierIssueKind,
     };
-    use super::super::sources::SourceFile;
-
-    use super::{compile_sources, source_position};
+    use crate::verifier::sources::SourceFile;
 
     #[test]
     fn source_positions_count_unicode_scalars_across_crlf_lines() {

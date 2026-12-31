@@ -54,7 +54,7 @@ impl Settings {
 mod tests {
     use serde_json::json;
 
-    use super::*;
+    use crate::settings::*;
 
     #[test]
     fn settings_resolve_over_the_defaults() {
