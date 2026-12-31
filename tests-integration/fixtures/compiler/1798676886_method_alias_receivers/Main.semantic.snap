@@ -42,3 +42,18 @@ imported = \n -> withOps { step: increment } n
 
 foreignStep :: Prim.Int -> Prim.Int
 foreignStep = \n -> withOps { step: inspect } n
+
+ops :: { step :: Prim.Int -> Prim.Int }
+ops = { step: inspect }
+
+selected :: Prim.Int -> Prim.Int
+selected = \n -> select ops n
+
+passed :: Prim.Int -> Prim.Int
+passed = \n -> pass ops.step n
+
+passedImport :: Prim.Int -> Prim.Int
+passedImport = \n -> pass inspect n
+
+selectedFrom :: { step :: Prim.Int -> Prim.Int } -> Prim.Int -> Prim.Int
+selectedFrom = \record -> \n -> select record n

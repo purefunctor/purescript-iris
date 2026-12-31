@@ -51,3 +51,18 @@ imported n = Methods.withOps { step: Methods.increment } n
 
 foreignStep :: Int -> Int
 foreignStep n = Methods.withOps { step: Other.inspect } n
+
+ops :: { step :: Int -> Int }
+ops = { step: Other.inspect }
+
+selected :: Int -> Int
+selected n = Methods.select ops n
+
+passed :: Int -> Int
+passed n = Methods.pass ops.step n
+
+passedImport :: Int -> Int
+passedImport n = Methods.pass Methods.inspect n
+
+selectedFrom :: { step :: Int -> Int } -> Int -> Int
+selectedFrom record n = Methods.select record n

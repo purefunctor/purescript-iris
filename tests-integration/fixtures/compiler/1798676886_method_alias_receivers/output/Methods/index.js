@@ -20,6 +20,12 @@ export function withOps(ops) {
     return ops.step(n) + (1 | 0) | 0;
   };
 }
+export function select(ops) {
+  return ops.step;
+}
+export function pass(a) {
+  return a;
+}
 export const inspect = $foreign["inspect"];
 const privateInspect = $foreign["privateInspect"];
 export const checkInt = {

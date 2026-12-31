@@ -17,6 +17,8 @@ module Methods
   , ordinaryAlias
   , increment
   , withOps
+  , select
+  , pass
   ) where
 
 import Prelude
@@ -58,3 +60,9 @@ ordinaryAlias = Other.inspect
 
 withOps :: { step :: Int -> Int } -> Int -> Int
 withOps ops n = ops.step n + 1
+
+select :: { step :: Int -> Int } -> Int -> Int
+select ops = ops.step
+
+pass :: forall a. a -> a
+pass a = a
