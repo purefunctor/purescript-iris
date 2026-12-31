@@ -10,7 +10,9 @@ use crate::tree::{
 };
 
 use super::super::inline::call;
-use super::{Environment, Evaluator, Lambda, LocalBinding, Receiver, SharedValue, Value, file};
+use super::{
+    Environment, Evaluator, InlineHint, Lambda, LocalBinding, Receiver, SharedValue, Value, file,
+};
 
 fn case_cost(arms: usize) -> usize {
     6 + 4 * arms
@@ -160,6 +162,7 @@ where
             return Some(Rc::new(Value::Let(evidence, normal)));
         }
 
+        let preferred = self.preferred.get();
         let normal = self.quote(&value, &mut score, 0)?;
 
         if position == EffectPosition::Executed && matches!(normal.as_ref(), Value::EffectCall(..))
@@ -183,7 +186,10 @@ where
         }
 
         let partial = matches!(value.as_ref(), Value::Closure(_, _, offset, ..) if *offset > 0);
-        if !first || (partial && !self.forced.get()) {
+        let preferred =
+            preferred && !self.expanded_match.get() && matches!(normal.as_ref(), Value::Lambda(..));
+
+        if !first || (partial && !self.forced.get() && !preferred) {
             let (score, original) = costs();
             return (score < original).then_some(normal);
         }
@@ -222,6 +228,8 @@ where
             60
         } else if self.expanded_match.get() {
             return None;
+        } else if preferred {
+            6
         } else {
             0
         };
@@ -484,7 +492,9 @@ where
         let initial_score = score.structure;
         let mut child = |value: &SharedValue| self.quote(value, score, depth + 1);
         let (normal, cost) = match value.as_ref() {
-            Value::Method(minimum, member) if *minimum != usize::MAX => return child(member),
+            Value::Method(hint, member) if *hint != InlineHint::Explicit(usize::MAX) => {
+                return child(member);
+            }
             Value::Saved(original, _) | Value::DirectProjection(original) => {
                 return child(original);
             }

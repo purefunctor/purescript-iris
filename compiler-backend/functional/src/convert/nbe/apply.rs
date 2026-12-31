@@ -3,7 +3,9 @@ use std::sync::Arc;
 
 use crate::tree::{ExpressionKind, GlobalId, Literal, PatternKind, Representation};
 
-use super::{Evaluator, KnownTerm, Lambda, LocalBinding, Receiver, SharedValue, Value, file};
+use super::{
+    Evaluator, InlineHint, KnownTerm, Lambda, LocalBinding, Receiver, SharedValue, Value, file,
+};
 
 impl<Q> Evaluator<'_, '_, Q>
 where
@@ -24,6 +26,7 @@ where
 
         let reductions = self.reductions.get();
         let callbacks = self.callbacks.get();
+        let preferred = self.preferred.get();
         self.depth.set(depth + 1);
         let result = self.apply_inner(&function, &arguments, uncurried, synthetic);
         self.depth.set(depth);
@@ -34,6 +37,7 @@ where
 
         self.reductions.set(reductions);
         self.callbacks.set(callbacks);
+        self.preferred.set(preferred);
         if matches!(function.as_ref(), Value::Closure(..))
             && self.shared.borrow().contains_key(&Rc::as_ptr(&function))
         {
@@ -80,7 +84,18 @@ where
                 self.detach_callback(callback);
                 return Some(self.reduce(self.wrap(lets, result)));
             }
-            Value::Method(minimum, member) => {
+            Value::Method(InlineHint::Preferred(minimum), member) => {
+                let result = self.apply_inner(member, arguments, uncurried, synthetic)?;
+                if arguments.len() >= *minimum {
+                    self.preferred.set(true);
+                } else if matches!(result.as_ref(), Value::Closure(..)) {
+                    let hint = InlineHint::Preferred(minimum - arguments.len());
+                    return Some(Rc::new(Value::Method(hint, result)));
+                }
+
+                return Some(result);
+            }
+            Value::Method(InlineHint::Explicit(minimum), member) => {
                 if arguments.len() < *minimum {
                     let Value::Closure(_, patterns, offset, ..) = member.as_ref() else {
                         return None;
@@ -90,7 +105,8 @@ where
                     }
 
                     let partial = self.apply_inner(member, arguments, uncurried, synthetic)?;
-                    return Some(Rc::new(Value::Method(minimum - arguments.len(), partial)));
+                    let hint = InlineHint::Explicit(minimum - arguments.len());
+                    return Some(Rc::new(Value::Method(hint, partial)));
                 }
 
                 let result =

@@ -10,7 +10,7 @@ use super::super::application::{
     BINARY_FUNCTIONS, BINARY_INSTANCE_MEMBERS, EQ_INSTANCES, ORD_FUNCTIONS, ORD_INSTANCES,
 };
 use super::super::inline::call;
-use super::{Evaluator, KnownTerm, LocalBinding, SharedValue, Value};
+use super::{Evaluator, InlineHint, KnownTerm, LocalBinding, SharedValue, Value};
 
 impl<Q> Evaluator<'_, '_, Q>
 where
@@ -27,7 +27,8 @@ where
             }
             Value::Saved(_, value) => {
                 let projected = self.project(Rc::clone(value), field)?;
-                if matches!(projected.as_ref(), Value::Method(usize::MAX, _)) {
+                if matches!(projected.as_ref(), Value::Method(InlineHint::Explicit(usize::MAX), _))
+                {
                     return Some(Rc::new(Value::Project(record, Field::clone(field))));
                 }
 
@@ -75,7 +76,10 @@ where
                     let projected = self.project(value, field);
                     self.depth.set(depth);
 
-                    if matches!(projected.as_deref(), Some(Value::Method(usize::MAX, _))) {
+                    if matches!(
+                        projected.as_deref(),
+                        Some(Value::Method(InlineHint::Explicit(usize::MAX), _))
+                    ) {
                         return Some(Rc::new(Value::Project(record, Field::clone(field))));
                     }
 
@@ -88,7 +92,12 @@ where
                         || (f.name == field.name && matches!(f.identity, FieldIdentity::Label(_)))
                 })?;
 
-                if let Value::Method(0, value) = member.as_ref() {
+                if let Value::Method(InlineHint::Preferred(0), value) = member.as_ref() {
+                    self.preferred.set(true);
+                    return Some(self.reduce(Rc::clone(value)));
+                }
+
+                if let Value::Method(InlineHint::Explicit(0), value) = member.as_ref() {
                     self.forced.set(true);
                     if !matches!(value.as_ref(), Value::Closure(..) | Value::Global(_)) {
                         return Some(self.reduce(Rc::clone(value)));

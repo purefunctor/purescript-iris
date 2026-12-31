@@ -21,7 +21,9 @@ function Main.main() -> Uniform
     drop v6
     v9: Uniform = call Effect.Aff.launchAff(v8) unwind [v8]
     drop v8
-    tail call Control.Monad.lambda(v9)
+    drop v9
+    v10: Uniform = unit
+    return v10
 
 function Main.count(v0: Int) -> Uniform
   b0():
@@ -59,17 +61,6 @@ function Effect.Aff.launchAff(v0: &Uniform) -> Uniform
     drop v7
     v8: Uniform = convert v4
     return v8
-
-function Control.Monad.lambda(v0: Uniform) -> Uniform
-  b0():
-    v1: Uniform = call Data.Function.const(v0) unwind [v0]
-    drop v0
-    return v1
-
-function Data.Function.const(v0: &Uniform) -> Uniform
-  b0():
-    v1: Uniform = unit
-    return v1
 
 function Effect.Aff.lambda$closure(v0: Heap, v1: Uniform) -> Uniform closure/1
   b0():

@@ -18,9 +18,9 @@ use smol_str::SmolStr;
 use crate::optimize::{EffectPosition, ExpressionVisitation, for_each_evaluated_child, local_uses};
 use crate::tree::{
     BinaryOperator, Declaration, DeclarationKind, EffectExpression, ExpressionId, ExpressionKind,
-    Field, FieldIdentity, Global, GlobalId, InstanceIdentity, Literal, LocalId, Module, Origin,
-    Parameter, PatternId, PatternKind, PrimitiveType, Representation, Storage, SynthesizedEvidence,
-    UnaryOperator,
+    Field, FieldIdentity, Global, GlobalId, InlineHint, InstanceIdentity, Literal, LocalId, Module,
+    Origin, Parameter, PatternId, PatternKind, PrimitiveType, Representation, Storage,
+    SynthesizedEvidence, UnaryOperator,
 };
 
 use super::inline::Directives;
@@ -103,7 +103,7 @@ enum Value {
     Bind(SharedValue, Parameter, SharedValue, Option<Origin>),
     EffectCall(SharedValue, Vec<SharedValue>, Option<Origin>),
     Getter(Field),
-    Method(usize, SharedValue),
+    Method(InlineHint, SharedValue),
     DirectProjection(SharedValue),
     Reflect(Literal),
     Primitive(BinaryOperator),
@@ -249,6 +249,7 @@ struct Evaluator<'a, 'c, Q> {
     depth: Cell<usize>,
     call_origin: Cell<Option<Origin>>,
     forced: Cell<bool>,
+    preferred: Cell<bool>,
     reductions: Cell<usize>,
     callbacks: Cell<usize>,
     recursive_worker: bool,
@@ -323,7 +324,7 @@ where
             };
 
             if let GlobalId::Term(_, term) = id
-                && directives.local.get(&id) == Some(&0)
+                && directives.local.get(&id) == Some(&InlineHint::Explicit(0))
                 && !worker(root, &context.storage)
             {
                 initializers.insert(term, entry);
@@ -399,6 +400,7 @@ where
                 depth: Cell::new(0),
                 call_origin: Cell::new(None),
                 forced: Cell::new(false),
+                preferred: Cell::new(false),
                 reductions: Cell::new(0),
                 callbacks: Cell::new(0),
                 recursive_worker: entry.recursive_worker,
@@ -581,17 +583,16 @@ where
 
         let DeclarationKind::Value(root) = declaration.kind else { return None };
         let directives = self.definitions.directives;
-        let minimum = match &module {
+        let hint = match &module {
             Some(module) => directives.imported(module, global),
             None => directives.local.get(&id).copied(),
         };
 
-        if let Some(minimum) = minimum {
-            if arity < minimum {
-                return None;
-            }
-
-            self.forced.set(true);
+        match hint {
+            Some(InlineHint::Explicit(minimum)) if arity < minimum => return None,
+            Some(InlineHint::Explicit(_)) => self.forced.set(true),
+            Some(InlineHint::Preferred(minimum)) if arity >= minimum => self.preferred.set(true),
+            _ => (),
         }
 
         Some((Environment { module, bindings: vec![], unfolded: true }, root))
@@ -658,14 +659,17 @@ where
                     Value::Method(_, value) => value,
                     _ => &*member,
                 };
-                *member = Rc::new(Value::Method(rule.arity, Rc::clone(inner)));
+                *member = match rule.hint {
+                    InlineHint::Default => Rc::clone(inner),
+                    hint => Rc::new(Value::Method(hint, Rc::clone(inner))),
+                };
             }
         }
 
         let retain = applied
-            && fields
-                .iter()
-                .any(|(_, member)| matches!(member.as_ref(), Value::Method(usize::MAX, _)));
+            && fields.iter().any(|(_, member)| {
+                matches!(member.as_ref(), Value::Method(InlineHint::Explicit(usize::MAX), _))
+            });
         let record = Rc::new(Value::Record(fields));
 
         if retain && self.stable(&record) && arguments.iter().all(|value| self.stable(value)) {
@@ -749,14 +753,16 @@ where
         };
 
         if selection {
-            let Value::Method(minimum, member) = result.as_ref() else { return None };
-            if arity < *minimum {
-                return None;
-            }
+            let Value::Method(hint, member) = result.as_ref() else { return None };
+            if let InlineHint::Explicit(minimum) = hint {
+                if arity < *minimum {
+                    return None;
+                }
 
-            if matches!(member.as_ref(), Value::Global(_)) && self.stable(member) {
-                self.forced.set(true);
-                return Some(Rc::clone(member));
+                if matches!(member.as_ref(), Value::Global(_)) && self.stable(member) {
+                    self.forced.set(true);
+                    return Some(Rc::clone(member));
+                }
             }
         }
 
@@ -764,7 +770,8 @@ where
             && let Value::Call { function, arguments, uncurried: false, .. } = result.as_ref()
             && let Value::Global(head) = function.as_ref()
             && let Some(module) = self.module(file(head.id))
-            && let Some(minimum) = self.definitions.directives.imported(&module, head)
+            && let Some(InlineHint::Explicit(minimum) | InlineHint::Preferred(minimum)) =
+                self.definitions.directives.imported(&module, head)
             && arguments.len() < minimum
             && arguments.len() + arity >= minimum
             && arguments.iter().all(|argument| self.stable(argument))

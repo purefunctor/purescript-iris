@@ -40,24 +40,23 @@ function Main.main() -> Uniform
     v21: Heap = constant 1
     v22: Uniform = foreign Effect_Exception__catchException(v20, v21)
     v23: Heap = convert v22
-    v24: Heap = constant 2
-    v25: Uniform = call Data.Either.either(v24, v23) unwind [v23]
+    v24: Uniform = call Data.Either.either(v23) unwind [v23]
     drop v23
-    v26: Heap = convert v25
-    v27: Uniform = foreign Effect_Console__log(v26) unwind [v26]
+    v25: Heap = convert v24
+    v26: Uniform = foreign Effect_Console__log(v25) unwind [v25]
+    drop v25
     drop v26
-    drop v27
-    v28: Int = 0
-    v29: Uniform = convert v28
-    v30: Uniform = ref.new v29
+    v27: Int = 0
+    v28: Uniform = convert v27
+    v29: Uniform = ref.new v28
+    v30: Int = 1000
     v31: Int = 1000
-    v32: Int = 1000
-    v33: Uniform = call Main.lambda(v30, v31, v30, v32) unwind [v30]
+    v32: Uniform = call Main.lambda(v29, v30, v29, v31) unwind [v29]
+    drop v32
+    v33: Heap = convert v29
+    v34: Uniform = ref.read v33
     drop v33
-    v34: Heap = convert v30
-    v35: Uniform = ref.read v34
-    drop v34
-    tail call Effect.Console.logShow$2(v35)
+    tail call Effect.Console.logShow$2(v34)
 
 function Main.fibonacci(v0: Int) -> Uniform
   b0():
@@ -155,27 +154,29 @@ function Effect.Exception.lambda$closure$2(v0: Heap) -> Uniform closure/0
     drop v0
     return v8
 
-function Data.Either.either(v0: &Heap, v1: &Heap) -> Uniform
+function Data.Either.either(v0: &Heap) -> Uniform
   b0():
-    v2: Int = tag v1
-    v3: Int = 0
-    v4: Boolean = integer.equal v2, v3
-    branch v4 b2 b1
+    v1: Int = tag v0
+    v2: Int = 0
+    v3: Boolean = integer.equal v1, v2
+    branch v3 b2 b1
   b1():
-    v8: Int = tag v1
-    v9: Int = 1
-    v10: Boolean = integer.equal v8, v9
-    branch v10 b4 b3
+    v7: Int = tag v0
+    v8: Int = 1
+    v9: Boolean = integer.equal v7, v8
+    branch v9 b4 b3
   b2():
-    v5: Uniform = field v1.0
-    v6: Heap = foreign Effect_Exception__message(v5)
-    v7: Uniform = convert v6
-    return v7
+    v4: Uniform = field v0.0
+    v5: Heap = foreign Effect_Exception__message(v4)
+    v6: Uniform = convert v5
+    return v6
   b3():
     fail "pattern match failure"
   b4():
-    v11: Uniform = field v1.0
-    tail call Data.Function.const(v0, v11)
+    v10: Uniform = field v0.0
+    v11: Heap = constant 2
+    v12: Uniform = convert v11
+    return v12
 
 function Main.lambda(v0: &Uniform, v1: Int, v2: &Uniform, v3: Int) -> Uniform
   b0():
@@ -209,12 +210,6 @@ function Effect.Console.logShow$2(v0: Uniform) -> Uniform
     v3: Uniform = foreign Effect_Console__log(v2) unwind [v2]
     drop v2
     return v3
-
-function Data.Function.const(v0: &Heap, v1: &Uniform) -> Uniform
-  b0():
-    v2: Uniform = convert v0
-    dup v2
-    return v2
 
 function Main.premature(v0: Int) -> Uniform
   b0():

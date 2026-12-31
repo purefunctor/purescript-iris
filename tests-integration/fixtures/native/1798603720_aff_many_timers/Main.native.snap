@@ -62,8 +62,8 @@ function closure(v0: Heap) -> Uniform closure/0
   b0():
     v1: Uniform = capture v0.0
     v2: Uniform = call Effect.Aff.launchAff(v1) unwind [v0]
-    v3: Uniform = call Data.Function.const(v2) unwind [v0, v2]
     drop v2
+    v3: Uniform = unit
     drop v0
     return v3
 
@@ -80,11 +80,6 @@ function Effect.Aff.launchAff(v0: &Uniform) -> Uniform
     drop v7
     v8: Uniform = convert v4
     return v8
-
-function Data.Function.const(v0: &Uniform) -> Uniform
-  b0():
-    v1: Uniform = unit
-    return v1
 
 function Effect.Aff.lambda$closure(v0: Heap, v1: Uniform) -> Uniform closure/1
   b0():
@@ -289,7 +284,7 @@ function Effect.Aff.delay(v0: Number) -> Uniform
 function Data.Functor.voidLeft(v0: Uniform, v1: Int) -> Uniform
   b0():
     v2: Uniform = convert v1
-    v3: Heap = closure Data.Function.const$closure$3/1 [v2]
+    v3: Heap = closure Data.Functor.lambda$closure$2/1 [v2]
     v4: Uniform = foreign Effect_Aff___map(v3, v0) unwind [v0, v3]
     drop v0
     drop v3
@@ -351,7 +346,7 @@ function Data.Functor.voidLeft$2(v0: &Uniform, v1: &Heap) -> Uniform
   b0():
     v2: Uniform = convert v1
     dup v2
-    v3: Heap = closure Data.Function.const$closure/1 [v2]
+    v3: Heap = closure Data.Functor.lambda$closure/1 [v2]
     v4: Uniform = foreign Effect_Aff___map(v3, v0) unwind [v3]
     drop v3
     return v4
@@ -366,7 +361,7 @@ function Main.lambda$closure$8(v0: Heap, v1: Uniform) -> Uniform closure/1
     drop v0
     return v5
 
-function Data.Function.const$closure(v0: Heap, v1: Uniform) -> Uniform closure/1
+function Data.Functor.lambda$closure(v0: Heap, v1: Uniform) -> Uniform closure/1
   b0():
     drop v1
     v2: Uniform = capture v0.0
@@ -516,14 +511,14 @@ function Effect.Aff.lambda$closure$7(v0: Heap) -> Uniform closure/0
 
 function Effect.Aff.lambda$closure$8(v0: Heap, v1: Uniform, v2: Uniform) -> Uniform closure/2
   b0():
-    v3: Heap = closure Data.Function.const$closure$2/1 [v2]
+    v3: Heap = closure Effect.Aff.lambda$closure$9/1 [v2]
     v4: Uniform = foreign Effect_Aff___catchError(v1, v3) unwind [v0, v1, v3]
     drop v1
     drop v3
     drop v0
     return v4
 
-function Data.Function.const$closure$2(v0: Heap, v1: Uniform) -> Uniform closure/1
+function Effect.Aff.lambda$closure$9(v0: Heap, v1: Uniform) -> Uniform closure/1
   b0():
     drop v1
     v2: Uniform = capture v0.0
@@ -540,7 +535,7 @@ function Effect.Aff._map$closure(v0: Heap, v1: Uniform, v2: Uniform) -> Uniform 
     drop v0
     return v4
 
-function Data.Function.const$closure$3(v0: Heap, v1: Uniform) -> Uniform closure/1
+function Data.Functor.lambda$closure$2(v0: Heap, v1: Uniform) -> Uniform closure/1
   b0():
     drop v1
     v2: Uniform = capture v0.0
@@ -557,7 +552,7 @@ function Effect.Aff._parAffApply$closure(v0: Heap, v1: Uniform, v2: Uniform) -> 
     drop v0
     return v3
 
-function Effect.Aff.lambda$closure$9(v0: Heap, v1: Uniform) -> Uniform closure/1
+function Effect.Aff.lambda$closure$10(v0: Heap, v1: Uniform) -> Uniform closure/1
   b0():
     v2: Uniform = foreign Effect_Aff___pure(v1) unwind [v0, v1]
     drop v1

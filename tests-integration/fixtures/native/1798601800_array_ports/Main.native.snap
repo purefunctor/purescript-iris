@@ -706,9 +706,9 @@ function Main.lambda$closure(v0: Heap) -> Uniform closure/0
     v518: Uniform = call Data.Show.lambda(v517) unwind [v0, v508, v516]
     v519: Heap = convert v518
     v520: Int = 3
-    v521: Uniform = call Data.Array.elem(v520, v2) unwind [v0, v508, v516, v519]
+    v553: Boolean = call Data.Array.elem(v520, v2) unwind [v0, v508, v516, v519]
+    v521: Uniform = convert v553
     v522: Boolean = convert v521
-    drop v521
     v523: Uniform = call Data.Show.lambda(v522) unwind [v0, v508, v516, v519]
     v524: Heap = convert v523
     v525: Heap = string.append v519, v524
@@ -953,10 +953,11 @@ function Data.Maybe.maybe$closure(v0: Heap, v1: Uniform) -> Uniform closure/1
     fail "pattern match failure"
   b4():
     v11: Uniform = field v2.0
-    unpack v2/1 keep [0]
+    drop v2
     v12: Boolean = true
+    v13: Uniform = convert v12
     drop v0
-    tail call Data.Function.const(v12, v11)
+    return v13
 
 function Main.lambda$closure$6(v0: Heap, v1: Uniform) -> Uniform closure/1
   b0():
@@ -1443,7 +1444,7 @@ function Data.Array.snoc(v0: Heap, v1: Int) -> Uniform
   b0():
     tail call Data.Array.ST.withArray(v0, v1)
 
-function Data.Array.elem(v0: Int, v1: &Heap) -> Uniform
+function Data.Array.elem(v0: Int, v1: &Heap) -> Boolean
   b0():
     v2: Heap = constant 10
     v3: Uniform = convert v2
@@ -1454,8 +1455,7 @@ function Data.Array.elem(v0: Int, v1: &Heap) -> Uniform
     v8: Heap = foreign Data_Array__findIndexImpl(v3, v5, v7, v1) unwind [v7]
     drop v7
     v9: Boolean = false
-    v10: Boolean = true
-    tail call Data.Maybe.maybe$2(v9, v10, v8)
+    tail call Data.Maybe.maybe$2(v9, v8)
 
 function Data.Maybe.maybe(v0: Int, v1: &Heap) -> Uniform
   b0():
@@ -1515,34 +1515,28 @@ function Data.Array.lambda$closure$4(v0: Heap, v1: Uniform) -> Uniform closure/1
     drop v0
     return v6
 
-function Data.Maybe.maybe$2(v0: Boolean, v1: Boolean, v2: Heap) -> Uniform
+function Data.Maybe.maybe$2(v0: Boolean, v1: Heap) -> Boolean
   b0():
-    v3: Int = tag v2
-    v4: Int = 0
-    v5: Boolean = integer.equal v3, v4
-    branch v5 b2 b1
+    v2: Int = tag v1
+    v3: Int = 0
+    v4: Boolean = integer.equal v2, v3
+    branch v4 b2 b1
   b1():
-    v7: Int = tag v2
-    v8: Int = 1
-    v9: Boolean = integer.equal v7, v8
-    branch v9 b4 b3
+    v6: Int = tag v1
+    v7: Int = 1
+    v8: Boolean = integer.equal v6, v7
+    branch v8 b4 b3
   b2():
-    drop v2
-    v6: Uniform = convert v0
-    return v6
+    drop v1
+    return v0
   b3():
-    drop v2
+    drop v1
     fail "pattern match failure"
   b4():
-    v10: Uniform = field v2.0
-    unpack v2/1 keep [0]
-    tail call Data.Function.const(v1, v10)
-
-function Data.Function.const(v0: Boolean, v1: Uniform) -> Uniform
-  b0():
+    v9: Uniform = field v1.0
     drop v1
-    v2: Uniform = convert v0
-    return v2
+    v10: Boolean = true
+    return v10
 
 function Data.Array.ST.withArray(v0: Heap, v1: Int) -> Uniform
   b0():

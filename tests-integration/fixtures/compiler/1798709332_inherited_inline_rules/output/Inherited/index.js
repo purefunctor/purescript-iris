@@ -1,16 +1,16 @@
-import * as Control_Apply from "../Control.Apply/index.js";
+import "../Control.Apply/index.js";
 import "../Data.Eq/index.js";
-import * as Data_Function from "../Data.Function/index.js";
+import "../Data.Function/index.js";
 import "../Data.HeytingAlgebra/index.js";
 import "../Data.Maybe/index.js";
-import * as Data_Ring from "../Data.Ring/index.js";
+import "../Data.Ring/index.js";
 import * as Data_Unit from "../Data.Unit/index.js";
 export function distance(project) {
-  return Data_Function.on(/* @__PURE__ */ Data_Ring.sub(Data_Ring.ringInt))(project);
+  return (x) => (y) => project(x) - project(y) | 0;
 }
 export function select(f) {
   return (g) => {
-    return /* @__PURE__ */ Control_Apply.apply(Control_Apply.applyFn)(f)(g);
+    return (x) => f(x)(g(x));
   };
 }
 export function staged(f) {

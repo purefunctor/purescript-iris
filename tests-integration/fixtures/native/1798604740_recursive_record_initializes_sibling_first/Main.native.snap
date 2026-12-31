@@ -26,22 +26,26 @@ function Main.main() -> Uniform
 function Main.make(v0: Int) -> Uniform
   b0():
     v1: Heap = constant 0
-    v2: Uniform = call Main.traced(v1, v0)
+    v10: Int = call Main.traced(v1, v0)
+    v2: Uniform = convert v10
     v3: Int = 2
     v4: Int = integer.multiply v0, v3
     v5: Heap = constant 1
-    v6: Uniform = call Main.traced(v5, v4) unwind [v2]
+    v11: Int = call Main.traced(v5, v4)
+    v6: Uniform = convert v11
     v7: Heap = constant 2
-    v8: Uniform = call Main.traced(v7, v0) unwind [v2, v6]
+    v12: Int = call Main.traced(v7, v0)
+    v8: Uniform = convert v12
     v9: Int = 3
     tail call Main.lambda(v9, v2, v6, v8)
 
-function Main.traced(v0: &Heap, v1: Int) -> Uniform
+function Main.traced(v0: &Heap, v1: Int) -> Int
   b0():
     v2: Uniform = foreign Effect_Console__log(v0)
-    tail call Control.Monad.lambda(v2, v1)
+    drop v2
+    return v1
 
-function Main.lambda(v0: Int, v1: Uniform, v2: Uniform, v3: Uniform) -> Uniform
+function Main.lambda(v0: Int, v1: &Uniform, v2: Uniform, v3: &Uniform) -> Uniform
   b0():
     v4: Int = 0
     v5: Boolean = integer.equal v0, v4
@@ -49,9 +53,7 @@ function Main.lambda(v0: Int, v1: Uniform, v2: Uniform, v3: Uniform) -> Uniform
   b1():
     drop v2
     v6: Int = convert v1
-    drop v1
     v7: Int = convert v3
-    drop v3
     v8: Int = integer.add v6, v7
     v9: Uniform = convert v8
     return v9
@@ -60,22 +62,18 @@ function Main.lambda(v0: Int, v1: Uniform, v2: Uniform, v3: Uniform) -> Uniform
     v11: Int = integer.subtract v0, v10
     tail call Main.lambda$2(v11, v1, v2, v3)
 
-function Main.lambda$2(v0: Int, v1: Uniform, v2: Uniform, v3: Uniform) -> Uniform
+function Main.lambda$2(v0: Int, v1: &Uniform, v2: Uniform, v3: &Uniform) -> Uniform
   b0():
     v4: Int = 0
     v5: Boolean = integer.equal v0, v4
     branch v5 b1 b2
   b1():
-    drop v1
-    drop v3
     return v2
   b2():
     v6: Int = 1
     v7: Int = integer.subtract v0, v6
-    dup v1
     dup v2
-    dup v3
-    v8: Uniform = call Main.lambda$2(v7, v1, v2, v3) unwind [v1, v2, v3]
+    v8: Uniform = call Main.lambda$2(v7, v1, v2, v3) unwind [v2]
     v9: Int = convert v8
     drop v8
     v10: Int = 0
@@ -85,17 +83,6 @@ function Main.lambda$2(v0: Int, v1: Uniform, v2: Uniform, v3: Uniform) -> Unifor
     v13: Int = integer.add v9, v12
     v14: Uniform = convert v13
     return v14
-
-function Control.Monad.lambda(v0: Uniform, v1: Int) -> Uniform
-  b0():
-    v3: Int = call Data.Function.const(v1, v0) unwind [v0]
-    drop v0
-    v2: Uniform = convert v3
-    return v2
-
-function Data.Function.const(v0: Int, v1: &Uniform) -> Int
-  b0():
-    return v0
 
 
 -- stdout

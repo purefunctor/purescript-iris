@@ -10,8 +10,8 @@ use crate::tree::{
 };
 
 use super::{
-    Environment, Evaluator, KnownTerm, Lambda, LocalBinding, Receiver, SharedValue, Value,
-    direct_projection, substitutable_projection,
+    Environment, Evaluator, InlineHint, KnownTerm, Lambda, LocalBinding, Receiver, SharedValue,
+    Value, direct_projection, substitutable_projection,
 };
 
 impl<Q> Evaluator<'_, '_, Q>
@@ -494,12 +494,14 @@ where
                 let reductions = self.reductions.get();
                 let callbacks = self.callbacks.get();
                 let forced = self.forced.get();
+                let preferred = self.preferred.get();
                 let simplified = self.simplified_match.get();
                 let expanded = self.expanded_match.get();
 
                 let value = self.evaluate(environment, id);
                 self.reductions.set(reductions);
                 self.callbacks.set(callbacks);
+                self.preferred.set(preferred);
 
                 if let Some(value) = value
                     && matches!(value.as_ref(), Value::Closure(_, _, 0, ..))
@@ -521,11 +523,16 @@ where
             | ExpressionKind::UncurriedApplication { synthetic: true, .. } => {
                 let original = Rc::new(Value::Original(id));
                 let reductions = self.reductions.get();
-                if let Some(value) = self.evaluate(environment, id) {
+                let preferred = self.preferred.get();
+                let value = self.evaluate(environment, id);
+                self.preferred.set(preferred);
+
+                if let Some(value) = value {
                     if self.stable(&value) {
                         self.reductions.set(reductions);
                         let value = match value.as_ref() {
-                            Value::Saved(_, inner) | Value::Method(0, inner) => Rc::clone(inner),
+                            Value::Saved(_, inner)
+                            | Value::Method(InlineHint::Explicit(0), inner) => Rc::clone(inner),
                             _ => value,
                         };
                         return Some(Rc::new(Value::Saved(original, value)));

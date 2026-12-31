@@ -437,35 +437,30 @@ function Data.String.CodeUnits.lambda(v0: &Heap, v1: &Heap) -> Boolean
     v5: Uniform = convert v4
     v6: Heap = foreign Data_String_CodeUnits___indexOf(v3, v5, v1, v0)
     v7: Boolean = false
-    v8: Boolean = true
-    tail call Data.Maybe.maybe(v7, v8, v6)
+    tail call Data.Maybe.maybe(v7, v6)
 
-function Data.Maybe.maybe(v0: Boolean, v1: Boolean, v2: Heap) -> Boolean
+function Data.Maybe.maybe(v0: Boolean, v1: Heap) -> Boolean
   b0():
-    v3: Int = tag v2
-    v4: Int = 0
-    v5: Boolean = integer.equal v3, v4
-    branch v5 b2 b1
+    v2: Int = tag v1
+    v3: Int = 0
+    v4: Boolean = integer.equal v2, v3
+    branch v4 b2 b1
   b1():
-    v7: Int = tag v2
-    v8: Int = 1
-    v9: Boolean = integer.equal v7, v8
-    branch v9 b4 b3
+    v6: Int = tag v1
+    v7: Int = 1
+    v8: Boolean = integer.equal v6, v7
+    branch v8 b4 b3
   b2():
-    drop v2
-    return v0
-  b3():
-    drop v2
-    fail "pattern match failure"
-  b4():
-    v10: Uniform = field v2.0
-    unpack v2/1 keep [0]
-    tail call Data.Function.const(v1, v10)
-
-function Data.Function.const(v0: Boolean, v1: Uniform) -> Boolean
-  b0():
     drop v1
     return v0
+  b3():
+    drop v1
+    fail "pattern match failure"
+  b4():
+    v9: Uniform = field v1.0
+    drop v1
+    v10: Boolean = true
+    return v10
 
 
 -- stdout

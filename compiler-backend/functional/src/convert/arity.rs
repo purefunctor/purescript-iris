@@ -4,7 +4,8 @@ use rustc_hash::{FxHashMap, FxHashSet};
 
 use crate::optimize::{for_each_expression_child, local_uses};
 use crate::tree::{
-    Declaration, DeclarationKind, ExpressionKind, Global, GlobalId, PatternKind, Storage,
+    Declaration, DeclarationKind, ExpressionKind, Global, GlobalId, InlineHint, PatternKind,
+    Storage,
 };
 
 use super::inline::call;
@@ -12,7 +13,7 @@ use super::inline::call;
 pub fn optimize(
     storage: &mut Storage,
     declarations: &mut Vec<Declaration>,
-    directives: &FxHashMap<GlobalId, usize>,
+    directives: &FxHashMap<GlobalId, InlineHint>,
     foreign_references: &FxHashSet<GlobalId>,
     mut unused_closures: FxHashMap<GlobalId, usize>,
 ) {
@@ -27,7 +28,7 @@ pub fn optimize(
         let id = declaration.global.id;
         if declaration.exported
             || declaration.recursive_group.is_some()
-            || directives.contains_key(&id)
+            || matches!(directives.get(&id), Some(InlineHint::Explicit(_)))
         {
             continue;
         }

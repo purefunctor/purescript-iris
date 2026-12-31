@@ -351,7 +351,7 @@ function Main.insertThenDelete(v0: Int) -> Uniform
     v20: Int = integer.add v9, v19
     jump b4(v20)
 
-function Data.Function.const$closure(v0: Heap, v1: Uniform) -> Uniform closure/1
+function Data.Maybe.lambda$closure$2(v0: Heap, v1: Uniform) -> Uniform closure/1
   b0():
     drop v1
     v2: Boolean = false
