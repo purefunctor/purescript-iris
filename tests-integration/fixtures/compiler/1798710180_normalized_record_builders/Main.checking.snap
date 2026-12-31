@@ -1,0 +1,50 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Terms
+adjust :: (Prim.Int -> Prim.Int) -> { x :: Prim.Int } -> { x :: Prim.Int, y :: Prim.Int }
+capture :: { x :: Prim.Int } -> { x :: Data.Unit.Unit -> Prim.Int, y :: Prim.Int }
+direct :: (Prim.Int -> Prim.Int) -> Prim.Int
+detached :: (Prim.Int -> Prim.Int) -> Prim.Int
+options :: Prim.Int -> { port :: Prim.Int, secure :: Prim.Boolean }
+overridden :: Prim.Int -> { port :: Prim.Int }
+literalTotal :: Prim.Int -> Prim.Int
+sourceTotal :: { x :: Prim.Int } -> Prim.Int
+reshape :: Prim.Int -> { y :: Prim.Int }
+reshapeUnknown :: Prim.Int -> { x :: Prim.Int } -> { y :: Prim.Int }
+overwrite :: (Prim.Int -> Prim.Int) -> (Prim.Int -> Prim.Int) -> { x :: Prim.Int, y :: Prim.Int }
+overwriteTwice :: (Prim.Int -> Prim.Int) -> Prim.Int -> { x :: Prim.Int }
+overwriteInput :: (Prim.Int -> Prim.Int) -> Prim.Int -> { x :: Prim.Int }
+discardHooks ::
+  (Prim.Int -> Prim.Int) -> Prim.Int -> Prim.Int -> { count :: Prim.Int, port :: Prim.Int }
+discardRecursive ::
+  (Prim.Int -> Prim.Int) -> Prim.Int -> Prim.Int -> { count :: Prim.Int, port :: Prim.Int }
+initial :: Prim.Int
+initialHooks :: Prim.Array (Prim.Int -> Prim.Int)
+discardGlobal :: Prim.Int -> { count :: Prim.Int, port :: Prim.Int }
+hook :: Prim.Int -> Prim.Int
+discardNamed :: Prim.Int -> Prim.Int
+discardImported :: Prim.Int -> Prim.Int
+runHook :: forall @a. Main.Hook a => a -> a
+discardMethod :: Prim.Int -> Prim.Int
+defaultValue :: forall @a. Main.Default a => a
+discardDefault :: Prim.Int -> Prim.Int
+beside :: (Prim.Int -> Prim.Int) -> (Prim.Int -> Prim.Int -> Prim.Int) -> Prim.Int -> Prim.Int
+ordered ::
+  (Prim.Int -> Prim.Int -> Prim.Int) ->
+  (Prim.Int -> { x :: Prim.Int }) ->
+  { x :: Prim.Int, y :: Prim.Int }
+
+Types
+Hook :: Prim.Type -> Prim.Constraint
+Default :: Prim.Type -> Prim.Constraint
+
+Classes
+class forall (a :: Prim.Type). Main.Hook a
+  runHook :: forall @a. Main.Hook a => a -> a
+class forall (a :: Prim.Type). Main.Default a
+  defaultValue :: forall @a. Main.Default a => a
+
+Instances
+instance Main.Hook Prim.Int
+instance Main.Default Prim.Int
