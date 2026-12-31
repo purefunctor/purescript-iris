@@ -1,10 +1,7 @@
 ---
 source: tests-integration/src/fixtures.rs
 ---
-@export direct = \x%0:Unboxed(Int) ->
-  let
-    inspect%4:Heap = inspect
-  in inspect%4:Heap x%0:Unboxed(Int)
+@export direct = \x%0:Unboxed(Int) -> inspect x%0:Unboxed(Int)
 
 @export local = inspectAlias
 
@@ -13,4 +10,4 @@ source: tests-integration/src/fixtures.rs
     inspect%3:Heap = inspect
   in inspect%3:Heap x%1:Unboxed(Int)
 
-@export increment = \x%2:Unboxed(Int) -> incrementAlias x%2:Unboxed(Int)
+@export increment = \x%2:Unboxed(Int) -> integer.add x%2:Unboxed(Int) 1

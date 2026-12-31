@@ -742,8 +742,16 @@ where
             _ => return None,
         };
 
-        if selection && !matches!(result.as_ref(), Value::Method(minimum, _) if arity >= *minimum) {
-            return None;
+        if selection {
+            let Value::Method(minimum, member) = result.as_ref() else { return None };
+            if arity < *minimum {
+                return None;
+            }
+
+            if matches!(member.as_ref(), Value::Global(_)) && self.stable(member) {
+                self.forced.set(true);
+                return Some(Rc::clone(member));
+            }
         }
 
         if self.definitions.closure_uses.contains_key(&global.id)
