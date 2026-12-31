@@ -1,0 +1,39 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Terms
+scale :: forall @a. Main.Scale a => Prim.Int -> Prim.Int -> a
+micrometers :: forall @a. Main.Distance a => Prim.Int -> a
+millimeters :: forall @a. Main.Distance a => Prim.Int -> a
+centimeters :: forall @a. Main.Distance a => Prim.Int -> a
+meters :: forall @a. Main.Distance a => Prim.Int -> a
+kilometers :: forall @a. Main.Distance a => Prim.Int -> a
+inches :: forall @a. Main.Distance a => Prim.Int -> a
+feet :: forall @a. Main.Distance a => Prim.Int -> a
+yards :: forall @a. Main.Distance a => Prim.Int -> a
+miles :: forall @a. Main.Distance a => Prim.Int -> a
+nauticalMiles :: forall @a. Main.Distance a => Prim.Int -> a
+distance :: Prim.Int -> Prim.Int
+
+Types
+Scale :: Prim.Type -> Prim.Constraint
+Distance :: Prim.Type -> Prim.Constraint
+
+Classes
+class forall (a :: Prim.Type). Main.Scale a
+  scale :: forall @a. Main.Scale a => Prim.Int -> Prim.Int -> a
+class forall (a :: Prim.Type). Main.Distance a
+  micrometers :: forall @a. Main.Distance a => Prim.Int -> a
+  millimeters :: forall @a. Main.Distance a => Prim.Int -> a
+  centimeters :: forall @a. Main.Distance a => Prim.Int -> a
+  meters :: forall @a. Main.Distance a => Prim.Int -> a
+  kilometers :: forall @a. Main.Distance a => Prim.Int -> a
+  inches :: forall @a. Main.Distance a => Prim.Int -> a
+  feet :: forall @a. Main.Distance a => Prim.Int -> a
+  yards :: forall @a. Main.Distance a => Prim.Int -> a
+  miles :: forall @a. Main.Distance a => Prim.Int -> a
+  nauticalMiles :: forall @a. Main.Distance a => Prim.Int -> a
+
+Instances
+instance Main.Scale Prim.Int
+instance forall a. Main.Scale a => Main.Distance a

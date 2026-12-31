@@ -1,0 +1,10 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+@export foreign run
+
+@export foreign prepare
+
+@export deferred = effect.uncurried.call run((mkFn2 (sub ringInt)))
+
+@export strict = effect.uncurried.call run((prepare 5))

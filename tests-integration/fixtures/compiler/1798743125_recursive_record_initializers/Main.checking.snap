@@ -1,0 +1,8 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Terms
+deferred :: Library.Counter
+strict :: Library.Knot
+
+Types

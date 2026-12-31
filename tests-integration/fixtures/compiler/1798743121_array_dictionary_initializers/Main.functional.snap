@@ -1,0 +1,15 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+@export describe = show
+  (showArray
+    (showRecord
+      <trivial evidence>
+      <trivial evidence>
+      (showRecordFieldsConsNil (symbol "items") (showArray showInt))))
+
+@export same = eq
+  (eqArray
+    (eqRec
+      <trivial evidence>
+      (eqRowCons eqRowNil <trivial evidence> (symbol "items") (eqArray eqInt))))
