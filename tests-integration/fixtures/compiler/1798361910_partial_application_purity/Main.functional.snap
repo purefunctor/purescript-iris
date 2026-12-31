@@ -14,3 +14,39 @@ source: tests-integration/src/fixtures.rs
 @export shared = let
   x%0:Unboxed(Int) = observe 13
 in integer.add x%0:Unboxed(Int) x%0:Unboxed(Int)
+
+@export sharedPair = let
+  f%1:Heap = pair 17
+in { a: f%1:Heap, b: f%1:Heap }
+
+@export factory = \n%3:Unboxed(Int) ->
+  {
+    run: \x%2:Unboxed(Int) -> integer.add n%3:Unboxed(Int) x%2:Unboxed(Int),
+    value: observe n%3:Unboxed(Int)
+  }
+
+@export strictFields = factory 19
+
+@export render = \showADict%4:Heap ->
+  \value%5:Uniform -> string.append "week: " (show showADict%4:Heap value%5:Uniform)
+
+@export describe = render
+  (showRecord
+    <trivial evidence>
+    <trivial evidence>
+    (uncurried.call $build0("fri",
+      (uncurried.call $build0("mon",
+        (uncurried.call $build0("sat",
+          (uncurried.call $build0("sun",
+            (uncurried.call $build0("thu",
+              (uncurried.call $build0("tue",
+                (showRecordFieldsConsNil (symbol "wed") showInt),
+                showInt)),
+              showInt)),
+            showInt)),
+          showInt)),
+        showInt)),
+      showInt)))
+
+$build0 = uncurried \arg%6:Heap, arg%7:Heap, arg%8:Heap ->
+  showRecordFieldsCons { reflectSymbol: \_ -> arg%6:Heap } arg%7:Heap arg%8:Heap
