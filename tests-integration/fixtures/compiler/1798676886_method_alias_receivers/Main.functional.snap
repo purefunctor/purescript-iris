@@ -7,21 +7,23 @@ source: tests-integration/src/fixtures.rs
 
 @export detached = \x%1:Unboxed(Int) ->
   let
-    inspect%11:Heap = inspect
-  in inspect%11:Heap x%1:Unboxed(Int)
+    inspect%12:Heap = inspect
+  in inspect%12:Heap x%1:Unboxed(Int)
 
 @export increment = \x%2:Unboxed(Int) -> integer.add x%2:Unboxed(Int) 1
 
-@export hidden = \x%3:Unboxed(Int) -> privateInspect x%3:Unboxed(Int)
+@export hidden = \x%3:Unboxed(Int) -> hiddenAlias x%3:Unboxed(Int)
 
-@export external = \x%4:Unboxed(Int) -> inspect x%4:Unboxed(Int)
+@export external = \x%4:Unboxed(Int) -> externalAlias x%4:Unboxed(Int)
 
-@export ordinary = \x%5:Unboxed(Int) -> inspect x%5:Unboxed(Int)
+@export ordinary = \x%5:Unboxed(Int) -> ordinaryAlias x%5:Unboxed(Int)
 
 @export alias = inspect
 
 @export caseArgument = \x%6:Unboxed(Int) ->
-  inspect
+  let
+    inspect%11:Heap = inspect
+  in inspect%11:Heap
     (case x%6:Unboxed(Int) of
       0 ->
         1
@@ -30,8 +32,8 @@ source: tests-integration/src/fixtures.rs
 
 @export step = \n%7:Unboxed(Int) -> integer.multiply n%7:Unboxed(Int) 3
 
-@export named = \n%8:Unboxed(Int) -> withOps { step: step } n%8:Unboxed(Int)
+@export named = \n%8:Unboxed(Int) -> integer.add (integer.multiply n%8:Unboxed(Int) 3) 1
 
-@export imported = \n%9:Unboxed(Int) -> withOps { step: increment } n%9:Unboxed(Int)
+@export imported = \n%9:Unboxed(Int) -> integer.add (integer.add n%9:Unboxed(Int) 1) 1
 
 @export foreignStep = \n%10:Unboxed(Int) -> withOps { step: inspect } n%10:Unboxed(Int)

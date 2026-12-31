@@ -14,8 +14,7 @@ export function literalUnionFn(value) {
   };
 }
 export function unionWithLiteral(right) {
-  const unsafeUnionFn = Record_Unsafe_Union.unsafeUnionFn;
-  return unsafeUnionFn({
+  return Record_Unsafe_Union.unsafeUnionFn({
     x: 1 | 0,
     y: 2 | 0
   }, right);

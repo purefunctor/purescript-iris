@@ -1758,6 +1758,13 @@ impl functional::ExternalQueries for QueryEngine {
 
         Ok(module.constants.contains(name))
     }
+
+    fn foreign_ignores_receiver(&self, file_id: FileId, name: &str) -> QueryResult<bool> {
+        let Some(id) = self.foreign_file(file_id) else { return Ok(false) };
+        let Some(module) = self.foreign_module(id)? else { return Ok(false) };
+
+        Ok(module.receiver_independent.contains(name))
+    }
 }
 
 impl javascript::ExternalQueries for QueryEngine {

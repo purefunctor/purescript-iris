@@ -10,8 +10,8 @@ use crate::tree::{
 };
 
 use super::{
-    Environment, Evaluator, KnownTerm, Lambda, LocalBinding, SharedValue, Value, direct_projection,
-    substitutable_projection,
+    Environment, Evaluator, KnownTerm, Lambda, LocalBinding, Receiver, SharedValue, Value,
+    direct_projection, substitutable_projection,
 };
 
 impl<Q> Evaluator<'_, '_, Q>
@@ -50,9 +50,9 @@ where
             if super::file(global.id) != source {
                 self.qualified.borrow_mut().push(Rc::clone(&function));
             }
-        } else if self.forced.get()
-            && matches!(function.as_ref(), Value::Global(_))
+        } else if let Value::Global(global) = function.as_ref()
             && direct_projection(storage, head)
+            && self.changes_receiver(global, Receiver::Record)
         {
             return None;
         }

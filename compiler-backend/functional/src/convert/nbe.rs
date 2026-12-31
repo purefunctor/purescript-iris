@@ -135,6 +135,13 @@ enum Lambda {
     Uncurried,
 }
 
+#[derive(PartialEq)]
+enum Receiver {
+    Detached,
+    Namespace(FileId),
+    Record,
+}
+
 fn file(id: GlobalId) -> FileId {
     match id {
         GlobalId::Term(file, _)
@@ -416,7 +423,6 @@ where
             }
 
             if entry.callee
-                && evaluator.forced.get()
                 && let Some(value) = &normal
                 && evaluator.needs_detachment(value)
             {

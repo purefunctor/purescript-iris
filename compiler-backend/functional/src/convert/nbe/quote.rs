@@ -10,7 +10,7 @@ use crate::tree::{
 };
 
 use super::super::inline::call;
-use super::{Environment, Evaluator, Lambda, LocalBinding, SharedValue, Value, file};
+use super::{Environment, Evaluator, Lambda, LocalBinding, Receiver, SharedValue, Value, file};
 
 fn case_cost(arms: usize) -> usize {
     6 + 4 * arms
@@ -353,25 +353,54 @@ where
 
     pub fn needs_detachment(&self, value: &SharedValue) -> bool {
         let Value::Global(global) = value.as_ref() else { return false };
-        if file(global.id) == self.context.file_id || self.is_qualified(value) {
-            return false;
-        }
+        file(global.id) != self.context.file_id
+            && !self.is_qualified(value)
+            && self.changes_receiver(global, Receiver::Detached)
+    }
 
+    pub fn changes_receiver(&self, global: &Global, receiver: Receiver) -> bool {
         let mut id = global.id;
         for _ in self.depth.get()..48 {
-            let Some(module) = self.module(file(id)) else { return true };
+            let module = if file(id) == self.context.file_id {
+                None
+            } else {
+                let Some(module) = self.module(file(id)) else { return true };
+                Some(module)
+            };
+            let (declarations, storage) = match &module {
+                Some(module) => (module.declarations.as_ref(), &module.storage),
+                None => (self.definitions.local, &self.context.storage),
+            };
             let indices = self.definitions.indices.borrow();
-            let Some(declaration) =
-                indices.get(&id).and_then(|&index| module.declarations.get(index))
+            let Some(declaration) = indices.get(&id).and_then(|&index| declarations.get(index))
             else {
                 return true;
             };
-            if id == global.id && !declaration.exported {
-                return false;
+
+            if id == global.id {
+                let target = if module.is_some() && declaration.exported {
+                    Receiver::Namespace(file(id))
+                } else {
+                    Receiver::Detached
+                };
+                if receiver == target {
+                    return false;
+                }
+            }
+
+            if let DeclarationKind::Foreign { .. } = declaration.kind {
+                let name = &declaration.global.item_name;
+                return match self.context.queries.foreign_ignores_receiver(file(id), name) {
+                    Ok(independent) => !independent,
+                    Err(error) => {
+                        self.definitions.error.replace(Some(error));
+                        true
+                    }
+                };
             }
 
             let DeclarationKind::Value(root) = declaration.kind else { return true };
-            match &module.storage[root].kind {
+            match &storage[root].kind {
                 ExpressionKind::Abstraction { .. }
                 | ExpressionKind::UncurriedAbstraction { .. } => return false,
                 ExpressionKind::Global { global } => id = global.id,
@@ -383,10 +412,6 @@ where
     }
 
     fn detach_call(&self, mut call: Value) -> Option<Value> {
-        if !self.forced.get() && matches!(call, Value::Call { uncurried: false, .. }) {
-            return Some(call);
-        }
-
         let (function, origin) = match &mut call {
             Value::Call { function, origin, .. } | Value::EffectCall(function, _, origin) => {
                 (function, *origin)

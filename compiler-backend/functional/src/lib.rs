@@ -20,4 +20,6 @@ pub trait ExternalQueries {
     fn functional(&self, file_id: FileId) -> QueryResult<ModuleResult<Arc<tree::Module>>>;
 
     fn foreign_constant(&self, file_id: FileId, name: &str) -> QueryResult<bool>;
+
+    fn foreign_ignores_receiver(&self, file_id: FileId, name: &str) -> QueryResult<bool>;
 }
