@@ -2,7 +2,8 @@ use std::sync::Arc;
 
 use crate::tree::{
     Binding, CaseAlternative, EffectExpression, ExpressionId, ExpressionKind, Field, Global,
-    Literal, Parameter, PatternKind, RecordField, Representation, SynthesizedEvidence,
+    Literal, Parameter, PatternKind, RecordField, RecordUpdate, Representation,
+    SynthesizedEvidence,
 };
 
 use super::{Context, ConversionResult, Lambda, SharedValue, Value, file};
@@ -113,6 +114,28 @@ where
             });
             ExpressionKind::Record { fields: fields.collect::<ConversionResult<_>>()? }
         }
+        Value::Update(record, fields) => {
+            let record = match record {
+                Some(record) => emit(context, record)?,
+                None => context.expression(ExpressionKind::Record { fields: Arc::from([]) }),
+            };
+            let updates = fields.iter().map(|(field, value)| {
+                Ok(RecordUpdate::Leaf {
+                    field: Field::clone(field),
+                    expression: emit(context, value)?,
+                })
+            });
+            ExpressionKind::RecordUpdate {
+                record,
+                updates: updates.collect::<ConversionResult<_>>()?,
+            }
+        }
+        Value::Write(record, field, value) => {
+            let record = emit(context, record)?;
+            let expression = emit(context, value)?;
+            let write = RecordUpdate::Write { field: Field::clone(field), expression };
+            ExpressionKind::RecordUpdate { record, updates: Arc::from([write]) }
+        }
         Value::Array(items) => ExpressionKind::Array {
             elements: items
                 .iter()
@@ -206,6 +229,7 @@ where
         Value::Closure(..)
         | Value::BindWith(..)
         | Value::Void(None, _)
+        | Value::Building(..)
         | Value::Saved(..)
         | Value::Method(..)
         | Value::DirectProjection(_)

@@ -159,7 +159,10 @@ impl<'a> Printer<'a, '_> {
                 self.braced(fields)
             }
             ExpressionKind::RecordUpdate { record, updates } => {
-                let record = self.expression_at(*record, ExpressionPrecedence::Atom);
+                let record = match &self.module.storage[*record].kind {
+                    ExpressionKind::Record { fields } if fields.is_empty() => self.arena.text("{}"),
+                    _ => self.expression_at(*record, ExpressionPrecedence::Atom),
+                };
                 let updates = updates.iter().map(|update| self.record_update(update));
                 let updates = self.braced(updates);
                 record.append(self.arena.space()).append(updates)
@@ -491,11 +494,14 @@ impl<'a> Printer<'a, '_> {
 
     fn record_update(&self, update: &RecordUpdate) -> Doc<'a> {
         match update {
-            RecordUpdate::Leaf { field, expression } => {
+            RecordUpdate::Leaf { field, expression }
+            | RecordUpdate::Write { field, expression } => {
+                let operator =
+                    if matches!(update, RecordUpdate::Write { .. }) { ":=" } else { "=" };
                 let field = self.field(field);
                 let expression = self.expression(*expression);
                 let expression = self.arena.line().append(expression).nest(2);
-                self.arena.text(format!("{field} =")).append(expression).group()
+                self.arena.text(format!("{field} {operator}")).append(expression).group()
             }
             RecordUpdate::Branch { field, updates } => {
                 let field = self.field(field);

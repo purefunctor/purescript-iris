@@ -7,15 +7,24 @@ export function options(n) {
   return Record_Builder.buildFromScratch(Library.options(n));
 }
 export function merged(n) {
-  return Record_Unsafe_Union.unsafeUnionFn(Library.withY(n)(Record_Builder_copyRecord({ x: 3 | 0 })), { y: 5 | 0 });
+  return Record_Unsafe_Union.unsafeUnionFn({
+    x: 3 | 0,
+    y: n
+  }, { y: 5 | 0 });
 }
 export function withLiteral(k) {
   return (n) => {
-    return k(Library.withY(8 | 0)(Record_Builder_copyRecord({ x: n })));
+    return k({
+      x: n,
+      y: 8 | 0
+    });
   };
 }
 export function withSource(k) {
   return (source) => {
-    return k(Library.withY(8 | 0)(Record_Builder_copyRecord(source)));
+    const record = Record_Builder_copyRecord(source);
+    record.y = 8 | 0;
+    const $result = record;
+    return k($result);
   };
 }

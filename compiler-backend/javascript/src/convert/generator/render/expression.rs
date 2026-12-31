@@ -276,12 +276,7 @@ impl Generator<'_> {
                 Ok(RenderedExpression { value, pending_evaluation: true })
             }
             ExpressionKind::Record { fields } => {
-                let items = fields.iter().map(SequenceItem::Field);
-                let values = self.render_sequence(tree, writer, items, "$field", context)?;
-                let properties = fields.iter().zip(values).map(|(field, value)| {
-                    ObjectProperty::Field { name: field.field.name.clone(), value }
-                });
-                let value = tree.object(properties.collect_vec());
+                let value = self.record_literal(tree, writer, fields, context)?;
                 Ok(RenderedExpression { value, pending_evaluation: true })
             }
             ExpressionKind::Construct { constructor, arguments } => {
@@ -914,6 +909,7 @@ impl Generator<'_> {
             RecordUpdate::Leaf { expression, .. } => {
                 self.expression_rendering_is_eager(*expression, context)
             }
+            RecordUpdate::Write { .. } => true,
             RecordUpdate::Branch { updates, .. } => {
                 self.record_updates_rendering_is_eager(updates, context)
             }
@@ -964,6 +960,22 @@ impl Generator<'_> {
         tree.identifier(name)
     }
 
+    fn record_literal<'t>(
+        &self,
+        tree: &mut Tree<'t>,
+        writer: &mut Writer<'t>,
+        fields: &[RecordField],
+        context: &mut FunctionContext,
+    ) -> ModuleResult<ExpressionId> {
+        let items = fields.iter().map(SequenceItem::Field);
+        let values = self.render_sequence(tree, writer, items, "$field", context)?;
+        let properties = fields
+            .iter()
+            .zip(values)
+            .map(|(field, value)| ObjectProperty::Field { name: field.field.name.clone(), value });
+        Ok(tree.object(properties.collect_vec()))
+    }
+
     fn record_update_expression<'t>(
         &self,
         tree: &mut Tree<'t>,
@@ -972,9 +984,38 @@ impl Generator<'_> {
         updates: &[RecordUpdate],
         context: &mut FunctionContext,
     ) -> ModuleResult<ExpressionId> {
-        let record = self.rendered_expression(tree, writer, record, context)?;
-        let record_is_reusable = rendered_expression_is_reusable(tree, &record);
-        self.record_updates(tree, writer, record.value, record_is_reusable, updates, context)
+        if let ExpressionKind::Record { fields } = &self.module.storage[record].kind
+            && fields.is_empty()
+        {
+            let fields = updates.iter().map(|update| {
+                let RecordUpdate::Leaf { field, expression } = update else { return None };
+                Some(RecordField { field: field.clone(), expression: *expression })
+            });
+
+            if let Some(fields) = fields.collect::<Option<Vec<_>>>() {
+                return self.record_literal(tree, writer, &fields, context);
+            }
+        }
+
+        let source = self.rendered_expression(tree, writer, record, context)?;
+        let reusable = rendered_expression_is_reusable(tree, &source);
+
+        if let [RecordUpdate::Write { field, expression }] = updates {
+            let record = if reusable {
+                source.value
+            } else {
+                self.materialize_value(tree, writer, source.value, "$record", context)
+            };
+
+            let value = self.rendered_expression(tree, writer, *expression, context)?;
+            let source = tree.duplicate(&record);
+            let target = tree.member(source, field.name.as_str());
+            let assignment = tree.assignment(target, value.value);
+            writer.expression_statement(tree, assignment);
+            return Ok(record);
+        }
+
+        self.record_updates(tree, writer, source.value, reusable, updates, context)
     }
 
     fn record_updates<'t>(
@@ -1004,7 +1045,8 @@ impl Generator<'_> {
                 properties.push(ObjectProperty::Spread(value));
             }
             match update {
-                RecordUpdate::Leaf { field, expression } => {
+                RecordUpdate::Leaf { field, expression }
+                | RecordUpdate::Write { field, expression } => {
                     let value = self.rendered_expression(tree, writer, *expression, context)?;
                     properties.push(ObjectProperty::Field {
                         name: field.name.clone(),
@@ -1238,7 +1280,15 @@ pub fn render_let(
                 )?;
             }
             _ => {
+                let write = matches!(&generator.module.storage[value].kind,
+                    ExpressionKind::RecordUpdate { updates, .. } if matches!(updates.as_ref(), [RecordUpdate::Write { .. }])
+                );
                 let value = generator.expression_value(tree, writer, value, context)?;
+                if write && let Some(record) = tree.expression_identifier(&value) {
+                    context.bind_direct(&binding.parameter, record.into());
+                    continue;
+                }
+
                 writer.constant(tree, &name, value, false);
                 context.bind_direct(&binding.parameter, name);
             }

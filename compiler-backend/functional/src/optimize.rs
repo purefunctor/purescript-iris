@@ -950,7 +950,9 @@ fn try_for_each_update_child<Error>(
             continue;
         };
         match update {
-            RecordUpdate::Leaf { expression, .. } => visit(*expression)?,
+            RecordUpdate::Leaf { expression, .. } | RecordUpdate::Write { expression, .. } => {
+                visit(*expression)?;
+            }
             RecordUpdate::Branch { updates, .. } => pending.push(updates.iter()),
         }
     }

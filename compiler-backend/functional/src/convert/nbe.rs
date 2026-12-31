@@ -1,5 +1,6 @@
 mod apply;
 mod branch;
+mod builder;
 mod emit;
 mod evaluate;
 mod primitive;
@@ -89,6 +90,9 @@ enum Value {
         origin: Option<Origin>,
     },
     Record(Vec<(Field, SharedValue)>),
+    Building(SharedValue),
+    Update(Option<SharedValue>, Vec<(Field, SharedValue)>),
+    Write(SharedValue, Field, SharedValue),
     Array(Vec<SharedValue>),
     Construct(Global, Vec<SharedValue>),
     Project(SharedValue, Field),
@@ -250,6 +254,9 @@ struct Evaluator<'a, 'c, Q> {
     call_origin: Cell<Option<Origin>>,
     forced: Cell<bool>,
     preferred: Cell<bool>,
+    builder_seen: Cell<bool>,
+    specialize_builders: bool,
+    built_record: Cell<bool>,
     reductions: Cell<usize>,
     callbacks: Cell<usize>,
     recursive_worker: bool,
@@ -401,6 +408,9 @@ where
                 call_origin: Cell::new(None),
                 forced: Cell::new(false),
                 preferred: Cell::new(false),
+                builder_seen: Cell::new(false),
+                specialize_builders: false,
+                built_record: Cell::new(false),
                 reductions: Cell::new(0),
                 callbacks: Cell::new(0),
                 recursive_worker: entry.recursive_worker,
@@ -422,6 +432,17 @@ where
             if normal.is_none() && evaluator.expanded_match.get() {
                 evaluator = new_evaluator(false);
                 normal = evaluator.normal_form(id, round == 0, generated, position);
+            }
+
+            if evaluator.builder_seen.get() {
+                let mut builder = new_evaluator(evaluator.expand_matches);
+                builder.specialize_builders = true;
+                if let Some(record) = builder.normal_form(id, round == 0, generated, position)
+                    && builder.built_record.get()
+                {
+                    evaluator = builder;
+                    normal = Some(record);
+                }
             }
 
             if entry.callee
@@ -815,6 +836,7 @@ where
                 | Value::Construct(..)
                 | Value::Array(_)
                 | Value::Record(_)
+                | Value::Update(None, _)
                 | Value::Trivial
                 | Value::Evidence(_)
         ) {
@@ -830,7 +852,7 @@ where
         drop(shared);
 
         match value.as_ref() {
-            Value::Record(fields) => {
+            Value::Record(fields) | Value::Update(None, fields) => {
                 for (_, item) in fields {
                     self.protect(item, level)?;
                 }
@@ -938,6 +960,9 @@ where
             }
             Value::Saved(_, _) => true,
             Value::Method(_, member) => self.stable(member),
+            Value::Update(None, fields) if self.specialize_builders => {
+                shared() || fields.iter().all(|(_, value)| self.stable(value))
+            }
             Value::Record(fields) => shared() || fields.iter().all(|(_, value)| self.stable(value)),
             Value::Construct(_, arguments) | Value::Array(arguments) => {
                 shared() || arguments.iter().all(|value| self.stable(value))
@@ -959,6 +984,10 @@ where
             value = Rc::clone(body);
         }
 
+        if matches!(value.as_ref(), Value::Building(..)) {
+            return Some(value);
+        }
+
         if self.stable(&value) {
             self.protect(&value, self.level.get())?;
             return Some(value);
@@ -969,7 +998,9 @@ where
             return Some(Rc::new(Value::Saved(local, value)));
         }
 
-        if let Some(fields) = value.dictionary() {
+        if let Value::Record(fields) = value.as_ref()
+            && value.dictionary().is_some()
+        {
             let members = fields.iter().map(|(field, value)| {
                 let member = self.strict(
                     Rc::clone(value),
@@ -980,9 +1011,9 @@ where
                 )?;
                 Some((Field::clone(field), member))
             });
-            let dictionary = Rc::new(Value::Record(members.collect::<Option<_>>()?));
-            self.protect(&dictionary, self.level.get())?;
-            return Some(dictionary);
+            let record = Rc::new(Value::Record(members.collect::<Option<_>>()?));
+            self.protect(&record, self.level.get())?;
+            return Some(record);
         }
 
         self.capture(value, name, representation, origin, lets)

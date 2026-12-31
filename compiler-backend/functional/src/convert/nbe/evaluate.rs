@@ -166,7 +166,7 @@ where
                 let mut values = Vec::with_capacity(arguments.len());
 
                 for &argument in arguments {
-                    let value = if input {
+                    let value = if input && !self.specialize_builders {
                         self.argument(environment, argument)?
                     } else {
                         self.evaluate(environment, argument)?
@@ -229,6 +229,25 @@ where
             }
             ExpressionKind::RecordUpdate { record, updates } => {
                 let record = self.evaluate(environment, *record)?;
+                if let [RecordUpdate::Write { field, expression }] = updates.as_ref()
+                    && matches!(record.as_ref(), Value::Local(..))
+                {
+                    let value = self.evaluate(environment, *expression)?;
+                    return Some(Rc::new(Value::Write(record, Field::clone(field), value)));
+                }
+
+                let empty = matches!(record.as_ref(), Value::Record(fields) if fields.is_empty());
+                if empty || matches!(record.as_ref(), Value::Global(_)) {
+                    let base = (!empty).then_some(record);
+                    let fields = updates.iter().map(|update| {
+                        let RecordUpdate::Leaf { field, expression } = update else { return None };
+                        let value = self.evaluate(environment, *expression)?;
+                        Some((Field::clone(field), value))
+                    });
+
+                    return Some(Rc::new(Value::Update(base, fields.collect::<Option<_>>()?)));
+                }
+
                 let Value::Record(fields) = record.as_ref() else { return None };
                 if !self.stable(&record) {
                     return None;

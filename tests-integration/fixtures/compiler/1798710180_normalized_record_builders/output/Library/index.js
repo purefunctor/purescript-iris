@@ -1,7 +1,7 @@
 import * as Control_Semigroupoid from "../Control.Semigroupoid/index.js";
 import * as Data_Functor from "../Data.Functor/index.js";
 import * as Record_Builder from "../Record.Builder/index.js";
-import { copyRecord as Record_Builder_copyRecord, unsafeDelete as Record_Builder_unsafeDelete, unsafeInsert as Record_Builder_unsafeInsert, unsafeModify as Record_Builder_unsafeModify, unsafeRename as Record_Builder_unsafeRename } from "../Record.Builder/foreign.js";
+import { unsafeDelete as Record_Builder_unsafeDelete, unsafeInsert as Record_Builder_unsafeInsert, unsafeModify as Record_Builder_unsafeModify, unsafeRename as Record_Builder_unsafeRename } from "../Record.Builder/foreign.js";
 export function adjust(f) {
   return /* @__PURE__ */ Control_Semigroupoid.compose(Record_Builder.semigroupoidBuilder)((r1) => Record_Builder_unsafeModify("x")(f)(r1))((r1$1) => Record_Builder_unsafeInsert("y")(7 | 0)(r1$1));
 }
@@ -10,7 +10,8 @@ export function overwrite(f) {
 }
 export function replace(f) {
   return (n) => {
-    return overwrite(f)(Record_Builder_copyRecord({ x: n }));
+    const x = f(n);
+    return { x: 9 | 0 };
   };
 }
 export function handler(f) {
@@ -21,7 +22,10 @@ export function resetHooks(hooks) {
 }
 export function config(hooks) {
   return (port) => {
-    return resetHooks(hooks)(Record_Builder_copyRecord({ port }));
+    return {
+      port,
+      hooks: []
+    };
   };
 }
 export function configured(port) {

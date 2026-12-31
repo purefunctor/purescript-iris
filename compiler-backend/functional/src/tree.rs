@@ -494,6 +494,7 @@ pub struct RecordField {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum RecordUpdate {
     Leaf { field: Field, expression: ExpressionId },
+    Write { field: Field, expression: ExpressionId },
     Branch { field: Field, updates: Arc<[RecordUpdate]> },
 }
 

@@ -1,68 +1,95 @@
-import * as Control_Category from "../Control.Category/index.js";
-import * as Control_Semigroupoid from "../Control.Semigroupoid/index.js";
+import "../Control.Category/index.js";
+import "../Control.Semigroupoid/index.js";
 import * as Data_Functor from "../Data.Functor/index.js";
 import * as Library from "../Library/index.js";
 import * as Override from "../Override/index.js";
 import "../Record/index.js";
 import * as Record_Builder from "../Record.Builder/index.js";
-import * as Record_Unsafe_Union from "../Record.Unsafe.Union/index.js";
-import { copyRecord as Record_Builder_copyRecord, unsafeInsert as Record_Builder_unsafeInsert, unsafeModify as Record_Builder_unsafeModify } from "../Record.Builder/foreign.js";
+import { copyRecord as Record_Builder_copyRecord } from "../Record.Builder/foreign.js";
 export function adjust(f) {
-  return Record_Builder.build(Library.adjust(f));
+  return (r1) => {
+    const record = Record_Builder_copyRecord(r1);
+    record.y = 7 | 0;
+    record.x = f(record.x);
+    return record;
+  };
+}
+export function capture(r1) {
+  const record = Record_Builder_copyRecord(r1);
+  record.y = 7 | 0;
+  const x = record.x;
+  const $result = ($unit) => x;
+  record.x = $result;
+  return record;
 }
 export function direct(f) {
-  return Library.handler(f)(Record_Builder_copyRecord({ x: 11 | 0 })).run(4 | 0);
+  return {
+    x: 11 | 0,
+    run: f
+  }.run(4 | 0);
 }
 export function detached(f) {
-  const run = Library.handler(f)(Record_Builder_copyRecord({ x: 11 | 0 })).run;
+  const run = {
+    x: 11 | 0,
+    run: f
+  }.run;
   return run(4 | 0);
 }
 export function options(n) {
-  return Record_Unsafe_Union.unsafeUnionFn(Record_Builder.buildFromScratch(Library.options(n)), {
-    port: 80 | 0,
+  return {
+    port: n + (1 | 0) | 0,
     secure: true
-  });
+  };
 }
 export function literalTotal(n) {
-  const r1 = Record_Builder_copyRecord({ x: n });
-  const r = Record_Builder_unsafeInsert("y")(8 | 0)(r1);
+  const r = {
+    x: n,
+    y: 8 | 0
+  };
   return r.x + r.y | 0;
 }
 export function sourceTotal(source) {
-  const r1 = Record_Builder_copyRecord(source);
-  const r = Record_Builder_unsafeInsert("y")(8 | 0)(r1);
-  return r.x + r.y | 0;
+  const record = Record_Builder_copyRecord(source);
+  record.y = 8 | 0;
+  return record.x + record.y | 0;
 }
 export function reshape(n) {
-  return Library.reshape(n)(Record_Builder_copyRecord({ x: 3 | 0 }));
+  return { y: 3 | 0 };
 }
 export function reshapeUnknown(n) {
   return Record_Builder.build(Library.reshape(n));
 }
 export function overwrite(f) {
   return (g) => {
-    return (/* @__PURE__ */ Control_Semigroupoid.composeFlipped(Record_Builder.semigroupoidBuilder)(Library.adjust((composeArgument) => /* @__PURE__ */ f(/* @__PURE__ */ g(composeArgument))))(/* @__PURE__ */ Record_Builder.merge({})({})({ x: 9 | 0 })))(Record_Builder_copyRecord({ x: 4 | 0 }));
+    const x = f(g(4 | 0));
+    return {
+      x: 9 | 0,
+      y: 7 | 0
+    };
   };
 }
 export function overwriteTwice(f) {
   return (n) => {
-    return Library.replace((composeArgument) => /* @__PURE__ */ f(/* @__PURE__ */ f(composeArgument)))(n);
+    const x = f(f(n));
+    return { x: 9 | 0 };
   };
 }
 export function overwriteInput(f) {
   return (n) => {
-    const x = /* @__PURE__ */ functorFunctionIntDictMap(f)(f)(n);
-    return Library.replace(/* @__PURE__ */ Control_Category.identity(Control_Category.categoryFn))(x);
+    const x = functorFunctionIntDictMap(f)(f)(n);
+    return { x: 9 | 0 };
   };
 }
 export function discardHooks(f) {
   return (n) => {
-    const x = /* @__PURE__ */ functorFunctionIntDictMap(f)(f)(n);
+    const x = functorFunctionIntDictMap(f)(f)(n);
     const hooks = [(q) => x + q | 0];
     return (port) => {
-      const c = Library.config(hooks)(port);
       return {
-        port: c.port + (1 | 0) | 0,
+        port: {
+          port,
+          hooks: []
+        }.port + (1 | 0) | 0,
         count: 0 | 0
       };
     };
@@ -70,7 +97,7 @@ export function discardHooks(f) {
 }
 export function discardRecursive(f) {
   return (n) => {
-    const x = /* @__PURE__ */ functorFunctionIntDictMap(f)(f)(n);
+    const x = functorFunctionIntDictMap(f)(f)(n);
     const hook$1 = ($int) => {
       let $argument0 = $int;
       while (true) {
@@ -84,9 +111,11 @@ export function discardRecursive(f) {
       }
     };
     return (port) => {
-      const c = Library.config([hook$1])(port);
       return {
-        port: c.port + (1 | 0) | 0,
+        port: {
+          port,
+          hooks: []
+        }.port + (1 | 0) | 0,
         count: 0 | 0
       };
     };
@@ -123,24 +152,28 @@ export function discardDefault(port) {
 export function beside(f) {
   return (make) => {
     return (n) => {
-      const r = {
+      return {
         run: make(n),
         x: f(n)
-      };
-      return r.run(3 | 0) + Library.adjust(f)(Record_Builder_copyRecord({ x: n })).x | 0;
+      }.run(3 | 0) + {
+        x: f(n),
+        y: 7 | 0
+      }.x | 0;
     };
   };
 }
 export function ordered(make) {
   return (source) => {
-    const $function = Control_Semigroupoid.compose(Record_Builder.semigroupoidBuilder);
     const f = make(1 | 0);
-    const $result = (r1) => Record_Builder_unsafeModify("y")(f)(r1);
-    return (/* @__PURE__ */ $function($result)(Library.adjust(make(2 | 0))))(Record_Builder_copyRecord(source(3 | 0)));
+    const f$1 = make(2 | 0);
+    const record = Record_Builder_copyRecord(source(3 | 0));
+    record.y = 7 | 0;
+    record.x = f$1(record.x);
+    record.y = f(record.y);
+    return record;
   };
 }
 const functorFunctionIntDictMap = /* @__PURE__ */ Data_Functor.map(Data_Functor.functorFn);
-export const capture = Record_Builder.build(Library.adjust((x) => ($unit) => x));
 export const overridden = Override.options;
 export const initial = /* @__PURE__ */ functorFunctionIntDictMap((section585) => section585 + (1 | 0) | 0)((section593) => section593 * (3 | 0) | 0)(5 | 0);
 export const initialHooks = [(q) => initial + q | 0];

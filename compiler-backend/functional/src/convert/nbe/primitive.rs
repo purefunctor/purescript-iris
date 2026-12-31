@@ -10,6 +10,7 @@ use super::super::application::{
     BINARY_FUNCTIONS, BINARY_INSTANCE_MEMBERS, EQ_INSTANCES, ORD_FUNCTIONS, ORD_INSTANCES,
 };
 use super::super::inline::call;
+use super::super::known::KnownInstance;
 use super::{Evaluator, InlineHint, KnownTerm, LocalBinding, SharedValue, Value};
 
 impl<Q> Evaluator<'_, '_, Q>
@@ -45,6 +46,12 @@ where
                         self.context.functional_core.known_terms.get(&(file, term))
                     && !member.unfold_as_method()
                     && let Some(known) = self.context.functional_core.known_instances.get(&instance)
+                    && !(self.specialize_builders
+                        && matches!(
+                            known,
+                            KnownInstance::SemigroupoidBuilder
+                                | KnownInstance::SemigroupoidFunction
+                        ))
                 {
                     let operator = if *member == KnownTerm::DataEqEq {
                         let &(_, operand) = EQ_INSTANCES.iter().find(|(i, _)| i == known)?;
@@ -270,6 +277,13 @@ where
         }
 
         match (known, arguments) {
+            (
+                KnownTerm::RecordBuilderUnsafeInsert
+                | KnownTerm::RecordBuilderUnsafeModify
+                | KnownTerm::RecordBuilderUnsafeDelete
+                | KnownTerm::RecordBuilderUnsafeRename,
+                _,
+            ) => self.builder_step(known, arguments),
             (KnownTerm::RecordUnsafeUnsafeGet, [label, rest @ ..]) => {
                 let Value::Literal(Literal::String(label), _) = label.as_ref() else { return None };
                 let field = self.context.label_field(label.to_utf8().ok()?.into());

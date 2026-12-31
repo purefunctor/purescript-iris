@@ -1,55 +1,67 @@
 ---
 source: tests-integration/src/fixtures.rs
 ---
-@export adjust = \f%0:Heap -> build (adjust f%0:Heap)
+@export adjust = \f%0:Heap ->
+  \r1%84:Heap ->
+    let
+      record%85:Heap = copyRecord r1%84:Heap
+    in let
+      record%86:Heap = record%85:Heap { y := 7 }
+    in record%86:Heap { x := f%0:Heap record%86:Heap.x }
 
-@export capture = build (adjust (\x%1:Unboxed(Int) $unit%2:Uniform@(_) -> x%1:Unboxed(Int)))
+@export capture = \r1%78:Heap ->
+  let
+    record%79:Heap = copyRecord r1%78:Heap
+  in let
+    record%80:Heap = record%79:Heap { y := 7 }
+  in record%80:Heap {
+    x :=
+      let
+        x%81:Unboxed(Int) = record%80:Heap.x
+      in \$unit%83:Uniform -> x%81:Unboxed(Int)
+  }
 
-@export direct = \f%3:Heap -> (handler f%3:Heap (copyRecord { x: 11 })).run 4
+@export direct = \f%3:Heap -> ({} { x = 11, run = f%3:Heap }).run 4
 
 @export detached = \f%5:Heap ->
   let
-    run%74:Heap = (handler f%5:Heap (copyRecord { x: 11 })).run
-  in run%74:Heap 4
+    run%77:Heap = ({} { x = 11, run = f%5:Heap }).run
+  in run%77:Heap 4
 
-@export options = \n%6:Unboxed(Int) ->
-  uncurried.call unsafeUnionFn((buildFromScratch (options n%6:Unboxed(Int))),
-    { port: 80, secure: true })
+@export options = \n%6:Unboxed(Int) -> {} { port = integer.add n%6:Unboxed(Int) 1, secure = true }
 
 @export overridden = options
 
 @export literalTotal = \n%8:Unboxed(Int) ->
   let
-    r1%70:Heap = copyRecord { x: n%8:Unboxed(Int) }
-  in let
-    r%71:Heap = unsafeInsert "y" 8 r1%70:Heap
-  in integer.add r%71:Heap.x r%71:Heap.y
+    r%75:Heap = {} { x = n%8:Unboxed(Int), y = 8 }
+  in integer.add r%75:Heap.x r%75:Heap.y
 
 @export sourceTotal = \source%10:Heap ->
   let
-    r1%68:Heap = copyRecord source%10:Heap
+    record%73:Heap = copyRecord source%10:Heap
   in let
-    r%69:Heap = unsafeInsert "y" 8 r1%68:Heap
-  in integer.add r%69:Heap.x r%69:Heap.y
+    r%74:Heap = record%73:Heap { y := 8 }
+  in integer.add r%74:Heap.x r%74:Heap.y
 
-@export reshape = \n%11:Unboxed(Int) -> reshape n%11:Unboxed(Int) (copyRecord { x: 3 })
+@export reshape = \n%11:Unboxed(Int) -> {} { y = 3 }
 
 @export reshapeUnknown = \n%12:Unboxed(Int) -> build (reshape n%12:Unboxed(Int))
 
 @export overwrite = \f%13:Heap g%14:Heap ->
-  composeFlipped semigroupoidBuilder
-    (adjust (\composeArgument%15:Uniform -> f%13:Heap (g%14:Heap composeArgument%15:Uniform)))
-    (merge <trivial evidence> <trivial evidence> { x: 9 })
-    (copyRecord { x: 4 })
+  let
+    x%72:Uniform = f%13:Heap (g%14:Heap 4)
+  in {} { x = 9, y = 7 }
 
 @export overwriteTwice = \f%16:Heap n%18:Unboxed(Int) ->
-  replace (\composeArgument%17:Uniform -> f%16:Heap (f%16:Heap composeArgument%17:Uniform))
-    n%18:Unboxed(Int)
+  let
+    x%71:Uniform = f%16:Heap (f%16:Heap n%18:Unboxed(Int))
+  in {} { x = 9 }
 
 @export overwriteInput = \f%20:Heap n%21:Unboxed(Int) ->
   let
-    x%19:Unboxed(Int) = functorFunctionIntDictMap f%20:Heap f%20:Heap n%21:Unboxed(Int)
-  in replace (identity categoryFn) x%19:Unboxed(Int)
+    x%70:Unboxed(Int) = functorFunctionIntDictMap f%20:Heap f%20:Heap n%21:Unboxed(Int)
+  in {} { x = 9 }
 
 @export discardHooks = \f%27:Heap n%28:Unboxed(Int) ->
   let
@@ -57,9 +69,7 @@ source: tests-integration/src/fixtures.rs
   in let
     hooks%24:Heap = [\q%25:Unboxed(Int) -> integer.add x%26:Unboxed(Int) q%25:Unboxed(Int)]
   in \port%22:Unboxed(Int) ->
-    let
-      c%23:Heap = config hooks%24:Heap port%22:Unboxed(Int)
-    in { port: integer.add c%23:Heap.port 1, count: 0 }
+    { port: integer.add ({} { port = port%22:Unboxed(Int), hooks = [] }).port 1, count: 0 }
 
 @export discardRecursive = \f%35:Heap n%36:Unboxed(Int) ->
   let
@@ -72,9 +82,7 @@ source: tests-integration/src/fixtures.rs
         q%34:Unboxed(Int) ->
           hook%31:Heap (integer.subtract q%34:Unboxed(Int) 1)
   in \port%29:Unboxed(Int) ->
-    let
-      c%30:Heap = config [hook%31:Heap] port%29:Unboxed(Int)
-    in { port: integer.add c%30:Heap.port 1, count: 0 }
+    { port: integer.add ({} { port = port%29:Unboxed(Int), hooks = [] }).port 1, count: 0 }
 
 @export initial = functorFunctionIntDictMap
   (\section585%37:Unboxed(Int) -> integer.add section585%37:Unboxed(Int) 1)
@@ -116,16 +124,22 @@ source: tests-integration/src/fixtures.rs
     port%52:Unboxed(Int)).port
 
 @export beside = \f%54:Heap make%56:Heap n%55:Unboxed(Int) ->
-  let
-    r%53:Heap = { run: make%56:Heap n%55:Unboxed(Int), x: f%54:Heap n%55:Unboxed(Int) }
-  in integer.add (r%53:Heap.run 3) (adjust f%54:Heap (copyRecord { x: n%55:Unboxed(Int) })).x
+  integer.add ({ run: make%56:Heap n%55:Unboxed(Int), x: f%54:Heap n%55:Unboxed(Int) }.run 3) ({} {
+    x = f%54:Heap n%55:Unboxed(Int),
+    y = 7
+  }).x
 
 @export ordered = \make%57:Heap source%58:Heap ->
-  compose semigroupoidBuilder
-    (let
-      f%62:Heap = make%57:Heap 1
-    in \r1%63:Heap -> unsafeModify "y" f%62:Heap r1%63:Heap)
-    (adjust (make%57:Heap 2))
-    (copyRecord (source%58:Heap 3))
+  let
+    f%59:Heap = make%57:Heap 1
+  in let
+    f%60:Heap = make%57:Heap 2
+  in let
+    record%62:Heap = copyRecord (source%58:Heap 3)
+  in let
+    record%63:Heap = record%62:Heap { y := 7 }
+  in let
+    record%64:Heap = record%63:Heap { x := f%60:Heap record%63:Heap.x }
+  in record%64:Heap { y := f%59:Heap record%64:Heap.y }
 
 functorFunctionIntDictMap = map functorFn

@@ -709,7 +709,8 @@ impl<'l, 'm> FunctionLowering<'l, 'm> {
         let mut values = Vec::with_capacity(updates.len());
         for update in updates {
             match update {
-                RecordUpdate::Leaf { field, expression } => {
+                RecordUpdate::Leaf { field, expression }
+                | RecordUpdate::Write { field, expression } => {
                     labels.push(self.lowerer.label(&field.name));
                     let code = Code { module, expression: *expression };
                     let value = self.value(code, environment)?;

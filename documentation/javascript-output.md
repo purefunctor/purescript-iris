@@ -28,7 +28,8 @@ Iris JavaScript targets ES2022 and Node.js 22 or newer.
   properties. Check the producer and every consumer before you judge a representation difference.
 - Newtype erasure does not mean that an arbitrary foreign value satisfies the newtype's source type.
 - Record selection reads a property. A record update, including a nested update, creates a new
-  object from a spread and replacement properties. Iris emits a field named `__proto__` as a
+  object from a spread and replacement properties. Iris can reduce a record builder to an object
+  literal or a sequence of assignments to a private copy of the input. Iris emits `__proto__` as a
   computed property, so the field does not set the prototype. Spread copies only own enumerable
   properties, so review FFI objects with inherited or non-enumerable fields separately.
 - `| 0` marks `Int` literals and `Int` arithmetic. It does not mean a different source-level numeric
