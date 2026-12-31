@@ -4,4 +4,4 @@ export function missing(dictionary) {
 export function handle(dictionary) {
   return dictionary.handle;
 }
-export const handlerInt = { handle: (missingIntDict) => ($int) => /* @__PURE__ */ missing(missingIntDict) };
+export const handlerInt = { handle: (missingIntDict) => ($int) => missing(missingIntDict) };

@@ -50,7 +50,7 @@ export function computedIsLess(left) {
 }
 export function arrayIsLess(left) {
   return (right) => {
-    const $scrutinee = /* @__PURE__ */ Data_Ord.compare(/* @__PURE__ */ Data_Ord.ordArray(Data_Ord.ordInt))(left)(right);
+    const $scrutinee = Data_Ord.compare(Data_Ord.ordArray(Data_Ord.ordInt))(left)(right);
     if ($scrutinee === "LT") {
       return true;
     }

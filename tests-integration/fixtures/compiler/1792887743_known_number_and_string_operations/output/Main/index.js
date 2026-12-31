@@ -62,9 +62,9 @@ export function arrayAppend(left) {
   };
 }
 export function genericAppend(semigroupValueDict) {
-  return (left) => (right) => /* @__PURE__ */ Data_Semigroup.append(semigroupValueDict)(left)(right);
+  return (left) => (right) => Data_Semigroup.append(semigroupValueDict)(left)(right);
 }
 export const observe = $foreign["observe"];
 export const readTrace = $foreign["readTrace"];
-export const partiallyAppliedDivide = /* @__PURE__ */ Data_EuclideanRing.div(Data_EuclideanRing.euclideanRingNumber)(1);
-export const partiallyAppliedAppend = /* @__PURE__ */ Data_Semigroup.append(Data_Semigroup.semigroupString)("prefix");
+export const partiallyAppliedDivide = Data_EuclideanRing.div(Data_EuclideanRing.euclideanRingNumber)(1);
+export const partiallyAppliedAppend = Data_Semigroup.append(Data_Semigroup.semigroupString)("prefix");

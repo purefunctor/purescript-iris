@@ -25,7 +25,7 @@ where
         }
 
         match &module.storage[root].kind {
-            ExpressionKind::Application { synthetic: false, .. } => {
+            ExpressionKind::Application { .. } => {
                 inert(queries, module, lazy, partials, root)?;
             }
             ExpressionKind::Record { fields } => {
@@ -69,6 +69,7 @@ where
                 && let GlobalId::Term(file, term) = selector.id
                 && has_member(queries, module, instance.id, &FieldIdentity::Member(file, term), 0)?
             {
+                partials.insert(expression);
                 return Ok(true);
             }
 
@@ -234,10 +235,23 @@ where
                 }
             }
 
-            match module.storage[result].kind {
+            match &module.storage[result].kind {
                 ExpressionKind::Abstraction { .. }
                 | ExpressionKind::UncurriedAbstraction { .. } => {
                     Ok(parameters.len() + pure_prefix(queries, module, result, depth + 1)?)
+                }
+                ExpressionKind::Record { fields }
+                    if fields.iter().all(|field| {
+                        matches!(
+                            module.storage[field.expression].kind,
+                            ExpressionKind::Abstraction { .. }
+                                | ExpressionKind::UncurriedAbstraction { .. }
+                                | ExpressionKind::Literal { .. }
+                                | ExpressionKind::TrivialEvidence
+                        )
+                    }) =>
+                {
+                    Ok(parameters.len())
                 }
                 _ => Ok(parameters.len().saturating_sub(1)),
             }

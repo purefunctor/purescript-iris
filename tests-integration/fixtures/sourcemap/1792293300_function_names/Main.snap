@@ -94,42 +94,42 @@ source: tests-integration/src/fixtures.rs
    | ^ 20:1 increments values = map (\value -> value + 1) values
    |        ^ (increments) 20:1 increments values = map (\value -> value + 1) values
    |                                    ^ 20:1 increments values = map (\value -> value + 1) values
-32 |   return /* @__PURE__ */ Data_Functor_arrayMap((value) => value + (1 | 0) | 0)(values);
+32 |   return Data_Functor_arrayMap((value) => value + (1 | 0) | 0)(values);
    |   ^ 20:21 map (\value -> value + 1) values
-   |                                                 ^ 20:26 \value -> value + 1) values
-   |                                                           ^ 20:36 value + 1) values
-   |                                                                    ^ 20:44 1) values
-   |                                                                             ^ 20:36 value + 1) values
-   |                                                                              ^ 20:21 map (\value -> value + 1) values
-   |                                                                                ^ 20:47 values
-   |                                                                                      ^ 20:21 map (\value -> value + 1) values
+   |                                 ^ 20:26 \value -> value + 1) values
+   |                                           ^ 20:36 value + 1) values
+   |                                                    ^ 20:44 1) values
+   |                                                             ^ 20:36 value + 1) values
+   |                                                              ^ 20:21 map (\value -> value + 1) values
+   |                                                                ^ 20:47 values
+   |                                                                      ^ 20:21 map (\value -> value + 1) values
 33 | }
    | ^ 20:1 increments values = map (\value -> value + 1) values
 34 | export function describe(showADict) {
    | ^ 23:1 describe first second = show first <> " and " <> show second
    |        ^ (describe) 23:1 describe first second = show first <> " and " <> show second
    |                                     ^ 23:1 describe first second = show first <> " and " <> show second
-35 |   return (first) => (second) => /* @__PURE__ */ Data_Show.show(showADict)(first) + (" and " + /* @__PURE__ */ Data_Show.show(showADict)(second));
+35 |   return (first) => (second) => Data_Show.show(showADict)(first) + (" and " + Data_Show.show(showADict)(second));
    |   ^ (describe) 23:1 describe first second = show first <> " and " <> show second
    |                                 ^ 23:25 show first <> " and " <> show second
-   |                                                                           ^ 23:30 first <> " and " <> show second
-   |                                                                                ^ 23:25 show first <> " and " <> show second
-   |                                                                                     ^ 23:39 " and " <> show second
-   |                                                                                               ^ 23:50 show second
-   |                                                                                                                                         ^ 23:55 second
-   |                                                                                                                                               ^ 23:50 show second
+   |                                                           ^ 23:30 first <> " and " <> show second
+   |                                                                ^ 23:25 show first <> " and " <> show second
+   |                                                                     ^ 23:39 " and " <> show second
+   |                                                                               ^ 23:50 show second
+   |                                                                                                         ^ 23:55 second
+   |                                                                                                               ^ 23:50 show second
 36 | }
    | ^ 23:1 describe first second = show first <> " and " <> show second
 37 | export function exclaim(showADict) {
    | ^ 26:1 exclaim = show >>> \text -> text <> "!"
    |        ^ (exclaim) 26:1 exclaim = show >>> \text -> text <> "!"
    |                                    ^ 26:1 exclaim = show >>> \text -> text <> "!"
-38 |   const composeInner = /* @__PURE__ */ Data_Show.show(showADict);
+38 |   const composeInner = Data_Show.show(showADict);
    |   ^ 26:11 show >>> \text -> text <> "!"
-39 |   return (composeArgument) => /* @__PURE__ */ composeInner(composeArgument) + "!";
+39 |   return (composeArgument) => composeInner(composeArgument) + "!";
    |   ^ (exclaim) 26:11 show >>> \text -> text <> "!"
    |                               ^ 26:11 show >>> \text -> text <> "!"
-   |                                                                               ^ 26:37 "!"
+   |                                                               ^ 26:37 "!"
 40 | }
    | ^ 26:1 exclaim = show >>> \text -> text <> "!"
 41 | export { scale_ as "scale'" };

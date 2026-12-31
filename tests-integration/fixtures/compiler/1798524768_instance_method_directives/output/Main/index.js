@@ -23,18 +23,18 @@ export function derived(x) {
   };
 }
 export function shared(x) {
-  return /* @__PURE__ */ Library.duplicate(combineBoxIntDict)(x);
+  return Library.duplicate(combineBoxIntDict)(x);
 }
 export function overridden(x) {
   return x + x | 0;
 }
 export function partial(x) {
-  return /* @__PURE__ */ combineBoxIntDictCombine(x);
+  return combineBoxIntDictCombine(x);
 }
 export function staged(combineADict) {
   return (x) => {
     return (y) => {
-      const f = /* @__PURE__ */ Library.combine(combineADict)(x);
+      const f = Library.combine(combineADict)(x);
       return f(y);
     };
   };
@@ -46,17 +46,17 @@ export function throughPartial(x) {
 }
 export function forwarded(x) {
   return (y) => {
-    return /* @__PURE__ */ Library.count(x)(y);
+    return Library.count(x)(y);
   };
 }
 export function kept(x) {
   return (y) => {
     const combine = Library.combineKeep.combine;
-    return (/* @__PURE__ */ combine(x))(y);
+    return combine(x)(y);
   };
 }
 export function withEmpty(monoidADict) {
-  return (x) => /* @__PURE__ */ Data_Semigroup.append(/* @__PURE__ */ monoidADict.Semigroup0())(x)(/* @__PURE__ */ Data_Monoid.mempty(monoidADict));
+  return (x) => Data_Semigroup.append(monoidADict.Semigroup0())(x)(Data_Monoid.mempty(monoidADict));
 }
 export function emptyMember(x) {
   return x + (0 | 0) | 0;
@@ -91,7 +91,7 @@ export function immediate(r) {
 export function composed(r) {
   return (f) => {
     return (x) => {
-      return /* @__PURE__ */ r.has(/* @__PURE__ */ f(x));
+      return r.has(f(x));
     };
   };
 }
@@ -145,9 +145,9 @@ export function repeated(r) {
 export function throughEither(r) {
   return (t) => {
     return (b) => {
-      return /* @__PURE__ */ r.has((() => {
-        const composeInner = b ? t : /* @__PURE__ */ Control_Category.identity(Control_Category.categoryFn);
-        return /* @__PURE__ */ composeInner(3 | 0);
+      return r.has((() => {
+        const composeInner = b ? t : Control_Category.identity(Control_Category.categoryFn);
+        return composeInner(3 | 0);
       })());
     };
   };
@@ -156,7 +156,7 @@ const combineBoxIntDict = /* @__PURE__ */ Library.combineBox(Data_Semiring.semir
 const invokeCountDictInvoke = /* @__PURE__ */ Library.invoke(Library.invokeCount);
 export const functorReader = { map: (f) => (g) => (s) => f(g(s)) };
 const functorReaderDictMap = /* @__PURE__ */ Data_Functor.map(functorReader);
-const combineBoxIntDictCombine = /* @__PURE__ */ Library.combine(combineBoxIntDict);
+const combineBoxIntDictCombine = Library.combine(combineBoxIntDict);
 export const selectHandler = { select: (r) => r.f };
 export const chainReader = /* @__PURE__ */ (() => {
   return { next: (g) => {

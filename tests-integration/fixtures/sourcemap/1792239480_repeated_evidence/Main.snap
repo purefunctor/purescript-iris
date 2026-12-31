@@ -16,17 +16,17 @@ source: tests-integration/src/fixtures.rs
  5 |     return (second) => {
    |     ^ (showBoth) 6:1 showBoth first second =
    |                        ^ 6:1 showBoth first second =
- 6 |       const show = Data_Show_showArrayImpl(/* @__PURE__ */ Data_Show.show(showADict));
+ 6 |       const show = Data_Show_showArrayImpl(Data_Show.show(showADict));
    |       ^ 6:1 showBoth first second =
    |                    ^ 7:3 show first <> show second
- 7 |       return /* @__PURE__ */ show(first) + /* @__PURE__ */ show(second);
+ 7 |       return show(first) + show(second);
    |       ^ 6:1 showBoth first second =
    |              ^ 7:3 show first <> show second
-   |                                   ^ 7:8 first <> show second
-   |                                        ^ 7:3 show first <> show second
-   |                                            ^ 7:17 show second
-   |                                                                 ^ 7:22 second
-   |                                                                       ^ 7:17 show second
+   |                   ^ 7:8 first <> show second
+   |                        ^ 7:3 show first <> show second
+   |                            ^ 7:17 show second
+   |                                 ^ 7:22 second
+   |                                       ^ 7:17 show second
  8 |     };
    |     ^ 6:1 showBoth first second =
  9 |   };
@@ -40,18 +40,18 @@ source: tests-integration/src/fixtures.rs
 12 |   return (second) => {
    |   ^ (showIntegers) 10:1 showIntegers first second =
    |                      ^ 10:1 showIntegers first second =
-13 |     return /* @__PURE__ */ showArrayIntDictShow(first) + /* @__PURE__ */ showArrayIntDictShow(second);
+13 |     return showArrayIntDictShow(first) + showArrayIntDictShow(second);
    |     ^ 11:3 show first <> show second
-   |                                                 ^ 11:8 first <> show second
-   |                                                      ^ 11:3 show first <> show second
-   |                                                          ^ 11:17 show second
-   |                                                                                               ^ 11:22 second
-   |                                                                                                     ^ 11:17 show second
+   |                                 ^ 11:8 first <> show second
+   |                                      ^ 11:3 show first <> show second
+   |                                          ^ 11:17 show second
+   |                                                               ^ 11:22 second
+   |                                                                     ^ 11:17 show second
 14 |   };
    |   ^ 10:1 showIntegers first second =
 15 | }
    | ^ 10:1 showIntegers first second =
-16 | const showArrayIntDict = /* @__PURE__ */ Data_Show.showArray(Data_Show.showInt);
+16 | const showArrayIntDict = Data_Show.showArray(Data_Show.showInt);
    | ^ 11:3 show first <> show second
-17 | const showArrayIntDictShow = /* @__PURE__ */ Data_Show.show(showArrayIntDict);
+17 | const showArrayIntDictShow = Data_Show.show(showArrayIntDict);
    | ^ 11:3 show first <> show second

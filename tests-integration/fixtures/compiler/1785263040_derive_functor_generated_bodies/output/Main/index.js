@@ -47,7 +47,7 @@ export function functorWrapType(functorFDict) {
       if (value.tag === "Wrap") {
         return {
           tag: "Wrap",
-          _1: /* @__PURE__ */ Data_Functor.map(functorFDict)((element) => $function(element))(value._1)
+          _1: Data_Functor.map(functorFDict)((element) => $function(element))(value._1)
         };
       }
       throw $runtime.patternFailure();
@@ -61,7 +61,7 @@ export function functorComposeTypeType(functorFDict) {
         if (value.tag === "Compose") {
           return {
             tag: "Compose",
-            _1: /* @__PURE__ */ Data_Functor.map(functorFDict)((element) => /* @__PURE__ */ Data_Functor.map(functorGDict)((element$1) => $function(element$1))(element))(value._1)
+            _1: Data_Functor.map(functorFDict)((element) => Data_Functor.map(functorGDict)((element$1) => $function(element$1))(element))(value._1)
           };
         }
         throw $runtime.patternFailure();

@@ -12,11 +12,11 @@ export function isLess(left) {
 }
 export function describeOrdering(left) {
   return (right) => {
-    const $scrutinee = /* @__PURE__ */ Data_Ord.compare(Data_Ord.ordInt)(left)(right);
+    const $scrutinee = Data_Ord.compare(Data_Ord.ordInt)(left)(right);
     if ($scrutinee === "LT") {
       return "less";
     }
     const other = $scrutinee;
-    return /* @__PURE__ */ Data_Show.show(Data_Ordering.showOrdering)(other);
+    return Data_Show.show(Data_Ordering.showOrdering)(other);
   };
 }

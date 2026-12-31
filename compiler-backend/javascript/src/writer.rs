@@ -29,7 +29,6 @@ pub(crate) struct Writer<'a> {
     statements: ArenaVec<'a, Statement<'a>>,
     pub namespace_aliases: FxHashMap<(SmolStr, SmolStr), SmolStr>,
     program_text: ProgramText,
-    has_eager_throw: bool,
 }
 
 impl<'a> Writer<'a> {
@@ -40,7 +39,6 @@ impl<'a> Writer<'a> {
             statements: ArenaVec::new_in(&allocator),
             namespace_aliases: FxHashMap::default(),
             program_text,
-            has_eager_throw: false,
         }
     }
 
@@ -51,7 +49,6 @@ impl<'a> Writer<'a> {
             statements: ArenaVec::with_capacity_in(1, &self.allocator),
             namespace_aliases: FxHashMap::default(),
             program_text: ProgramText::clone(&self.program_text),
-            has_eager_throw: false,
         }
     }
 
@@ -466,12 +463,12 @@ impl<'a> Writer<'a> {
         name: &str,
         source_name: Option<NameIndex>,
         exported: bool,
+        pure: bool,
         render: impl FnOnce(&mut Writer<'a>) -> R,
     ) -> R {
         let _function_name = self.program_text.enter_function_name(source_name);
         let mut body = self.child();
         let result = render(&mut body);
-        let has_eager_throw = body.has_eager_throw;
         let arrow = self.arrow_expression(&[], body.statements);
         let call = Expression::new_call_expression_with_pure(
             self.named_span(),
@@ -479,14 +476,13 @@ impl<'a> Writer<'a> {
             None,
             [],
             false,
-            !has_eager_throw,
+            pure,
             &self.builder,
         );
         let binding = self.named_binding_pattern(name);
         let statement =
             self.variable_statement(VariableDeclarationKind::Const, binding, Some(call), exported);
         self.statements.push(statement);
-        self.has_eager_throw |= has_eager_throw;
         result
     }
 
@@ -547,7 +543,6 @@ impl<'a> Writer<'a> {
         render_then(tree, &mut then_writer)?;
         let mut else_writer = self.child();
         render_else(tree, &mut else_writer)?;
-        self.has_eager_throw |= then_writer.has_eager_throw || else_writer.has_eager_throw;
         let consequent = self.block_statement(then_writer.statements);
         let alternate = self.block_statement(else_writer.statements);
         let statement = Statement::new_if_statement(
@@ -573,7 +568,6 @@ impl<'a> Writer<'a> {
         render_then(tree, &mut then_writer, state)?;
         let mut else_writer = self.child();
         render_else(tree, &mut else_writer, state)?;
-        self.has_eager_throw |= then_writer.has_eager_throw || else_writer.has_eager_throw;
         let consequent = self.block_statement(then_writer.statements);
         let alternate = self.block_statement(else_writer.statements);
         let statement = Statement::new_if_statement(
@@ -595,7 +589,6 @@ impl<'a> Writer<'a> {
     ) -> R {
         let mut body = self.child();
         let result = render(tree, &mut body);
-        self.has_eager_throw |= body.has_eager_throw;
         let consequent = self.block_statement(body.statements);
         let statement = Statement::new_if_statement(
             self.span(),
@@ -611,7 +604,6 @@ impl<'a> Writer<'a> {
     pub(crate) fn block<R>(&mut self, render: impl FnOnce(&mut Writer<'a>) -> R) -> R {
         let mut body = self.child();
         let result = render(&mut body);
-        self.has_eager_throw |= body.has_eager_throw;
         let statement = self.block_statement(body.statements);
         self.statements.push(statement);
         result
@@ -624,7 +616,6 @@ impl<'a> Writer<'a> {
     ) -> R {
         let mut body = self.child();
         let result = render(&mut body);
-        self.has_eager_throw |= body.has_eager_throw;
         let body = self.block_statement(body.statements);
         let label = LabelIdentifier::new(self.span(), self.text(label), &self.builder);
         let statement = Statement::new_labeled_statement(self.span(), label, body, &self.builder);
@@ -640,7 +631,6 @@ impl<'a> Writer<'a> {
     ) -> R {
         let mut body = self.child();
         let result = render(tree, &mut body);
-        self.has_eager_throw |= body.has_eager_throw;
         let body = self.block_statement(body.statements);
         let condition = tree.expression(condition);
         let statement = Statement::new_while_statement(self.span(), condition, body, &self.builder);
@@ -683,7 +673,6 @@ impl<'a> Writer<'a> {
         let mut body = self.child();
         let result = render(tree, &mut body);
         body.remove_trailing_continue();
-        self.has_eager_throw |= body.has_eager_throw;
         let body = self.block_statement(body.statements);
         let declarator = VariableDeclarator::new(
             self.span(),
@@ -737,19 +726,16 @@ impl<'a> Writer<'a> {
         mut render: impl FnMut(usize, &mut Tree<'a>, &mut Writer<'a>) -> Result<(), E>,
     ) -> Result<(), E> {
         let mut switch_cases = Vec::with_capacity(cases.len());
-        let mut has_eager_throw = false;
         for (position, (test, comment)) in cases.into_iter().enumerate() {
             let span = self.program_text.line_comment(&comment);
             let mut body = self.child();
             render(position, tree, &mut body)?;
-            has_eager_throw |= body.has_eager_throw;
             let test = tree.expression(test);
             let body = self.block_statement(body.statements);
             let consequent = ArenaVec::from_array_in([body], &self.allocator);
             let switch_case = SwitchCase::new(span, Some(test), consequent, &self.builder);
             switch_cases.push(switch_case);
         }
-        self.has_eager_throw |= has_eager_throw;
         let discriminant = tree.expression(discriminant);
         let switch_cases = ArenaVec::from_iter_in(switch_cases, &self.allocator);
         let statement =
@@ -759,7 +745,6 @@ impl<'a> Writer<'a> {
     }
 
     pub fn throw(&mut self, error: Expression<'a>) {
-        self.has_eager_throw = true;
         let statement = Statement::new_throw_statement(self.span(), error, &self.builder);
         self.statements.push(statement);
     }

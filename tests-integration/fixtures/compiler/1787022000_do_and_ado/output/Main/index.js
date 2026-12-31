@@ -2,13 +2,13 @@ import * as $foreign from "./foreign.js";
 export const firstAction = $foreign["firstAction"];
 export const secondAction = $foreign["secondAction"];
 export const independentAction = $foreign["independentAction"];
-export const sequential = /* @__PURE__ */ (() => {
+export const sequential = (() => {
   return () => {
     const first = firstAction();
     return secondAction(first)();
   };
 })();
-export const independent = /* @__PURE__ */ (() => {
+export const independent = (() => {
   const $function = (first) => (second) => ({
     first,
     second
@@ -19,7 +19,7 @@ export const independent = /* @__PURE__ */ (() => {
     return $function$1(independentAction());
   };
 })();
-export const pureValue = /* @__PURE__ */ (() => {
+export const pureValue = (() => {
   return () => {
     return 42 | 0;
   };

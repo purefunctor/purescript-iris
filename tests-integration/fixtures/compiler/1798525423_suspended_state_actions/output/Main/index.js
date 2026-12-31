@@ -10,4 +10,4 @@ export function resumeWith(r) {
   const callback = r.callback;
   return callback(5 | 0, 5 | 0);
 }
-const suspendStateDictSuspend = /* @__PURE__ */ Library.suspend(Library.suspendState);
+const suspendStateDictSuspend = Library.suspend(Library.suspendState);

@@ -14,7 +14,7 @@ export function elementClosures(values) {
     return closures;
   };
 }
-export const rangeClosures = /* @__PURE__ */ (() => {
+export const rangeClosures = (() => {
   const $value = [];
   return () => {
     let closures = $value;
@@ -26,7 +26,7 @@ export const rangeClosures = /* @__PURE__ */ (() => {
     return closures;
   };
 })();
-export const stateClosures = /* @__PURE__ */ (() => {
+export const stateClosures = (() => {
   const $value = [];
   return Control_Monad_ST_Internal.run(() => {
     let closures = $value;

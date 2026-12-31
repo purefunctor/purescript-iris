@@ -6,7 +6,7 @@ export function direct(a) {
   };
 }
 export function partial(a) {
-  return /* @__PURE__ */ Library.$closed_Library_worker_0(a);
+  return Library.$closed_Library_worker_0(a);
 }
 function wrap(f, n, r) {
   return {
@@ -15,7 +15,7 @@ function wrap(f, n, r) {
   };
 }
 export function records(f) {
-  return [/* @__PURE__ */ wrap(f, f(2 | 0), { z: f(7 | 0) }), /* @__PURE__ */ wrap(f, f(3 | 0), { z: f(8 | 0) })];
+  return [wrap(f, f(2 | 0), { z: f(7 | 0) }), wrap(f, f(3 | 0), { z: f(8 | 0) })];
 }
 function keep(lacksRDict) {
   return (n) => (r) => ({
@@ -24,7 +24,7 @@ function keep(lacksRDict) {
   });
 }
 export function capture(n) {
-  return /* @__PURE__ */ keep({})(n);
+  return keep({})(n);
 }
 function loop(lacksRDict) {
   return ($boolean) => {
@@ -53,10 +53,10 @@ function loop(lacksRDict) {
 function forward(lacksRDict) {
   return (n) => (r) => ({
     n,
-    r: /* @__PURE__ */ loop(lacksRDict)(true)(r)
+    r: loop(lacksRDict)(true)(r)
   });
 }
 export function forwarded(n) {
-  return /* @__PURE__ */ forward({})(n)({ z: n });
+  return forward({})(n)({ z: n });
 }
-export const escaped = /* @__PURE__ */ Library.pair(Library.markTypeInt);
+export const escaped = Library.pair(Library.markTypeInt);

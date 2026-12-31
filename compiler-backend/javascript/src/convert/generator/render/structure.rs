@@ -7,7 +7,6 @@ use functional::initializers::{cyclic_initializers, initializer_postorder};
 use functional::optimize::for_each_expression_child;
 use functional::tree::{
     BinaryOperator, DeclarationKind, ExpressionId, ExpressionKind, Global, GlobalId, Module,
-    RecordUpdate,
 };
 use itertools::Itertools;
 use rustc_hash::{FxHashMap, FxHashSet};
@@ -136,73 +135,6 @@ pub(super) struct ReachableExpressions<'m> {
 impl<'m> ReachableExpressions<'m> {
     pub(super) fn new(module: &'m Module) -> ReachableExpressions<'m> {
         ReachableExpressions { module, reachable: OnceCell::new() }
-    }
-
-    pub fn discarded_values(&self) -> FxHashSet<ExpressionId> {
-        let storage = &self.module.storage;
-        let reachable = self.reachable.get_or_init(|| reachable_expressions(self.module));
-        let mut definitions = FxHashMap::default();
-        for &id in reachable {
-            if let ExpressionKind::Let { bindings, .. } = &storage[id].kind {
-                for binding in bindings.iter() {
-                    definitions.insert(binding.parameter.id, binding.expression);
-                }
-            }
-        }
-
-        let mut pending = Vec::new();
-        for declaration in self.module.declarations.iter() {
-            if let DeclarationKind::Value(root) = declaration.kind {
-                pending.push(root);
-            }
-        }
-
-        let mut discarded = reachable.clone();
-        'values: while let Some(id) = pending.pop() {
-            if !discarded.remove(&id) {
-                continue;
-            }
-
-            match &storage[id].kind {
-                ExpressionKind::Let { body, .. } => pending.push(*body),
-                ExpressionKind::Local { parameter } => {
-                    if let Some(&definition) = definitions.get(&parameter.id) {
-                        pending.push(definition);
-                    }
-                }
-                ExpressionKind::Project { record, field } => {
-                    let mut source = *record;
-                    while let ExpressionKind::RecordUpdate { record, updates } =
-                        &storage[source].kind
-                    {
-                        for update in updates.iter().rev() {
-                            let (label, value) = match update {
-                                RecordUpdate::Leaf { field, expression }
-                                | RecordUpdate::Write { field, expression } => (field, *expression),
-                                RecordUpdate::Branch { .. } => continue,
-                            };
-                            if label.identity == field.identity {
-                                pending.push(value);
-                                continue 'values;
-                            }
-                        }
-                        source = *record;
-                    }
-
-                    if let ExpressionKind::Record { fields } = &storage[source].kind {
-                        let selected = fields.iter().rfind(|f| f.field.identity == field.identity);
-                        if let Some(entry) = selected {
-                            pending.push(entry.expression);
-                        }
-                    } else {
-                        pending.push(source);
-                    }
-                }
-                kind => for_each_expression_child(kind, |child| pending.push(child)),
-            }
-        }
-
-        discarded
     }
 
     pub fn direct_calls(&self) -> impl Iterator<Item = GlobalId> {

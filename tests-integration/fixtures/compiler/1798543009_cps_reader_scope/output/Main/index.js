@@ -15,10 +15,10 @@ export function link(path) {
   };
 }
 export function links(root) {
-  return Uncurried_Reader.runReader(root)(/* @__PURE__ */ bindReaderTStringIdentityDictBind(/* @__PURE__ */ Control_Monad_Reader_Class.local(Uncurried_ReaderT.monadReaderReaderT)((section74) => section74 + "/billing")(link("/invoice")))((invoice) => /* @__PURE__ */ bindReaderTStringIdentityDictBind(link("/home"))((home) => /* @__PURE__ */ applicativeReaderTStringIdentityDictPure({
+  return Uncurried_Reader.runReader(root)(bindReaderTStringIdentityDictBind(Control_Monad_Reader_Class.local(Uncurried_ReaderT.monadReaderReaderT)((section74) => section74 + "/billing")(link("/invoice")))((invoice) => bindReaderTStringIdentityDictBind(link("/home"))((home) => applicativeReaderTStringIdentityDictPure({
     invoice,
     home
   }))));
 }
-const bindReaderTStringIdentityDictBind = /* @__PURE__ */ Control_Bind.bind(Uncurried_ReaderT.bindReaderT);
-const applicativeReaderTStringIdentityDictPure = /* @__PURE__ */ Control_Applicative.pure(Uncurried_ReaderT.applicativeReaderT);
+const bindReaderTStringIdentityDictBind = Control_Bind.bind(Uncurried_ReaderT.bindReaderT);
+const applicativeReaderTStringIdentityDictPure = Control_Applicative.pure(Uncurried_ReaderT.applicativeReaderT);

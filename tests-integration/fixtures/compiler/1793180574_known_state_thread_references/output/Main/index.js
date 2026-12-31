@@ -80,7 +80,7 @@ export function advance($cursor) {
 }
 export function pair(left) {
   return (right) => {
-    const $function = /* @__PURE__ */ Data_Semiring.add(Data_Semiring.semiringInt);
+    const $function = Data_Semiring.add(Data_Semiring.semiringInt);
     if (!(left.tag === "Cursor")) {
       throw $runtime.patternFailure();
     }

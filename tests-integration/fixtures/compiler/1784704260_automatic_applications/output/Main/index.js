@@ -3,11 +3,11 @@ function $default(dictionary) {
   return dictionary.default;
 }
 export function useDefault(defaultADict) {
-  return /* @__PURE__ */ $default(defaultADict);
+  return $default(defaultADict);
 }
 export function useInterleaved(firstADict) {
   return (secondBDict) => {
-    return /* @__PURE__ */ interleaved(firstADict)(secondBDict);
+    return interleaved(firstADict)(secondBDict);
   };
 }
 export const interleaved = $foreign["interleaved"];

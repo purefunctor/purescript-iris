@@ -18,8 +18,8 @@ export function bifunctorWrapTypeType(functorFDict) {
           if (value.tag === "Wrap") {
             return {
               tag: "Wrap",
-              _1: /* @__PURE__ */ Data_Functor.map(functorFDict)((element) => firstFunction(element))(value._1),
-              _2: /* @__PURE__ */ Data_Functor.map(functorGDict)((element$1) => secondFunction(element$1))(value._2)
+              _1: Data_Functor.map(functorFDict)((element) => firstFunction(element))(value._1),
+              _2: Data_Functor.map(functorGDict)((element$1) => secondFunction(element$1))(value._2)
             };
           }
           throw $runtime.patternFailure();
@@ -36,7 +36,7 @@ export function bifoldableWrapTypeType(foldableFDict) {
           return (accumulator) => {
             return (value) => {
               if (value.tag === "Wrap") {
-                return /* @__PURE__ */ Data_Foldable.foldr(foldableFDict)((element) => (accumulator$1) => firstFunction(element)(accumulator$1))(/* @__PURE__ */ Data_Foldable.foldr(foldableGDict)((element$1) => (accumulator$2) => secondFunction(element$1)(accumulator$2))(accumulator)(value._2))(value._1);
+                return Data_Foldable.foldr(foldableFDict)((element) => (accumulator$1) => firstFunction(element)(accumulator$1))(Data_Foldable.foldr(foldableGDict)((element$1) => (accumulator$2) => secondFunction(element$1)(accumulator$2))(accumulator)(value._2))(value._1);
               }
               throw $runtime.patternFailure();
             };
@@ -48,7 +48,7 @@ export function bifoldableWrapTypeType(foldableFDict) {
           return (accumulator$3) => {
             return (value$1) => {
               if (value$1.tag === "Wrap") {
-                return /* @__PURE__ */ Data_Foldable.foldl(foldableGDict)((accumulator$4) => (element$2) => secondFunction$1(accumulator$4)(element$2))(/* @__PURE__ */ Data_Foldable.foldl(foldableFDict)((accumulator$5) => (element$3) => firstFunction$1(accumulator$5)(element$3))(accumulator$3)(value$1._1))(value$1._2);
+                return Data_Foldable.foldl(foldableGDict)((accumulator$4) => (element$2) => secondFunction$1(accumulator$4)(element$2))(Data_Foldable.foldl(foldableFDict)((accumulator$5) => (element$3) => firstFunction$1(accumulator$5)(element$3))(accumulator$3)(value$1._1))(value$1._2);
               }
               throw $runtime.patternFailure();
             };
@@ -60,7 +60,7 @@ export function bifoldableWrapTypeType(foldableFDict) {
           return (secondFunction$2) => {
             return (value$2) => {
               if (value$2.tag === "Wrap") {
-                return /* @__PURE__ */ Data_Semigroup.append(/* @__PURE__ */ monoidMDict.Semigroup0())(/* @__PURE__ */ Data_Foldable.foldMap(foldableFDict)(monoidMDict)((element$4) => firstFunction$2(element$4))(value$2._1))(/* @__PURE__ */ Data_Foldable.foldMap(foldableGDict)(monoidMDict)((element$5) => secondFunction$2(element$5))(value$2._2));
+                return Data_Semigroup.append(monoidMDict.Semigroup0())(Data_Foldable.foldMap(foldableFDict)(monoidMDict)((element$4) => firstFunction$2(element$4))(value$2._1))(Data_Foldable.foldMap(foldableGDict)(monoidMDict)((element$5) => secondFunction$2(element$5))(value$2._2));
               }
               throw $runtime.patternFailure();
             };
@@ -73,26 +73,26 @@ export function bifoldableWrapTypeType(foldableFDict) {
 export function bitraversableWrapTypeType(traversableFDict) {
   return (traversableGDict) => {
     return {
-      Bifunctor0: () => /* @__PURE__ */ bifunctorWrapTypeType(/* @__PURE__ */ traversableFDict.Functor0())(/* @__PURE__ */ traversableGDict.Functor0()),
-      Bifoldable1: () => /* @__PURE__ */ bifoldableWrapTypeType(/* @__PURE__ */ traversableFDict.Foldable1())(/* @__PURE__ */ traversableGDict.Foldable1()),
+      Bifunctor0: () => bifunctorWrapTypeType(traversableFDict.Functor0())(traversableGDict.Functor0()),
+      Bifoldable1: () => bifoldableWrapTypeType(traversableFDict.Foldable1())(traversableGDict.Foldable1()),
       bitraverse: (applicativeFDict) => {
         return (firstFunction) => {
           return (secondFunction) => {
             return (value) => {
-              const Apply0Dict = /* @__PURE__ */ applicativeFDict.Apply0();
+              const Apply0Dict = applicativeFDict.Apply0();
               if (value.tag === "Wrap") {
-                return /* @__PURE__ */ Control_Apply.apply(Apply0Dict)(/* @__PURE__ */ Data_Functor.map(/* @__PURE__ */ Apply0Dict.Functor0())((field0Result) => (field1Result) => ({
+                return Control_Apply.apply(Apply0Dict)(Data_Functor.map(Apply0Dict.Functor0())((field0Result) => (field1Result) => ({
                   tag: "Wrap",
                   _1: field0Result,
                   _2: field1Result
-                }))(/* @__PURE__ */ Data_Traversable.traverse(traversableFDict)(applicativeFDict)((element) => firstFunction(element))(value._1)))(/* @__PURE__ */ Data_Traversable.traverse(traversableGDict)(applicativeFDict)((element$1) => secondFunction(element$1))(value._2));
+                }))(Data_Traversable.traverse(traversableFDict)(applicativeFDict)((element) => firstFunction(element))(value._1)))(Data_Traversable.traverse(traversableGDict)(applicativeFDict)((element$1) => secondFunction(element$1))(value._2));
               }
               throw $runtime.patternFailure();
             };
           };
         };
       },
-      bisequence: (applicativeFDict$1) => (value$1) => /* @__PURE__ */ Data_Bitraversable.bitraverse(/* @__PURE__ */ bitraversableWrapTypeType(traversableFDict)(traversableGDict))(applicativeFDict$1)((effect0) => effect0)((effect1) => effect1)(value$1)
+      bisequence: (applicativeFDict$1) => (value$1) => Data_Bitraversable.bitraverse(bitraversableWrapTypeType(traversableFDict)(traversableGDict))(applicativeFDict$1)((effect0) => effect0)((effect1) => effect1)(value$1)
     };
   };
 }

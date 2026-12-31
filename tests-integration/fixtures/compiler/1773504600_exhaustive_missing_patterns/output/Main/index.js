@@ -13,7 +13,7 @@ export function fromJust(partialDict) {
     }
   };
 }
-export const test = /* @__PURE__ */ (() => {
+export const test = (() => {
   const silent = (partialDict) => {
     return ($maybe) => {
       if ($maybe.tag === "Just") {

@@ -41,5 +41,5 @@ export function diagonal(size) {
   };
 }
 export function genericWhen(applicativeEffectDict) {
-  return /* @__PURE__ */ Control_Applicative.when(applicativeEffectDict);
+  return Control_Applicative.when(applicativeEffectDict);
 }

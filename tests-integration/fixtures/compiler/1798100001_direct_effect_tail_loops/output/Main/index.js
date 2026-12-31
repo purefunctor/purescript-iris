@@ -10,7 +10,7 @@ export function countdown(counter) {
       while (true) {
         const $currentArgument0 = $argument0;
         const $currentArgument1 = $argument1;
-        const $scrutinee = mark("pure " + /* @__PURE__ */ Data_Show_showIntImpl($currentArgument1))($currentArgument1);
+        const $scrutinee = mark("pure " + Data_Show_showIntImpl($currentArgument1))($currentArgument1);
         if ($scrutinee === (0 | 0)) {
           return () => {
             return [false, $currentArgument0.value];
@@ -42,7 +42,7 @@ export function countdown(counter) {
       while (true) {
         const $currentArgument0$1 = $argument0$1;
         const $currentArgument1$1 = $argument1$1;
-        const $scrutinee$1 = mark("pure " + /* @__PURE__ */ Data_Show_showIntImpl($currentArgument1$1))($currentArgument1$1);
+        const $scrutinee$1 = mark("pure " + Data_Show_showIntImpl($currentArgument1$1))($currentArgument1$1);
         if ($scrutinee$1 === (0 | 0)) {
           return $currentArgument0$1.value;
         }
@@ -330,12 +330,12 @@ export function optionalFrom(counter) {
   };
 }
 export const mark = $foreign["mark"];
-export const fresh = /* @__PURE__ */ (() => {
+export const fresh = (() => {
   return () => {
     return { value: 0 | 0 };
   };
 })();
-export const closures = /* @__PURE__ */ (() => {
+export const closures = (() => {
   const $value = [];
   return () => {
     return { value: $value };

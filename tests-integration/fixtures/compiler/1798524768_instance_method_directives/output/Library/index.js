@@ -8,8 +8,8 @@ export function duplicate(dictionary) {
 }
 export function combineBox(semiringADict) {
   return {
-    combine: (x) => (y) => /* @__PURE__ */ Data_Semiring.add(semiringADict)(/* @__PURE__ */ Data_Semiring.mul(semiringADict)(x)(x))(/* @__PURE__ */ Data_Semiring.mul(semiringADict)(y)(y)),
-    duplicate: (x$1) => /* @__PURE__ */ Data_Semiring.add(semiringADict)(x$1)(x$1)
+    combine: (x) => (y) => Data_Semiring.add(semiringADict)(Data_Semiring.mul(semiringADict)(x)(x))(Data_Semiring.mul(semiringADict)(y)(y)),
+    duplicate: (x$1) => Data_Semiring.add(semiringADict)(x$1)(x$1)
   };
 }
 export function count(x) {

@@ -22,7 +22,7 @@ export function compareBelowInt64(compareLTDict) {
 }
 export function digits(toStringNStringDict) {
   return (isSymbolStringDict) => {
-    return /* @__PURE__ */ Data_Symbol.reflectSymbol(isSymbolStringDict)("Proxy");
+    return Data_Symbol.reflectSymbol(isSymbolStringDict)("Proxy");
   };
 }
 export const reflectedBeyondInt64 = "99999999999999999999";

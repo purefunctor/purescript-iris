@@ -54,7 +54,7 @@ export const foldableRecord = /* @__PURE__ */ (() => {
         return (value$2) => {
           if (value$2.tag === "Record") {
             const { _1: field0$2 } = value$2;
-            return /* @__PURE__ */ Data_Semigroup.append(/* @__PURE__ */ monoidMDict.Semigroup0())($function$2(field0$2.alpha))($function$2(field0$2.zeta));
+            return Data_Semigroup.append(monoidMDict.Semigroup0())($function$2(field0$2.alpha))($function$2(field0$2.zeta));
           }
           throw $runtime.patternFailure();
         };
@@ -69,14 +69,14 @@ export const traversableRecord = /* @__PURE__ */ (() => {
     traverse: (applicativeMDict) => {
       return ($function) => {
         return (value) => {
-          const Apply0Dict = /* @__PURE__ */ applicativeMDict.Apply0();
-          const Functor0Dict = /* @__PURE__ */ Apply0Dict.Functor0();
+          const Apply0Dict = applicativeMDict.Apply0();
+          const Functor0Dict = Apply0Dict.Functor0();
           if (value.tag === "Record") {
             const { _1: field0 } = value;
-            return /* @__PURE__ */ Data_Functor.map(Functor0Dict)((field0Result) => ({
+            return Data_Functor.map(Functor0Dict)((field0Result) => ({
               tag: "Record",
               _1: field0Result
-            }))(/* @__PURE__ */ Control_Apply.apply(Apply0Dict)(/* @__PURE__ */ Data_Functor.map(Functor0Dict)((recordField0) => {
+            }))(Control_Apply.apply(Apply0Dict)(Data_Functor.map(Functor0Dict)((recordField0) => {
               return (recordField1) => {
                 return {
                   ...field0,
@@ -90,6 +90,6 @@ export const traversableRecord = /* @__PURE__ */ (() => {
         };
       };
     },
-    sequence: (applicativeMDict$1) => (value$1) => /* @__PURE__ */ Data_Traversable.traverse(traversableRecord)(applicativeMDict$1)((effect0) => effect0)(value$1)
+    sequence: (applicativeMDict$1) => (value$1) => Data_Traversable.traverse(traversableRecord)(applicativeMDict$1)((effect0) => effect0)(value$1)
   };
 })();

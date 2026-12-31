@@ -25,12 +25,12 @@ function describe(section88) {
     return "left " + section88._1;
   }
   if (section88.tag === "Right") {
-    return "right " + /* @__PURE__ */ Data_Show_showIntImpl(section88._1);
+    return "right " + Data_Show_showIntImpl(section88._1);
   }
   throw $runtime.patternFailure();
 }
 export function run(report) {
-  const $action = Iris_Effect_Eff.launch({ onUncaught: (code) => report("uncaught " + /* @__PURE__ */ Data_Show_showIntImpl(code)) })(((report$1) => {
+  const $action = Iris_Effect_Eff.launch({ onUncaught: (code) => report("uncaught " + Data_Show_showIntImpl(code)) })(((report$1) => {
     const effArgument = say(report$1, "before fail");
     const effArgument$1 = say(report$1, "after fail");
     return (environment) => {
@@ -75,7 +75,7 @@ export function run(report) {
               return {
                 tag: "Run",
                 _1: () => {
-                  const effArgument$3 = say(report$1, "recovered " + /* @__PURE__ */ Data_Show_showIntImpl(recovered));
+                  const effArgument$3 = say(report$1, "recovered " + Data_Show_showIntImpl(recovered));
                   return {
                     tag: "Bind",
                     _1: effArgument$3(environment),

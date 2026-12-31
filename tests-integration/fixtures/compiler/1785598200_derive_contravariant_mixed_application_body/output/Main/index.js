@@ -46,7 +46,7 @@ export const contravariantBoxedInput = /* @__PURE__ */ (() => {
       if (value.tag === "BoxedInput") {
         return {
           tag: "BoxedInput",
-          _1: /* @__PURE__ */ Data_Functor_Contravariant.cmap(contravariantPredicate)((element) => /* @__PURE__ */ Data_Functor.map(functorBox)((element$1) => $function(element$1))(element))(value._1)
+          _1: Data_Functor_Contravariant.cmap(contravariantPredicate)((element) => Data_Functor.map(functorBox)((element$1) => $function(element$1))(element))(value._1)
         };
       }
       throw $runtime.patternFailure();

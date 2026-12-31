@@ -21,7 +21,7 @@ export function invoke2(f) {
   };
 }
 export function composeWith(f) {
-  return (composeArgument) => /* @__PURE__ */ partial(/* @__PURE__ */ f(composeArgument));
+  return (composeArgument) => partial(f(composeArgument));
 }
 export function addLimit(x) {
   return x + limit | 0;

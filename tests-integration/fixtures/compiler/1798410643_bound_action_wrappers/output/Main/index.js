@@ -4,10 +4,10 @@ import * as Data_Functor from "../Data.Functor/index.js";
 import * as Data_Unit from "../Data.Unit/index.js";
 import "../Effect/index.js";
 export function andThen(applyFDict) {
-  return (first) => (second) => /* @__PURE__ */ Control_Apply.applySecond(applyFDict)(first)(second);
+  return (first) => (second) => Control_Apply.applySecond(applyFDict)(first)(second);
 }
 export function ignore(functorFDict) {
-  return /* @__PURE__ */ Data_Functor.void(functorFDict);
+  return Data_Functor.void(functorFDict);
 }
 export function paired(make) {
   const first = make(1 | 0);

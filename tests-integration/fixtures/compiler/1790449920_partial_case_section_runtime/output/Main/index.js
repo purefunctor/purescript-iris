@@ -4,7 +4,7 @@ import * as Effect from "../Effect/index.js";
 export const Blob = "Blob";
 export const ArrayBuffer = "ArrayBuffer";
 export function test(source) {
-  return /* @__PURE__ */ Data_Functor.mapFlipped(Effect.functorEffect)(source)((section48) => {
+  return Data_Functor.mapFlipped(Effect.functorEffect)(source)((section48) => {
     if (section48 === "blob") {
       return "Blob";
     }
@@ -35,13 +35,13 @@ export function test2(partialDict) {
   };
 }
 export function test3(value) {
-  return /* @__PURE__ */ test_({})(value);
+  return test_({})(value);
 }
 export function test4(value) {
-  return /* @__PURE__ */ test2({})(value);
+  return test2({})(value);
 }
 export function test5(source) {
-  return /* @__PURE__ */ Data_Functor.mapFlipped(Effect.functorEffect)(source)(($binaryType) => {
+  return Data_Functor.mapFlipped(Effect.functorEffect)(source)(($binaryType) => {
     if ($binaryType === "Blob") {
       return 17 | 0;
     } else {
@@ -50,7 +50,7 @@ export function test5(source) {
   });
 }
 export function test6(value) {
-  return /* @__PURE__ */ (($binaryType) => {
+  return (($binaryType) => {
     if ($binaryType === "Blob") {
       return 23 | 0;
     } else {

@@ -42,11 +42,6 @@ pub struct ZipFold {
 }
 
 impl Generator<'_> {
-    pub fn annotate_pure(&self, expression: FunctionalExpressionId, synthetic: bool) -> bool {
-        (synthetic || self.pure_partials.contains(&expression))
-            && !self.discarded_values.contains(&expression)
-    }
-
     pub fn zip_fold(
         &self,
         function: FunctionalExpressionId,
@@ -281,7 +276,7 @@ impl Generator<'_> {
             ExpressionKind::UncurriedAbstraction { parameters, body } => {
                 self.inline_abstraction(tree, parameters, *body, true, None, context)?
             }
-            ExpressionKind::Application { function, arguments, synthetic } => {
+            ExpressionKind::Application { function, arguments, .. } => {
                 if let Some((target, forwarded, missing)) = self.forwarded_call(expression, context)
                 {
                     let target = self.inline_expression(tree, target, context)?;
@@ -305,7 +300,7 @@ impl Generator<'_> {
                     return Ok(body);
                 }
 
-                let pure = self.annotate_pure(expression, *synthetic);
+                let pure = self.pure_partials.contains(&expression);
                 let function = self.inline_expression(tree, *function, context)?;
                 if pure {
                     tree.clear_call_purity(&function);
@@ -316,21 +311,13 @@ impl Generator<'_> {
                     .collect::<ModuleResult<Vec<_>>>()?;
                 curried_call_expression(tree, function, arguments, pure)
             }
-            ExpressionKind::UncurriedApplication { function, arguments, synthetic } => {
-                let pure = self.annotate_pure(expression, *synthetic);
+            ExpressionKind::UncurriedApplication { function, arguments, .. } => {
                 let function = self.inline_expression(tree, *function, context)?;
-                if pure {
-                    tree.clear_call_purity(&function);
-                }
                 let arguments = arguments
                     .iter()
                     .map(|argument| self.inline_expression(tree, *argument, context))
                     .collect::<ModuleResult<Vec<_>>>()?;
-                if pure {
-                    tree.pure_call(function, arguments)
-                } else {
-                    tree.call(function, arguments)
-                }
+                tree.call(function, arguments)
             }
             ExpressionKind::StyleX(stylex) => {
                 self.inline_stylex_expression(tree, stylex, context)?

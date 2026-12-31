@@ -15,11 +15,11 @@ source: tests-integration/src/fixtures.rs
    | ^ 18:1 andThen first second = first *> second
    |        ^ (andThen) 18:1 andThen first second = first *> second
    |                                     ^ 18:1 andThen first second = first *> second
- 7 |   return (first) => (second) => /* @__PURE__ */ Control_Apply.applySecond(applyFDict)(first)(second);
+ 7 |   return (first) => (second) => Control_Apply.applySecond(applyFDict)(first)(second);
    |   ^ (andThen) 18:1 andThen first second = first *> second
    |                                 ^ 18:24 first *> second
-   |                                                                                              ^ 18:33 second
-   |                                                                                                    ^ 18:24 first *> second
+   |                                                                              ^ 18:33 second
+   |                                                                                    ^ 18:24 first *> second
  8 | }
    | ^ 18:1 andThen first second = first *> second
  9 | export function paired(name) {
@@ -204,10 +204,10 @@ source: tests-integration/src/fixtures.rs
    | ^ 9:1 foreign import record :: String -> Effect Unit
 71 | export const measure = $foreign["measure"];
    | ^ 41:1 foreign import measure :: EffectFn1 String Int
-72 | export const main = /* @__PURE__ */ (() => {
+72 | export const main = (() => {
    | ^ 12:1 main = do
    |              ^ (main) 12:1 main = do
-   |                                            ^ 12:1 main = do
+   |                            ^ 12:1 main = do
 73 |   const $action = record("start");
    |   ^ 13:3 record "start"
    |                          ^ 13:10 "start"

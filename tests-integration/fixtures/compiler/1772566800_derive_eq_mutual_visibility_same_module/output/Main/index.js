@@ -28,7 +28,7 @@ export const eqDuration = /* @__PURE__ */ (() => {
   return { eq: (left) => {
     return (right) => {
       if (left.tag === "Duration" && right.tag === "Duration") {
-        if (/* @__PURE__ */ Data_Eq.eq(eqDurationComponent)(left._1)(right._1)) {
+        if (Data_Eq.eq(eqDurationComponent)(left._1)(right._1)) {
           return left._2 === right._2;
         } else {
           return false;

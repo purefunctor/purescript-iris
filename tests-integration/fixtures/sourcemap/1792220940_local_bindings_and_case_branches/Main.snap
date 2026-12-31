@@ -22,11 +22,11 @@ source: tests-integration/src/fixtures.rs
   |     ^ 11:12 "none"
 7 |   }
   |   ^ 11:7 0 -> "none"
-8 |   return "count " + /* @__PURE__ */ Data_Show_showIntImpl(doubled);
+8 |   return "count " + Data_Show_showIntImpl(doubled);
   |   ^ 12:12 label doubled
   |          ^ 14:17 "count " <> show value
   |                     ^ 14:29 show value
-  |                                                           ^ 12:18 doubled
-  |                                                                  ^ 14:29 show value
+  |                                           ^ 12:18 doubled
+  |                                                  ^ 14:29 show value
 9 | }
   | ^ 6:1 describe count =

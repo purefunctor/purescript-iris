@@ -3,9 +3,9 @@ export function childInt(parentIntDict) {
   return { Parent0: () => parentIntDict };
 }
 export function superclassEvidence(childValueDict) {
-  return /* @__PURE__ */ useParent(/* @__PURE__ */ childValueDict.Parent0());
+  return useParent(childValueDict.Parent0());
 }
 export const useParent = $foreign["useParent"];
 export const useChild = $foreign["useChild"];
 export const parentInt = {};
-export const instanceEvidence = /* @__PURE__ */ useChild(/* @__PURE__ */ childInt(parentInt))(1 | 0);
+export const instanceEvidence = useChild(/* @__PURE__ */ childInt(parentInt))(1 | 0);

@@ -15,20 +15,20 @@ export function decrease(dictionary) {
   return dictionary.decrease;
 }
 export function adjustInt(typeEqualsAIntDict) {
-  const composeInner = /* @__PURE__ */ Type_Equality.to(typeEqualsAIntDict);
-  const $result = (composeArgument) => /* @__PURE__ */ increment(/* @__PURE__ */ composeInner(composeArgument));
-  const composeInner$1 = /* @__PURE__ */ Type_Equality.to(typeEqualsAIntDict);
-  const $result$1 = (composeArgument$1) => /* @__PURE__ */ decrement(/* @__PURE__ */ composeInner$1(composeArgument$1));
+  const composeInner = Type_Equality.to(typeEqualsAIntDict);
+  const $result = (composeArgument) => increment(composeInner(composeArgument));
+  const composeInner$1 = Type_Equality.to(typeEqualsAIntDict);
+  const $result$1 = (composeArgument$1) => decrement(composeInner$1(composeArgument$1));
   return {
     increase: $result,
     decrease: $result$1
   };
 }
 export function applyUp(n) {
-  return /* @__PURE__ */ increment(n);
+  return increment(n);
 }
 export function applyDown(n) {
-  return /* @__PURE__ */ decrement(n);
+  return decrement(n);
 }
 export function advanceTwice(x) {
   return (((x * (3 | 0) | 0) + (1 | 0) | 0) * (3 | 0) | 0) + (2 | 0) | 0;
@@ -46,11 +46,11 @@ export function repeated(typeEqualsAIntDict) {
             if ($currentArgument1 === (0 | 0)) {
               return $currentArgument0;
             }
-            $argument0 = /* @__PURE__ */ Data_Functor_arrayMap((x) => {
+            $argument0 = Data_Functor_arrayMap((x) => {
               const proof = typeEqualsAIntDict.proof;
               const $function = proof((a) => a);
               const proof$1 = typeEqualsAIntDict.proof;
-              return /* @__PURE__ */ $function((/* @__PURE__ */ proof$1((a$1) => a$1)(x) * (3 | 0) | 0) + $currentArgument1 | 0);
+              return $function((proof$1((a$1) => a$1)(x) * (3 | 0) | 0) + $currentArgument1 | 0);
             })($currentArgument0);
             $argument1 = $currentArgument1 - (1 | 0) | 0;
             continue;
@@ -62,8 +62,8 @@ export function repeated(typeEqualsAIntDict) {
   };
 }
 export function once(typeEqualsAIntDict) {
-  return (xs) => /* @__PURE__ */ Data_Functor_arrayMap((x) => /* @__PURE__ */ Type_Equality.proof(typeEqualsAIntDict)((a) => a)((/* @__PURE__ */ Type_Equality.proof(typeEqualsAIntDict)((a$1) => a$1)(x) * (3 | 0) | 0) + (3 | 0) | 0))(xs);
+  return (xs) => Data_Functor_arrayMap((x) => Type_Equality.proof(typeEqualsAIntDict)((a) => a)((Type_Equality.proof(typeEqualsAIntDict)((a$1) => a$1)(x) * (3 | 0) | 0) + (3 | 0) | 0))(xs);
 }
-const adjustIntDict = /* @__PURE__ */ adjustInt(Type_Equality.refl);
-export const up = /* @__PURE__ */ increase(adjustIntDict);
-export const down = /* @__PURE__ */ decrease(adjustIntDict);
+const adjustIntDict = adjustInt(Type_Equality.refl);
+export const up = increase(adjustIntDict);
+export const down = decrease(adjustIntDict);

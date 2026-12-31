@@ -10,7 +10,7 @@ export function suspendAction(monoidWDict) {
       return more(($unit$1) => {
         const $scrutinee = step(s);
         if ($scrutinee.tag === "Tuple") {
-          return done($scrutinee._2, $scrutinee._1, /* @__PURE__ */ Data_Semigroup.append(/* @__PURE__ */ monoidWDict.Semigroup0())(/* @__PURE__ */ Data_Monoid.mempty(monoidWDict))(/* @__PURE__ */ Data_Monoid.mempty(monoidWDict)));
+          return done($scrutinee._2, $scrutinee._1, Data_Semigroup.append(monoidWDict.Semigroup0())(Data_Monoid.mempty(monoidWDict))(Data_Monoid.mempty(monoidWDict)));
         }
         throw $runtime.patternFailure();
       });

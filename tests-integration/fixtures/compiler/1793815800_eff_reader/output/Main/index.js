@@ -50,7 +50,7 @@ function program(hasBundleNameCountServicesDict) {
               return {
                 tag: "Run",
                 _1: () => {
-                  const effArgument$2 = /* @__PURE__ */ greeting(hasBundleNameCountServicesDict.service0);
+                  const effArgument$2 = greeting(hasBundleNameCountServicesDict.service0);
                   return {
                     tag: "Bind",
                     _1: effArgument$2(environment$1),
@@ -59,7 +59,7 @@ function program(hasBundleNameCountServicesDict) {
                         tag: "Run",
                         _1: () => {
                           const effArgument$3 = Iris_Effect_Environment_insertKey("Main.Name")("inner")(Iris_Effect_Environment.none);
-                          const effArgument$4 = /* @__PURE__ */ greeting({ getService: (environment$2) => environment$2["Main.Name"] });
+                          const effArgument$4 = greeting({ getService: (environment$2) => environment$2["Main.Name"] });
                           return {
                             tag: "Bind",
                             _1: effArgument$4(effArgument$3),
@@ -68,7 +68,7 @@ function program(hasBundleNameCountServicesDict) {
                                 tag: "Run",
                                 _1: () => {
                                   const service0Dict = hasBundleNameCountServicesDict.service0;
-                                  const effArgument$5 = /* @__PURE__ */ Iris_Effect_Eff.local(service0Dict)({})(/* @__PURE__ */ $symbol("Main.Name"))((name) => name + "!")(/* @__PURE__ */ greeting(service0Dict));
+                                  const effArgument$5 = Iris_Effect_Eff.local(service0Dict)({})($symbol("Main.Name"))((name) => name + "!")(greeting(service0Dict));
                                   return {
                                     tag: "Bind",
                                     _1: effArgument$5(environment$1),
@@ -78,7 +78,7 @@ function program(hasBundleNameCountServicesDict) {
                                         _1: () => {
                                           const getService = hasBundleNameCountServicesDict.service1.getService;
                                           const count = getService(environment$1);
-                                          const effArgument$6 = /* @__PURE__ */ greeting(hasBundleNameCountServicesDict.service0);
+                                          const effArgument$6 = greeting(hasBundleNameCountServicesDict.service0);
                                           return {
                                             tag: "Bind",
                                             _1: effArgument$6(environment$1),
@@ -125,8 +125,8 @@ function program(hasBundleNameCountServicesDict) {
 }
 export function run(report) {
   const $function = Iris_Effect_Eff.launch({ onUncaught: report });
-  const effArgument = /* @__PURE__ */ Iris_Effect_Environment_insertKey("Main.Name")("outer")(Iris_Effect_Environment_insertKey("Main.Count")(2 | 0)(Iris_Effect_Environment.none));
-  const effArgument$1 = /* @__PURE__ */ program({
+  const effArgument = Iris_Effect_Environment_insertKey("Main.Name")("outer")(Iris_Effect_Environment_insertKey("Main.Count")(2 | 0)(Iris_Effect_Environment.none));
+  const effArgument$1 = program({
     service0: { getService: (environment) => environment["Main.Name"] },
     service1: { getService: (environment$1) => environment$1["Main.Count"] }
   })(report);

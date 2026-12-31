@@ -96,14 +96,14 @@ export function finishes(report) {
       }
     };
   };
-  return $function(/* @__PURE__ */ $function$1($result))(report);
+  return $function($function$1($result))(report);
 }
 export const fails = /* @__PURE__ */ deadline(6e4 | 0)((environment) => ({
   tag: "Throw",
   _1: "early"
 }));
 export const cancelled = /* @__PURE__ */ deadline(6e4 | 0)(/* @__PURE__ */ Iris_Effect_Eff.fromExit("Cancelled"));
-export const defect = /* @__PURE__ */ (() => {
+export const defect = (() => {
   const $function = deadline(6e4 | 0);
   const effArgument = Effect_Exception.throw("broken");
   const $result = (environment) => {

@@ -75,10 +75,10 @@ function services(hasPoolServicesDict) {
     return (freshUsersServicesDict) => {
       return (freshSummaryServicesDict) => {
         return (log) => {
-          return Iris_Effect_Assembly.discard(/* @__PURE__ */ Iris_Effect_Assembly.parallel(/* @__PURE__ */ Iris_Effect_Assembly.groupBoth(/* @__PURE__ */ Iris_Effect_Assembly.groupEff({})(/* @__PURE__ */ $symbol("Main.Users"))({}))(/* @__PURE__ */ Iris_Effect_Assembly.groupEff({})(/* @__PURE__ */ $symbol("Main.Orders"))({}))({}))({})({
+          return Iris_Effect_Assembly.discard(Iris_Effect_Assembly.parallel(Iris_Effect_Assembly.groupBoth(Iris_Effect_Assembly.groupEff({})($symbol("Main.Users"))({}))(Iris_Effect_Assembly.groupEff({})($symbol("Main.Orders"))({}))({}))({})({
             tag: "Both",
-            _1: /* @__PURE__ */ users(hasPoolServicesDict)(log),
-            _2: /* @__PURE__ */ orders(hasPoolServicesDict)(log)
+            _1: users(hasPoolServicesDict)(log),
+            _2: orders(hasPoolServicesDict)(log)
           }))(($unit) => {
             return (environment) => {
               return ($continue) => {
@@ -97,7 +97,7 @@ function services(hasPoolServicesDict) {
                             };
                           }
                         },
-                        _2: (value) => $continue(/* @__PURE__ */ Iris_Effect_Environment_insertKey("Main.Summary")(value)(environment))(environment$1)
+                        _2: (value) => $continue(Iris_Effect_Environment_insertKey("Main.Summary")(value)(environment))(environment$1)
                       };
                     }
                   };
@@ -125,10 +125,10 @@ function use(hasSummaryServicesDict) {
   };
 }
 function program(log) {
-  return Iris_Effect_Assembly.run(((log$1) => Iris_Effect_Assembly.discard(/* @__PURE__ */ Iris_Effect_Assembly.resource({})(/* @__PURE__ */ $symbol("Pool.Pool"))({})({})(Pool.acquire(log$1))(Pool.release(log$1)))(($unit) => /* @__PURE__ */ services({ getService: (environment) => environment["Pool.Pool"] })({})({})({})(log$1)))(log))(/* @__PURE__ */ use({ getService: (environment$1) => environment$1["Main.Summary"] })(log));
+  return Iris_Effect_Assembly.run(((log$1) => Iris_Effect_Assembly.discard(Iris_Effect_Assembly.resource({})($symbol("Pool.Pool"))({})({})(Pool.acquire(log$1))(Pool.release(log$1)))(($unit) => services({ getService: (environment) => environment["Pool.Pool"] })({})({})({})(log$1)))(log))(use({ getService: (environment$1) => environment$1["Main.Summary"] })(log));
 }
 function testProgram(log) {
-  return Iris_Effect_Assembly.run(((log$1) => Iris_Effect_Assembly.discard((environment) => ($continue) => $continue(/* @__PURE__ */ Iris_Effect_Environment_insertKey("Pool.Pool")("mock")(environment)))(($unit) => /* @__PURE__ */ services({ getService: (environment$1) => environment$1["Pool.Pool"] })({})({})({})(log$1)))(log))(/* @__PURE__ */ use({ getService: (environment$2) => environment$2["Main.Summary"] })(log));
+  return Iris_Effect_Assembly.run(((log$1) => Iris_Effect_Assembly.discard((environment) => ($continue) => $continue(Iris_Effect_Environment_insertKey("Pool.Pool")("mock")(environment)))(($unit) => services({ getService: (environment$1) => environment$1["Pool.Pool"] })({})({})({})(log$1)))(log))(use({ getService: (environment$2) => environment$2["Main.Summary"] })(log));
 }
 function logTo(reportEvent) {
   return (message) => {

@@ -20,17 +20,17 @@ export const Named = ($value0) => ({
 });
 export const Full = "Full";
 export function roundtrip(value) {
-  return /* @__PURE__ */ Data_Generic_Rep.to(genericShapeSumConstructorNoArgumentsSumConstructorArgumentSumConstructorProductArgumentArgumentSumConstructorArgumentRecordRowConstructorNoArguments)(/* @__PURE__ */ Data_Generic_Rep.from(genericShapeSumConstructorNoArgumentsSumConstructorArgumentSumConstructorProductArgumentArgumentSumConstructorArgumentRecordRowConstructorNoArguments)(value));
+  return Data_Generic_Rep.to(genericShapeSumConstructorNoArgumentsSumConstructorArgumentSumConstructorProductArgumentArgumentSumConstructorArgumentRecordRowConstructorNoArguments)(Data_Generic_Rep.from(genericShapeSumConstructorNoArgumentsSumConstructorArgumentSumConstructorProductArgumentArgumentSumConstructorArgumentRecordRowConstructorNoArguments)(value));
 }
 export function describe(section67) {
   if (section67 === "Empty") {
     return "Empty";
   }
   if (section67.tag === "Point") {
-    return "Point " + /* @__PURE__ */ Data_Show_showIntImpl(section67._1);
+    return "Point " + Data_Show_showIntImpl(section67._1);
   }
   if (section67.tag === "Line") {
-    return "Line " + (/* @__PURE__ */ Data_Show_showIntImpl(section67._1) + (" " + /* @__PURE__ */ Data_Show_showIntImpl(section67._2)));
+    return "Line " + (Data_Show_showIntImpl(section67._1) + (" " + Data_Show_showIntImpl(section67._2)));
   }
   if (section67.tag === "Named") {
     return "Named " + section67._1.name;
@@ -139,7 +139,7 @@ export const genericShapeSumConstructorNoArgumentsSumConstructorArgumentSumConst
     }
   };
 })();
-export const observed = /* @__PURE__ */ Data_Functor_arrayMap((composeArgument) => /* @__PURE__ */ describe(/* @__PURE__ */ roundtrip(composeArgument)))([
+export const observed = Data_Functor_arrayMap((composeArgument) => describe(roundtrip(composeArgument)))([
   "Empty",
   {
     tag: "Point",

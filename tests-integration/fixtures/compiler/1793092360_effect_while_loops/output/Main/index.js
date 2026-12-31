@@ -59,7 +59,7 @@ export function doubleUntil(limit) {
 }
 export const hasNext = $foreign["hasNext"];
 export const next = $foreign["next"];
-export const drain = /* @__PURE__ */ (() => {
+export const drain = (() => {
   return () => {
     while (hasNext()) {
       next();

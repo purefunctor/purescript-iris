@@ -5,18 +5,18 @@ export function eqMu(eq1FDict) {
     return (right) => {
       const left0 = left;
       const right0 = right;
-      return /* @__PURE__ */ Data_Eq.eq1(eq1FDict)(/* @__PURE__ */ eqMu(eq1FDict))(left0)(right0);
+      return Data_Eq.eq1(eq1FDict)(eqMu(eq1FDict))(left0)(right0);
     };
   } };
 }
 export function ordMu(ord1FDict) {
   return {
-    Eq0: () => /* @__PURE__ */ eqMu(/* @__PURE__ */ ord1FDict.Eq10()),
+    Eq0: () => eqMu(ord1FDict.Eq10()),
     compare: (left) => {
       return (right) => {
         const left0 = left;
         const right0 = right;
-        return /* @__PURE__ */ Data_Ord.compare1(ord1FDict)(/* @__PURE__ */ ordMu(ord1FDict))(left0)(right0);
+        return Data_Ord.compare1(ord1FDict)(ordMu(ord1FDict))(left0)(right0);
       };
     }
   };

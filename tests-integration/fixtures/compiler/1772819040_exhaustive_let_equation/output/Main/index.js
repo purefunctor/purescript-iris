@@ -4,7 +4,7 @@ export const Just = ($value0) => ({
   _1: $value0
 });
 export const Nothing = "Nothing";
-export const test = /* @__PURE__ */ (() => {
+export const test = (() => {
   return (($maybe) => {
     if ($maybe.tag === "Just") {
       return 1 | 0;
@@ -13,7 +13,7 @@ export const test = /* @__PURE__ */ (() => {
     }
   })("Nothing");
 })();
-export const test2 = /* @__PURE__ */ (() => {
+export const test2 = (() => {
   return (($maybe) => {
     if ($maybe === "Nothing") {
       return 1 | 0;

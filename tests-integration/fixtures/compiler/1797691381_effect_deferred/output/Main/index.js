@@ -73,7 +73,7 @@ function waiters(environment) {
                                                                     tag: "Run",
                                                                     _1: () => {
                                                                       if (section134 === "Cancelled") {
-                                                                        return (/* @__PURE__ */ (($unit$1) => {
+                                                                        return (($unit$1) => {
                                                                           const effArgument$7 = Iris_Effect_Eff.join(first);
                                                                           const $value = {
                                                                             tag: "Bind",
@@ -115,7 +115,7 @@ function waiters(environment) {
                                                                           return () => {
                                                                             return $value;
                                                                           };
-                                                                        })(Data_Unit.unit))();
+                                                                        })(Data_Unit.unit)();
                                                                       }
                                                                       return {
                                                                         tag: "Throw",
@@ -190,7 +190,7 @@ export function register(save) {
                             return {
                               tag: "Run",
                               _1: () => {
-                                const effArgument$2 = /* @__PURE__ */ report(composeArgument);
+                                const effArgument$2 = report(composeArgument);
                                 const value = effArgument$2();
                                 return {
                                   tag: "Pure",

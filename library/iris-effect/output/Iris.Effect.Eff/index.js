@@ -43,7 +43,7 @@ export function capture(subsetSubsetServicesDict) {
 export function within(hasServiceServicesDict) {
   return (newtypeServiceEnvironmentInnerDict) => {
     return (action) => {
-      const effArgument = /* @__PURE__ */ Data_Newtype.unwrap(newtypeServiceEnvironmentInnerDict);
+      const effArgument = Data_Newtype.unwrap(newtypeServiceEnvironmentInnerDict);
       return (environment) => {
         return {
           tag: "Run",
@@ -66,7 +66,7 @@ export function call(hasServiceServicesDict) {
         _1: () => {
           const getService = hasServiceServicesDict.getService;
           const composeArgument = getService(environment);
-          return /* @__PURE__ */ expand(/* @__PURE__ */ operation(composeArgument))(environment);
+          return expand(operation(composeArgument))(environment);
         }
       };
     };
@@ -75,7 +75,7 @@ export function call(hasServiceServicesDict) {
 export function local(hasServiceServicesDict) {
   return (serviceKeyServiceKeyDict) => {
     return (isSymbolKeyDict) => {
-      return ($function) => (program) => (environment) => program(/* @__PURE__ */ Iris_Effect_Environment.update(hasServiceServicesDict)(serviceKeyServiceKeyDict)(isSymbolKeyDict)($function)(environment));
+      return ($function) => (program) => (environment) => program(Iris_Effect_Environment.update(hasServiceServicesDict)(serviceKeyServiceKeyDict)(isSymbolKeyDict)($function)(environment));
     };
   };
 }
@@ -107,7 +107,7 @@ export function mapError($function) {
               return {
                 tag: "Run",
                 _1: () => {
-                  const effArgument = /* @__PURE__ */ $function(caughtError);
+                  const effArgument = $function(caughtError);
                   return {
                     tag: "Throw",
                     _1: effArgument
@@ -122,7 +122,7 @@ export function mapError($function) {
   };
 }
 export function attempt(program) {
-  const composeOuter = /* @__PURE__ */ Control_Applicative.pure(applicativeEff);
+  const composeOuter = Control_Applicative.pure(applicativeEff);
   return (environment) => {
     return {
       tag: "Catch",
@@ -146,7 +146,7 @@ export function attempt(program) {
         return {
           tag: "Run",
           _1: () => {
-            return /* @__PURE__ */ composeOuter({
+            return composeOuter({
               tag: "Left",
               _1: caughtError
             })(environment);
@@ -176,7 +176,7 @@ export function fork(program) {
   return (environment) => ({
     tag: "Fork",
     _1: deferred(environment, program),
-    _2: /* @__PURE__ */ Control_Category.identity(Control_Category.categoryFn)
+    _2: Control_Category.identity(Control_Category.categoryFn)
   });
 }
 export function supervise(program) {
@@ -227,7 +227,7 @@ function awaitStep(fiber) {
     tag: "Async",
     _1: ($runtime$1) => {
       return (callback) => {
-        const $action = Iris_Effect_Fiber.watchFiber(fiber)((composeArgument) => /* @__PURE__ */ callback({
+        const $action = Iris_Effect_Fiber.watchFiber(fiber)((composeArgument) => callback({
           tag: "Right",
           _1: composeArgument
         }));
@@ -261,15 +261,15 @@ export function bracketExit(acquire) {
         };
         const conditions = {
           killed: releaseStep("Cancelled"),
-          failed: (composeArgument) => /* @__PURE__ */ releaseStep({
+          failed: (composeArgument) => releaseStep({
             tag: "Failed",
             _1: composeArgument
           }),
-          died: (composeArgument$1) => /* @__PURE__ */ releaseStep({
+          died: (composeArgument$1) => releaseStep({
             tag: "Died",
             _1: composeArgument$1
           }),
-          completed: (composeArgument$2) => /* @__PURE__ */ releaseStep({
+          completed: (composeArgument$2) => releaseStep({
             tag: "Succeeded",
             _1: composeArgument$2
           })
@@ -278,7 +278,7 @@ export function bracketExit(acquire) {
           tag: "Bracket",
           _1: acquire(environment),
           _2: conditions,
-          _3: (composeArgument$3) => (/* @__PURE__ */ use(composeArgument$3))(environment)
+          _3: (composeArgument$3) => use(composeArgument$3)(environment)
         };
       };
     };
@@ -430,9 +430,9 @@ export const applyParEff = /* @__PURE__ */ (() => {
                                       });
                                     }
                                   };
-                                  const $action$1 = Iris_Effect_Fiber.joinFiber(left)((composeArgument) => /* @__PURE__ */ settle(/* @__PURE__ */ isSucceeded(composeArgument)));
+                                  const $action$1 = Iris_Effect_Fiber.joinFiber(left)((composeArgument) => settle(isSucceeded(composeArgument)));
                                   const detachLeft = $action$1();
-                                  const $action$2 = Iris_Effect_Fiber.joinFiber(right)((composeArgument$1) => /* @__PURE__ */ settle(/* @__PURE__ */ isSucceeded(composeArgument$1)));
+                                  const $action$2 = Iris_Effect_Fiber.joinFiber(right)((composeArgument$1) => settle(isSucceeded(composeArgument$1)));
                                   const detachRight = $action$2();
                                   const effArgument$3 = () => {
                                     detachLeft();

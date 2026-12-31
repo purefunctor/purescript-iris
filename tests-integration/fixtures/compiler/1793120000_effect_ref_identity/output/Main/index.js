@@ -38,12 +38,12 @@ export function incrementTwice(reference) {
 }
 export const sameReference = $foreign["sameReference"];
 export const incrementForeign = $foreign["incrementForeign"];
-export const fresh = /* @__PURE__ */ (() => {
+export const fresh = (() => {
   return () => {
     return { value: 0 | 0 };
   };
 })();
-export const pair = /* @__PURE__ */ (() => {
+export const pair = (() => {
   return () => {
     const left = { value: 0 | 0 };
     const right = { value: 0 | 0 };
@@ -57,7 +57,7 @@ export const pair = /* @__PURE__ */ (() => {
     };
   };
 })();
-export const throughForeign = /* @__PURE__ */ (() => {
+export const throughForeign = (() => {
   return () => {
     const reference = { value: 1 | 0 };
     const $action = incrementForeign(reference);
@@ -67,7 +67,7 @@ export const throughForeign = /* @__PURE__ */ (() => {
     return reference.value = $value;
   };
 })();
-export const shared = /* @__PURE__ */ (() => {
+export const shared = (() => {
   return () => {
     const reference = { value: 0 | 0 };
     const holder = { counter: reference };

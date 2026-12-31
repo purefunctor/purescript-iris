@@ -105,7 +105,7 @@ source: tests-integration/src/fixtures.rs
 42 |   return /* @__PURE__ */ Iris_Effect_Eff.async((callback) => {
    |   ^ 18:9 Eff.async \callback -> do
    |                                                 ^ 18:19 \callback -> do
-43 |     const $action = later((composeArgument) => /* @__PURE__ */ callback({
+43 |     const $action = later((composeArgument) => callback({
    |     ^ 19:3 later (callback <<< Right)
    |                            ^ 19:10 callback <<< Right)
 44 |       tag: "Right",

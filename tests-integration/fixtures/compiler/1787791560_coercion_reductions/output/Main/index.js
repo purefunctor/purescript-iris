@@ -10,7 +10,7 @@ export const safelyCoerced = 42 | 0;
 export const lookalikeUnsafeCoerce = 42 | 0;
 export const lookalikeSafeCoerce = 42 | 0;
 export const coercedChar = Lookalike.matches("a");
-export const coercedRecord = /* @__PURE__ */ (() => {
+export const coercedRecord = (() => {
   const $scrutinee = { values: [1] };
   if (Array.isArray($scrutinee.values) && $scrutinee.values.length === 1 && $scrutinee.values[0] === (1 | 0)) {
     return true;

@@ -4,7 +4,7 @@ const ordIntDictCompare = /* @__PURE__ */ Data_Ord.compare(Data_Ord.ordInt);
 export const eqKey = { eq: (left) => (right) => left === right };
 export const ordKey = {
   Eq0: () => eqKey,
-  compare: (left) => (right) => /* @__PURE__ */ ordIntDictCompare(left)(right)
+  compare: (left) => (right) => ordIntDictCompare(left)(right)
 };
 export const eqFlag = Data_Eq.eqBoolean;
 export const ordFlag = Data_Ord.ordBoolean;
@@ -13,12 +13,12 @@ export const ordNestedFlag = ordFlag;
 export const eqDescending = { eq: (left) => (right) => left === right };
 export const ordDescending = {
   Eq0: () => eqDescending,
-  compare: (left) => (right) => /* @__PURE__ */ ordIntDictCompare(right)(left)
+  compare: (left) => (right) => ordIntDictCompare(right)(left)
 };
 export const eqReverseKey = { eq: (left) => (right) => left === right };
 export const ordReverseKey = {
   Eq0: () => eqReverseKey,
-  compare: (left) => (right) => /* @__PURE__ */ ordIntDictCompare(right)(left)
+  compare: (left) => (right) => ordIntDictCompare(right)(left)
 };
 export const eqNestedReverse = eqReverseKey;
 export const ordNestedReverse = ordReverseKey;

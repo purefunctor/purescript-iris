@@ -27,7 +27,7 @@ export const contravariantBoxedPredicate = /* @__PURE__ */ (() => {
       if (value.tag === "BoxedPredicate") {
         return {
           tag: "BoxedPredicate",
-          _1: /* @__PURE__ */ Data_Functor.map(functorBox)((element) => (argument) => element($function(argument)))(value._1)
+          _1: Data_Functor.map(functorBox)((element) => (argument) => element($function(argument)))(value._1)
         };
       }
       throw $runtime.patternFailure();

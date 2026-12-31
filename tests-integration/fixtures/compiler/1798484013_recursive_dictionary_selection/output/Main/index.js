@@ -24,7 +24,7 @@ export function repeatStep(stepADict) {
             } else {
               $argument0 = $currentArgument0 - (1 | 0) | 0;
               const step$1 = stepADict.step;
-              $argument1 = /* @__PURE__ */ step$1($currentArgument1);
+              $argument1 = step$1($currentArgument1);
               continue;
             }
           }
@@ -111,7 +111,7 @@ export function sumCopies(semiringADict) {
               } else {
                 $argument0 = $currentArgument0 - (1 | 0) | 0;
                 const add = semiringADict.add;
-                $argument1 = /* @__PURE__ */ add($currentArgument1)(amount);
+                $argument1 = add($currentArgument1)(amount);
                 continue;
               }
             }

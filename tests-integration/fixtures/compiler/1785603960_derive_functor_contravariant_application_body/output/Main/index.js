@@ -29,7 +29,7 @@ export const functorDoubleNegative = /* @__PURE__ */ (() => {
       if (value.tag === "DoubleNegative") {
         return {
           tag: "DoubleNegative",
-          _1: /* @__PURE__ */ contravariantPredicateDictCmap((element) => /* @__PURE__ */ contravariantPredicateDictCmap((element$1) => $function(element$1))(element))(value._1)
+          _1: contravariantPredicateDictCmap((element) => contravariantPredicateDictCmap((element$1) => $function(element$1))(element))(value._1)
         };
       }
       throw $runtime.patternFailure();

@@ -15,7 +15,7 @@ export function inferred(partialDict) {
   };
 }
 export function signed(partialDict) {
-  return (choice) => /* @__PURE__ */ inferred(partialDict)(choice);
+  return (choice) => inferred(partialDict)(choice);
 }
 export const unsafePartial = $foreign["unsafePartial"];
-export const discharged = unsafePartial((partialDict) => /* @__PURE__ */ inferred(partialDict));
+export const discharged = unsafePartial((partialDict) => inferred(partialDict));

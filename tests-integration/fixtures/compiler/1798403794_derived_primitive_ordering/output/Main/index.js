@@ -21,7 +21,7 @@ export function earlier(left) {
 }
 export function afterDescending(left) {
   return (right) => {
-    return /* @__PURE__ */ Data_Ord.greaterThan(Keys.ordReverseKey)(left)(right);
+    return Data_Ord.greaterThan(Keys.ordReverseKey)(left)(right);
   };
 }
 export function afterFlag(left) {
@@ -31,6 +31,6 @@ export function afterFlag(left) {
 }
 export function afterReverse(left) {
   return (right) => {
-    return /* @__PURE__ */ Data_Ord.greaterThan(Keys.ordNestedReverse)(left)(right);
+    return Data_Ord.greaterThan(Keys.ordNestedReverse)(left)(right);
   };
 }

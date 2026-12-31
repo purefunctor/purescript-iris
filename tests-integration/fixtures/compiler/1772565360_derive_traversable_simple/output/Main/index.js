@@ -71,7 +71,7 @@ export const traversableIdentity = /* @__PURE__ */ (() => {
       return ($function) => {
         return (value) => {
           if (value.tag === "Identity") {
-            return /* @__PURE__ */ Data_Functor.map(/* @__PURE__ */ (/* @__PURE__ */ applicativeMDict.Apply0()).Functor0())((field0Result) => ({
+            return Data_Functor.map(applicativeMDict.Apply0().Functor0())((field0Result) => ({
               tag: "Identity",
               _1: field0Result
             }))($function(value._1));
@@ -80,7 +80,7 @@ export const traversableIdentity = /* @__PURE__ */ (() => {
         };
       };
     },
-    sequence: (applicativeMDict$1) => (value$1) => /* @__PURE__ */ Data_Traversable.traverse(traversableIdentity)(applicativeMDict$1)((effect0) => effect0)(value$1)
+    sequence: (applicativeMDict$1) => (value$1) => Data_Traversable.traverse(traversableIdentity)(applicativeMDict$1)((effect0) => effect0)(value$1)
   };
 })();
 export const functorMaybe = /* @__PURE__ */ (() => {
@@ -131,7 +131,7 @@ export const foldableMaybe = /* @__PURE__ */ (() => {
       return ($function$2) => {
         return (value$2) => {
           if (value$2 === "Nothing") {
-            return /* @__PURE__ */ Data_Monoid.mempty(monoidMDict);
+            return Data_Monoid.mempty(monoidMDict);
           }
           if (value$2.tag === "Just") {
             return $function$2(value$2._1);
@@ -150,10 +150,10 @@ export const traversableMaybe = /* @__PURE__ */ (() => {
       return ($function) => {
         return (value) => {
           if (value === "Nothing") {
-            return /* @__PURE__ */ Control_Applicative.pure(applicativeMDict)("Nothing");
+            return Control_Applicative.pure(applicativeMDict)("Nothing");
           }
           if (value.tag === "Just") {
-            return /* @__PURE__ */ Data_Functor.map(/* @__PURE__ */ (/* @__PURE__ */ applicativeMDict.Apply0()).Functor0())((field0Result) => ({
+            return Data_Functor.map(applicativeMDict.Apply0().Functor0())((field0Result) => ({
               tag: "Just",
               _1: field0Result
             }))($function(value._1));
@@ -162,7 +162,7 @@ export const traversableMaybe = /* @__PURE__ */ (() => {
         };
       };
     },
-    sequence: (applicativeMDict$1) => (value$1) => /* @__PURE__ */ Data_Traversable.traverse(traversableMaybe)(applicativeMDict$1)((effect0) => effect0)(value$1)
+    sequence: (applicativeMDict$1) => (value$1) => Data_Traversable.traverse(traversableMaybe)(applicativeMDict$1)((effect0) => effect0)(value$1)
   };
 })();
 export const functorConstType = /* @__PURE__ */ (() => {
@@ -207,7 +207,7 @@ export const foldableConstType = /* @__PURE__ */ (() => {
         return (value$2) => {
           if (value$2.tag === "Const") {
             const { _1: field0$2 } = value$2;
-            return /* @__PURE__ */ Data_Monoid.mempty(monoidMDict);
+            return Data_Monoid.mempty(monoidMDict);
           }
           throw $runtime.patternFailure();
         };
@@ -223,7 +223,7 @@ export const traversableConstType = /* @__PURE__ */ (() => {
       return ($function) => {
         return (value) => {
           if (value.tag === "Const") {
-            return /* @__PURE__ */ Control_Applicative.pure(applicativeMDict)({
+            return Control_Applicative.pure(applicativeMDict)({
               tag: "Const",
               _1: value._1
             });
@@ -232,6 +232,6 @@ export const traversableConstType = /* @__PURE__ */ (() => {
         };
       };
     },
-    sequence: (applicativeMDict$1) => (value$1) => /* @__PURE__ */ Data_Traversable.traverse(traversableConstType)(applicativeMDict$1)((effect0) => effect0)(value$1)
+    sequence: (applicativeMDict$1) => (value$1) => Data_Traversable.traverse(traversableConstType)(applicativeMDict$1)((effect0) => effect0)(value$1)
   };
 })();

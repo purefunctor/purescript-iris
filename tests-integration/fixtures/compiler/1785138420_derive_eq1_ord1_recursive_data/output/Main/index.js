@@ -23,8 +23,8 @@ export function eqList(eqADict) {
         return true;
       }
       if (left.tag === "Cons" && right.tag === "Cons") {
-        if (/* @__PURE__ */ Data_Eq.eq(eqADict)(left._1)(right._1)) {
-          return /* @__PURE__ */ Data_Eq.eq(/* @__PURE__ */ eqList(eqADict))(left._2)(right._2);
+        if (Data_Eq.eq(eqADict)(left._1)(right._1)) {
+          return Data_Eq.eq(eqList(eqADict))(left._2)(right._2);
         } else {
           return false;
         }
@@ -35,7 +35,7 @@ export function eqList(eqADict) {
 }
 export function ordList(ordADict) {
   return {
-    Eq0: () => /* @__PURE__ */ eqList(/* @__PURE__ */ ordADict.Eq0()),
+    Eq0: () => eqList(ordADict.Eq0()),
     compare: (left) => {
       return (right) => {
         if (left === "Nil" && right === "Nil") {
@@ -48,9 +48,9 @@ export function ordList(ordADict) {
           return "GT";
         }
         if (left.tag === "Cons" && right.tag === "Cons") {
-          const $scrutinee = /* @__PURE__ */ Data_Ord.compare(ordADict)(left._1)(right._1);
+          const $scrutinee = Data_Ord.compare(ordADict)(left._1)(right._1);
           if ($scrutinee === "EQ") {
-            return /* @__PURE__ */ Data_Ord.compare(/* @__PURE__ */ ordList(ordADict))(left._2)(right._2);
+            return Data_Ord.compare(ordList(ordADict))(left._2)(right._2);
           }
           const ordering = $scrutinee;
           return ordering;
@@ -63,13 +63,13 @@ export function ordList(ordADict) {
 export function eqTree(eqADict) {
   return { eq: (left) => {
     return (right) => {
-      const eqTreeDict = /* @__PURE__ */ eqTree(eqADict);
+      const eqTreeDict = eqTree(eqADict);
       if (left.tag === "Leaf" && right.tag === "Leaf") {
-        return /* @__PURE__ */ Data_Eq.eq(eqADict)(left._1)(right._1);
+        return Data_Eq.eq(eqADict)(left._1)(right._1);
       }
       if (left.tag === "Branch" && right.tag === "Branch") {
-        if (/* @__PURE__ */ Data_Eq.eq(eqTreeDict)(left._1)(right._1)) {
-          return /* @__PURE__ */ Data_Eq.eq(eqTreeDict)(left._2)(right._2);
+        if (Data_Eq.eq(eqTreeDict)(left._1)(right._1)) {
+          return Data_Eq.eq(eqTreeDict)(left._2)(right._2);
         } else {
           return false;
         }
@@ -80,12 +80,12 @@ export function eqTree(eqADict) {
 }
 export function ordTree(ordADict) {
   return {
-    Eq0: () => /* @__PURE__ */ eqTree(/* @__PURE__ */ ordADict.Eq0()),
+    Eq0: () => eqTree(ordADict.Eq0()),
     compare: (left) => {
       return (right) => {
-        const ordTreeDict = /* @__PURE__ */ ordTree(ordADict);
+        const ordTreeDict = ordTree(ordADict);
         if (left.tag === "Leaf" && right.tag === "Leaf") {
-          return /* @__PURE__ */ Data_Ord.compare(ordADict)(left._1)(right._1);
+          return Data_Ord.compare(ordADict)(left._1)(right._1);
         }
         if (left.tag === "Leaf") {
           return "LT";
@@ -94,9 +94,9 @@ export function ordTree(ordADict) {
           return "GT";
         }
         if (left.tag === "Branch" && right.tag === "Branch") {
-          const $scrutinee = /* @__PURE__ */ Data_Ord.compare(ordTreeDict)(left._1)(right._1);
+          const $scrutinee = Data_Ord.compare(ordTreeDict)(left._1)(right._1);
           if ($scrutinee === "EQ") {
-            return /* @__PURE__ */ Data_Ord.compare(ordTreeDict)(left._2)(right._2);
+            return Data_Ord.compare(ordTreeDict)(left._2)(right._2);
           }
           const ordering = $scrutinee;
           return ordering;
@@ -106,13 +106,13 @@ export function ordTree(ordADict) {
     }
   };
 }
-export const eq1List = { eq1: (eqADict) => /* @__PURE__ */ Data_Eq.eq(/* @__PURE__ */ eqList(eqADict)) };
+export const eq1List = { eq1: (eqADict) => Data_Eq.eq(eqList(eqADict)) };
 export const ord1List = {
   Eq10: () => eq1List,
-  compare1: (ordADict) => /* @__PURE__ */ Data_Ord.compare(/* @__PURE__ */ ordList(ordADict))
+  compare1: (ordADict) => Data_Ord.compare(ordList(ordADict))
 };
-export const eq1Tree = { eq1: (eqADict) => /* @__PURE__ */ Data_Eq.eq(/* @__PURE__ */ eqTree(eqADict)) };
+export const eq1Tree = { eq1: (eqADict) => Data_Eq.eq(eqTree(eqADict)) };
 export const ord1Tree = {
   Eq10: () => eq1Tree,
-  compare1: (ordADict) => /* @__PURE__ */ Data_Ord.compare(/* @__PURE__ */ ordTree(ordADict))
+  compare1: (ordADict) => Data_Ord.compare(ordTree(ordADict))
 };

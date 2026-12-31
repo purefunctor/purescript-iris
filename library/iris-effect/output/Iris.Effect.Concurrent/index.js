@@ -63,7 +63,7 @@ export function race(left) {
                                     };
                                   };
                                   const $function = Control_Bind.join(Effect.bindEffect);
-                                  const effArgument$3 = /* @__PURE__ */ $function(() => {
+                                  const effArgument$3 = $function(() => {
                                     return onCancel.value;
                                   });
                                   const $result$1 = (environment$1) => {

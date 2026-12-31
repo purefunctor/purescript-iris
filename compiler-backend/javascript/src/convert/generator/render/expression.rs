@@ -336,7 +336,7 @@ impl Generator<'_> {
                 let value = self.render_closure(tree, writer, expression, None, context)?;
                 Ok(RenderedExpression { value, pending_evaluation: false })
             }
-            ExpressionKind::Application { function, arguments, synthetic } => {
+            ExpressionKind::Application { function, arguments, .. } => {
                 if let Some((target, forwarded, 0)) = self.forwarded_call(expression, context)
                     && forwarded.is_empty()
                 {
@@ -345,7 +345,7 @@ impl Generator<'_> {
                     return Ok(RenderedExpression { value, pending_evaluation: true });
                 }
 
-                let pure = self.annotate_pure(expression, *synthetic);
+                let pure = self.pure_partials.contains(&expression);
                 let (mut function, method) =
                     self.render_call_target(tree, writer, *function, context)?;
 
@@ -379,17 +379,13 @@ impl Generator<'_> {
                 }
                 Ok(function)
             }
-            ExpressionKind::UncurriedApplication { function, arguments, synthetic } => {
+            ExpressionKind::UncurriedApplication { function, arguments, .. } => {
                 if let Some(fold) = self.zip_fold(*function, arguments) {
                     return self.render_zip_fold(tree, writer, context, fold);
                 }
 
-                let pure = self.annotate_pure(expression, *synthetic);
                 let (mut function, method) =
                     self.render_call_target(tree, writer, *function, context)?;
-                if pure {
-                    tree.clear_call_purity(&function.value);
-                }
 
                 let mut values = Vec::with_capacity(arguments.len());
                 for &argument in arguments.iter() {
@@ -405,11 +401,7 @@ impl Generator<'_> {
                 }
 
                 let values = values.into_iter().map(|value| value.value).collect_vec();
-                let value = if pure {
-                    tree.pure_call(function.value, values)
-                } else {
-                    tree.call(function.value, values)
-                };
+                let value = tree.call(function.value, values);
                 Ok(RenderedExpression { value, pending_evaluation: true })
             }
             ExpressionKind::StyleX(stylex) => {

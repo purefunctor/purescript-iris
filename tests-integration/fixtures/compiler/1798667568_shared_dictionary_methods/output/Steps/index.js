@@ -5,7 +5,7 @@ export function step(dictionary) {
   return dictionary.step;
 }
 export function stepArray(typeEqualsAIntDict) {
-  return { step: (xs) => (n) => /* @__PURE__ */ Data_Functor_arrayMap((x) => /* @__PURE__ */ Type_Equality.from(typeEqualsAIntDict)((/* @__PURE__ */ Type_Equality.to(typeEqualsAIntDict)(x) * (3 | 0) | 0) + n | 0))(xs) };
+  return { step: (xs) => (n) => Data_Functor_arrayMap((x) => Type_Equality.from(typeEqualsAIntDict)((Type_Equality.to(typeEqualsAIntDict)(x) * (3 | 0) | 0) + n | 0))(xs) };
 }
 export function loop(f) {
   const go = ($a) => {

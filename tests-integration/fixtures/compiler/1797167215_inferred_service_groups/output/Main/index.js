@@ -54,8 +54,8 @@ export function separate(hasClockServicesDict) {
     };
   };
 }
-export const run = /* @__PURE__ */ (() => {
-  const effArgument = /* @__PURE__ */ Iris_Effect_Environment_insertKey("Main.Clock")(7 | 0)(Iris_Effect_Environment_insertKey("Main.Logger")(31 | 0)(Iris_Effect_Environment.none));
+export const run = (() => {
+  const effArgument = Iris_Effect_Environment_insertKey("Main.Clock")(7 | 0)(Iris_Effect_Environment_insertKey("Main.Logger")(31 | 0)(Iris_Effect_Environment.none));
   const $result = (environment) => {
     return {
       tag: "Run",

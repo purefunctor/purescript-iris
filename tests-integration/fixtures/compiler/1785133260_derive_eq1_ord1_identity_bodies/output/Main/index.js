@@ -9,7 +9,7 @@ export function eqIdentity(eqADict) {
   return { eq: (left) => {
     return (right) => {
       if (left.tag === "Identity" && right.tag === "Identity") {
-        return /* @__PURE__ */ Data_Eq.eq(eqADict)(left._1)(right._1);
+        return Data_Eq.eq(eqADict)(left._1)(right._1);
       }
       throw $runtime.patternFailure();
     };
@@ -17,19 +17,19 @@ export function eqIdentity(eqADict) {
 }
 export function ordIdentity(ordADict) {
   return {
-    Eq0: () => /* @__PURE__ */ eqIdentity(/* @__PURE__ */ ordADict.Eq0()),
+    Eq0: () => eqIdentity(ordADict.Eq0()),
     compare: (left) => {
       return (right) => {
         if (left.tag === "Identity" && right.tag === "Identity") {
-          return /* @__PURE__ */ Data_Ord.compare(ordADict)(left._1)(right._1);
+          return Data_Ord.compare(ordADict)(left._1)(right._1);
         }
         throw $runtime.patternFailure();
       };
     }
   };
 }
-export const eq1Identity = { eq1: (eqADict) => /* @__PURE__ */ Data_Eq.eq(/* @__PURE__ */ eqIdentity(eqADict)) };
+export const eq1Identity = { eq1: (eqADict) => Data_Eq.eq(eqIdentity(eqADict)) };
 export const ord1Identity = {
   Eq10: () => eq1Identity,
-  compare1: (ordADict) => /* @__PURE__ */ Data_Ord.compare(/* @__PURE__ */ ordIdentity(ordADict))
+  compare1: (ordADict) => Data_Ord.compare(ordIdentity(ordADict))
 };

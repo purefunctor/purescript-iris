@@ -53,9 +53,9 @@ export function resource(serviceKeyValueKeyDict) {
                     }
                   };
                 })((composeArgument) => {
-                  const program = /* @__PURE__ */ release(composeArgument);
+                  const program = release(composeArgument);
                   return ($environment) => program(environment);
-                })((value) => $continue(/* @__PURE__ */ Iris_Effect_Environment_insertKey(/* @__PURE__ */ Data_Symbol.reflectSymbol(isSymbolKeyDict)("Proxy"))(value)(environment)));
+                })((value) => $continue(Iris_Effect_Environment_insertKey(Data_Symbol.reflectSymbol(isSymbolKeyDict)("Proxy"))(value)(environment)));
               };
             };
           };
@@ -78,7 +78,7 @@ export function service(serviceKeyValueKeyDict) {
                     return {
                       tag: "Bind",
                       _1: make(environment),
-                      _2: (value) => $continue(/* @__PURE__ */ Iris_Effect_Environment_insertKey(/* @__PURE__ */ Data_Symbol.reflectSymbol(isSymbolKeyDict)("Proxy"))(value)(environment))(environment$1)
+                      _2: (value) => $continue(Iris_Effect_Environment_insertKey(Data_Symbol.reflectSymbol(isSymbolKeyDict)("Proxy"))(value)(environment))(environment$1)
                     };
                   }
                 };
@@ -94,7 +94,7 @@ export function provide(serviceKeyValueKeyDict) {
   return (isSymbolKeyDict) => {
     return (singletonValueAddedDict) => {
       return (extendInputAddedOutputDict) => {
-        return (value) => (environment) => ($continue) => $continue(/* @__PURE__ */ Iris_Effect_Environment_insertKey(/* @__PURE__ */ Data_Symbol.reflectSymbol(isSymbolKeyDict)("Proxy"))(value)(environment));
+        return (value) => (environment) => ($continue) => $continue(Iris_Effect_Environment_insertKey(Data_Symbol.reflectSymbol(isSymbolKeyDict)("Proxy"))(value)(environment));
       };
     };
   };
@@ -104,7 +104,7 @@ export function parallel(groupServicesInputErrorAddedDict) {
     return (services) => {
       return (environment) => {
         return ($continue) => {
-          const program = /* @__PURE__ */ group(groupServicesInputErrorAddedDict)(services);
+          const program = group(groupServicesInputErrorAddedDict)(services);
           return (environment$1) => {
             return {
               tag: "Run",
@@ -112,7 +112,7 @@ export function parallel(groupServicesInputErrorAddedDict) {
                 return {
                   tag: "Bind",
                   _1: program(environment),
-                  _2: (added) => $continue(/* @__PURE__ */ Iris_Effect_Environment_unionUnsafe(environment)(added))(environment$1)
+                  _2: (added) => $continue(Iris_Effect_Environment_unionUnsafe(environment)(added))(environment$1)
                 };
               }
             };
@@ -143,7 +143,7 @@ export function groupBoth(groupLeftInputErrorLeftAddedDict) {
     return (extendLeftAddedRightAddedAddedDict) => {
       return { group: ($both) => {
         if ($both.tag === "Both") {
-          return /* @__PURE__ */ Control_Apply.apply(Iris_Effect_Eff.applyParEff)(/* @__PURE__ */ functorParEffInputErrorDictMap(Iris_Effect_Environment_unionUnsafe)(/* @__PURE__ */ group(groupLeftInputErrorLeftAddedDict)($both._1)))(/* @__PURE__ */ group(groupRightInputErrorRightAddedDict)($both._2));
+          return Control_Apply.apply(Iris_Effect_Eff.applyParEff)(functorParEffInputErrorDictMap(Iris_Effect_Environment_unionUnsafe)(group(groupLeftInputErrorLeftAddedDict)($both._1)))(group(groupRightInputErrorRightAddedDict)($both._2));
         } else {
           throw $runtime.patternFailure();
         }
@@ -154,7 +154,7 @@ export function groupBoth(groupLeftInputErrorLeftAddedDict) {
 export function groupEff(serviceKeyValueKeyDict) {
   return (isSymbolKeyDict) => {
     return (singletonValueAddedDict) => {
-      return { group: (make) => /* @__PURE__ */ functorParEffInputErrorDictMap(/* @__PURE__ */ Iris_Effect_Environment.singleton(serviceKeyValueKeyDict)(isSymbolKeyDict)(singletonValueAddedDict))(make) };
+      return { group: (make) => functorParEffInputErrorDictMap(Iris_Effect_Environment.singleton(serviceKeyValueKeyDict)(isSymbolKeyDict)(singletonValueAddedDict))(make) };
     };
   };
 }

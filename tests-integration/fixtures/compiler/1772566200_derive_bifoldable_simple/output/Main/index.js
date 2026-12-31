@@ -98,7 +98,7 @@ export const bifoldablePair = /* @__PURE__ */ (() => {
         return (secondFunction$2) => {
           return (value$2) => {
             if (value$2.tag === "Pair") {
-              return /* @__PURE__ */ Data_Semigroup.append(/* @__PURE__ */ monoidMDict.Semigroup0())(firstFunction$2(value$2._1))(secondFunction$2(value$2._2));
+              return Data_Semigroup.append(monoidMDict.Semigroup0())(firstFunction$2(value$2._1))(secondFunction$2(value$2._2));
             }
             throw $runtime.patternFailure();
           };
@@ -141,7 +141,7 @@ export const bifoldableConst2TypeType = /* @__PURE__ */ (() => {
           return (value$2) => {
             if (value$2.tag === "Const2") {
               const { _1: field0$2 } = value$2;
-              return /* @__PURE__ */ Data_Monoid.mempty(monoidMDict);
+              return Data_Monoid.mempty(monoidMDict);
             }
             throw $runtime.patternFailure();
           };

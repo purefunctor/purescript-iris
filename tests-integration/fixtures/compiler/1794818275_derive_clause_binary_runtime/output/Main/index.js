@@ -21,8 +21,8 @@ export function eqPair(eqADict) {
     return { eq: (left) => {
       return (right) => {
         if (left.tag === "Pair" && right.tag === "Pair") {
-          if (/* @__PURE__ */ Data_Eq.eq(eqADict)(left._1)(right._1)) {
-            return /* @__PURE__ */ Data_Eq.eq(eqBDict)(left._2)(right._2);
+          if (Data_Eq.eq(eqADict)(left._1)(right._1)) {
+            return Data_Eq.eq(eqBDict)(left._2)(right._2);
           } else {
             return false;
           }
@@ -80,7 +80,7 @@ export const bifoldablePair = /* @__PURE__ */ (() => {
         return (secondFunction$2) => {
           return (value$2) => {
             if (value$2.tag === "Pair") {
-              return /* @__PURE__ */ Data_Semigroup.append(/* @__PURE__ */ monoidMDict.Semigroup0())(firstFunction$2(value$2._1))(secondFunction$2(value$2._2));
+              return Data_Semigroup.append(monoidMDict.Semigroup0())(firstFunction$2(value$2._1))(secondFunction$2(value$2._2));
             }
             throw $runtime.patternFailure();
           };
@@ -97,9 +97,9 @@ export const bitraversablePair = /* @__PURE__ */ (() => {
       return (firstFunction) => {
         return (secondFunction) => {
           return (value) => {
-            const Apply0Dict = /* @__PURE__ */ applicativeFDict.Apply0();
+            const Apply0Dict = applicativeFDict.Apply0();
             if (value.tag === "Pair") {
-              return /* @__PURE__ */ Control_Apply.apply(Apply0Dict)(/* @__PURE__ */ Data_Functor.map(/* @__PURE__ */ Apply0Dict.Functor0())((field0Result) => (field1Result) => ({
+              return Control_Apply.apply(Apply0Dict)(Data_Functor.map(Apply0Dict.Functor0())((field0Result) => (field1Result) => ({
                 tag: "Pair",
                 _1: field0Result,
                 _2: field1Result
@@ -110,12 +110,12 @@ export const bitraversablePair = /* @__PURE__ */ (() => {
         };
       };
     },
-    bisequence: (applicativeFDict$1) => (value$1) => /* @__PURE__ */ Data_Bitraversable.bitraverse(bitraversablePair)(applicativeFDict$1)((effect0) => effect0)((effect1) => effect1)(value$1)
+    bisequence: (applicativeFDict$1) => (value$1) => Data_Bitraversable.bitraverse(bitraversablePair)(applicativeFDict$1)((effect0) => effect0)((effect1) => effect1)(value$1)
   };
 })();
 export const mapped = true;
 export const folded = Data_Show_showIntImpl(3 | 0) + "right";
-export const traversed = /* @__PURE__ */ Data_Eq.eq(/* @__PURE__ */ Data_Maybe.eqMaybe(eqPairIntStringDict))(/* @__PURE__ */ Data_Bitraversable.bitraverse(bitraversablePair)(Data_Maybe.applicativeMaybe)((a) => ({
+export const traversed = Data_Eq.eq(Data_Maybe.eqMaybe(eqPairIntStringDict))(Data_Bitraversable.bitraverse(bitraversablePair)(Data_Maybe.applicativeMaybe)((a) => ({
   tag: "Just",
   _1: a + (7 | 0) | 0
 }))((b) => ({

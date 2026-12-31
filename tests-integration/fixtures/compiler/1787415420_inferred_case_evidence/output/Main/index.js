@@ -5,10 +5,10 @@ export function empty(dictionary) {
 export function chooseEmpty(emptyCollectionDict) {
   return (section33) => {
     if (section33 === true) {
-      return /* @__PURE__ */ empty(emptyCollectionDict);
+      return empty(emptyCollectionDict);
     }
     if (section33 === false) {
-      return /* @__PURE__ */ empty(emptyCollectionDict);
+      return empty(emptyCollectionDict);
     }
     throw $runtime.patternFailure();
   };

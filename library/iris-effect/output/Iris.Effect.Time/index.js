@@ -28,7 +28,7 @@ export function sleep(milliseconds) {
 }
 export function timeout(milliseconds) {
   return (action) => {
-    return Iris_Effect_Concurrent.race(/* @__PURE__ */ Data_Functor.voidRight(Iris_Effect_Eff.functorEff)("Nothing")(sleep(milliseconds)))((environment) => {
+    return Iris_Effect_Concurrent.race(Data_Functor.voidRight(Iris_Effect_Eff.functorEff)("Nothing")(sleep(milliseconds)))((environment) => {
       return {
         tag: "Run",
         _1: () => {

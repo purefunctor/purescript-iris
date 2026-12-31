@@ -9,5 +9,5 @@ export const stepThree = $foreign["stepThree"];
 export const onZero = {};
 export const onTwo = {};
 export const onDefault = {};
-export const indexedApply = /* @__PURE__ */ apply(onDefault)(/* @__PURE__ */ apply(onTwo)(/* @__PURE__ */ apply(onDefault)(/* @__PURE__ */ map(onZero)((zero) => (one) => (two) => (three) => three)(stepZero))(stepOne))(stepTwo))(stepThree);
-export const indexedPure = /* @__PURE__ */ pure(onTwo)(1 | 0);
+export const indexedApply = apply(onDefault)(apply(onTwo)(apply(onDefault)(map(onZero)((zero) => (one) => (two) => (three) => three)(stepZero))(stepOne))(stepTwo))(stepThree);
+export const indexedPure = pure(onTwo)(1 | 0);

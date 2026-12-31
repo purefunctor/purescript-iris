@@ -53,7 +53,7 @@ export const foldableProduct = /* @__PURE__ */ (() => {
         return (value$2) => {
           if (value$2.tag === "Product") {
             const { _2: field1$2 } = value$2;
-            return /* @__PURE__ */ Data_Semigroup.append(/* @__PURE__ */ monoidMDict.Semigroup0())($function$2(value$2._1))($function$2(value$2._3));
+            return Data_Semigroup.append(monoidMDict.Semigroup0())($function$2(value$2._1))($function$2(value$2._3));
           }
           throw $runtime.patternFailure();
         };
@@ -68,10 +68,10 @@ export const traversableProduct = /* @__PURE__ */ (() => {
     traverse: (applicativeMDict) => {
       return ($function) => {
         return (value) => {
-          const Apply0Dict = /* @__PURE__ */ applicativeMDict.Apply0();
+          const Apply0Dict = applicativeMDict.Apply0();
           if (value.tag === "Product") {
             const { _2: field1 } = value;
-            return /* @__PURE__ */ Control_Apply.apply(Apply0Dict)(/* @__PURE__ */ Data_Functor.map(/* @__PURE__ */ Apply0Dict.Functor0())((field0Result) => (field2Result) => ({
+            return Control_Apply.apply(Apply0Dict)(Data_Functor.map(Apply0Dict.Functor0())((field0Result) => (field2Result) => ({
               tag: "Product",
               _1: field0Result,
               _2: field1,
@@ -82,6 +82,6 @@ export const traversableProduct = /* @__PURE__ */ (() => {
         };
       };
     },
-    sequence: (applicativeMDict$1) => (value$1) => /* @__PURE__ */ Data_Traversable.traverse(traversableProduct)(applicativeMDict$1)((effect0) => effect0)(value$1)
+    sequence: (applicativeMDict$1) => (value$1) => Data_Traversable.traverse(traversableProduct)(applicativeMDict$1)((effect0) => effect0)(value$1)
   };
 })();

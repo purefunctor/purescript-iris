@@ -1,6 +1,6 @@
 import * as $foreign from "./foreign.js";
 export function negative(negativeADict) {
-  return (value) => /* @__PURE__ */ negate(negativeADict)(value);
+  return (value) => negate(negativeADict)(value);
 }
 export function shadowedNegate(negate$1) {
   return (value) => {

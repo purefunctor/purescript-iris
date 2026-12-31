@@ -25,8 +25,8 @@ export const functorTree = /* @__PURE__ */ (() => {
       if (value.tag === "Branch") {
         return {
           tag: "Branch",
-          _1: /* @__PURE__ */ Data_Functor.map(functorTree)((element) => $function(element))(value._1),
-          _2: /* @__PURE__ */ Data_Functor.map(functorTree)((element$1) => $function(element$1))(value._2)
+          _1: Data_Functor.map(functorTree)((element) => $function(element))(value._1),
+          _2: Data_Functor.map(functorTree)((element$1) => $function(element$1))(value._2)
         };
       }
       throw $runtime.patternFailure();
@@ -42,7 +42,7 @@ export const foldableTree = /* @__PURE__ */ (() => {
             return $function(value._1)(accumulator);
           }
           if (value.tag === "Branch") {
-            return /* @__PURE__ */ Data_Foldable.foldr(foldableTree)((element) => (accumulator$1) => $function(element)(accumulator$1))(/* @__PURE__ */ Data_Foldable.foldr(foldableTree)((element$1) => (accumulator$2) => $function(element$1)(accumulator$2))(accumulator)(value._2))(value._1);
+            return Data_Foldable.foldr(foldableTree)((element) => (accumulator$1) => $function(element)(accumulator$1))(Data_Foldable.foldr(foldableTree)((element$1) => (accumulator$2) => $function(element$1)(accumulator$2))(accumulator)(value._2))(value._1);
           }
           throw $runtime.patternFailure();
         };
@@ -55,7 +55,7 @@ export const foldableTree = /* @__PURE__ */ (() => {
             return $function$1(accumulator$3)(value$1._1);
           }
           if (value$1.tag === "Branch") {
-            return /* @__PURE__ */ Data_Foldable.foldl(foldableTree)((accumulator$4) => (element$2) => $function$1(accumulator$4)(element$2))(/* @__PURE__ */ Data_Foldable.foldl(foldableTree)((accumulator$5) => (element$3) => $function$1(accumulator$5)(element$3))(accumulator$3)(value$1._1))(value$1._2);
+            return Data_Foldable.foldl(foldableTree)((accumulator$4) => (element$2) => $function$1(accumulator$4)(element$2))(Data_Foldable.foldl(foldableTree)((accumulator$5) => (element$3) => $function$1(accumulator$5)(element$3))(accumulator$3)(value$1._1))(value$1._2);
           }
           throw $runtime.patternFailure();
         };
@@ -68,7 +68,7 @@ export const foldableTree = /* @__PURE__ */ (() => {
             return $function$2(value$2._1);
           }
           if (value$2.tag === "Branch") {
-            return /* @__PURE__ */ Data_Semigroup.append(/* @__PURE__ */ monoidMDict.Semigroup0())(/* @__PURE__ */ Data_Foldable.foldMap(foldableTree)(monoidMDict)((element$4) => $function$2(element$4))(value$2._1))(/* @__PURE__ */ Data_Foldable.foldMap(foldableTree)(monoidMDict)((element$5) => $function$2(element$5))(value$2._2));
+            return Data_Semigroup.append(monoidMDict.Semigroup0())(Data_Foldable.foldMap(foldableTree)(monoidMDict)((element$4) => $function$2(element$4))(value$2._1))(Data_Foldable.foldMap(foldableTree)(monoidMDict)((element$5) => $function$2(element$5))(value$2._2));
           }
           throw $runtime.patternFailure();
         };
@@ -83,25 +83,25 @@ export const traversableTree = /* @__PURE__ */ (() => {
     traverse: (applicativeMDict) => {
       return ($function) => {
         return (value) => {
-          const Apply0Dict = /* @__PURE__ */ applicativeMDict.Apply0();
-          const Functor0Dict = /* @__PURE__ */ Apply0Dict.Functor0();
+          const Apply0Dict = applicativeMDict.Apply0();
+          const Functor0Dict = Apply0Dict.Functor0();
           if (value.tag === "Leaf") {
-            return /* @__PURE__ */ Data_Functor.map(Functor0Dict)((field0Result) => ({
+            return Data_Functor.map(Functor0Dict)((field0Result) => ({
               tag: "Leaf",
               _1: field0Result
             }))($function(value._1));
           }
           if (value.tag === "Branch") {
-            return /* @__PURE__ */ Control_Apply.apply(Apply0Dict)(/* @__PURE__ */ Data_Functor.map(Functor0Dict)((field0Result$1) => (field1Result) => ({
+            return Control_Apply.apply(Apply0Dict)(Data_Functor.map(Functor0Dict)((field0Result$1) => (field1Result) => ({
               tag: "Branch",
               _1: field0Result$1,
               _2: field1Result
-            }))(/* @__PURE__ */ Data_Traversable.traverse(traversableTree)(applicativeMDict)((element) => $function(element))(value._1)))(/* @__PURE__ */ Data_Traversable.traverse(traversableTree)(applicativeMDict)((element$1) => $function(element$1))(value._2));
+            }))(Data_Traversable.traverse(traversableTree)(applicativeMDict)((element) => $function(element))(value._1)))(Data_Traversable.traverse(traversableTree)(applicativeMDict)((element$1) => $function(element$1))(value._2));
           }
           throw $runtime.patternFailure();
         };
       };
     },
-    sequence: (applicativeMDict$1) => (value$1) => /* @__PURE__ */ Data_Traversable.traverse(traversableTree)(applicativeMDict$1)((effect0) => effect0)(value$1)
+    sequence: (applicativeMDict$1) => (value$1) => Data_Traversable.traverse(traversableTree)(applicativeMDict$1)((effect0) => effect0)(value$1)
   };
 })();

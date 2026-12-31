@@ -73,12 +73,12 @@ export function modifyResults(reference) {
 }
 export const mark = $foreign["mark"];
 export const peek = $foreign["peek"];
-export const fresh = /* @__PURE__ */ (() => {
+export const fresh = (() => {
   return () => {
     return { value: 0 | 0 };
   };
 })();
-export const newPerExecution = /* @__PURE__ */ (() => {
+export const newPerExecution = (() => {
   return () => {
     let reference = 0 | 0;
     const section335 = reference;

@@ -10,7 +10,7 @@ export function eqWrapType(eq1FDict) {
     return { eq: (left) => {
       return (right) => {
         if (left.tag === "Wrap" && right.tag === "Wrap") {
-          return /* @__PURE__ */ Data_Eq.eq1(eq1FDict)(eqADict)(left._1)(right._1);
+          return Data_Eq.eq1(eq1FDict)(eqADict)(left._1)(right._1);
         }
         throw $runtime.patternFailure();
       };
@@ -18,16 +18,16 @@ export function eqWrapType(eq1FDict) {
   };
 }
 export function eq1WrapType(eq1FDict) {
-  return { eq1: (eqADict) => /* @__PURE__ */ Data_Eq.eq(/* @__PURE__ */ eqWrapType(eq1FDict)(eqADict)) };
+  return { eq1: (eqADict) => Data_Eq.eq(eqWrapType(eq1FDict)(eqADict)) };
 }
 export function ordWrapType(ord1FDict) {
   return (ordADict) => {
     return {
-      Eq0: () => /* @__PURE__ */ eqWrapType(/* @__PURE__ */ ord1FDict.Eq10())(/* @__PURE__ */ ordADict.Eq0()),
+      Eq0: () => eqWrapType(ord1FDict.Eq10())(ordADict.Eq0()),
       compare: (left) => {
         return (right) => {
           if (left.tag === "Wrap" && right.tag === "Wrap") {
-            return /* @__PURE__ */ Data_Ord.compare1(ord1FDict)(ordADict)(left._1)(right._1);
+            return Data_Ord.compare1(ord1FDict)(ordADict)(left._1)(right._1);
           }
           throw $runtime.patternFailure();
         };
@@ -37,7 +37,7 @@ export function ordWrapType(ord1FDict) {
 }
 export function ord1WrapType(ord1FDict) {
   return {
-    Eq10: () => /* @__PURE__ */ eq1WrapType(/* @__PURE__ */ ord1FDict.Eq10()),
-    compare1: (ordADict) => /* @__PURE__ */ Data_Ord.compare(/* @__PURE__ */ ordWrapType(ord1FDict)(ordADict))
+    Eq10: () => eq1WrapType(ord1FDict.Eq10()),
+    compare1: (ordADict) => Data_Ord.compare(ordWrapType(ord1FDict)(ordADict))
   };
 }

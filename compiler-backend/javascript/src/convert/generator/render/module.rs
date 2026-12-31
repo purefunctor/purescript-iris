@@ -228,7 +228,6 @@ impl<'m> Generator<'m> {
             lazy_global_names,
             direct_instances,
             pure_partials,
-            discarded_values: reachable.discarded_values(),
             foreign_forwarders,
             global_tail_call_groups,
             global_tail_call_group_positions,

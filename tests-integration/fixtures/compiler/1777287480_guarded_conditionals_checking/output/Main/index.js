@@ -13,12 +13,12 @@ export function test(buildFDict) {
       const from = section62;
       const to = section63;
       if (from) {
-        return /* @__PURE__ */ singleton(buildFDict)(true);
+        return singleton(buildFDict)(true);
       } else {
         if (to) {
-          return /* @__PURE__ */ produce(buildFDict)(identity)(true);
+          return produce(buildFDict)(identity)(true);
         } else {
-          return /* @__PURE__ */ produce(buildFDict)(identity)(false);
+          return produce(buildFDict)(identity)(false);
         }
       }
     };

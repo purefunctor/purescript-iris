@@ -81,7 +81,7 @@ export const contravariantUnaryContravariant = /* @__PURE__ */ (() => {
       if (value.tag === "UnaryContravariant") {
         return {
           tag: "UnaryContravariant",
-          _1: /* @__PURE__ */ Data_Functor_Contravariant.cmap(contravariantPredicate)((element) => $function(element))(value._1)
+          _1: Data_Functor_Contravariant.cmap(contravariantPredicate)((element) => $function(element))(value._1)
         };
       }
       throw $runtime.patternFailure();
@@ -107,7 +107,7 @@ export const contravariantUnaryCovariant = /* @__PURE__ */ (() => {
       if (value.tag === "UnaryCovariant") {
         return {
           tag: "UnaryCovariant",
-          _1: /* @__PURE__ */ Data_Functor.map(functorBox)((element) => (argument) => element($function(argument)))(value._1)
+          _1: Data_Functor.map(functorBox)((element) => (argument) => element($function(argument)))(value._1)
         };
       }
       throw $runtime.patternFailure();
@@ -161,7 +161,7 @@ export const contravariantBinarySecond = /* @__PURE__ */ (() => {
       if (value.tag === "BinarySecond") {
         return {
           tag: "BinarySecond",
-          _1: /* @__PURE__ */ Data_Functor.map(functorPair)((element) => (argument) => element($function(argument)))(value._1)
+          _1: Data_Functor.map(functorPair)((element) => (argument) => element($function(argument)))(value._1)
         };
       }
       throw $runtime.patternFailure();
@@ -218,7 +218,7 @@ export const profunctorNestedProfunctor = /* @__PURE__ */ (() => {
         if (value.tag === "NestedProfunctor") {
           return {
             tag: "NestedProfunctor",
-            _1: /* @__PURE__ */ Data_Profunctor.dimap(profunctorFunctionLike)((element) => firstFunction(element))((element$1) => secondFunction(element$1))(value._1)
+            _1: Data_Profunctor.dimap(profunctorFunctionLike)((element) => firstFunction(element))((element$1) => secondFunction(element$1))(value._1)
           };
         }
         throw $runtime.patternFailure();

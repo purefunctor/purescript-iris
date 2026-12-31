@@ -17,4 +17,4 @@ export const eqBox = /* @__PURE__ */ (() => {
   } };
 })();
 export const equal = true;
-export const rendered = /* @__PURE__ */ Data_Show_showIntImpl(42 | 0);
+export const rendered = Data_Show_showIntImpl(42 | 0);

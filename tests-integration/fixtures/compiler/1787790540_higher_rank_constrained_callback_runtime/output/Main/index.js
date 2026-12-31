@@ -4,7 +4,7 @@ export function before(dictionary) {
   return dictionary.before;
 }
 export function runComparison(comparison) {
-  return /* @__PURE__ */ comparison(beforeMarker)("Left")("Right");
+  return comparison(beforeMarker)("Left")("Right");
 }
 export const beforeMarker = /* @__PURE__ */ (() => {
   return { before: ($marker) => {

@@ -24,14 +24,14 @@ export const eqPhantom = /* @__PURE__ */ (() => {
     };
   } };
 })();
-export const eq1PhantomType = { eq1: (eqADict) => /* @__PURE__ */ Data_Eq.eq(eqPhantom) };
+export const eq1PhantomType = { eq1: (eqADict) => Data_Eq.eq(eqPhantom) };
 export const ordPhantom = /* @__PURE__ */ (() => {
   return {
     Eq0: () => eqPhantom,
     compare: (left) => {
       return (right) => {
         if (left.tag === "Phantom" && right.tag === "Phantom") {
-          return /* @__PURE__ */ Data_Ord.compare(Data_Ord.ordInt)(left._1)(right._1);
+          return Data_Ord.compare(Data_Ord.ordInt)(left._1)(right._1);
         }
         throw $runtime.patternFailure();
       };
@@ -40,7 +40,7 @@ export const ordPhantom = /* @__PURE__ */ (() => {
 })();
 export const ord1PhantomType = {
   Eq10: () => eq1PhantomType,
-  compare1: (ordADict) => /* @__PURE__ */ Data_Ord.compare(ordPhantom)
+  compare1: (ordADict) => Data_Ord.compare(ordPhantom)
 };
 export const functorPhantomType = /* @__PURE__ */ (() => {
   return { map: ($function) => {
@@ -84,7 +84,7 @@ export const foldablePhantomType = /* @__PURE__ */ (() => {
         return (value$2) => {
           if (value$2.tag === "Phantom") {
             const { _1: field0$2 } = value$2;
-            return /* @__PURE__ */ Data_Monoid.mempty(monoidMDict);
+            return Data_Monoid.mempty(monoidMDict);
           }
           throw $runtime.patternFailure();
         };
@@ -100,7 +100,7 @@ export const traversablePhantomType = /* @__PURE__ */ (() => {
       return ($function) => {
         return (value) => {
           if (value.tag === "Phantom") {
-            return /* @__PURE__ */ Control_Applicative.pure(applicativeMDict)({
+            return Control_Applicative.pure(applicativeMDict)({
               tag: "Phantom",
               _1: value._1
             });
@@ -109,7 +109,7 @@ export const traversablePhantomType = /* @__PURE__ */ (() => {
         };
       };
     },
-    sequence: (applicativeMDict$1) => (value$1) => /* @__PURE__ */ Data_Traversable.traverse(traversablePhantomType)(applicativeMDict$1)((effect0) => effect0)(value$1)
+    sequence: (applicativeMDict$1) => (value$1) => Data_Traversable.traverse(traversablePhantomType)(applicativeMDict$1)((effect0) => effect0)(value$1)
   };
 })();
 export const contravariantPhantomType = /* @__PURE__ */ (() => {
@@ -128,7 +128,7 @@ export const contravariantPhantomType = /* @__PURE__ */ (() => {
 export const mapped = 13 | 0;
 export const folded = 17 | 0;
 export const traversed = (() => {
-  const $scrutinee = /* @__PURE__ */ Control_Applicative.pure(Data_Maybe.applicativeMaybe)({
+  const $scrutinee = Control_Applicative.pure(Data_Maybe.applicativeMaybe)({
     tag: "Phantom",
     _1: 13 | 0
   });
@@ -143,4 +143,4 @@ export const traversed = (() => {
 })();
 export const contramapped = 13 | 0;
 export const equal = false;
-export const ordered = /* @__PURE__ */ Data_Eq.eq(Data_Ordering.eqOrdering)(/* @__PURE__ */ Data_Ord.compare(Data_Ord.ordInt)(13 | 0)(14 | 0))("LT");
+export const ordered = Data_Eq.eq(Data_Ordering.eqOrdering)(Data_Ord.compare(Data_Ord.ordInt)(13 | 0)(14 | 0))("LT");

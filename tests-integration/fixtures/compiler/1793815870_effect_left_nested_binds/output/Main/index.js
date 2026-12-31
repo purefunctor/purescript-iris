@@ -20,7 +20,7 @@ export function run(report) {
             return {
               tag: "Run",
               _1: () => {
-                const effArgument = report("total " + /* @__PURE__ */ Data_Show_showIntImpl(total));
+                const effArgument = report("total " + Data_Show_showIntImpl(total));
                 effArgument();
                 const effects = { value: 0 | 0 };
                 const effArgument$1 = ((effects$1) => {
@@ -71,7 +71,7 @@ export function run(report) {
                           return effects.value;
                         };
                         const performed = effArgument$3();
-                        const effArgument$4 = report("effects " + (/* @__PURE__ */ Data_Show_showIntImpl(last) + (" " + /* @__PURE__ */ Data_Show_showIntImpl(performed))));
+                        const effArgument$4 = report("effects " + (Data_Show_showIntImpl(last) + (" " + Data_Show_showIntImpl(performed))));
                         effArgument$4();
                         return {
                           tag: "Bind",
@@ -80,7 +80,7 @@ export function run(report) {
                             return {
                               tag: "Run",
                               _1: () => {
-                                const effArgument$5 = report("mapped " + /* @__PURE__ */ Data_Show_showIntImpl(mappedTotal));
+                                const effArgument$5 = report("mapped " + Data_Show_showIntImpl(mappedTotal));
                                 effArgument$5();
                                 return {
                                   tag: "Bind",
@@ -89,7 +89,7 @@ export function run(report) {
                                     return {
                                       tag: "Run",
                                       _1: () => {
-                                        const effArgument$6 = report("applied " + /* @__PURE__ */ Data_Show_showIntImpl(appliedTotal));
+                                        const effArgument$6 = report("applied " + Data_Show_showIntImpl(appliedTotal));
                                         const value = effArgument$6();
                                         return {
                                           tag: "Pure",
@@ -119,7 +119,7 @@ export function run(report) {
     return Data_Unit.unit;
   };
 }
-const counted = /* @__PURE__ */ (() => {
+const counted = (() => {
   return Data_Foldable_foldlArray((action) => {
     return ($int) => {
       return (environment) => {
@@ -143,7 +143,7 @@ const counted = /* @__PURE__ */ (() => {
     _1: 0 | 0
   }))(Data_Array_rangeImpl(1 | 0, 1e5 | 0));
 })();
-const mapped = /* @__PURE__ */ (() => {
+const mapped = (() => {
   return Data_Foldable_foldlArray((action) => {
     return ($int) => {
       return (environment) => {
@@ -167,10 +167,10 @@ const mapped = /* @__PURE__ */ (() => {
     _1: 0 | 0
   }))(Data_Array_rangeImpl(1 | 0, 1e5 | 0));
 })();
-const applied = /* @__PURE__ */ (() => {
+const applied = (() => {
   return Data_Foldable_foldlArray((action) => {
     return ($int) => {
-      const effArgument = /* @__PURE__ */ Data_Semiring.add(Data_Semiring.semiringInt);
+      const effArgument = Data_Semiring.add(Data_Semiring.semiringInt);
       return (environment) => {
         return {
           tag: "Run",

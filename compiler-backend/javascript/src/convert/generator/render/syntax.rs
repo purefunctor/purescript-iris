@@ -162,10 +162,10 @@ pub(super) fn curried_call_expression(
     tree: &mut Tree,
     function: ExpressionId,
     arguments: Vec<ExpressionId>,
-    synthetic: bool,
+    pure: bool,
 ) -> ExpressionId {
     if arguments.is_empty() {
-        return if synthetic {
+        return if pure {
             tree.pure_call(function, Vec::new())
         } else {
             tree.call(function, Vec::new())
@@ -175,7 +175,7 @@ pub(super) fn curried_call_expression(
     let mut arguments = arguments.peekable();
     let mut expression = function;
     while let Some(argument) = arguments.next() {
-        expression = if synthetic && arguments.peek().is_none() {
+        expression = if pure && arguments.peek().is_none() {
             tree.pure_call(expression, vec![argument])
         } else {
             tree.call(expression, vec![argument])
