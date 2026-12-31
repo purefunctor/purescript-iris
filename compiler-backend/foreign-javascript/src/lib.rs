@@ -9,7 +9,7 @@ use oxc_allocator::Allocator;
 use oxc_ast::ast::{
     ArrowFunctionExpression, AssignmentTargetPropertyIdentifier, BindingPattern, Declaration,
     Expression, FormalParameters, Function, IdentifierReference, SimpleAssignmentTarget, Statement,
-    VariableDeclarationKind,
+    ThisExpression, VariableDeclarationKind,
 };
 use oxc_ast_visit::{Visit, walk};
 use oxc_parser::Parser;
@@ -21,6 +21,7 @@ use smol_str::SmolStr;
 pub struct ForeignModule {
     pub exports: BTreeSet<SmolStr>,
     pub constants: BTreeSet<SmolStr>,
+    pub receiver_independent: BTreeSet<SmolStr>,
     pub pure_prefixes: BTreeMap<SmolStr, usize>,
     pub forwarders: BTreeMap<SmolStr, usize>,
     pub errors: Arc<[Arc<str>]>,
@@ -68,6 +69,7 @@ pub fn parse_module(kind: ForeignSourceKind, content: &str) -> ForeignModule {
         return ForeignModule {
             exports: BTreeSet::new(),
             constants: BTreeSet::new(),
+            receiver_independent: BTreeSet::new(),
             pure_prefixes: BTreeMap::new(),
             forwarders: BTreeMap::new(),
             errors,
@@ -84,6 +86,7 @@ pub fn parse_module(kind: ForeignSourceKind, content: &str) -> ForeignModule {
     let mut aliases = BTreeMap::new();
     let mut variables = BTreeSet::new();
     let mut locals = BTreeMap::new();
+    let mut independent = BTreeSet::new();
 
     for statement in &parsed.program.body {
         let declaration = match statement {
@@ -107,6 +110,9 @@ pub fn parse_module(kind: ForeignSourceKind, content: &str) -> ForeignModule {
                 };
 
                 functions.insert(SmolStr::new(id.name.as_str()), prefix);
+                if receiver_independent_function(function) {
+                    independent.insert(id.name.as_str());
+                }
                 continue;
             }
             _ => {
@@ -141,6 +147,22 @@ pub fn parse_module(kind: ForeignSourceKind, content: &str) -> ForeignModule {
 
             if declaration.kind == VariableDeclarationKind::Const {
                 locals.insert(id.name.as_str(), (prefix, forwarding_arity(value)));
+
+                let ignores_receiver = match value.without_parentheses() {
+                    Expression::ArrowFunctionExpression(_) => true,
+                    Expression::FunctionExpression(function) => {
+                        receiver_independent_function(function)
+                    }
+                    Expression::Identifier(reference) => {
+                        let name = reference.name.as_str();
+                        locals.contains_key(name) && independent.contains(name)
+                    }
+                    _ => false,
+                };
+
+                if ignores_receiver {
+                    independent.insert(id.name.as_str());
+                }
             }
 
             if prefix == 0 {
@@ -156,6 +178,7 @@ pub fn parse_module(kind: ForeignSourceKind, content: &str) -> ForeignModule {
     }
 
     let mut constants = BTreeSet::new();
+    let mut receiver_independent = BTreeSet::new();
     let mut pure_prefixes = BTreeMap::new();
     let mut forwarders = BTreeMap::new();
 
@@ -172,6 +195,9 @@ pub fn parse_module(kind: ForeignSourceKind, content: &str) -> ForeignModule {
         };
 
         constants.insert(SmolStr::clone(&name));
+        if independent.contains(local) {
+            receiver_independent.insert(SmolStr::clone(&name));
+        }
         if prefix > 0 {
             pure_prefixes.insert(SmolStr::clone(&name), prefix);
         }
@@ -180,7 +206,30 @@ pub fn parse_module(kind: ForeignSourceKind, content: &str) -> ForeignModule {
         }
     }
 
-    ForeignModule { exports, constants, pure_prefixes, forwarders, errors }
+    ForeignModule { exports, constants, receiver_independent, pure_prefixes, forwarders, errors }
+}
+
+#[derive(Default)]
+struct ReceiverUse {
+    observed: bool,
+}
+
+impl<'a> Visit<'a> for ReceiverUse {
+    fn visit_this_expression(&mut self, _: &ThisExpression) {
+        self.observed = true;
+    }
+
+    fn visit_identifier_reference(&mut self, reference: &IdentifierReference<'a>) {
+        self.observed |= reference.name == "eval";
+    }
+}
+
+fn receiver_independent_function(function: &Function<'_>) -> bool {
+    let Some(body) = &function.body else { return false };
+    let mut receiver = ReceiverUse::default();
+    receiver.visit_formal_parameters(&function.params);
+    receiver.visit_function_body(body);
+    !receiver.observed
 }
 
 struct StableFunctions<'a> {
@@ -490,6 +539,34 @@ mod tests {
         assert!(module.errors.is_empty());
         assert!(module.constants.is_empty());
         assert!(module.pure_prefixes.is_empty());
+    }
+
+    #[test]
+    fn receiver_independence_requires_stable_functions() {
+        let module = parse_module(
+            ForeignSourceKind::JavaScript,
+            r#"
+            const local = function (x) { return x; };
+            export const alias = local;
+            export const arrow = () => this;
+            export function plain(x) { return y => x(y); }
+            export function captured() { return () => this; }
+            export const defaults = function (x = this) { return x; };
+            export function replaced() {}
+            replaced = captured;
+            export const indirect = replaced;
+        "#,
+        );
+
+        assert!(module.errors.is_empty());
+        let names = module.receiver_independent.iter().map(|name| name.as_str());
+        assert!(names.eq(["alias", "arrow", "plain"]));
+
+        let module = parse_module(
+            ForeignSourceKind::JavaScript,
+            "export const dynamic = function () { return eval('this'); };",
+        );
+        assert!(module.receiver_independent.is_empty());
     }
 
     #[test]
