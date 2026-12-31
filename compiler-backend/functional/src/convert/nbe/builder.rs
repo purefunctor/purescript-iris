@@ -1,12 +1,10 @@
-use std::rc::Rc;
-
 use crate::tree::{Field, Literal, Representation};
 
-use super::{Evaluator, KnownTerm, LocalBinding, SharedValue, Value};
+use super::{Evaluator, KnownTerm, LocalBinding, Value, ValueId};
 
-type Fields = Vec<(Field, SharedValue)>;
+type Fields = Vec<(Field, ValueId)>;
 
-fn set_field(fields: &mut Fields, field: Field, value: SharedValue) {
+fn set_field(fields: &mut Fields, field: Field, value: ValueId) {
     if let Some((_, current)) = fields.iter_mut().find(|(other, _)| other.name == field.name) {
         *current = value;
     } else {
@@ -19,100 +17,92 @@ where
     Q: crate::ExternalQueries,
 {
     pub fn build_record(
-        &self,
-        builder: &SharedValue,
-        source: Option<(&SharedValue, &SharedValue)>,
-    ) -> Option<SharedValue> {
+        &mut self,
+        builder: ValueId,
+        source: Option<(ValueId, ValueId)>,
+    ) -> Option<ValueId> {
         let mut lets = Vec::new();
-        let origin = self.call_origin.get();
-        let builder =
-            self.strict(Rc::clone(builder), "builder", Representation::Heap, origin, &mut lets)?;
+        let origin = self.call_origin;
+        let builder = self.strict(builder, "builder", Representation::Heap, origin, &mut lets)?;
 
         let start = match source {
-            None => Rc::new(Value::Update(None, Vec::new())),
+            None => self.values.alloc(Value::Update(None, Vec::new())),
             Some((record, _))
-                if matches!(record.as_ref(), Value::Record(_) | Value::Update(None, _)) =>
+                if matches!(self.values[record], Value::Record(_) | Value::Update(None, _)) =>
             {
-                Rc::new(Value::Update(None, self.record_fields(record, &mut lets)?))
+                let fields = self.record_fields(record, &mut lets)?;
+                self.values.alloc(Value::Update(None, fields))
             }
             Some((_, copy)) => {
-                self.capture(Rc::clone(copy), "record", Representation::Heap, origin, &mut lets)?
+                self.capture(copy, "record", Representation::Heap, origin, &mut lets)?
             }
         };
 
-        let start = Rc::new(Value::Building(start));
+        let start = self.values.alloc(Value::Building(start));
         let result = self.apply(builder, vec![start], false, false)?;
         let result = self.strict(result, "result", Representation::Heap, origin, &mut lets)?;
-        let Value::Building(record) = result.as_ref() else { return None };
+        let Value::Building(record) = &self.values[result] else { return None };
 
-        self.built_record.set(true);
-        Some(self.wrap(lets, Rc::clone(record)))
+        self.built_record = true;
+        Some(self.wrap(lets, *record))
     }
 
-    fn record_fields(&self, record: &SharedValue, lets: &mut Vec<LocalBinding>) -> Option<Fields> {
-        let (Value::Record(fields) | Value::Update(None, fields)) = record.as_ref() else {
+    fn record_fields(&mut self, record: ValueId, lets: &mut Vec<LocalBinding>) -> Option<Fields> {
+        let (Value::Record(fields) | Value::Update(None, fields)) = &self.values[record] else {
             return None;
         };
 
-        let fields = fields.iter().map(|(field, value)| {
+        let mut fields = fields.clone();
+        for (field, value) in &mut fields {
             if field.name == "__proto__" {
                 return None;
             }
 
-            let value = self.strict(
-                Rc::clone(value),
-                &field.name,
-                Representation::Uniform,
-                self.call_origin.get(),
-                lets,
-            )?;
+            *value =
+                self.strict(*value, &field.name, Representation::Uniform, self.call_origin, lets)?;
+        }
 
-            Some((Field::clone(field), value))
-        });
-        fields.collect()
+        Some(fields)
     }
 
-    pub fn builder_step(&self, known: KnownTerm, arguments: &[SharedValue]) -> Option<SharedValue> {
+    pub fn builder_step(&mut self, known: KnownTerm, arguments: &[ValueId]) -> Option<ValueId> {
         let (record, operands) = arguments.split_last()?;
-        let Value::Building(record) = record.as_ref() else { return None };
+        let Value::Building(record) = self.values[*record] else { return None };
 
-        let label = |value: &SharedValue| {
-            let Value::Literal(Literal::String(text), _) = value.as_ref() else { return None };
+        let label = |value: &ValueId| {
+            let Value::Literal(Literal::String(text), _) = &self.values[*value] else {
+                return None;
+            };
             let name = text.to_utf8().ok()?;
             (name != "__proto__").then(|| self.context.label_field(name.into()))
         };
 
         let (key, rest) = operands.split_first()?;
         let field = label(key)?;
-        let origin = self.call_origin.get();
+        let origin = self.call_origin;
         let mut lets = Vec::new();
 
         let value = match (known, rest) {
-            (KnownTerm::RecordBuilderUnsafeInsert, [value]) => Rc::clone(value),
+            (KnownTerm::RecordBuilderUnsafeInsert, [value]) => *value,
             (KnownTerm::RecordBuilderUnsafeModify, [function]) => {
-                let current = match record.as_ref() {
+                let current = match &self.values[record] {
                     Value::Update(None, fields) => {
                         let (_, value) =
                             fields.iter().find(|(other, _)| other.name == field.name)?;
-                        Rc::clone(value)
+                        *value
                     }
-                    Value::Local(..) => self.project(Rc::clone(record), &field)?,
+                    Value::Local(..) => self.project(record, &field)?,
                     _ => return None,
                 };
 
-                let function = self.strict(
-                    Rc::clone(function),
-                    "modify",
-                    Representation::Heap,
-                    origin,
-                    &mut lets,
-                )?;
-                self.detach_callback(&function);
+                let function =
+                    self.strict(*function, "modify", Representation::Heap, origin, &mut lets)?;
+                self.detach_callback(function);
                 self.apply(function, vec![current], false, false)?
             }
             (KnownTerm::RecordBuilderUnsafeDelete, [])
             | (KnownTerm::RecordBuilderUnsafeRename, [_]) => {
-                let Value::Update(None, fields) = record.as_ref() else { return None };
+                let Value::Update(None, fields) = &self.values[record] else { return None };
                 let mut fields = fields.clone();
                 let position = fields.iter().position(|(other, _)| other.name == field.name)?;
                 let (_, value) = fields.remove(position);
@@ -128,48 +118,49 @@ where
                     fields.push((to, value));
                 }
 
-                return Some(Rc::new(Value::Building(Rc::new(Value::Update(None, fields)))));
+                let record = self.values.alloc(Value::Update(None, fields));
+                return Some(self.values.alloc(Value::Building(record)));
             }
             _ => return None,
         };
 
-        let result = match record.as_ref() {
+        let result = match &self.values[record] {
             Value::Update(None, fields) => {
+                let mut fields = fields.clone();
                 let value =
                     self.strict(value, &field.name, Representation::Uniform, origin, &mut lets)?;
-                let mut fields = fields.clone();
                 set_field(&mut fields, field, value);
-                Rc::new(Value::Update(None, fields))
+                self.values.alloc(Value::Update(None, fields))
             }
             Value::Local(..) => {
-                let write = Rc::new(Value::Write(Rc::clone(record), field, value));
+                let write = self.values.alloc(Value::Write(record, field, value));
                 self.capture(write, "record", Representation::Heap, origin, &mut lets)?
             }
             _ => return None,
         };
 
-        Some(self.wrap(lets, Rc::new(Value::Building(result))))
+        let result = self.values.alloc(Value::Building(result));
+        Some(self.wrap(lets, result))
     }
 
-    pub fn union_records(&self, left: &SharedValue, right: &SharedValue) -> Option<SharedValue> {
+    pub fn union_records(&mut self, mut left: ValueId, right: ValueId) -> Option<ValueId> {
         let mut lets = Vec::new();
-        let mut left = Rc::clone(left);
-        while let Value::Let(binding, body) = left.as_ref() {
+        while let Value::Let(binding, body) = &self.values[left] {
             lets.push(binding.clone());
-            left = Rc::clone(body);
+            left = *body;
         }
 
-        let overrides = self.record_fields(&left, &mut lets)?;
-        let (base, mut fields) = match right.as_ref() {
-            Value::Building(record) => (None, self.record_fields(record, &mut lets)?),
+        let overrides = self.record_fields(left, &mut lets)?;
+        let (base, mut fields) = match &self.values[right] {
+            Value::Building(record) => (None, self.record_fields(*record, &mut lets)?),
             Value::Global(global) => {
-                let record = self.unfold(global, 0)?;
-                let Value::Record(fields) = record.as_ref() else { return None };
+                let record = self.unfold(&global.clone(), 0)?;
+                let Value::Record(fields) = &self.values[record] else { return None };
                 if fields.iter().any(|(field, _)| field.name == "__proto__") {
                     return None;
                 }
 
-                (Some(Rc::clone(right)), Vec::new())
+                (Some(right), Vec::new())
             }
             _ => (None, self.record_fields(right, &mut lets)?),
         };
@@ -178,9 +169,9 @@ where
             set_field(&mut fields, field, value);
         }
 
-        let record = Rc::new(Value::Update(base, fields));
-        let result = match right.as_ref() {
-            Value::Building(..) => Rc::new(Value::Building(record)),
+        let record = self.values.alloc(Value::Update(base, fields));
+        let result = match &self.values[right] {
+            Value::Building(..) => self.values.alloc(Value::Building(record)),
             _ => record,
         };
 

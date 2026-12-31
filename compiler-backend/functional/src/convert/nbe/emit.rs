@@ -1,18 +1,24 @@
 use std::sync::Arc;
 
+use la_arena::Arena;
+
 use crate::tree::{
     Binding, CaseAlternative, EffectExpression, ExpressionId, ExpressionKind, Field, Global,
     Literal, Parameter, PatternKind, RecordField, RecordUpdate, Representation,
     SynthesizedEvidence,
 };
 
-use super::{Context, ConversionResult, Lambda, SharedValue, Value, file};
+use super::{Context, ConversionResult, Lambda, Value, ValueId, file};
 
-pub fn emit<Q>(context: &mut Context<'_, Q>, value: &SharedValue) -> ConversionResult<ExpressionId>
+pub fn emit<Q>(
+    context: &mut Context<'_, Q>,
+    arena: &Arena<Value>,
+    value: ValueId,
+) -> ConversionResult<ExpressionId>
 where
     Q: checking::ExternalQueries,
 {
-    let origin = match value.as_ref() {
+    let origin = match &arena[value] {
         Value::Local(_, origin)
         | Value::Literal(_, origin)
         | Value::Call { origin, .. }
@@ -22,17 +28,18 @@ where
         | Value::Bind(_, _, _, origin) => *origin,
         _ => None,
     };
-    context.with_origin(origin, |context| emit_expression(context, value))
+    context.with_origin(origin, |context| emit_expression(context, arena, value))
 }
 
 fn emit_expression<Q>(
     context: &mut Context<'_, Q>,
-    value: &SharedValue,
+    arena: &Arena<Value>,
+    value: ValueId,
 ) -> ConversionResult<ExpressionId>
 where
     Q: checking::ExternalQueries,
 {
-    let kind = match value.as_ref() {
+    let kind = match &arena[value] {
         Value::Original(id) => return Ok(*id),
         Value::Global(global) => {
             context.register_dependency(file(global.id), None)?;
@@ -59,7 +66,7 @@ where
                     context.pattern(PatternKind::Variable(Parameter::clone(parameter)))
                 })
                 .collect();
-            let body = emit(context, body)?;
+            let body = emit(context, arena, *body)?;
 
             match kind {
                 Lambda::Uncurried => ExpressionKind::UncurriedAbstraction { parameters, body },
@@ -71,8 +78,9 @@ where
             }
         }
         Value::Let(local, body) | Value::Recursive(local, body) => {
-            let recursive = matches!(value.as_ref(), Value::Recursive(..));
-            let expression = context.with_origin(local.origin, |ctx| emit(ctx, &local.value))?;
+            let recursive = matches!(&arena[value], Value::Recursive(..));
+            let expression =
+                context.with_origin(local.origin, |ctx| emit(ctx, arena, local.value))?;
             let binding = Binding {
                 parameter: Parameter::clone(&local.parameter),
                 expression,
@@ -82,14 +90,14 @@ where
             ExpressionKind::Let {
                 recursive,
                 bindings: Arc::from([binding]),
-                body: emit(context, body)?,
+                body: emit(context, arena, *body)?,
             }
         }
         Value::Call { function, arguments, uncurried, synthetic, .. } => {
-            let function = emit(context, function)?;
+            let function = emit(context, arena, *function)?;
             let arguments = arguments
                 .iter()
-                .map(|value| emit(context, value))
+                .map(|value| emit(context, arena, *value))
                 .collect::<ConversionResult<_>>()?;
 
             if *uncurried {
@@ -104,25 +112,28 @@ where
                 context.expression(ExpressionKind::Constructor { global: Global::clone(global) });
             let arguments = arguments
                 .iter()
-                .map(|value| emit(context, value))
+                .map(|value| emit(context, arena, *value))
                 .collect::<ConversionResult<_>>()?;
             ExpressionKind::Construct { constructor, arguments }
         }
         Value::Record(fields) => {
             let fields = fields.iter().map(|(field, value)| {
-                Ok(RecordField { field: Field::clone(field), expression: emit(context, value)? })
+                Ok(RecordField {
+                    field: Field::clone(field),
+                    expression: emit(context, arena, *value)?,
+                })
             });
             ExpressionKind::Record { fields: fields.collect::<ConversionResult<_>>()? }
         }
         Value::Update(record, fields) => {
             let record = match record {
-                Some(record) => emit(context, record)?,
+                Some(record) => emit(context, arena, *record)?,
                 None => context.expression(ExpressionKind::Record { fields: Arc::from([]) }),
             };
             let updates = fields.iter().map(|(field, value)| {
                 Ok(RecordUpdate::Leaf {
                     field: Field::clone(field),
-                    expression: emit(context, value)?,
+                    expression: emit(context, arena, *value)?,
                 })
             });
             ExpressionKind::RecordUpdate {
@@ -131,32 +142,36 @@ where
             }
         }
         Value::Write(record, field, value) => {
-            let record = emit(context, record)?;
-            let expression = emit(context, value)?;
+            let record = emit(context, arena, *record)?;
+            let expression = emit(context, arena, *value)?;
             let write = RecordUpdate::Write { field: Field::clone(field), expression };
             ExpressionKind::RecordUpdate { record, updates: Arc::from([write]) }
         }
         Value::Array(items) => ExpressionKind::Array {
             elements: items
                 .iter()
-                .map(|value| emit(context, value))
+                .map(|value| emit(context, arena, *value))
                 .collect::<ConversionResult<_>>()?,
         },
-        Value::Project(value, field) => {
-            ExpressionKind::Project { record: emit(context, value)?, field: Field::clone(field) }
-        }
-        Value::Index(array, index) => {
-            ExpressionKind::Index { value: emit(context, array)?, index: emit(context, index)? }
-        }
+        Value::Project(value, field) => ExpressionKind::Project {
+            record: emit(context, arena, *value)?,
+            field: Field::clone(field),
+        },
+        Value::Index(array, index) => ExpressionKind::Index {
+            value: emit(context, arena, *array)?,
+            index: emit(context, arena, *index)?,
+        },
         Value::Case(values, arms) => {
-            let scrutinees =
-                values.iter().map(|value| emit(context, value)).collect::<ConversionResult<_>>()?;
+            let scrutinees = values
+                .iter()
+                .map(|value| emit(context, arena, *value))
+                .collect::<ConversionResult<_>>()?;
             let alternatives = arms.iter().map(|(patterns, value, origin)| {
                 context.with_origin(*origin, |context| {
                     let patterns = patterns.iter().map(|pattern| pattern.emit(context));
                     Ok(CaseAlternative {
                         patterns: patterns.collect::<ConversionResult<_>>()?,
-                        expression: emit(context, value)?,
+                        expression: emit(context, arena, *value)?,
                         origin: context.origin,
                     })
                 })
@@ -167,25 +182,25 @@ where
             }
         }
         Value::Branch(condition, then, else_) => ExpressionKind::IfThenElse {
-            condition: emit(context, condition)?,
-            then: emit(context, then)?,
-            else_: emit(context, else_)?,
+            condition: emit(context, arena, *condition)?,
+            then: emit(context, arena, *then)?,
+            else_: emit(context, arena, *else_)?,
         },
         Value::Unary(operator, value) => {
-            ExpressionKind::Unary { operator: *operator, value: emit(context, value)? }
+            ExpressionKind::Unary { operator: *operator, value: emit(context, arena, *value)? }
         }
         Value::Binary(operator, left, right) => ExpressionKind::Binary {
             operator: *operator,
-            left: emit(context, left)?,
-            right: emit(context, right)?,
+            left: emit(context, arena, *left)?,
+            right: emit(context, arena, *right)?,
         },
         Value::Pure(value) => {
-            ExpressionKind::Effect { effect: EffectExpression::Pure(emit(context, value)?) }
+            ExpressionKind::Effect { effect: EffectExpression::Pure(emit(context, arena, *value)?) }
         }
         Value::Void(Some(action), _) => {
-            let action = match action.as_ref() {
-                Value::Local(..) => emit_expression(context, action)?,
-                _ => emit(context, action)?,
+            let action = match &arena[*action] {
+                Value::Local(..) => emit_expression(context, arena, *action)?,
+                _ => emit(context, arena, *action)?,
             };
             let unit = context.unit_value()?.expect("void requires a known unit term");
 
@@ -212,17 +227,17 @@ where
         }
         Value::Bind(action, parameter, body, _) => ExpressionKind::Effect {
             effect: EffectExpression::Bind {
-                action: emit(context, action)?,
+                action: emit(context, arena, *action)?,
                 parameter: Parameter::clone(parameter),
-                body: emit(context, body)?,
+                body: emit(context, arena, *body)?,
             },
         },
         Value::EffectCall(function, arguments, _) => ExpressionKind::Effect {
             effect: EffectExpression::UncurriedApplication {
-                function: emit(context, function)?,
+                function: emit(context, arena, *function)?,
                 arguments: arguments
                     .iter()
-                    .map(|argument| emit(context, argument))
+                    .map(|argument| emit(context, arena, *argument))
                     .collect::<ConversionResult<_>>()?,
             },
         },
