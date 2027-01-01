@@ -5,24 +5,24 @@ source: tests-integration/src/fixtures.rs
 
 @export first = \read%2:Heap ->
   let
-    field%21:Uniform = read%2:Heap 5
+    field%28:Uniform = read%2:Heap 5
   in let
-    field%22:Uniform = read%2:Heap 9
-  in field%21:Uniform
+    field%29:Uniform = read%2:Heap 9
+  in field%28:Uniform
 
 @export partial = \read%6:Heap ->
   let
-    field%18:Uniform = read%6:Heap 1
+    field%25:Uniform = read%6:Heap 1
   in let
-    field%19:Uniform = read%6:Heap 6
-  in \b%20:Unboxed(Int) -> integer.add field%18:Uniform b%20:Unboxed(Int)
+    field%26:Uniform = read%6:Heap 6
+  in \b%27:Unboxed(Int) -> integer.add field%25:Uniform b%27:Unboxed(Int)
 
 @export combine = \read%10:Heap ->
   let
-    left%16:Uniform = read%10:Heap 2
+    left%23:Uniform = read%10:Heap 2
   in let
-    right%17:Uniform = read%10:Heap 8
-  in integer.add (integer.subtract right%17:Uniform left%16:Uniform) right%17:Uniform
+    right%24:Uniform = read%10:Heap 8
+  in integer.add (integer.subtract right%24:Uniform left%23:Uniform) right%24:Uniform
 
 @export select = \read%12:Heap -> { value: read%12:Heap 7, config: { limit: 4 } }
 
@@ -30,3 +30,20 @@ source: tests-integration/src/fixtures.rs
   let
     pair%13:Heap = { run: make%14:Heap 2, bias: 4 }
   in pair%13:Heap.run 3
+
+@export capture = \read%15:Heap ->
+  case read%15:Heap 7 of
+    x%16:Unboxed(Int) ->
+      \n%17:Unboxed(Int) ->
+        integer.add (integer.add x%16:Unboxed(Int) n%17:Unboxed(Int)) x%16:Unboxed(Int)
+
+@export discarded = \read%18:Heap ->
+  case read%18:Heap 9 of
+    unused%19:Unboxed(Int) ->
+      0
+
+@export detached = \make%20:Heap ->
+  (case make%20:Heap 2 of
+    pair%21:Heap ->
+      pair%21:Heap.run)
+    3

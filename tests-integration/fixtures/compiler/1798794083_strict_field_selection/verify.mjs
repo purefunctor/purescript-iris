@@ -1,5 +1,5 @@
 import { deepStrictEqual, strictEqual, throws } from "node:assert/strict";
-import { combine, first, invoke, partial, select, view } from "./output/Main/index.js";
+import { capture, combine, detached, discarded, first, invoke, partial, select, view } from "./output/Main/index.js";
 
 const seen = [];
 const read = i => {
@@ -20,3 +20,17 @@ throws(() => first(i => {
   return i;
 }), /second field/);
 strictEqual(invoke(n => function (x) { return this.bias + n * x; }), 10);
+
+seen.length = 0;
+const captured = capture(read);
+deepStrictEqual(seen, [7]);
+strictEqual(captured(2), 16);
+strictEqual(captured(5), 19);
+deepStrictEqual(seen, [7]);
+throws(() => discarded(i => { throw new Error(`read ${i}`); }), /read 9/);
+strictEqual(detached(n => ({
+  run(x) {
+    strictEqual(this, undefined);
+    return n - x;
+  }
+})), -1);

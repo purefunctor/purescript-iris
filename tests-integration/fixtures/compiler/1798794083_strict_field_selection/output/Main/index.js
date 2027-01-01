@@ -30,3 +30,23 @@ export function invoke(make) {
   };
   return pair.run(3 | 0);
 }
+export function capture(read) {
+  const $scrutinee = read(7 | 0);
+  const x = $scrutinee;
+  return (n) => (x + n | 0) + x | 0;
+}
+export function discarded(read) {
+  const $scrutinee = read(9 | 0);
+  const unused = $scrutinee;
+  return 0 | 0;
+}
+export function detached(make) {
+  let $result;
+  const $scrutinee = make(2 | 0);
+  $case: {
+    const pair = $scrutinee;
+    $result = pair.run;
+    break $case;
+  }
+  return $result(3 | 0);
+}

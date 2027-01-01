@@ -1,6 +1,6 @@
 import { strictEqual } from "node:assert/strict";
 import {
-  applied, callback, chain, chosen, composed, derived, direct, emptyMember, flipped, forwarded,
+  applied, callback, chain, chainReader, chosen, composed, derived, direct, emptyMember, flipped, forwarded,
   fromMember, immediate, kept, matched, method, nested, overridden, partial, repeated, selected,
   shared, throughEither, throughPartial, uncurried, unwrapped
 } from "./output/Main/index.js";
@@ -49,6 +49,10 @@ strictEqual(flipped(difference), 1);
 strictEqual(uncurried(difference), -1);
 
 strictEqual(chain(x => x + 1)(x => y => 10 * x + y)(3), 43);
+strictEqual(chainReader.next(x => x + 1)(x => function (y) {
+  strictEqual(this, undefined);
+  return 10 * x + y;
+})(3), 43);
 strictEqual(repeated({
   f(x) {
     strictEqual(this, undefined);

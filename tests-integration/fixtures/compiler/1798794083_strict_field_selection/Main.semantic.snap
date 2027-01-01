@@ -37,3 +37,19 @@ invoke = \make ->
     pair = { run: make 2, bias: 4 }
   in
     pair.run 3
+
+capture :: (Prim.Int -> Prim.Int) -> Prim.Int -> Prim.Int
+capture = \read ->
+  case read 7 of
+    x -> \n -> add {semiringInt} (add {semiringInt} x n) x
+
+discarded :: (Prim.Int -> Prim.Int) -> Prim.Int
+discarded = \read ->
+  case read 9 of
+    unused -> 0
+
+detached :: (Prim.Int -> { run :: Prim.Int -> Prim.Int }) -> Prim.Int
+detached = \make ->
+  (case make 2 of
+    pair -> pair.run)
+    3

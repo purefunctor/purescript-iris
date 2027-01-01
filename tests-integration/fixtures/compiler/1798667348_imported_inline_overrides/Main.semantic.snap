@@ -21,3 +21,6 @@ third = \x -> render {showInt} (control x)
 
 full :: Prim.Int -> Prim.String -> Prim.String
 full = \x -> \suffix -> render {showInt} x suffix
+
+shared :: (Prim.Int -> Prim.Int) -> Prim.Boolean -> Prim.Boolean -> Prim.Int
+shared = \f -> \c -> \d -> combine f c d
