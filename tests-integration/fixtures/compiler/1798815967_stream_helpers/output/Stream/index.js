@@ -26,3 +26,15 @@ export function countWhile(ops) {
     return loop(0 | 0)(0 | 0);
   };
 }
+export function countWith(fast) {
+  return (ops) => {
+    return (step) => {
+      const loop = (i) => {
+        return (n) => {
+          return step((fast ? ops.fast : ops.slow)(i))(($unit) => n)((next) => loop(next)(n + (1 | 0) | 0));
+        };
+      };
+      return loop(0 | 0)(0 | 0);
+    };
+  };
+}

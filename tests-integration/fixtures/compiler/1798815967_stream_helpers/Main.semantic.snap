@@ -39,3 +39,13 @@ guarded = \test -> \limit ->
         | lessThan {ordInt} i limit ->
           if ops.test i then yield (add {semiringInt} i 1) else done unit
       _ -> done unit
+
+fast :: Stream.Steps -> Prim.Int -> Prim.Int
+fast = \ops -> \limit ->
+  countWith true ops \i done yield ->
+    if greaterThanOrEq {ordInt} i limit then done unit else yield i
+
+slow :: Stream.Steps -> Prim.Int -> Prim.Int
+slow = \ops -> \limit ->
+  countWith false ops \i done yield ->
+    if greaterThanOrEq {ordInt} i limit then done unit else yield i

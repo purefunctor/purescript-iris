@@ -1,5 +1,5 @@
-import { deepStrictEqual, strictEqual } from "node:assert/strict";
-import { advance, doubleStep, fresh, guarded, shared } from "./output/Main/index.js";
+import { deepStrictEqual, strictEqual, throws } from "node:assert/strict";
+import { advance, doubleStep, fast, fresh, guarded, shared, slow } from "./output/Main/index.js";
 
 const seen = [];
 strictEqual(advance(i => {
@@ -32,4 +32,23 @@ for (const count of [shared, fresh, guarded]) {
   }
   strictEqual(count(test)(50000), 40000);
   strictEqual(calls, 40001);
+}
+
+for (const [count, key, delta] of [[fast, "fast", 3], [slow, "slow", 2]]) {
+  let reads = 0;
+  let calls = 0;
+  const steps = {
+    get [key]() {
+      strictEqual(reads++, calls);
+      return function (i) {
+        strictEqual(this, undefined);
+        strictEqual(i, calls++ * delta);
+        return i + delta;
+      };
+    }
+  };
+  strictEqual(count(steps)(8), Math.ceil(8 / delta) - 1);
+  strictEqual(reads, Math.ceil(8 / delta));
+  strictEqual(calls, reads);
+  throws(() => count({ get [key]() { throw Error("lookup"); } })(8), /lookup/);
 }
