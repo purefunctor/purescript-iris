@@ -1,0 +1,6 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+@export split = \read%1:Heap -> twice { q: integer.subtract (read%1:Heap 1) (read%1:Heap 2) }
+
+@export run = iterate (\x%2:Unboxed(Int) -> integer.add x%2:Unboxed(Int) 1) { seed: 3 }

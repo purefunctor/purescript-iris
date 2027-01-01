@@ -1,0 +1,14 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+split :: (Prim.Int -> Prim.Int) -> Prim.Int
+split = \read ->
+  twice
+    { q: let
+      pair :: { x :: Prim.Int, y :: Prim.Int }
+      pair = { x: read 1, y: read 2 }
+    in
+      sub {ringInt} pair.x pair.y }
+
+run :: Prim.Int -> Prim.Int
+run = iterate (\x -> add {semiringInt} x 1) { seed: plus {semiringInt} 1 2 }
