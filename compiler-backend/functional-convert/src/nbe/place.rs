@@ -1,6 +1,6 @@
 use functional::tree::{BinaryOperator, ExpressionKind};
 
-use crate::nbe::quote::Cost;
+use crate::nbe::policy::Cost;
 use crate::nbe::{Evaluator, LocalBinding, Value, ValueId, file};
 
 enum Placement {

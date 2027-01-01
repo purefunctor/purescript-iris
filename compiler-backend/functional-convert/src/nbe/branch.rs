@@ -9,6 +9,7 @@ use la_arena::Arena;
 use smol_str::SmolStr;
 
 use crate::inline::call;
+use crate::nbe::policy::Specialization;
 use crate::nbe::{
     Context, ConversionResult, Environment, Evaluator, KnownTerm, Lambda, Value, ValueId, file,
 };
@@ -114,7 +115,9 @@ where
         scrutinee: ExpressionId,
         alternatives: &[CaseAlternative],
     ) -> Option<ValueId> {
-        let (dictionary, operand) = self.ordering?;
+        let Specialization::Ordering { dictionary, operand, .. } = self.specialization? else {
+            return None;
+        };
         let storage = self.storage(environment.module.as_deref());
         let (head, arguments, _) = call(storage, scrutinee)?;
         let &[left, right] = arguments.as_ref() else { return None };
@@ -179,7 +182,6 @@ where
     ) -> Option<ValueId> {
         if let [scrutinee] = scrutinees
             && alternatives.len() == 3
-            && self.ordering.is_some()
             && let Some(result) = self.ordering_case(environment, *scrutinee, alternatives)
         {
             return Some(result);
@@ -286,7 +288,7 @@ where
             }
 
             if arms.is_empty() && (values.len() > 1 || environment.module.is_some()) {
-                if !self.expand_matches
+                if !self.expansion.matches
                     || (alternatives.len() > 4 && !self.candidate.observed.forced)
                 {
                     return None;

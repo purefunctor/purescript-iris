@@ -97,7 +97,17 @@ where
         self.candidate.qualified.contains(&value)
     }
 
-    pub fn needs_detachment(&mut self, value: ValueId) -> bool {
+    pub fn preserves_receiver(&mut self, source: ExpressionId, value: ValueId) -> bool {
+        if self.needs_detachment(value) {
+            return false;
+        }
+
+        !self.projects_field(value)
+            || (!matches!(self.values[value], Value::Let { .. })
+                && direct_projection(&self.context.storage, source))
+    }
+
+    fn needs_detachment(&mut self, value: ValueId) -> bool {
         let Value::Global { global } = &self.values[value] else { return false };
         file(global.id) != self.context.file_id
             && !self.is_qualified(value)
@@ -215,30 +225,22 @@ where
         Some((arguments, arity, uncurried))
     }
 
-    pub fn is_record_projection(&self, mut value: ValueId) -> bool {
-        while let Value::Let { body, .. } = self.values[value] {
-            value = body;
-        }
-
+    pub fn is_record_projection(&self, value: ValueId) -> bool {
         matches!(
-            &self.values[value],
+            &self.values[self.result(value)],
             Value::Project { field: Field { identity: FieldIdentity::Label(_), .. }, .. }
         )
     }
 
-    pub fn projects_field(&self, value: ValueId) -> bool {
+    fn projects_field(&self, value: ValueId) -> bool {
         match &self.values[value] {
             Value::Original { expression: id } => direct_projection(&self.context.storage, *id),
             _ => self.is_record_projection(value),
         }
     }
 
-    pub fn adapts_record_field(&self, mut value: ValueId) -> bool {
-        while let Value::Let { body, .. } = self.values[value] {
-            value = body;
-        }
-
-        let Some(([callback, ..], _, false)) = self.adapter_call(value) else {
+    pub fn adapts_record_field(&self, value: ValueId) -> bool {
+        let Some(([callback, ..], _, false)) = self.adapter_call(self.result(value)) else {
             return false;
         };
 

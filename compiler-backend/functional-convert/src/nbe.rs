@@ -23,8 +23,7 @@ use functional::optimize::{
 use functional::tree::{
     BinaryOperator, Declaration, DeclarationKind, EffectExpression, ExpressionId, ExpressionKind,
     Field, FieldIdentity, Global, GlobalId, InlineHint, InstanceIdentity, Literal, LocalId, Module,
-    Origin, Parameter, PatternId, PrimitiveType, Representation, Storage, SynthesizedEvidence,
-    UnaryOperator,
+    Origin, Parameter, PatternId, Representation, Storage, SynthesizedEvidence, UnaryOperator,
 };
 use itertools::Either;
 use la_arena::{Arena, Idx};
@@ -36,6 +35,7 @@ use crate::known::KnownTerm;
 use crate::nbe::branch::Match;
 use crate::nbe::definitions::Definitions;
 use crate::nbe::emit::emit;
+use crate::nbe::policy::{Expansion, Specialization};
 use crate::{Context, ConversionResult};
 
 type ValueId = Idx<Value>;
@@ -305,6 +305,14 @@ struct Scratch {
 }
 
 impl Scratch {
+    fn reset(&mut self) {
+        debug_assert!(self.active.is_empty());
+        self.shared.clear();
+        self.uses.clear();
+        self.aggregates.clear();
+        self.fuel.set(4096);
+    }
+
     fn tick(&self) -> Option<()> {
         self.fuel.set(self.fuel.get().checked_sub(1)?);
         Some(())
@@ -363,11 +371,9 @@ struct Evaluator<'a, 'd, Q> {
     candidate: Candidate,
 
     strategy: Strategy,
-    expand_matches: bool,
-    propagate_facts: bool,
+    expansion: Expansion,
     recursive_worker: bool,
-    reify_method: bool,
-    ordering: Option<(GlobalId, PrimitiveType)>,
+    specialization: Option<Specialization>,
 
     depth: usize,
     level: usize,
@@ -447,8 +453,8 @@ where
     let mut captures = Vec::new();
     let mut detached = FxHashSet::default();
 
-    while let Some(entry) = pending.pop() {
-        let PendingExpression { id, mut round, position, .. } = entry;
+    while let Some(mut entry) = pending.pop() {
+        let PendingExpression { id, position, .. } = entry;
 
         if !visited.insert(&context.storage, id) {
             continue;
@@ -460,7 +466,7 @@ where
             continue;
         }
 
-        while round < 4 {
+        while entry.round < 4 {
             let storage = &context.storage;
             let local = |id: ExpressionId| matches!(storage[id].kind, ExpressionKind::Local { .. });
             let candidate = match &storage[id].kind {
@@ -486,52 +492,42 @@ where
             }
 
             values.clear();
-            let mut evaluator = Evaluator {
-                context,
-                definitions: &mut definitions,
-                values: &mut values,
-                scratch: &mut scratch,
-                detached: &detached,
-                candidate: Candidate::default(),
-                strategy: Strategy::Ordinary,
-                expand_matches: true,
-                propagate_facts: true,
-                recursive_worker: entry.recursive_worker,
-                reify_method: false,
-                ordering: None,
-                depth: 0,
-                level: 0,
-                call_origin: None,
-            };
+            let candidate = policy::select(&entry, |strategy, expansion| {
+                scratch.reset();
+                let mut evaluator = Evaluator {
+                    context,
+                    definitions: &mut definitions,
+                    values: &mut values,
+                    scratch: &mut scratch,
+                    detached: &detached,
+                    candidate: Candidate { next: context.next_local, ..Candidate::default() },
+                    strategy,
+                    expansion,
+                    recursive_worker: entry.recursive_worker,
+                    specialization: None,
+                    depth: 0,
+                    level: 0,
+                    call_origin: None,
+                };
 
-            evaluator.select(&entry, round == 0);
-            let mut normal = evaluator.candidate.normal;
+                evaluator.candidate.normal = evaluator
+                    .normal_form(&entry)
+                    .filter(|&value| !entry.callee || evaluator.preserves_receiver(id, value));
+                evaluator.candidate
+            });
 
-            if entry.callee
-                && let Some(value) = normal
-            {
-                let changes_receiver = evaluator.projects_field(value)
-                    && (matches!(evaluator.values[value], Value::Let { .. })
-                        || !direct_projection(storage, id));
-
-                if evaluator.needs_detachment(value) || changes_receiver {
-                    normal = None;
-                }
-            }
-
-            if let Some(error) = evaluator.definitions.error.take() {
+            if let Some(error) = definitions.error.take() {
                 return Err(error.into());
             }
 
-            let Some(normal) = normal else { break };
-            let candidate = evaluator.candidate;
+            let Some(normal) = candidate.normal else { break };
             detached.extend(candidate.detached);
             context.next_local = candidate.next;
 
             let origin = context.storage[id].origin;
             let replacement = context.with_origin(origin, |ctx| emit(ctx, &values, normal))?;
             context.storage.replace_expression(id, replacement);
-            round += 1;
+            entry.round += 1;
         }
 
         let kind = &context.storage[id].kind;
@@ -559,7 +555,7 @@ where
             let original = (child.into_raw().into_u32() as usize) < original_count;
             pending.push(PendingExpression {
                 id: child,
-                round: if original { 0 } else { round },
+                round: if original { 0 } else { entry.round },
                 generated: None,
                 position: evaluation.effect_position,
                 recursive_worker: entry.recursive_worker
@@ -643,6 +639,13 @@ where
         let fresh = self.fresh(parameter.name.clone(), parameter.representation)?;
         environment.bindings.push((parameter.id, self.reflect(&fresh)));
         Some(fresh)
+    }
+
+    fn result(&self, mut value: ValueId) -> ValueId {
+        while let Value::Let { body, .. } = self.values[value] {
+            value = body;
+        }
+        value
     }
 
     fn known(&self, value: ValueId) -> ValueId {
@@ -745,7 +748,7 @@ where
         lets: &mut Vec<LocalBinding>,
     ) -> Option<ValueId> {
         let parameter = self.fresh(name.into(), representation)?;
-        if self.propagate_facts
+        if self.expansion.facts
             && matches!(self.values[value], Value::Array { .. } | Value::Record { .. })
         {
             self.scratch.aggregates.insert(parameter.id, value);

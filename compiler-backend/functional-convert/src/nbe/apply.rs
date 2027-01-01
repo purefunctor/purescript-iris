@@ -117,7 +117,7 @@ where
             return self.strict(value, name, representation, origin, lets);
         }
 
-        if self.propagate_facts
+        if self.expansion.facts
             && let PatternKind::Named { pattern, .. } = binder
             && matches!(storage[*pattern].kind, PatternKind::Constructor { .. })
         {
