@@ -1,4 +1,4 @@
-import Kernel
+import Strict
 
 open Nbe.Kernel
 
@@ -39,6 +39,7 @@ def rho (a b : Bool) : Env [.bool, .bool] Denote :=
 
 def main : IO Unit := do
   IO.println "module Main where"
+  IO.println s!"unused :: (Boolean -> Boolean) -> Boolean\nunused v0 = {render 1 Nbe.Strict.unused}"
   let mut i := 0
   for x in inputs do
     for y in seed do

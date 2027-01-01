@@ -9,12 +9,18 @@ check() {
   local file=$1
   shift
   printf '%s\n' "$file"
-  { cat "$file.lean"; printf '\n#print axioms Nbe.%s\n' "$@"; } |
+  lean -DwarningAsError=true -o "$work/$file.olean" "$file.lean"
+  { printf 'import %s\n' "$file"; printf '#print axioms Nbe.%s\n' "$@"; } |
     lean -DwarningAsError=true --stdin
 }
 
 lean --version
+work=$(mktemp -d)
+trap 'rm -rf "$work"' EXIT
+export LEAN_PATH="$work"
+
 check Kernel Kernel.normalize_sound
+check Strict Strict.normalize_strict Strict.unused_differs Strict.diverge_unrelated
 check Match decidePat_sound select_sound select_hit_stable
 check Place place_sound instantiate_sound apply_let_sound quote_sound quote_observe
 
@@ -22,11 +28,8 @@ if [[ -z ${IRIS:-} ]]; then
   cargo build --locked -p iris-cli
 fi
 
-work=$(mktemp -d)
-trap 'rm -rf "$work"' EXIT
 mkdir "$work/src"
-lean -DwarningAsError=true -o "$work/Kernel.olean" Kernel.lean
-LEAN_PATH="$work" lean -DwarningAsError=true --run Probe.lean > "$work/src/Main.purs" || {
+lean -DwarningAsError=true --run Probe.lean > "$work/src/Main.purs" || {
   cat "$work/src/Main.purs" >&2
   exit 1
 }
@@ -35,9 +38,13 @@ printf 'package:\n  name: nbe-check\n  dependencies: []\nworkspace: {}\n' > "$wo
   cd "$work"
   RUST_MIN_STACK=67108864 "$iris" build -q
   node --input-type=module <<'JS'
-import { deepStrictEqual, strictEqual } from 'node:assert';
+import { deepStrictEqual, strictEqual, throws } from 'node:assert';
 import { readFileSync } from 'node:fs';
 import * as probes from './output/Main/index.js';
+
+const failure = new Error('unused argument');
+throws(() => probes.unused(() => { throw failure; }), error => error === failure);
+strictEqual(probes.unused(x => x), false);
 
 const source = readFileSync('src/Main.purs', 'utf8');
 const expected = [...source.matchAll(/^-- (.*)$/gm)];
