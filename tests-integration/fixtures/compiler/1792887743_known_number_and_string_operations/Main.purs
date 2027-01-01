@@ -50,6 +50,12 @@ genericAppend left right = left <> right
 integerBoundary :: (Int -> Int) -> Int
 integerBoundary f = (f 1 + 2147483647) + (2 + f 2)
 
+separatedSum :: (Int -> Int) -> Int
+separatedSum f = 2147483647 + (f 7 + (f 3 + 2))
+
+separatedProduct :: (Int -> Int) -> Int
+separatedProduct f = ((2147483647 * f 7) * f 3) * 2147483647
+
 numberBoundary :: Number -> Number
 numberBoundary x = (x + 1.0) + 1.0
 
