@@ -3,23 +3,26 @@ source: tests-integration/src/fixtures.rs
 ---
 @export advance = \next%5:Heap limit%3:Unboxed(Int) ->
   let
-    rec loop%15:Heap = \i%16:Unboxed(Int) n%17:Unboxed(Int) ->
-      if integer.greater_than_or_equal i%16:Unboxed(Int) limit%3:Unboxed(Int)
-        then n%17:Unboxed(Int)
-        else loop%15:Heap
-          (maybe
-            (integer.add i%16:Unboxed(Int) 1)
-            (\step%19:Unboxed(Int) -> integer.add step%19:Unboxed(Int) i%16:Unboxed(Int))
-            (next%5:Heap i%16:Unboxed(Int)))
-          (integer.add n%17:Unboxed(Int) 1)
-  in loop%15:Heap 0 0
+    rec loop%16:Heap = \i%17:Unboxed(Int) n%18:Unboxed(Int) ->
+      if integer.greater_than_or_equal i%17:Unboxed(Int) limit%3:Unboxed(Int)
+        then n%18:Unboxed(Int)
+        else let
+          $b%19:Uniform = integer.add i%17:Unboxed(Int) 1
+        in loop%16:Heap
+          (case next%5:Heap i%17:Unboxed(Int) of
+            Nothing ->
+              $b%19:Uniform
+            Just a%21:Uniform ->
+              integer.add a%21:Uniform i%17:Unboxed(Int))
+          (integer.add n%18:Unboxed(Int) 1)
+  in loop%16:Heap 0 0
 
 @export doubleStep = \input%10:Heap limit%9:Unboxed(Int) ->
   let
     rec loop%11:Heap = \i%12:Unboxed(Int) n%13:Unboxed(Int) ->
       if integer.greater_than_or_equal i%12:Unboxed(Int) limit%9:Unboxed(Int)
         then n%13:Unboxed(Int)
-        else loop%11:Heap
-          (twice input%10:Heap.step i%12:Unboxed(Int))
-          (integer.add n%13:Unboxed(Int) 1)
+        else let
+          f%14:Heap = input%10:Heap.step
+        in loop%11:Heap (f%14:Heap (f%14:Heap i%12:Unboxed(Int))) (integer.add n%13:Unboxed(Int) 1)
   in loop%11:Heap 0 0
