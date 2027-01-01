@@ -3,8 +3,8 @@ use std::sync::Arc;
 use functional::optimize::for_each_expression_child;
 use functional::tree::{
     ArrayElement, BinaryOperator, Binding, EffectExpression, ExpressionId, ExpressionKind, Field,
-    Global, GlobalId, Literal, LocalId, Origin, Parameter, RecordUpdate, Representation, Storage,
-    SynthesizedEvidence, UnaryOperator,
+    Global, GlobalId, Guard, GuardedAlternative, Literal, LocalId, Origin, Parameter, RecordUpdate,
+    Representation, Storage, SynthesizedEvidence, UnaryOperator,
 };
 
 use crate::nbe::apply::Spine;
@@ -183,6 +183,11 @@ where
             ExpressionKind::Case { scrutinees, alternatives } => {
                 return self.case(environment, scrutinees, alternatives);
             }
+            ExpressionKind::Guarded { alternatives }
+                if !input && self.strategy == Strategy::Worker =>
+            {
+                return self.guarded(Some(environment), alternatives);
+            }
             ExpressionKind::Let { recursive: true, bindings, body } => {
                 let [binding] = bindings.as_ref() else { return None };
                 return self.recursive(environment, binding, *body);
@@ -260,6 +265,45 @@ where
         };
 
         Some(self.values.alloc(term))
+    }
+
+    pub fn guarded(
+        &mut self,
+        environment: Option<&Environment>,
+        alternatives: &[GuardedAlternative],
+    ) -> Option<ValueId> {
+        let storage = self.storage(environment.and_then(|env| env.module.as_deref()));
+        let operand = |evaluator: &mut Evaluator<'_, '_, Q>, expression| match environment {
+            Some(environment) => evaluator.evaluate(environment, expression),
+            None => Some(evaluator.values.alloc(Value::Original { expression })),
+        };
+
+        let mut branches = Vec::new();
+        for arm in alternatives.iter().take(32) {
+            let [Guard::Boolean(test)] = arm.guards.as_ref() else { return None };
+            let known = match &storage[*test].kind {
+                ExpressionKind::Global { global } => {
+                    self.unfold(global, 0).and_then(|value| self.boolean(value))
+                }
+                ExpressionKind::Literal { literal: Literal::Boolean(value) } => Some(*value),
+                _ => None,
+            };
+
+            if known == Some(false) {
+                continue;
+            }
+
+            if known == Some(true) {
+                let body = operand(self, arm.expression)?;
+                return Some(branches.into_iter().rev().fold(body, |else_, (condition, then)| {
+                    self.values.alloc(Value::Branch { condition, then, else_ })
+                }));
+            }
+
+            branches.push((operand(self, *test)?, operand(self, arm.expression)?));
+        }
+
+        None
     }
 
     fn local(

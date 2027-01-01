@@ -19,5 +19,5 @@ strictEqual(destructured(i => {
 deepStrictEqual(steps, [0, 2, 4, 6]);
 
 strictEqual(plain(100000), 100000);
-throws(() => guarded(() => false)(100000), RangeError);
+strictEqual(guarded(() => false)(100000), 100000);
 throws(() => destructured(i => i + 1)(100000), RangeError);

@@ -1,7 +1,7 @@
 use functional::optimize::{EffectPosition, ExpressionReachability, for_each_expression_child};
 use functional::tree::{
     BinaryOperator, DeclarationKind, ExpressionId, ExpressionKind, Field, FieldIdentity, GlobalId,
-    Guard, GuardedAlternative, Literal, PatternKind, PrimitiveType, Representation, Storage,
+    Literal, PatternKind, PrimitiveType, Representation, Storage,
 };
 use rustc_hash::FxHashSet;
 
@@ -132,7 +132,7 @@ where
         let PendingExpression { id, generated, position, .. } = *entry;
         let storage = &self.context.storage;
         if let ExpressionKind::Guarded { alternatives } = &storage[id].kind {
-            return self.select_guard(alternatives);
+            return self.guarded(None, alternatives);
         }
 
         let value = self.evaluate(&Environment::default(), id)?;
@@ -199,39 +199,6 @@ where
         let shrink = entry.round > 0 || (partial && !requested);
 
         self.accepts(id, normal, &score, generated.is_some(), preferred, shrink).then_some(normal)
-    }
-
-    fn select_guard(&mut self, alternatives: &[GuardedAlternative]) -> Option<ValueId> {
-        let storage = &self.context.storage;
-        let mut branches = Vec::new();
-
-        for arm in alternatives.iter().take(32) {
-            let [Guard::Boolean(test)] = arm.guards.as_ref() else { return None };
-            let known = match &storage[*test].kind {
-                ExpressionKind::Global { global } => self.unfold(global, 0),
-                ExpressionKind::Literal { .. } => self.evaluate(&Environment::default(), *test),
-                _ => None,
-            };
-            let known = match known.map(|id| &self.values[id]) {
-                Some(Value::Literal { literal: Literal::Boolean(known), .. }) => Some(*known),
-                _ => None,
-            };
-            if known == Some(false) {
-                continue;
-            }
-
-            let body = self.values.alloc(Value::Original { expression: arm.expression });
-            if known == Some(true) {
-                let result = branches.into_iter().rev().fold(body, |else_, (condition, then)| {
-                    self.values.alloc(Value::Branch { condition, then, else_ })
-                });
-                return Some(result);
-            }
-
-            branches.push((self.values.alloc(Value::Original { expression: *test }), body));
-        }
-
-        None
     }
 
     fn imported_worker(
