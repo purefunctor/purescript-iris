@@ -2,7 +2,7 @@ use functional::tree::{LocalId, Parameter};
 use la_arena::Arena;
 use rustc_hash::FxHashMap;
 
-use crate::nbe::{Evaluator, Lambda, Value, ValueId};
+use crate::nbe::{Lambda, Value, ValueId};
 
 pub struct TailWorker<'a> {
     parameters: &'a [Parameter],
@@ -63,47 +63,46 @@ pub fn tail_worker<'a>(
     Some(TailWorker { parameters, initial, body: *body, calls })
 }
 
-impl<Q> Evaluator<'_, '_, Q>
-where
-    Q: crate::ExternalQueries,
-{
-    pub fn merge_worker(&mut self, outer: &Parameter, worker: ValueId) {
-        let Value::Lambda { parameters, body, kind: Lambda::Curried } = &self.values[worker] else {
-            return;
-        };
-        let [state, rest @ ..] = parameters.as_slice() else { return };
-        let Some(TailWorker { parameters: [next], initial, body, calls }) =
-            tail_worker(self.values, &self.scratch.uses, *body)
-        else {
-            return;
-        };
+pub fn merge_worker(
+    values: &mut Arena<Value>,
+    uses: &mut FxHashMap<LocalId, usize>,
+    outer: &Parameter,
+    worker: ValueId,
+) -> bool {
+    let Value::Lambda { parameters, body, kind: Lambda::Curried } = &values[worker] else {
+        return false;
+    };
+    let [state, rest @ ..] = parameters.as_slice() else { return false };
+    let Some(TailWorker { parameters: [next], initial, body, calls }) =
+        tail_worker(values, uses, *body)
+    else {
+        return false;
+    };
 
-        if !self.values[initial].is_local(state.id)
-            || state.representation != next.representation
-            || self.scratch.uses.get(&state.id) != Some(&1)
-        {
-            return;
-        }
-
-        let parameters = std::iter::once(next).chain(rest).cloned().collect::<Vec<_>>();
-        let uses = &mut self.scratch.uses;
-        *uses.entry(outer.id).or_default() += calls.len();
-
-        let function = self.values.alloc(Value::Local { parameter: outer.clone(), origin: None });
-        let extra = parameters.iter().skip(1).map(|parameter| {
-            *uses.entry(parameter.id).or_default() += calls.len();
-            self.values.alloc(Value::Local { parameter: parameter.clone(), origin: None })
-        });
-        let extra = extra.collect::<Vec<_>>();
-
-        for id in calls {
-            if let Value::Call { function: callee, arguments, .. } = &mut self.values[id] {
-                *callee = function;
-                arguments.extend_from_slice(&extra);
-            }
-        }
-
-        self.values[worker] = Value::Lambda { parameters, body, kind: Lambda::Curried };
-        self.candidate.observed.formed_loop = true;
+    if !values[initial].is_local(state.id)
+        || state.representation != next.representation
+        || uses.get(&state.id) != Some(&1)
+    {
+        return false;
     }
+
+    let parameters = std::iter::once(next).chain(rest).cloned().collect::<Vec<_>>();
+    *uses.entry(outer.id).or_default() += calls.len();
+
+    let function = values.alloc(Value::Local { parameter: outer.clone(), origin: None });
+    let extra = parameters.iter().skip(1).map(|parameter| {
+        *uses.entry(parameter.id).or_default() += calls.len();
+        values.alloc(Value::Local { parameter: parameter.clone(), origin: None })
+    });
+    let extra = extra.collect::<Vec<_>>();
+
+    for id in calls {
+        if let Value::Call { function: callee, arguments, .. } = &mut values[id] {
+            *callee = function;
+            arguments.extend_from_slice(&extra);
+        }
+    }
+
+    values[worker] = Value::Lambda { parameters, body, kind: Lambda::Curried };
+    true
 }

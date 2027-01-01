@@ -11,7 +11,7 @@ use rustc_hash::{FxHashMap, FxHashSet};
 
 use crate::Context;
 use crate::inline::Directives;
-use crate::nbe::{Environment, Evaluator, KnownTerm, Strategy, Value, ValueId, file};
+use crate::nbe::{Environment, Evaluator, KnownTerm, Strategy, Value, ValueId, file, protect};
 
 fn method_rules<'a>(
     module: Option<&'a Module>,
@@ -391,7 +391,7 @@ where
             _ => result,
         };
         let result = self.methods(global, &[], result);
-        self.scratch.protect(self.values, result, usize::MAX)?;
+        protect(self.values, self.scratch, result, usize::MAX)?;
 
         Some(result)
     }

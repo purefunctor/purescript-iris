@@ -233,6 +233,89 @@ where
         Some(self.values.alloc(spine.residual(function, self.call_origin)))
     }
 
+    fn apply_adapter(&mut self, function: ValueId, spine: Spine<'_>) -> Option<ValueId> {
+        let (callback, arity, uncurried) = self.stable_adapter(function)?;
+        if spine.uncurried != uncurried || spine.arguments.len() != arity {
+            return None;
+        }
+
+        let mut lets = Vec::new();
+        let origin = self.call_origin;
+        let mut arguments = spine.arguments.to_vec();
+        for argument in &mut arguments {
+            *argument =
+                self.strict(*argument, "argument", Representation::Uniform, origin, &mut lets)?;
+        }
+
+        let spine = Spine { arguments: &arguments, uncurried: !uncurried, synthetic: false };
+        let result = self.apply(callback, spine)?;
+        self.detach_callback(callback);
+        let result = self.wrap(lets, result);
+        Some(self.reduce(result))
+    }
+
+    fn apply_method(
+        &mut self,
+        member: ValueId,
+        hint: InlineHint,
+        spine: Spine<'_>,
+    ) -> Option<ValueId> {
+        let count = spine.arguments.len();
+        match hint {
+            InlineHint::Default => None,
+            InlineHint::Preferred(minimum) => {
+                let result = self.reduce_call(member, spine)?;
+                if count >= minimum {
+                    self.candidate.progress.preferred = true;
+                } else if matches!(self.values[result], Value::Closure { .. }) {
+                    let hint = InlineHint::Preferred(minimum - count);
+                    return Some(self.values.alloc(Value::Method { hint, member: result }));
+                }
+
+                Some(result)
+            }
+            InlineHint::Explicit(minimum) if count < minimum => {
+                let Value::Closure { patterns, offset, .. } = &self.values[member] else {
+                    return None;
+                };
+                if minimum == usize::MAX || count >= patterns.len() - offset {
+                    return None;
+                }
+
+                let hint = InlineHint::Explicit(minimum - count);
+                let member = self.reduce_call(member, spine)?;
+                Some(self.values.alloc(Value::Method { hint, member }))
+            }
+            InlineHint::Explicit(_) => {
+                let result = self.apply(member, spine)?;
+                self.candidate.observed.forced = true;
+                Some(result)
+            }
+        }
+    }
+
+    fn apply_saved(
+        &mut self,
+        original: ValueId,
+        inner: ValueId,
+        spine: Spine<'_>,
+    ) -> Option<ValueId> {
+        let callbacks = self.candidate.progress.callbacks;
+        let result = self.reduce_call(inner, spine)?;
+        if let Value::Local { parameter, .. } = &self.values[original] {
+            self.scratch.uses.entry(parameter.id).or_default();
+        }
+
+        if let Value::Closure { patterns, offset, .. } = &self.values[inner]
+            && let Some(parameters) = patterns.get(*offset..)
+            && spine.arguments.len() >= parameters.len()
+        {
+            self.candidate.progress.callbacks = callbacks + parameters.len();
+        }
+
+        Some(result)
+    }
+
     fn reduce_call(&mut self, function: ValueId, spine: Spine<'_>) -> Option<ValueId> {
         let Spine { arguments, uncurried, synthetic } = spine;
         let mut lets = Vec::new();
@@ -251,75 +334,9 @@ where
         }
 
         let (value, remaining) = match &self.values[function] {
-            Value::Call { .. } => {
-                let (callback, arity, expects_uncurried) = self.stable_adapter(function)?;
-                if uncurried != expects_uncurried || arguments.len() != arity {
-                    return None;
-                }
-
-                let mut actual = arguments.to_vec();
-                for argument in &mut actual {
-                    *argument = self.strict(
-                        *argument,
-                        "argument",
-                        Representation::Uniform,
-                        self.call_origin,
-                        &mut lets,
-                    )?;
-                }
-
-                let spine = Spine { arguments: &actual, uncurried: !uncurried, synthetic: false };
-                let result = self.apply(callback, spine)?;
-                self.detach_callback(callback);
-                let result = self.wrap(lets, result);
-                return Some(self.reduce(result));
-            }
-            Value::Method { hint: InlineHint::Preferred(minimum), member } => {
-                let minimum = *minimum;
-                let result = self.reduce_call(*member, spine)?;
-                if arguments.len() >= minimum {
-                    self.candidate.progress.preferred = true;
-                } else if matches!(&self.values[result], Value::Closure { .. }) {
-                    let hint = InlineHint::Preferred(minimum - arguments.len());
-                    return Some(self.values.alloc(Value::Method { hint, member: result }));
-                }
-
-                return Some(result);
-            }
-            Value::Method { hint: InlineHint::Explicit(minimum), member } => {
-                if arguments.len() < *minimum {
-                    let Value::Closure { patterns, offset, .. } = &self.values[*member] else {
-                        return None;
-                    };
-                    if *minimum == usize::MAX || arguments.len() >= patterns.len() - offset {
-                        return None;
-                    }
-
-                    let hint = InlineHint::Explicit(minimum - arguments.len());
-                    let partial = self.reduce_call(*member, spine)?;
-                    return Some(self.values.alloc(Value::Method { hint, member: partial }));
-                }
-
-                let result = self.apply(*member, spine)?;
-                self.candidate.observed.forced = true;
-                return Some(result);
-            }
-            Value::Saved { original, inner: value } => {
-                let (original, value) = (*original, *value);
-                let callbacks = self.candidate.progress.callbacks;
-                let result = self.reduce_call(value, spine)?;
-                if let Value::Local { parameter, .. } = &self.values[original] {
-                    self.scratch.uses.entry(parameter.id).or_default();
-                }
-
-                if let Value::Closure { patterns, offset, .. } = &self.values[value]
-                    && let Some(parameters) = patterns.get(*offset..)
-                    && arguments.len() >= parameters.len()
-                {
-                    self.candidate.progress.callbacks = callbacks + parameters.len();
-                }
-                return Some(result);
-            }
+            Value::Call { .. } => return self.apply_adapter(function, spine),
+            &Value::Method { hint, member } => return self.apply_method(member, hint, spine),
+            &Value::Saved { original, inner } => return self.apply_saved(original, inner, spine),
             Value::Let { binding, body } | Value::Recursive { binding, body } => {
                 let recursive = matches!(self.values[function], Value::Recursive { .. });
                 let binding = binding.clone();

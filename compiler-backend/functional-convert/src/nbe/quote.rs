@@ -2,6 +2,7 @@ use functional::tree::{ExpressionKind, Origin, Parameter, PatternKind, Represent
 
 use crate::nbe::apply::Inputs;
 use crate::nbe::policy::{COST_LIMIT, Cost, QUOTE_LIMIT, Specialization, case_cost, cost};
+use crate::nbe::worker::merge_worker;
 use crate::nbe::{Evaluator, InlineHint, Lambda, Strategy, Value, ValueId};
 
 impl<Q> Evaluator<'_, '_, Q>
@@ -169,7 +170,9 @@ where
                 }
 
                 if self.strategy == Strategy::Worker {
-                    self.merge_worker(&binding.parameter, binding.value);
+                    let uses = &mut self.scratch.uses;
+                    self.candidate.observed.formed_loop |=
+                        merge_worker(self.values, uses, &binding.parameter, binding.value);
                 }
 
                 *body = self.quote(*body, score, depth)?;
