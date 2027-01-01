@@ -430,6 +430,7 @@ where
 }
 
 /// Reports the failure returned by a recursive core for the types given to an entry point.
+#[inline]
 fn report(state: &mut CheckState, unified: Unified, t1: TypeId, t2: TypeId) -> bool {
     match unified {
         Unified::Success => true,
