@@ -74,10 +74,10 @@ export function integerBoundary(f) {
   return f(1 | 0) + ((-2147483647 | 0) + f(2 | 0) | 0) | 0;
 }
 export function separatedSum(f) {
-  return (2147483647 | 0) + (f(7 | 0) + (f(3 | 0) + (2 | 0) | 0) | 0) | 0;
+  return f(7 | 0) + (f(3 | 0) + (-2147483647 | 0) | 0) | 0;
 }
 export function separatedProduct(f) {
-  return /* @__PURE__ */ Math.imul(/* @__PURE__ */ Math.imul(/* @__PURE__ */ Math.imul(2147483647 | 0, f(7 | 0)), f(3 | 0)), 2147483647 | 0);
+  return /* @__PURE__ */ Math.imul(/* @__PURE__ */ Math.imul(1 | 0, f(7 | 0)), f(3 | 0));
 }
 export function numberBoundary(x) {
   return x + 1 + 1;

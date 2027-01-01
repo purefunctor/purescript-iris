@@ -148,6 +148,18 @@ theorem mul_fold_sound (env : Nat → BitVec 32) (n : Nat) (x y result : Term (B
     eval (fun a b => some (a * b)) env result = eval (fun a b => some (a * b)) env (.bin x y) :=
   total_fold_sound (· * ·) env BitVec.mul_assoc n x y result h
 
+theorem move_literal {α : Type} (op : α → α → α)
+    (assoc : ∀ a b c, op (op a b) c = op a (op b c)) (comm : ∀ a b, op a b = op b a)
+    (env : Nat → α) (x y : Term α) (k : α) :
+    let run := eval (fun a b => some (op a b)) env
+    run (.bin (.lit k) (.bin x y)) = run (.bin x (.bin (.lit k) y)) ∧
+      run (.bin (.bin x y) (.lit k)) = run (.bin (.bin x (.lit k)) y) := by
+  dsimp only [eval]
+  generalize eval (fun a b => some (op a b)) env x = left
+  generalize eval (fun a b => some (op a b)) env y = right
+  obtain ⟨es, _ | a⟩ := left <;> obtain ⟨fs, _ | b⟩ := right <;>
+    simp [combine, assoc, comm k]
+
 def overflow : Term (List Nat) := .bin (.lit [0, 0]) (.lit [1])
 
 def effect : Term (List Nat) := .bin (.lit [2]) (.run [7] (some []))

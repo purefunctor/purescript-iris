@@ -25,13 +25,11 @@ source: tests-integration/src/fixtures.rs
    | ^ 9:1 offsets value = shift value + shift (value + 1)
    |        ^ (offsets) 9:1 offsets value = shift value + shift (value + 1)
    |                                ^ 9:1 offsets value = shift value + shift (value + 1)
-10 |   return (value + (10 | 0) | 0) + (value + (11 | 0) | 0) | 0;
+10 |   return value + (value + (21 | 0) | 0) | 0;
    |   ^ 9:1 offsets value = shift value + shift (value + 1)
-   |           ^ 9:23 value + shift (value + 1)
-   |                    ^ 11:27 10
-   |                              ^ 9:1 offsets value = shift value + shift (value + 1)
-   |                                    ^ 9:38 value + 1)
-   |                                             ^ 9:1 offsets value = shift value + shift (value + 1)
+   |          ^ 9:23 value + shift (value + 1)
+   |                   ^ 9:38 value + 1)
+   |                            ^ 9:1 offsets value = shift value + shift (value + 1)
 11 | }
    | ^ 9:1 offsets value = shift value + shift (value + 1)
 12 | export function countdown(start) {
