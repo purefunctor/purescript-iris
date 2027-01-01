@@ -24,4 +24,4 @@ export function intMod(x, y) {
   return ((x % yy) + yy) % yy;
 }
 
-export const patternFailure = Error.bind(null, "Pattern match failure");
+export const patternFailure = /* @__PURE__ */ Error.bind(null, "Pattern match failure");
