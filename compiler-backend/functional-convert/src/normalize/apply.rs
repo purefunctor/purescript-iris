@@ -149,6 +149,7 @@ where
         origin: Option<Origin>,
         lets: &mut Vec<LocalBinding>,
     ) -> Option<ValueId> {
+        let value = self.collect_lets(value, lets);
         if self.stable(value) {
             return Some(value);
         }

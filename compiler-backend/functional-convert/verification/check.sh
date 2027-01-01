@@ -23,7 +23,7 @@ check Kernel Kernel.normalize_sound
 check Strict Strict.normalize_strict Strict.unused_differs Strict.diverge_unrelated \
   Strict.apply_section Strict.partial_section Strict.short_iff
 check Match decidePat_sound select_sound select_hit_stable guard_hit_sound planGuards_sound chain_total
-check Place place_sound instantiate_sound apply_let_sound quote_sound quote_observe
+check Place place_sound instantiate_sound apply_let_sound split_pair_sound quote_sound quote_observe
 
 if [[ -z ${IRIS:-} ]]; then
   cargo build --locked -p iris-cli

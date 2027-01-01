@@ -16,17 +16,7 @@ export function update(read) {
   return (transform) => {
     return (write) => {
       return (n) => {
-        const $scrutinee = {
-          tag: "Tuple",
-          _1: transform(read(n)),
-          _2: write
-        };
-        if ($scrutinee.tag === "Tuple") {
-          const { _2: setter } = $scrutinee;
-          return setter($scrutinee._1);
-        } else {
-          throw $runtime.patternFailure();
-        }
+        return write(transform(read(n)));
       };
     };
   };
@@ -34,17 +24,8 @@ export function update(read) {
 export function discard(read) {
   return (transform) => {
     return (n) => {
-      const $scrutinee = {
-        tag: "Tuple",
-        _1: transform(read(n)),
-        _2: (section152) => section152 + (7 | 0) | 0
-      };
-      if ($scrutinee.tag === "Tuple") {
-        const { _2: setter } = $scrutinee;
-        return setter(n);
-      } else {
-        throw $runtime.patternFailure();
-      }
+      const field = transform(read(n));
+      return n + (7 | 0) | 0;
     };
   };
 }

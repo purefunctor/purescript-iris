@@ -135,13 +135,9 @@ where
         Some(self.wrap(lets, result))
     }
 
-    pub fn union_records(&mut self, mut left: ValueId, right: ValueId) -> Option<ValueId> {
+    pub fn union_records(&mut self, left: ValueId, right: ValueId) -> Option<ValueId> {
         let mut lets = Vec::new();
-        while let Value::Let { binding, body } = &self.values[left] {
-            lets.push(binding.clone());
-            left = *body;
-        }
-
+        let left = self.collect_lets(left, &mut lets);
         let overrides = self.record_fields(left, &mut lets)?;
         let (base, mut fields) = match &self.values[right] {
             Value::Building { record } => (None, self.record_fields(*record, &mut lets)?),

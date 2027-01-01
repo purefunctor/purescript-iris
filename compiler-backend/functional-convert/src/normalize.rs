@@ -703,19 +703,24 @@ where
         Some(())
     }
 
-    fn strict(
-        &mut self,
-        mut value: ValueId,
-        name: &str,
-        representation: Representation,
-        origin: Option<Origin>,
-        lets: &mut Vec<LocalBinding>,
-    ) -> Option<ValueId> {
+    fn collect_lets(&self, mut value: ValueId, lets: &mut Vec<LocalBinding>) -> ValueId {
         while let Value::Let { binding, body } = &self.values[value] {
             lets.push(LocalBinding::clone(binding));
             value = *body;
         }
 
+        value
+    }
+
+    fn strict(
+        &mut self,
+        value: ValueId,
+        name: &str,
+        representation: Representation,
+        origin: Option<Origin>,
+        lets: &mut Vec<LocalBinding>,
+    ) -> Option<ValueId> {
+        let value = self.collect_lets(value, lets);
         if matches!(&self.values[value], Value::Building { .. }) {
             return Some(value);
         }
