@@ -3,15 +3,23 @@ use functional::tree::{
     DeclarationKind, ExpressionId, ExpressionKind, Field, FieldIdentity, GlobalId, Literal,
     Parameter, PatternKind, Representation, Storage,
 };
+use la_arena::Arena;
 use smol_str::SmolStr;
 
-use crate::nbe::{Evaluator, Lambda, LocalBinding, Value, ValueId, file};
+use crate::nbe::{Evaluator, Lambda, LocalBinding, Value, ValueId, file, result};
 
 #[derive(PartialEq)]
 pub enum Receiver {
     Detached,
     Namespace(FileId),
     Record,
+}
+
+pub fn is_record_projection(values: &Arena<Value>, value: ValueId) -> bool {
+    matches!(
+        &values[result(values, value)],
+        Value::Project { field: Field { identity: FieldIdentity::Label(_), .. }, .. }
+    )
 }
 
 pub fn substitutable_projection(storage: &Storage, id: ExpressionId) -> bool {
@@ -225,22 +233,15 @@ where
         Some((arguments, arity, uncurried))
     }
 
-    pub fn is_record_projection(&self, value: ValueId) -> bool {
-        matches!(
-            &self.values[self.result(value)],
-            Value::Project { field: Field { identity: FieldIdentity::Label(_), .. }, .. }
-        )
-    }
-
     fn projects_field(&self, value: ValueId) -> bool {
         match &self.values[value] {
             Value::Original { expression: id } => direct_projection(&self.context.storage, *id),
-            _ => self.is_record_projection(value),
+            _ => is_record_projection(self.values, value),
         }
     }
 
     pub fn adapts_record_field(&self, value: ValueId) -> bool {
-        let Some(([callback, ..], _, false)) = self.adapter_call(self.result(value)) else {
+        let Some(([callback, ..], _, false)) = self.adapter_call(result(self.values, value)) else {
             return false;
         };
 

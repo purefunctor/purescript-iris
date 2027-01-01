@@ -1,6 +1,7 @@
 use functional::tree::{BinaryOperator, ExpressionKind};
 
 use crate::nbe::policy::Cost;
+use crate::nbe::receiver::is_record_projection;
 use crate::nbe::{Evaluator, LocalBinding, Value, ValueId, file};
 
 enum Placement {
@@ -100,7 +101,7 @@ where
                     if argument && !callee {
                         return Placement::Detach(position);
                     }
-                    if self.is_record_projection(binding.value)
+                    if is_record_projection(self.values, binding.value)
                         || matches!(original(binding.value), Some(ExpressionKind::Project { .. }))
                     {
                         return Placement::Projection;

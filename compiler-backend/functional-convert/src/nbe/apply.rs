@@ -4,10 +4,10 @@ use functional::tree::{
     ExpressionKind, Global, Origin, Parameter, PatternKind, Representation, Storage,
 };
 
-use crate::nbe::receiver::Receiver;
+use crate::nbe::receiver::{Receiver, is_record_projection};
 use crate::nbe::{
     Environment, Evaluator, InlineHint, KnownTerm, Lambda, LocalBinding, Strategy, Value, ValueId,
-    file,
+    file, known,
 };
 
 pub enum Inputs<'a> {
@@ -117,7 +117,7 @@ where
             let name = &parameter.name;
             let representation = parameter.representation;
             if matches!(body, ExpressionKind::UncurriedAbstraction { .. })
-                && matches!(self.values[self.known(value)], Value::Construct { .. })
+                && matches!(self.values[known(self.values, value)], Value::Construct { .. })
             {
                 return self.capture(value, name, representation, origin, lets);
             }
@@ -287,7 +287,7 @@ where
             Value::Let { binding, body } | Value::Recursive { binding, body } => {
                 let recursive = matches!(self.values[function], Value::Recursive { .. });
                 let binding = binding.clone();
-                let projection = self.is_record_projection(*body);
+                let projection = is_record_projection(self.values, *body);
                 let body = self.apply(*body, spine)?;
                 if recursive {
                     return Some(self.values.alloc(Value::Recursive { binding, body }));
@@ -351,7 +351,7 @@ where
         let result = if remaining.is_empty() {
             value
         } else {
-            if self.is_record_projection(value) || self.adapts_record_field(value) {
+            if is_record_projection(self.values, value) || self.adapts_record_field(value) {
                 return None;
             }
 

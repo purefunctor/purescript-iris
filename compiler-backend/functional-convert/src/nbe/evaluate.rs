@@ -3,15 +3,17 @@ use std::sync::Arc;
 use functional::optimize::for_each_expression_child;
 use functional::tree::{
     ArrayElement, BinaryOperator, Binding, EffectExpression, ExpressionId, ExpressionKind, Field,
-    Global, GlobalId, Guard, GuardedAlternative, Literal, LocalId, Origin, Parameter, PatternKind,
-    RecordUpdate, Representation, Storage, SynthesizedEvidence, UnaryOperator,
+    Global, GlobalId, Guard, GuardedAlternative, Literal, LocalId, Origin, Parameter, PatternId,
+    PatternKind, RecordUpdate, Representation, Storage, SynthesizedEvidence, UnaryOperator,
 };
 
 use crate::nbe::apply::Spine;
-use crate::nbe::receiver::{Receiver, direct_projection, direct_target, substitutable_projection};
+use crate::nbe::receiver::{
+    Receiver, direct_projection, direct_target, is_record_projection, substitutable_projection,
+};
 use crate::nbe::{
-    Environment, Evaluator, InlineHint, KnownTerm, Lambda, LocalBinding, Strategy, Value, ValueId,
-    file,
+    Environment, Evaluator, InlineHint, KnownTerm, Lambda, LocalBinding, Scratch, Strategy, Value,
+    ValueId, file, known, result,
 };
 
 impl<Q> Evaluator<'_, '_, Q>
@@ -32,13 +34,6 @@ where
         }
 
         origin.or(enclosing)
-    }
-
-    fn boolean(&self, value: ValueId) -> Option<bool> {
-        match self.values[value] {
-            Value::Literal { literal: Literal::Boolean(boolean), .. } => Some(boolean),
-            _ => None,
-        }
     }
 
     fn sequence(
@@ -131,18 +126,7 @@ where
                 return Some(self.alloc_reduced(Value::Array { items }));
             }
             ExpressionKind::Index { value, index } => {
-                let array = self.evaluate(environment, *value)?;
-                let index = self.evaluate(environment, *index)?;
-                if let Value::Literal { literal: Literal::Integer(i), .. } = &self.values[index]
-                    && let Some(items) = self.array_items(array)
-                    && let Some(&element) = items.get(*i as usize)
-                    && (matches!(self.values[array], Value::Array { .. })
-                        || matches!(self.values[element], Value::Literal { .. }))
-                {
-                    return Some(self.reduce(element));
-                }
-
-                Value::Index { array, index }
+                return self.index(environment, *value, *index);
             }
             ExpressionKind::Unary { operator, value } => {
                 let value = self.evaluate(environment, *value)?;
@@ -151,7 +135,7 @@ where
             ExpressionKind::Binary { operator, left, right } => {
                 let left = self.evaluate(environment, *left)?;
                 if matches!(
-                    (operator, self.boolean(left)),
+                    (operator, self.values[left].boolean()),
                     (BinaryOperator::BooleanAnd, Some(false))
                         | (BinaryOperator::BooleanOr, Some(true))
                 ) {
@@ -162,23 +146,7 @@ where
                 return Some(self.binary(*operator, left, right));
             }
             ExpressionKind::IfThenElse { condition, then, else_ } => {
-                let condition = self.evaluate(environment, *condition)?;
-                if let Some(result) = self.boolean(condition) {
-                    let branch = if result { *then } else { *else_ };
-                    let value = self.evaluate(environment, branch)?;
-                    return Some(self.reduce(value));
-                }
-
-                let then = self.evaluate(environment, *then)?;
-                let else_ = self.evaluate(environment, *else_)?;
-                match (self.boolean(then), self.boolean(else_)) {
-                    (Some(true), Some(false)) => return Some(self.reduce(condition)),
-                    (Some(false), Some(true)) => {
-                        let value = self.unary(UnaryOperator::BooleanNot, condition);
-                        return Some(self.reduce(value));
-                    }
-                    _ => Value::Branch { condition, then, else_ },
-                }
+                return self.if_then_else(environment, *condition, *then, *else_);
             }
             ExpressionKind::Case { scrutinees, alternatives } => {
                 return self.case(environment, scrutinees, alternatives);
@@ -206,32 +174,7 @@ where
                 return Some(self.wrap(lets, body));
             }
             ExpressionKind::LetPattern { pattern, value, body } => {
-                let mut inner = environment.nested(1);
-                let mut lets = Vec::new();
-                let binder = &storage[*pattern].kind;
-                let mut value = self.evaluate(environment, *value)?;
-                let origin = self.local_origin(environment, origin);
-
-                if self.expansion.facts {
-                    value = self.split_constructor(storage, binder, value, origin, &mut lets)?;
-                }
-
-                let scrutinee =
-                    self.strict(value, "value", Representation::Uniform, origin, &mut lets)?;
-
-                self.match_pattern(storage, &mut inner.bindings, *pattern, scrutinee).ok()?;
-
-                let mut body = self.evaluate(&inner, *body)?;
-                if matches!(binder, PatternKind::Constructor { .. }) {
-                    if self.is_record_projection(body) {
-                        let representation = Representation::Uniform;
-                        body = self.strict(body, "result", representation, origin, &mut lets)?;
-                    }
-                    self.detach_callback(self.result(body));
-                }
-
-                let result = self.wrap(lets, body);
-                return Some(self.reduce(result));
+                return self.let_pattern(environment, *pattern, *value, *body, origin);
             }
             ExpressionKind::Effect { effect: EffectExpression::Pure(value) } => {
                 Value::Pure { value: self.evaluate(environment, *value)? }
@@ -239,29 +182,7 @@ where
             ExpressionKind::Effect {
                 effect: EffectExpression::Bind { action, parameter, body },
             } => {
-                let action = self.evaluate(environment, *action)?;
-                let mut inner = environment.nested(1);
-                let fresh = self.bind_fresh(&mut inner, parameter)?;
-
-                let level = self.level;
-                self.level = level + 1;
-                let result = self.evaluate(&inner, *body);
-                self.level = level;
-
-                let result = result?;
-                if let Value::Pure { value } = &self.values[result]
-                    && let Value::Local { parameter: local, .. } = &self.values[*value]
-                    && local.id == fresh.id
-                {
-                    return Some(self.reduce(action));
-                }
-
-                Value::Bind {
-                    action,
-                    parameter: fresh,
-                    body: result,
-                    origin: self.local_origin(environment, origin),
-                }
+                return self.effect_bind(environment, *action, parameter, *body, origin);
             }
             ExpressionKind::Effect {
                 effect: EffectExpression::UncurriedApplication { function, arguments },
@@ -281,6 +202,117 @@ where
         Some(self.values.alloc(term))
     }
 
+    fn index(
+        &mut self,
+        environment: &Environment,
+        value: ExpressionId,
+        index: ExpressionId,
+    ) -> Option<ValueId> {
+        let array = self.evaluate(environment, value)?;
+        let index = self.evaluate(environment, index)?;
+        if let Value::Literal { literal: Literal::Integer(i), .. } = &self.values[index]
+            && let Some(items) = self.array_items(array)
+            && let Some(&element) = items.get(*i as usize)
+            && (matches!(self.values[array], Value::Array { .. })
+                || matches!(self.values[element], Value::Literal { .. }))
+        {
+            return Some(self.reduce(element));
+        }
+
+        Some(self.values.alloc(Value::Index { array, index }))
+    }
+
+    fn if_then_else(
+        &mut self,
+        environment: &Environment,
+        condition: ExpressionId,
+        then: ExpressionId,
+        else_: ExpressionId,
+    ) -> Option<ValueId> {
+        let condition = self.evaluate(environment, condition)?;
+        if let Some(result) = self.values[condition].boolean() {
+            let branch = if result { then } else { else_ };
+            let value = self.evaluate(environment, branch)?;
+            return Some(self.reduce(value));
+        }
+
+        let then = self.evaluate(environment, then)?;
+        let else_ = self.evaluate(environment, else_)?;
+        match (self.values[then].boolean(), self.values[else_].boolean()) {
+            (Some(true), Some(false)) => Some(self.reduce(condition)),
+            (Some(false), Some(true)) => {
+                let value = self.unary(UnaryOperator::BooleanNot, condition);
+                Some(self.reduce(value))
+            }
+            _ => Some(self.values.alloc(Value::Branch { condition, then, else_ })),
+        }
+    }
+
+    fn let_pattern(
+        &mut self,
+        environment: &Environment,
+        pattern: PatternId,
+        value: ExpressionId,
+        body: ExpressionId,
+        origin: Option<Origin>,
+    ) -> Option<ValueId> {
+        let storage = self.storage(environment.module.as_deref());
+        let mut inner = environment.nested(1);
+        let mut lets = Vec::new();
+        let binder = &storage[pattern].kind;
+        let mut value = self.evaluate(environment, value)?;
+        let origin = self.local_origin(environment, origin);
+
+        if self.expansion.facts {
+            value = self.split_constructor(storage, binder, value, origin, &mut lets)?;
+        }
+
+        let scrutinee = self.strict(value, "value", Representation::Uniform, origin, &mut lets)?;
+
+        self.match_pattern(storage, &mut inner.bindings, pattern, scrutinee).ok()?;
+
+        let mut body = self.evaluate(&inner, body)?;
+        if matches!(binder, PatternKind::Constructor { .. }) {
+            if is_record_projection(self.values, body) {
+                let representation = Representation::Uniform;
+                body = self.strict(body, "result", representation, origin, &mut lets)?;
+            }
+            self.detach_callback(result(self.values, body));
+        }
+
+        let result = self.wrap(lets, body);
+        Some(self.reduce(result))
+    }
+
+    fn effect_bind(
+        &mut self,
+        environment: &Environment,
+        action: ExpressionId,
+        parameter: &Parameter,
+        body: ExpressionId,
+        origin: Option<Origin>,
+    ) -> Option<ValueId> {
+        let action = self.evaluate(environment, action)?;
+        let mut inner = environment.nested(1);
+        let fresh = self.bind_fresh(&mut inner, parameter)?;
+
+        let level = self.level;
+        self.level = level + 1;
+        let result = self.evaluate(&inner, body);
+        self.level = level;
+
+        let result = result?;
+        if let Value::Pure { value } = &self.values[result]
+            && let Value::Local { parameter: local, .. } = &self.values[*value]
+            && local.id == fresh.id
+        {
+            return Some(self.reduce(action));
+        }
+
+        let origin = self.local_origin(environment, origin);
+        Some(self.values.alloc(Value::Bind { action, parameter: fresh, body: result, origin }))
+    }
+
     pub fn guarded(
         &mut self,
         environment: Option<&Environment>,
@@ -297,7 +329,7 @@ where
             let [Guard::Boolean(test)] = arm.guards.as_ref() else { return None };
             let known = match &storage[*test].kind {
                 ExpressionKind::Global { global } => {
-                    self.unfold(global, 0).and_then(|value| self.boolean(value))
+                    self.unfold(global, 0).and_then(|value| self.values[value].boolean())
                 }
                 ExpressionKind::Literal { literal: Literal::Boolean(value) } => Some(*value),
                 _ => None,
@@ -412,7 +444,7 @@ where
             }
         }
 
-        if self.is_record_projection(function) && !direct_projection(storage, head) {
+        if is_record_projection(self.values, function) && !direct_projection(storage, head) {
             return None;
         }
 
@@ -423,7 +455,7 @@ where
             let value = self.argument(environment, argument)?;
             let direct = substitutes
                 && substitutable_projection(storage, argument)
-                && (self.is_record_projection(value)
+                && (is_record_projection(self.values, value)
                     || matches!(&self.values[value], Value::Original { .. }));
             *slot =
                 if direct { self.values.alloc(Value::DirectProjection { value }) } else { value };
@@ -557,7 +589,7 @@ where
             && let Value::Record { fields } = &self.values[value]
             && !self.stable(value)
             && fields.iter().all(|(field, _)| field.name != "__proto__")
-            && self.only_projections(storage, body, *id)
+            && only_projections(self.scratch, storage, body, *id)
         {
             let mut fields = fields.clone();
             self.strict_fields(&mut fields, origin, lets)?;
@@ -567,7 +599,7 @@ where
 
         let detached = self.detached.contains(id);
         if !environment.unfolded
-            && self.is_record_projection(value)
+            && is_record_projection(self.values, value)
             && !detached
             && substitutable_projection(storage, binding.expression)
         {
@@ -580,43 +612,6 @@ where
         }
 
         Some(value)
-    }
-
-    fn only_projections(&self, storage: &Storage, body: ExpressionId, local: LocalId) -> bool {
-        let mut pending = vec![(body, true)];
-        let mut projected = false;
-        while let Some((id, safe)) = pending.pop() {
-            if self.scratch.tick().is_none() {
-                return false;
-            }
-
-            let kind = &storage[id].kind;
-            match kind {
-                ExpressionKind::Local { parameter } if parameter.id == local => return false,
-                ExpressionKind::Project { record, .. }
-                    if safe
-                        && matches!(&storage[*record].kind, ExpressionKind::Local { parameter } if parameter.id == local) =>
-                {
-                    projected = true;
-                }
-                ExpressionKind::Let { recursive: false, bindings, body } => {
-                    pending.push((*body, safe));
-                    pending.extend(bindings.iter().map(|binding| (binding.expression, true)));
-                }
-                _ => {
-                    let safe = matches!(
-                        kind,
-                        ExpressionKind::Binary { .. }
-                            | ExpressionKind::Unary { .. }
-                            | ExpressionKind::Record { .. }
-                            | ExpressionKind::Project { .. }
-                    );
-                    for_each_expression_child(kind, |child| pending.push((child, safe)));
-                }
-            }
-        }
-
-        projected
     }
 
     fn argument(&mut self, environment: &Environment, id: ExpressionId) -> Option<ValueId> {
@@ -687,8 +682,50 @@ where
         let Some(value) = result.filter(|&value| self.stable(value)) else { return Some(original) };
         let inner = match self.values[value] {
             Value::Method { hint: InlineHint::Explicit(0), member } => member,
-            _ => self.known(value),
+            _ => known(self.values, value),
         };
         Some(self.values.alloc(Value::Saved { original, inner }))
     }
+}
+
+fn only_projections(
+    scratch: &Scratch,
+    storage: &Storage,
+    body: ExpressionId,
+    local: LocalId,
+) -> bool {
+    let mut pending = vec![(body, true)];
+    let mut projected = false;
+    while let Some((id, safe)) = pending.pop() {
+        if scratch.tick().is_none() {
+            return false;
+        }
+
+        let kind = &storage[id].kind;
+        match kind {
+            ExpressionKind::Local { parameter } if parameter.id == local => return false,
+            ExpressionKind::Project { record, .. }
+                if safe
+                    && matches!(&storage[*record].kind, ExpressionKind::Local { parameter } if parameter.id == local) =>
+            {
+                projected = true;
+            }
+            ExpressionKind::Let { recursive: false, bindings, body } => {
+                pending.push((*body, safe));
+                pending.extend(bindings.iter().map(|binding| (binding.expression, true)));
+            }
+            _ => {
+                let safe = matches!(
+                    kind,
+                    ExpressionKind::Binary { .. }
+                        | ExpressionKind::Unary { .. }
+                        | ExpressionKind::Record { .. }
+                        | ExpressionKind::Project { .. }
+                );
+                for_each_expression_child(kind, |child| pending.push((child, safe)));
+            }
+        }
+    }
+
+    projected
 }

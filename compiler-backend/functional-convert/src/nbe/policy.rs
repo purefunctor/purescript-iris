@@ -6,9 +6,10 @@ use functional::tree::{
 use rustc_hash::FxHashSet;
 
 use crate::inline::call;
+use crate::nbe::worker::tail_worker;
 use crate::nbe::{
     Candidate, Environment, Evaluator, Lambda, LocalBinding, Observations, PendingExpression,
-    Progress, Strategy, Value, ValueId, file,
+    Progress, Strategy, Value, ValueId, file, result,
 };
 
 const WORKER_LIMIT: usize = 60;
@@ -170,7 +171,8 @@ where
         let normal = self.quote(value, &mut score, 0)?;
 
         if self.candidate.observed.forced && !self.candidate.observed.formed_loop {
-            self.candidate.observed.formed_loop = self.tail_worker(self.result(normal)).is_some();
+            let worker = tail_worker(self.values, &self.scratch.uses, result(self.values, normal));
+            self.candidate.observed.formed_loop = worker.is_some();
         }
 
         if self.candidate.progress.built_record
@@ -283,7 +285,7 @@ where
             return size < original.structure;
         }
 
-        let growth = match &self.values[self.result(normal)] {
+        let growth = match &self.values[result(self.values, normal)] {
             Value::Lambda { body, .. }
                 if generated && matches!(&self.values[*body], Value::Recursive { .. }) =>
             {

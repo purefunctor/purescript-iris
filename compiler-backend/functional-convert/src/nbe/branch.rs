@@ -13,6 +13,7 @@ use crate::nbe::apply::Spine;
 use crate::nbe::policy::Specialization;
 use crate::nbe::{
     Context, ConversionResult, Environment, Evaluator, KnownTerm, Lambda, Value, ValueId, file,
+    known,
 };
 
 pub enum Mismatch {
@@ -374,7 +375,7 @@ where
     ) -> Result<(), Mismatch> {
         self.scratch.tick().ok_or(Mismatch::Unknown)?;
 
-        match (&storage[id].kind, &self.values[self.known(value)]) {
+        match (&storage[id].kind, &self.values[known(self.values, value)]) {
             (PatternKind::Wildcard, _) => (),
             (PatternKind::Variable(parameter), _) => {
                 bindings.push((parameter.id, value));
