@@ -40,6 +40,10 @@ pub(super) enum CapturedStatement {
 }
 
 pub(super) enum CapturedOperation {
+    ArrayNew,
+    ArrayPush { value: ExpressionId, array: ExpressionId },
+    ArrayView { array: ExpressionId },
+    ObjectNew,
     ReferenceNew { value: ExpressionId },
     ReferenceRead { target: ExpressionId },
     ReferenceWrite { target: ExpressionId, value: ExpressionId },
@@ -49,6 +53,13 @@ pub(super) enum CapturedOperation {
 impl CapturedOperation {
     fn execute(self, tree: &mut Tree) -> ExpressionId {
         match self {
+            CapturedOperation::ArrayNew => tree.array(Vec::new()),
+            CapturedOperation::ArrayPush { value, array } => {
+                let push = tree.member(array, "push");
+                tree.call(push, vec![value])
+            }
+            CapturedOperation::ArrayView { array } => array,
+            CapturedOperation::ObjectNew => tree.object(Vec::new()),
             CapturedOperation::ReferenceNew { value } => {
                 tree.object(vec![ObjectProperty::Field { name: "value".into(), value }])
             }
@@ -62,6 +73,55 @@ impl CapturedOperation {
 }
 
 impl Generator<'_> {
+    fn allocation(&self, action: FunctionalExpressionId) -> Option<CapturedOperation> {
+        match self.imported_term(action)? {
+            ("Data.Array.ST", "new") => Some(CapturedOperation::ArrayNew),
+            ("Foreign.Object.ST", "new") => Some(CapturedOperation::ObjectNew),
+            _ => None,
+        }
+    }
+
+    fn run_collection(
+        &self,
+        function: FunctionalExpressionId,
+        arguments: &[FunctionalExpressionId],
+    ) -> Option<FunctionalExpressionId> {
+        let &[action] = arguments else { return None };
+        match self.imported_term(function)? {
+            ("Data.Array.ST", "run") | ("Foreign.Object", "runST") => Some(action),
+            _ => None,
+        }
+    }
+
+    pub fn state_action(&self, kind: &ExpressionKind) -> Option<FunctionalExpressionId> {
+        let action = match kind {
+            ExpressionKind::UncurriedApplication { function, arguments, .. }
+                if arguments.is_empty() =>
+            {
+                *function
+            }
+            ExpressionKind::Application { function, arguments, .. } => {
+                self.run_collection(*function, arguments)?
+            }
+            _ => return None,
+        };
+
+        matches!(self.module.storage[action].kind, ExpressionKind::Effect { .. }).then_some(action)
+    }
+
+    pub fn empty_collection(
+        &self,
+        tree: &mut Tree,
+        function: FunctionalExpressionId,
+        arguments: &[FunctionalExpressionId],
+    ) -> Option<ExpressionId> {
+        let action = self.run_collection(function, arguments)?;
+        let allocation = self.allocation(action)?;
+        let _origin = tree.enter_origin(self.module.storage[action].origin);
+
+        Some(allocation.execute(tree))
+    }
+
     pub(super) fn render_effect_bind<'t>(
         &self,
         tree: &mut Tree<'t>,
@@ -286,6 +346,22 @@ fn capture_effect(
             Ok(CapturedEffect::Operation(CapturedOperation::ReferenceWrite { target, value }))
         }
         EffectExpression::UncurriedApplication { function, arguments } => {
+            let name = renderer.generator.foreign_term(*function, "Data.Array.ST");
+            match (name, arguments.as_ref()) {
+                (Some("pushImpl"), &[value, array]) => {
+                    let value = capture_effect_value(renderer, value, "$argument")?;
+                    let array = capture_effect_value(renderer, array, "$array")?;
+                    let push = CapturedOperation::ArrayPush { value, array };
+                    return Ok(CapturedEffect::Operation(push));
+                }
+                (Some("unsafeFreezeImpl" | "unsafeThawImpl"), &[array]) => {
+                    let array = capture_effect_value(renderer, array, "$array")?;
+                    let view = CapturedOperation::ArrayView { array };
+                    return Ok(CapturedEffect::Operation(view));
+                }
+                _ => (),
+            }
+
             let function = capture_effect_value(renderer, *function, "$function")?;
             let arguments = arguments
                 .iter()
@@ -451,6 +527,11 @@ pub(super) fn capture_effect_action(
 
     let origin = generator.module.storage[expression].origin;
     let storage = &generator.module.storage;
+    if let Some(allocation) = generator.allocation(expression) {
+        let effect = CapturedEffect::Operation(allocation);
+        return Ok(CapturedEffectAction::Effect(Box::new(effect)));
+    }
+
     if let ExpressionKind::Application { function, arguments, .. } = &storage[expression].kind
         && let ExpressionKind::Global { global } = &storage[*function].kind
         && let Some(&(pattern, body)) = generator.reference_readers.get(&global.id)

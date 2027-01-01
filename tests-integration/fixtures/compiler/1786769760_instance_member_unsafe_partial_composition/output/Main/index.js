@@ -1,6 +1,6 @@
 import * as $runtime from "../runtime.js";
 import "../Partial.Unsafe/index.js";
-import { _unsafePartial as Partial_Unsafe__unsafePartial } from "../Partial.Unsafe/foreign.js";
+import "../Partial.Unsafe/foreign.js";
 export const Sentence = ($value0) => ({
   tag: "Sentence",
   _1: $value0
