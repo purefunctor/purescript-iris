@@ -42,7 +42,7 @@ export function imported(n) {
   return (n + (1 | 0) | 0) + (1 | 0) | 0;
 }
 export function foreignStep(n) {
-  return Methods.withOps({ step: Other.inspect })(n);
+  return { step: Other.inspect }.step(n) + (1 | 0) | 0;
 }
 export function selected(n) {
   const inspect = Other.inspect;

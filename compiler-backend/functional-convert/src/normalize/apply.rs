@@ -1,7 +1,8 @@
 use std::sync::Arc;
 
 use functional::tree::{
-    BinaryOperator, ExpressionKind, Global, Origin, Parameter, PatternKind, Representation, Storage,
+    BinaryOperator, ExpressionKind, FieldIdentity, Global, Origin, Parameter, PatternKind,
+    Representation, Storage,
 };
 
 use crate::normalize::receiver::{Receiver, is_record_projection};
@@ -116,9 +117,21 @@ where
         if let PatternKind::Variable(parameter) = binder {
             let name = &parameter.name;
             let representation = parameter.representation;
-            if matches!(body, ExpressionKind::UncurriedAbstraction { .. })
-                && matches!(self.values[known(self.values, value)], Value::Construct { .. })
-            {
+
+            let capture = match &self.values[known(self.values, value)] {
+                Value::Construct { .. } => {
+                    matches!(body, ExpressionKind::UncurriedAbstraction { .. })
+                }
+                Value::Record { fields } if self.strategy == Strategy::Worker => {
+                    fields.iter().any(|(field, value)| {
+                        matches!(field.identity, FieldIdentity::Label(_))
+                            && matches!(self.values[*value], Value::Local { .. })
+                    })
+                }
+                _ => false,
+            };
+
+            if capture {
                 return self.capture(value, name, representation, origin, lets);
             }
 

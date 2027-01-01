@@ -155,7 +155,13 @@ where
             return self.guarded(None, alternatives);
         }
 
-        let value = self.evaluate(&Environment::default(), id)?;
+        let environment = Environment::default();
+        let value = if entry.callee {
+            self.callee(&environment, id)?
+        } else {
+            self.evaluate(&environment, id)?
+        };
+
         if self.candidate.progress.reductions == 0 {
             return None;
         }

@@ -39,13 +39,10 @@ export function matched(row) {
 export function nested(b) {
   return (row) => {
     const run = row.run;
-    const $scrutinee = { inner: { call: run } };
-    {
-      const target = $scrutinee.inner;
-      if (b) {
-        return target.call(7 | 0);
-      }
+    if (b) {
+      return { call: run }.call(7 | 0);
+    } else {
+      return run(7 | 0);
     }
-    return run(7 | 0);
   };
 }

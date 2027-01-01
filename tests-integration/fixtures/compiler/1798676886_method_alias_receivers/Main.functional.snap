@@ -36,7 +36,7 @@ source: tests-integration/src/fixtures.rs
 
 @export imported = \n%9:Unboxed(Int) -> integer.add (integer.add n%9:Unboxed(Int) 1) 1
 
-@export foreignStep = \n%10:Unboxed(Int) -> withOps { step: inspect } n%10:Unboxed(Int)
+@export foreignStep = \n%10:Unboxed(Int) -> integer.add ({ step: inspect }.step n%10:Unboxed(Int)) 1
 
 @export ops = { step: inspect }
 

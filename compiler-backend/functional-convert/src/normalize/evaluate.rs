@@ -411,21 +411,36 @@ where
         Some(value)
     }
 
-    fn callee(&mut self, environment: &Environment, head: ExpressionId) -> Option<ValueId> {
-        let function = self.evaluate(environment, head)?;
+    pub fn callee(&mut self, environment: &Environment, head: ExpressionId) -> Option<ValueId> {
         let storage = self.storage(environment.module.as_deref());
 
+        if let ExpressionKind::Project { record, field } = &storage[head].kind
+            && matches!(field.identity, FieldIdentity::Label(_))
+        {
+            let record = self.evaluate(environment, *record)?;
+            let progress = self.candidate.progress;
+            let function = self.project(record, field)?;
+            let retains_receiver = match &self.values[function] {
+                Value::Closure { .. } | Value::Primitive { .. } => false,
+                Value::Global { global } => self.changes_receiver(global.id, Receiver::Record),
+                _ => true,
+            };
+
+            if retains_receiver {
+                self.candidate.progress = progress;
+                return Some(self.projection(record, field));
+            }
+
+            return Some(function);
+        }
+
+        let function = self.evaluate(environment, head)?;
         if let ExpressionKind::Global { global } = &storage[head].kind {
             let source =
                 environment.module.as_ref().map_or(self.context.file_id, |module| module.file_id);
             if file(global.id) != source {
                 self.candidate.qualified.push(function);
             }
-        } else if matches!(self.values[function], Value::Local { .. })
-            && let ExpressionKind::Project { field, .. } = &storage[head].kind
-            && matches!(field.identity, FieldIdentity::Label(_))
-        {
-            return None;
         } else if let Value::Global { global } = &self.values[function]
             && direct_projection(storage, head)
             && self.changes_receiver(global.id, Receiver::Record)

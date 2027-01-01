@@ -19,7 +19,7 @@ pub use receiver::direct_projection;
 
 use files::FileId;
 use functional::optimize::{
-    EffectPosition, ExpressionVisitation, for_each_evaluated_child, local_uses,
+    EffectPosition, ExpressionVisitation, call_target, for_each_evaluated_child, local_uses,
 };
 use functional::tree::{
     BinaryOperator, Declaration, DeclarationKind, EffectExpression, ExpressionId, ExpressionKind,
@@ -561,11 +561,7 @@ where
             ExpressionKind::Let { recursive: true, body, .. } => Some(*body),
             _ => None,
         };
-        let callee = match kind {
-            ExpressionKind::Application { function, .. }
-            | ExpressionKind::UncurriedApplication { function, .. } => Some(*function),
-            _ => None,
-        };
+        let callee = call_target(kind);
 
         for_each_evaluated_child(kind, position, |child, evaluation| {
             let original = (child.into_raw().into_u32() as usize) < original_count;

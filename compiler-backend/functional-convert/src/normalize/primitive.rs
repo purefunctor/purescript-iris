@@ -31,7 +31,7 @@ impl<Q> Evaluator<'_, '_, Q>
 where
     Q: crate::ExternalQueries,
 {
-    fn projection(&mut self, record: ValueId, field: &Field) -> ValueId {
+    pub fn projection(&mut self, record: ValueId, field: &Field) -> ValueId {
         self.values.alloc(Value::Project { record, field: Field::clone(field) })
     }
 

@@ -1,7 +1,7 @@
 import * as $runtime from "../runtime.js";
 import "../Data.Maybe/index.js";
-import * as Data_Unit from "../Data.Unit/index.js";
-import * as Stream from "../Stream/index.js";
+import "../Data.Unit/index.js";
+import "../Stream/index.js";
 export function advance(next) {
   return (limit) => {
     const loop = (i) => {
@@ -63,7 +63,29 @@ export function doubleStep(input) {
 }
 export function shared(test) {
   return (limit) => {
-    return Stream.countWhile({ test })((i) => (done) => ($yield) => i >= limit ? done(Data_Unit.unit) : $yield(i + (1 | 0) | 0));
+    const ops = { test };
+    const loop = (i) => {
+      return (n) => {
+        let $argument0 = i;
+        let $argument1 = n;
+        while (true) {
+          const $currentArgument0 = $argument0;
+          const $currentArgument1 = $argument1;
+          if (ops.test($currentArgument0)) {
+            if ($currentArgument0 >= limit) {
+              return $currentArgument1;
+            } else {
+              $argument0 = $currentArgument0 + (1 | 0) | 0;
+              $argument1 = $currentArgument1 + (1 | 0) | 0;
+              continue;
+            }
+          } else {
+            return $currentArgument1;
+          }
+        }
+      };
+    };
+    return loop(0 | 0)(0 | 0);
   };
 }
 export function fresh(test) {
@@ -75,7 +97,10 @@ export function fresh(test) {
         while (true) {
           const $currentArgument0 = $argument0;
           const $currentArgument1 = $argument1;
-          if ($currentArgument0 < limit && test($currentArgument0)) {
+          if ($currentArgument0 < limit && {
+            test,
+            limit
+          }.test($currentArgument0)) {
             $argument0 = $currentArgument0 + (1 | 0) | 0;
             $argument1 = $currentArgument1 + (1 | 0) | 0;
             continue;
@@ -90,23 +115,27 @@ export function fresh(test) {
 }
 export function guarded(test) {
   return (limit) => {
-    return Stream.count((i) => {
-      return (done) => {
-        return ($yield) => {
-          const $scrutinee = { test };
-          {
-            const ops = $scrutinee;
-            if (i < limit) {
-              if (ops.test(i)) {
-                return $yield(i + (1 | 0) | 0);
-              } else {
-                return done(Data_Unit.unit);
-              }
+    const loop = (i) => {
+      return (n) => {
+        let $argument0 = i;
+        let $argument1 = n;
+        while (true) {
+          const $currentArgument0 = $argument0;
+          const $currentArgument1 = $argument1;
+          if ($currentArgument0 < limit) {
+            if ({ test }.test($currentArgument0)) {
+              $argument0 = $currentArgument0 + (1 | 0) | 0;
+              $argument1 = $currentArgument1 + (1 | 0) | 0;
+              continue;
+            } else {
+              return $currentArgument1;
             }
+          } else {
+            return $currentArgument1;
           }
-          return done(Data_Unit.unit);
-        };
+        }
       };
-    });
+    };
+    return loop(0 | 0)(0 | 0);
   };
 }

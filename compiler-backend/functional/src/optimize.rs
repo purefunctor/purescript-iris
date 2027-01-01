@@ -22,6 +22,7 @@ pub fn inline_simple_bindings(
         Enter {
             expression: ExpressionId,
             effect_position: EffectPosition,
+            callee: bool,
         },
         Fold {
             expression: ExpressionId,
@@ -41,10 +42,10 @@ pub fn inline_simple_bindings(
     for expression in roots {
         visited.reset();
         let effect_position = EffectPosition::Constructed;
-        pending.push(Pending::Enter { expression, effect_position });
+        pending.push(Pending::Enter { expression, effect_position, callee: false });
         while let Some(work) = pending.pop() {
             match work {
-                Pending::Enter { expression, effect_position } => {
+                Pending::Enter { expression, effect_position, callee } => {
                     if !visited.insert(storage, expression) {
                         continue;
                     }
@@ -68,13 +69,16 @@ pub fn inline_simple_bindings(
                             body,
                             effect_position,
                         });
-                    } else {
+                    } else if !callee || !matches!(kind, ExpressionKind::Project { .. }) {
                         pending.push(Pending::Fold { expression, effect_position });
                     }
+
+                    let function = call_target(kind);
                     let children_start = pending.len();
                     for_each_evaluated_child(kind, effect_position, |child, evaluation| {
                         let effect_position = evaluation.effect_position;
-                        pending.push(Pending::Enter { expression: child, effect_position });
+                        let callee = function == Some(child);
+                        pending.push(Pending::Enter { expression: child, effect_position, callee });
                     });
                     pending[children_start..].reverse();
                 }
@@ -376,27 +380,41 @@ fn local_applications(
     }
 }
 
+pub fn call_target(kind: &ExpressionKind) -> Option<ExpressionId> {
+    match kind {
+        ExpressionKind::Application { function, .. }
+        | ExpressionKind::UncurriedApplication { function, .. }
+        | ExpressionKind::Effect {
+            effect: EffectExpression::UncurriedApplication { function, .. },
+        } => Some(*function),
+        _ => None,
+    }
+}
+
 fn local_projections(
     storage: &Storage,
     expression: ExpressionId,
     parameter: LocalId,
     projections: &mut Vec<ExpressionId>,
 ) {
-    let mut pending = vec![expression];
-    while let Some(expression) = pending.pop() {
+    let mut pending = vec![(expression, false)];
+    while let Some((expression, callee)) = pending.pop() {
         let mut record = expression;
         while let ExpressionKind::Project { record: projected, .. } = storage[record].kind {
             record = projected;
         }
 
-        if record != expression
+        if !callee
+            && record != expression
             && let ExpressionKind::Local { parameter: local } = &storage[record].kind
             && local.id == parameter
         {
             projections.push(expression);
         }
 
-        for_each_expression_child(&storage[expression].kind, |child| pending.push(child));
+        let kind = &storage[expression].kind;
+        let function = call_target(kind);
+        for_each_expression_child(kind, |child| pending.push((child, function == Some(child))));
     }
 }
 
