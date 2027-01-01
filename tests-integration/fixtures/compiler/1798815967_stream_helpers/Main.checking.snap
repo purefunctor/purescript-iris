@@ -1,0 +1,8 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Terms
+advance :: (Prim.Int -> Data.Maybe.Maybe Prim.Int) -> Prim.Int -> Prim.Int
+doubleStep :: { step :: Prim.Int -> Prim.Int } -> Prim.Int -> Prim.Int
+
+Types
