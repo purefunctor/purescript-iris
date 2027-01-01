@@ -1,0 +1,37 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+empty :: Data.Unit.Unit -> Foreign.Object.Object Prim.Int
+empty = \_ -> runST new
+
+build :: (Prim.Int -> Prim.Int) -> Foreign.Object.Object Prim.Int
+build = \f ->
+  runST
+    (bind {bindST} new \object ->
+      bind {bindST} (poke "first" (f 3) object) \_ -> poke "last" (f 1) object)
+
+reuse :: Prim.Int -> { left :: Prim.Array Prim.Int, right :: Prim.Array Prim.Int }
+reuse = \n ->
+  run let
+    allocate :: Control.Monad.ST.Internal.ST r (Data.Array.ST.STArray r Prim.Int)
+    allocate =
+      bind {bindST} new \array -> bind {bindST} (push n array) \_ -> pure {applicativeST} array
+  in
+    bind {bindST} allocate \a ->
+      bind {bindST} allocate \b ->
+        bind {bindST} (push 9 a) \_ ->
+          bind {bindST} (unsafeFreeze a) \left ->
+            bind {bindST} (unsafeFreeze b) \right -> pure {applicativeST} { left, right }
+
+append :: (Prim.Int -> Prim.Int) -> Prim.Array Prim.Int -> Prim.Array Prim.Int
+append = \f -> \input ->
+  run
+    (bind {bindST} (unsafeThaw input) \array ->
+      bind {bindST} (push (f 3) array) \size ->
+        bind {bindST} (push (f size) array) \_ -> pure {applicativeST} array)
+
+copy :: Prim.Array Prim.Int -> Prim.Array Prim.Int
+copy = \input ->
+  run
+    (bind {bindST} (thaw input) \array ->
+      bind {bindST} (push 19 array) \_ -> pure {applicativeST} array)

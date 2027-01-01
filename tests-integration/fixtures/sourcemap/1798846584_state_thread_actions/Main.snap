@@ -1,0 +1,46 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+ 1 | import * as Data_Array_ST from "../Data.Array.ST/index.js";
+   | ^ 6:1 import Data.Array.ST as Array
+ 2 | import { pushImpl as Data_Array_ST_pushImpl, unsafeFreezeImpl as Data_Array_ST_unsafeFreezeImpl } from "../Data.Array.ST/foreign.js";
+   | ^ 6:1 import Data.Array.ST as Array
+ 3 | export function collect(n) {
+   | ^ 9:1 collect n = ST.run do
+   |        ^ (collect) 9:1 collect n = ST.run do
+   |                            ^ 9:1 collect n = ST.run do
+ 4 |   const $action = Data_Array_ST.new;
+   |   ^ 10:12 Array.new
+ 5 |   const array = $action();
+   |   ^ 10:12 Array.new
+ 6 |   const size = Data_Array_ST_pushImpl(n, array);
+   |   ^ 11:3 size <- Array.push n array
+   |                ^ 11:11 Array.push n array
+   |                                       ^ 11:22 n array
+   |                                          ^ 11:24 array
+   |                                               ^ 11:3 size <- Array.push n array
+ 7 |   const $argument = n + size | 0;
+   |   ^ 12:20 n + size) array
+   |                         ^ 12:24 size) array
+   |                                ^ 12:20 n + size) array
+ 8 |   Data_Array_ST_pushImpl($argument, array);
+   |   ^ 12:8 Array.push (n + size) array
+   |                          ^ 12:20 n + size) array
+   |                                     ^ 12:30 array
+   |                                          ^ 12:3 _ <- Array.push (n + size) array
+ 9 |   return Data_Array_ST_unsafeFreezeImpl(array);
+   |   ^ 13:3 Array.unsafeFreeze array
+   |                                         ^ 13:22 array
+   |                                              ^ 13:3 Array.unsafeFreeze array
+10 | }
+   | ^ 9:1 collect n = ST.run do
+11 | export function empty($unit) {
+   | ^ 16:1 empty _ = Array.run Array.new
+   |        ^ (empty) 16:1 empty _ = Array.run Array.new
+   |                              ^ 16:1 empty _ = Array.run Array.new
+12 |   return Data_Array_ST.run(Data_Array_ST.new);
+   |   ^ 16:11 Array.run Array.new
+   |                            ^ 16:21 Array.new
+   |                                             ^ 16:11 Array.run Array.new
+13 | }
+   | ^ 16:1 empty _ = Array.run Array.new

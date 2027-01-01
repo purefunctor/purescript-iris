@@ -1,0 +1,19 @@
+import { deepStrictEqual, notStrictEqual, strictEqual, throws } from "node:assert/strict";
+import { append, build, copy, empty, reuse } from "./output/Main/index.js";
+
+notStrictEqual(empty(), empty());
+deepStrictEqual(build(x => x * 2), { first: 6, last: 2 });
+deepStrictEqual(reuse(4), { left: [4, 9], right: [4] });
+
+const input = [7];
+deepStrictEqual(copy(input), [7, 19]);
+deepStrictEqual(input, [7]);
+strictEqual(append(x => x + 10)(input), input);
+deepStrictEqual(input, [7, 13, 12]);
+
+const values = [];
+throws(() => append(x => {
+  if (x === 1) throw new Error("stop");
+  return x;
+})(values), /stop/);
+deepStrictEqual(values, [3]);
