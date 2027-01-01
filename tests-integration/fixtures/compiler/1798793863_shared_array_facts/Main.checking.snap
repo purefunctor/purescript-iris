@@ -4,5 +4,11 @@ source: tests-integration/src/fixtures.rs
 Terms
 sample :: (Prim.Int -> Prim.Int) -> { score :: Prim.Int, values :: Prim.Array Prim.Int }
 choose :: (Prim.Int -> Prim.Int) -> Prim.Array Prim.Int
+lookupShared :: (Prim.Int -> Prim.Int) -> Prim.Array (Data.Maybe.Maybe Prim.Int)
+miss :: (Prim.Int -> Prim.Int) -> Data.Maybe.Maybe Prim.Int
+inner :: Prim.Array Prim.Int
+outer :: Prim.Array (Prim.Array Prim.Int)
+selected :: Data.Maybe.Maybe (Prim.Array Prim.Int)
+size :: Data.Maybe.Maybe Prim.Int
 
 Types

@@ -21,3 +21,31 @@ choose = \read ->
     values = [read 2, read 4]
   in
     if eq {eqInt} (length values) 2 then values else []
+
+lookupShared :: (Prim.Int -> Prim.Int) -> Prim.Array (Data.Maybe.Maybe Prim.Int)
+lookupShared = \read ->
+  let
+    values :: Prim.Array Prim.Int
+    values = [read 8, 11, read 19]
+  in
+    [index values (negate {ringInt} 1), index values 1, index values 2, index values 3]
+
+miss :: (Prim.Int -> Prim.Int) -> Data.Maybe.Maybe Prim.Int
+miss = \read ->
+  let
+    values :: Prim.Array Prim.Int
+    values = [read 4, read 7]
+  in
+    index values 2
+
+inner :: Prim.Array Prim.Int
+inner = [3, 5, 7]
+
+outer :: Prim.Array (Prim.Array Prim.Int)
+outer = [[1], inner]
+
+selected :: Data.Maybe.Maybe (Prim.Array Prim.Int)
+selected = index outer 1
+
+size :: Data.Maybe.Maybe Prim.Int
+size = map {functorMaybe} length (index outer 1)
