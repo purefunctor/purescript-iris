@@ -1,5 +1,3 @@
-use crate::nbe::apply::Inputs;
-
 use functional::optimize::for_each_expression_child;
 use functional::tree::{
     DeclarationKind, ExpressionId, ExpressionKind, FieldIdentity, Global, GlobalId, Literal,
@@ -7,6 +5,7 @@ use functional::tree::{
 };
 use smol_str::SmolStr;
 
+use crate::nbe::apply::Inputs;
 use crate::nbe::{
     Evaluator, InlineHint, Lambda, LocalBinding, Receiver, Strategy, Value, ValueId, file,
 };
@@ -106,7 +105,7 @@ where
     }
 
     pub fn is_qualified(&self, value: ValueId) -> bool {
-        self.qualified.contains(&value)
+        self.candidate.qualified.contains(&value)
     }
 
     pub fn needs_detachment(&self, value: ValueId) -> bool {
@@ -249,7 +248,7 @@ where
 
         let local = |value, id| matches!(&self.values[value], Value::Local { parameter, .. } if parameter.id == id);
         let target = binding.parameter.id;
-        let mut uses = self.uses.borrow_mut();
+        let uses = &mut self.scratch.uses;
         if !local(*function, target)
             || !local(*initial, state.id)
             || state.representation != next.representation
@@ -297,16 +296,16 @@ where
         }
 
         self.values[worker] = Value::Lambda { parameters, body, kind: Lambda::Curried };
-        self.observed.merged_worker = true;
+        self.candidate.observed.merged_worker = true;
     }
 
     pub fn quote(&mut self, value: ValueId, score: &mut Cost, depth: usize) -> Option<ValueId> {
-        self.tick()?;
+        self.scratch.tick()?;
         if depth > 48 || score.structure > QUOTE_LIMIT {
             return None;
         }
 
-        if let Some(level) = self.shared.borrow_mut().get_mut(&value) {
+        if let Some(level) = self.scratch.shared.get_mut(&value) {
             if self.level != *level {
                 return None;
             }
@@ -334,7 +333,7 @@ where
                 return Some(value);
             }
             Value::Local { ref parameter, origin } => {
-                *self.uses.borrow_mut().entry(parameter.id).or_default() += 1;
+                *self.scratch.uses.entry(parameter.id).or_default() += 1;
                 score.structure += 1;
                 return Some(
                     self.values.alloc(Value::Local { parameter: parameter.clone(), origin }),
@@ -360,10 +359,10 @@ where
                 (Value::Lambda { parameters, body, kind }, size)
             }
             Value::Recursive { ref binding, body } => {
-                let callbacks = self.progress.callbacks;
+                let callbacks = self.candidate.progress.callbacks;
                 let mut binding = binding.clone();
                 binding.value = self.quote(binding.value, score, depth)?;
-                if !self.reify_method && self.progress.callbacks == callbacks {
+                if !self.reify_method && self.candidate.progress.callbacks == callbacks {
                     return None;
                 }
 

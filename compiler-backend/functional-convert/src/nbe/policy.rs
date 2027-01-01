@@ -8,8 +8,8 @@ use rustc_hash::FxHashSet;
 use crate::inline::call;
 use crate::nbe::quote::{COST_LIMIT, Cost, QUOTE_LIMIT, case_cost, cost};
 use crate::nbe::{
-    Environment, Evaluator, Lambda, LocalBinding, Observations, Progress, Strategy, Value, ValueId,
-    file,
+    Candidate, Environment, Evaluator, Lambda, LocalBinding, Observations, PendingExpression,
+    Progress, Strategy, Value, ValueId, file,
 };
 
 const WORKER_LIMIT: usize = 60;
@@ -23,24 +23,72 @@ impl<Q> Evaluator<'_, '_, Q>
 where
     Q: crate::ExternalQueries,
 {
-    pub fn normal_form(
-        &mut self,
-        id: ExpressionId,
-        first: bool,
-        generated: Option<GlobalId>,
-        position: EffectPosition,
-    ) -> Option<ValueId> {
-        debug_assert!(self.active.borrow().is_empty());
-        self.shared.borrow_mut().clear();
-        self.uses.borrow_mut().clear();
+    pub fn select(&mut self, entry: &PendingExpression, first: bool) {
+        self.attempt(entry, first);
+        if self.candidate.normal.is_none() && self.candidate.observed.expanded_match {
+            self.values.clear();
+            self.expand_matches = false;
+            self.propagate_facts = false;
+            self.attempt(entry, first);
+        }
 
+        if first && self.candidate.observed.forced {
+            let previous = std::mem::take(&mut self.candidate);
+            let expand = self.expand_matches;
+            self.strategy = Strategy::Worker;
+            self.expand_matches = true;
+            self.propagate_facts = true;
+            self.attempt(entry, first);
+            if self.candidate.normal.is_none() || !self.candidate.observed.merged_worker {
+                self.candidate = previous;
+                self.expand_matches = expand;
+            }
+        }
+
+        if self.candidate.observed.builder_seen {
+            let previous = std::mem::take(&mut self.candidate);
+            self.strategy = Strategy::Builder;
+            self.propagate_facts = true;
+            self.attempt(entry, first);
+            if self.candidate.normal.is_none() || !self.candidate.progress.built_record {
+                self.candidate = previous;
+            }
+        }
+    }
+
+    fn attempt(&mut self, entry: &PendingExpression, first: bool) {
+        debug_assert_eq!(self.depth, 0);
+        debug_assert!(self.call_origin.is_none());
+        debug_assert!(self.scratch.active.is_empty());
+        self.scratch.shared.clear();
+        self.scratch.uses.clear();
+        self.scratch.aggregates.clear();
+        self.level = 0;
+        self.scratch.fuel.set(4096);
+        self.ordering = None;
+        self.reify_method = false;
+        self.candidate = Candidate { next: self.context.next_local, ..Candidate::default() };
+        self.candidate.normal = self.normal_form(entry, first);
+
+        if self.candidate.normal.is_none()
+            && self.propagate_facts
+            && self.strategy != Strategy::Builder
+            && (self.candidate.observed.folded_projection || self.candidate.progress.split_fields)
+        {
+            self.propagate_facts = false;
+            self.attempt(entry, first);
+        }
+    }
+
+    fn normal_form(&mut self, entry: &PendingExpression, first: bool) -> Option<ValueId> {
+        let PendingExpression { id, generated, position, .. } = *entry;
         let storage = &self.context.storage;
         if let ExpressionKind::Guarded { alternatives } = &storage[id].kind {
             return self.select_guard(alternatives);
         }
 
         let value = self.evaluate(&Environment::default(), id)?;
-        if self.progress.reductions == 0 {
+        if self.candidate.progress.reductions == 0 {
             return None;
         }
 
@@ -55,7 +103,7 @@ where
             match self.imported_worker(id, method, value) {
                 Some(Worker::Method) => {
                     self.reify_method = true;
-                    self.shared.borrow_mut().remove(&value);
+                    self.scratch.shared.remove(&value);
                     return self.quote_within(value, WORKER_LIMIT);
                 }
                 Some(Worker::Ordering { argument, dictionary, operand, limit }) => {
@@ -72,13 +120,13 @@ where
             }
         }
 
-        let preferred = self.progress.preferred;
+        let preferred = self.candidate.progress.preferred;
         let mut score = Cost::default();
         let normal = self.quote(value, &mut score, 0)?;
 
-        if self.progress.built_record
-            || self.progress.split_fields
-            || self.observed.folded_projection
+        if self.candidate.progress.built_record
+            || self.candidate.progress.split_fields
+            || self.candidate.observed.folded_projection
             || self.strategy == Strategy::Worker
             || score.updates
         {
@@ -92,10 +140,11 @@ where
         }
 
         let preferred = preferred
-            && !self.observed.expanded_match
+            && !self.candidate.observed.expanded_match
             && matches!(&self.values[normal], Value::Lambda { .. });
         let partial = matches!(&self.values[value], Value::Closure { offset: 1.., .. });
-        let requested = self.observed.forced || self.progress.built_record || preferred;
+        let requested =
+            self.candidate.observed.forced || self.candidate.progress.built_record || preferred;
         let shrink = !first || (partial && !requested);
 
         self.accepts(id, normal, &score, generated.is_some(), preferred, shrink).then_some(normal)
@@ -178,7 +227,7 @@ where
     }
 
     fn is_dictionary_member(&self, value: ValueId) -> bool {
-        self.shared.borrow().keys().any(|&record| {
+        self.scratch.shared.keys().any(|&record| {
             self.values[record].dictionary().is_some_and(|fields| {
                 fields.len() > 1 && fields.iter().any(|(_, field)| *field == value)
             })
@@ -200,8 +249,9 @@ where
         preferred: bool,
         shrink: bool,
     ) -> bool {
-        let Progress { reductions, callbacks, built_record, split_fields, .. } = self.progress;
-        let Observations { forced, expanded_match, simplified_match, .. } = self.observed;
+        let Progress { reductions, callbacks, built_record, split_fields, .. } =
+            self.candidate.progress;
+        let Observations { forced, expanded_match, simplified_match, .. } = self.candidate.observed;
         let storage = &self.context.storage;
 
         let mut result = &self.values[normal];

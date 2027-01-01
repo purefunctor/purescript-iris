@@ -82,7 +82,7 @@ where
         id: PatternId,
         depth: usize,
     ) -> Option<Match> {
-        self.tick()?;
+        self.scratch.tick()?;
         if depth > 24 {
             return None;
         }
@@ -167,7 +167,7 @@ where
         let greater = self.evaluate(environment, greater)?;
         let otherwise =
             self.values.alloc(Value::Branch { condition: is_equal, then: equal, else_: greater });
-        self.progress.callbacks += 1;
+        self.candidate.progress.callbacks += 1;
         Some(self.alloc_reduced(Value::Branch { condition: is_less, then: less, else_: otherwise }))
     }
 
@@ -228,7 +228,7 @@ where
                 let fields = fields.to_vec();
                 let continuation = self.values.alloc(continuation);
                 let body = self.apply(continuation, fields, false, false)?;
-                self.observed.simplified_match = true;
+                self.candidate.observed.simplified_match = true;
                 return Some(self.reduce(body));
             }
         }
@@ -237,7 +237,7 @@ where
 
         for (value, &stable) in values.iter().zip(&stable) {
             if stable {
-                self.protect(*value, self.level)?;
+                self.scratch.protect(self.values, *value, self.level)?;
             }
         }
 
@@ -265,7 +265,7 @@ where
                 let pattern = self.reflect_pattern(storage, &mut inner.bindings, pattern, 0)?;
                 if let ExpressionKind::Local { parameter } = &storage[id].kind
                     && matches!(&self.values[*value], Value::Local { .. })
-                    && let Some(known) = pattern.refinement(&mut self.values)
+                    && let Some(known) = pattern.refinement(self.values)
                 {
                     let refined =
                         Value::Saved { original: *value, inner: self.values.alloc(known) };
@@ -280,16 +280,18 @@ where
 
             let known = patterns.iter().all(|pattern| matches!(pattern, Match::Ignore));
             if known && arms.is_empty() && stable.iter().all(|&is_stable| is_stable) {
-                self.observed.simplified_match = true;
+                self.candidate.observed.simplified_match = true;
                 let value = self.evaluate(&inner, arm.expression)?;
                 return Some(self.reduce(value));
             }
 
             if arms.is_empty() && (values.len() > 1 || environment.module.is_some()) {
-                if !self.expand_matches || (alternatives.len() > 4 && !self.observed.forced) {
+                if !self.expand_matches
+                    || (alternatives.len() > 4 && !self.candidate.observed.forced)
+                {
                     return None;
                 }
-                self.observed.expanded_match = true;
+                self.candidate.observed.expanded_match = true;
             }
 
             let origin = arm.origin.filter(|_| environment.module.is_none());
@@ -318,7 +320,7 @@ where
                 )
             })
         {
-            self.observed.simplified_match = true;
+            self.candidate.observed.simplified_match = true;
             return Some(self.reduce(*value));
         }
 
@@ -337,7 +339,7 @@ where
         let simplified = values.len() < scrutinees.len() || arms.len() < alternatives.len();
         let result = self.values.alloc(Value::Case { scrutinees: values, arms });
         if simplified {
-            self.observed.simplified_match = true;
+            self.candidate.observed.simplified_match = true;
             return Some(self.reduce(result));
         }
 
@@ -367,7 +369,7 @@ where
         id: PatternId,
         value: ValueId,
     ) -> Result<(), Mismatch> {
-        self.tick().ok_or(Mismatch::Unknown)?;
+        self.scratch.tick().ok_or(Mismatch::Unknown)?;
 
         match (&storage[id].kind, &self.values[self.known(value)]) {
             (PatternKind::Wildcard, _) => (),

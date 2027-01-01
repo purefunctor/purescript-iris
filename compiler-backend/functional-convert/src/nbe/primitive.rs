@@ -29,13 +29,13 @@ where
     }
 
     fn captured_field(&self, record: ValueId, field: &Field) -> Option<ValueId> {
-        self.tick()?;
+        self.scratch.tick()?;
         if field.name == "__proto__" || !matches!(field.identity, FieldIdentity::Label(_)) {
             return None;
         }
 
         let known = match &self.values[record] {
-            Value::Local { parameter, .. } => *self.aggregates.get(&parameter.id)?,
+            Value::Local { parameter, .. } => *self.scratch.aggregates.get(&parameter.id)?,
             Value::Project { record, field } => self.captured_field(*record, field)?,
             _ => return None,
         };
@@ -45,7 +45,7 @@ where
     }
 
     pub fn project(&mut self, record: ValueId, field: &Field) -> Option<ValueId> {
-        self.tick()?;
+        self.scratch.tick()?;
 
         let through = match &self.values[record] {
             Value::Local { .. }
@@ -115,11 +115,11 @@ where
                 let member = field_value(fields, field)?;
                 let selected = match &self.values[member] {
                     Value::Method { hint: InlineHint::Preferred(0), member: value } => {
-                        self.progress.preferred = true;
+                        self.candidate.progress.preferred = true;
                         *value
                     }
                     Value::Method { hint: InlineHint::Explicit(0), member: value } => {
-                        self.observed.forced = true;
+                        self.candidate.observed.forced = true;
                         let function = matches!(
                             &self.values[*value],
                             Value::Closure { .. } | Value::Global { .. }
@@ -153,11 +153,11 @@ where
             return None;
         }
 
-        if !self.aggregates.is_empty()
+        if !self.scratch.aggregates.is_empty()
             && let Some(value) = self.captured_field(record, field)
             && matches!(self.values[value], Value::Literal { .. })
         {
-            self.observed.folded_projection = true;
+            self.candidate.observed.folded_projection = true;
             return Some(self.reduce(value));
         }
 
@@ -385,7 +385,7 @@ where
                 &self.storage(environment.module.as_deref())[root].kind
         {
             let literal = Literal::Integer(elements.len() as i64);
-            self.observed.folded_projection = true;
+            self.candidate.observed.folded_projection = true;
             return self.alloc_reduced(Value::Literal { literal, origin: self.call_origin });
         }
 
