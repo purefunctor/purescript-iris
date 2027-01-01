@@ -1,0 +1,12 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Terms
+view :: { value :: Prim.Int } -> Prim.Int
+first :: (Prim.Int -> Prim.Int) -> Prim.Int
+partial :: (Prim.Int -> Prim.Int) -> Prim.Int -> Prim.Int
+combine :: (Prim.Int -> Prim.Int) -> Prim.Int
+select :: (Prim.Int -> Prim.Int) -> { config :: { limit :: Prim.Int }, value :: Prim.Int }
+invoke :: (Prim.Int -> Prim.Int -> Prim.Int) -> Prim.Int
+
+Types
