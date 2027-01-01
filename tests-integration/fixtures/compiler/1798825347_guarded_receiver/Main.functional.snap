@@ -1,0 +1,21 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+@export literal = \row%0:Heap ->
+  (case row%0:Heap of
+    target%1:Heap ->
+      target%1:Heap.run)
+    7
+
+@export folded = \row%2:Heap -> row%2:Heap.run 7
+
+@export selected = \row%5:Heap -> row%5:Heap.run 7
+
+@export later = \row%9:Heap -> row%9:Heap.other 7
+
+@export matched = \row%12:Heap -> row%12:Heap.run 7
+
+@export nested = \b%15:Unboxed(Boolean) row%16:Heap ->
+  let
+    run%17:Heap = row%16:Heap.run
+  in if b%15:Unboxed(Boolean) then run%17:Heap 7 else run%17:Heap 7

@@ -1,0 +1,58 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+literal :: Main.Row -> Prim.Int
+literal = \row ->
+  (case row of
+    target
+      | true -> target.run)
+    7
+
+folded :: Main.Row -> Prim.Int
+folded = \row ->
+  (case row of
+    target
+      | not {heytingAlgebraBoolean} false -> target.run
+    _ -> row.other)
+    7
+
+selected :: Main.Row -> Prim.Int
+selected = \row ->
+  (\b ->
+    (case Just row of
+      (Just target)
+        | b -> target.run
+      _ -> row.other)
+      7)
+    true
+
+later :: Main.Row -> Prim.Int
+later = \row ->
+  (\b c ->
+    (case Just row of
+      (Just target)
+        | b -> target.run
+      (Just target)
+        | c -> target.other
+      _ -> row.run)
+      7)
+    false
+    true
+
+matched :: Main.Row -> Prim.Int
+matched = \row ->
+  (case 1 of
+    1 -> row.run
+    _ -> row.other)
+    7
+
+nested :: Prim.Boolean -> Main.Row -> Prim.Int
+nested = \b -> \row ->
+  let
+    run :: Prim.Int -> Prim.Int
+    run = row.run
+  in
+    case { inner: { call: run } } of
+      { inner: target }
+        | b -> target.call 7
+      _ -> run 7

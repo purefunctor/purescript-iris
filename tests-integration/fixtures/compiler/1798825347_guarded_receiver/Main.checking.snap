@@ -1,0 +1,16 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Terms
+literal :: Main.Row -> Prim.Int
+folded :: Main.Row -> Prim.Int
+selected :: Main.Row -> Prim.Int
+later :: Main.Row -> Prim.Int
+matched :: Main.Row -> Prim.Int
+nested :: Prim.Boolean -> Main.Row -> Prim.Int
+
+Types
+Row :: Prim.Type
+
+Synonyms
+type Row = { other :: Prim.Int -> Prim.Int, run :: Prim.Int -> Prim.Int }
