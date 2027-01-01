@@ -158,6 +158,10 @@ where
         decompose_signature(state, context, signature_type, DecomposeSignatureMode::Full)?;
     let signature = skolemise_decomposed_signature(state, context, signature)?;
     let mut argument_count = signature.arguments().count();
+    if argument_count == required {
+        return Ok(signature);
+    }
+
     let mut result = signature.result;
     let mut abstractions = Vec::new();
 
