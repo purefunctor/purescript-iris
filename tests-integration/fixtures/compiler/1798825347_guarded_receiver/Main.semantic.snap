@@ -108,3 +108,23 @@ projected = \row ->
     in
       (if flags.b then row.run else row.other) 7)
     true
+
+aliased :: Main.Row -> Prim.Int
+aliased = \row ->
+  (\b ->
+    let
+      c :: Prim.Boolean
+      c = b
+    in
+      (if c then row.run else row.other) 7)
+    true
+
+shadowed :: Main.Row -> Prim.Int
+shadowed = \row -> (\b -> (\b -> (if b then row.run else row.other) 7) b) true
+
+bound :: Main.Row -> Prim.Int
+bound = \row ->
+  (\b@_ ->
+    case b of
+      c -> (if c then row.run else row.other) 7)
+    true

@@ -16,6 +16,9 @@ curried :: Main.Row -> Prim.Int
 passed :: Main.Row -> Prim.Int
 unpacked :: Main.Row -> Prim.Int
 projected :: Main.Row -> Prim.Int
+aliased :: Main.Row -> Prim.Int
+shadowed :: Main.Row -> Prim.Int
+bound :: Main.Row -> Prim.Int
 
 Types
 Row :: Prim.Type

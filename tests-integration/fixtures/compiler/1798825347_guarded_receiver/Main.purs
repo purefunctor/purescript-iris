@@ -76,3 +76,15 @@ unpacked row =
 projected :: Row -> Int
 projected row =
   (\b -> let flags = { b } in (if flags.b then row.run else row.other) 7) true
+
+aliased :: Row -> Int
+aliased row =
+  (\b -> let c = b in (if c then row.run else row.other) 7) true
+
+shadowed :: Row -> Int
+shadowed row =
+  (\b -> (\b -> (if b then row.run else row.other) 7) b) true
+
+bound :: Row -> Int
+bound row =
+  (\b@_ -> case b of c -> (if c then row.run else row.other) 7) true
