@@ -47,19 +47,85 @@ pub struct Immediate {
     pub lambdas: FxHashSet<ExpressionId>,
 }
 
-fn simple(storage: &Storage, mut id: ExpressionId) -> bool {
-    while let ExpressionKind::Project { record, .. } = storage[id].kind {
-        id = record;
+#[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
+enum InlineStage {
+    Immediate,
+    AfterFolding,
+    Statement,
+}
+
+fn inline_stages<Q>(
+    context: &Context<'_, Q>,
+    tests: &FxHashSet<ExpressionId>,
+) -> ArenaMap<ExpressionId, InlineStage>
+where
+    Q: crate::ExternalQueries,
+{
+    let storage = &context.storage;
+    let mut stages = ArenaMap::default();
+    for (id, expression) in storage.expressions() {
+        let stage = |id| stages.get(id).copied().unwrap_or(InlineStage::Statement);
+        let result = match &expression.kind {
+            ExpressionKind::Project { record, .. } => stage(*record),
+            ExpressionKind::Let { recursive: false, bindings, body } => {
+                let bindings = bindings.iter().map(|binding| stage(binding.expression));
+                bindings.fold(stage(*body), InlineStage::max)
+            }
+            ExpressionKind::Abstraction { .. }
+                if let Some(Origin::Expression(source)) = expression.origin
+                    && matches!(
+                        context.lowered.tree.get_expression_kind(source),
+                        Some(lowering::ExpressionKind::Constructor { .. })
+                    ) =>
+            {
+                InlineStage::Immediate
+            }
+            ExpressionKind::Application { function, arguments, synthetic: true } => {
+                let global =
+                    |&id: &ExpressionId| matches!(storage[id].kind, ExpressionKind::Global { .. });
+                let trivial = |&id: &ExpressionId| {
+                    matches!(storage[id].kind, ExpressionKind::TrivialEvidence)
+                };
+                match &storage[*function].kind {
+                    ExpressionKind::Global { .. } if arguments.iter().all(global) => {
+                        InlineStage::Immediate
+                    }
+                    ExpressionKind::Abstraction { implicit: true, body, parameters }
+                        if parameters.len() == arguments.len() && arguments.iter().all(trivial) =>
+                    {
+                        stage(*body)
+                    }
+                    _ => InlineStage::Statement,
+                }
+            }
+            ExpressionKind::IfThenElse { condition, then, else_ } => {
+                let branch = match storage[*condition].kind {
+                    ExpressionKind::Literal { literal: Literal::Boolean(false) } => stage(*else_),
+                    ExpressionKind::Literal { literal: Literal::Boolean(true) } => stage(*then),
+                    _ if tests.contains(condition) => stage(*then),
+                    _ => InlineStage::Statement,
+                };
+                branch.max(InlineStage::AfterFolding)
+            }
+            ExpressionKind::Case { scrutinees, alternatives }
+                if let [arm] = alternatives.as_ref()
+                    && arm.patterns.iter().all(|&pattern| {
+                        matches!(
+                            unnamed(storage, pattern),
+                            PatternKind::Variable(_) | PatternKind::Wildcard
+                        )
+                    }) =>
+            {
+                let body = stage(arm.expression).max(InlineStage::AfterFolding);
+                scrutinees.iter().copied().map(stage).fold(body, InlineStage::max)
+            }
+            _ if context.expression_is_stable(id) => InlineStage::Immediate,
+            _ => InlineStage::Statement,
+        };
+        stages.insert(id, result);
     }
 
-    match &storage[id].kind {
-        ExpressionKind::Local { .. }
-        | ExpressionKind::Literal { .. }
-        | ExpressionKind::Constructor { .. }
-        | ExpressionKind::Global { .. } => true,
-        ExpressionKind::Construct { arguments, .. } => arguments.is_empty(),
-        _ => false,
-    }
+    stages
 }
 
 fn refutable<Q>(context: &Context<'_, Q>, patterns: &[PatternId]) -> QueryResult<bool>
@@ -98,19 +164,26 @@ enum ReturnPosition {
 
 fn guard_position<Q>(
     context: &Context<'_, Q>,
+    stages: &ArenaMap<ExpressionId, InlineStage>,
     guards: &[Guard],
     mut position: ReturnPosition,
+    branch: impl Fn(ExpressionId) -> ReturnPosition,
 ) -> QueryResult<ReturnPosition>
 where
     Q: crate::ExternalQueries,
 {
     for guard in guards {
         match guard {
-            Guard::Boolean(_) => position = ReturnPosition::Sole,
+            Guard::Boolean(test) => {
+                position = match position {
+                    ReturnPosition::Inherit(_) => branch(*test),
+                    _ => ReturnPosition::Sole,
+                };
+            }
             Guard::Pattern { pattern, expression } => {
                 if refutable(context, &[*pattern])? {
                     position = ReturnPosition::Sole;
-                } else if !simple(&context.storage, *expression) {
+                } else if stages[*expression] == InlineStage::Statement {
                     position = ReturnPosition::AfterStatement;
                 }
             }
@@ -142,32 +215,48 @@ where
         return Ok(Immediate { tests, lambdas });
     }
 
+    let stages = inline_stages(context, &tests);
+    let transparent = |id| stages[id] != InlineStage::Statement;
     let mut positions = ArenaMap::default();
     for (id, expression) in storage.expressions() {
+        let branch = |condition| {
+            if tests.contains(&condition)
+                || matches!(storage[condition].kind, ExpressionKind::Literal { .. })
+            {
+                ReturnPosition::BeforeFolding(id)
+            } else {
+                ReturnPosition::Sole
+            }
+        };
+
         match &expression.kind {
             ExpressionKind::Abstraction { body, .. } => {
                 positions.insert(*body, ReturnPosition::Sole);
             }
             ExpressionKind::Let { bindings, body, .. }
-                if bindings.iter().all(|binding| simple(storage, binding.expression)) =>
+                if bindings.iter().all(|binding| transparent(binding.expression)) =>
             {
                 positions.insert(*body, ReturnPosition::Inherit(id));
             }
-            ExpressionKind::LetPattern { value, body, .. } if simple(storage, *value) => {
+            ExpressionKind::LetPattern { value, body, .. } if transparent(*value) => {
                 positions.insert(*body, ReturnPosition::Inherit(id));
             }
             ExpressionKind::IfThenElse { condition, then, .. } => {
-                let constant = tests.contains(condition)
-                    || matches!(storage[*condition].kind, ExpressionKind::Literal { .. });
-                let position =
-                    if constant { ReturnPosition::BeforeFolding(id) } else { ReturnPosition::Sole };
-                positions.insert(*then, position);
+                positions.insert(*then, branch(*condition));
             }
             ExpressionKind::Case { scrutinees, alternatives } => {
                 for (index, arm) in alternatives.iter().enumerate() {
-                    if refutable(context, &arm.patterns)? {
+                    if index == 0
+                        && let ([test], [pattern]) = (scrutinees.as_ref(), arm.patterns.as_ref())
+                        && matches!(
+                            unnamed(storage, *pattern),
+                            PatternKind::Literal(Literal::Boolean(true))
+                        )
+                    {
+                        positions.insert(arm.expression, branch(*test));
+                    } else if refutable(context, &arm.patterns)? {
                         positions.insert(arm.expression, ReturnPosition::Sole);
-                    } else if index == 0 && scrutinees.iter().all(|&value| simple(storage, value)) {
+                    } else if index == 0 && scrutinees.iter().copied().all(transparent) {
                         positions.insert(arm.expression, ReturnPosition::Inherit(id));
                     }
                 }
@@ -175,7 +264,7 @@ where
             ExpressionKind::Guarded { alternatives } => {
                 let mut position = ReturnPosition::Inherit(id);
                 for arm in alternatives.iter() {
-                    let guarded = guard_position(context, &arm.guards, position)?;
+                    let guarded = guard_position(context, &stages, &arm.guards, position, branch)?;
                     positions.insert(arm.expression, guarded);
                     position = ReturnPosition::AfterStatement;
                 }
@@ -188,7 +277,9 @@ where
         while let Some(&position) = positions.get(call) {
             match position {
                 ReturnPosition::Inherit(parent) => call = parent,
-                ReturnPosition::BeforeFolding(parent) if !simple(storage, argument) => {
+                ReturnPosition::BeforeFolding(parent)
+                    if stages[argument] != InlineStage::Immediate =>
+                {
                     call = parent
                 }
                 ReturnPosition::AfterStatement => break,

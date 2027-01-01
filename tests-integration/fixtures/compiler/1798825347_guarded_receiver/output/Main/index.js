@@ -185,8 +185,7 @@ export function constantMethod(row) {
 }
 export function flipped(f) {
   return (row) => {
-    const run = row.run;
-    return run(f(7 | 0));
+    return row.run(f(7 | 0));
   };
 }
 export function indirect(row) {
@@ -194,30 +193,29 @@ export function indirect(row) {
   return run(7 | 0);
 }
 export function dictionaryMethod(row) {
-  const run = row.run;
-  return run(7 | 0);
+  return row.run(7 | 0);
 }
 export function constructorMethod(row) {
-  const run = row.run;
-  return run(7 | 0);
+  return row.run(7 | 0);
 }
 export function partialMethod(row) {
-  const run = row.run;
-  return run(7 | 0);
+  return row.run(7 | 0);
 }
 export function foldedMethod(row) {
-  const run = row.run;
-  return run(7 | 0);
+  return row.run(7 | 0);
 }
 export function letArgument(row) {
+  return (1 | 0) + row.run(7 | 0) | 0;
+}
+export function constantGuard(row) {
   const $left = 1 | 0;
   const run = row.run;
   const $result = run(7 | 0);
   return $left + $result | 0;
 }
-export function constantGuard(row) {
-  return (1 | 0) + row.run(7 | 0) | 0;
-}
 export function constantCase(row) {
-  return (1 | 0) + row.run(7 | 0) | 0;
+  const $left = 1 | 0;
+  const run = row.run;
+  const $result = run(7 | 0);
+  return $left + $result | 0;
 }

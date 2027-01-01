@@ -1,9 +1,10 @@
 import { strictEqual } from "node:assert/strict";
 import {
-  aliased, aliasMethod, bound, branchMethod, caseMethod, constantMethod, curried, curriedMethod,
-  destructured, directMethod, fallback, folded, guardAlias, guardMethod, helperMethod, innerMethod, later,
+  aliased, aliasMethod, bound, branchMethod, caseMethod, constantCase, constantGuard, constantMethod,
+  constructorMethod, curried, curriedMethod, destructured, dictionaryMethod, directMethod, fallback,
+  flipped, folded, foldedMethod, guardAlias, guardMethod, helperMethod, indirect, innerMethod, later, letArgument,
   literal, literalArgument, localMethod, matched, multiple, named, namedLiteral, nested, nestedMethod,
-  negativeMethod, passed, passedMethod, productMethod, projected, projectedMethod, scrutinee,
+  negativeMethod, partialMethod, passed, passedMethod, productMethod, projected, projectedMethod, scrutinee,
   selected, shadowed, strictMethod, substituted, unpacked
 } from "./output/Main/index.js";
 
@@ -37,13 +38,31 @@ strictEqual(negativeMethod(row), 7);
 strictEqual(projectedMethod({ x: 7 })(row), 7);
 strictEqual(innerMethod(true)(row), 8);
 strictEqual(constantMethod(row), -6);
+strictEqual(constantGuard(row), -6);
+strictEqual(constantCase(row), -6);
+strictEqual(letArgument(row), 8);
+strictEqual(indirect(row), -7);
+
+const events = [];
+const target = {
+  get run() {
+    events.push("get");
+    return function (value) {
+      strictEqual(this, target);
+      return value;
+    };
+  }
+};
+strictEqual(flipped(x => { events.push("argument"); return x + 1; })(target), 8);
+strictEqual(events.join(), "get,argument");
 
 for (const method of [strictMethod, productMethod, guardMethod, directMethod]) {
   strictEqual(method(x => x + 1)(row), -8);
 }
 
 for (const attached of [
-  aliased, aliasMethod, shadowed, bound, multiple, guardAlias, localMethod, passedMethod, literalArgument
+  aliased, aliasMethod, shadowed, bound, multiple, guardAlias, localMethod, passedMethod, literalArgument,
+  constructorMethod, dictionaryMethod, partialMethod, foldedMethod
 ]) {
   strictEqual(attached(row), 7);
 }

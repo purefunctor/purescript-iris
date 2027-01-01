@@ -1295,7 +1295,8 @@ where
         synthetic: bool,
         result_type: Option<checking::TypeId>,
     ) -> ConversionResult<ExpressionId> {
-        if self.expression_is_stable(argument) || self.expression_is_stable(function) {
+        let lambda = matches!(self.storage[function].kind, ExpressionKind::Abstraction { .. });
+        if lambda || self.expression_is_stable(argument) || self.expression_is_stable(function) {
             return self.application_with_synthetic(function, [argument], synthetic, result_type);
         }
 
