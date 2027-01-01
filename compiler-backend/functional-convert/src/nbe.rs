@@ -228,6 +228,14 @@ impl Value {
         matches!(self, Value::Local { parameter, .. } if parameter.id == id)
     }
 
+    fn branches(&mut self) -> Option<impl Iterator<Item = &mut ValueId>> {
+        Some(match self {
+            Value::Branch { then, else_, .. } => Either::Left([then, else_].into_iter()),
+            Value::Case { arms, .. } => Either::Right(arms.iter_mut().map(|(_, body, _)| body)),
+            _ => return None,
+        })
+    }
+
     fn elements(&self) -> Option<impl Iterator<Item = &ValueId>> {
         match self {
             Value::Array { items } | Value::Construct { arguments: items, .. } => {

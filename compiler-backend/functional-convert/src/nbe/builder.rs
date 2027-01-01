@@ -1,5 +1,6 @@
 use functional::tree::{Field, Literal, Representation};
 
+use crate::nbe::apply::Spine;
 use crate::nbe::{Evaluator, KnownTerm, LocalBinding, Value, ValueId};
 
 type Fields = Vec<(Field, ValueId)>;
@@ -40,7 +41,7 @@ where
         };
 
         let start = self.values.alloc(Value::Building { record: start });
-        let result = self.apply(builder, vec![start], false, false)?;
+        let result = self.apply(builder, Spine::curried(&[start]))?;
         let result = self.strict(result, "result", Representation::Heap, origin, &mut lets)?;
         let Value::Building { record } = &self.values[result] else { return None };
 
@@ -94,7 +95,7 @@ where
                 let function =
                     self.strict(*function, "modify", Representation::Heap, origin, &mut lets)?;
                 self.detach_callback(function);
-                self.apply(function, vec![current], false, false)?
+                self.apply(function, Spine::curried(&[current]))?
             }
             (KnownTerm::RecordBuilderUnsafeDelete, [])
             | (KnownTerm::RecordBuilderUnsafeRename, [_]) => {

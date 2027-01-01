@@ -9,6 +9,7 @@ use crate::application::{
 };
 use crate::inline::call;
 use crate::known::KnownInstance;
+use crate::nbe::apply::Spine;
 use crate::nbe::{Evaluator, InlineHint, KnownTerm, Strategy, Value, ValueId};
 
 pub fn field_value(fields: &[(Field, ValueId)], field: &Field) -> Option<ValueId> {
@@ -347,7 +348,7 @@ where
                 Some(self.values.alloc(Value::Index { array: *array, index: *index }))
             }
             (KnownTerm::DataFunctionUncurriedRunFn(n), [f, rest @ ..]) if n == rest.len() => {
-                self.apply(*f, rest.to_vec(), true, false)
+                self.apply(*f, Spine::uncurried(rest))
             }
             (
                 KnownTerm::ControlMonadSTUncurriedRunSTFn(n)
@@ -361,7 +362,7 @@ where
             (KnownTerm::EffectUnsafePerformEffect, [action]) => match &self.values[*action] {
                 Value::Pure { value } => Some(*value),
                 Value::EffectCall { function: f, arguments, .. } => {
-                    self.apply(*f, arguments.clone(), true, false)
+                    self.apply(*f, Spine::uncurried(&arguments.clone()))
                 }
                 _ => Some(self.values.alloc(Value::Call {
                     function: *action,

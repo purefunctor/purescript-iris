@@ -9,6 +9,7 @@ use la_arena::Arena;
 use smol_str::SmolStr;
 
 use crate::inline::call;
+use crate::nbe::apply::Spine;
 use crate::nbe::policy::Specialization;
 use crate::nbe::{
     Context, ConversionResult, Environment, Evaluator, KnownTerm, Lambda, Value, ValueId, file,
@@ -229,7 +230,7 @@ where
                 };
                 let fields = fields.to_vec();
                 let continuation = self.values.alloc(continuation);
-                let body = self.apply(continuation, fields, false, false)?;
+                let body = self.apply(continuation, Spine::curried(&fields))?;
                 self.candidate.observed.simplified_match = true;
                 return Some(self.reduce(body));
             }

@@ -7,6 +7,7 @@ use functional::tree::{
     SynthesizedEvidence, UnaryOperator,
 };
 
+use crate::nbe::apply::Spine;
 use crate::nbe::receiver::{Receiver, direct_projection, direct_target, substitutable_projection};
 use crate::nbe::{
     Environment, Evaluator, InlineHint, KnownTerm, Lambda, LocalBinding, Strategy, Value, ValueId,
@@ -318,8 +319,9 @@ where
     ) -> Option<ValueId> {
         let storage = self.storage(environment.module.as_deref());
 
+        const CAPACITY: usize = 16;
         let mut head = id;
-        let mut spine = [id; 16];
+        let mut spine = [id; CAPACITY];
         let mut start = spine.len();
         while let ExpressionKind::Application { function, arguments, .. }
         | ExpressionKind::UncurriedApplication { function, arguments, .. } =
@@ -357,23 +359,21 @@ where
         }
 
         let substitutes = matches!(storage[head].kind, ExpressionKind::Abstraction { .. });
-        let mut arguments = Vec::with_capacity(spine.len() - start);
-        for &argument in spine.get(start..)? {
+        let mut arguments = [function; CAPACITY];
+        let arguments = arguments.get_mut(start..)?;
+        for (&argument, slot) in spine.get(start..)?.iter().zip(arguments.iter_mut()) {
             let value = self.argument(environment, argument)?;
             let direct = substitutes
                 && substitutable_projection(storage, argument)
                 && (self.is_record_projection(value)
                     || matches!(&self.values[value], Value::Original { .. }));
-            arguments.push(if direct {
-                self.values.alloc(Value::DirectProjection { value })
-            } else {
-                value
-            });
+            *slot =
+                if direct { self.values.alloc(Value::DirectProjection { value }) } else { value };
         }
 
         let enclosing = self.call_origin;
         self.call_origin = self.local_origin(environment, storage[id].origin);
-        let result = self.apply(function, arguments, uncurried, synthetic);
+        let result = self.apply(function, Spine { arguments, uncurried, synthetic });
         self.call_origin = enclosing;
 
         result

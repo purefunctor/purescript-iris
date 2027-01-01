@@ -16,13 +16,21 @@ pub enum Inputs<'a> {
 }
 
 #[derive(Clone, Copy)]
-struct Spine<'a> {
-    arguments: &'a [ValueId],
-    uncurried: bool,
-    synthetic: bool,
+pub struct Spine<'a> {
+    pub arguments: &'a [ValueId],
+    pub uncurried: bool,
+    pub synthetic: bool,
 }
 
-impl Spine<'_> {
+impl<'a> Spine<'a> {
+    pub fn curried(arguments: &'a [ValueId]) -> Spine<'a> {
+        Spine { arguments, uncurried: false, synthetic: false }
+    }
+
+    pub fn uncurried(arguments: &'a [ValueId]) -> Spine<'a> {
+        Spine { arguments, uncurried: true, synthetic: false }
+    }
+
     fn residual(self, function: ValueId, origin: Option<Origin>) -> Value {
         let Spine { arguments, uncurried, synthetic } = self;
         Value::Call { function, arguments: arguments.to_vec(), uncurried, synthetic, origin }
@@ -154,16 +162,9 @@ where
         Some(())
     }
 
-    pub fn apply(
-        &mut self,
-        function: ValueId,
-        arguments: Vec<ValueId>,
-        uncurried: bool,
-        synthetic: bool,
-    ) -> Option<ValueId> {
+    pub fn apply(&mut self, function: ValueId, spine: Spine<'_>) -> Option<ValueId> {
         self.enter()?;
         let checkpoint = self.candidate.progress;
-        let spine = Spine { arguments: &arguments, uncurried, synthetic };
         let result = self.reduce_call(function, spine);
         self.depth -= 1;
 
@@ -179,13 +180,7 @@ where
             return None;
         }
 
-        Some(self.values.alloc(Value::Call {
-            function,
-            arguments,
-            uncurried,
-            synthetic,
-            origin: self.call_origin,
-        }))
+        Some(self.values.alloc(spine.residual(function, self.call_origin)))
     }
 
     fn reduce_call(&mut self, function: ValueId, spine: Spine<'_>) -> Option<ValueId> {
@@ -214,7 +209,8 @@ where
 
                 let mut actual = arguments.to_vec();
                 self.strict_arguments(&mut actual, "argument", &mut lets)?;
-                let result = self.apply(callback, actual, !uncurried, false)?;
+                let spine = Spine { arguments: &actual, uncurried: !uncurried, synthetic: false };
+                let result = self.apply(callback, spine)?;
                 self.detach_callback(callback);
                 let result = self.wrap(lets, result);
                 return Some(self.reduce(result));
@@ -245,7 +241,7 @@ where
                     return Some(self.values.alloc(Value::Method { hint, member: partial }));
                 }
 
-                let result = self.apply(*member, arguments.to_vec(), uncurried, synthetic)?;
+                let result = self.apply(*member, spine)?;
                 self.candidate.observed.forced = true;
                 return Some(result);
             }
@@ -269,7 +265,7 @@ where
                 let recursive = matches!(self.values[function], Value::Recursive { .. });
                 let binding = binding.clone();
                 let projection = self.is_record_projection(*body);
-                let body = self.apply(*body, arguments.to_vec(), uncurried, synthetic)?;
+                let body = self.apply(*body, spine)?;
                 if recursive {
                     return Some(self.values.alloc(Value::Recursive { binding, body }));
                 }
@@ -290,32 +286,14 @@ where
 
                 if let [argument] = arguments
                     && parameters.len() == 1
+                    && matches!(self.values[*argument], Value::Case { .. } | Value::Branch { .. })
                 {
-                    match &self.values[*argument] {
-                        Value::Case { scrutinees, arms } => {
-                            let scrutinees = scrutinees.clone();
-                            let mut branches = arms.clone();
-                            for (_, value, _) in &mut branches {
-                                *value =
-                                    self.apply(function, vec![*value], uncurried, synthetic)?;
-                            }
-
-                            return Some(
-                                self.values.alloc(Value::Case { scrutinees, arms: branches }),
-                            );
-                        }
-                        Value::Branch { condition, then: yes, else_: no } => {
-                            let (condition, no) = (*condition, *no);
-                            let yes = self.apply(function, vec![*yes], uncurried, synthetic)?;
-                            let no = self.apply(function, vec![no], uncurried, synthetic)?;
-                            return Some(self.values.alloc(Value::Branch {
-                                condition,
-                                then: yes,
-                                else_: no,
-                            }));
-                        }
-                        _ => (),
+                    let mut branch = self.values[*argument].clone();
+                    for body in branch.branches()? {
+                        *body = self.apply(function, Spine { arguments: &[*body], ..spine })?;
                     }
+
+                    return Some(self.values.alloc(branch));
                 }
 
                 let count = parameters.len().min(arguments.len());
@@ -354,7 +332,7 @@ where
                 return None;
             }
 
-            self.apply(value, remaining.to_vec(), false, synthetic)?
+            self.apply(value, Spine { arguments: remaining, uncurried: false, synthetic })?
         };
 
         let result = self.wrap(lets, result);
@@ -367,7 +345,7 @@ where
         global: Global,
         spine: Spine<'_>,
     ) -> Option<ValueId> {
-        let Spine { arguments, uncurried, synthetic } = spine;
+        let Spine { arguments, uncurried, .. } = spine;
         let known = self.known_term(&global);
 
         if matches!(
@@ -435,7 +413,7 @@ where
                     self.candidate.qualified.push(value);
                 }
 
-                let call = self.apply(value, arguments.to_vec(), uncurried, synthetic)?;
+                let call = self.apply(value, spine)?;
                 Some(self.reduce(call))
             }
             Value::Closure { .. } => {
@@ -457,8 +435,8 @@ where
             Value::Call { function: head, arguments: prefix, uncurried: false, .. }
                 if !uncurried =>
             {
-                let actual = prefix.iter().chain(arguments).copied().collect();
-                self.apply(*head, actual, false, synthetic)
+                let actual = [prefix.as_slice(), arguments].concat();
+                self.apply(*head, Spine { arguments: &actual, ..spine })
             }
             _ => None,
         }
