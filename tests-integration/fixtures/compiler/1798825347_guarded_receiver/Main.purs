@@ -9,6 +9,21 @@ type Row = { run :: Int -> Int, other :: Int -> Int }
 literal :: Row -> Int
 literal row = (case row of target | true -> target.run) 7
 
+substituted :: Row -> Int
+substituted row =
+  (\b -> (case row of
+    target | b -> target.run
+    _ -> row.other) 7) true
+
+scrutinee :: Row -> Int
+scrutinee row =
+  (\b -> (case b of
+    true -> row.run
+    false -> row.other) 7) true
+
+fallback :: Row -> Int
+fallback row = (if false then row.other else row.run) 7
+
 folded :: Row -> Int
 folded row =
   (case row of

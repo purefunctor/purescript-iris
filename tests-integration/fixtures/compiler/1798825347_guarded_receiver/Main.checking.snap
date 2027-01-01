@@ -3,6 +3,9 @@ source: tests-integration/src/fixtures.rs
 ---
 Terms
 literal :: Main.Row -> Prim.Int
+substituted :: Main.Row -> Prim.Int
+scrutinee :: Main.Row -> Prim.Int
+fallback :: Main.Row -> Prim.Int
 folded :: Main.Row -> Prim.Int
 selected :: Main.Row -> Prim.Int
 later :: Main.Row -> Prim.Int

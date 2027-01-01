@@ -8,6 +8,28 @@ literal = \row ->
       | true -> target.run)
     7
 
+substituted :: Main.Row -> Prim.Int
+substituted = \row ->
+  (\b ->
+    (case row of
+      target
+        | b -> target.run
+      _ -> row.other)
+      7)
+    true
+
+scrutinee :: Main.Row -> Prim.Int
+scrutinee = \row ->
+  (\b ->
+    (case b of
+      true -> row.run
+      false -> row.other)
+      7)
+    true
+
+fallback :: Main.Row -> Prim.Int
+fallback = \row -> (if false then row.other else row.run) 7
+
 folded :: Main.Row -> Prim.Int
 folded = \row ->
   (case row of
