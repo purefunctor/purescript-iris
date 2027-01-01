@@ -55,3 +55,24 @@ nested b row =
   in case { inner: { call: run } } of
     { inner: target } | b -> target.call 7
     _ -> run 7
+
+named :: Row -> Int
+named row = choose true
+  where
+  choose b = (if b then row.run else row.other) 7
+
+curried :: Row -> Int
+curried row = (\_ b -> (if b then row.run else row.other) 7) unit true
+
+passed :: Row -> Int
+passed row = (\k -> k true) (\b -> (if b then row.run else row.other) 7)
+
+unpacked :: Row -> Int
+unpacked row =
+  (\b -> case Just b of
+    Just c -> (if c then row.run else row.other) 7
+    Nothing -> 0) true
+
+projected :: Row -> Int
+projected row =
+  (\b -> let flags = { b } in (if flags.b then row.run else row.other) 7) true

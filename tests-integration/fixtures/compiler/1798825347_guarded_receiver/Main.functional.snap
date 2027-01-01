@@ -19,13 +19,13 @@ source: tests-integration/src/fixtures.rs
 
 @export selected = \row%11:Heap ->
   let
-    result%25:Uniform = row%11:Heap.run
-  in result%25:Uniform 7
+    result%40:Uniform = row%11:Heap.run
+  in result%40:Uniform 7
 
 @export later = \row%15:Heap ->
   let
-    result%24:Uniform = row%15:Heap.other
-  in result%24:Uniform 7
+    result%39:Uniform = row%15:Heap.other
+  in result%39:Uniform 7
 
 @export matched = \row%18:Heap ->
   (case 1 of
@@ -37,5 +37,15 @@ source: tests-integration/src/fixtures.rs
 
 @export nested = \b%21:Unboxed(Boolean) row%22:Heap ->
   let
-    run%23:Heap = row%22:Heap.run
-  in if b%21:Unboxed(Boolean) then { call: run%23:Heap }.call 7 else run%23:Heap 7
+    run%38:Heap = row%22:Heap.run
+  in if b%21:Unboxed(Boolean) then { call: run%38:Heap }.call 7 else run%38:Heap 7
+
+@export named = \row%25:Heap -> row%25:Heap.run 7
+
+@export curried = \row%28:Heap -> row%28:Heap.run 7
+
+@export passed = \row%31:Heap -> row%31:Heap.run 7
+
+@export unpacked = \row%34:Heap -> row%34:Heap.run 7
+
+@export projected = \row%37:Heap -> row%37:Heap.run 7

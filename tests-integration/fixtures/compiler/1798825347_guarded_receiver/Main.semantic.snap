@@ -78,3 +78,33 @@ nested = \b -> \row ->
       { inner: target }
         | b -> target.call 7
       _ -> run 7
+
+named :: Main.Row -> Prim.Int
+named = \row -> choose true
+  where
+  choose :: Prim.Boolean -> Prim.Int
+  choose = \b -> (if b then row.run else row.other) 7
+
+curried :: Main.Row -> Prim.Int
+curried = \row -> (\_ b -> (if b then row.run else row.other) 7) unit true
+
+passed :: Main.Row -> Prim.Int
+passed = \row -> (\k -> k true) \b -> (if b then row.run else row.other) 7
+
+unpacked :: Main.Row -> Prim.Int
+unpacked = \row ->
+  (\b ->
+    case Just b of
+      (Just c) -> (if c then row.run else row.other) 7
+      Nothing -> 0)
+    true
+
+projected :: Main.Row -> Prim.Int
+projected = \row ->
+  (\b ->
+    let
+      flags :: { b :: Prim.Boolean }
+      flags = { b }
+    in
+      (if flags.b then row.run else row.other) 7)
+    true

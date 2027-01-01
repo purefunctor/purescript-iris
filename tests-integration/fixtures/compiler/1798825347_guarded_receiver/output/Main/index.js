@@ -1,3 +1,4 @@
+import "../Data.Unit/index.js";
 export function literal(row) {
   return row.run(7 | 0);
 }
@@ -54,4 +55,19 @@ export function nested(b) {
       return run(7 | 0);
     }
   };
+}
+export function named(row) {
+  return row.run(7 | 0);
+}
+export function curried(row) {
+  return row.run(7 | 0);
+}
+export function passed(row) {
+  return row.run(7 | 0);
+}
+export function unpacked(row) {
+  return row.run(7 | 0);
+}
+export function projected(row) {
+  return row.run(7 | 0);
 }
