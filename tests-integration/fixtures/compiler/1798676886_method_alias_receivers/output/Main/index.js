@@ -39,7 +39,7 @@ export function named(n) {
   return (n * (3 | 0) | 0) + (1 | 0) | 0;
 }
 export function imported(n) {
-  return (n + (1 | 0) | 0) + (1 | 0) | 0;
+  return n + (2 | 0) | 0;
 }
 export function foreignStep(n) {
   return { step: Other.inspect }.step(n) + (1 | 0) | 0;

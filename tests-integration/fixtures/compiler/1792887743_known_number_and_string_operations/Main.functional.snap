@@ -45,13 +45,13 @@ source: tests-integration/src/fixtures.rs
     append semigroupValueDict%24:Heap left%25:Uniform right%26:Uniform
 
 @export integerBoundary = \f%27:Heap ->
-  integer.add (integer.add (f%27:Heap 1) 2147483647) (integer.add 2 (f%27:Heap 2))
+  integer.add (f%27:Heap 1) (integer.add -2147483647 (f%27:Heap 2))
 
 @export numberBoundary = \x%28:Unboxed(Number) ->
   number.add (number.add x%28:Unboxed(Number) 1.0) 1.0
 
 @export stringBoundary = \x%29:Heap y%30:Heap ->
-  string.append (string.append x%29:Heap "a") (string.append "b" y%30:Heap)
+  string.append x%29:Heap (string.append "ab" y%30:Heap)
 
 @export stringFailure = \x%31:Heap f%32:Heap ->
   string.append (string.append x%31:Heap "a") (string.append "b" (f%32:Heap 1))
