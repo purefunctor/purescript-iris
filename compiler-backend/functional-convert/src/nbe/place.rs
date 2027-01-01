@@ -30,7 +30,7 @@ where
         let callee = self.can_substitute_callee(binding.value);
         let body = if let Some((callback, ..)) = self.stable_adapter(binding.value) {
             let body = self.quote(body, score, depth)?;
-            if self.uses.borrow().get(&local) == Some(&0) {
+            if self.scratch.uses.get(&local) == Some(&0) {
                 self.detach_callback(callback);
                 return Some(body);
             }
@@ -42,8 +42,8 @@ where
             self.quote(body, score, depth)?
         };
 
-        let callee = callee && !self.new_detached.contains(&local);
-        let demand = if self.uses.borrow().get(&local) == Some(&1) {
+        let callee = callee && !self.candidate.detached.contains(&local);
+        let demand = if self.scratch.uses.get(&local) == Some(&1) {
             self.walk(&binding, body, callee, score.structure - start <= 32)
         } else {
             Demand::Keep
@@ -60,7 +60,7 @@ where
         }
 
         if !callee {
-            self.new_detached.push(local);
+            self.candidate.detached.push(local);
         }
 
         score.structure += if matches!(demand, Demand::Projection) { 1 } else { 4 };

@@ -27,7 +27,7 @@ where
         let mut pending = vec![(body, true)];
         let mut projected = false;
         while let Some((id, safe)) = pending.pop() {
-            if self.tick().is_none() {
+            if self.scratch.tick().is_none() {
                 return false;
             }
 
@@ -77,7 +77,7 @@ where
             let source =
                 environment.module.as_ref().map_or(self.context.file_id, |module| module.file_id);
             if file(global.id) != source {
-                self.qualified.push(function);
+                self.candidate.qualified.push(function);
             }
         } else if let Value::Global { global } = &self.values[function]
             && direct_projection(storage, head)
@@ -164,7 +164,7 @@ where
                         break;
                     }
 
-                    self.tick()?;
+                    self.scratch.tick()?;
                     let end = start;
                     start -= arguments.len();
                     spine.get_mut(start..end)?.copy_from_slice(arguments);
@@ -441,7 +441,7 @@ where
                         let mut fields = fields.clone();
                         self.strict_fields(&mut fields, origin, &mut lets)?;
                         value = self.values.alloc(Value::Record { fields });
-                        self.progress.split_fields = true;
+                        self.candidate.progress.split_fields = true;
                     }
 
                     if !environment.unfolded
@@ -579,10 +579,10 @@ where
         };
 
         let original = self.values.alloc(Value::Original { expression: id });
-        let progress = self.progress;
-        let observed = self.observed;
+        let progress = self.candidate.progress;
+        let observed = self.candidate.observed;
         let result = self.evaluate(environment, id);
-        self.progress.preferred = progress.preferred;
+        self.candidate.progress.preferred = progress.preferred;
 
         if !callback
             && let Some(value) = result
@@ -592,15 +592,15 @@ where
             return Some(value);
         }
 
-        self.progress.reductions = progress.reductions;
+        self.candidate.progress.reductions = progress.reductions;
         if callback {
-            self.progress.callbacks = progress.callbacks;
+            self.candidate.progress.callbacks = progress.callbacks;
             if !result
                 .is_some_and(|value| matches!(self.values[value], Value::Closure { offset: 0, .. }))
             {
-                self.observed.forced = observed.forced;
-                self.observed.simplified_match = observed.simplified_match;
-                self.observed.expanded_match = observed.expanded_match;
+                self.candidate.observed.forced = observed.forced;
+                self.candidate.observed.simplified_match = observed.simplified_match;
+                self.candidate.observed.expanded_match = observed.expanded_match;
                 return Some(original);
             }
         }

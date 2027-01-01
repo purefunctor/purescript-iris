@@ -71,9 +71,9 @@ where
 
         if matches!(inputs, Inputs::Apply { .. })
             && self.strategy == Strategy::Worker
-            && self.shared.borrow().contains_key(&function)
+            && self.scratch.shared.contains_key(&function)
         {
-            self.progress.callbacks += 1;
+            self.candidate.progress.callbacks += 1;
         }
 
         self.evaluate(&inner, body)
@@ -117,7 +117,7 @@ where
                 let mut arguments = arguments.clone();
                 self.strict_arguments(&mut arguments, "field", lets)?;
                 value = self.values.alloc(Value::Construct { constructor, arguments });
-                self.progress.split_fields = true;
+                self.candidate.progress.split_fields = true;
             }
         }
 
@@ -145,7 +145,7 @@ where
         synthetic: bool,
     ) -> Option<ValueId> {
         self.enter()?;
-        let checkpoint = self.progress;
+        let checkpoint = self.candidate.progress;
         let result = self.apply_inner(function, &arguments, uncurried, synthetic);
         self.depth -= 1;
 
@@ -153,10 +153,10 @@ where
             return result;
         }
 
-        self.progress = checkpoint;
+        self.candidate.progress = checkpoint;
 
         if matches!(&self.values[function], Value::Closure { .. })
-            && self.shared.borrow().contains_key(&function)
+            && self.scratch.shared.contains_key(&function)
         {
             return None;
         }
@@ -210,7 +210,7 @@ where
                 let minimum = *minimum;
                 let result = self.apply_inner(*member, arguments, uncurried, synthetic)?;
                 if arguments.len() >= minimum {
-                    self.progress.preferred = true;
+                    self.candidate.progress.preferred = true;
                 } else if matches!(&self.values[result], Value::Closure { .. }) {
                     let hint = InlineHint::Preferred(minimum - arguments.len());
                     return Some(self.values.alloc(Value::Method { hint, member: result }));
@@ -233,22 +233,22 @@ where
                 }
 
                 let result = self.apply(*member, arguments.to_vec(), uncurried, synthetic)?;
-                self.observed.forced = true;
+                self.candidate.observed.forced = true;
                 return Some(result);
             }
             Value::Saved { original, inner: value } => {
                 let (original, value) = (*original, *value);
-                let callbacks = self.progress.callbacks;
+                let callbacks = self.candidate.progress.callbacks;
                 let result = self.apply_inner(value, arguments, uncurried, synthetic)?;
                 if let Value::Local { parameter, .. } = &self.values[original] {
-                    self.uses.borrow_mut().entry(parameter.id).or_default();
+                    self.scratch.uses.entry(parameter.id).or_default();
                 }
 
                 if let Value::Closure { patterns, offset, .. } = &self.values[value]
                     && let Some(parameters) = patterns.get(*offset..)
                     && arguments.len() >= parameters.len()
                 {
-                    self.progress.callbacks = callbacks + parameters.len();
+                    self.candidate.progress.callbacks = callbacks + parameters.len();
                 }
                 return Some(result);
             }
@@ -281,7 +281,7 @@ where
                             | KnownTerm::RecordUnsafeUnionUnsafeUnionFn
                     )
                 ) {
-                    self.observed.builder_seen = true;
+                    self.candidate.observed.builder_seen = true;
                 }
 
                 if self.strategy == Strategy::Builder {
@@ -338,7 +338,7 @@ where
                                 return None;
                             }
 
-                            self.qualified.push(value);
+                            self.candidate.qualified.push(value);
                         }
 
                         let call = self.apply(value, arguments.to_vec(), uncurried, synthetic)?;
@@ -441,7 +441,7 @@ where
             }
             Value::Primitive { operator } if !uncurried => {
                 let [left, right, remaining @ ..] = arguments else { return None };
-                self.progress.callbacks += 2;
+                self.candidate.progress.callbacks += 2;
                 (self.binary(*operator, *left, *right), remaining)
             }
             _ => return None,

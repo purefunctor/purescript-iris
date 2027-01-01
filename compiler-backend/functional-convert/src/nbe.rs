@@ -362,32 +362,84 @@ struct Observations {
     simplified_match: bool,
 }
 
+#[derive(Default)]
+struct Scratch {
+    fuel: Cell<usize>,
+    active: FxHashSet<GlobalId>,
+    shared: FxHashMap<ValueId, usize>,
+    uses: FxHashMap<LocalId, usize>,
+    aggregates: FxHashMap<LocalId, ValueId>,
+}
+
+impl Scratch {
+    fn tick(&self) -> Option<()> {
+        self.fuel.set(self.fuel.get().checked_sub(1)?);
+        Some(())
+    }
+
+    fn protect(&mut self, values: &Arena<Value>, value: ValueId, level: usize) -> Option<()> {
+        let mut mark = || {
+            self.tick()?;
+            let Entry::Vacant(entry) = self.shared.entry(value) else { return Some(false) };
+            entry.insert(level);
+            Some(true)
+        };
+
+        match &values[value] {
+            Value::Method { member, .. } => self.protect(values, *member, level)?,
+            Value::Saved { original, inner }
+                if !matches!(values[*original], Value::Local { .. }) && mark()? =>
+            {
+                self.protect(values, *inner, usize::MAX)?;
+            }
+            Value::Record { fields } | Value::Update { base: None, fields } if mark()? => {
+                for (_, field) in fields {
+                    self.protect(values, *field, level)?;
+                }
+            }
+            Value::Construct { arguments, .. } | Value::Array { items: arguments } if mark()? => {
+                for argument in arguments {
+                    self.protect(values, *argument, level)?;
+                }
+            }
+            Value::Closure { .. } | Value::Trivial | Value::Evidence { .. } => {
+                mark()?;
+            }
+            _ => (),
+        }
+
+        Some(())
+    }
+}
+
+#[derive(Default)]
+struct Candidate {
+    normal: Option<ValueId>,
+    next: u32,
+    detached: Vec<LocalId>,
+    qualified: Vec<ValueId>,
+    observed: Observations,
+    progress: Progress,
+}
+
 struct Evaluator<'a, 'c, Q> {
     context: &'a Context<'c, Q>,
     definitions: &'a Definitions<'a>,
+    values: &'a mut Arena<Value>,
+    scratch: &'a mut Scratch,
+    detached: &'a FxHashSet<LocalId>,
+    candidate: Candidate,
+
     strategy: Strategy,
     expand_matches: bool,
     propagate_facts: bool,
     recursive_worker: bool,
-    progress: Progress,
-    observed: Observations,
-
-    values: Arena<Value>,
-    aggregates: FxHashMap<LocalId, ValueId>,
-    detached: &'a FxHashSet<LocalId>,
-    new_detached: Vec<LocalId>,
-    qualified: Vec<ValueId>,
-    next: u32,
-    fuel: Cell<usize>,
-    depth: usize,
-    call_origin: Option<Origin>,
     reify_method: bool,
     ordering: Option<(GlobalId, PrimitiveType)>,
 
-    active: &'a RefCell<FxHashSet<GlobalId>>,
+    depth: usize,
     level: usize,
-    shared: &'a RefCell<FxHashMap<ValueId, usize>>,
-    uses: &'a RefCell<FxHashMap<LocalId, usize>>,
+    call_origin: Option<Origin>,
 }
 
 struct PendingExpression {
@@ -470,14 +522,12 @@ where
     visited.reset();
 
     let mut values = Arena::new();
-    let active = RefCell::default();
-    let shared = RefCell::default();
-    let uses = RefCell::default();
+    let mut scratch = Scratch::default();
     let mut captures = Vec::new();
     let mut detached = FxHashSet::default();
 
     while let Some(entry) = pending.pop() {
-        let PendingExpression { id, mut round, generated, position, .. } = entry;
+        let PendingExpression { id, mut round, position, .. } = entry;
 
         if !visited.insert(&context.storage, id) {
             continue;
@@ -514,77 +564,27 @@ where
                 break;
             }
 
-            let evaluate = |values, strategy, expand_matches, propagate_facts| {
-                let mut evaluator = Evaluator {
-                    values,
-                    context,
-                    definitions: &definitions,
-                    detached: &detached,
-                    new_detached: Vec::new(),
-                    qualified: Vec::new(),
-                    aggregates: FxHashMap::default(),
-                    strategy,
-                    expand_matches,
-                    propagate_facts,
-                    progress: Progress::default(),
-                    observed: Observations::default(),
-
-                    next: context.next_local,
-                    fuel: Cell::new(4096),
-                    depth: 0,
-                    call_origin: None,
-                    recursive_worker: entry.recursive_worker,
-                    reify_method: false,
-                    ordering: None,
-
-                    active: &active,
-                    level: 0,
-                    shared: &shared,
-                    uses: &uses,
-                };
-                let normal = evaluator.normal_form(id, round == 0, generated, position);
-                (evaluator, normal)
-            };
-
-            let attempt = |values, strategy| {
-                let (evaluator, normal) = evaluate(values, strategy, true, true);
-                if normal.is_none()
-                    && (evaluator.observed.folded_projection || evaluator.progress.split_fields)
-                {
-                    return evaluate(evaluator.values, strategy, true, false);
-                }
-
-                (evaluator, normal)
-            };
-
             values.clear();
-            let (mut evaluator, mut normal) = attempt(values, Strategy::Ordinary);
+            let mut evaluator = Evaluator {
+                context,
+                definitions: &definitions,
+                values: &mut values,
+                scratch: &mut scratch,
+                detached: &detached,
+                candidate: Candidate::default(),
+                strategy: Strategy::Ordinary,
+                expand_matches: true,
+                propagate_facts: true,
+                recursive_worker: entry.recursive_worker,
+                reify_method: false,
+                ordering: None,
+                depth: 0,
+                level: 0,
+                call_origin: None,
+            };
 
-            if normal.is_none() && evaluator.observed.expanded_match {
-                evaluator.values.clear();
-                (evaluator, normal) = evaluate(evaluator.values, Strategy::Ordinary, false, false);
-            }
-
-            for strategy in [Strategy::Worker, Strategy::Builder] {
-                let (candidate, result) = match strategy {
-                    Strategy::Worker if evaluator.observed.forced && round == 0 => {
-                        attempt(evaluator.values, strategy)
-                    }
-                    Strategy::Builder if evaluator.observed.builder_seen => {
-                        evaluate(evaluator.values, strategy, evaluator.expand_matches, true)
-                    }
-                    _ => continue,
-                };
-
-                if result.is_some()
-                    && (candidate.observed.merged_worker || candidate.progress.built_record)
-                {
-                    evaluator = candidate;
-                    normal = result;
-                } else {
-                    evaluator.values = candidate.values;
-                }
-            }
+            evaluator.select(&entry, round == 0);
+            let mut normal = evaluator.candidate.normal;
 
             if entry.callee
                 && let Some(value) = normal
@@ -602,12 +602,10 @@ where
                 return Err(error.into());
             }
 
-            values = evaluator.values;
             let Some(normal) = normal else { break };
-
-            let next_local = evaluator.next;
-            detached.extend(evaluator.new_detached);
-            context.next_local = next_local;
+            let candidate = evaluator.candidate;
+            detached.extend(candidate.detached);
+            context.next_local = candidate.next;
 
             let origin = context.storage[id].origin;
             let replacement = context.with_origin(origin, |ctx| emit(ctx, &values, normal))?;
@@ -686,13 +684,8 @@ where
         module.map_or(&self.context.storage, |module| &module.storage)
     }
 
-    fn tick(&self) -> Option<()> {
-        self.fuel.set(self.fuel.get().checked_sub(1)?);
-        Some(())
-    }
-
     fn enter(&mut self) -> Option<()> {
-        self.tick()?;
+        self.scratch.tick()?;
         if self.depth >= 48 {
             return None;
         }
@@ -702,7 +695,7 @@ where
     }
 
     fn reduce(&mut self, value: ValueId) -> ValueId {
-        self.progress.reductions += 1;
+        self.candidate.progress.reductions += 1;
         value
     }
 
@@ -712,8 +705,8 @@ where
     }
 
     fn fresh(&mut self, name: SmolStr, representation: Representation) -> Option<Parameter> {
-        let id = self.next;
-        self.next = id.checked_add(1)?;
+        let id = self.candidate.next;
+        self.candidate.next = id.checked_add(1)?;
         Some(Parameter { id: LocalId(id), name, representation })
     }
 
@@ -802,7 +795,7 @@ where
 
         match hint {
             Some(InlineHint::Explicit(minimum)) if arity < minimum => return None,
-            Some(InlineHint::Explicit(_)) => self.observed.forced = true,
+            Some(InlineHint::Explicit(_)) => self.candidate.observed.forced = true,
             _ if self.strategy == Strategy::Worker
                 && arity > 0
                 && !matches!(
@@ -813,7 +806,7 @@ where
                 return None;
             }
             Some(InlineHint::Preferred(minimum)) if arity >= minimum => {
-                self.progress.preferred = true
+                self.candidate.progress.preferred = true
             }
             _ => (),
         }
@@ -848,7 +841,7 @@ where
         let mut record = value;
         for depth in self.depth..48 {
             let Value::Global { global: target } = &self.values[record] else { break };
-            if self.tick().is_none() {
+            if self.scratch.tick().is_none() {
                 return value;
             }
 
@@ -970,11 +963,11 @@ where
                         ExpressionKind::Record { .. } | ExpressionKind::Construct { .. }
                     ) =>
             {
-                if !self.active.borrow_mut().insert(global.id) {
+                if !self.scratch.active.insert(global.id) {
                     return None;
                 }
                 let result = self.evaluate(&environment, root);
-                self.active.borrow_mut().remove(&global.id);
+                self.scratch.active.remove(&global.id);
                 result?
             }
             _ => return None,
@@ -988,7 +981,7 @@ where
                 }
 
                 if matches!(&self.values[*member], Value::Global { .. }) && self.stable(*member) {
-                    self.observed.forced = true;
+                    self.candidate.observed.forced = true;
                     return Some(*member);
                 }
             }
@@ -1020,60 +1013,9 @@ where
             _ => result,
         };
         let result = self.methods(global, &[], result);
-        self.protect(result, usize::MAX)?;
+        self.scratch.protect(self.values, result, usize::MAX)?;
 
         Some(result)
-    }
-
-    fn protect(&self, value: ValueId, level: usize) -> Option<()> {
-        if let Value::Method { member, .. } = &self.values[value] {
-            return self.protect(*member, level);
-        }
-
-        if let Value::Saved { original, .. } = &self.values[value]
-            && matches!(&self.values[*original], Value::Local { .. })
-        {
-            return Some(());
-        }
-
-        if !matches!(
-            &self.values[value],
-            Value::Saved { .. }
-                | Value::Closure { .. }
-                | Value::Construct { .. }
-                | Value::Array { .. }
-                | Value::Record { .. }
-                | Value::Update { base: None, .. }
-                | Value::Trivial
-                | Value::Evidence { .. }
-        ) {
-            return Some(());
-        }
-
-        self.tick()?;
-        let mut shared = self.shared.borrow_mut();
-        let Entry::Vacant(entry) = shared.entry(value) else {
-            return Some(());
-        };
-        entry.insert(level);
-        drop(shared);
-
-        match &self.values[value] {
-            Value::Record { fields } | Value::Update { base: None, fields } => {
-                for (_, item) in fields {
-                    self.protect(*item, level)?;
-                }
-            }
-            Value::Construct { arguments, .. } | Value::Array { items: arguments } => {
-                for item in arguments {
-                    self.protect(*item, level)?;
-                }
-            }
-            Value::Saved { inner, .. } => self.protect(*inner, usize::MAX)?,
-            _ => (),
-        }
-
-        Some(())
     }
 
     fn adapter_call(&self, value: ValueId) -> Option<(&[ValueId], usize, bool)> {
@@ -1150,12 +1092,12 @@ where
         }
 
         if let Value::Local { parameter, .. } = &self.values[callback] {
-            self.new_detached.push(parameter.id);
+            self.candidate.detached.push(parameter.id);
         }
     }
 
     fn stable(&self, value: ValueId) -> bool {
-        let shared = || self.shared.borrow().contains_key(&value);
+        let shared = || self.scratch.shared.contains_key(&value);
         match &self.values[value] {
             Value::Literal { .. }
             | Value::Local { .. }
@@ -1222,7 +1164,7 @@ where
         }
 
         if self.stable(value) {
-            self.protect(value, self.level)?;
+            self.scratch.protect(self.values, value, self.level)?;
             return Some(value);
         }
 
@@ -1235,7 +1177,7 @@ where
             let mut members = fields.to_vec();
             self.strict_fields(&mut members, origin, lets)?;
             let record = self.values.alloc(Value::Record { fields: members });
-            self.protect(record, self.level)?;
+            self.scratch.protect(self.values, record, self.level)?;
             return Some(record);
         }
 
@@ -1254,7 +1196,7 @@ where
         if self.propagate_facts
             && matches!(self.values[value], Value::Array { .. } | Value::Record { .. })
         {
-            self.aggregates.insert(parameter.id, value);
+            self.scratch.aggregates.insert(parameter.id, value);
         }
 
         let local = self.reflect(&parameter);
@@ -1264,7 +1206,7 @@ where
 
     fn array_items(&self, value: ValueId) -> Option<&[ValueId]> {
         let known = match &self.values[value] {
-            Value::Local { parameter, .. } => *self.aggregates.get(&parameter.id)?,
+            Value::Local { parameter, .. } => *self.scratch.aggregates.get(&parameter.id)?,
             Value::Array { .. } if self.stable(value) => value,
             _ => return None,
         };
