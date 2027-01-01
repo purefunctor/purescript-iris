@@ -126,7 +126,7 @@ source: tests-integration/src/fixtures.rs
 
 @export mapped = true
 
-@export folded = foldMap foldableList monoidString showIntImpl (Cons 3 (Cons 8 Nil))
+@export folded = "38"
 
 @export traversed = eq (eqMaybe (eqList eqInt))
   (traverse traversableList applicativeMaybe

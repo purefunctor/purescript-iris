@@ -7,16 +7,12 @@ function iris.entry() -> Uniform entry
 
 function Main.main() -> Uniform
   b0():
-    v0: Int = 8
-    v1: Heap = foreign Data_Show__showIntImpl(v0)
-    v2: Uniform = foreign Effect_Console__log(v1) unwind [v1]
+    v0: Heap = constant 0
+    v1: Uniform = foreign Effect_Console__log(v0)
     drop v1
-    drop v2
-    v3: Int = -2
-    v4: Heap = foreign Data_Show__showIntImpl(v3)
-    v5: Uniform = foreign Effect_Console__log(v4) unwind [v4]
-    drop v4
-    return v5
+    v2: Heap = constant 1
+    v3: Uniform = foreign Effect_Console__log(v2)
+    return v3
 
 
 -- stdout
@@ -24,4 +20,4 @@ function Main.main() -> Uniform
 -2
 
 -- statistics
-allocations=2 reuses=0 peak_bytes=24 immortal_bytes=0 live_bytes=0 live_objects=0
+allocations=0 reuses=0 peak_bytes=0 immortal_bytes=0 live_bytes=0 live_objects=0

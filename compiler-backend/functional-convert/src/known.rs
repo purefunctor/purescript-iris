@@ -1,6 +1,8 @@
 use building_types::QueryResult;
 use files::FileId;
-use functional::tree::{ExpressionId, ExpressionKind, Global, GlobalId, InstanceIdentity};
+use functional::tree::{
+    ExpressionId, ExpressionKind, Global, GlobalId, InstanceIdentity, PrimitiveType,
+};
 use indexing::{IndexedTermItemKind, InstanceId, InstanceSourceItemId, TermItemId, TypeItemId};
 use itertools::Itertools;
 use rustc_hash::FxHashMap;
@@ -119,6 +121,8 @@ pub(super) enum KnownTerm {
     DataSemigroupConcatArray,
     DataSemiringAdd,
     DataSemiringMul,
+    DataShow(PrimitiveType),
+    DataShowArray,
     DataStringCodePointsToCodePointArray,
     EffectForE,
     EffectForeachE,
@@ -232,6 +236,11 @@ const KNOWN_TERMS: &[(&str, &str, KnownTerm)] = &[
     ("Data.Semigroup", "concatArray", KnownTerm::DataSemigroupConcatArray),
     ("Data.Semiring", "add", KnownTerm::DataSemiringAdd),
     ("Data.Semiring", "mul", KnownTerm::DataSemiringMul),
+    ("Data.Show", "showArrayImpl", KnownTerm::DataShowArray),
+    ("Data.Show", "showCharImpl", KnownTerm::DataShow(PrimitiveType::Char)),
+    ("Data.Show", "showIntImpl", KnownTerm::DataShow(PrimitiveType::Integer)),
+    ("Data.Show", "showNumberImpl", KnownTerm::DataShow(PrimitiveType::Number)),
+    ("Data.Show", "showStringImpl", KnownTerm::DataShow(PrimitiveType::String)),
     ("Data.String.CodePoints", "toCodePointArray", KnownTerm::DataStringCodePointsToCodePointArray),
     ("Effect", "forE", KnownTerm::EffectForE),
     ("Effect", "foreachE", KnownTerm::EffectForeachE),
@@ -333,7 +342,9 @@ impl KnownTerm {
         match self {
             KnownTerm::DataBoundedBottomChar
             | KnownTerm::DataBoundedTopChar
-            | KnownTerm::DataEnumToCharCode => matches!(kind, IndexedTermItemKind::Foreign { .. }),
+            | KnownTerm::DataEnumToCharCode
+            | KnownTerm::DataShow(_)
+            | KnownTerm::DataShowArray => matches!(kind, IndexedTermItemKind::Foreign { .. }),
             _ if self.is_class_member() => matches!(kind, IndexedTermItemKind::ClassMember { .. }),
             _ => true,
         }

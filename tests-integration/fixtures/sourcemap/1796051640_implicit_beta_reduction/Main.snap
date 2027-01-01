@@ -3,7 +3,7 @@ source: tests-integration/src/fixtures.rs
 ---
  1 | import * as Data_Show from "../Data.Show/index.js";
    | ^ 3:1 import Prelude
- 2 | import { showArrayImpl as Data_Show_showArrayImpl, showIntImpl as Data_Show_showIntImpl } from "../Data.Show/foreign.js";
+ 2 | import { showArrayImpl as Data_Show_showArrayImpl } from "../Data.Show/foreign.js";
    | ^ 3:1 import Prelude
  3 | export function open(showADict) {
    | ^ 14:1 open value =
@@ -33,8 +33,6 @@ source: tests-integration/src/fixtures.rs
    |   ^ 14:1 open value =
  9 | }
    | ^ 14:1 open value =
-10 | export const once = Data_Show_showIntImpl(1 | 0);
+10 | export const once = "1";
    | ^ 6:1 once =
    |                     ^ 11:5 render 1
-   |                                           ^ 11:12 1
-   |                                                ^ 11:5 render 1

@@ -14,11 +14,11 @@ source: tests-integration/src/fixtures.rs
   \prefix%6:Heap value%8:Uniform ->
     string.append prefix%6:Heap (show showADict%7:Heap value%8:Uniform)
 
-@export direct = string.append "value=" (showIntImpl 42)
+@export direct = "value=42"
 
 @export applied = after "partial=" showInt
 
-@export dictionaryFirst = string.append "before=" (showIntImpl 17)
+@export dictionaryFirst = "before=17"
 
 @export eta = after
 
@@ -39,6 +39,6 @@ source: tests-integration/src/fixtures.rs
           then show showADict%17:Heap value%18:Uniform
           else "different"
 
-@export local = string.append "local=" (showIntImpl 13)
+@export local = "local=13"
 
 categoryFunctionDictIdentity = identity categoryFn

@@ -13,9 +13,37 @@ use crate::known::KnownInstance;
 use crate::normalize::apply::Spine;
 use crate::normalize::{Evaluator, InlineHint, KnownTerm, Strategy, Value, ValueId, known};
 
+const STRING_LIMIT: usize = 256;
+
 pub struct OrderingOperand {
     pub operand: PrimitiveType,
     pub minimum: usize,
+}
+
+fn show_literal(operand: PrimitiveType, value: &Value) -> Option<String> {
+    let Value::Literal { literal, .. } = value else { return None };
+
+    match (operand, literal) {
+        (PrimitiveType::Integer, Literal::Integer(integer)) => Some(integer.to_string()),
+        (PrimitiveType::Number, Literal::Number(text)) => {
+            let number = text.parse::<f64>().ok()?;
+            let integer = number as i32;
+            (number == f64::from(integer)).then(|| format!("{integer}.0"))
+        }
+        (PrimitiveType::Char, Literal::Char(c))
+            if c.len_utf16() == 1 && !c.is_control() && !matches!(c, '\'' | '\\') =>
+        {
+            Some(format!("'{c}'"))
+        }
+        (PrimitiveType::String, Literal::String(string))
+            if string.as_utf16().len() + 2 <= STRING_LIMIT =>
+        {
+            let text = string.to_utf8().ok()?;
+            let escape = |c: char| c.is_control() || matches!(c, '"' | '\\');
+            (!text.contains(escape)).then(|| format!("\"{text}\""))
+        }
+        _ => None,
+    }
 }
 
 pub fn field_value(fields: &[(Field, ValueId)], field: &Field) -> Option<ValueId> {
@@ -382,14 +410,19 @@ where
                 Some(self.unary(UnaryOperator::ArrayLength, *value))
             }
             (KnownTerm::DataEnumToCharCode, [value]) => {
-                let directives = self.definitions.directives;
-                let (_, module) = self.definitions.resolve(self.context, global.id)?;
-                let hint = directives.hint(module.map(AsRef::as_ref), global);
-                if matches!(hint, Some(InlineHint::Explicit(minimum)) if minimum > 1) {
-                    return None;
-                }
-
+                self.permit_fold(global, 1)?;
                 let literal = Literal::Integer(self.char_code(*value)?.into());
+                Some(self.values.alloc(Value::Literal { literal, origin: self.call_origin }))
+            }
+            (KnownTerm::DataShow(operand), [value]) => {
+                self.permit_fold(global, 1)?;
+                let text = show_literal(operand, &self.values[*value])?;
+                let literal = Literal::String(text.into());
+                Some(self.values.alloc(Value::Literal { literal, origin: self.call_origin }))
+            }
+            (KnownTerm::DataShowArray, [display, array]) => {
+                self.permit_fold(global, 2)?;
+                let literal = self.show_array(*display, *array)?;
                 Some(self.values.alloc(Value::Literal { literal, origin: self.call_origin }))
             }
             (KnownTerm::DataArrayUnsafeIndex, [evidence, array, index])
@@ -427,6 +460,35 @@ where
         }
     }
 
+    fn permit_fold(&mut self, global: &Global, arity: usize) -> Option<()> {
+        let directives = self.definitions.directives;
+        let (_, module) = self.definitions.resolve(self.context, global.id)?;
+        let hint = directives.hint(module.map(AsRef::as_ref), global);
+        (!matches!(hint, Some(InlineHint::Explicit(minimum)) if minimum > arity)).then_some(())
+    }
+
+    fn show_array(&mut self, display: ValueId, array: ValueId) -> Option<Literal> {
+        let Value::Global { global } = &self.values[display] else { return None };
+        let KnownTerm::DataShow(operand) = self.known_term(global)? else { return None };
+        self.permit_fold(&global.clone(), 1)?;
+
+        let Value::Array { items } = &self.values[known(self.values, array)] else { return None };
+        let mut text = vec![b'[' as u16];
+        for (index, &item) in items.iter().enumerate() {
+            if index > 0 {
+                text.push(b',' as u16);
+            }
+
+            text.extend(show_literal(operand, &self.values[item])?.encode_utf16());
+            if text.len() >= STRING_LIMIT {
+                return None;
+            }
+        }
+        text.push(b']' as u16);
+
+        Some(Literal::String(lowering::StringLiteral::from_utf16(text)))
+    }
+
     fn char_code(&mut self, mut value: ValueId) -> Option<u16> {
         if let Value::Global { global } = &self.values[value]
             && matches!(global.id, GlobalId::Generated(..))
@@ -435,7 +497,7 @@ where
         }
 
         match &self.values[known(self.values, value)] {
-            Value::Literal { literal: Literal::Char(value), .. } => u16::try_from(*value).ok(),
+            Value::Literal { literal: Literal::Char(c), .. } => u16::try_from(*c).ok(),
             Value::Global { global } => match self.known_term(global)? {
                 KnownTerm::DataBoundedBottomChar => Some(0),
                 KnownTerm::DataBoundedTopChar => Some(u16::MAX),
@@ -541,7 +603,7 @@ where
                     Some(Literal::Boolean(*a || *b))
                 }
                 (BinaryOperator::StringAppend, Literal::String(a), Literal::String(b))
-                    if a.as_utf16().len() + b.as_utf16().len() <= 256 =>
+                    if a.as_utf16().len() + b.as_utf16().len() <= STRING_LIMIT =>
                 {
                     Some(Literal::String(a.append(b)))
                 }
