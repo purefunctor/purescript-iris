@@ -6,19 +6,17 @@ source: tests-integration/src/fixtures.rs
 @export choose = \read%7:Heap -> [read%7:Heap 2, read%7:Heap 4]
 
 @export lookupShared = \read%9:Heap ->
-  let
-    values%8:Heap = [read%9:Heap 8, 11, read%9:Heap 19]
-  in [index values%8:Heap -1, index values%8:Heap 1, index values%8:Heap 2, index values%8:Heap 3]
+  [Nothing, Just 11, index [read%9:Heap 8, 11, read%9:Heap 19] 2, Nothing]
 
 @export miss = \read%11:Heap ->
   let
-    values%10:Heap = [read%11:Heap 4, read%11:Heap 7]
-  in index values%10:Heap 2
+    values%12:Heap = [read%11:Heap 4, read%11:Heap 7]
+  in Nothing
 
 @export inner = [3, 5, 7]
 
 @export outer = [[1], inner]
 
-@export selected = index outer 1
+@export selected = Just inner
 
-@export size = map functorMaybe length (index outer 1)
+@export size = Just 3

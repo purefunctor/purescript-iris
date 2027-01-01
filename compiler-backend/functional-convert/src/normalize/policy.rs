@@ -379,6 +379,16 @@ where
             let root = match declaration.kind {
                 DeclarationKind::Value(root) => root,
                 _ if arity == 0 => continue,
+                DeclarationKind::Foreign { .. } => {
+                    let name = &declaration.global.item_name;
+                    let result = self.context.queries.foreign_binding(file(id), name);
+                    let binding =
+                        result.map_err(|error| self.definitions.error = Some(error)).ok()?;
+                    if binding.stable && arity <= binding.pure_prefix {
+                        continue;
+                    }
+                    return None;
+                }
                 _ => return None,
             };
 
