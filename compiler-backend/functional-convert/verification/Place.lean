@@ -411,6 +411,33 @@ theorem apply_let_sound (x : Local) (r : Tm x.1) {α β : Ty} (f : Tm (.arr α �
   simp only [eval, bind_assoc, detached, eval_set w a ρ _ fresh]
   rfl
 
+def lets {τ : Ty} : List ((x : Local) × Tm x.1) → Tm τ → Tm τ
+  | [], t => t
+  | ⟨x, p⟩ :: ps, t => .letE x.2 p (lets ps t)
+
+theorem split_pair_sound (ps : List ((x : Local) × Tm x.1)) {α β τ : Ty} (l : Tm α) (r : Tm β)
+    (a b : Nat) (body : Tm τ) (ρ : Env M) (fresh : (α, a) ∉ r.locals)
+    (unused : ∀ p ∈ ps, p.1 ∉ body.locals) :
+    (eval w ρ (lets ps (.pair l r)) >>= fun uv =>
+      eval w ((ρ.set (α, a) uv.1).set (β, b) uv.2) body) =
+      eval w ρ (lets ps (.letE a l (.letE b r body))) := by
+  suffices ∀ ρ σ : Env M, (∀ z ∈ body.locals, σ z = ρ z) →
+      (eval w ρ (lets ps (.pair l r)) >>= fun uv =>
+        eval w ((σ.set (α, a) uv.1).set (β, b) uv.2) body) =
+        eval w ρ (lets ps (.letE a l (.letE b r body))) from this ρ ρ fun _ _ => rfl
+  induction ps with
+  | nil =>
+    intro ρ σ h
+    simp only [lets, eval, bind_assoc, pure_bind, eval_set w r ρ _ fresh]
+    congr 1; funext u; congr 1; funext v
+    exact eval_agree w body (Env.set_agree (Env.set_agree h))
+  | cons p ps ih =>
+    intro ρ σ h
+    simp only [lets, eval, bind_assoc]
+    congr 1; funext v
+    exact ih (fun q hq => unused q (List.mem_cons_of_mem _ hq)) _ _ fun z hz =>
+      (h z hz).trans (Env.set_other ρ v fun e => unused p (List.mem_cons_self ..) (e ▸ hz)).symm
+
 theorem quote_sound {τ : Ty} (t : Tm τ) : ∀ ρ : Env M, eval w ρ (quote t) = eval w ρ t := by
   induction t with
   | app f a ihf iha =>
@@ -492,6 +519,12 @@ example : quote (.letE 0 (fail (.int 5)) (.int 1)) =
 
 example : quote (.letE 0 (.add y (.int 1)) (.pair x (.lam (α := .int) 4 x))) =
     .letE 0 (.add y (.int 1)) (.pair x (.lam 4 x)) := rfl
+
+example : trace (.letE 0 (call 1 y) (.letE 4 (fail x) (.letE 5 (call 2 x) (.int 1)))) ≠
+    trace (.letE 0 (call 1 y) (.int 1)) := by decide
+
+example : trace (.letE 0 (call 1 y) (.letE 2 (method x) (.letE 5 (call 2 x) (.app f y)))) ≠
+    trace (.letE 0 (call 1 y) (.letE 5 (call 2 x) (.app (method x) y))) := by decide
 
 def differs (x : Local) (r : Tm x.1) {τ : Ty} (b : Tm τ) : Prop :=
   trace (subst x r b) ≠ trace (.letE x.2 r b)
