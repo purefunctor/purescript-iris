@@ -1,3 +1,4 @@
+import "../Data.Unit/index.js";
 export function count(step) {
   const loop = (i) => {
     return (n) => {
@@ -9,5 +10,19 @@ export function count(step) {
 export function twice(f) {
   return (x) => {
     return f(f(x));
+  };
+}
+export function countWhile(ops) {
+  return (step) => {
+    const loop = (i) => {
+      return (n) => {
+        if (ops.test(i)) {
+          return step(i)(($unit) => n)((next) => loop(next)(n + (1 | 0) | 0));
+        } else {
+          return n;
+        }
+      };
+    };
+    return loop(0 | 0)(0 | 0);
   };
 }

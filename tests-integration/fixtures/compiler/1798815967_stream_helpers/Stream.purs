@@ -1,4 +1,5 @@
 -- @inline export count arity=1
+-- @inline export countWhile arity=2
 module Stream where
 
 import Prelude
@@ -11,3 +12,7 @@ count step =
 
 twice :: forall a. (a -> a) -> a -> a
 twice f x = f (f x)
+
+countWhile :: { test :: Int -> Boolean } -> (Int -> (Unit -> Int) -> (Int -> Int) -> Int) -> Int
+countWhile ops step = count \i done yield ->
+  if ops.test i then step i done yield else done unit

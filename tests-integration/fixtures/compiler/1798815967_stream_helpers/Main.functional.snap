@@ -3,26 +3,54 @@ source: tests-integration/src/fixtures.rs
 ---
 @export advance = \next%5:Heap limit%3:Unboxed(Int) ->
   let
-    rec loop%16:Heap = \i%17:Unboxed(Int) n%18:Unboxed(Int) ->
-      if integer.greater_than_or_equal i%17:Unboxed(Int) limit%3:Unboxed(Int)
-        then n%18:Unboxed(Int)
+    rec loop%37:Heap = \i%38:Unboxed(Int) n%39:Unboxed(Int) ->
+      if integer.greater_than_or_equal i%38:Unboxed(Int) limit%3:Unboxed(Int)
+        then n%39:Unboxed(Int)
         else let
-          $b%19:Uniform = integer.add i%17:Unboxed(Int) 1
-        in loop%16:Heap
-          (case next%5:Heap i%17:Unboxed(Int) of
+          $b%40:Uniform = integer.add i%38:Unboxed(Int) 1
+        in loop%37:Heap
+          (case next%5:Heap i%38:Unboxed(Int) of
             Nothing ->
-              $b%19:Uniform
-            Just a%21:Uniform ->
-              integer.add a%21:Uniform i%17:Unboxed(Int))
-          (integer.add n%18:Unboxed(Int) 1)
-  in loop%16:Heap 0 0
+              $b%40:Uniform
+            Just a%42:Uniform ->
+              integer.add a%42:Uniform i%38:Unboxed(Int))
+          (integer.add n%39:Unboxed(Int) 1)
+  in loop%37:Heap 0 0
 
 @export doubleStep = \input%10:Heap limit%9:Unboxed(Int) ->
   let
-    rec loop%11:Heap = \i%12:Unboxed(Int) n%13:Unboxed(Int) ->
-      if integer.greater_than_or_equal i%12:Unboxed(Int) limit%9:Unboxed(Int)
-        then n%13:Unboxed(Int)
+    rec loop%32:Heap = \i%33:Unboxed(Int) n%34:Unboxed(Int) ->
+      if integer.greater_than_or_equal i%33:Unboxed(Int) limit%9:Unboxed(Int)
+        then n%34:Unboxed(Int)
         else let
-          f%14:Heap = input%10:Heap.step
-        in loop%11:Heap (f%14:Heap (f%14:Heap i%12:Unboxed(Int))) (integer.add n%13:Unboxed(Int) 1)
-  in loop%11:Heap 0 0
+          f%35:Heap = input%10:Heap.step
+        in loop%32:Heap (f%35:Heap (f%35:Heap i%33:Unboxed(Int))) (integer.add n%34:Unboxed(Int) 1)
+  in loop%32:Heap 0 0
+
+@export shared = \test%11:Heap limit%15:Unboxed(Int) ->
+  countWhile { test: test%11:Heap }
+    (\i%12:Unboxed(Int) done%13:Heap yield%14:Heap ->
+      if integer.greater_than_or_equal i%12:Unboxed(Int) limit%15:Unboxed(Int)
+        then done%13:Heap unit
+        else yield%14:Heap (integer.add i%12:Unboxed(Int) 1))
+
+@export fresh = \test%21:Heap limit%19:Unboxed(Int) ->
+  let
+    rec loop%28:Heap = \i%29:Unboxed(Int) n%30:Unboxed(Int) ->
+      if boolean.and (integer.less_than i%29:Unboxed(Int) limit%19:Unboxed(Int)) (test%21:Heap
+        i%29:Unboxed(Int))
+        then loop%28:Heap (integer.add i%29:Unboxed(Int) 1) (integer.add n%30:Unboxed(Int) 1)
+        else n%30:Unboxed(Int)
+  in loop%28:Heap 0 0
+
+@export guarded = \test%25:Heap limit%27:Unboxed(Int) ->
+  count
+    (\i%22:Unboxed(Int) done%23:Heap yield%24:Heap ->
+      case { test: test%25:Heap } of
+        ops%26:Heap ->
+          | integer.less_than i%22:Unboxed(Int) limit%27:Unboxed(Int) ->
+            if ops%26:Heap.test i%22:Unboxed(Int)
+              then yield%24:Heap (integer.add i%22:Unboxed(Int) 1)
+              else done%23:Heap unit
+        _ ->
+          done%23:Heap unit)
