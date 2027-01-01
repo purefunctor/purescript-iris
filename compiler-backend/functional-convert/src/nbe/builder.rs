@@ -9,8 +9,8 @@ fn position(fields: &[(Field, ValueId)], name: &str) -> Option<usize> {
 }
 
 fn set_field(fields: &mut Fields, field: Field, value: ValueId) {
-    match position(fields, &field.name) {
-        Some(index) => fields[index].1 = value,
+    match fields.iter_mut().find(|(key, _)| key.name == field.name) {
+        Some((_, current)) => *current = value,
         None => fields.push((field, value)),
     }
 }
@@ -30,12 +30,7 @@ where
 
         let start = match source {
             None => self.values.alloc(Value::Update { base: None, fields: Vec::new() }),
-            Some((record, _))
-                if matches!(
-                    self.values[record],
-                    Value::Record { .. } | Value::Update { base: None, .. }
-                ) =>
-            {
+            Some((record, _)) if self.values[record].fields().is_some() => {
                 let fields = self.record_fields(record, &mut lets)?;
                 self.values.alloc(Value::Update { base: None, fields })
             }
@@ -54,22 +49,13 @@ where
     }
 
     fn record_fields(&mut self, record: ValueId, lets: &mut Vec<LocalBinding>) -> Option<Fields> {
-        let (Value::Record { fields } | Value::Update { base: None, fields }) =
-            &self.values[record]
-        else {
+        let fields = self.values[record].fields()?;
+        if position(fields, "__proto__").is_some() {
             return None;
-        };
-
-        let mut fields = fields.clone();
-        for (field, value) in &mut fields {
-            if field.name == "__proto__" {
-                return None;
-            }
-
-            *value =
-                self.strict(*value, &field.name, Representation::Uniform, self.call_origin, lets)?;
         }
 
+        let mut fields = fields.to_vec();
+        self.strict_fields(&mut fields, self.call_origin, lets)?;
         Some(fields)
     }
 
@@ -98,7 +84,10 @@ where
             (KnownTerm::RecordBuilderUnsafeInsert, [value]) => *value,
             (KnownTerm::RecordBuilderUnsafeModify, [function]) => {
                 let current = match &fields {
-                    Some(fields) => fields[position(fields, &field.name)?].1,
+                    Some(fields) => {
+                        let (_, value) = fields.iter().find(|(key, _)| key.name == field.name)?;
+                        *value
+                    }
                     None => self.project(record, &field)?,
                 };
 

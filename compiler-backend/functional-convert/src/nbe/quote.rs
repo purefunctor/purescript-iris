@@ -91,11 +91,10 @@ where
             return;
         };
 
-        let local = |value, id| matches!(&self.values[value], Value::Local { parameter, .. } if parameter.id == id);
         let target = binding.parameter.id;
         let uses = &mut self.scratch.uses;
-        if !local(*function, target)
-            || !local(*initial, state.id)
+        if !self.values[*function].is_local(target)
+            || !self.values[*initial].is_local(state.id)
             || state.representation != next.representation
             || uses.get(&state.id) != Some(&1)
         {
@@ -110,7 +109,7 @@ where
                 Value::Case { arms, .. } => pending.extend(arms.iter().map(|(_, body, _)| *body)),
                 Value::Let { body, .. } => pending.push(*body),
                 Value::Call { function, arguments, uncurried: false, .. }
-                    if local(*function, target) && arguments.len() == 1 =>
+                    if self.values[*function].is_local(target) && arguments.len() == 1 =>
                 {
                     calls.push(id);
                 }

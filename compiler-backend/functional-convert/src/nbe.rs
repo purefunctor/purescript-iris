@@ -26,6 +26,7 @@ use functional::tree::{
     Origin, Parameter, PatternId, PrimitiveType, Representation, Storage, SynthesizedEvidence,
     UnaryOperator,
 };
+use itertools::Either;
 use la_arena::{Arena, Idx};
 use rustc_hash::{FxHashMap, FxHashSet};
 use smol_str::SmolStr;
@@ -223,11 +224,31 @@ enum Value {
 }
 
 impl Value {
+    fn is_local(&self, id: LocalId) -> bool {
+        matches!(self, Value::Local { parameter, .. } if parameter.id == id)
+    }
+
+    fn elements(&self) -> Option<impl Iterator<Item = &ValueId>> {
+        match self {
+            Value::Array { items } | Value::Construct { arguments: items, .. } => {
+                Some(Either::Left(items.iter()))
+            }
+            _ => Some(Either::Right(self.fields()?.iter().map(|(_, value)| value))),
+        }
+    }
+
     fn dictionary(&self) -> Option<&[(Field, ValueId)]> {
         let Value::Record { fields } = self else { return None };
         let member =
             fields.iter().any(|(field, _)| matches!(field.identity, FieldIdentity::Member(..)));
         member.then_some(fields)
+    }
+
+    fn fields(&self) -> Option<&[(Field, ValueId)]> {
+        match self {
+            Value::Record { fields } | Value::Update { base: None, fields } => Some(fields),
+            _ => None,
+        }
     }
 }
 
@@ -298,24 +319,23 @@ impl Scratch {
         };
 
         match &values[value] {
-            Value::Method { member, .. } => self.protect(values, *member, level)?,
-            Value::Saved { original, inner }
-                if !matches!(values[*original], Value::Local { .. }) && mark()? =>
-            {
-                self.protect(values, *inner, usize::MAX)?;
-            }
-            Value::Record { fields } | Value::Update { base: None, fields } if mark()? => {
-                for (_, field) in fields {
-                    self.protect(values, *field, level)?;
-                }
-            }
-            Value::Construct { arguments, .. } | Value::Array { items: arguments } if mark()? => {
-                for argument in arguments {
-                    self.protect(values, *argument, level)?;
+            Value::Method { member, .. } => return self.protect(values, *member, level),
+            Value::Saved { original, inner } => {
+                if !matches!(values[*original], Value::Local { .. }) && mark()? {
+                    self.protect(values, *inner, usize::MAX)?;
                 }
             }
             Value::Closure { .. } | Value::Trivial | Value::Evidence { .. } => {
                 mark()?;
+            }
+            aggregate if let Some(elements) = aggregate.elements() => {
+                if !mark()? {
+                    return Some(());
+                }
+
+                for &element in elements {
+                    self.protect(values, element, level)?;
+                }
             }
             _ => (),
         }
@@ -658,16 +678,10 @@ where
             }
             Value::Saved { .. } => true,
             Value::Method { member, .. } => self.stable(*member),
-            Value::Update { base: None, fields } if self.strategy == Strategy::Builder => {
-                shared() || fields.iter().all(|(_, value)| self.stable(*value))
-            }
-            Value::Record { fields } => {
-                shared() || fields.iter().all(|(_, value)| self.stable(*value))
-            }
-            Value::Construct { arguments, .. } | Value::Array { items: arguments } => {
-                shared() || arguments.iter().all(|value| self.stable(*value))
-            }
-            _ => false,
+            Value::Update { .. } if self.strategy != Strategy::Builder => false,
+            aggregate => aggregate.elements().is_some_and(|mut elements| {
+                shared() || elements.all(|&element| self.stable(element))
+            }),
         }
     }
 

@@ -3,7 +3,7 @@ use functional::tree::{BinaryOperator, ExpressionKind};
 use crate::nbe::quote::Cost;
 use crate::nbe::{Evaluator, LocalBinding, Value, ValueId, file};
 
-enum Demand {
+enum Placement {
     Substitute(ValueId),
     Detach(ValueId),
     Keep,
@@ -22,7 +22,7 @@ where
         depth: usize,
     ) -> Option<ValueId> {
         let local = binding.parameter.id;
-        if matches!(&self.values[body], Value::Local { parameter, .. } if parameter.id == local) {
+        if self.values[body].is_local(local) {
             return self.quote(binding.value, score, depth);
         }
 
@@ -43,13 +43,13 @@ where
         };
 
         let callee = callee && !self.candidate.detached.contains(&local);
-        let demand = if self.scratch.uses.get(&local) == Some(&1) {
+        let placement = if self.scratch.uses.get(&local) == Some(&1) {
             self.walk(&binding, body, callee, score.structure - start <= 32)
         } else {
-            Demand::Keep
+            Placement::Keep
         };
 
-        if let Demand::Substitute(hole) = demand {
+        if let Placement::Substitute(hole) = placement {
             score.structure -= 1;
             if hole == body {
                 return Some(binding.value);
@@ -63,8 +63,8 @@ where
             self.candidate.detached.push(local);
         }
 
-        score.structure += if matches!(demand, Demand::Projection) { 1 } else { 4 };
-        if let Demand::Detach(call) = demand {
+        score.structure += if matches!(placement, Placement::Projection) { 1 } else { 4 };
+        if let Placement::Detach(call) = placement {
             let inner = self.values.alloc(self.values[call].clone());
             self.values[call] = Value::Let { binding, body: inner };
             return Some(body);
@@ -79,8 +79,8 @@ where
         mut position: ValueId,
         callee: bool,
         small: bool,
-    ) -> Demand {
-        let bound = |id: &ValueId| matches!(&self.values[*id], Value::Local { parameter, .. } if parameter.id == binding.parameter.id);
+    ) -> Placement {
+        let bound = |id: &ValueId| self.values[*id].is_local(binding.parameter.id);
         let demanded = |id: &&ValueId| bound(id) || !self.stable(**id);
         let original = |id: ValueId| match self.values[id] {
             Value::Original { expression } => Some(&self.context.storage[expression].kind),
@@ -98,14 +98,14 @@ where
                     if bound(function) && (*uncurried || !callee) =>
                 {
                     if argument && !callee {
-                        return Demand::Detach(position);
+                        return Placement::Detach(position);
                     }
                     if self.is_record_projection(binding.value)
                         || matches!(original(binding.value), Some(ExpressionKind::Project { .. }))
                     {
-                        return Demand::Projection;
+                        return Placement::Projection;
                     }
-                    return Demand::Keep;
+                    return Placement::Keep;
                 }
                 Value::Call { function, arguments, uncurried, .. } => {
                     argument = self.stable(*function);
@@ -120,7 +120,10 @@ where
                     (bound(action) && (effect(binding.value) || local)).then_some(action)
                 }
                 Value::Let { binding, body } => {
-                    let imported = matches!(&self.values[binding.value], Value::Global { global } if file(global.id) != self.context.file_id);
+                    let imported = matches!(
+                        &self.values[binding.value],
+                        Value::Global { global } if file(global.id) != self.context.file_id
+                    );
                     Some(if imported { body } else { &binding.value })
                 }
                 Value::Project { record: first, .. }
@@ -134,18 +137,13 @@ where
                 Value::Binary { left, right, .. } | Value::Index { array: left, index: right } => {
                     [left, right].into_iter().find(demanded)
                 }
-                Value::Case { scrutinees: values, .. }
-                | Value::Construct { arguments: values, .. }
-                | Value::Array { items: values } => values.iter().find(demanded),
-                Value::Record { fields } | Value::Update { base: None, fields } => {
-                    fields.iter().map(|(_, value)| value).find(demanded)
-                }
-                _ => None,
+                Value::Case { scrutinees, .. } => scrutinees.iter().find(demanded),
+                aggregate => aggregate.elements().and_then(|mut elements| elements.find(demanded)),
             };
-            let Some(next) = next else { return Demand::Keep };
+            let Some(next) = next else { return Placement::Keep };
             position = *next;
         }
 
-        Demand::Substitute(position)
+        Placement::Substitute(position)
     }
 }
