@@ -4,6 +4,8 @@
 -- @inline Data.Eq.notEq never
 -- @inline Data.Ord.ordInt.compare arity=2
 -- @inline Data.Ord.ordString never
+-- @inline Data.Ord.max never
+-- @inline Data.Ord.min never
 -- @inline export ordAge.compare never
 -- @inline applyBoth arity=3
 module Override where
@@ -43,3 +45,14 @@ applyBoth op x y = op x y
 
 different :: Number -> Number -> Array Boolean
 different a b = [ applyBoth notEq a b ]
+
+atLeast :: Int -> Int -> Boolean
+atLeast x y = applyBoth (>=) x y
+
+between :: (Int -> Int) -> Int -> Array Boolean
+between f x =
+  let over = (>) (f 1)
+  in [ over x, over 3 ]
+
+extrema :: Int -> Int -> Array Int
+extrema x y = [ max x y, min x y ]
