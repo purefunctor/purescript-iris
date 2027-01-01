@@ -10,7 +10,7 @@ use functional::tree::{
 };
 
 use crate::normalize::apply::Spine;
-use crate::normalize::receiver::{Receiver, direct_projection, is_record_projection};
+use crate::normalize::receiver::{Receiver, is_record_projection};
 use crate::normalize::{
     Environment, Evaluator, InlineHint, KnownTerm, Lambda, LocalBinding, Scratch, Strategy, Value,
     ValueId, file, known,
@@ -518,14 +518,12 @@ where
             self.detach_callback(function);
         }
 
-        let substitutes = matches!(storage[head].kind, ExpressionKind::Abstraction { .. });
-        let immediate = environment.module.is_none() && self.immediate.calls.contains(&id);
+        let substitutes = environment.module.is_none() && self.immediate.lambdas.contains(&head);
         let mut arguments = [function; CAPACITY];
         let arguments = arguments.get_mut(start..)?;
         for (&argument, slot) in spine.get(start..)?.iter().zip(arguments.iter_mut()) {
             let value = self.argument(environment, argument)?;
             let direct = substitutes
-                && (immediate || direct_projection(storage, argument))
                 && self.substitutable_projection(environment, argument)
                 && (is_record_projection(self.values, value)
                     || matches!(&self.values[value], Value::Original { .. }));

@@ -228,7 +228,7 @@ where
 
     validate_runtime_exports(&context, &declarations, &surface)?;
 
-    let tests = normalize::immediate_tests(&context.storage);
+    let immediate = normalize::immediate(&context)?;
     let source = context.queries.content(context.file_id)?;
     let directives = inline::directives(&source, &context.module_name, &declarations);
     let closures = inline::inline_imports(&mut context, &mut declarations, &directives)?;
@@ -251,7 +251,7 @@ where
     let runtime_imports = runtime_imports.collect::<FxHashSet<_>>();
 
     let foreign_references =
-        normalize::declarations(&mut context, &declarations, &directives, &closures, tests)?;
+        normalize::declarations(&mut context, &declarations, &directives, &closures, immediate)?;
     let inline = inline::closed_workers(&mut context, &mut declarations, &directives.exports)?;
     arity::optimize(
         &mut context.storage,

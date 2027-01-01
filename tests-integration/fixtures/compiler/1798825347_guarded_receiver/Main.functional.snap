@@ -123,35 +123,41 @@ source: tests-integration/src/fixtures.rs
 @export productMethod = \f%98:Heap row%101:Heap ->
   case Tuple (f%98:Heap 7) 0 of
     Tuple x%143:Unboxed(Int) _ ->
-      row%101:Heap.run x%143:Unboxed(Int)
+      let
+        run%144:Heap = row%101:Heap.run
+      in run%144:Heap x%143:Unboxed(Int)
 
 @export guardMethod = \f%104:Heap row%107:Heap ->
   let
     value%141:Uniform = f%104:Heap 7
-  in row%107:Heap.run value%141:Uniform
+  in let
+    run%142:Heap = row%107:Heap.run
+  in run%142:Heap value%141:Uniform
 
-@export helperMethod = \row%111:Heap -> row%111:Heap.run 8
+@export helperMethod = \row%111:Heap ->
+  let
+    run%140:Heap = row%111:Heap.run
+  in run%140:Heap 8
 
-@export negativeMethod = \row%116:Heap -> row%116:Heap.run -7
+@export negativeMethod = \row%116:Heap ->
+  let
+    run%139:Heap = row%116:Heap.run
+  in run%139:Heap -7
 
 @export directMethod = \f%120:Heap row%119:Heap ->
   let
     x%137:Unboxed(Int) = f%120:Heap 7
-  in row%119:Heap.run x%137:Unboxed(Int)
+  in let
+    run%138:Heap = row%119:Heap.run
+  in run%138:Heap x%137:Unboxed(Int)
 
 @export projectedMethod = \input%125:Heap row%124:Heap ->
   let
     x%135:Unboxed(Int) = input%125:Heap.x
-  in let
-    run%136:Heap = row%124:Heap.run
-  in run%136:Heap x%135:Unboxed(Int)
+  in row%124:Heap.run x%135:Unboxed(Int)
 
 @export innerMethod = \flag%127:Unboxed(Boolean) row%129:Heap ->
-  integer.add 1 (if flag%127:Unboxed(Boolean)
-    then let
-      run%134:Heap = row%129:Heap.run
-    in run%134:Heap 7
-    else 0)
+  integer.add 1 (if flag%127:Unboxed(Boolean) then row%129:Heap.run 7 else 0)
 
 @export constantMethod = \row%132:Heap ->
   integer.add 1 (let

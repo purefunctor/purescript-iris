@@ -1,12 +1,14 @@
+use building_types::QueryResult;
 use files::FileId;
 use functional::tree::{
     DeclarationKind, ExpressionId, ExpressionKind, Field, FieldIdentity, GlobalId, Guard, Literal,
     LocalId, Origin, Parameter, PatternId, PatternKind, Representation, Storage,
 };
-use la_arena::Arena;
+use la_arena::{Arena, ArenaMap};
 use rustc_hash::{FxHashMap, FxHashSet};
 use smol_str::SmolStr;
 
+use crate::Context;
 use crate::normalize::{
     Environment, Evaluator, Lambda, LocalBinding, Value, ValueId, file, result,
 };
@@ -42,71 +44,166 @@ fn destructures(storage: &Storage, pattern: PatternId) -> bool {
 
 pub struct Immediate {
     pub tests: FxHashSet<ExpressionId>,
-    pub calls: FxHashSet<ExpressionId>,
+    pub lambdas: FxHashSet<ExpressionId>,
 }
 
-pub fn returned_calls(storage: &Storage) -> FxHashSet<ExpressionId> {
-    let simple = |id: ExpressionId| {
-        matches!(
-            storage[id].kind,
-            ExpressionKind::Local { .. }
-                | ExpressionKind::Literal { .. }
-                | ExpressionKind::Global { .. }
-        )
-    };
-    let tested = |&id: &PatternId| {
-        matches!(
-            unnamed(storage, id),
-            PatternKind::Literal(_) | PatternKind::Constructor { .. } | PatternKind::Array(_)
-        )
-    };
-
-    let mut calls = FxHashSet::default();
-    let mut pending = Vec::new();
-    for (_, expression) in storage.expressions() {
-        if let ExpressionKind::Abstraction { body, .. } = expression.kind {
-            pending.push((body, true));
-        }
+fn simple(storage: &Storage, mut id: ExpressionId) -> bool {
+    while let ExpressionKind::Project { record, .. } = storage[id].kind {
+        id = record;
     }
 
-    while let Some((id, sole_return)) = pending.pop() {
-        match &storage[id].kind {
-            ExpressionKind::Application { function, arguments, .. }
-                if sole_return
-                    && arguments.len() == 1
-                    && matches!(storage[*function].kind, ExpressionKind::Abstraction { .. }) =>
-            {
-                calls.insert(id);
-            }
-            ExpressionKind::Let { bindings, body, .. } => {
-                let transparent = bindings.iter().all(|binding| simple(binding.expression));
-                pending.push((*body, sole_return && transparent));
-            }
-            ExpressionKind::LetPattern { value, body, .. } => {
-                pending.push((*body, sole_return && simple(*value)));
-            }
-            ExpressionKind::IfThenElse { then, else_, .. } => {
-                pending.push((*then, true));
-                pending.push((*else_, false));
-            }
-            ExpressionKind::Case { scrutinees, alternatives } => {
-                let direct = sole_return && scrutinees.iter().copied().all(simple);
-                for (index, arm) in alternatives.iter().enumerate() {
-                    let separate = arm.patterns.iter().any(tested);
-                    pending.push((arm.expression, separate || (index == 0 && direct)));
+    match &storage[id].kind {
+        ExpressionKind::Local { .. }
+        | ExpressionKind::Literal { .. }
+        | ExpressionKind::Constructor { .. }
+        | ExpressionKind::Global { .. } => true,
+        ExpressionKind::Construct { arguments, .. } => arguments.is_empty(),
+        _ => false,
+    }
+}
+
+fn refutable<Q>(context: &Context<'_, Q>, patterns: &[PatternId]) -> QueryResult<bool>
+where
+    Q: crate::ExternalQueries,
+{
+    let mut pending = patterns.to_vec();
+    while let Some(pattern) = pending.pop() {
+        match unnamed(&context.storage, pattern) {
+            PatternKind::Literal(_) | PatternKind::Array(_) => return Ok(true),
+            PatternKind::Record(fields) => pending.extend(fields.iter().map(|field| field.pattern)),
+            PatternKind::Constructor { global, arguments } => {
+                let GlobalId::Term(file, term) = global.id else { return Ok(true) };
+                let indexed = context.indexed_module(file)?;
+                let Some(parent) = indexed.constructor_type(term) else { return Ok(true) };
+                if indexed.data_constructors(parent).nth(1).is_some() {
+                    return Ok(true);
                 }
-            }
-            ExpressionKind::Guarded { alternatives } => {
-                pending.extend(alternatives.iter().map(|arm| (arm.expression, true)));
+
+                pending.extend(arguments.iter().copied());
             }
             _ => (),
         }
     }
 
-    calls
+    Ok(false)
 }
 
-pub fn immediate_tests(storage: &Storage) -> FxHashSet<ExpressionId> {
+#[derive(Clone, Copy)]
+enum ReturnPosition {
+    Sole,
+    Inherit(ExpressionId),
+    BeforeFolding(ExpressionId),
+    AfterStatement,
+}
+
+fn guard_position<Q>(
+    context: &Context<'_, Q>,
+    guards: &[Guard],
+    mut position: ReturnPosition,
+) -> QueryResult<ReturnPosition>
+where
+    Q: crate::ExternalQueries,
+{
+    for guard in guards {
+        match guard {
+            Guard::Boolean(_) => position = ReturnPosition::Sole,
+            Guard::Pattern { pattern, expression } => {
+                if refutable(context, &[*pattern])? {
+                    position = ReturnPosition::Sole;
+                } else if !simple(&context.storage, *expression) {
+                    position = ReturnPosition::AfterStatement;
+                }
+            }
+        }
+    }
+
+    Ok(position)
+}
+
+pub fn immediate<Q>(context: &Context<'_, Q>) -> QueryResult<Immediate>
+where
+    Q: crate::ExternalQueries,
+{
+    let storage = &context.storage;
+    let tests = immediate_tests(storage);
+    let mut lambdas = FxHashSet::default();
+
+    let candidates = storage.expressions().filter_map(|(id, expression)| {
+        let ExpressionKind::Application { function, arguments, .. } = &expression.kind else {
+            return None;
+        };
+        let &[argument] = arguments.as_ref() else { return None };
+        let lambda = matches!(storage[*function].kind, ExpressionKind::Abstraction { .. });
+        lambda.then_some((id, *function, argument))
+    });
+
+    let mut candidates = candidates.peekable();
+    if candidates.peek().is_none() {
+        return Ok(Immediate { tests, lambdas });
+    }
+
+    let mut positions = ArenaMap::default();
+    for (id, expression) in storage.expressions() {
+        match &expression.kind {
+            ExpressionKind::Abstraction { body, .. } => {
+                positions.insert(*body, ReturnPosition::Sole);
+            }
+            ExpressionKind::Let { bindings, body, .. }
+                if bindings.iter().all(|binding| simple(storage, binding.expression)) =>
+            {
+                positions.insert(*body, ReturnPosition::Inherit(id));
+            }
+            ExpressionKind::LetPattern { value, body, .. } if simple(storage, *value) => {
+                positions.insert(*body, ReturnPosition::Inherit(id));
+            }
+            ExpressionKind::IfThenElse { condition, then, .. } => {
+                let constant = tests.contains(condition)
+                    || matches!(storage[*condition].kind, ExpressionKind::Literal { .. });
+                let position =
+                    if constant { ReturnPosition::BeforeFolding(id) } else { ReturnPosition::Sole };
+                positions.insert(*then, position);
+            }
+            ExpressionKind::Case { scrutinees, alternatives } => {
+                for (index, arm) in alternatives.iter().enumerate() {
+                    if refutable(context, &arm.patterns)? {
+                        positions.insert(arm.expression, ReturnPosition::Sole);
+                    } else if index == 0 && scrutinees.iter().all(|&value| simple(storage, value)) {
+                        positions.insert(arm.expression, ReturnPosition::Inherit(id));
+                    }
+                }
+            }
+            ExpressionKind::Guarded { alternatives } => {
+                let mut position = ReturnPosition::Inherit(id);
+                for arm in alternatives.iter() {
+                    let guarded = guard_position(context, &arm.guards, position)?;
+                    positions.insert(arm.expression, guarded);
+                    position = ReturnPosition::AfterStatement;
+                }
+            }
+            _ => (),
+        }
+    }
+
+    for (mut call, function, argument) in candidates {
+        while let Some(&position) = positions.get(call) {
+            match position {
+                ReturnPosition::Inherit(parent) => call = parent,
+                ReturnPosition::BeforeFolding(parent) if !simple(storage, argument) => {
+                    call = parent
+                }
+                ReturnPosition::AfterStatement => break,
+                ReturnPosition::Sole | ReturnPosition::BeforeFolding(_) => {
+                    lambdas.insert(function);
+                    break;
+                }
+            }
+        }
+    }
+
+    Ok(Immediate { tests, lambdas })
+}
+
+fn immediate_tests(storage: &Storage) -> FxHashSet<ExpressionId> {
     let mut aliases = FxHashMap::<LocalId, Vec<LocalId>>::default();
     let mut pending = Vec::new();
 

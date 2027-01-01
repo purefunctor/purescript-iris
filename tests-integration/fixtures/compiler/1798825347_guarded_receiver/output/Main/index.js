@@ -137,7 +137,8 @@ export function productMethod(f) {
       _2: 0 | 0
     };
     if ($scrutinee.tag === "Tuple") {
-      return row.run($scrutinee._1);
+      const run = row.run;
+      return run($scrutinee._1);
     }
     throw $runtime.patternFailure();
   };
@@ -145,39 +146,34 @@ export function productMethod(f) {
 export function guardMethod(f) {
   return (row) => {
     const value = f(7 | 0);
-    return row.run(value);
+    const run = row.run;
+    return run(value);
   };
 }
 export function helperMethod(row) {
-  return row.run(8 | 0);
+  const run = row.run;
+  return run(8 | 0);
 }
 export function negativeMethod(row) {
-  return row.run(-7 | 0);
+  const run = row.run;
+  return run(-7 | 0);
 }
 export function directMethod(f) {
   return (row) => {
     const x = f(7 | 0);
-    return row.run(x);
+    const run = row.run;
+    return run(x);
   };
 }
 export function projectedMethod(input) {
   return (row) => {
     const x = input.x;
-    const run = row.run;
-    return run(x);
+    return row.run(x);
   };
 }
 export function innerMethod(flag) {
   return (row) => {
-    const $left = 1 | 0;
-    let $result;
-    if (flag) {
-      const run = row.run;
-      $result = run(7 | 0);
-    } else {
-      $result = 0 | 0;
-    }
-    return $left + $result | 0;
+    return (1 | 0) + (flag ? row.run(7 | 0) : 0 | 0) | 0;
   };
 }
 export function constantMethod(row) {
