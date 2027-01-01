@@ -34,11 +34,13 @@ export function miss(read) {
   return "Nothing";
 }
 export function lookupCallback(row) {
-  return row.run(7 | 0);
+  const run = row.run;
+  return run(7 | 0);
 }
 export function sharedCallback(other) {
   return (row) => {
-    return row.run(9 | 0);
+    const run = row.run;
+    return run(9 | 0);
   };
 }
 export const inner = [

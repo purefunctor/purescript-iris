@@ -125,6 +125,7 @@ struct Context<'c, Q> {
     instance_names: RefCell<checking_tree::pretty::InstanceNames>,
 
     expression_steps: Vec<(Option<Origin>, expression::Step<'c>)>,
+    folded_projections: FxHashSet<ExpressionId>,
     origin: Option<Origin>,
     storage: Storage,
 }
@@ -196,6 +197,7 @@ where
             instance_names: RefCell::new(checking_tree::pretty::InstanceNames::default()),
 
             expression_steps: Vec::new(),
+            folded_projections: FxHashSet::default(),
             origin: None,
             storage: Storage::default(),
         })

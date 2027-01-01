@@ -191,14 +191,19 @@ source: tests-integration/src/fixtures.rs
     run%181:Heap = row%165:Heap.run
   in run%181:Heap 7)
 
-@export falseBinding = \row%168:Heap -> row%168:Heap.run 7
+@export falseBinding = \row%168:Heap ->
+  let
+    run%180:Heap = row%168:Heap.run
+  in run%180:Heap 7
 
 @export guardFallback = \i%170:Unboxed(Int) row%173:Heap ->
   (\flag%169:Unboxed(Boolean) ->
     case i%170:Unboxed(Int) of
       _ ->
         | flag%169:Unboxed(Boolean), n%171:Unboxed(Int) <- 7, otherwise ->
-          row%173:Heap.run n%171:Unboxed(Int)
+          let
+            run%179:Heap = row%173:Heap.run
+          in run%179:Heap n%171:Unboxed(Int)
       _ ->
         0)
     true

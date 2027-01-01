@@ -221,7 +221,8 @@ export function constantCase(row) {
   return $left + $result | 0;
 }
 export function falseBinding(row) {
-  return row.run(7 | 0);
+  const run = row.run;
+  return run(7 | 0);
 }
 export function guardFallback(i) {
   return (row) => {
@@ -230,7 +231,8 @@ export function guardFallback(i) {
         if (flag) {
           const n = 7 | 0;
           if (Data_Boolean.otherwise) {
-            return row.run(n);
+            const run = row.run;
+            return run(n);
           }
         }
       }

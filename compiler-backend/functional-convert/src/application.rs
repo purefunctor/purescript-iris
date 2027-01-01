@@ -316,6 +316,9 @@ where
             KnownTerm::ControlCategoryIdentity,
             KnownInstance::CategoryFunction,
         ) {
+            if matches!(self.storage[*argument].kind, ExpressionKind::Project { .. }) {
+                self.folded_projections.insert(*argument);
+            }
             return Ok(Some(*argument));
         }
         if known == KnownTerm::UnsafeCoerceUnsafeCoerce

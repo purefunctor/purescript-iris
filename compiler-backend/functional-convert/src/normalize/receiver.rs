@@ -66,6 +66,9 @@ where
     for (id, expression) in storage.expressions() {
         let stage = |id| stages.get(id).copied().unwrap_or(InlineStage::Statement);
         let result = match &expression.kind {
+            ExpressionKind::Project { record, .. } if context.folded_projections.contains(&id) => {
+                stage(*record).max(InlineStage::AfterFolding)
+            }
             ExpressionKind::Project { record, .. } => stage(*record),
             ExpressionKind::Let { recursive: false, bindings, body } => {
                 let bindings = bindings.iter().map(|binding| stage(binding.expression));
@@ -93,14 +96,13 @@ where
                     ExpressionKind::Abstraction { implicit: true, body, parameters }
                         if parameters.len() == arguments.len() && arguments.iter().all(trivial) =>
                     {
-                        stage(*body)
+                        stage(*body).max(InlineStage::AfterFolding)
                     }
                     _ => InlineStage::Statement,
                 }
             }
-            ExpressionKind::IfThenElse { condition, then, else_ } => {
+            ExpressionKind::IfThenElse { condition, then, .. } => {
                 let branch = match storage[*condition].kind {
-                    ExpressionKind::Literal { literal: Literal::Boolean(false) } => stage(*else_),
                     ExpressionKind::Literal { literal: Literal::Boolean(true) } => stage(*then),
                     _ if tests.contains(condition) => stage(*then),
                     _ => InlineStage::Statement,
@@ -158,8 +160,49 @@ where
 enum ReturnPosition {
     Sole,
     Inherit(ExpressionId),
-    BeforeFolding(ExpressionId),
+    BeforeFolding(Option<ExpressionId>),
     AfterStatement,
+}
+
+fn boolean_test(
+    storage: &Storage,
+    scrutinees: &[ExpressionId],
+    patterns: &[PatternId],
+) -> Option<ExpressionId> {
+    let mut test = None;
+    for (&scrutinee, &pattern) in scrutinees.iter().zip(patterns) {
+        match unnamed(storage, pattern) {
+            PatternKind::Variable(_) | PatternKind::Wildcard => (),
+            PatternKind::Literal(Literal::Boolean(true)) if test.is_none() => {
+                test = Some(scrutinee);
+            }
+            _ => return None,
+        }
+    }
+
+    test
+}
+
+fn has_pattern(guards: &[Guard]) -> bool {
+    guards.iter().any(|guard| matches!(guard, Guard::Pattern { .. }))
+}
+
+fn pattern_guarded(storage: &Storage, expression: ExpressionId) -> bool {
+    let ExpressionKind::Guarded { alternatives } = &storage[expression].kind else {
+        return false;
+    };
+
+    alternatives.iter().any(|arm| has_pattern(&arm.guards))
+}
+
+fn unconditional<Q>(context: &Context<'_, Q>, test: ExpressionId) -> bool {
+    match &context.storage[test].kind {
+        ExpressionKind::Literal { literal: Literal::Boolean(true) } => true,
+        ExpressionKind::Global { global } if let GlobalId::Term(file, term) = global.id => {
+            context.checked_core.known_terms.otherwise == Some((file, term))
+        }
+        _ => false,
+    }
 }
 
 fn guard_position<Q>(
@@ -172,9 +215,22 @@ fn guard_position<Q>(
 where
     Q: crate::ExternalQueries,
 {
-    for guard in guards {
+    let patterned = has_pattern(guards);
+    for (index, guard) in guards.iter().enumerate() {
         match guard {
+            Guard::Boolean(test) if patterned && unconditional(context, *test) => continue,
             Guard::Boolean(test) => {
+                if let Some(Guard::Pattern { expression, .. }) = guards.get(index + 1)
+                    && matches!(branch(*test), ReturnPosition::BeforeFolding(_))
+                {
+                    if stages[*expression] == InlineStage::AfterFolding
+                        || matches!(context.storage[*expression].kind, ExpressionKind::Let { .. })
+                    {
+                        position = ReturnPosition::Sole;
+                    }
+                    continue;
+                }
+
                 position = match position {
                     ReturnPosition::Inherit(_) => branch(*test),
                     _ => ReturnPosition::Sole,
@@ -219,11 +275,11 @@ where
     let transparent = |id| stages[id] != InlineStage::Statement;
     let mut positions = ArenaMap::default();
     for (id, expression) in storage.expressions() {
-        let branch = |condition| {
+        let branch = |condition, parent| {
             if tests.contains(&condition)
                 || matches!(storage[condition].kind, ExpressionKind::Literal { .. })
             {
-                ReturnPosition::BeforeFolding(id)
+                ReturnPosition::BeforeFolding(parent)
             } else {
                 ReturnPosition::Sole
             }
@@ -242,28 +298,31 @@ where
                 positions.insert(*body, ReturnPosition::Inherit(id));
             }
             ExpressionKind::IfThenElse { condition, then, .. } => {
-                positions.insert(*then, branch(*condition));
+                positions.insert(*then, branch(*condition, Some(id)));
             }
             ExpressionKind::Case { scrutinees, alternatives } => {
+                let transparent_inputs = scrutinees.iter().copied().all(transparent);
                 for (index, arm) in alternatives.iter().enumerate() {
-                    if index == 0
-                        && let ([test], [pattern]) = (scrutinees.as_ref(), arm.patterns.as_ref())
-                        && matches!(
-                            unnamed(storage, *pattern),
-                            PatternKind::Literal(Literal::Boolean(true))
-                        )
-                    {
-                        positions.insert(arm.expression, branch(*test));
+                    let first = index == 0 && transparent_inputs;
+                    if let Some(test) = boolean_test(storage, scrutinees, &arm.patterns) {
+                        positions.insert(arm.expression, branch(test, first.then_some(id)));
                     } else if refutable(context, &arm.patterns)? {
                         positions.insert(arm.expression, ReturnPosition::Sole);
-                    } else if index == 0 && scrutinees.iter().copied().all(transparent) {
+                    } else if first
+                        && (alternatives.len() == 1 || !pattern_guarded(storage, arm.expression))
+                    {
                         positions.insert(arm.expression, ReturnPosition::Inherit(id));
                     }
                 }
             }
             ExpressionKind::Guarded { alternatives } => {
+                let branch = |condition| branch(condition, Some(id));
                 let mut position = ReturnPosition::Inherit(id);
-                for arm in alternatives.iter() {
+                for (index, arm) in alternatives.iter().enumerate() {
+                    if index + 1 < alternatives.len() && has_pattern(&arm.guards) {
+                        position = ReturnPosition::AfterStatement;
+                    }
+
                     let guarded = guard_position(context, &stages, &arm.guards, position, branch)?;
                     positions.insert(arm.expression, guarded);
                     position = ReturnPosition::AfterStatement;
@@ -280,7 +339,8 @@ where
                 ReturnPosition::BeforeFolding(parent)
                     if stages[argument] != InlineStage::Immediate =>
                 {
-                    call = parent
+                    let Some(parent) = parent else { break };
+                    call = parent;
                 }
                 ReturnPosition::AfterStatement => break,
                 ReturnPosition::Sole | ReturnPosition::BeforeFolding(_) => {

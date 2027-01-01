@@ -604,6 +604,10 @@ where
         }
 
         let constructor = Global::clone(&declaration.global);
+        if let Some(item) = item {
+            self.detach_callback(item);
+        }
+
         let arguments = item.into_iter().collect();
         self.candidate.observed.folded_projection = true;
         Some(self.values.alloc(Value::Construct { constructor, arguments }))

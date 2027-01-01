@@ -21,6 +21,12 @@ source: tests-integration/src/fixtures.rs
 
 @export size = Just 3
 
-@export lookupCallback = \row%14:Heap -> row%14:Heap.run 7
+@export lookupCallback = \row%14:Heap ->
+  let
+    run%21:Heap = row%14:Heap.run
+  in run%21:Heap 7
 
-@export sharedCallback = \other%19:Heap row%15:Heap -> row%15:Heap.run 9
+@export sharedCallback = \other%19:Heap row%15:Heap ->
+  let
+    run%20:Heap = row%15:Heap.run
+  in run%20:Heap 9
