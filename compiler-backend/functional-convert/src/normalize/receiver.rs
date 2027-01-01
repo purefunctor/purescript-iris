@@ -4,7 +4,7 @@ use functional::tree::{
     LocalId, Origin, Parameter, PatternId, PatternKind, Representation, Storage,
 };
 use la_arena::Arena;
-use rustc_hash::FxHashSet;
+use rustc_hash::{FxHashMap, FxHashSet};
 use smol_str::SmolStr;
 
 use crate::normalize::{
@@ -53,30 +53,74 @@ pub fn substitutable_projection(storage: &Storage, id: ExpressionId) -> bool {
 }
 
 pub fn immediate_tests(storage: &Storage) -> FxHashSet<ExpressionId> {
-    let mut binders = FxHashSet::default();
+    let mut aliases = FxHashMap::<LocalId, Vec<LocalId>>::default();
+    let mut pending = Vec::new();
+    let mut bind = |local: LocalId, value: ExpressionId| match &storage[value].kind {
+        ExpressionKind::Literal { literal: Literal::Boolean(true) } => pending.push(local),
+        ExpressionKind::Local { parameter } => aliases.entry(parameter.id).or_default().push(local),
+        _ => (),
+    };
+
     for (_, expression) in storage.expressions() {
-        let ExpressionKind::Application { function, arguments, .. } = &expression.kind else {
-            continue;
-        };
-        let [argument] = arguments.as_ref() else { continue };
-        let ExpressionKind::Literal { literal: Literal::Boolean(true) } = storage[*argument].kind
-        else {
-            continue;
+        let (pattern, value) = match &expression.kind {
+            ExpressionKind::Let { recursive: false, bindings, .. } => {
+                for binding in bindings.iter() {
+                    bind(binding.parameter.id, binding.expression);
+                }
+                continue;
+            }
+            ExpressionKind::LetPattern { pattern, value, .. } => (*pattern, *value),
+            ExpressionKind::Case { scrutinees, alternatives } => {
+                let [scrutinee] = scrutinees.as_ref() else { continue };
+                let [arm] = alternatives.as_ref() else { continue };
+                let [pattern] = arm.patterns.as_ref() else { continue };
+                (*pattern, *scrutinee)
+            }
+            ExpressionKind::Application { function, arguments, .. } => {
+                let [argument] = arguments.as_ref() else { continue };
+                if !matches!(
+                    storage[*argument].kind,
+                    ExpressionKind::Local { .. }
+                        | ExpressionKind::Literal { literal: Literal::Boolean(true) }
+                ) {
+                    continue;
+                }
+
+                let Some(target) = direct_target(storage, *function, |_, _| false) else {
+                    continue;
+                };
+                let ExpressionKind::Abstraction { parameters, body, .. } = &storage[target].kind
+                else {
+                    continue;
+                };
+                let [pattern] = parameters.as_ref() else { continue };
+                if matches!(storage[*body].kind, ExpressionKind::Abstraction { .. }) {
+                    continue;
+                }
+
+                (*pattern, *argument)
+            }
+            _ => continue,
         };
 
-        let ExpressionKind::Abstraction { parameters, body, .. } = &storage[*function].kind else {
-            continue;
-        };
-        let [pattern] = parameters.as_ref() else { continue };
-        if let PatternKind::Variable(parameter) = &storage[*pattern].kind
-            && !matches!(storage[*body].kind, ExpressionKind::Abstraction { .. })
+        if let PatternKind::Variable(parameter) | PatternKind::Named { parameter, .. } =
+            &storage[pattern].kind
         {
-            binders.insert(parameter.id);
+            bind(parameter.id, value);
         }
     }
 
-    if binders.is_empty() {
+    if pending.is_empty() {
         return FxHashSet::default();
+    }
+
+    let mut binders = FxHashSet::default();
+    while let Some(local) = pending.pop() {
+        if binders.insert(local)
+            && let Some(next) = aliases.get(&local)
+        {
+            pending.extend(next);
+        }
     }
 
     let tests = storage.expressions().filter_map(|(id, expression)| {

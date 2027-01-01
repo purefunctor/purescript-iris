@@ -77,14 +77,11 @@ export function projected(row) {
   return callback(7 | 0);
 }
 export function aliased(row) {
-  const callback = row.run;
-  return callback(7 | 0);
+  return row.run(7 | 0);
 }
 export function shadowed(row) {
-  const callback = row.run;
-  return callback(7 | 0);
+  return row.run(7 | 0);
 }
 export function bound(row) {
-  const callback = row.run;
-  return callback(7 | 0);
+  return row.run(7 | 0);
 }
