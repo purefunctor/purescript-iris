@@ -1,6 +1,7 @@
 -- @inline export count arity=1
 -- @inline export countWhile arity=2
 -- @inline export countWith arity=3
+-- @inline export countCase arity=3
 module Stream where
 
 import Prelude
@@ -24,4 +25,12 @@ countWith :: Boolean -> Steps -> (Int -> (Unit -> Int) -> (Int -> Int) -> Int) -
 countWith fast ops step =
   let
     loop i n = step ((if fast then ops.fast else ops.slow) i) (\_ -> n) (\next -> loop next (n + 1))
+  in loop 0 0
+
+countCase :: Boolean -> Steps -> (Int -> (Unit -> Int) -> (Int -> Int) -> Int) -> Int
+countCase fast ops step =
+  let
+    loop i n = step ((case fast of
+      true -> ops.fast
+      false -> ops.slow) i) (\_ -> n) (\next -> loop next (n + 1))
   in loop 0 0

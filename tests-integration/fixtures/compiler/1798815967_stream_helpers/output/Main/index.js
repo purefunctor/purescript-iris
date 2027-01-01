@@ -1,7 +1,7 @@
 import * as $runtime from "../runtime.js";
 import "../Data.Maybe/index.js";
-import "../Data.Unit/index.js";
-import "../Stream/index.js";
+import * as Data_Unit from "../Data.Unit/index.js";
+import * as Stream from "../Stream/index.js";
 export function advance(next) {
   return (limit) => {
     const loop = (i) => {
@@ -185,5 +185,10 @@ export function slow(ops) {
       };
     };
     return loop(0 | 0)(0 | 0);
+  };
+}
+export function matched(ops) {
+  return (limit) => {
+    return Stream.countCase(true)(ops)((i) => (done) => ($yield) => i >= limit ? done(Data_Unit.unit) : $yield(i));
   };
 }

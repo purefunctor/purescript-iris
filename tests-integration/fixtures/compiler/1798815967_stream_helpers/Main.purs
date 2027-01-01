@@ -3,7 +3,7 @@ module Main where
 import Prelude
 
 import Data.Maybe (Maybe, maybe)
-import Stream (Steps, count, countWhile, countWith, twice)
+import Stream (Steps, count, countCase, countWhile, countWith, twice)
 
 advance :: (Int -> Maybe Int) -> Int -> Int
 advance next limit = count \i done yield ->
@@ -35,4 +35,8 @@ fast ops limit = countWith true ops \i done yield ->
 
 slow :: Steps -> Int -> Int
 slow ops limit = countWith false ops \i done yield ->
+  if i >= limit then done unit else yield i
+
+matched :: Steps -> Int -> Int
+matched ops limit = countCase true ops \i done yield ->
   if i >= limit then done unit else yield i

@@ -9,5 +9,6 @@ fresh :: (Prim.Int -> Prim.Boolean) -> Prim.Int -> Prim.Int
 guarded :: (Prim.Int -> Prim.Boolean) -> Prim.Int -> Prim.Int
 fast :: Stream.Steps -> Prim.Int -> Prim.Int
 slow :: Stream.Steps -> Prim.Int -> Prim.Int
+matched :: Stream.Steps -> Prim.Int -> Prim.Int
 
 Types

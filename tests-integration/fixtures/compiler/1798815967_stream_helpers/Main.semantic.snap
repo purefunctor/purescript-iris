@@ -49,3 +49,8 @@ slow :: Stream.Steps -> Prim.Int -> Prim.Int
 slow = \ops -> \limit ->
   countWith false ops \i done yield ->
     if greaterThanOrEq {ordInt} i limit then done unit else yield i
+
+matched :: Stream.Steps -> Prim.Int -> Prim.Int
+matched = \ops -> \limit ->
+  countCase true ops \i done yield ->
+    if greaterThanOrEq {ordInt} i limit then done unit else yield i
