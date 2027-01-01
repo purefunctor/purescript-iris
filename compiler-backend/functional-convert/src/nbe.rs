@@ -500,7 +500,7 @@ where
             }
 
             values.clear();
-            let candidate = policy::select(&entry, |strategy, expansion| {
+            let candidate = policy::select(|strategy, expansion| {
                 scratch.reset();
                 let mut evaluator = Evaluator {
                     context,

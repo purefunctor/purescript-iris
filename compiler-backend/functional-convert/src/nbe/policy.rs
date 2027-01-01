@@ -85,10 +85,7 @@ pub struct Expansion {
     pub facts: bool,
 }
 
-pub fn select(
-    entry: &PendingExpression,
-    mut run: impl FnMut(Strategy, Expansion) -> Candidate,
-) -> Candidate {
+pub fn select(mut run: impl FnMut(Strategy, Expansion) -> Candidate) -> Candidate {
     let full = Expansion { matches: true, facts: true };
     let mut attempt = |strategy, expansion: Expansion| {
         let candidate = run(strategy, expansion);
@@ -106,7 +103,8 @@ pub fn select(
         best = attempt(Strategy::Ordinary, Expansion::default());
     }
 
-    if entry.round == 0 && best.observed.forced {
+    let has_loop = best.normal.is_some() && best.observed.formed_loop;
+    if best.observed.forced && !has_loop {
         let worker = attempt(Strategy::Worker, full);
         if worker.normal.is_some() && worker.observed.formed_loop {
             best = worker;
@@ -171,7 +169,7 @@ where
         let mut score = Cost::default();
         let normal = self.quote(value, &mut score, 0)?;
 
-        if self.strategy == Strategy::Worker && !self.candidate.observed.formed_loop {
+        if self.candidate.observed.forced && !self.candidate.observed.formed_loop {
             self.candidate.observed.formed_loop = self.tail_worker(self.result(normal)).is_some();
         }
 
@@ -196,7 +194,8 @@ where
         let partial = matches!(&self.values[value], Value::Closure { offset: 1.., .. });
         let requested =
             self.candidate.observed.forced || self.candidate.progress.built_record || preferred;
-        let shrink = entry.round > 0 || (partial && !requested);
+        let worker = self.strategy == Strategy::Worker && self.candidate.observed.formed_loop;
+        let shrink = (entry.round > 0 && !worker) || (partial && !requested);
 
         self.accepts(id, normal, &score, generated.is_some(), preferred, shrink).then_some(normal)
     }
