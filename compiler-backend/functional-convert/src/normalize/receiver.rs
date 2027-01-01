@@ -159,8 +159,10 @@ where
 #[derive(Clone, Copy)]
 enum ReturnPosition {
     Sole,
+    Tested,
     Inherit(ExpressionId),
     BeforeFolding(Option<ExpressionId>),
+    Fallthrough(ExpressionId),
     AfterStatement,
 }
 
@@ -215,22 +217,24 @@ fn guard_position<Q>(
 where
     Q: crate::ExternalQueries,
 {
-    let patterned = has_pattern(guards);
+    let last_pattern = guards.iter().rposition(|guard| matches!(guard, Guard::Pattern { .. }));
     for (index, guard) in guards.iter().enumerate() {
         match guard {
-            Guard::Boolean(test) if patterned && unconditional(context, *test) => continue,
-            Guard::Boolean(test) => {
+            Guard::Boolean(test) if last_pattern.is_some() && unconditional(context, *test) => {
+                continue;
+            }
+            Guard::Boolean(test)
+                if last_pattern.is_some_and(|last| index < last)
+                    && matches!(branch(*test), ReturnPosition::BeforeFolding(_)) =>
+            {
                 if let Some(Guard::Pattern { expression, .. }) = guards.get(index + 1)
-                    && matches!(branch(*test), ReturnPosition::BeforeFolding(_))
+                    && (stages[*expression] == InlineStage::AfterFolding
+                        || matches!(context.storage[*expression].kind, ExpressionKind::Let { .. }))
                 {
-                    if stages[*expression] == InlineStage::AfterFolding
-                        || matches!(context.storage[*expression].kind, ExpressionKind::Let { .. })
-                    {
-                        position = ReturnPosition::Sole;
-                    }
-                    continue;
+                    position = ReturnPosition::Sole;
                 }
-
+            }
+            Guard::Boolean(test) => {
                 position = match position {
                     ReturnPosition::Inherit(_) => branch(*test),
                     _ => ReturnPosition::Sole,
@@ -302,17 +306,31 @@ where
             }
             ExpressionKind::Case { scrutinees, alternatives } => {
                 let transparent_inputs = scrutinees.iter().copied().all(transparent);
+                let mut continuation = false;
                 for (index, arm) in alternatives.iter().enumerate() {
                     let first = index == 0 && transparent_inputs;
-                    if let Some(test) = boolean_test(storage, scrutinees, &arm.patterns) {
-                        positions.insert(arm.expression, branch(test, first.then_some(id)));
-                    } else if refutable(context, &arm.patterns)? {
-                        positions.insert(arm.expression, ReturnPosition::Sole);
-                    } else if first
-                        && (alternatives.len() == 1 || !pattern_guarded(storage, arm.expression))
+                    let guarded = pattern_guarded(storage, arm.expression);
+                    let fallback = guarded && index + 1 < alternatives.len();
+
+                    let test = boolean_test(storage, scrutinees, &arm.patterns);
+                    let folded = test.map(|test| branch(test, first.then_some(id)));
+                    let position = if let Some(position @ ReturnPosition::BeforeFolding(_)) = folded
                     {
-                        positions.insert(arm.expression, ReturnPosition::Inherit(id));
-                    }
+                        match (fallback, continuation) {
+                            (true, _) => ReturnPosition::AfterStatement,
+                            (_, true) => ReturnPosition::Sole,
+                            _ => position,
+                        }
+                    } else if refutable(context, &arm.patterns)? {
+                        ReturnPosition::Tested
+                    } else if first && !fallback {
+                        ReturnPosition::Inherit(id)
+                    } else {
+                        ReturnPosition::AfterStatement
+                    };
+
+                    positions.insert(arm.expression, position);
+                    continuation = guarded;
                 }
             }
             ExpressionKind::Guarded { alternatives } => {
@@ -320,12 +338,12 @@ where
                 let mut position = ReturnPosition::Inherit(id);
                 for (index, arm) in alternatives.iter().enumerate() {
                     if index + 1 < alternatives.len() && has_pattern(&arm.guards) {
-                        position = ReturnPosition::AfterStatement;
+                        position = ReturnPosition::Fallthrough(id);
                     }
 
                     let guarded = guard_position(context, &stages, &arm.guards, position, branch)?;
                     positions.insert(arm.expression, guarded);
-                    position = ReturnPosition::AfterStatement;
+                    position = ReturnPosition::Fallthrough(id);
                 }
             }
             _ => (),
@@ -333,6 +351,10 @@ where
     }
 
     for (mut call, function, argument) in candidates {
+        if !transparent(argument) {
+            continue;
+        }
+
         while let Some(&position) = positions.get(call) {
             match position {
                 ReturnPosition::Inherit(parent) => call = parent,
@@ -342,8 +364,16 @@ where
                     let Some(parent) = parent else { break };
                     call = parent;
                 }
+                ReturnPosition::Fallthrough(parent) => {
+                    if !matches!(positions.get(parent), Some(ReturnPosition::Tested)) {
+                        break;
+                    }
+                    call = parent;
+                }
                 ReturnPosition::AfterStatement => break,
-                ReturnPosition::Sole | ReturnPosition::BeforeFolding(_) => {
+                ReturnPosition::Sole
+                | ReturnPosition::Tested
+                | ReturnPosition::BeforeFolding(_) => {
                     lambdas.insert(function);
                     break;
                 }

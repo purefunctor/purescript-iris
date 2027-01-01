@@ -218,10 +218,7 @@ source: tests-integration/src/fixtures.rs
 @export testedGuard = \i%178:Unboxed(Int) row%181:Heap ->
   case i%178:Unboxed(Int) of
     0 ->
-      | n%179:Unboxed(Int) <- 7 ->
-        let
-          run%209:Heap = row%181:Heap.run
-        in run%209:Heap n%179:Unboxed(Int)
+      | n%179:Unboxed(Int) <- 7 -> row%181:Heap.run n%179:Unboxed(Int)
       | otherwise -> 0
     _ ->
       0
@@ -230,10 +227,7 @@ source: tests-integration/src/fixtures.rs
   case i%182:Unboxed(Int) of
     0 ->
       | flag%183:Unboxed(Boolean) -> 1
-      | n%184:Unboxed(Int) <- 7, otherwise ->
-        let
-          run%208:Heap = row%186:Heap.run
-        in run%208:Heap n%184:Unboxed(Int)
+      | n%184:Unboxed(Int) <- 7, otherwise -> row%186:Heap.run n%184:Unboxed(Int)
     _ ->
       0
 
@@ -243,23 +237,29 @@ source: tests-integration/src/fixtures.rs
       true, _ ->
         | n%190:Unboxed(Int) <- i%189:Unboxed(Int), integer.equal n%190:Unboxed(Int) 9 -> 0
       _, true ->
-        let
-          run%207:Heap = row%192:Heap.run
-        in run%207:Heap 7
+        row%192:Heap.run 7
       _, _ ->
         1)
     true
 
-@export falseArgument = \row%194:Heap -> row%194:Heap.run 7
+@export falseArgument = \row%194:Heap ->
+  let
+    run%206:Heap = row%194:Heap.run
+  in run%206:Heap 7
 
-@export foldedGuard = \row%198:Heap -> row%198:Heap.run 7
+@export foldedGuard = \row%198:Heap ->
+  let
+    run%204:Heap = row%198:Heap.run
+  in run%204:Heap 7
 
 @export consecutiveGuards = \row%202:Heap ->
   (\b%199:Unboxed(Boolean) ->
     case 1 of
       _ ->
         | b%199:Unboxed(Boolean), b%199:Unboxed(Boolean), n%200:Unboxed(Int) <- 7 ->
-          row%202:Heap.run n%200:Unboxed(Int)
+          let
+            run%203:Heap = row%202:Heap.run
+          in run%203:Heap n%200:Unboxed(Int)
       _ ->
         0)
     true
