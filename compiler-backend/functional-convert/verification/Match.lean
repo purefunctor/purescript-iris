@@ -511,6 +511,30 @@ def step (r : List ε × Option Bool) (σ : Bindings) (body : β) (k : Run ε β
   | (es, some true) => (es, .hit σ body)
   | (es, some false) => (es ++ k.1, k.2)
 
+def andGuard (left right : List ε × Option Bool) : List ε × Option Bool :=
+  match left with
+  | (es, some true) => (es ++ right.1, right.2)
+  | other => other
+
+def runGuards (σ : Bindings) (body : β) (k : Run ε β) : List (List ε × Option Bool) → Run ε β
+  | [] => ([], .hit σ body)
+  | (es, some true) :: rest =>
+    let next := runGuards σ body k rest
+    (es ++ next.1, next.2)
+  | r :: _ => step r σ body k
+
+theorem andGuards_sound (σ : Bindings) (body : β) (k : Run ε β)
+    (tests : List (List ε × Option Bool)) :
+    step (tests.foldl andGuard ([], some true)) σ body k = runGuards σ body k tests := by
+  suffices ∀ r, step (tests.foldl andGuard r) σ body k = runGuards σ body k (r :: tests) by
+    simpa [runGuards] using this ([], some true)
+  induction tests with
+  | nil =>
+    rintro ⟨es, _ | (_ | _)⟩ <;> simp [step, runGuards]
+  | cons test rest ih =>
+    rintro ⟨es, _ | (_ | _)⟩ <;> rw [List.foldl_cons, ih] <;>
+      rcases test with ⟨events, _ | (_ | _)⟩ <;> simp [andGuard, runGuards, step]
+
 def evalAlternatives (ev : Bindings → γ → List ε × Option Bool) (σ : Bindings) :
     Alternatives γ β → Run ε β → Run ε β
   | [], k => k
