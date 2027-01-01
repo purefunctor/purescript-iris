@@ -3,8 +3,8 @@ use std::sync::Arc;
 use functional::optimize::for_each_expression_child;
 use functional::tree::{
     ArrayElement, BinaryOperator, Binding, EffectExpression, ExpressionId, ExpressionKind, Field,
-    Global, GlobalId, Guard, GuardedAlternative, Literal, LocalId, Origin, Parameter, RecordUpdate,
-    Representation, Storage, SynthesizedEvidence, UnaryOperator,
+    Global, GlobalId, Guard, GuardedAlternative, Literal, LocalId, Origin, Parameter, PatternKind,
+    RecordUpdate, Representation, Storage, SynthesizedEvidence, UnaryOperator,
 };
 
 use crate::nbe::apply::Spine;
@@ -208,14 +208,28 @@ where
             ExpressionKind::LetPattern { pattern, value, body } => {
                 let mut inner = environment.nested(1);
                 let mut lets = Vec::new();
-                let value = self.evaluate(environment, *value)?;
+                let binder = &storage[*pattern].kind;
+                let mut value = self.evaluate(environment, *value)?;
                 let origin = self.local_origin(environment, origin);
+
+                if self.expansion.facts {
+                    value = self.split_constructor(storage, binder, value, origin, &mut lets)?;
+                }
+
                 let scrutinee =
                     self.strict(value, "value", Representation::Uniform, origin, &mut lets)?;
 
                 self.match_pattern(storage, &mut inner.bindings, *pattern, scrutinee).ok()?;
 
-                let body = self.evaluate(&inner, *body)?;
+                let mut body = self.evaluate(&inner, *body)?;
+                if matches!(binder, PatternKind::Constructor { .. }) {
+                    if self.is_record_projection(body) {
+                        let representation = Representation::Uniform;
+                        body = self.strict(body, "result", representation, origin, &mut lets)?;
+                    }
+                    self.detach_callback(self.result(body));
+                }
+
                 let result = self.wrap(lets, body);
                 return Some(self.reduce(result));
             }
