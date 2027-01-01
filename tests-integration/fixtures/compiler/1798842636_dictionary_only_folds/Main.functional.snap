@@ -4,8 +4,18 @@ source: tests-integration/src/fixtures.rs
 @export collapse = \foldableFDict%1:Heap monoidADict%0:Heap ->
   foldMap foldableFDict%1:Heap monoidADict%0:Heap (identity categoryFn)
 
-@export optionalText = collapse foldableMaybe monoidString
+@export optionalText = \$maybe%4:Heap ->
+  case $maybe%4:Heap of
+    Nothing ->
+      ""
+    Just x%5:Uniform ->
+      x%5:Uniform
 
-@export resultText = collapse foldableEither monoidString
+@export resultText = \$either%2:Heap ->
+  case $either%2:Heap of
+    Left _ ->
+      ""
+    Right x%3:Uniform ->
+      x%3:Uniform
 
 @export optionalArray = collapse foldableMaybe monoidArray

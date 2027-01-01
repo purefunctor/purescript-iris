@@ -57,7 +57,7 @@ function Main.mkDate(v0: Int, v1: Int, v2: Int) -> Uniform
   b0():
     v3: Uniform = call Data.Date.Component.lambda$4(v0)
     v4: Heap = convert v3
-    v5: Uniform = call Data.Maybe.lambda$16(v4)
+    v5: Uniform = call Data.Maybe.lambda$15(v4)
     v6: Uniform = call Data.Date.Component.lambda$3(v1) unwind [v5]
     v7: Heap = convert v5
     v8: Heap = convert v6
@@ -624,7 +624,7 @@ function Data.Maybe.lambda$2(v0: Heap, v1: Heap) -> Uniform
     v5: Uniform = field v0.0
     unpack v0/1 keep [0]
     v6: Heap = convert v5
-    tail call Data.Maybe.lambda$15(v6, v1)
+    tail call Data.Maybe.lambda$14(v6, v1)
   b3():
     fail "pattern match failure"
   b4():
@@ -683,7 +683,7 @@ function Data.Maybe.lambda$closure(v0: Heap, v1: Uniform, v2: Uniform) -> Unifor
     unpack v3/1 keep [0]
     v9: Heap = convert v8
     drop v0
-    tail call Data.Maybe.lambda$15(v9, v4)
+    tail call Data.Maybe.lambda$14(v9, v4)
   b3():
     fail "pattern match failure"
   b4():
@@ -2161,7 +2161,7 @@ function Data.DateTime.lambda$3(v0: Heap) -> Uniform
     v15: Heap = convert v11
     v16: Heap = convert v14
     v17: Uniform = call Data.Maybe.lambda$2(v15, v16) unwind [v0]
-    v18: Uniform = call Control.Bind.join(v17) unwind [v0, v17]
+    v18: Uniform = call Data.DateTime.lambda$4(v17) unwind [v0, v17]
     drop v17
     v19: Heap = convert v18
     v20: Uniform = call Data.Maybe.lambda$12(v19) unwind [v0]
@@ -2243,10 +2243,29 @@ function Data.Date.Component.lambda$5(v0: Int) -> Uniform
     v11: Uniform = convert v10
     return v11
 
-function Control.Bind.join(v0: &Uniform) -> Uniform
+function Data.DateTime.lambda$4(v0: &Uniform) -> Uniform
   b0():
     v1: Heap = convert v0
-    tail call Data.Maybe.lambda$14(v1)
+    v2: Int = tag v1
+    v3: Int = 1
+    v4: Boolean = integer.equal v2, v3
+    branch v4 b2 b1
+  b1():
+    v6: Heap = convert v0
+    v7: Int = tag v6
+    v8: Int = 0
+    v9: Boolean = integer.equal v7, v8
+    branch v9 b4 b3
+  b2():
+    v5: Uniform = field v1.0
+    dup v5
+    return v5
+  b3():
+    fail "pattern match failure"
+  b4():
+    v10: Heap = constant 44
+    v11: Uniform = convert v10
+    return v11
 
 function Data.Maybe.lambda$12(v0: Heap) -> Uniform
   b0():
@@ -2402,28 +2421,6 @@ function Data.DateTime.DateTime$closure(v0: Heap, v1: Uniform) -> Uniform closur
     drop v0
     return v4
 
-function Data.Maybe.lambda$14(v0: &Heap) -> Uniform
-  b0():
-    v1: Int = tag v0
-    v2: Int = 1
-    v3: Boolean = integer.equal v1, v2
-    branch v3 b2 b1
-  b1():
-    v5: Int = tag v0
-    v6: Int = 0
-    v7: Boolean = integer.equal v5, v6
-    branch v7 b4 b3
-  b2():
-    v4: Uniform = field v0.0
-    dup v4
-    return v4
-  b3():
-    fail "pattern match failure"
-  b4():
-    v8: Heap = constant 44
-    v9: Uniform = convert v8
-    return v9
-
 function Data.Time.Duration.lambda$2(v0: Number) -> Number
   b0():
     v1: Number = 86400000.0
@@ -2442,7 +2439,7 @@ function Data.Time.Duration.lambda$4(v0: Number) -> Number
     v2: Number = number.multiply v0, v1
     return v2
 
-function Data.Maybe.lambda$15(v0: Heap, v1: Heap) -> Uniform
+function Data.Maybe.lambda$14(v0: Heap, v1: Heap) -> Uniform
   b0():
     v2: Int = tag v1
     v3: Int = 1
@@ -2951,7 +2948,7 @@ function Data.Date.Component.lambda$7(v0: Int) -> Uniform
     v42: Uniform = convert v41
     return v42
 
-function Data.Maybe.lambda$16(v0: Heap) -> Uniform
+function Data.Maybe.lambda$15(v0: Heap) -> Uniform
   b0():
     v1: Int = tag v0
     v2: Int = 1
