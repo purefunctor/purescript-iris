@@ -23,9 +23,8 @@ source: tests-integration/src/fixtures.rs
     \$unit%5:Uniform -> effect.when flag%6:Unboxed(Boolean) (record "inside")
 
 @export stateUnless = \count%7:Unboxed(Int) ->
-  run
-    (effect.bind (reference.new count%7:Unboxed(Int))
-      \ref%8:Uniform -> effect.bind (effect.when
-        (boolean.not (integer.greater_than count%7:Unboxed(Int) 0))
-        (effect.bind (reference.write ref%8:Uniform 0) \ignored%9:Uniform -> effect.pure unit))
-        \$unit%10:Uniform -> reference.read ref%8:Uniform)
+  uncurried.call effect.bind (reference.new count%7:Unboxed(Int))
+    \ref%8:Uniform -> effect.bind (effect.when
+      (boolean.not (integer.greater_than count%7:Unboxed(Int) 0))
+      (effect.bind (reference.write ref%8:Uniform 0) \ignored%9:Uniform -> effect.pure unit))
+      \$unit%10:Uniform -> reference.read ref%8:Uniform()

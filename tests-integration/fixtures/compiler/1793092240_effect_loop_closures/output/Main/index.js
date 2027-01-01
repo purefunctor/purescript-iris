@@ -1,4 +1,3 @@
-import * as Control_Monad_ST_Internal from "../Control.Monad.ST.Internal/index.js";
 import "../Data.Unit/index.js";
 export function elementClosures(values) {
   const $value = [];
@@ -28,13 +27,11 @@ export const rangeClosures = (() => {
 })();
 export const stateClosures = (() => {
   const $value = [];
-  return Control_Monad_ST_Internal.run(() => {
-    let closures = $value;
-    for (let index = 5 | 0; index < (8 | 0); index++) {
-      const section184 = closures;
-      const $value$1 = [...section184, ($unit) => index];
-      closures = $value$1;
-    }
-    return closures;
-  });
+  let closures = $value;
+  for (let index = 5 | 0; index < (8 | 0); index++) {
+    const section184 = closures;
+    const $value$1 = [...section184, ($unit) => index];
+    closures = $value$1;
+  }
+  return closures;
 })();

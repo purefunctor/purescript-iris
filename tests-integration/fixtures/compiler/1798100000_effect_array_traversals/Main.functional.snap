@@ -59,13 +59,12 @@ source: tests-integration/src/fixtures.rs
           (integer.add section355%21:Unboxed(Int) element%20:Unboxed(Int)))
 
 @export stSum = \elements%24:Heap ->
-  run
-    (effect.bind (reference.new 0)
-      \total%23:Uniform -> effect.bind (effect.traverse
-        elements%24:Heap
-        (\element%25:Unboxed(Int) ->
-          effect.bind (reference.read total%23:Uniform)
-            \section400%26:Unboxed(Int) -> reference.write
-              total%23:Uniform
-              (integer.add section400%26:Unboxed(Int) element%25:Unboxed(Int))))
-        \$unit%27:Uniform -> reference.read total%23:Uniform)
+  uncurried.call effect.bind (reference.new 0)
+    \total%23:Uniform -> effect.bind (effect.traverse
+      elements%24:Heap
+      (\element%25:Unboxed(Int) ->
+        effect.bind (reference.read total%23:Uniform)
+          \section400%26:Unboxed(Int) -> reference.write
+            total%23:Uniform
+            (integer.add section400%26:Unboxed(Int) element%25:Unboxed(Int))))
+      \$unit%27:Uniform -> reference.read total%23:Uniform()

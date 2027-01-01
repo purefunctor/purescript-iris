@@ -1,4 +1,3 @@
-import * as Control_Monad_ST_Internal from "../Control.Monad.ST.Internal/index.js";
 import "../Data.Array/index.js";
 import * as Data_Foldable from "../Data.Foldable/index.js";
 import "../Data.Show/index.js";
@@ -139,23 +138,21 @@ export function forRange(counter) {
   };
 }
 export function stSum(elements) {
-  return Control_Monad_ST_Internal.run(() => {
-    let total = 0 | 0;
-    const $length = elements.length;
-    const $actions = [];
-    for (let $index = $length - 1; $index >= 0; $index--) {
-      const element = elements[$index];
-      $actions.push(() => {
-        const section400 = total;
-        const $value = section400 + element | 0;
-        return total = $value;
-      });
-    }
-    for (let $index$1 = $length - 1; $index$1 >= 0; $index$1--) {
-      $actions[$index$1]();
-    }
-    return total;
-  });
+  let total = 0 | 0;
+  const $length = elements.length;
+  const $actions = [];
+  for (let $index = $length - 1; $index >= 0; $index--) {
+    const element = elements[$index];
+    $actions.push(() => {
+      const section400 = total;
+      const $value = section400 + element | 0;
+      return total = $value;
+    });
+  }
+  for (let $index$1 = $length - 1; $index$1 >= 0; $index$1--) {
+    $actions[$index$1]();
+  }
+  return total;
 }
 export const mark = $foreign["mark"];
 export const fresh = (() => {

@@ -1,5 +1,4 @@
 import * as $runtime from "../runtime.js";
-import * as Control_Monad_ST_Internal from "../Control.Monad.ST.Internal/index.js";
 import * as Data_Unit from "../Data.Unit/index.js";
 import * as $foreign from "./foreign.js";
 export function sumRange(start) {
@@ -38,15 +37,13 @@ export function sumWithFunction(end) {
   };
 }
 export function productRange(end) {
-  return Control_Monad_ST_Internal.run(() => {
-    let total = 1 | 0;
-    for (let index = 1 | 0; index < end; index++) {
-      const section210 = total;
-      const $value = /* @__PURE__ */ Math.imul(section210, index);
-      total = $value;
-    }
-    return total;
-  });
+  let total = 1 | 0;
+  for (let index = 1 | 0; index < end; index++) {
+    const section210 = total;
+    const $value = /* @__PURE__ */ Math.imul(section210, index);
+    total = $value;
+  }
+  return total;
 }
 export function sumOdd(end) {
   return () => {

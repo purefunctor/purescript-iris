@@ -30,14 +30,13 @@ source: tests-integration/src/fixtures.rs
       \$unit%12:Uniform -> reference.read seen%10:Uniform
 
 @export sumState = \values%14:Heap ->
-  run
-    (effect.bind (reference.new 0)
-      \total%13:Uniform -> effect.bind (effect.forEach
-        values%14:Heap
-        (\value%15:Unboxed(Int) ->
-          effect.bind (effect.bind (reference.read total%13:Uniform)
-            \section256%16:Unboxed(Int) -> reference.write
-              total%13:Uniform
-              (integer.add section256%16:Unboxed(Int) value%15:Unboxed(Int)))
-            \ignored%17:Uniform -> effect.pure unit))
-        \$unit%18:Uniform -> reference.read total%13:Uniform)
+  uncurried.call effect.bind (reference.new 0)
+    \total%13:Uniform -> effect.bind (effect.forEach
+      values%14:Heap
+      (\value%15:Unboxed(Int) ->
+        effect.bind (effect.bind (reference.read total%13:Uniform)
+          \section256%16:Unboxed(Int) -> reference.write
+            total%13:Uniform
+            (integer.add section256%16:Unboxed(Int) value%15:Unboxed(Int)))
+          \ignored%17:Uniform -> effect.pure unit))
+      \$unit%18:Uniform -> reference.read total%13:Uniform()

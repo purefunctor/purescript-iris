@@ -1,5 +1,4 @@
 import * as $runtime from "../runtime.js";
-import * as Control_Monad_ST_Internal from "../Control.Monad.ST.Internal/index.js";
 import "../Data.Semiring/index.js";
 import "../Data.Unit/index.js";
 export const Cursor = ($value0) => ($value1) => ({
@@ -30,39 +29,35 @@ export function incrementCounter(counter) {
   };
 }
 export function countTwice(value) {
-  return Control_Monad_ST_Internal.run(() => {
-    let counter = value;
-    const section156 = counter;
-    const $value = /* @__PURE__ */ Math.imul(section156, 2 | 0);
-    counter = $value;
-    const $value$1 = value + (1 | 0) | 0;
-    const written = counter = $value$1;
-    let next;
-    const section184 = counter;
-    const $value$2 = /* @__PURE__ */ Math.imul(section184, 10 | 0);
-    next = counter = $value$2;
-    const current = counter;
-    return (written + next | 0) + current | 0;
-  });
+  let counter = value;
+  const section156 = counter;
+  const $value = /* @__PURE__ */ Math.imul(section156, 2 | 0);
+  counter = $value;
+  const $value$1 = value + (1 | 0) | 0;
+  const written = counter = $value$1;
+  let next;
+  const section184 = counter;
+  const $value$2 = /* @__PURE__ */ Math.imul(section184, 10 | 0);
+  next = counter = $value$2;
+  const current = counter;
+  return (written + next | 0) + current | 0;
 }
 export function swapCounter(value) {
-  return Control_Monad_ST_Internal.run(() => {
-    let counter = value;
-    let previous;
-    const old = counter;
-    const modified = {
-      state: old + (1 | 0) | 0,
-      value: old
-    };
-    const $value = modified.state;
-    counter = $value;
-    previous = modified.value;
-    const current = counter;
-    return {
-      previous,
-      current
-    };
-  });
+  let counter = value;
+  let previous;
+  const old = counter;
+  const modified = {
+    state: old + (1 | 0) | 0,
+    value: old
+  };
+  const $value = modified.state;
+  counter = $value;
+  previous = modified.value;
+  const current = counter;
+  return {
+    previous,
+    current
+  };
 }
 export function advance($cursor) {
   if ($cursor.tag === "Cursor") {
@@ -132,11 +127,9 @@ export function triple(cursor) {
 }
 export function capture(observe) {
   const $value = observe(1 | 0);
-  return Control_Monad_ST_Internal.run(() => {
-    let counter = $value;
-    const before = counter;
-    const $value$1 = observe(2 | 0);
-    const after = counter = $value$1;
-    return (n) => (n + before | 0) - after | 0;
-  });
+  let counter = $value;
+  const before = counter;
+  const $value$1 = observe(2 | 0);
+  const after = counter = $value$1;
+  return (n) => (n + before | 0) - after | 0;
 }
