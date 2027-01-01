@@ -178,7 +178,8 @@ where
         if self.built_record
             || score.updates
             || self.specialize_workers
-            || self.inspected_initializer
+            || self.folded_projection
+            || self.split_fields
         {
             self.preserve_initializers(id, &score.globals)?;
         }
@@ -254,7 +255,7 @@ where
             60
         } else if self.expanded_match {
             return None;
-        } else if preferred {
+        } else if preferred || self.split_fields {
             6
         } else {
             0

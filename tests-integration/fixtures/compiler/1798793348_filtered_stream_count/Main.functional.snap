@@ -74,7 +74,7 @@ config = { seed: Tuple 1 2, limit: 100000 }
     (Stream (\start%43:Unboxed(Int) done%44:Heap yield%45:Heap ->
       let
         rec seek%46:Heap = \i%47:Unboxed(Int) ->
-          if fst (Tuple (integer.equal i%47:Unboxed(Int) 100000) i%47:Unboxed(Int))
+          if integer.equal i%47:Unboxed(Int) 100000
             then done%44:Heap unit
             else let
               next%49:Unboxed(Int) = integer.add i%47:Unboxed(Int) 1

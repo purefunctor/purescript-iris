@@ -1,6 +1,6 @@
 import * as $runtime from "../runtime.js";
 import * as Control_Category from "../Control.Category/index.js";
-import * as Data_Tuple from "../Data.Tuple/index.js";
+import "../Data.Tuple/index.js";
 import * as Data_Unit from "../Data.Unit/index.js";
 const Stream = ($value0) => ({
   tag: "Stream",
@@ -147,11 +147,7 @@ export function skip(read) {
             let $argument0 = i;
             while (true) {
               const $currentArgument0 = $argument0;
-              if (Data_Tuple.fst({
-                tag: "Tuple",
-                _1: $currentArgument0 === (1e5 | 0),
-                _2: $currentArgument0
-              })) {
+              if ($currentArgument0 === (1e5 | 0)) {
                 return done(Data_Unit.unit);
               } else {
                 const next = $currentArgument0 + (1 | 0) | 0;

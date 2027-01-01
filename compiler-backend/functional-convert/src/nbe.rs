@@ -341,9 +341,10 @@ struct Evaluator<'a, 'c, Q> {
     detached: &'a FxHashSet<LocalId>,
     new_detached: Vec<LocalId>,
     qualified: Vec<ValueId>,
-    arrays: FxHashMap<LocalId, ValueId>,
+    aggregates: FxHashMap<LocalId, ValueId>,
     propagate_facts: bool,
-    inspected_initializer: bool,
+    folded_projection: bool,
+    split_fields: bool,
 
     next: u32,
     fuel: Cell<usize>,
@@ -502,9 +503,10 @@ where
                 detached: &detached,
                 new_detached: Vec::new(),
                 qualified: Vec::new(),
-                arrays: FxHashMap::default(),
+                aggregates: FxHashMap::default(),
                 propagate_facts: true,
-                inspected_initializer: false,
+                folded_projection: false,
+                split_fields: false,
 
                 next: context.next_local,
                 fuel: Cell::new(4096),
@@ -537,7 +539,7 @@ where
                 evaluator.specialize_workers = specialize_workers;
                 let mut normal = evaluator.normal_form(id, round == 0, generated, position);
 
-                if normal.is_none() && evaluator.inspected_initializer {
+                if normal.is_none() && (evaluator.folded_projection || evaluator.split_fields) {
                     evaluator = new_evaluator(true, evaluator.values);
                     evaluator.specialize_workers = specialize_workers;
                     evaluator.propagate_facts = false;
@@ -1150,6 +1152,19 @@ where
         }
     }
 
+    fn strict_fields(
+        &mut self,
+        fields: &mut [(Field, ValueId)],
+        origin: Option<Origin>,
+        lets: &mut Vec<LocalBinding>,
+    ) -> Option<()> {
+        for (field, member) in fields {
+            *member = self.strict(*member, &field.name, Representation::Uniform, origin, lets)?;
+        }
+
+        Some(())
+    }
+
     fn strict(
         &mut self,
         mut value: ValueId,
@@ -1179,11 +1194,7 @@ where
 
         if let Some(fields) = self.values[value].dictionary() {
             let mut members = fields.to_vec();
-            for (field, member) in &mut members {
-                *member =
-                    self.strict(*member, &field.name, Representation::Uniform, origin, lets)?;
-            }
-
+            self.strict_fields(&mut members, origin, lets)?;
             let record = self.values.alloc(Value::Record { fields: members });
             self.protect(record, self.level)?;
             return Some(record);
@@ -1201,8 +1212,10 @@ where
         lets: &mut Vec<LocalBinding>,
     ) -> Option<ValueId> {
         let parameter = self.fresh(name.into(), representation)?;
-        if matches!(self.values[value], Value::Array { .. }) {
-            self.arrays.insert(parameter.id, value);
+        if self.propagate_facts
+            && matches!(self.values[value], Value::Array { .. } | Value::Record { .. })
+        {
+            self.aggregates.insert(parameter.id, value);
         }
 
         lets.push(LocalBinding { parameter: Parameter::clone(&parameter), value, origin });
@@ -1212,7 +1225,7 @@ where
 
     fn array_items(&self, value: ValueId) -> Option<&[ValueId]> {
         let known = match &self.values[value] {
-            Value::Local { parameter, .. } => *self.arrays.get(&parameter.id)?,
+            Value::Local { parameter, .. } => *self.aggregates.get(&parameter.id)?,
             Value::Array { .. } if self.stable(value) => value,
             _ => return None,
         };

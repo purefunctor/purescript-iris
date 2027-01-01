@@ -15,6 +15,23 @@ impl<Q> Evaluator<'_, '_, Q>
 where
     Q: crate::ExternalQueries,
 {
+    fn captured_field(&self, record: ValueId, field: &Field) -> Option<ValueId> {
+        self.tick()?;
+        if field.name == "__proto__" || !matches!(field.identity, FieldIdentity::Label(_)) {
+            return None;
+        }
+
+        let known = match &self.values[record] {
+            Value::Local { parameter, .. } => *self.aggregates.get(&parameter.id)?,
+            Value::Project { record, field } => self.captured_field(*record, field)?,
+            _ => return None,
+        };
+
+        let Value::Record { fields } = &self.values[known] else { return None };
+        let (_, value) = fields.iter().rev().find(|(key, _)| key.identity == field.identity)?;
+        Some(*value)
+    }
+
     pub fn project(&mut self, record: ValueId, field: &Field) -> Option<ValueId> {
         self.tick()?;
 
@@ -138,6 +155,14 @@ where
 
         if !matches!(field.identity, FieldIdentity::Label(_)) {
             return None;
+        }
+
+        if !self.aggregates.is_empty()
+            && let Some(value) = self.captured_field(record, field)
+            && matches!(self.values[value], Value::Literal { .. })
+        {
+            self.folded_projection = true;
+            return Some(self.reduce(value));
         }
 
         Some(self.values.alloc(Value::Project { record, field: Field::clone(field) }))
@@ -363,7 +388,7 @@ where
                 &self.storage(environment.module.as_deref())[root].kind
         {
             let literal = Literal::Integer(elements.len() as i64);
-            self.inspected_initializer = true;
+            self.folded_projection = true;
             return self.alloc_reduced(Value::Literal { literal, origin: self.call_origin });
         }
 

@@ -1,9 +1,10 @@
 use std::sync::Arc;
 
+use functional::optimize::for_each_expression_child;
 use functional::tree::{
     ArrayElement, BinaryOperator, EffectExpression, ExpressionId, ExpressionKind, Field, Global,
-    GlobalId, Literal, Origin, Parameter, RecordUpdate, Representation, SynthesizedEvidence,
-    UnaryOperator,
+    GlobalId, Literal, LocalId, Origin, Parameter, RecordUpdate, Representation, Storage,
+    SynthesizedEvidence, UnaryOperator,
 };
 use smol_str::SmolStr;
 
@@ -27,6 +28,43 @@ where
         let result = self.expression(environment, id);
         self.depth = depth;
         result
+    }
+
+    fn only_projections(&self, storage: &Storage, body: ExpressionId, local: LocalId) -> bool {
+        let mut pending = vec![(body, true)];
+        let mut projected = false;
+        while let Some((id, safe)) = pending.pop() {
+            if self.tick().is_none() {
+                return false;
+            }
+
+            let kind = &storage[id].kind;
+            match kind {
+                ExpressionKind::Local { parameter } if parameter.id == local => return false,
+                ExpressionKind::Project { record, .. }
+                    if safe
+                        && matches!(&storage[*record].kind, ExpressionKind::Local { parameter } if parameter.id == local) =>
+                {
+                    projected = true;
+                }
+                ExpressionKind::Let { recursive: false, bindings, body } => {
+                    pending.push((*body, safe));
+                    pending.extend(bindings.iter().map(|binding| (binding.expression, true)));
+                }
+                _ => {
+                    let safe = matches!(
+                        kind,
+                        ExpressionKind::Binary { .. }
+                            | ExpressionKind::Unary { .. }
+                            | ExpressionKind::Record { .. }
+                            | ExpressionKind::Project { .. }
+                    );
+                    for_each_expression_child(kind, |child| pending.push((child, safe)));
+                }
+            }
+        }
+
+        projected
     }
 
     fn local_origin(&self, environment: &Environment, origin: Option<Origin>) -> Option<Origin> {
@@ -409,6 +447,19 @@ where
                         )?;
                         inner.bindings.push((parameter.id, local));
                         continue;
+                    }
+
+                    if self.propagate_facts
+                        && bindings.len() == 1
+                        && let Value::Record { fields } = &self.values[value]
+                        && !self.stable(value)
+                        && fields.iter().all(|(field, _)| field.name != "__proto__")
+                        && self.only_projections(storage, *body, parameter.id)
+                    {
+                        let mut fields = fields.clone();
+                        self.strict_fields(&mut fields, origin, &mut lets)?;
+                        value = self.values.alloc(Value::Record { fields });
+                        self.split_fields = true;
                     }
 
                     if !environment.unfolded

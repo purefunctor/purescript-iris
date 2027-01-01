@@ -1,29 +1,30 @@
 ---
 source: tests-integration/src/fixtures.rs
 ---
-@export view = \input%0:Heap ->
-  fst (Tuple input%0:Heap.value (\value%1:Uniform -> input%0:Heap { value = value%1:Uniform }))
+@export view = \input%0:Heap -> input%0:Heap.value
 
-@export first = \read%2:Heap -> fst (Tuple (read%2:Heap 5) (read%2:Heap 9))
+@export first = \read%2:Heap ->
+  let
+    field%21:Uniform = read%2:Heap 5
+  in let
+    field%22:Uniform = read%2:Heap 9
+  in field%21:Uniform
 
 @export partial = \read%6:Heap ->
-  (\$tuple%4:Heap@(Tuple a%3:Unboxed(Int) _) b%5:Unboxed(Int) ->
-    integer.add a%3:Unboxed(Int) b%5:Unboxed(Int))
-    (Tuple (read%6:Heap 1) (read%6:Heap 6))
+  let
+    field%18:Uniform = read%6:Heap 1
+  in let
+    field%19:Uniform = read%6:Heap 6
+  in \b%20:Unboxed(Int) -> integer.add field%18:Uniform b%20:Unboxed(Int)
 
 @export combine = \read%10:Heap ->
   let
-    pair%9:Heap = { left: read%10:Heap 2, right: read%10:Heap 8 }
+    left%16:Uniform = read%10:Heap 2
   in let
-    right%7:Unboxed(Int) = pair%9:Heap.right
-  in integer.add (integer.subtract right%7:Unboxed(Int) pair%9:Heap.left) right%7:Unboxed(Int)
+    right%17:Uniform = read%10:Heap 8
+  in integer.add (integer.subtract right%17:Uniform left%16:Uniform) right%17:Uniform
 
-@export select = \read%12:Heap ->
-  let
-    row%11:Heap = { value: read%12:Heap 7, config: { limit: 4 } }
-  in if integer.equal (integer.add row%11:Heap.config.limit 1) 5
-    then row%11:Heap
-    else row%11:Heap { value = read%12:Heap 0 }
+@export select = \read%12:Heap -> { value: read%12:Heap 7, config: { limit: 4 } }
 
 @export invoke = \make%14:Heap ->
   let

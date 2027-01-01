@@ -2,7 +2,9 @@ use std::sync::Arc;
 
 use functional::tree::{ExpressionKind, GlobalId, PatternKind, Representation};
 
-use crate::nbe::{Evaluator, InlineHint, KnownTerm, Lambda, Receiver, Value, ValueId, file};
+use crate::nbe::{
+    Environment, Evaluator, InlineHint, KnownTerm, Lambda, Receiver, Value, ValueId, file,
+};
 
 impl<Q> Evaluator<'_, '_, Q>
 where
@@ -25,6 +27,8 @@ where
         let callbacks = self.callbacks;
         let preferred = self.preferred;
         let built_record = self.built_record;
+        let split_fields = self.split_fields;
+
         self.depth = depth + 1;
         let result = self.apply_inner(function, &arguments, uncurried, synthetic);
         self.depth = depth;
@@ -37,6 +41,7 @@ where
         self.callbacks = callbacks;
         self.preferred = preferred;
         self.built_record = built_record;
+        self.split_fields = split_fields;
 
         if matches!(&self.values[function], Value::Closure { .. })
             && self.shared.borrow().contains_key(&function)
@@ -340,8 +345,43 @@ where
                             && matches!(storage[pattern].kind, PatternKind::Variable(_))
                             && matches!(known, Value::Construct { .. });
 
-                    let argument = *argument;
+                    let mut argument = *argument;
                     let origin = self.call_origin;
+
+                    if self.propagate_facts
+                        && let PatternKind::Named { pattern, .. } = storage[pattern].kind
+                        && matches!(storage[pattern].kind, PatternKind::Constructor { .. })
+                    {
+                        if let Value::Original { expression } = self.values[argument]
+                            && matches!(
+                                self.context.storage[expression].kind,
+                                ExpressionKind::Construct { .. }
+                            )
+                        {
+                            argument = self.evaluate(&Environment::default(), expression)?;
+                        }
+
+                        if let Value::Construct { constructor, arguments } = &self.values[argument]
+                            && !self.stable(argument)
+                        {
+                            let constructor = constructor.clone();
+                            let mut arguments = arguments.clone();
+                            for field in &mut arguments {
+                                *field = self.strict(
+                                    *field,
+                                    "field",
+                                    Representation::Uniform,
+                                    origin,
+                                    &mut lets,
+                                )?;
+                            }
+
+                            argument =
+                                self.values.alloc(Value::Construct { constructor, arguments });
+                            self.split_fields = true;
+                        }
+                    }
+
                     let value = if capture {
                         self.capture(argument, name, representation, origin, &mut lets)?
                     } else {
