@@ -239,3 +239,37 @@ guardBranch :: Boolean -> Row -> Int
 guardBranch flag row = case flag of
   _ | n <- 7, flag -> (\run -> run n) row.run
   _ -> 0
+
+testedGuard :: Int -> Row -> Int
+testedGuard i row = case i of
+  0 | n <- 7 -> (\run -> run n) row.run
+    | otherwise -> 0
+  _ -> 0
+
+laterGuard :: Int -> Boolean -> Row -> Int
+laterGuard i flag row = case i of
+  0 | flag -> 1
+    | n <- 7, otherwise -> (\run -> run n) row.run
+  _ -> 0
+
+afterGuard :: Int -> Boolean -> Row -> Int
+afterGuard i flag row =
+  (\b -> case flag, b of
+    true, _ | n <- i, n == 9 -> 0
+    _, true -> (\run -> run 7) (if true then row.run else row.other)
+    _, _ -> 1) true
+
+falseArgument :: Row -> Int
+falseArgument row = (\run -> run 7) (if false then row.other else row.run)
+
+foldedGuard :: Row -> Int
+foldedGuard row =
+  (\b -> case b of
+    true | n <- 7 -> (\run -> run n) row.run
+    _ -> 0) true
+
+consecutiveGuards :: Row -> Int
+consecutiveGuards row =
+  (\b -> case 1 of
+    _ | b, b, n <- 7 -> (\run -> run n) row.run
+    _ -> 0) true

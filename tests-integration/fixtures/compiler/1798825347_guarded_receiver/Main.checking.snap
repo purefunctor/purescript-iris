@@ -53,6 +53,12 @@ constantCase :: Main.Row -> Prim.Int
 falseBinding :: Main.Row -> Prim.Int
 guardFallback :: Prim.Int -> Main.Row -> Prim.Int
 guardBranch :: Prim.Boolean -> Main.Row -> Prim.Int
+testedGuard :: Prim.Int -> Main.Row -> Prim.Int
+laterGuard :: Prim.Int -> Prim.Boolean -> Main.Row -> Prim.Int
+afterGuard :: Prim.Int -> Prim.Boolean -> Main.Row -> Prim.Int
+falseArgument :: Main.Row -> Prim.Int
+foldedGuard :: Main.Row -> Prim.Int
+consecutiveGuards :: Main.Row -> Prim.Int
 
 Types
 Row :: Prim.Type

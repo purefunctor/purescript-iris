@@ -251,3 +251,71 @@ export function guardBranch(flag) {
     return 0 | 0;
   };
 }
+export function testedGuard(i) {
+  return (row) => {
+    if (i === (0 | 0)) {
+      const n = 7 | 0;
+      const run = row.run;
+      return run(n);
+      if (Data_Boolean.otherwise) {
+        return 0 | 0;
+      }
+    }
+    return 0 | 0;
+  };
+}
+export function laterGuard(i) {
+  return (flag) => {
+    return (row) => {
+      if (i === (0 | 0)) {
+        if (flag) {
+          return 1 | 0;
+        }
+        const n = 7 | 0;
+        if (Data_Boolean.otherwise) {
+          const run = row.run;
+          return run(n);
+        }
+      }
+      return 0 | 0;
+    };
+  };
+}
+export function afterGuard(i) {
+  return (flag) => {
+    return (row) => {
+      return ((b) => {
+        if (flag === true) {
+          const n = i;
+          if (n === (9 | 0)) {
+            return 0 | 0;
+          }
+        }
+        if (b === true) {
+          const run = row.run;
+          return run(7 | 0);
+        }
+        return 1 | 0;
+      })(true);
+    };
+  };
+}
+export function falseArgument(row) {
+  return row.run(7 | 0);
+}
+export function foldedGuard(row) {
+  return row.run(7 | 0);
+}
+export function consecutiveGuards(row) {
+  return ((b) => {
+    {
+      if (b) {
+        if (b) {
+          const n = 7 | 0;
+          return row.run(n);
+        }
+      }
+    }
+    return 0 | 0;
+  })(true);
+}

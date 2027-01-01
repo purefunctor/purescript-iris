@@ -392,3 +392,50 @@ guardBranch = \flag -> \row ->
     _
       | n <- 7, flag -> (\run -> run n) row.run
     _ -> 0
+
+testedGuard :: Prim.Int -> Main.Row -> Prim.Int
+testedGuard = \i -> \row ->
+  case i of
+    0
+      | n <- 7 -> (\run -> run n) row.run
+      | otherwise -> 0
+    _ -> 0
+
+laterGuard :: Prim.Int -> Prim.Boolean -> Main.Row -> Prim.Int
+laterGuard = \i -> \flag -> \row ->
+  case i of
+    0
+      | flag -> 1
+      | n <- 7, otherwise -> (\run -> run n) row.run
+    _ -> 0
+
+afterGuard :: Prim.Int -> Prim.Boolean -> Main.Row -> Prim.Int
+afterGuard = \i -> \flag -> \row ->
+  (\b ->
+    case flag, b of
+      true, _
+        | n <- i, eq {eqInt} n 9 -> 0
+      _, true -> (\run -> run 7) if true then row.run else row.other
+      _, _ -> 1)
+    true
+
+falseArgument :: Main.Row -> Prim.Int
+falseArgument = \row -> (\run -> run 7) if false then row.other else row.run
+
+foldedGuard :: Main.Row -> Prim.Int
+foldedGuard = \row ->
+  (\b ->
+    case b of
+      true
+        | n <- 7 -> (\run -> run n) row.run
+      _ -> 0)
+    true
+
+consecutiveGuards :: Main.Row -> Prim.Int
+consecutiveGuards = \row ->
+  (\b ->
+    case 1 of
+      _
+        | b, b, n <- 7 -> (\run -> run n) row.run
+      _ -> 0)
+    true
