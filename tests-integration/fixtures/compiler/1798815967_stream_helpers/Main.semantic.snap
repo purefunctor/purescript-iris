@@ -1,0 +1,15 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+advance :: (Prim.Int -> Data.Maybe.Maybe Prim.Int) -> Prim.Int -> Prim.Int
+advance = \next -> \limit ->
+  count \i done yield ->
+    if greaterThanOrEq {ordInt} i limit then
+      done unit
+    else
+      yield (maybe (add {semiringInt} i 1) (\step -> add {semiringInt} step i) (next i))
+
+doubleStep :: { step :: Prim.Int -> Prim.Int } -> Prim.Int -> Prim.Int
+doubleStep = \input -> \limit ->
+  count \i done yield ->
+    if greaterThanOrEq {ordInt} i limit then done unit else yield (twice input.step i)

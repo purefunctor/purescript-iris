@@ -1,0 +1,26 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+before :: Prim.Int -> Prim.Int
+before = \n -> plain (add {semiringInt} n 1)
+
+plain :: Prim.Int -> Prim.Int
+plain = \limit ->
+  count
+    (Stream \i done yield ->
+      if greaterThanOrEq {ordInt} i limit then done unit else yield (add {semiringInt} i 1))
+
+after :: Prim.Int -> Prim.Int
+after = \n -> plain (add {semiringInt} n 1)
+
+destructured :: Prim.Int -> Prim.Int
+destructured = \limit ->
+  let
+    (Tuple n offset) =
+      Tuple
+        (count
+          (Stream \i done yield ->
+            if greaterThanOrEq {ordInt} i limit then done unit else yield (add {semiringInt} i 1)))
+        2
+  in
+    sub {ringInt} n offset

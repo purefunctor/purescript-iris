@@ -1,0 +1,13 @@
+export function count(step) {
+  const loop = (i) => {
+    return (n) => {
+      return step(i)(($unit) => n)((next) => loop(next)(n + (1 | 0) | 0));
+    };
+  };
+  return loop(0 | 0)(0 | 0);
+}
+export function twice(f) {
+  return (x) => {
+    return f(f(x));
+  };
+}
