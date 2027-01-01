@@ -276,16 +276,21 @@ where
                 Some(result)
             }
             InlineHint::Explicit(minimum) if count < minimum => {
-                let Value::Closure { patterns, offset, .. } = &self.values[member] else {
-                    return None;
+                let arity = match &self.values[member] {
+                    Value::Closure { patterns, offset, .. } => patterns.len() - offset,
+                    Value::Primitive { left: None, .. } => 2,
+                    _ => return None,
                 };
-                if minimum == usize::MAX || count >= patterns.len() - offset {
+                if minimum == usize::MAX || count >= arity {
                     return None;
                 }
 
                 let hint = InlineHint::Explicit(minimum - count);
                 let member = self.reduce_call(member, spine)?;
-                Some(self.values.alloc(Value::Method { hint, member }))
+                let mut lets = Vec::new();
+                let member = self.collect_lets(member, &mut lets);
+                let method = self.values.alloc(Value::Method { hint, member });
+                Some(self.wrap(lets, method))
             }
             InlineHint::Explicit(_) => {
                 let result = self.apply(member, spine)?;
