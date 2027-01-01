@@ -25,18 +25,29 @@ pub fn is_record_projection(values: &Arena<Value>, value: ValueId) -> bool {
     )
 }
 
-fn destructures(storage: &Storage, mut pattern: PatternId) -> bool {
+fn unnamed(storage: &Storage, mut pattern: PatternId) -> &PatternKind {
     while let PatternKind::Named { pattern: inner, .. } = storage[pattern].kind {
         pattern = inner;
     }
 
+    &storage[pattern].kind
+}
+
+fn destructures(storage: &Storage, pattern: PatternId) -> bool {
     matches!(
-        storage[pattern].kind,
+        unnamed(storage, pattern),
         PatternKind::Constructor { .. } | PatternKind::Record(_) | PatternKind::Array(_)
     )
 }
 
-pub fn immediate_tests(storage: &Storage) -> FxHashSet<ExpressionId> {
+#[derive(Default)]
+pub struct Immediate {
+    tests: FxHashSet<ExpressionId>,
+    pub calls: FxHashSet<ExpressionId>,
+}
+
+pub fn immediate(storage: &Storage) -> Immediate {
+    let mut immediate = Immediate::default();
     let mut aliases = FxHashMap::<LocalId, Vec<LocalId>>::default();
     let mut pending = Vec::new();
 
@@ -69,6 +80,15 @@ pub fn immediate_tests(storage: &Storage) -> FxHashSet<ExpressionId> {
     };
 
     for (_, expression) in storage.expressions() {
+        if let ExpressionKind::Abstraction { body, .. } | ExpressionKind::Let { body, .. } =
+            expression.kind
+            && let ExpressionKind::Application { function, arguments, .. } = &storage[body].kind
+            && arguments.len() == 1
+            && matches!(storage[*function].kind, ExpressionKind::Abstraction { .. })
+        {
+            immediate.calls.insert(body);
+        }
+
         match &expression.kind {
             ExpressionKind::Let { recursive: false, bindings, .. } => {
                 for binding in bindings.iter() {
@@ -121,7 +141,7 @@ pub fn immediate_tests(storage: &Storage) -> FxHashSet<ExpressionId> {
     }
 
     if pending.is_empty() {
-        return FxHashSet::default();
+        return immediate;
     }
 
     let mut binders = FxHashSet::default();
@@ -137,7 +157,8 @@ pub fn immediate_tests(storage: &Storage) -> FxHashSet<ExpressionId> {
         let ExpressionKind::Local { parameter } = &expression.kind else { return None };
         binders.contains(&parameter.id).then_some(id)
     });
-    tests.collect()
+    immediate.tests.extend(tests);
+    immediate
 }
 
 pub fn direct_projection(storage: &Storage, id: ExpressionId) -> bool {
@@ -214,7 +235,7 @@ fn direct_target(
                     if destructures(storage, pattern) {
                         return None;
                     }
-                    if let PatternKind::Literal(expected) = &storage[pattern].kind
+                    if let PatternKind::Literal(expected) = unnamed(storage, pattern)
                         && (*expected != Literal::Boolean(true) || !literal_true(scrutinee))
                     {
                         return None;
@@ -235,7 +256,7 @@ where
     pub fn call_target(&self, environment: &Environment, id: ExpressionId) -> Option<ExpressionId> {
         let storage = self.storage(environment.module.as_deref());
         let local = environment.module.is_none() && !environment.unfolded;
-        direct_target(storage, id, local.then_some(self.immediate_tests))
+        direct_target(storage, id, local.then_some(&self.immediate.tests))
     }
 
     pub fn is_qualified(&self, value: ValueId) -> bool {

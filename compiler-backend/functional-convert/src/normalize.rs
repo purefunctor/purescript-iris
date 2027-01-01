@@ -15,7 +15,7 @@ use std::cell::Cell;
 use std::collections::hash_map::Entry;
 use std::sync::Arc;
 
-pub use receiver::{direct_projection, immediate_tests};
+pub use receiver::{direct_projection, immediate};
 
 use files::FileId;
 use functional::optimize::{
@@ -413,7 +413,7 @@ struct Evaluator<'a, 'd, Q> {
     values: &'a mut Arena<Value>,
     scratch: &'a mut Scratch,
     detached: &'a FxHashSet<LocalId>,
-    immediate_tests: &'a FxHashSet<ExpressionId>,
+    immediate: &'a receiver::Immediate,
     candidate: Candidate,
 
     strategy: Strategy,
@@ -440,7 +440,7 @@ pub fn declarations<Q>(
     declarations: &[Declaration],
     directives: &Directives<'_>,
     closure_uses: &FxHashMap<GlobalId, usize>,
-    immediate_tests: &FxHashSet<ExpressionId>,
+    immediate: &receiver::Immediate,
 ) -> ConversionResult<FxHashSet<GlobalId>>
 where
     Q: crate::ExternalQueries,
@@ -523,7 +523,7 @@ where
                     values: &mut values,
                     scratch: &mut scratch,
                     detached: &detached,
-                    immediate_tests,
+                    immediate,
                     candidate: Candidate { next: context.next_local, ..Candidate::default() },
                     strategy,
                     expansion,

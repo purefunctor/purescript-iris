@@ -86,11 +86,16 @@ export function literalArgument(row) {
   return row.run(7 | 0);
 }
 export function namedLiteral(row) {
-  return row.run(7 | 0);
+  const callback = row.run;
+  return callback(7 | 0);
 }
 export function curriedMethod(row) {
-  return row.run(7 | 0);
+  const run = row.run;
+  return run(7 | 0);
 }
 export function nestedMethod(row) {
-  return (1 | 0) + row.run(7 | 0) | 0;
+  const $left = 1 | 0;
+  const run = row.run;
+  const $result = run(7 | 0);
+  return $left + $result | 0;
 }
