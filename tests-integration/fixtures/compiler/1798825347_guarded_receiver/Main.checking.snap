@@ -28,6 +28,10 @@ literalArgument :: Main.Row -> Prim.Int
 namedLiteral :: Main.Row -> Prim.Int
 curriedMethod :: Main.Row -> Prim.Int
 nestedMethod :: Main.Row -> Prim.Int
+branchMethod :: Prim.Boolean -> Main.Row -> Prim.Int
+caseMethod :: Data.Maybe.Maybe Prim.Int -> Main.Row -> Prim.Int
+aliasMethod :: Main.Row -> Prim.Int
+strictMethod :: (Prim.Int -> Prim.Int) -> Main.Row -> Prim.Int
 
 Types
 Row :: Prim.Type

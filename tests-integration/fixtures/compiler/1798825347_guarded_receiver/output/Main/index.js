@@ -99,3 +99,34 @@ export function nestedMethod(row) {
   const $result = run(7 | 0);
   return $left + $result | 0;
 }
+export function branchMethod(flag) {
+  return (row) => {
+    if (flag) {
+      const run = row.run;
+      return run(7 | 0);
+    } else {
+      const run$1 = row.run;
+      return run$1(8 | 0);
+    }
+  };
+}
+export function caseMethod(input) {
+  return (row) => {
+    if (input.tag === "Just") {
+      const run = row.run;
+      return run(input._1);
+    }
+    const run$1 = row.run;
+    return run$1(8 | 0);
+  };
+}
+export function aliasMethod(row) {
+  const run = row.run;
+  return run(7 | 0);
+}
+export function strictMethod(f) {
+  return (row) => {
+    const x = f(7 | 0);
+    return row.run(x);
+  };
+}

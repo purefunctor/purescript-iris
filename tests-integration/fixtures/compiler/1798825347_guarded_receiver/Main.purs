@@ -132,3 +132,22 @@ curriedMethod row =
 nestedMethod :: Row -> Int
 nestedMethod row =
   (\b -> 1 + (\run -> run 7) (if b then row.run else row.other)) true
+
+branchMethod :: Boolean -> Row -> Int
+branchMethod flag row =
+  (\b -> if flag then (\run -> run 7) (if b then row.run else row.other)
+    else (\run -> run 8) (if b then row.run else row.other)) true
+
+caseMethod :: Maybe Int -> Row -> Int
+caseMethod input row =
+  (\b -> case input of
+    Just x -> (\run -> run x) (if b then row.run else row.other)
+    _ -> (\run -> run 8) (if b then row.run else row.other)) true
+
+aliasMethod :: Row -> Int
+aliasMethod row =
+  (\b -> let c = b in (\run -> run 7) (if c then row.run else row.other)) true
+
+strictMethod :: (Int -> Int) -> Row -> Int
+strictMethod f row =
+  (\b -> let x = f 7 in (\run -> run x) (if b then row.run else row.other)) true

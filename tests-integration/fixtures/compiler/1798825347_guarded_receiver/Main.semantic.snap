@@ -186,3 +186,40 @@ curriedMethod = \row -> (\b -> (\run x -> run x) (if b then row.run else row.oth
 nestedMethod :: Main.Row -> Prim.Int
 nestedMethod = \row ->
   (\b -> add {semiringInt} 1 ((\run -> run 7) if b then row.run else row.other)) true
+
+branchMethod :: Prim.Boolean -> Main.Row -> Prim.Int
+branchMethod = \flag -> \row ->
+  (\b ->
+    if flag then
+      (\run -> run 7) if b then row.run else row.other
+    else
+      (\run -> run 8) if b then row.run else row.other)
+    true
+
+caseMethod :: Data.Maybe.Maybe Prim.Int -> Main.Row -> Prim.Int
+caseMethod = \input -> \row ->
+  (\b ->
+    case input of
+      (Just x) -> (\run -> run x) if b then row.run else row.other
+      _ -> (\run -> run 8) if b then row.run else row.other)
+    true
+
+aliasMethod :: Main.Row -> Prim.Int
+aliasMethod = \row ->
+  (\b ->
+    let
+      c :: Prim.Boolean
+      c = b
+    in
+      (\run -> run 7) if c then row.run else row.other)
+    true
+
+strictMethod :: (Prim.Int -> Prim.Int) -> Main.Row -> Prim.Int
+strictMethod = \f -> \row ->
+  (\b ->
+    let
+      x :: Prim.Int
+      x = f 7
+    in
+      (\run -> run x) if b then row.run else row.other)
+    true
