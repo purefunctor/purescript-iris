@@ -1,0 +1,33 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Terms
+directions :: forall a. (a -> a -> Prim.Boolean) -> a -> a -> Prim.Array Prim.Boolean
+ascending :: Prim.Array Prim.Boolean
+inclusive :: Prim.Array Prim.Boolean
+floating :: Prim.Number -> Prim.Array Prim.Boolean
+Reverse :: Prim.Int -> Main.Reverse
+descending :: Prim.Array Prim.Boolean
+partial :: Prim.Int -> Prim.Int -> Prim.Boolean
+overridden :: Prim.Array Prim.Boolean
+both :: Prim.Array Prim.Boolean
+either :: Prim.Array Prim.Boolean
+andThen :: (Prim.Int -> Prim.Boolean) -> Prim.Boolean
+orElse :: (Prim.Int -> Prim.Boolean) -> Prim.Boolean
+lessLoop :: Prim.Int -> Prim.Int -> Prim.Int
+addLoop :: Prim.Int -> Prim.Int -> Prim.Int
+bothLoop :: Prim.Int -> Prim.Int -> Prim.Int
+genericLoop :: (Data.Unit.Unit -> Prim.Boolean) -> Prim.Int -> Prim.Int -> Prim.Int
+ordered :: (Prim.Int -> Prim.Boolean) -> Prim.Boolean
+
+Types
+Reverse :: Prim.Type
+
+Instances
+instance Data.Ord.Ord Main.Reverse
+
+Derived
+derive Data.Eq.Eq Main.Reverse
+
+Roles
+Reverse = []

@@ -1,0 +1,22 @@
+import * as Data_Eq from "../Data.Eq/index.js";
+import * as Data_Ord from "../Data.Ord/index.js";
+export function pick(op) {
+  return (x) => {
+    return (y) => {
+      if (op(x)(y)) {
+        return x;
+      } else {
+        return y;
+      }
+    };
+  };
+}
+export const less = (() => {
+  const op = /* @__PURE__ */ Data_Ord.lessThan(Data_Ord.ordInt);
+  return [op(3 | 0)(7 | 0), op(7 | 0)(3 | 0)];
+})();
+export const equal = /* @__PURE__ */ Data_Eq.eq(Data_Eq.eqInt)(3 | 0);
+export const eqAge = Data_Eq.eqInt;
+export const ordAge = Data_Ord.ordInt;
+export const older = /* @__PURE__ */ pick(/* @__PURE__ */ Data_Ord.greaterThan(ordAge));
+export const first = /* @__PURE__ */ pick(/* @__PURE__ */ Data_Ord.lessThanOrEq(Data_Ord.ordString));
