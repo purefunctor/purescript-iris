@@ -51,4 +51,5 @@ for (const [count, key, delta] of [[fast, "fast", 3], [slow, "slow", 2]]) {
   strictEqual(reads, Math.ceil(8 / delta));
   strictEqual(calls, reads);
   throws(() => count({ get [key]() { throw Error("lookup"); } })(8), /lookup/);
+  strictEqual(count({ [key]: i => i + 1 })(100000), 99999);
 }

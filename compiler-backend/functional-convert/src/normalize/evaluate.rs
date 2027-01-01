@@ -490,7 +490,7 @@ where
             return None;
         }
 
-        let function = self.callee(environment, head)?;
+        let mut function = self.callee(environment, head)?;
         let target = || self.call_target(environment, head);
 
         if self.adapts_record_field(function)
@@ -499,10 +499,19 @@ where
             return None;
         }
 
+        let mut lets = Vec::new();
         if is_record_projection(self.values, function)
-            && !matches!(storage[target()?].kind, ExpressionKind::Project { .. })
+            && !target()
+                .is_some_and(|id| matches!(storage[id].kind, ExpressionKind::Project { .. }))
         {
-            return None;
+            if !matches!(storage[head].kind, ExpressionKind::IfThenElse { .. }) {
+                return None;
+            }
+
+            let origin = self.local_origin(environment, storage[head].origin);
+            function =
+                self.strict(function, "callback", Representation::Heap, origin, &mut lets)?;
+            self.detach_callback(function);
         }
 
         let substitutes = matches!(storage[head].kind, ExpressionKind::Abstraction { .. });
@@ -523,7 +532,7 @@ where
         let result = self.apply(function, Spine { arguments, uncurried, synthetic });
         self.call_origin = enclosing;
 
-        result
+        Some(self.wrap(lets, result?))
     }
 
     fn update(
