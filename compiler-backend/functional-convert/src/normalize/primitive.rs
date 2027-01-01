@@ -67,12 +67,22 @@ fn fold_boundary(
     origin: Option<Origin>,
     remaining: &mut usize,
 ) -> Option<ValueId> {
+    let commutative =
+        matches!(operator, BinaryOperator::IntegerAdd | BinaryOperator::IntegerMultiply);
     if let Value::Binary { operator: inner, left: prefix, right: last } = values[left]
         && inner == operator
     {
         *remaining = remaining.checked_sub(1)?;
-        let right = fold_boundary(values, operator, last, right, origin, remaining)?;
-        return Some(values.alloc(Value::Binary { operator, left: prefix, right }));
+        if let Some(right) = fold_boundary(values, operator, last, right, origin, remaining) {
+            return Some(values.alloc(Value::Binary { operator, left: prefix, right }));
+        }
+
+        if !commutative || !matches!(values[right], Value::Literal { .. }) {
+            return None;
+        }
+
+        let left = fold_boundary(values, operator, prefix, right, origin, remaining)?;
+        return Some(values.alloc(Value::Binary { operator, left, right: last }));
     }
 
     let Value::Literal { literal: a, .. } = &values[left] else { return None };
@@ -84,8 +94,16 @@ fn fold_boundary(
             plain_string(values, suffix, remaining)?;
         }
 
-        let left = fold_boundary(values, operator, left, first, origin, remaining)?;
-        return Some(values.alloc(Value::Binary { operator, left, right: suffix }));
+        if let Some(left) = fold_boundary(values, operator, left, first, origin, remaining) {
+            return Some(values.alloc(Value::Binary { operator, left, right: suffix }));
+        }
+
+        if !commutative {
+            return None;
+        }
+
+        let right = fold_boundary(values, operator, left, suffix, origin, remaining)?;
+        return Some(values.alloc(Value::Binary { operator, left: first, right }));
     }
 
     let Value::Literal { literal: b, .. } = &values[right] else { return None };
