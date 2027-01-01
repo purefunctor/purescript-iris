@@ -7,10 +7,10 @@ const row = {
   }
 };
 
-strictEqual(returned(row), 7);
-strictEqual(computed(() => row), 7);
-strictEqual(named(row), 7);
-strictEqual(record(row), 7);
-strictEqual(array(row), 7);
+strictEqual(returned(row), -7);
+strictEqual(computed(() => row), -7);
+strictEqual(named(row), -7);
+strictEqual(record(row), -7);
+strictEqual(array(row), -7);
 strictEqual(erased(row), 7);
 strictEqual(direct(row), 7);

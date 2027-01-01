@@ -232,6 +232,7 @@ where
                 let fields = fields.to_vec();
                 let continuation = self.values.alloc(continuation);
                 let body = self.apply(continuation, Spine::curried(&fields))?;
+                let body = self.match_result(storage, &arm.patterns, body, self.call_origin)?;
                 self.candidate.observed.simplified_match = true;
                 return Some(self.reduce(body));
             }
@@ -286,6 +287,7 @@ where
             if known && arms.is_empty() && stable.iter().all(|&is_stable| is_stable) {
                 self.candidate.observed.simplified_match = true;
                 let value = self.evaluate(&inner, arm.expression)?;
+                let value = self.match_result(storage, &arm.patterns, value, self.call_origin)?;
                 return Some(self.reduce(value));
             }
 

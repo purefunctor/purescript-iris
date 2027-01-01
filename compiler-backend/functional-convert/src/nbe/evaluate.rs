@@ -4,7 +4,7 @@ use functional::optimize::for_each_expression_child;
 use functional::tree::{
     ArrayElement, BinaryOperator, Binding, EffectExpression, ExpressionId, ExpressionKind, Field,
     Global, GlobalId, Guard, GuardedAlternative, Literal, LocalId, Origin, Parameter, PatternId,
-    PatternKind, RecordUpdate, Representation, Storage, SynthesizedEvidence, UnaryOperator,
+    RecordUpdate, Representation, Storage, SynthesizedEvidence, UnaryOperator,
 };
 
 use crate::nbe::apply::Spine;
@@ -13,7 +13,7 @@ use crate::nbe::receiver::{
 };
 use crate::nbe::{
     Environment, Evaluator, InlineHint, KnownTerm, Lambda, LocalBinding, Scratch, Strategy, Value,
-    ValueId, file, known, result,
+    ValueId, file, known,
 };
 
 impl<Q> Evaluator<'_, '_, Q>
@@ -271,15 +271,8 @@ where
 
         self.match_pattern(storage, &mut inner.bindings, pattern, scrutinee).ok()?;
 
-        let mut body = self.evaluate(&inner, body)?;
-        if matches!(binder, PatternKind::Constructor { .. }) {
-            if is_record_projection(self.values, body) {
-                let representation = Representation::Uniform;
-                body = self.strict(body, "result", representation, origin, &mut lets)?;
-            }
-            self.detach_callback(result(self.values, body));
-        }
-
+        let body = self.evaluate(&inner, body)?;
+        let body = self.match_result(storage, &[pattern], body, origin)?;
         let result = self.wrap(lets, body);
         Some(self.reduce(result))
     }

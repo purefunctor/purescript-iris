@@ -1,7 +1,7 @@
 use files::FileId;
 use functional::tree::{
-    DeclarationKind, ExpressionId, ExpressionKind, Field, FieldIdentity, GlobalId, Literal,
-    Parameter, PatternKind, Representation, Storage,
+    DeclarationKind, ExpressionId, ExpressionKind, Field, FieldIdentity, GlobalId, Literal, Origin,
+    Parameter, PatternId, PatternKind, Representation, Storage,
 };
 use la_arena::Arena;
 use smol_str::SmolStr;
@@ -19,6 +19,17 @@ pub fn is_record_projection(values: &Arena<Value>, value: ValueId) -> bool {
     matches!(
         &values[result(values, value)],
         Value::Project { field: Field { identity: FieldIdentity::Label(_), .. }, .. }
+    )
+}
+
+fn destructures(storage: &Storage, mut pattern: PatternId) -> bool {
+    while let PatternKind::Named { pattern: inner, .. } = storage[pattern].kind {
+        pattern = inner;
+    }
+
+    matches!(
+        storage[pattern].kind,
+        PatternKind::Constructor { .. } | PatternKind::Record(_) | PatternKind::Array(_)
     )
 }
 
@@ -273,6 +284,26 @@ where
         }
 
         Some((*callback, arity, uncurried))
+    }
+
+    pub fn match_result(
+        &mut self,
+        storage: &Storage,
+        patterns: &[PatternId],
+        mut body: ValueId,
+        origin: Option<Origin>,
+    ) -> Option<ValueId> {
+        if !patterns.iter().any(|&pattern| destructures(storage, pattern)) {
+            return Some(body);
+        }
+
+        let mut lets = Vec::new();
+        if is_record_projection(self.values, body) {
+            body = self.strict(body, "result", Representation::Uniform, origin, &mut lets)?;
+        }
+
+        self.detach_callback(result(self.values, body));
+        Some(self.wrap(lets, body))
     }
 
     pub fn detach_callback(&mut self, mut callback: ValueId) {
