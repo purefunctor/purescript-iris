@@ -12,8 +12,8 @@ use crate::inline::call;
 use crate::nbe::apply::Spine;
 use crate::nbe::policy::Specialization;
 use crate::nbe::{
-    Context, ConversionResult, Environment, Evaluator, KnownTerm, Lambda, Value, ValueId, file,
-    known,
+    Context, ConversionResult, Environment, Evaluator, KnownTerm, Lambda, Scratch, Value, ValueId,
+    file, known, protect,
 };
 
 pub enum Mismatch {
@@ -241,7 +241,7 @@ where
 
         for (value, &stable) in values.iter().zip(&stable) {
             if stable {
-                self.scratch.protect(self.values, *value, self.level)?;
+                protect(self.values, self.scratch, *value, self.level)?;
             }
         }
 
@@ -359,78 +359,77 @@ where
         value: ValueId,
     ) -> Result<(), Mismatch> {
         let start = bindings.len();
-        let result = self.decide(storage, bindings, id, value);
+        let result = decide(self.values, self.scratch, storage, bindings, id, value);
         if result.is_err() {
             bindings.truncate(start);
         }
 
         result
     }
+}
 
-    fn decide(
-        &self,
-        storage: &Storage,
-        bindings: &mut Vec<(LocalId, ValueId)>,
-        id: PatternId,
-        value: ValueId,
-    ) -> Result<(), Mismatch> {
-        self.scratch.tick().ok_or(Mismatch::Unknown)?;
+fn decide(
+    values: &Arena<Value>,
+    scratch: &Scratch,
+    storage: &Storage,
+    bindings: &mut Vec<(LocalId, ValueId)>,
+    id: PatternId,
+    value: ValueId,
+) -> Result<(), Mismatch> {
+    scratch.tick().ok_or(Mismatch::Unknown)?;
 
-        match (&storage[id].kind, &self.values[known(self.values, value)]) {
-            (PatternKind::Wildcard, _) => (),
-            (PatternKind::Variable(parameter), _) => {
-                bindings.push((parameter.id, value));
-            }
-            (PatternKind::Named { parameter, pattern }, _) => {
-                bindings.push((parameter.id, value));
-                self.decide(storage, bindings, *pattern, value)?;
-            }
-            (PatternKind::Literal(expected), Value::Literal { literal: actual, .. })
-                if !matches!(expected, Literal::Number(_))
-                    && std::mem::discriminant(expected) == std::mem::discriminant(actual) =>
-            {
-                if expected != actual {
-                    return Err(Mismatch::Definite);
-                }
-            }
-            (PatternKind::Constructor { global, .. }, Value::Construct { constructor, .. })
-                if global.id != constructor.id =>
-            {
-                return Err(if global.item_name == constructor.item_name {
-                    Mismatch::Unknown
-                } else {
-                    Mismatch::Definite
-                });
-            }
-            (PatternKind::Array(patterns), Value::Array { items })
-                if patterns.len() != items.len() =>
-            {
+    match (&storage[id].kind, &values[known(values, value)]) {
+        (PatternKind::Wildcard, _) => (),
+        (PatternKind::Variable(parameter), _) => {
+            bindings.push((parameter.id, value));
+        }
+        (PatternKind::Named { parameter, pattern }, _) => {
+            bindings.push((parameter.id, value));
+            decide(values, scratch, storage, bindings, *pattern, value)?;
+        }
+        (PatternKind::Literal(expected), Value::Literal { literal: actual, .. })
+            if !matches!(expected, Literal::Number(_))
+                && std::mem::discriminant(expected) == std::mem::discriminant(actual) =>
+        {
+            if expected != actual {
                 return Err(Mismatch::Definite);
             }
-            (
-                PatternKind::Constructor { arguments: patterns, .. },
-                Value::Construct { arguments: items, .. },
-            )
-            | (PatternKind::Array(patterns), Value::Array { items })
-                if patterns.len() == items.len() =>
-            {
-                for (&pattern, &item) in patterns.iter().zip(items) {
-                    self.decide(storage, bindings, pattern, item)?;
-                }
-            }
-            (PatternKind::Record(fields), Value::Record { fields: items }) => {
-                for field in fields.iter() {
-                    let (_, item) = items
-                        .iter()
-                        .rev()
-                        .find(|(key, _)| key.identity == field.field.identity)
-                        .ok_or(Mismatch::Unknown)?;
-                    self.decide(storage, bindings, field.pattern, *item)?;
-                }
-            }
-            _ => return Err(Mismatch::Unknown),
         }
-
-        Ok(())
+        (PatternKind::Constructor { global, .. }, Value::Construct { constructor, .. })
+            if global.id != constructor.id =>
+        {
+            return Err(if global.item_name == constructor.item_name {
+                Mismatch::Unknown
+            } else {
+                Mismatch::Definite
+            });
+        }
+        (PatternKind::Array(patterns), Value::Array { items }) if patterns.len() != items.len() => {
+            return Err(Mismatch::Definite);
+        }
+        (
+            PatternKind::Constructor { arguments: patterns, .. },
+            Value::Construct { arguments: items, .. },
+        )
+        | (PatternKind::Array(patterns), Value::Array { items })
+            if patterns.len() == items.len() =>
+        {
+            for (&pattern, &item) in patterns.iter().zip(items) {
+                decide(values, scratch, storage, bindings, pattern, item)?;
+            }
+        }
+        (PatternKind::Record(fields), Value::Record { fields: items }) => {
+            for field in fields.iter() {
+                let (_, item) = items
+                    .iter()
+                    .rev()
+                    .find(|(key, _)| key.identity == field.field.identity)
+                    .ok_or(Mismatch::Unknown)?;
+                decide(values, scratch, storage, bindings, field.pattern, *item)?;
+            }
+        }
+        _ => return Err(Mismatch::Unknown),
     }
+
+    Ok(())
 }

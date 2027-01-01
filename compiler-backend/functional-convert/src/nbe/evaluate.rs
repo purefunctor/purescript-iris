@@ -319,28 +319,29 @@ where
 
         let mut branches = Vec::new();
         for arm in alternatives.iter().take(32) {
-            let body = match arm.guards.as_ref() {
-                [Guard::Pattern { expression, pattern }] => self.let_pattern(
-                    environment?,
-                    *pattern,
-                    *expression,
-                    arm.expression,
-                    self.call_origin,
-                )?,
-                [Guard::Boolean(test)] => match self.guard_value(storage, *test) {
+            let [guard] = arm.guards.as_ref() else { return None };
+            let mut body = match *guard {
+                Guard::Pattern { expression, pattern } => {
+                    let origin = self.call_origin;
+                    self.let_pattern(environment?, pattern, expression, arm.expression, origin)?
+                }
+                Guard::Boolean(test) => match self.guard_value(storage, test) {
                     Some(false) => continue,
                     Some(true) => operand(self, arm.expression)?,
                     None => {
-                        branches.push((operand(self, *test)?, operand(self, arm.expression)?));
+                        let condition = operand(self, test)?;
+                        let then = operand(self, arm.expression)?;
+                        branches.push((condition, then));
                         continue;
                     }
                 },
-                _ => return None,
             };
 
-            return Some(branches.into_iter().rev().fold(body, |else_, (condition, then)| {
-                self.values.alloc(Value::Branch { condition, then, else_ })
-            }));
+            for (condition, then) in branches.into_iter().rev() {
+                body = self.values.alloc(Value::Branch { condition, then, else_: body });
+            }
+
+            return Some(body);
         }
 
         None

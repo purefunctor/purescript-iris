@@ -1,7 +1,7 @@
 use functional::optimize::{EffectPosition, ExpressionReachability, for_each_expression_child};
 use functional::tree::{
-    BinaryOperator, DeclarationKind, ExpressionId, ExpressionKind, Field, FieldIdentity, GlobalId,
-    Literal, PatternKind, PrimitiveType, Representation, Storage,
+    BinaryOperator, DeclarationKind, EffectExpression, ExpressionId, ExpressionKind, Field,
+    FieldIdentity, GlobalId, Literal, PatternKind, PrimitiveType, Representation, Storage,
 };
 use rustc_hash::FxHashSet;
 
@@ -15,6 +15,27 @@ use crate::nbe::{
 const WORKER_LIMIT: usize = 60;
 pub const COST_LIMIT: usize = 96;
 pub const QUOTE_LIMIT: usize = 176;
+
+pub fn can_reduce(storage: &Storage, id: ExpressionId) -> bool {
+    let local = |id: ExpressionId| matches!(storage[id].kind, ExpressionKind::Local { .. });
+    match &storage[id].kind {
+        ExpressionKind::Application { function, arguments, .. }
+        | ExpressionKind::UncurriedApplication { function, arguments, .. } => {
+            !local(*function) || !arguments.iter().copied().all(local)
+        }
+        ExpressionKind::Project { record, .. } => !local(*record),
+        ExpressionKind::Binary { left, right, .. } => !local(*left) || !local(*right),
+        ExpressionKind::Unary { value, .. } => !local(*value),
+        ExpressionKind::Index { .. }
+        | ExpressionKind::Case { .. }
+        | ExpressionKind::Guarded { .. }
+        | ExpressionKind::IfThenElse { .. }
+        | ExpressionKind::Let { recursive: false, .. }
+        | ExpressionKind::LetPattern { .. }
+        | ExpressionKind::Effect { effect: EffectExpression::Bind { .. } } => true,
+        _ => false,
+    }
+}
 
 pub fn case_cost(arms: usize) -> usize {
     6 + 4 * arms

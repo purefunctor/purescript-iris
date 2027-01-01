@@ -349,42 +349,47 @@ impl Scratch {
         self.fuel.set(self.fuel.get().checked_sub(1)?);
         Some(())
     }
+}
 
-    fn protect(&mut self, values: &Arena<Value>, value: ValueId, level: usize) -> Option<()> {
-        let mut mark = || {
-            self.tick()?;
-            let Entry::Vacant(entry) = self.shared.entry(value) else { return Some(false) };
-            entry.insert(level);
-            Some(true)
-        };
+fn protect(
+    values: &Arena<Value>,
+    scratch: &mut Scratch,
+    value: ValueId,
+    level: usize,
+) -> Option<()> {
+    let mut mark = || {
+        scratch.tick()?;
+        let Entry::Vacant(entry) = scratch.shared.entry(value) else { return Some(false) };
+        entry.insert(level);
+        Some(true)
+    };
 
-        match &values[value] {
-            Value::Method { member, .. } => return self.protect(values, *member, level),
-            Value::Saved { original, inner } => {
-                if !matches!(values[*original], Value::Local { .. }) && mark()? {
-                    self.protect(values, *inner, usize::MAX)?;
-                }
+    match &values[value] {
+        Value::Method { member, .. } => return protect(values, scratch, *member, level),
+        Value::Saved { original, inner } => {
+            if !matches!(values[*original], Value::Local { .. }) && mark()? {
+                protect(values, scratch, *inner, usize::MAX)?;
             }
-            Value::Closure { .. }
-            | Value::Primitive { .. }
-            | Value::Trivial
-            | Value::Evidence { .. } => {
-                mark()?;
-            }
-            aggregate if let Some(elements) = aggregate.elements() => {
-                if !mark()? {
-                    return Some(());
-                }
-
-                for &element in elements {
-                    self.protect(values, element, level)?;
-                }
-            }
-            _ => (),
         }
+        Value::Closure { .. }
+        | Value::Primitive { .. }
+        | Value::Trivial
+        | Value::Evidence { .. } => {
+            mark()?;
+        }
+        aggregate if let Some(elements) = aggregate.elements() => {
+            if !mark()? {
+                return Some(());
+            }
 
-        Some(())
+            for &element in elements {
+                protect(values, scratch, element, level)?;
+            }
+        }
+        _ => (),
     }
+
+    Some(())
 }
 
 #[derive(Default)]
@@ -501,31 +506,7 @@ where
             continue;
         }
 
-        while entry.round < 4 {
-            let storage = &context.storage;
-            let local = |id: ExpressionId| matches!(storage[id].kind, ExpressionKind::Local { .. });
-            let candidate = match &storage[id].kind {
-                ExpressionKind::Application { function, arguments, .. }
-                | ExpressionKind::UncurriedApplication { function, arguments, .. } => {
-                    !local(*function) || !arguments.iter().copied().all(local)
-                }
-                ExpressionKind::Project { record, .. } => !local(*record),
-                ExpressionKind::Binary { left, right, .. } => !local(*left) || !local(*right),
-                ExpressionKind::Unary { value, .. } => !local(*value),
-                ExpressionKind::Index { .. }
-                | ExpressionKind::Case { .. }
-                | ExpressionKind::Guarded { .. }
-                | ExpressionKind::IfThenElse { .. }
-                | ExpressionKind::Let { recursive: false, .. }
-                | ExpressionKind::LetPattern { .. }
-                | ExpressionKind::Effect { effect: EffectExpression::Bind { .. } } => true,
-                _ => false,
-            };
-
-            if !candidate {
-                break;
-            }
-
+        while entry.round < 4 && policy::can_reduce(&context.storage, id) {
             values.clear();
             let candidate = policy::select(|strategy, expansion| {
                 scratch.reset();
@@ -740,7 +721,7 @@ where
         }
 
         if self.stable(value) {
-            self.scratch.protect(self.values, value, self.level)?;
+            protect(self.values, self.scratch, value, self.level)?;
             return Some(value);
         }
 
@@ -753,7 +734,7 @@ where
             let mut members = fields.to_vec();
             self.strict_fields(&mut members, origin, lets)?;
             let record = self.values.alloc(Value::Record { fields: members });
-            self.scratch.protect(self.values, record, self.level)?;
+            protect(self.values, self.scratch, record, self.level)?;
             return Some(record);
         }
 
