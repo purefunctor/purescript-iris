@@ -15,7 +15,7 @@ export const run = /* @__PURE__ */ (() => {
         if ($currentArgument1 === (0 | 0)) {
           return $currentArgument0;
         } else {
-          $argument0 = (((($currentArgument0 + (1 | 0) | 0) + ($currentArgument0 * (2 | 0) | 0) | 0) + ($currentArgument0 * (3 | 0) | 0) | 0) + ($currentArgument0 * (4 | 0) | 0) | 0) + ($currentArgument0 * (5 | 0) | 0) | 0;
+          $argument0 = (((($currentArgument0 + (1 | 0) | 0) + /* @__PURE__ */ Math.imul($currentArgument0, 2 | 0) | 0) + /* @__PURE__ */ Math.imul($currentArgument0, 3 | 0) | 0) + /* @__PURE__ */ Math.imul($currentArgument0, 4 | 0) | 0) + /* @__PURE__ */ Math.imul($currentArgument0, 5 | 0) | 0;
           $argument1 = $currentArgument1 - (1 | 0) | 0;
           continue;
         }

@@ -34,7 +34,7 @@ export function indexed(xs) {
     for (let $index = 0; $index < $length; $index++) {
       const x = xs[$index];
       const len = Data_Array_ST_pushImpl(x, arr);
-      const $argument = len * (10 | 0) | 0;
+      const $argument = /* @__PURE__ */ Math.imul(len, 10 | 0);
       Data_Array_ST_pushImpl($argument, arr);
     }
     const len$1 = Data_Array_ST_pushImpl(7 | 0, arr);

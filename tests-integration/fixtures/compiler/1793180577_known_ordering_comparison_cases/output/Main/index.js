@@ -45,7 +45,7 @@ export function numberIsGreater(left) {
 }
 export function computedIsLess(left) {
   return (right) => {
-    return (left + (1 | 0) | 0) < (right * (2 | 0) | 0);
+    return (left + (1 | 0) | 0) < /* @__PURE__ */ Math.imul(right, 2 | 0);
   };
 }
 export function arrayIsLess(left) {

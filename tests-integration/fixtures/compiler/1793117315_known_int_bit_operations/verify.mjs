@@ -25,6 +25,8 @@ for (const value of integers) {
   sameValue(Main.bitComplement(value), Data_Int_Bits.complement(value), `bitComplement ${value}`);
 }
 
-strictEqual(Main.zeroFillShiftRight(-1)(0), 4294967295);
+strictEqual(Main.zeroFillShiftRight(-1)(0), -1);
+strictEqual(Main.zeroFillShiftRight(-1)(32), -1);
+strictEqual(Main.zeroFillShiftRight(-1)(1), 2147483647);
 strictEqual(Main.lowByte(-1), 255);
 strictEqual(Main.partiallyAppliedAnd(-1), 15);

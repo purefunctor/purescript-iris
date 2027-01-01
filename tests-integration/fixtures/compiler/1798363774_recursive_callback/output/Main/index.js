@@ -12,7 +12,7 @@ export function weighted(scale) {
           if ($currentArgument1 === (0 | 0)) {
             return $currentArgument0;
           } else {
-            $argument0 = $currentArgument0 + (scale * $currentArgument1 | 0) | 0;
+            $argument0 = $currentArgument0 + /* @__PURE__ */ Math.imul(scale, $currentArgument1) | 0;
             $argument1 = $currentArgument1 - (1 | 0) | 0;
             continue;
           }

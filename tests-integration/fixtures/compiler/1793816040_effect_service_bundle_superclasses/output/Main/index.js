@@ -12,7 +12,7 @@ export function reading(bothServicesDict) {
     const $scrutinee$1 = getService$1(services);
     const first = $scrutinee;
     const second = $scrutinee$1;
-    return (first * (100 | 0) | 0) + second | 0;
+    return /* @__PURE__ */ Math.imul(first, 100 | 0) + second | 0;
   };
 }
 export const readingValue = reading(both({

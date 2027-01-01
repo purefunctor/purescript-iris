@@ -23,5 +23,7 @@ strictEqual(Main.integerDivide(7)(-2), -3);
 strictEqual(Main.integerModulo(7)(-2), 1);
 strictEqual(Main.integerDivide(7)(0), 0);
 strictEqual(Main.integerModulo(7)(0), 0);
+strictEqual(Main.integerDivide(-2147483648)(-1), -2147483648);
+strictEqual(Main.integerDivide(0)(-1), 0);
 strictEqual(Main.halveAndRemainder(-7), -3);
 strictEqual(Main.partiallyAppliedDivide(-30), -3);

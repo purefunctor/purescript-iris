@@ -13,10 +13,10 @@ source: tests-integration/src/fixtures.rs
  5 |   return (value) => {
    |   ^ (scale') 6:1 scale' factor value = factor * value
    |                     ^ 6:1 scale' factor value = factor * value
- 6 |     return factor * value | 0;
+ 6 |     return /* @__PURE__ */ Math.imul(factor, value);
    |     ^ 6:23 factor * value
-   |                     ^ 6:32 value
-   |                             ^ 6:23 factor * value
+   |                                              ^ 6:32 value
+   |                                                   ^ 6:23 factor * value
  7 |   };
    |   ^ 6:1 scale' factor value = factor * value
  8 | }

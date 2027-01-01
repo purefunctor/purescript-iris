@@ -33,10 +33,10 @@ export function caseArgument(x) {
   return inspect($result);
 }
 export function step(n) {
-  return n * (3 | 0) | 0;
+  return /* @__PURE__ */ Math.imul(n, 3 | 0);
 }
 export function named(n) {
-  return (n * (3 | 0) | 0) + (1 | 0) | 0;
+  return /* @__PURE__ */ Math.imul(n, 3 | 0) + (1 | 0) | 0;
 }
 export function imported(n) {
   return n + (2 | 0) | 0;

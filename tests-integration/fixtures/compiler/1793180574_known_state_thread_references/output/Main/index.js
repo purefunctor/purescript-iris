@@ -33,13 +33,13 @@ export function countTwice(value) {
   return Control_Monad_ST_Internal.run(() => {
     let counter = value;
     const section156 = counter;
-    const $value = section156 * (2 | 0) | 0;
+    const $value = /* @__PURE__ */ Math.imul(section156, 2 | 0);
     counter = $value;
     const $value$1 = value + (1 | 0) | 0;
     const written = counter = $value$1;
     let next;
     const section184 = counter;
-    const $value$2 = section184 * (10 | 0) | 0;
+    const $value$2 = /* @__PURE__ */ Math.imul(section184, 10 | 0);
     next = counter = $value$2;
     const current = counter;
     return (written + next | 0) + current | 0;

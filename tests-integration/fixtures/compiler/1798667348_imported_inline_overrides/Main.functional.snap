@@ -5,7 +5,7 @@ source: tests-integration/src/fixtures.rs
 
 @export control = step
 
-@export aliased = \x%1:Unboxed(Int) -> integer.multiply (integer.multiply x%1:Unboxed(Int) 2) 2
+@export aliased = \x%1:Unboxed(Int) -> integer.multiply x%1:Unboxed(Int) 4
 
 @export partial = \x%2:Unboxed(Int) -> $specialized_Math_Tools_render_0 x%2:Unboxed(Int)
 

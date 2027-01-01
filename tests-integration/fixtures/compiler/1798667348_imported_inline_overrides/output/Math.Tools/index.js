@@ -3,7 +3,7 @@ export function increment(x) {
   return x + (1 | 0) | 0;
 }
 export function double(x) {
-  return x * (2 | 0) | 0;
+  return /* @__PURE__ */ Math.imul(x, 2 | 0);
 }
 export function render(showADict) {
   return (x) => (suffix) => Data_Show.show(showADict)(x) + suffix;
@@ -15,7 +15,7 @@ export function combine(f) {
       const x = $scrutinee;
       const $scrutinee$1 = d ? f(x) : f(x + (1 | 0) | 0);
       const y = $scrutinee$1;
-      return f(x * y | 0) + f(x - y | 0) | 0;
+      return f(/* @__PURE__ */ Math.imul(x, y)) + f(x - y | 0) | 0;
     };
   };
 }

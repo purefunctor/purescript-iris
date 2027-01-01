@@ -3,9 +3,10 @@ use std::sync::Arc;
 use checking::evidence::Evidence;
 use checking::tree as checking_tree;
 use functional::tree::{
-    Binding, CaseAlternative, Declaration, DeclarationKind, Expression, ExpressionId,
-    ExpressionKind, Global, GlobalId, Guard, GuardedAlternative, InstanceIdentity, Origin,
-    PatternId, PatternKind, RecordField, Representation,
+    BinaryOperator, Binding, CaseAlternative, Declaration, DeclarationKind, Expression,
+    ExpressionId, ExpressionKind, ForeignType, Global, GlobalId, Guard, GuardedAlternative,
+    InstanceIdentity, Origin, PatternId, PatternKind, RecordField, Representation,
+    UnboxedPrimitive,
 };
 use indexing::{DeriveItemId, EquationSourceId, IndexedTermItemKind, InstanceItemId, TermItemId};
 use itertools::Itertools;
@@ -14,6 +15,7 @@ use smol_str::{SmolStr, format_smolstr};
 
 use crate::evidence::evidence_variable;
 use crate::expression::{convert_expression, convert_pattern, patterns};
+use crate::known::KnownTerm;
 use crate::{Context, ConversionResult, UnsupportedState};
 
 pub(super) fn term_declaration(
@@ -51,11 +53,7 @@ pub(super) fn term_declaration(
             DeclarationKind::Value(value)
         }
         checking_tree::TermDeclarationKind::Foreign => {
-            let type_id = checked.lookup_term_item_type(term_id).ok_or_else(|| {
-                context.unsupported(UnsupportedState::MissingTermDeclaration(term_id))
-            })?;
-            let signature = context.foreign_signature(type_id)?;
-            DeclarationKind::Foreign { signature }
+            context.with_origin(origin, |context| foreign_declaration(context, term_id))?
         }
         checking_tree::TermDeclarationKind::Constructor(constructor) => {
             if context.constructor_is_newtype(context.file_id, term_id)? {
@@ -69,6 +67,36 @@ pub(super) fn term_declaration(
         }
     };
     Ok(Some(Declaration { global, exported, recursive_group, kind, origin }))
+}
+
+fn foreign_declaration(
+    context: &mut Context<'_, impl checking::ExternalQueries>,
+    term_id: TermItemId,
+) -> ConversionResult<DeclarationKind> {
+    let type_id = context
+        .checked
+        .lookup_term_item_type(term_id)
+        .ok_or_else(|| context.unsupported(UnsupportedState::MissingTermDeclaration(term_id)))?;
+    let signature = context.foreign_signature(type_id)?;
+    let int = ForeignType::Unboxed(UnboxedPrimitive::Int);
+    if signature.effect || signature.parameters.as_ref() != [int, int] || signature.result != int {
+        return Ok(DeclarationKind::Foreign { signature });
+    }
+
+    let known = context.functional_core.known_terms.get(&(context.file_id, term_id));
+    let operator = match known {
+        Some(KnownTerm::DataSemiringIntMul) => BinaryOperator::IntegerMultiply,
+        Some(KnownTerm::DataEuclideanRingIntDiv) => BinaryOperator::IntegerDivide,
+        Some(KnownTerm::DataIntBitsZshr) => BinaryOperator::IntegerZeroFillShiftRight,
+        _ => return Ok(DeclarationKind::Foreign { signature }),
+    };
+
+    let x = context.fresh_parameter("x".into(), int.representation())?;
+    let y = context.fresh_parameter("y".into(), int.representation())?;
+    let left = context.expression(ExpressionKind::Local { parameter: x.clone() });
+    let right = context.expression(ExpressionKind::Local { parameter: y.clone() });
+    let body = context.expression(ExpressionKind::Binary { operator, left, right });
+    Ok(DeclarationKind::Value(context.parameter_abstraction([x, y], body)))
 }
 
 fn constructor_tag(

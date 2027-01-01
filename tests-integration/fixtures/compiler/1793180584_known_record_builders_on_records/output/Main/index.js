@@ -12,7 +12,7 @@ export function shifted(point) {
   return {
     ...point,
     x: point.x + (1 | 0) | 0,
-    y: point.y * (2 | 0) | 0
+    y: /* @__PURE__ */ Math.imul(point.y, 2 | 0)
   };
 }
 export function insertedThenModified(point) {

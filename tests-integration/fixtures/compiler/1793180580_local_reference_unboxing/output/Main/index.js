@@ -6,7 +6,7 @@ export function readBeforeWrite(value) {
     const $value = value + (4 | 0) | 0;
     reference = $value;
     const after = reference;
-    return (before * (10 | 0) | 0) + after | 0;
+    return /* @__PURE__ */ Math.imul(before, 10 | 0) + after | 0;
   };
 }
 export function sumTwo(left) {
@@ -26,7 +26,7 @@ export function sumTwo(left) {
 export function escapes(value) {
   return () => {
     const reference = { value };
-    const $value = value * (2 | 0) | 0;
+    const $value = /* @__PURE__ */ Math.imul(value, 2 | 0);
     reference.value = $value;
     return reference;
   };

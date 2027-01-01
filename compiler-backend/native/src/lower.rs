@@ -169,16 +169,12 @@ pub(crate) fn intrinsic(module: &str, name: &str) -> Option<GlobalKind> {
         | ("Data.Function.Uncurried", "runFn0") => GlobalKind::Intrinsic(Intrinsic::RunEffect),
         ("Data.Unit", "unit") => GlobalKind::Unit,
         ("Data.Semiring", "intAdd") => primitive(Primitive::IntegerAdd, Type::Int, Type::Int),
-        ("Data.Semiring", "intMul") => primitive(Primitive::IntegerMultiply, Type::Int, Type::Int),
         ("Data.Semiring", "numAdd") => primitive(Primitive::NumberAdd, Type::Number, Type::Number),
         ("Data.Semiring", "numMul") => {
             primitive(Primitive::NumberMultiply, Type::Number, Type::Number)
         }
         ("Data.Ring", "intSub") => primitive(Primitive::IntegerSubtract, Type::Int, Type::Int),
         ("Data.Ring", "numSub") => primitive(Primitive::NumberSubtract, Type::Number, Type::Number),
-        ("Data.EuclideanRing", "intDiv") => {
-            primitive(Primitive::IntegerDivide, Type::Int, Type::Int)
-        }
         ("Data.EuclideanRing", "intMod") => {
             primitive(Primitive::IntegerModulo, Type::Int, Type::Int)
         }

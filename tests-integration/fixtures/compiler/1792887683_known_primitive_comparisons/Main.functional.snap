@@ -14,10 +14,9 @@ source: tests-integration/src/fixtures.rs
 @export multiply = \left%4:Unboxed(Int) right%5:Unboxed(Int) ->
   integer.multiply left%4:Unboxed(Int) right%5:Unboxed(Int)
 
-@export products = [-67153024, 0]
+@export products = [-67153019, 1]
 
-@export groupedProduct = \x%6:Unboxed(Int) ->
-  integer.multiply (integer.multiply x%6:Unboxed(Int) 3) 1431655765
+@export groupedProduct = \x%6:Unboxed(Int) -> integer.multiply x%6:Unboxed(Int) -1
 
 @export numberEqual = \left%7:Unboxed(Number) right%8:Unboxed(Number) ->
   number.equal left%7:Unboxed(Number) right%8:Unboxed(Number)

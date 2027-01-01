@@ -90,7 +90,7 @@ export function countTable(keep) {
       while (true) {
         const $currentArgument0 = $argument0;
         const $currentArgument1 = $argument1;
-        if ($currentArgument0 === (table.length * (5e4 | 0) | 0)) {
+        if ($currentArgument0 === /* @__PURE__ */ Math.imul(table.length, 5e4 | 0)) {
           return $currentArgument1;
         } else {
           const next = $currentArgument0 + (1 | 0) | 0;
@@ -114,7 +114,7 @@ export function search(read) {
     let $argument0 = i;
     while (true) {
       const $currentArgument0 = $argument0;
-      if ($currentArgument0 === (table.length * (5e4 | 0) | 0)) {
+      if ($currentArgument0 === /* @__PURE__ */ Math.imul(table.length, 5e4 | 0)) {
         return -1 | 0;
       } else {
         const next = $currentArgument0 + (1 | 0) | 0;

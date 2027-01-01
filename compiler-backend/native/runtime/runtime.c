@@ -850,11 +850,6 @@ void iris_buffer_release(iris_buffer *buffer) {
 
 void iris_memory_release(void *memory) { free(*(void **)memory); }
 
-int32_t iris_int_mul(int32_t x, int32_t y) {
-  double product = (double)x * (double)y;
-  return (int32_t)(uint32_t)(uint64_t)(int64_t)product;
-}
-
 int32_t iris_int_div(int32_t x, int32_t y) {
   if (y == 0) return 0;
   int64_t numerator = x;

@@ -63,7 +63,7 @@ export const throughForeign = (() => {
     const $action = incrementForeign(reference);
     $action();
     const section300 = reference.value;
-    const $value = section300 * (10 | 0) | 0;
+    const $value = /* @__PURE__ */ Math.imul(section300, 10 | 0);
     return reference.value = $value;
   };
 })();

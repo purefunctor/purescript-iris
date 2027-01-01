@@ -48,12 +48,12 @@ function Main.main() -> Uniform
 
 
 -- stdout
--67153024
+-67153019
 -2147483648
-0
+1
 0
 -42
--67153024
+-67153019
 
 -- statistics
 allocations=5 reuses=0 peak_bytes=40 immortal_bytes=0 live_bytes=0 live_objects=0

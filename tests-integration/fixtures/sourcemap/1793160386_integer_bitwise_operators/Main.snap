@@ -26,14 +26,15 @@ source: tests-integration/src/fixtures.rs
  7 |   return (count) => {
    |   ^ (shifted) 9:1 shifted value count = shl value count .|. shr value count .^. zshr value count
    |                     ^ 9:1 shifted value count = shl value count .|. shr value count .^. zshr value count
- 8 |     return (value << count | value >> count) ^ value >>> count;
+ 8 |     return (value << count | value >> count) ^ (value >>> count | 0);
    |     ^ 9:23 shl value count .|. shr value count .^. zshr value count
    |             ^ 9:27 value count .|. shr value count .^. zshr value count
    |                      ^ 9:33 count .|. shr value count .^. zshr value count
    |                              ^ 9:47 value count .^. zshr value count
    |                                       ^ 9:53 count .^. zshr value count
-   |                                                ^ 9:68 value count
-   |                                                          ^ 9:74 count
+   |                                                 ^ 9:68 value count
+   |                                                           ^ 9:74 count
+   |                                                                   ^ 9:63 zshr value count
  9 |   };
    |   ^ 9:1 shifted value count = shl value count .|. shr value count .^. zshr value count
 10 | }

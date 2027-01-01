@@ -33,9 +33,8 @@ pick seed = case below 4 seed of
     Seed state -> state
 
 divisions :: Int -> Int -> String
-divisions left right
-  | left == bottom && right == -1 = "wraps"
-  | otherwise = show (left / right) <> " " <> show (left `mod` right) <> " " <> show (div left right * right + mod left right == left)
+divisions left right =
+  show (left / right) <> " " <> show (left `mod` right) <> " " <> show (div left right * right + mod left right == left)
 
 remainders :: Int -> Int -> String
 remainders left right

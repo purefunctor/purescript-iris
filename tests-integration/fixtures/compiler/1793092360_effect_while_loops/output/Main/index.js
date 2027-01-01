@@ -51,7 +51,7 @@ export function doubleUntil(limit) {
         break;
       }
       const section252 = value;
-      const $value = section252 * (2 | 0) | 0;
+      const $value = /* @__PURE__ */ Math.imul(section252, 2 | 0);
       value = $value;
     }
     return value;
