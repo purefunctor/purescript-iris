@@ -33,6 +33,28 @@ fn plain_string(values: &Arena<Value>, value: ValueId, remaining: &mut usize) ->
     }
 }
 
+fn fold_integer(operator: BinaryOperator, left: i32, right: i32) -> Option<Literal> {
+    let result = match operator {
+        BinaryOperator::IntegerAdd => left.wrapping_add(right),
+        BinaryOperator::IntegerSubtract => left.wrapping_sub(right),
+        BinaryOperator::IntegerMultiply => left.wrapping_mul(right),
+        BinaryOperator::IntegerDivide | BinaryOperator::IntegerModulo if right == 0 => 0,
+        BinaryOperator::IntegerDivide => left.wrapping_div_euclid(right),
+        BinaryOperator::IntegerModulo => left.wrapping_rem_euclid(right),
+        BinaryOperator::IntegerAnd => left & right,
+        BinaryOperator::IntegerOr => left | right,
+        BinaryOperator::IntegerXor => left ^ right,
+        BinaryOperator::IntegerShiftLeft => left.wrapping_shl(right as u32),
+        BinaryOperator::IntegerShiftRight => left.wrapping_shr(right as u32),
+        BinaryOperator::IntegerZeroFillShiftRight => {
+            (left as u32).wrapping_shr(right as u32) as i32
+        }
+        _ => return None,
+    };
+
+    Some(Literal::Integer(result.into()))
+}
+
 fn fold_boundary(
     values: &mut Arena<Value>,
     operator: BinaryOperator,
@@ -64,11 +86,8 @@ fn fold_boundary(
 
     let Value::Literal { literal: b, .. } = &values[right] else { return None };
     let literal = match (operator, a, b) {
-        (BinaryOperator::IntegerAdd, Literal::Integer(a), Literal::Integer(b)) => {
-            Literal::Integer((*a as i32).wrapping_add(*b as i32).into())
-        }
-        (BinaryOperator::IntegerMultiply, Literal::Integer(a), Literal::Integer(b)) => {
-            Literal::Integer((*a as i32).wrapping_mul(*b as i32).into())
+        (_, Literal::Integer(a), Literal::Integer(b)) => {
+            fold_integer(operator, *a as i32, *b as i32)?
         }
         (BinaryOperator::StringAppend, Literal::String(a), Literal::String(b))
             if a.as_utf16().len() + b.as_utf16().len() <= STRING_LIMIT =>
@@ -654,9 +673,6 @@ where
             (&self.values[left], &self.values[right])
         {
             let literal = match (operator, a, b) {
-                (BinaryOperator::IntegerSubtract, Literal::Integer(a), Literal::Integer(b)) => {
-                    Some(Literal::Integer((*a as i32).wrapping_sub(*b as i32).into()))
-                }
                 (BinaryOperator::BooleanAnd, Literal::Boolean(a), Literal::Boolean(b)) => {
                     Some(Literal::Boolean(*a && *b))
                 }
@@ -686,6 +702,9 @@ where
                             Comparison::GreaterThanOrEqual => o.is_ge(),
                         })
                     })
+                }
+                (_, Literal::Integer(a), Literal::Integer(b)) => {
+                    fold_integer(operator, *a as i32, *b as i32)
                 }
                 _ => None,
             };
