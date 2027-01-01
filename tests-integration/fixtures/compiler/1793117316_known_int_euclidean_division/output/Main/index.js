@@ -16,3 +16,15 @@ export function halveAndRemainder(value) {
 export function partiallyAppliedDivide(right) {
   return /* @__PURE__ */ $runtime.intDiv(100 | 0, right);
 }
+export const quotients = [
+  /* @__PURE__ */ $runtime.intDiv(-7 | 0, 2 | 0),
+  /* @__PURE__ */ $runtime.intDiv(-7 | 0, -2 | 0),
+  /* @__PURE__ */ $runtime.intDiv(-2147483648 | 0, -1 | 0),
+  /* @__PURE__ */ $runtime.intDiv(7 | 0, 0 | 0)
+];
+export const remainders = [
+  /* @__PURE__ */ $runtime.intMod(-7 | 0, -2 | 0),
+  /* @__PURE__ */ $runtime.intMod(-1 | 0, -2147483648 | 0),
+  /* @__PURE__ */ $runtime.intMod(-2147483648 | 0, -1 | 0),
+  /* @__PURE__ */ $runtime.intMod(7 | 0, 0 | 0)
+];

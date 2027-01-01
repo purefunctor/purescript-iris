@@ -27,3 +27,10 @@ lowByte = \value -> or (and value 255) (and (complement 0) 0)
 
 partiallyAppliedAnd :: Prim.Int -> Prim.Int
 partiallyAppliedAnd = and 15
+
+bitLiterals :: Prim.Array Prim.Int
+bitLiterals = [and 11 6, or 11 6, xor 11 6]
+
+shiftLiterals :: Prim.Array Prim.Int
+shiftLiterals =
+  [shl 1 (complement 0), shr (complement 6) 33, zshr (complement 0) 32, zshr (complement 0) 1]

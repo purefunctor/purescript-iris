@@ -1,3 +1,4 @@
+-- @inline export bits never
 module Main where
 
 import Prelude
@@ -13,8 +14,14 @@ import Data.Traversable (sum)
 import Effect (Effect)
 import Effect.Console (log)
 
+bits :: Int -> Int -> Array Int
+bits x y = [ and x y, or x y, xor x y, shl x y, shr x y, zshr x y, complement x ]
+
 main :: Effect Unit
 main = do
+  log (show (bits (-7) 33))
+  log (show (bits (-1) 32))
+  log (show (bits 5 (-1)))
   log (show [ and 12 10, or 12 10, xor 12 10, 12 .&. 6, 12 .|. 3, 12 .^. 5 ])
   log (show [ shl 1 4, shl 1 31, shl 1 33, shl (-3) 2 ])
   log (show [ shr (-16) 2, shr 256 4, shr 5 32 ])
