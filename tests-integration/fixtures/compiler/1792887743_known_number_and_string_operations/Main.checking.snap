@@ -19,6 +19,8 @@ integerDivide :: Prim.Int -> Prim.Int -> Prim.Int
 arrayAppend :: Prim.Array Prim.Int -> Prim.Array Prim.Int -> Prim.Array Prim.Int
 genericAppend :: forall value. Data.Semigroup.Semigroup value => value -> value -> value
 integerBoundary :: (Prim.Int -> Prim.Int) -> Prim.Int
+separatedSum :: (Prim.Int -> Prim.Int) -> Prim.Int
+separatedProduct :: (Prim.Int -> Prim.Int) -> Prim.Int
 numberBoundary :: Prim.Number -> Prim.Number
 stringBoundary :: Prim.String -> Prim.String -> Prim.String
 stringFailure :: Prim.String -> (Prim.Int -> Prim.String) -> Prim.String

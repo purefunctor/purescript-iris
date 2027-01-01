@@ -54,6 +54,14 @@ integerBoundary :: (Prim.Int -> Prim.Int) -> Prim.Int
 integerBoundary = \f ->
   add {semiringInt} (add {semiringInt} (f 1) 2147483647) (add {semiringInt} 2 (f 2))
 
+separatedSum :: (Prim.Int -> Prim.Int) -> Prim.Int
+separatedSum = \f ->
+  add {semiringInt} 2147483647 (add {semiringInt} (f 7) (add {semiringInt} (f 3) 2))
+
+separatedProduct :: (Prim.Int -> Prim.Int) -> Prim.Int
+separatedProduct = \f ->
+  mul {semiringInt} (mul {semiringInt} (mul {semiringInt} 2147483647 (f 7)) (f 3)) 2147483647
+
 numberBoundary :: Prim.Number -> Prim.Number
 numberBoundary = \x -> add {semiringNumber} (add {semiringNumber} x 1.0) 1.0
 
