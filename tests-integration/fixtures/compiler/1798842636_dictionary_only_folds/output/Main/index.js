@@ -28,35 +28,11 @@ export function resultText($either) {
   throw $runtime.patternFailure();
 }
 export function applied(value) {
-  return (($maybe) => {
-    if ($maybe === "Nothing") {
-      return "";
-    }
-    if ($maybe.tag === "Just") {
-      return $maybe._1;
-    }
-    throw $runtime.patternFailure();
-  })(value);
+  return collapse(Data_Foldable.foldableMaybe)(Data_Monoid.monoidString)(value);
 }
 export function mapped(left) {
   return (right) => {
-    return [...Data_Functor_arrayMap(($maybe) => {
-      if ($maybe === "Nothing") {
-        return "";
-      }
-      if ($maybe.tag === "Just") {
-        return $maybe._1;
-      }
-      throw $runtime.patternFailure();
-    })(left), ...Data_Functor_arrayMap(($maybe$1) => {
-      if ($maybe$1 === "Nothing") {
-        return "";
-      }
-      if ($maybe$1.tag === "Just") {
-        return $maybe$1._1;
-      }
-      throw $runtime.patternFailure();
-    })(right)];
+    return [...Data_Functor_arrayMap(collapse(Data_Foldable.foldableMaybe)(Data_Monoid.monoidString))(left), ...Data_Functor_arrayMap(collapse(Data_Foldable.foldableMaybe)(Data_Monoid.monoidString))(right)];
   };
 }
 export const optionalArray = collapse(Data_Foldable.foldableMaybe)(Data_Monoid.monoidArray);

@@ -420,13 +420,20 @@ struct Evaluator<'a, 'd, Q> {
     call_origin: Option<Origin>,
 }
 
+#[derive(Clone, Copy, PartialEq)]
+enum Site {
+    Declaration,
+    Callee,
+    Nested,
+}
+
 struct PendingExpression {
     id: ExpressionId,
     round: u8,
     generated: Option<GlobalId>,
     position: EffectPosition,
     recursive_worker: bool,
-    callee: bool,
+    site: Site,
 }
 
 pub fn declarations<Q>(
@@ -464,7 +471,7 @@ where
                 generated,
                 position: EffectPosition::Constructed,
                 recursive_worker: declaration.recursive_group.is_some(),
-                callee: false,
+                site: Site::Declaration,
             };
 
             if let GlobalId::Term(_, term) = id
@@ -526,9 +533,9 @@ where
                     call_origin: None,
                 };
 
-                evaluator.candidate.normal = evaluator
-                    .normal_form(&entry)
-                    .filter(|&value| !entry.callee || evaluator.preserves_receiver(id, value));
+                evaluator.candidate.normal = evaluator.normal_form(&entry).filter(|&value| {
+                    entry.site != Site::Callee || evaluator.preserves_receiver(id, value)
+                });
                 evaluator.candidate
             });
 
@@ -576,7 +583,7 @@ where
                 position: evaluation.effect_position,
                 recursive_worker: entry.recursive_worker
                     || recursive_binding.is_some_and(|body| child != body),
-                callee: callee == Some(child),
+                site: if callee == Some(child) { Site::Callee } else { Site::Nested },
             });
         });
     }

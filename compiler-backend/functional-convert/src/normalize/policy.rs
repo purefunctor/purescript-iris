@@ -9,9 +9,10 @@ use crate::inline::call;
 use crate::normalize::worker::tail_worker;
 use crate::normalize::{
     Candidate, Environment, Evaluator, Lambda, LocalBinding, Observations, PendingExpression,
-    Progress, Strategy, Value, ValueId, file, result,
+    Progress, Site, Strategy, Value, ValueId, file, result,
 };
 
+const MATCH_LIMIT: usize = 24;
 const WORKER_LIMIT: usize = 60;
 pub const COST_LIMIT: usize = 96;
 pub const QUOTE_LIMIT: usize = 176;
@@ -199,7 +200,10 @@ where
             self.candidate.observed.formed_loop = worker.is_some();
         }
 
-        if entry.round == 0 && self.specialized_match(id, normal, &score) {
+        if entry.site == Site::Declaration
+            && entry.round == 0
+            && self.specialized_match(id, normal, &score)
+        {
             self.preserve_initializers(id, &score.globals)?;
             return Some(normal);
         }
@@ -237,7 +241,7 @@ where
         if !self.candidate.observed.expanded_match
             || self.candidate.progress.callbacks == 0
             || !score.globals.is_empty()
-            || score.total() > 24
+            || score.total() > MATCH_LIMIT
             || !matches!(self.values[normal], Value::Lambda { .. })
         {
             return false;
