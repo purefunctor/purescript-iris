@@ -30,3 +30,4 @@ const until = consecutive(i => {
 strictEqual(until(1), 1);
 strictEqual(until(5), 2);
 deepStrictEqual(tested, [0, 0, 1, 2]);
+strictEqual(consecutive(() => true)(100000), 100000);

@@ -341,32 +341,37 @@ where
                 return None;
             }
 
-            let [guard] = arm.guards.as_ref() else { return None };
-            let body = match *guard {
-                Guard::Pattern { expression, pattern } => {
-                    let origin = self.call_origin;
-                    self.let_pattern(environment?, pattern, expression, arm.expression, origin)?
-                }
-                Guard::Boolean(test) => {
-                    let condition = operand(self, test)?;
-                    let known = self.values[condition]
-                        .boolean()
-                        .or_else(|| self.guard_value(storage, test));
-                    if known == Some(false) {
-                        continue;
-                    }
+            if let [Guard::Pattern { expression, pattern }] = arm.guards.as_ref() {
+                let origin = self.call_origin;
+                let body =
+                    self.let_pattern(environment?, *pattern, *expression, arm.expression, origin)?;
+                return Some(ControlFlow::Break(body));
+            }
 
-                    let then = operand(self, arm.expression)?;
-                    if known.is_none() {
-                        branches.push((condition, then));
-                        continue;
-                    }
+            let [Guard::Boolean(first), rest @ ..] = arm.guards.as_ref() else { return None };
+            if !rest.is_empty() && self.strategy != Strategy::Worker {
+                return None;
+            }
 
-                    then
-                }
-            };
+            let mut condition = operand(self, *first)?;
+            let known =
+                self.values[condition].boolean().or_else(|| self.guard_value(storage, *first));
+            if known == Some(false) {
+                continue;
+            }
 
-            return Some(ControlFlow::Break(body));
+            for guard in rest {
+                let Guard::Boolean(test) = *guard else { return None };
+                let right = operand(self, test)?;
+                condition = self.binary(BinaryOperator::BooleanAnd, condition, right);
+            }
+
+            let body = operand(self, arm.expression)?;
+            if rest.is_empty() && known == Some(true) {
+                return Some(ControlFlow::Break(body));
+            }
+
+            branches.push((condition, body));
         }
 
         Some(ControlFlow::Continue(()))
