@@ -1,7 +1,11 @@
 -- @inline Data.Ord.lessThan never
 -- @inline Data.Eq.eqInt.eq never
+-- @inline Data.Eq.eqString.eq arity=2
+-- @inline Data.Eq.notEq never
+-- @inline Data.Ord.ordInt.compare arity=2
 -- @inline Data.Ord.ordString never
 -- @inline export ordAge.compare never
+-- @inline applyBoth arity=3
 module Override where
 
 import Prelude
@@ -27,3 +31,15 @@ older = pick (>)
 
 first :: String -> String -> String
 first = pick (<=)
+
+matches :: String -> Boolean
+matches = eq "iris"
+
+above :: Int -> Boolean
+above = (>) 1
+
+applyBoth :: forall a b. (a -> a -> b) -> a -> a -> b
+applyBoth op x y = op x y
+
+different :: Number -> Number -> Array Boolean
+different a b = [ applyBoth notEq a b ]

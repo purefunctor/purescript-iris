@@ -1,6 +1,7 @@
 import * as $runtime from "../runtime.js";
 import "../Data.Boolean/index.js";
-import "../Data.Unit/index.js";
+import "../Data.Ord/index.js";
+import * as Data_Unit from "../Data.Unit/index.js";
 const Stream = ($value0) => ({
   tag: "Stream",
   _1: $value0
@@ -110,4 +111,10 @@ export function seeded(limit) {
     };
   };
   return loop(0 | 0);
+}
+export function alias(limit) {
+  return count({
+    tag: "Stream",
+    _1: (i) => (done) => ($yield) => i < limit ? $yield(i + (1 | 0) | 0) : done(Data_Unit.unit)
+  })(0 | 0);
 }

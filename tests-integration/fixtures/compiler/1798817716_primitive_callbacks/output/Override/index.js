@@ -11,6 +11,24 @@ export function pick(op) {
     };
   };
 }
+export function matches(right) {
+  return "iris" === right;
+}
+export function above(right) {
+  return (1 | 0) > right;
+}
+export function applyBoth(op) {
+  return (x) => {
+    return (y) => {
+      return op(x)(y);
+    };
+  };
+}
+export function different(a) {
+  return (b) => {
+    return [a !== b];
+  };
+}
 export const less = (() => {
   const op = /* @__PURE__ */ Data_Ord.lessThan(Data_Ord.ordInt);
   return [op(3 | 0)(7 | 0), op(7 | 0)(3 | 0)];

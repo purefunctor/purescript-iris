@@ -9,6 +9,7 @@ nested :: (Prim.Int -> Prim.Int) -> Prim.Int -> Prim.Int
 after :: (Prim.Int -> Prim.Int) -> Prim.Int -> Prim.Int
 guarded :: (Prim.Int -> Prim.Int) -> Prim.Int -> Prim.Int
 seeded :: Prim.Int -> Prim.Int -> Prim.Int
+alias :: Prim.Int -> Prim.Int
 
 Types
 Stream :: Prim.Type
