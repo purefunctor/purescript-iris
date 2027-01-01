@@ -40,14 +40,73 @@ fn destructures(storage: &Storage, pattern: PatternId) -> bool {
     )
 }
 
-#[derive(Default)]
 pub struct Immediate {
-    tests: FxHashSet<ExpressionId>,
+    pub tests: FxHashSet<ExpressionId>,
     pub calls: FxHashSet<ExpressionId>,
 }
 
-pub fn immediate(storage: &Storage) -> Immediate {
-    let mut immediate = Immediate::default();
+pub fn returned_calls(storage: &Storage) -> FxHashSet<ExpressionId> {
+    let simple = |id: ExpressionId| {
+        matches!(
+            storage[id].kind,
+            ExpressionKind::Local { .. }
+                | ExpressionKind::Literal { .. }
+                | ExpressionKind::Global { .. }
+        )
+    };
+    let tested = |&id: &PatternId| {
+        matches!(
+            unnamed(storage, id),
+            PatternKind::Literal(_) | PatternKind::Constructor { .. } | PatternKind::Array(_)
+        )
+    };
+
+    let mut calls = FxHashSet::default();
+    let mut pending = Vec::new();
+    for (_, expression) in storage.expressions() {
+        if let ExpressionKind::Abstraction { body, .. } = expression.kind {
+            pending.push((body, true));
+        }
+    }
+
+    while let Some((id, sole_return)) = pending.pop() {
+        match &storage[id].kind {
+            ExpressionKind::Application { function, arguments, .. }
+                if sole_return
+                    && arguments.len() == 1
+                    && matches!(storage[*function].kind, ExpressionKind::Abstraction { .. }) =>
+            {
+                calls.insert(id);
+            }
+            ExpressionKind::Let { bindings, body, .. } => {
+                let transparent = bindings.iter().all(|binding| simple(binding.expression));
+                pending.push((*body, sole_return && transparent));
+            }
+            ExpressionKind::LetPattern { value, body, .. } => {
+                pending.push((*body, sole_return && simple(*value)));
+            }
+            ExpressionKind::IfThenElse { then, else_, .. } => {
+                pending.push((*then, true));
+                pending.push((*else_, false));
+            }
+            ExpressionKind::Case { scrutinees, alternatives } => {
+                let direct = sole_return && scrutinees.iter().copied().all(simple);
+                for (index, arm) in alternatives.iter().enumerate() {
+                    let separate = arm.patterns.iter().any(tested);
+                    pending.push((arm.expression, separate || (index == 0 && direct)));
+                }
+            }
+            ExpressionKind::Guarded { alternatives } => {
+                pending.extend(alternatives.iter().map(|arm| (arm.expression, true)));
+            }
+            _ => (),
+        }
+    }
+
+    calls
+}
+
+pub fn immediate_tests(storage: &Storage) -> FxHashSet<ExpressionId> {
     let mut aliases = FxHashMap::<LocalId, Vec<LocalId>>::default();
     let mut pending = Vec::new();
 
@@ -80,15 +139,6 @@ pub fn immediate(storage: &Storage) -> Immediate {
     };
 
     for (_, expression) in storage.expressions() {
-        if let ExpressionKind::Abstraction { body, .. } | ExpressionKind::Let { body, .. } =
-            expression.kind
-            && let ExpressionKind::Application { function, arguments, .. } = &storage[body].kind
-            && arguments.len() == 1
-            && matches!(storage[*function].kind, ExpressionKind::Abstraction { .. })
-        {
-            immediate.calls.insert(body);
-        }
-
         match &expression.kind {
             ExpressionKind::Let { recursive: false, bindings, .. } => {
                 for binding in bindings.iter() {
@@ -141,7 +191,7 @@ pub fn immediate(storage: &Storage) -> Immediate {
     }
 
     if pending.is_empty() {
-        return immediate;
+        return FxHashSet::default();
     }
 
     let mut binders = FxHashSet::default();
@@ -157,8 +207,7 @@ pub fn immediate(storage: &Storage) -> Immediate {
         let ExpressionKind::Local { parameter } = &expression.kind else { return None };
         binders.contains(&parameter.id).then_some(id)
     });
-    immediate.tests.extend(tests);
-    immediate
+    tests.collect()
 }
 
 pub fn direct_projection(storage: &Storage, id: ExpressionId) -> bool {

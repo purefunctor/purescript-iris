@@ -15,7 +15,7 @@ use std::cell::Cell;
 use std::collections::hash_map::Entry;
 use std::sync::Arc;
 
-pub use receiver::{direct_projection, immediate};
+pub use receiver::{direct_projection, immediate_tests};
 
 use files::FileId;
 use functional::optimize::{
@@ -440,11 +440,13 @@ pub fn declarations<Q>(
     declarations: &[Declaration],
     directives: &Directives<'_>,
     closure_uses: &FxHashMap<GlobalId, usize>,
-    immediate: &receiver::Immediate,
+    tests: FxHashSet<ExpressionId>,
 ) -> ConversionResult<FxHashSet<GlobalId>>
 where
     Q: crate::ExternalQueries,
 {
+    let immediate =
+        receiver::Immediate { tests, calls: receiver::returned_calls(&context.storage) };
     let mut definitions = Definitions::new(declarations, directives, closure_uses);
 
     let worker = |id: ExpressionId, storage: &Storage| {
@@ -523,7 +525,7 @@ where
                     values: &mut values,
                     scratch: &mut scratch,
                     detached: &detached,
-                    immediate,
+                    immediate: &immediate,
                     candidate: Candidate { next: context.next_local, ..Candidate::default() },
                     strategy,
                     expansion,

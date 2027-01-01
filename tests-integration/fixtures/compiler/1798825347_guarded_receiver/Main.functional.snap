@@ -97,9 +97,7 @@ source: tests-integration/src/fixtures.rs
 
 @export branchMethod = \flag%78:Unboxed(Boolean) row%80:Heap ->
   if flag%78:Unboxed(Boolean)
-    then let
-      run%103:Heap = row%80:Heap.run
-    in run%103:Heap 7
+    then row%80:Heap.run 7
     else let
       run%104:Heap = row%80:Heap.run
     in run%104:Heap 8
@@ -107,20 +105,17 @@ source: tests-integration/src/fixtures.rs
 @export caseMethod = \input%83:Heap row%86:Heap ->
   case input%83:Heap of
     Just x%100:Unboxed(Int) ->
-      let
-        run%101:Heap = row%86:Heap.run
-      in run%101:Heap x%100:Unboxed(Int)
+      row%86:Heap.run x%100:Unboxed(Int)
     _ ->
       let
         run%102:Heap = row%86:Heap.run
       in run%102:Heap 8
 
-@export aliasMethod = \row%91:Heap ->
-  let
-    run%99:Heap = row%91:Heap.run
-  in run%99:Heap 7
+@export aliasMethod = \row%91:Heap -> row%91:Heap.run 7
 
 @export strictMethod = \f%96:Heap row%95:Heap ->
   let
     x%97:Unboxed(Int) = f%96:Heap 7
-  in row%95:Heap.run x%97:Unboxed(Int)
+  in let
+    run%98:Heap = row%95:Heap.run
+  in run%98:Heap x%97:Unboxed(Int)
