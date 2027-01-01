@@ -10,7 +10,8 @@ use smol_str::SmolStr;
 
 use crate::inline::call;
 use crate::nbe::{
-    Environment, Evaluator, InlineHint, Lambda, LocalBinding, Receiver, Value, ValueId, file,
+    Environment, Evaluator, InlineHint, Lambda, LocalBinding, Receiver, Strategy, Value, ValueId,
+    file,
 };
 
 const COST_LIMIT: usize = 96;
@@ -117,7 +118,7 @@ where
         }
 
         let value = self.evaluate(&Environment::default(), id)?;
-        if self.reductions == 0 {
+        if self.progress.reductions == 0 {
             return None;
         }
 
@@ -172,14 +173,14 @@ where
             return Some(self.values.alloc(Value::Let { binding: evidence, body: normal }));
         }
 
-        let preferred = self.preferred;
+        let preferred = self.progress.preferred;
         let normal = self.quote(value, &mut score, 0)?;
 
-        if self.built_record
+        if self.progress.built_record
             || score.updates
-            || self.specialize_workers
-            || self.folded_projection
-            || self.split_fields
+            || self.strategy == Strategy::Worker
+            || self.observed.folded_projection
+            || self.progress.split_fields
         {
             self.preserve_initializers(id, &score.globals)?;
         }
@@ -191,14 +192,14 @@ where
         }
 
         let costs = || {
-            let limit = if self.specialize_workers { QUOTE_LIMIT } else { COST_LIMIT };
+            let limit = if self.strategy == Strategy::Worker { QUOTE_LIMIT } else { COST_LIMIT };
             let original = cost(storage, id, limit);
             let extra_text = score.text.saturating_sub(original.text);
             (score.structure + extra_text, original.structure)
         };
 
         if let ExpressionKind::Case { alternatives, .. } = &storage[id].kind {
-            if !self.simplified_match {
+            if !self.observed.simplified_match {
                 return None;
             }
 
@@ -208,10 +209,11 @@ where
 
         let partial = matches!(&self.values[value], Value::Closure { offset, .. } if *offset > 0);
         let preferred = preferred
-            && !self.expanded_match
+            && !self.observed.expanded_match
             && matches!(&self.values[normal], Value::Lambda { .. });
 
-        if !first || (partial && !self.forced && !preferred && !self.built_record) {
+        if !first || (partial && !self.observed.forced && !preferred && !self.progress.built_record)
+        {
             let (score, original) = costs();
             return (score < original).then_some(normal);
         }
@@ -228,22 +230,22 @@ where
             return (score.structure + score.text <= 60).then_some(normal);
         }
 
-        let growth = if self.forced {
+        let growth = if self.observed.forced {
             80
-        } else if self.built_record {
+        } else if self.progress.built_record {
             32
         } else if matches!(result, Value::Lambda { kind: Lambda::Uncurried, .. })
-            && self.simplified_match
-            && !self.expanded_match
+            && self.observed.simplified_match
+            && !self.observed.expanded_match
         {
-            24 + 12 * self.callbacks.min(4)
+            24 + 12 * self.progress.callbacks.min(4)
         } else if matches!(result, Value::Recursive { .. }) {
-            let savings = 12 * self.callbacks + 2 * self.reductions.min(6);
+            let savings = 12 * self.progress.callbacks + 2 * self.progress.reductions.min(6);
             (savings + self.removed_function_cost(id)).min(64)
-        } else if self.reductions >= 16
+        } else if self.progress.reductions >= 16
             && let Value::Binary { right, .. } = result
             && (self.stable(*right)
-                || (!self.expanded_match
+                || (!self.observed.expanded_match
                     && matches!(
                         &self.values[*right],
                         Value::Binary {
@@ -253,9 +255,9 @@ where
                     )))
         {
             60
-        } else if self.expanded_match {
+        } else if self.observed.expanded_match {
             return None;
-        } else if preferred || self.split_fields {
+        } else if preferred || self.progress.split_fields {
             6
         } else {
             0
@@ -682,7 +684,7 @@ where
         }
 
         self.values[worker] = Value::Lambda { parameters, body, kind: Lambda::Curried };
-        self.merged_worker = true;
+        self.observed.merged_worker = true;
     }
 
     fn quote_values(
@@ -780,14 +782,14 @@ where
                 (Value::Lambda { parameters, body, kind }, 3 * patterns.len())
             }
             Value::Recursive { ref binding, body } => {
-                let callbacks = self.callbacks;
+                let callbacks = self.progress.callbacks;
                 let mut binding = binding.clone();
                 binding.value = self.quote(binding.value, score, depth)?;
-                if !self.reify_method && self.callbacks == callbacks {
+                if !self.reify_method && self.progress.callbacks == callbacks {
                     return None;
                 }
 
-                if self.specialize_workers {
+                if self.strategy == Strategy::Worker {
                     self.merge_worker(&binding.parameter, binding.value);
                 }
 
@@ -820,67 +822,64 @@ where
                 let substitute_callee =
                     substitute_callee && !self.new_detached.contains(&parameter.id);
                 let mut binding_cost = 4;
+                let mut argument_call = None;
 
                 if self.uses.borrow().get(&parameter.id) == Some(&1) {
                     let small_bind = score.structure - initial_score <= 32;
                     let bound = |id: &ValueId| bound(&self.values[*id]);
                     let demanded = |value: &&ValueId| bound(value) || !self.stable(**value);
-                    let effect = |value: &ValueId| match &self.values[*value] {
-                        Value::Original { expression: id } => {
-                            matches!(self.context.storage[*id].kind, ExpressionKind::Effect { .. })
+                    let original = |id: ValueId| match self.values[id] {
+                        Value::Original { expression } => {
+                            Some(&self.context.storage[expression].kind)
                         }
-                        Value::EffectCall { .. } | Value::Bind { .. } => true,
-                        _ => false,
+                        _ => None,
+                    };
+                    let effect = |id: ValueId| {
+                        matches!(self.values[id], Value::EffectCall { .. } | Value::Bind { .. })
+                            || matches!(original(id), Some(ExpressionKind::Effect { .. }))
                     };
 
                     let mut in_argument = false;
                     let mut position = body;
 
-                    loop {
-                        if bound(&position) {
-                            if position != body {
-                                self.values[position] = self.values[rhs].clone();
-                            }
-                            score.structure -= 1;
-                            return Some(if position == body { rhs } else { body });
-                        }
-
-                        if in_argument
-                            && !substitute_callee
-                            && let Value::Call { function, .. } = &self.values[position]
-                            && bound(function)
-                        {
-                            self.new_detached.push(parameter.id);
-                            let binding = LocalBinding { parameter, value: rhs, origin };
-                            let call =
-                                std::mem::replace(&mut self.values[position], Value::Trivial);
-                            let call = self.values.alloc(call);
-                            self.values[position] = Value::Let { binding, body: call };
-                            score.structure += binding_cost;
-                            return Some(body);
-                        }
-
+                    while !bound(&position) {
                         let next = match &self.values[position] {
-                            Value::Void { action: Some(first), origin: call }
-                                if *call == origin || (bound(first) && effect(&rhs)) =>
+                            Value::Call { function, uncurried, .. }
+                                if bound(function) && (*uncurried || !substitute_callee) =>
                             {
-                                Some(first)
-                            }
-                            Value::Bind { action: first, body: then, origin: call, .. }
-                                if bound(first)
-                                    && (effect(&rhs)
-                                        || (*call == origin && (effect(then) || small_bind))) =>
-                            {
-                                Some(first)
-                            }
-                            Value::Let { binding, body } => match &self.values[binding.value] {
-                                Value::Global { global }
-                                    if file(global.id) != self.context.file_id =>
+                                if in_argument && !substitute_callee {
+                                    argument_call = Some(position);
+                                } else if self.is_record_projection(rhs)
+                                    || matches!(original(rhs), Some(ExpressionKind::Project { .. }))
                                 {
-                                    Some(body)
+                                    binding_cost = 1;
                                 }
-                                _ => Some(&binding.value),
-                            },
+
+                                None
+                            }
+                            Value::Call { function, arguments, uncurried, .. } => {
+                                let count = if *uncurried { arguments.len() } else { 1 };
+                                in_argument = self.stable(*function);
+
+                                std::iter::once(function)
+                                    .chain(arguments.iter().take(count))
+                                    .find(demanded)
+                            }
+                            Value::Void { action: Some(first), origin: call } => {
+                                (*call == origin || (bound(first) && effect(rhs))).then_some(first)
+                            }
+                            Value::Bind { action: first, body: then, origin: call, .. } => {
+                                let local = *call == origin && (effect(*then) || small_bind);
+                                (bound(first) && (effect(rhs) || local)).then_some(first)
+                            }
+                            Value::Let { binding, body } => {
+                                let imported = matches!(
+                                    &self.values[binding.value],
+                                    Value::Global { global }
+                                        if file(global.id) != self.context.file_id
+                                );
+                                Some(if imported { body } else { &binding.value })
+                            }
                             Value::Project { record: first, .. }
                             | Value::Unary { value: first, .. }
                             | Value::Branch { condition: first, .. }
@@ -893,29 +892,6 @@ where
                             | Value::Index { array: left, index: right } => {
                                 [left, right].into_iter().find(demanded)
                             }
-                            Value::Call { function, arguments, uncurried, .. } => {
-                                if bound(function) && (*uncurried || !substitute_callee) {
-                                    let projection = match &self.values[rhs] {
-                                        Value::Original { expression: id } => matches!(
-                                            self.context.storage[*id].kind,
-                                            ExpressionKind::Project { .. }
-                                        ),
-                                        _ => self.is_record_projection(rhs),
-                                    };
-                                    if projection {
-                                        binding_cost = 1;
-                                    }
-
-                                    break;
-                                }
-
-                                let count = if *uncurried { arguments.len() } else { 1 };
-                                in_argument = self.stable(*function);
-
-                                std::iter::once(function)
-                                    .chain(arguments.iter().take(count))
-                                    .find(demanded)
-                            }
                             Value::Case { scrutinees: values, .. }
                             | Value::Construct { arguments: values, .. }
                             | Value::Array { items: values } => values.iter().find(demanded),
@@ -927,6 +903,16 @@ where
                         let Some(next) = next else { break };
                         position = *next;
                     }
+
+                    if bound(&position) {
+                        score.structure -= 1;
+                        if position == body {
+                            return Some(rhs);
+                        }
+
+                        self.values[position] = self.values[rhs].clone();
+                        return Some(body);
+                    }
                 }
 
                 if !substitute_callee {
@@ -934,6 +920,13 @@ where
                 }
 
                 let binding = LocalBinding { parameter, value: rhs, origin };
+                if let Some(position) = argument_call {
+                    let call = self.values.alloc(self.values[position].clone());
+                    self.values[position] = Value::Let { binding, body: call };
+                    score.structure += binding_cost;
+                    return Some(body);
+                }
+
                 (Value::Let { binding, body }, binding_cost)
             }
             Value::Call { function, ref arguments, uncurried, synthetic, origin } => {

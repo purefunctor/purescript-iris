@@ -334,37 +334,53 @@ struct Definitions<'a> {
     error: RefCell<Option<QueryError>>,
 }
 
+#[derive(Clone, Copy, PartialEq)]
+enum Strategy {
+    Ordinary,
+    Worker,
+    Builder,
+}
+
+#[derive(Clone, Copy, Default)]
+struct Progress {
+    reductions: usize,
+    callbacks: usize,
+    preferred: bool,
+    built_record: bool,
+    split_fields: bool,
+}
+
+#[derive(Default)]
+struct Observations {
+    forced: bool,
+    builder_seen: bool,
+    merged_worker: bool,
+    folded_projection: bool,
+    expanded_match: bool,
+    simplified_match: bool,
+}
+
 struct Evaluator<'a, 'c, Q> {
-    values: Arena<Value>,
     context: &'a Context<'c, Q>,
     definitions: &'a Definitions<'a>,
+    strategy: Strategy,
+    expand_matches: bool,
+    propagate_facts: bool,
+    recursive_worker: bool,
+    progress: Progress,
+    observed: Observations,
+
+    values: Arena<Value>,
+    aggregates: FxHashMap<LocalId, ValueId>,
     detached: &'a FxHashSet<LocalId>,
     new_detached: Vec<LocalId>,
     qualified: Vec<ValueId>,
-    aggregates: FxHashMap<LocalId, ValueId>,
-    propagate_facts: bool,
-    folded_projection: bool,
-    split_fields: bool,
-
     next: u32,
     fuel: Cell<usize>,
     depth: usize,
     call_origin: Option<Origin>,
-    forced: bool,
-    preferred: bool,
-    builder_seen: bool,
-    specialize_builders: bool,
-    built_record: bool,
-    specialize_workers: bool,
-    merged_worker: bool,
-    reductions: usize,
-    callbacks: usize,
-    recursive_worker: bool,
     reify_method: bool,
     ordering: Option<(GlobalId, PrimitiveType)>,
-    expand_matches: bool,
-    expanded_match: bool,
-    simplified_match: bool,
 
     active: &'a RefCell<FxHashSet<GlobalId>>,
     level: usize,
@@ -496,89 +512,75 @@ where
                 break;
             }
 
-            let new_evaluator = |expand_matches, values| Evaluator {
-                values,
-                context,
-                definitions: &definitions,
-                detached: &detached,
-                new_detached: Vec::new(),
-                qualified: Vec::new(),
-                aggregates: FxHashMap::default(),
-                propagate_facts: true,
-                folded_projection: false,
-                split_fields: false,
+            let evaluate = |values, strategy, expand_matches, propagate_facts| {
+                let mut evaluator = Evaluator {
+                    values,
+                    context,
+                    definitions: &definitions,
+                    detached: &detached,
+                    new_detached: Vec::new(),
+                    qualified: Vec::new(),
+                    aggregates: FxHashMap::default(),
+                    strategy,
+                    expand_matches,
+                    propagate_facts,
+                    progress: Progress::default(),
+                    observed: Observations::default(),
 
-                next: context.next_local,
-                fuel: Cell::new(4096),
-                depth: 0,
-                call_origin: None,
-                forced: false,
-                preferred: false,
-                builder_seen: false,
-                specialize_builders: false,
-                built_record: false,
-                specialize_workers: false,
-                merged_worker: false,
-                reductions: 0,
-                callbacks: 0,
-                recursive_worker: entry.recursive_worker,
-                reify_method: false,
-                ordering: None,
-                expand_matches,
-                expanded_match: false,
-                simplified_match: false,
+                    next: context.next_local,
+                    fuel: Cell::new(4096),
+                    depth: 0,
+                    call_origin: None,
+                    recursive_worker: entry.recursive_worker,
+                    reify_method: false,
+                    ordering: None,
 
-                active: &active,
-                level: 0,
-                shared: &shared,
-                uses: &uses,
+                    active: &active,
+                    level: 0,
+                    shared: &shared,
+                    uses: &uses,
+                };
+                let normal = evaluator.normal_form(id, round == 0, generated, position);
+                (evaluator, normal)
             };
 
-            let attempt = |values, specialize_workers| {
-                let mut evaluator = new_evaluator(true, values);
-                evaluator.specialize_workers = specialize_workers;
-                let mut normal = evaluator.normal_form(id, round == 0, generated, position);
-
-                if normal.is_none() && (evaluator.folded_projection || evaluator.split_fields) {
-                    evaluator = new_evaluator(true, evaluator.values);
-                    evaluator.specialize_workers = specialize_workers;
-                    evaluator.propagate_facts = false;
-                    normal = evaluator.normal_form(id, round == 0, generated, position);
+            let attempt = |values, strategy| {
+                let (evaluator, normal) = evaluate(values, strategy, true, true);
+                if normal.is_none()
+                    && (evaluator.observed.folded_projection || evaluator.progress.split_fields)
+                {
+                    return evaluate(evaluator.values, strategy, true, false);
                 }
 
                 (evaluator, normal)
             };
 
             values.clear();
-            let (mut evaluator, mut normal) = attempt(values, false);
+            let (mut evaluator, mut normal) = attempt(values, Strategy::Ordinary);
 
-            if normal.is_none() && evaluator.expanded_match {
+            if normal.is_none() && evaluator.observed.expanded_match {
                 evaluator.values.clear();
-                evaluator = new_evaluator(false, evaluator.values);
-                evaluator.propagate_facts = false;
-                normal = evaluator.normal_form(id, round == 0, generated, position);
+                (evaluator, normal) = evaluate(evaluator.values, Strategy::Ordinary, false, false);
             }
 
-            if evaluator.forced && round == 0 {
-                let (worker, result) = attempt(evaluator.values, true);
-                if result.is_some() && worker.merged_worker {
-                    evaluator = worker;
+            for strategy in [Strategy::Worker, Strategy::Builder] {
+                let (candidate, result) = match strategy {
+                    Strategy::Worker if evaluator.observed.forced && round == 0 => {
+                        attempt(evaluator.values, strategy)
+                    }
+                    Strategy::Builder if evaluator.observed.builder_seen => {
+                        evaluate(evaluator.values, strategy, evaluator.expand_matches, true)
+                    }
+                    _ => continue,
+                };
+
+                if result.is_some()
+                    && (candidate.observed.merged_worker || candidate.progress.built_record)
+                {
+                    evaluator = candidate;
                     normal = result;
                 } else {
-                    evaluator.values = worker.values;
-                }
-            }
-
-            if evaluator.builder_seen {
-                let mut builder = new_evaluator(evaluator.expand_matches, evaluator.values);
-                builder.specialize_builders = true;
-                if let Some(record) = builder.normal_form(id, round == 0, generated, position)
-                    && builder.built_record
-                {
-                    evaluator = builder;
-                    normal = Some(record);
-                } else {
-                    evaluator.values = builder.values;
+                    evaluator.values = candidate.values;
                 }
             }
 
@@ -687,8 +689,18 @@ where
         Some(())
     }
 
+    fn enter(&mut self) -> Option<()> {
+        self.tick()?;
+        if self.depth >= 48 {
+            return None;
+        }
+
+        self.depth += 1;
+        Some(())
+    }
+
     fn reduce(&mut self, value: ValueId) -> ValueId {
-        self.reductions += 1;
+        self.progress.reductions += 1;
         value
     }
 
@@ -762,8 +774,8 @@ where
 
         match hint {
             Some(InlineHint::Explicit(minimum)) if arity < minimum => return None,
-            Some(InlineHint::Explicit(_)) => self.forced = true,
-            _ if self.specialize_workers
+            Some(InlineHint::Explicit(_)) => self.observed.forced = true,
+            _ if self.strategy == Strategy::Worker
                 && arity > 0
                 && !matches!(
                     self.storage(environment.module.as_deref())[root].kind,
@@ -772,7 +784,9 @@ where
             {
                 return None;
             }
-            Some(InlineHint::Preferred(minimum)) if arity >= minimum => self.preferred = true,
+            Some(InlineHint::Preferred(minimum)) if arity >= minimum => {
+                self.progress.preferred = true
+            }
             _ => (),
         }
 
@@ -946,7 +960,7 @@ where
                 }
 
                 if matches!(&self.values[*member], Value::Global { .. }) && self.stable(*member) {
-                    self.forced = true;
+                    self.observed.forced = true;
                     return Some(*member);
                 }
             }
@@ -1139,7 +1153,7 @@ where
             }
             Value::Saved { .. } => true,
             Value::Method { member, .. } => self.stable(*member),
-            Value::Update { base: None, fields } if self.specialize_builders => {
+            Value::Update { base: None, fields } if self.strategy == Strategy::Builder => {
                 shared() || fields.iter().all(|(_, value)| self.stable(*value))
             }
             Value::Record { fields } => {

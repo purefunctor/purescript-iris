@@ -3,7 +3,7 @@ use std::sync::Arc;
 use functional::tree::{ExpressionKind, GlobalId, PatternKind, Representation};
 
 use crate::nbe::{
-    Environment, Evaluator, InlineHint, KnownTerm, Lambda, Receiver, Value, ValueId, file,
+    Environment, Evaluator, InlineHint, KnownTerm, Lambda, Receiver, Strategy, Value, ValueId, file,
 };
 
 impl<Q> Evaluator<'_, '_, Q>
@@ -17,31 +17,16 @@ where
         uncurried: bool,
         synthetic: bool,
     ) -> Option<ValueId> {
-        self.tick()?;
-        let depth = self.depth;
-        if depth >= 48 {
-            return None;
-        }
-
-        let reductions = self.reductions;
-        let callbacks = self.callbacks;
-        let preferred = self.preferred;
-        let built_record = self.built_record;
-        let split_fields = self.split_fields;
-
-        self.depth = depth + 1;
+        self.enter()?;
+        let checkpoint = self.progress;
         let result = self.apply_inner(function, &arguments, uncurried, synthetic);
-        self.depth = depth;
+        self.depth -= 1;
 
         if result.is_some() {
             return result;
         }
 
-        self.reductions = reductions;
-        self.callbacks = callbacks;
-        self.preferred = preferred;
-        self.built_record = built_record;
-        self.split_fields = split_fields;
+        self.progress = checkpoint;
 
         if matches!(&self.values[function], Value::Closure { .. })
             && self.shared.borrow().contains_key(&function)
@@ -67,7 +52,7 @@ where
     ) -> Option<ValueId> {
         let mut lets = Vec::new();
 
-        if self.specialize_builders
+        if self.strategy == Strategy::Builder
             && !uncurried
             && let [argument] = arguments
             && let Value::Call { function: copy, arguments: source, uncurried: false, .. } =
@@ -109,7 +94,7 @@ where
                 let minimum = *minimum;
                 let result = self.apply_inner(*member, arguments, uncurried, synthetic)?;
                 if arguments.len() >= minimum {
-                    self.preferred = true;
+                    self.progress.preferred = true;
                 } else if matches!(&self.values[result], Value::Closure { .. }) {
                     let hint = InlineHint::Preferred(minimum - arguments.len());
                     return Some(self.values.alloc(Value::Method { hint, member: result }));
@@ -132,12 +117,12 @@ where
                 }
 
                 let result = self.apply(*member, arguments.to_vec(), uncurried, synthetic)?;
-                self.forced = true;
+                self.observed.forced = true;
                 return Some(result);
             }
             Value::Saved { original, inner: value } => {
                 let (original, value) = (*original, *value);
-                let callbacks = self.callbacks;
+                let callbacks = self.progress.callbacks;
                 let result = self.apply_inner(value, arguments, uncurried, synthetic)?;
                 if let Value::Local { parameter, .. } = &self.values[original] {
                     self.uses.borrow_mut().entry(parameter.id).or_default();
@@ -147,7 +132,7 @@ where
                     && let Some(parameters) = patterns.get(*offset..)
                     && arguments.len() >= parameters.len()
                 {
-                    self.callbacks = callbacks + parameters.len();
+                    self.progress.callbacks = callbacks + parameters.len();
                 }
                 return Some(result);
             }
@@ -185,10 +170,10 @@ where
                             | KnownTerm::RecordUnsafeUnionUnsafeUnionFn
                     )
                 ) {
-                    self.builder_seen = true;
+                    self.observed.builder_seen = true;
                 }
 
-                if self.specialize_builders {
+                if self.strategy == Strategy::Builder {
                     let record = match (known, uncurried, arguments) {
                         (Some(KnownTerm::RecordBuilderBuildFromScratch), false, [builder]) => {
                             self.definition(&global, arguments.len())?;
@@ -378,7 +363,7 @@ where
 
                             argument =
                                 self.values.alloc(Value::Construct { constructor, arguments });
-                            self.split_fields = true;
+                            self.progress.split_fields = true;
                         }
                     }
 
@@ -404,8 +389,9 @@ where
                     return Some(self.reduce(result));
                 }
 
-                if self.specialize_workers && self.shared.borrow().contains_key(&function) {
-                    self.callbacks += 1;
+                if self.strategy == Strategy::Worker && self.shared.borrow().contains_key(&function)
+                {
+                    self.progress.callbacks += 1;
                 }
 
                 (self.evaluate(&inner, body)?, arguments.get(parameters.len()..)?)
@@ -428,7 +414,7 @@ where
             }
             Value::Primitive { operator } if !uncurried => {
                 let [left, right, remaining @ ..] = arguments else { return None };
-                self.callbacks += 2;
+                self.progress.callbacks += 2;
                 (self.binary(*operator, *left, *right), remaining)
             }
             _ => return None,
