@@ -69,6 +69,7 @@ where
     });
     let mut shapes = shapes.collect_vec();
     shapes.sort_by_key(|(first, ..)| *first);
+    let changed = !shapes.is_empty();
 
     for (_, function, slots, sites) in shapes {
         let global = context
@@ -147,7 +148,11 @@ where
         });
     }
 
-    let reachable = reachable_expressions(&context.storage, value_roots(declarations));
+    let reachable = if changed {
+        reachable_expressions(&context.storage, value_roots(declarations))
+    } else {
+        reachable
+    };
     let symbols = reachable.iter().filter_map(|id| match &context.storage[id].kind {
         ExpressionKind::SynthesizedEvidence { evidence: SynthesizedEvidence::IsSymbol(symbol) } => {
             Some((id, symbol.clone()))
