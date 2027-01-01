@@ -3,6 +3,8 @@ mod branch;
 mod builder;
 mod emit;
 mod evaluate;
+mod place;
+mod policy;
 mod primitive;
 mod quote;
 
