@@ -1,3 +1,4 @@
+import * as $runtime from "../runtime.js";
 import "../Data.Unit/index.js";
 export function literal(row) {
   return row.run(7 | 0);
@@ -127,4 +128,61 @@ export function strictMethod(f) {
     const run = row.run;
     return run(x);
   };
+}
+export function productMethod(f) {
+  return (row) => {
+    const $scrutinee = {
+      tag: "Tuple",
+      _1: f(7 | 0),
+      _2: 0 | 0
+    };
+    if ($scrutinee.tag === "Tuple") {
+      return row.run($scrutinee._1);
+    }
+    throw $runtime.patternFailure();
+  };
+}
+export function guardMethod(f) {
+  return (row) => {
+    const value = f(7 | 0);
+    return row.run(value);
+  };
+}
+export function helperMethod(row) {
+  return row.run(8 | 0);
+}
+export function negativeMethod(row) {
+  return row.run(-7 | 0);
+}
+export function directMethod(f) {
+  return (row) => {
+    const x = f(7 | 0);
+    return row.run(x);
+  };
+}
+export function projectedMethod(input) {
+  return (row) => {
+    const x = input.x;
+    const run = row.run;
+    return run(x);
+  };
+}
+export function innerMethod(flag) {
+  return (row) => {
+    const $left = 1 | 0;
+    let $result;
+    if (flag) {
+      const run = row.run;
+      $result = run(7 | 0);
+    } else {
+      $result = 0 | 0;
+    }
+    return $left + $result | 0;
+  };
+}
+export function constantMethod(row) {
+  const $left = 1 | 0;
+  const run = row.run;
+  const $result = run(7 | 0);
+  return $left + $result | 0;
 }

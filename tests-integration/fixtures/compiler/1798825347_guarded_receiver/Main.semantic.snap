@@ -223,3 +223,65 @@ strictMethod = \f -> \row ->
     in
       (\run -> run x) if b then row.run else row.other)
     true
+
+productMethod :: (Prim.Int -> Prim.Int) -> Main.Row -> Prim.Int
+productMethod = \f -> \row ->
+  (\b ->
+    case Tuple (f 7) 0 of
+      (Tuple x _) -> (\run -> run x) if b then row.run else row.other)
+    true
+
+guardMethod :: (Prim.Int -> Prim.Int) -> Main.Row -> Prim.Int
+guardMethod = \f -> \row ->
+  (\b ->
+    case 7 of
+      x
+        | y <- f x -> (\run -> run y) if b then row.run else row.other)
+    true
+
+helperMethod :: Main.Row -> Prim.Int
+helperMethod = \row ->
+  (\b ->
+    let
+      next :: Prim.Int -> Prim.Int
+      next = \x -> add {semiringInt} x 1
+    in
+      (\run -> run (next 7)) if b then row.run else row.other)
+    true
+
+negativeMethod :: Main.Row -> Prim.Int
+negativeMethod = \row ->
+  (\b ->
+    let
+      x :: Prim.Int
+      x = negate {ringInt} 7
+    in
+      (\run -> run x) if b then row.run else row.other)
+    true
+
+directMethod :: (Prim.Int -> Prim.Int) -> Main.Row -> Prim.Int
+directMethod = \f -> \row ->
+  let
+    x :: Prim.Int
+    x = f 7
+  in
+    (\run -> run x) row.run
+
+projectedMethod :: { x :: Prim.Int } -> Main.Row -> Prim.Int
+projectedMethod = \input -> \row ->
+  (\b ->
+    let
+      x :: Prim.Int
+      x = input.x
+    in
+      (\run -> run x) if b then row.run else row.other)
+    true
+
+innerMethod :: Prim.Boolean -> Main.Row -> Prim.Int
+innerMethod = \flag -> \row ->
+  (\b -> add {semiringInt} 1 if flag then (\run -> run 7) if b then row.run else row.other else 0)
+    true
+
+constantMethod :: Main.Row -> Prim.Int
+constantMethod = \row ->
+  (\b -> add {semiringInt} 1 if b then (\run -> run 7) if b then row.run else row.other else 0) true

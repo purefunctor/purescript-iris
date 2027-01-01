@@ -32,6 +32,14 @@ branchMethod :: Prim.Boolean -> Main.Row -> Prim.Int
 caseMethod :: Data.Maybe.Maybe Prim.Int -> Main.Row -> Prim.Int
 aliasMethod :: Main.Row -> Prim.Int
 strictMethod :: (Prim.Int -> Prim.Int) -> Main.Row -> Prim.Int
+productMethod :: (Prim.Int -> Prim.Int) -> Main.Row -> Prim.Int
+guardMethod :: (Prim.Int -> Prim.Int) -> Main.Row -> Prim.Int
+helperMethod :: Main.Row -> Prim.Int
+negativeMethod :: Main.Row -> Prim.Int
+directMethod :: (Prim.Int -> Prim.Int) -> Main.Row -> Prim.Int
+projectedMethod :: { x :: Prim.Int } -> Main.Row -> Prim.Int
+innerMethod :: Prim.Boolean -> Main.Row -> Prim.Int
+constantMethod :: Main.Row -> Prim.Int
 
 Types
 Row :: Prim.Type

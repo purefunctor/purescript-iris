@@ -3,6 +3,7 @@ module Main where
 import Prelude
 
 import Data.Maybe (Maybe(..))
+import Data.Tuple (Tuple(..))
 
 type Row = { run :: Int -> Int, other :: Int -> Int }
 
@@ -151,3 +152,36 @@ aliasMethod row =
 strictMethod :: (Int -> Int) -> Row -> Int
 strictMethod f row =
   (\b -> let x = f 7 in (\run -> run x) (if b then row.run else row.other)) true
+
+productMethod :: (Int -> Int) -> Row -> Int
+productMethod f row =
+  (\b -> case Tuple (f 7) 0 of
+    Tuple x _ -> (\run -> run x) (if b then row.run else row.other)) true
+
+guardMethod :: (Int -> Int) -> Row -> Int
+guardMethod f row =
+  (\b -> case 7 of
+    x | y <- f x -> (\run -> run y) (if b then row.run else row.other)) true
+
+helperMethod :: Row -> Int
+helperMethod row =
+  (\b -> let next x = x + 1 in (\run -> run (next 7)) (if b then row.run else row.other)) true
+
+negativeMethod :: Row -> Int
+negativeMethod row =
+  (\b -> let x = -7 in (\run -> run x) (if b then row.run else row.other)) true
+
+directMethod :: (Int -> Int) -> Row -> Int
+directMethod f row = let x = f 7 in (\run -> run x) row.run
+
+projectedMethod :: { x :: Int } -> Row -> Int
+projectedMethod input row =
+  (\b -> let x = input.x in (\run -> run x) (if b then row.run else row.other)) true
+
+innerMethod :: Boolean -> Row -> Int
+innerMethod flag row =
+  (\b -> 1 + (if flag then (\run -> run 7) (if b then row.run else row.other) else 0)) true
+
+constantMethod :: Row -> Int
+constantMethod row =
+  (\b -> 1 + (if b then (\run -> run 7) (if b then row.run else row.other) else 0)) true
