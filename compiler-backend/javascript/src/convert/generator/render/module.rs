@@ -134,6 +134,7 @@ impl<'m> Generator<'m> {
                 exported_name: SmolStr::clone(&global.item_name),
                 local_binding_name,
                 foreign,
+                rendered: Cell::new(false),
             };
             external_named_imports.insert(global.id, binding);
         }
@@ -416,7 +417,9 @@ fn render_named_imports(
             .expect("invariant violated: external value has no named import");
         let theme = generator.module.stylex_theme_imports.contains(&global);
         let group = groups.entry((global_file(global), theme, binding.foreign)).or_default();
-        group.push((binding.exported_name.as_str(), binding.local_binding_name.as_str()));
+        if binding.foreign.is_none() || binding.rendered.get() {
+            group.push((binding.exported_name.as_str(), binding.local_binding_name.as_str()));
+        }
     }
     let mut groups = groups.into_iter().collect_vec();
     groups.sort_by_key(|&((file_id, theme, foreign), _)| {

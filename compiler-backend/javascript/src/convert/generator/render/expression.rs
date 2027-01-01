@@ -120,23 +120,17 @@ impl Generator<'_> {
                         destination,
                         context,
                     ),
-                ExpressionKind::UncurriedApplication { function, arguments, .. }
-                    if arguments.is_empty()
-                        && matches!(
-                            self.module.storage[*function].kind,
-                            ExpressionKind::Effect { .. }
-                        )
-                        && matches!(
-                            destination,
-                            Destination::Return
-                                | Destination::Assign(_)
-                                | Destination::AssignAndBreak { .. }
-                                | Destination::Discard
-                                | Destination::DiscardAndBreak { .. }
-                                | Destination::Continue
-                        ) =>
+                kind if matches!(
+                    destination,
+                    Destination::Return
+                        | Destination::Assign(_)
+                        | Destination::AssignAndBreak { .. }
+                        | Destination::Discard
+                        | Destination::DiscardAndBreak { .. }
+                        | Destination::Continue
+                ) && let Some(action) = self.state_action(kind) =>
                 {
-                    self.render_expression(tree, writer, *function, destination.effect(), context)
+                    self.render_expression(tree, writer, action, destination.effect(), context)
                 }
                 ExpressionKind::Abstraction { .. }
                 | ExpressionKind::UncurriedAbstraction { .. }
@@ -1076,6 +1070,7 @@ impl Generator<'_> {
             Ok(tree.identifier(name))
         } else {
             if let Some(binding) = self.external_named_imports.get(&global.id) {
+                binding.rendered.set(true);
                 return Ok(tree.identifier(&binding.local_binding_name));
             }
             let namespace = self

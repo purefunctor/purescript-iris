@@ -1,21 +1,20 @@
 import * as Control_Monad_ST_Internal from "../Control.Monad.ST.Internal/index.js";
-import * as Data_Array_ST from "../Data.Array.ST/index.js";
+import "../Data.Array.ST/index.js";
 import * as Data_Functor from "../Data.Functor/index.js";
 import "../Data.Unit/index.js";
 import "../Effect/index.js";
 import * as Library from "../Library/index.js";
-import { pushImpl as Data_Array_ST_pushImpl, unsafeFreezeImpl as Data_Array_ST_unsafeFreezeImpl } from "../Data.Array.ST/foreign.js";
+import "../Data.Array.ST/foreign.js";
 export function append(xs) {
-  const $action = Data_Array_ST.new;
-  const arr = $action();
+  const arr = [];
   const $length = xs.length;
   for (let $index = 0; $index < $length; $index++) {
     const x = xs[$index];
-    Data_Array_ST_pushImpl(x, arr);
+    arr.push(x);
   }
-  Data_Array_ST_pushImpl(3 | 0, arr);
-  Data_Array_ST_pushImpl(7 | 0, arr);
-  return Data_Array_ST_unsafeFreezeImpl(arr);
+  arr.push(3 | 0);
+  arr.push(7 | 0);
+  return arr;
 }
 export function callbacks(f) {
   return [
@@ -25,28 +24,27 @@ export function callbacks(f) {
   ];
 }
 export function indexed(xs) {
-  const $action = Data_Array_ST.new;
-  const arr = $action();
+  const arr = [];
   const $length = xs.length;
   for (let $index = 0; $index < $length; $index++) {
     const x = xs[$index];
-    const len = Data_Array_ST_pushImpl(x, arr);
+    const len = arr.push(x);
     const $argument = /* @__PURE__ */ Math.imul(len, 10 | 0);
-    Data_Array_ST_pushImpl($argument, arr);
+    arr.push($argument);
   }
-  const len$1 = Data_Array_ST_pushImpl(7 | 0, arr);
-  Data_Array_ST_pushImpl(len$1, arr);
+  const len$1 = arr.push(7 | 0);
+  arr.push(len$1);
   const $function = Library.twice(Control_Monad_ST_Internal.bindST);
   const action = $function(() => {
-    return Data_Array_ST_pushImpl(8 | 0, arr);
+    return arr.push(8 | 0);
   })((len$2) => {
     const $argument$1 = len$2 + (10 | 0) | 0;
     return () => {
-      return Data_Array_ST_pushImpl($argument$1, arr);
+      return arr.push($argument$1);
     };
   });
   action();
-  return Data_Array_ST_unsafeFreezeImpl(arr);
+  return arr;
 }
 export function destructure(action) {
   return () => {

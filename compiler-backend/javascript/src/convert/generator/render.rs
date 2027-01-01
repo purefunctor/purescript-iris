@@ -21,8 +21,8 @@ use std::rc::Rc;
 
 use files::{FileId, ForeignSourceKind};
 use functional::tree::{
-    Binding, Declaration, ExpressionId as FunctionalExpressionId, GlobalId, LocalId,
-    Module as FunctionalModule, ModuleDependency, Origin, Parameter, PatternId,
+    Binding, Declaration, ExpressionId as FunctionalExpressionId, ExpressionKind, GlobalId,
+    LocalId, Module as FunctionalModule, ModuleDependency, Origin, Parameter, PatternId,
 };
 use rustc_hash::{FxHashMap, FxHashSet};
 use smol_str::SmolStr;
@@ -64,6 +64,7 @@ struct NamedImport {
     exported_name: SmolStr,
     local_binding_name: SmolStr,
     foreign: Option<ForeignSourceKind>,
+    rendered: Cell<bool>,
 }
 
 struct ForeignImport {
@@ -301,6 +302,28 @@ impl Generator<'_> {
 
     fn binding_origin(&self, binding: &Binding) -> Option<Origin> {
         binding.origin.or(self.module.storage[binding.expression].origin)
+    }
+
+    fn imported_term(&self, expression: FunctionalExpressionId) -> Option<(&str, &str)> {
+        let ExpressionKind::Global { global } = &self.module.storage[expression].kind else {
+            return None;
+        };
+        let GlobalId::Term(file, _) = global.id else { return None };
+        let dependency = self.module_dependencies.get(&file)?;
+
+        Some((&dependency.module_name, &global.item_name))
+    }
+
+    fn foreign_term(&self, expression: FunctionalExpressionId, module: &str) -> Option<&str> {
+        let ExpressionKind::Global { global } = &self.module.storage[expression].kind else {
+            return None;
+        };
+        if !self.module.foreign_references.contains(&global.id) {
+            return None;
+        }
+
+        let (name, term) = self.imported_term(expression)?;
+        (name == module).then_some(term)
     }
 
     fn module_dependency(&self, file_id: FileId) -> &ModuleDependency {

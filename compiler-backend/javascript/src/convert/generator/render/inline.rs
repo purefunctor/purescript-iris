@@ -66,23 +66,13 @@ impl Generator<'_> {
         };
         let &[combine, left, right] = arguments.as_ref() else { return None };
 
-        let foreign_array_function = |id: FunctionalExpressionId| {
-            let ExpressionKind::Global { global } = &storage[id].kind else { return None };
-            if !self.module.foreign_references.contains(&global.id) {
-                return None;
-            }
-
-            let dependency = self.module_dependencies.get(&global_file(global.id))?;
-            (dependency.module_name == "Data.Array").then_some(global.item_name.as_str())
-        };
-
-        let all = match foreign_array_function(function)? {
+        let all = match self.foreign_term(function, "Data.Array")? {
             "allImpl" => true,
             "anyImpl" => false,
             _ => return None,
         };
 
-        if foreign_array_function(*zip)? != "zipWithImpl" {
+        if self.foreign_term(*zip, "Data.Array")? != "zipWithImpl" {
             return None;
         }
 
@@ -287,6 +277,10 @@ impl Generator<'_> {
                 self.inline_abstraction(tree, parameters, *body, true, None, context)?
             }
             ExpressionKind::Application { function, arguments, .. } => {
+                if let Some(value) = self.empty_collection(tree, *function, arguments) {
+                    return Ok(value);
+                }
+
                 if let Some((target, forwarded, missing)) = self.forwarded_call(expression, context)
                 {
                     let target = self.inline_expression(tree, target, context)?;
