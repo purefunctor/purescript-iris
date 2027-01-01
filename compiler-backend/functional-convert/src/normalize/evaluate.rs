@@ -10,9 +10,7 @@ use functional::tree::{
 };
 
 use crate::normalize::apply::Spine;
-use crate::normalize::receiver::{
-    Receiver, direct_projection, direct_target, is_record_projection, substitutable_projection,
-};
+use crate::normalize::receiver::{Receiver, is_record_projection, substitutable_projection};
 use crate::normalize::{
     Environment, Evaluator, InlineHint, KnownTerm, Lambda, LocalBinding, Scratch, Strategy, Value,
     ValueId, file, known,
@@ -394,8 +392,7 @@ where
         parameter: &Parameter,
         origin: Option<Origin>,
     ) -> Option<ValueId> {
-        let bound = environment.bindings.iter().rev().find(|(key, _)| *key == parameter.id);
-        let Some(&(_, value)) = bound else {
+        let Some(value) = environment.binding(parameter.id) else {
             if environment.module.is_some() {
                 return None;
             }
@@ -447,7 +444,8 @@ where
                 self.candidate.qualified.push(function);
             }
         } else if let Value::Global { global } = &self.values[function]
-            && direct_projection(storage, head)
+            && let Some(target) = self.call_target(environment, head)
+            && matches!(storage[target].kind, ExpressionKind::Project { .. })
             && self.changes_receiver(global.id, Receiver::Record)
         {
             return None;
@@ -493,14 +491,17 @@ where
         }
 
         let function = self.callee(environment, head)?;
-        if self.adapts_record_field(function) {
-            let target = direct_target(storage, head)?;
-            if !matches!(storage[target].kind, ExpressionKind::Application { .. }) {
-                return None;
-            }
+        let target = || self.call_target(environment, head);
+
+        if self.adapts_record_field(function)
+            && !matches!(storage[target()?].kind, ExpressionKind::Application { .. })
+        {
+            return None;
         }
 
-        if is_record_projection(self.values, function) && !direct_projection(storage, head) {
+        if is_record_projection(self.values, function)
+            && !matches!(storage[target()?].kind, ExpressionKind::Project { .. })
+        {
             return None;
         }
 
@@ -509,6 +510,15 @@ where
         let arguments = arguments.get_mut(start..)?;
         for (&argument, slot) in spine.get(start..)?.iter().zip(arguments.iter_mut()) {
             let value = self.argument(environment, argument)?;
+            if substitutes
+                && matches!(
+                    storage[argument].kind,
+                    ExpressionKind::Literal { literal: Literal::Boolean(true) }
+                )
+            {
+                self.candidate.true_arguments.push(value);
+            }
+
             let direct = substitutes
                 && substitutable_projection(storage, argument)
                 && (is_record_projection(self.values, value)

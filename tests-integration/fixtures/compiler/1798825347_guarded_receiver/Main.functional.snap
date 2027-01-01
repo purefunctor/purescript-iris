@@ -3,19 +3,9 @@ source: tests-integration/src/fixtures.rs
 ---
 @export literal = \row%0:Heap -> row%0:Heap.run 7
 
-@export substituted = \row%3:Heap ->
-  (\b%2:Unboxed(Boolean) -> (if b%2:Unboxed(Boolean) then row%3:Heap.run else row%3:Heap.other) 7)
-    true
+@export substituted = \row%3:Heap -> row%3:Heap.run 7
 
-@export scrutinee = \row%6:Heap ->
-  (\b%5:Unboxed(Boolean) ->
-    (case b%5:Unboxed(Boolean) of
-      true ->
-        row%6:Heap.run
-      false ->
-        row%6:Heap.other)
-      7)
-    true
+@export scrutinee = \row%6:Heap -> row%6:Heap.run 7
 
 @export fallback = \row%7:Heap -> row%7:Heap.run 7
 

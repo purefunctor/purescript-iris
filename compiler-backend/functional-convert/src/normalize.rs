@@ -63,6 +63,11 @@ struct Environment {
 }
 
 impl Environment {
+    fn binding(&self, id: LocalId) -> Option<ValueId> {
+        let (_, value) = self.bindings.iter().rev().find(|(key, _)| *key == id)?;
+        Some(*value)
+    }
+
     fn nested(&self, additional: usize) -> Environment {
         let mut bindings = Vec::with_capacity(self.bindings.len() + additional);
         bindings.extend_from_slice(&self.bindings);
@@ -398,6 +403,7 @@ struct Candidate {
     next: u32,
     detached: Vec<LocalId>,
     qualified: Vec<ValueId>,
+    true_arguments: Vec<ValueId>,
     observed: Observations,
     progress: Progress,
 }

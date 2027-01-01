@@ -1,12 +1,14 @@
 use files::FileId;
 use functional::tree::{
     DeclarationKind, ExpressionId, ExpressionKind, Field, FieldIdentity, GlobalId, Guard, Literal,
-    Origin, Parameter, PatternId, PatternKind, Representation, Storage,
+    LocalId, Origin, Parameter, PatternId, PatternKind, Representation, Storage,
 };
 use la_arena::Arena;
 use smol_str::SmolStr;
 
-use crate::normalize::{Evaluator, Lambda, LocalBinding, Value, ValueId, file, result};
+use crate::normalize::{
+    Environment, Evaluator, Lambda, LocalBinding, Value, ValueId, file, result,
+};
 
 #[derive(PartialEq)]
 pub enum Receiver {
@@ -50,26 +52,35 @@ pub fn substitutable_projection(storage: &Storage, id: ExpressionId) -> bool {
 }
 
 pub fn direct_projection(storage: &Storage, id: ExpressionId) -> bool {
-    direct_target(storage, id)
+    direct_target(storage, id, |_| false)
         .is_some_and(|target| matches!(storage[target].kind, ExpressionKind::Project { .. }))
 }
 
-fn literal_branch(storage: &Storage, mut id: ExpressionId) -> Option<ExpressionId> {
-    while let ExpressionKind::IfThenElse { condition, then, else_ } = storage[id].kind {
-        let ExpressionKind::Literal { literal: Literal::Boolean(test) } = storage[condition].kind
-        else {
-            return None;
-        };
+fn direct_target(
+    storage: &Storage,
+    mut id: ExpressionId,
+    substituted_true: impl Fn(LocalId) -> bool,
+) -> Option<ExpressionId> {
+    let literal_true = |test: ExpressionId| match &storage[test].kind {
+        ExpressionKind::Literal { literal: Literal::Boolean(true) } => true,
+        ExpressionKind::Local { parameter } => substituted_true(parameter.id),
+        _ => false,
+    };
 
-        id = if test { then } else { else_ };
-    }
+    let literal_branch = |mut id: ExpressionId| {
+        while let ExpressionKind::IfThenElse { condition, then, else_ } = storage[id].kind {
+            id = match storage[condition].kind {
+                ExpressionKind::Literal { literal: Literal::Boolean(false) } => else_,
+                _ if literal_true(condition) => then,
+                _ => return None,
+            };
+        }
 
-    Some(id)
-}
+        Some(id)
+    };
 
-pub fn direct_target(storage: &Storage, mut id: ExpressionId) -> Option<ExpressionId> {
     loop {
-        id = literal_branch(storage, id)?;
+        id = literal_branch(id)?;
         id = match &storage[id].kind {
             ExpressionKind::LetPattern { body, .. } => *body,
             ExpressionKind::Let { recursive: false, bindings, body } => {
@@ -97,11 +108,9 @@ pub fn direct_target(storage: &Storage, mut id: ExpressionId) -> Option<Expressi
             ExpressionKind::Guarded { alternatives } => {
                 let first = alternatives.first()?;
                 let [Guard::Boolean(test)] = first.guards.as_ref() else { return None };
-                let ExpressionKind::Literal { literal: Literal::Boolean(true) } =
-                    storage[literal_branch(storage, *test)?].kind
-                else {
+                if !literal_true(literal_branch(*test)?) {
                     return None;
-                };
+                }
 
                 first.expression
             }
@@ -110,13 +119,10 @@ pub fn direct_target(storage: &Storage, mut id: ExpressionId) -> Option<Expressi
                 let [scrutinee] = scrutinees.as_ref() else { return None };
                 let [pattern] = first.patterns.as_ref() else { return None };
 
-                if let PatternKind::Literal(expected) = &storage[*pattern].kind {
-                    let ExpressionKind::Literal { literal } = &storage[*scrutinee].kind else {
-                        return None;
-                    };
-                    if *expected != Literal::Boolean(true) || expected != literal {
-                        return None;
-                    }
+                if let PatternKind::Literal(expected) = &storage[*pattern].kind
+                    && (*expected != Literal::Boolean(true) || !literal_true(*scrutinee))
+                {
+                    return None;
                 }
 
                 first.expression
@@ -130,6 +136,16 @@ impl<Q> Evaluator<'_, '_, Q>
 where
     Q: crate::ExternalQueries,
 {
+    pub fn call_target(&self, environment: &Environment, id: ExpressionId) -> Option<ExpressionId> {
+        let storage = self.storage(environment.module.as_deref());
+        direct_target(storage, id, |local| {
+            !environment.unfolded
+                && environment
+                    .binding(local)
+                    .is_some_and(|value| self.candidate.true_arguments.contains(&value))
+        })
+    }
+
     pub fn is_qualified(&self, value: ValueId) -> bool {
         self.candidate.qualified.contains(&value)
     }
