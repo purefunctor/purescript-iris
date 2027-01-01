@@ -7,9 +7,10 @@ use functional::tree::{
     SynthesizedEvidence, UnaryOperator,
 };
 
+use crate::nbe::receiver::{Receiver, direct_projection, direct_target, substitutable_projection};
 use crate::nbe::{
-    Environment, Evaluator, InlineHint, KnownTerm, Lambda, LocalBinding, Receiver, Strategy, Value,
-    ValueId, direct_projection, direct_target, file, substitutable_projection,
+    Environment, Evaluator, InlineHint, KnownTerm, Lambda, LocalBinding, Strategy, Value, ValueId,
+    file,
 };
 
 impl<Q> Evaluator<'_, '_, Q>
@@ -450,12 +451,7 @@ where
         let body = self.evaluate(&inner, body)?;
         Some(self.values.alloc(Value::Recursive { binding, body }))
     }
-}
 
-impl<Q> Evaluator<'_, '_, Q>
-where
-    Q: crate::ExternalQueries,
-{
     fn can_specialize(&self, environment: &Environment) -> bool {
         let specializes = |&(_, value): &(LocalId, ValueId)| match &self.values[value] {
             Value::Closure { .. } => self.strategy == Strategy::Worker,

@@ -1,14 +1,11 @@
 use functional::optimize::for_each_expression_child;
 use functional::tree::{
-    DeclarationKind, ExpressionId, ExpressionKind, FieldIdentity, GlobalId, Literal, Origin,
-    Parameter, PatternKind, Representation, Storage,
+    ExpressionId, ExpressionKind, GlobalId, Literal, Origin, Parameter, PatternKind,
+    Representation, Storage,
 };
-use smol_str::SmolStr;
 
 use crate::nbe::apply::Inputs;
-use crate::nbe::{
-    Evaluator, InlineHint, Lambda, LocalBinding, Receiver, Strategy, Value, ValueId, file,
-};
+use crate::nbe::{Evaluator, InlineHint, Lambda, Strategy, Value, ValueId};
 
 pub const COST_LIMIT: usize = 96;
 pub const QUOTE_LIMIT: usize = 176;
@@ -74,144 +71,6 @@ impl<Q> Evaluator<'_, '_, Q>
 where
     Q: crate::ExternalQueries,
 {
-    pub fn visible(&mut self, id: GlobalId) -> Option<()> {
-        if file(id) == self.context.file_id {
-            return Some(());
-        }
-
-        let (declaration, _) = self.definitions.resolve(self.context, id)?;
-        if declaration.exported {
-            return Some(());
-        }
-
-        if !matches!(declaration.kind, DeclarationKind::Foreign { .. }) {
-            return None;
-        }
-
-        match self.context.queries.foreign_binding(file(id), &declaration.global.item_name) {
-            Ok(binding) if binding.stable => {
-                self.definitions.foreign.insert(id);
-                Some(())
-            }
-            Ok(_) => None,
-            Err(error) => {
-                self.definitions.error = Some(error);
-                None
-            }
-        }
-    }
-
-    pub fn is_qualified(&self, value: ValueId) -> bool {
-        self.candidate.qualified.contains(&value)
-    }
-
-    pub fn needs_detachment(&mut self, value: ValueId) -> bool {
-        let Value::Global { global } = &self.values[value] else { return false };
-        file(global.id) != self.context.file_id
-            && !self.is_qualified(value)
-            && self.changes_receiver(global.id, Receiver::Detached)
-    }
-
-    pub fn changes_receiver(&mut self, global: GlobalId, receiver: Receiver) -> bool {
-        let mut id = global;
-        for _ in self.depth..48 {
-            let Some((declaration, module)) = self.definitions.resolve(self.context, id) else {
-                return true;
-            };
-
-            if id == global {
-                let target = if module.is_some() && declaration.exported {
-                    Receiver::Namespace(file(id))
-                } else {
-                    Receiver::Detached
-                };
-                if receiver == target {
-                    return false;
-                }
-            }
-
-            if let DeclarationKind::Foreign { .. } = declaration.kind {
-                let name = &declaration.global.item_name;
-                return match self.context.queries.foreign_binding(file(id), name) {
-                    Ok(binding) => !binding.receiver_independent,
-                    Err(error) => {
-                        self.definitions.error = Some(error);
-                        true
-                    }
-                };
-            }
-
-            let DeclarationKind::Value(root) = declaration.kind else { return true };
-            let storage = module.map_or(&self.context.storage, |module| &module.storage);
-            match &storage[root].kind {
-                ExpressionKind::Abstraction { .. }
-                | ExpressionKind::UncurriedAbstraction { .. } => return false,
-                ExpressionKind::Global { global } => id = global.id,
-                _ => return true,
-            }
-        }
-
-        true
-    }
-
-    fn detach_call(&mut self, mut call: Value) -> Option<Value> {
-        let (Value::Call { function, origin, .. } | Value::EffectCall { function, origin, .. }) =
-            &mut call
-        else {
-            return Some(call);
-        };
-        let origin = *origin;
-        if !self.needs_detachment(*function) {
-            return Some(call);
-        }
-
-        let Value::Global { global } = &self.values[*function] else { return None };
-        let parameter = self.fresh(SmolStr::clone(&global.item_name), Representation::Heap)?;
-        let local =
-            self.values.alloc(Value::Local { parameter: Parameter::clone(&parameter), origin });
-        let value = std::mem::replace(function, local);
-        let binding = LocalBinding { parameter, value, origin };
-
-        Some(Value::Let { binding, body: self.values.alloc(call) })
-    }
-
-    pub fn can_substitute_callee(&self, value: ValueId) -> bool {
-        match &self.values[value] {
-            Value::Original { expression: id } => {
-                let storage = &self.context.storage;
-                let mut kind = &storage[*id].kind;
-                if matches!(kind, ExpressionKind::Application { .. }) {
-                    return true;
-                }
-
-                loop {
-                    kind = match kind {
-                        ExpressionKind::Let { recursive: false, body, .. } => &storage[*body].kind,
-                        ExpressionKind::Case { alternatives, .. } => {
-                            let [arm] = alternatives.as_ref() else { return false };
-                            &storage[arm.expression].kind
-                        }
-                        ExpressionKind::IfThenElse { condition, then, else_ } => {
-                            let ExpressionKind::Literal { literal: Literal::Boolean(test) } =
-                                storage[*condition].kind
-                            else {
-                                return false;
-                            };
-                            &storage[if test { *then } else { *else_ }].kind
-                        }
-                        ExpressionKind::Abstraction { .. }
-                        | ExpressionKind::UncurriedAbstraction { .. } => return true,
-                        _ => return false,
-                    };
-                }
-            }
-            Value::Call { .. } => !self.adapts_record_field(value),
-            Value::DirectProjection { .. } => true,
-            Value::Project { field, .. } => matches!(field.identity, FieldIdentity::Member(..)),
-            _ => false,
-        }
-    }
-
     fn merge_worker(&mut self, outer: &Parameter, worker: ValueId) {
         let Value::Lambda { parameters, body, kind: Lambda::Curried } = &self.values[worker] else {
             return;

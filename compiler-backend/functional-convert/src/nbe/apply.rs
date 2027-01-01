@@ -4,9 +4,10 @@ use functional::tree::{
     ExpressionKind, Global, Origin, Parameter, PatternKind, Representation, Storage,
 };
 
+use crate::nbe::receiver::Receiver;
 use crate::nbe::{
-    Environment, Evaluator, InlineHint, KnownTerm, Lambda, LocalBinding, Receiver, Strategy, Value,
-    ValueId, file,
+    Environment, Evaluator, InlineHint, KnownTerm, Lambda, LocalBinding, Strategy, Value, ValueId,
+    file,
 };
 
 pub enum Inputs<'a> {
