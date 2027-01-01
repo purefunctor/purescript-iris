@@ -170,3 +170,19 @@ passedMethod = \row -> (\b -> (\run -> run 7) if b then row.run else row.other) 
 
 literalArgument :: Main.Row -> Prim.Int
 literalArgument = \row -> (\b -> (if b then row.run else row.other) 7) if true then true else false
+
+namedLiteral :: Main.Row -> Prim.Int
+namedLiteral = \row ->
+  (\b ->
+    (case b, row of
+      flag@false, _ -> row.other
+      _, target -> target.run)
+      7)
+    true
+
+curriedMethod :: Main.Row -> Prim.Int
+curriedMethod = \row -> (\b -> (\run x -> run x) (if b then row.run else row.other) 7) true
+
+nestedMethod :: Main.Row -> Prim.Int
+nestedMethod = \row ->
+  (\b -> add {semiringInt} 1 ((\run -> run 7) if b then row.run else row.other)) true

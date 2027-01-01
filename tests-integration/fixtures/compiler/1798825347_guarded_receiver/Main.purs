@@ -118,3 +118,17 @@ passedMethod row =
 literalArgument :: Row -> Int
 literalArgument row =
   (\b -> (if b then row.run else row.other) 7) (if true then true else false)
+
+namedLiteral :: Row -> Int
+namedLiteral row =
+  (\b -> (case b, row of
+    flag@false, _ -> row.other
+    _, target -> target.run) 7) true
+
+curriedMethod :: Row -> Int
+curriedMethod row =
+  (\b -> (\run x -> run x) (if b then row.run else row.other) 7) true
+
+nestedMethod :: Row -> Int
+nestedMethod row =
+  (\b -> 1 + (\run -> run 7) (if b then row.run else row.other)) true

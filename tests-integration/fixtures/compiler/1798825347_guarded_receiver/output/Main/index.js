@@ -85,3 +85,12 @@ export function passedMethod(row) {
 export function literalArgument(row) {
   return row.run(7 | 0);
 }
+export function namedLiteral(row) {
+  return row.run(7 | 0);
+}
+export function curriedMethod(row) {
+  return row.run(7 | 0);
+}
+export function nestedMethod(row) {
+  return (1 | 0) + row.run(7 | 0) | 0;
+}

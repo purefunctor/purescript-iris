@@ -11,53 +11,53 @@ source: tests-integration/src/fixtures.rs
 
 @export folded = \row%8:Heap ->
   let
-    callback%78:Heap = row%8:Heap.run
-  in callback%78:Heap 7
+    callback%91:Heap = row%8:Heap.run
+  in callback%91:Heap 7
 
 @export selected = \row%11:Heap ->
   let
-    result%77:Uniform = row%11:Heap.run
-  in result%77:Uniform 7
+    result%90:Uniform = row%11:Heap.run
+  in result%90:Uniform 7
 
 @export later = \row%15:Heap ->
   let
-    result%76:Uniform = row%15:Heap.other
-  in result%76:Uniform 7
+    result%89:Uniform = row%15:Heap.other
+  in result%89:Uniform 7
 
 @export matched = \row%18:Heap ->
   let
-    callback%75:Heap = row%18:Heap.run
-  in callback%75:Heap 7
+    callback%88:Heap = row%18:Heap.run
+  in callback%88:Heap 7
 
 @export nested = \b%21:Unboxed(Boolean) row%22:Heap ->
   let
-    run%74:Heap = row%22:Heap.run
-  in if b%21:Unboxed(Boolean) then { call: run%74:Heap }.call 7 else run%74:Heap 7
+    run%87:Heap = row%22:Heap.run
+  in if b%21:Unboxed(Boolean) then { call: run%87:Heap }.call 7 else run%87:Heap 7
 
 @export named = \row%25:Heap ->
   let
-    callback%73:Heap = row%25:Heap.run
-  in callback%73:Heap 7
+    callback%86:Heap = row%25:Heap.run
+  in callback%86:Heap 7
 
 @export curried = \row%28:Heap ->
   let
-    callback%72:Heap = row%28:Heap.run
-  in callback%72:Heap 7
+    callback%85:Heap = row%28:Heap.run
+  in callback%85:Heap 7
 
 @export passed = \row%31:Heap ->
   let
-    callback%71:Heap = row%31:Heap.run
-  in callback%71:Heap 7
+    callback%84:Heap = row%31:Heap.run
+  in callback%84:Heap 7
 
 @export unpacked = \row%34:Heap ->
   let
-    callback%70:Heap = row%34:Heap.run
-  in callback%70:Heap 7
+    callback%83:Heap = row%34:Heap.run
+  in callback%83:Heap 7
 
 @export projected = \row%37:Heap ->
   let
-    callback%69:Heap = row%37:Heap.run
-  in callback%69:Heap 7
+    callback%82:Heap = row%37:Heap.run
+  in callback%82:Heap 7
 
 @export aliased = \row%40:Heap -> row%40:Heap.run 7
 
@@ -67,8 +67,8 @@ source: tests-integration/src/fixtures.rs
 
 @export destructured = \row%47:Heap ->
   let
-    callback%68:Heap = row%47:Heap.run
-  in callback%68:Heap 7
+    callback%81:Heap = row%47:Heap.run
+  in callback%81:Heap 7
 
 @export multiple = \row%52:Heap -> row%52:Heap.run 7
 
@@ -79,3 +79,9 @@ source: tests-integration/src/fixtures.rs
 @export passedMethod = \row%63:Heap -> row%63:Heap.run 7
 
 @export literalArgument = \row%65:Heap -> row%65:Heap.run 7
+
+@export namedLiteral = \row%67:Heap -> row%67:Heap.run 7
+
+@export curriedMethod = \row%73:Heap -> row%73:Heap.run 7
+
+@export nestedMethod = \row%76:Heap -> integer.add 1 (row%76:Heap.run 7)

@@ -25,6 +25,9 @@ guardAlias :: Main.Row -> Prim.Int
 localMethod :: Main.Row -> Prim.Int
 passedMethod :: Main.Row -> Prim.Int
 literalArgument :: Main.Row -> Prim.Int
+namedLiteral :: Main.Row -> Prim.Int
+curriedMethod :: Main.Row -> Prim.Int
+nestedMethod :: Main.Row -> Prim.Int
 
 Types
 Row :: Prim.Type
