@@ -47,7 +47,7 @@
             extensions = [ "rustfmt" ];
           };
         in
-        {
+        rec {
           default = pkgs.mkShell {
             packages = [
               rust
@@ -71,6 +71,11 @@
               export PNPM_CONFIG_CACHE_DIR="$repository_root/target/pnpm-cache"
               unset repository_root
             '';
+          };
+
+          nbe = pkgs.mkShell {
+            inputsFrom = [ default ];
+            packages = [ pkgs.lean4 ];
           };
 
           verification = pkgs.mkShellNoCC {

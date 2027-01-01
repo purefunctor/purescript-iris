@@ -15,7 +15,9 @@ toolchain versions are set in `flake.nix`.
 
 Amp orbs use `.agents/setup` to build the development shell and export it to every
 shell in the orb. The TLA+ model checks in `.agents/scripts/tlc.sh` use the separate
-`verification` shell, which provides Java.
+`verification` shell, which provides Java. The `nbe` shell adds Lean to the
+development tools. Run `nix develop .#nbe --command bash compiler-backend/functional-convert/verification/check.sh`
+to check the normalization proofs and compare the generated programs with Iris.
 
 Before pushing a branch, run `just format` and `just licenses`, then squash any
 resulting changes into the relevant commits in the branch.
