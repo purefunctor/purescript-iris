@@ -205,6 +205,11 @@ where
             self.candidate.observed.formed_loop = worker.is_some();
         }
 
+        if entry.round == 0 && self.specialized_match(id, normal, &score) {
+            self.preserve_initializers(id, &score.globals)?;
+            return Some(normal);
+        }
+
         if self.candidate.progress.built_record
             || self.candidate.progress.split_fields
             || self.candidate.observed.folded_projection
@@ -232,6 +237,27 @@ where
         let shrink = (entry.round > 0 && !worker) || (partial && !requested);
 
         self.accepts(id, normal, &score, generated.is_some(), preferred, shrink).then_some(normal)
+    }
+
+    fn specialized_match(&self, id: ExpressionId, normal: ValueId, score: &Cost) -> bool {
+        if !self.candidate.observed.expanded_match
+            || self.candidate.progress.callbacks == 0
+            || !score.globals.is_empty()
+            || score.total() > 24
+            || !matches!(self.values[normal], Value::Lambda { .. })
+        {
+            return false;
+        }
+
+        let storage = &self.context.storage;
+        let Some((head, arguments, true)) = call(storage, id) else { return false };
+        let instance = |&argument: &ExpressionId| {
+            let ExpressionKind::Global { global } = &storage[argument].kind else { return false };
+            matches!(global.id, GlobalId::Instance(_))
+        };
+
+        matches!(storage[head].kind, ExpressionKind::Global { .. })
+            && arguments.iter().all(instance)
     }
 
     fn foreign_primitive_callback(&self, value: ValueId) -> bool {
