@@ -49,3 +49,18 @@ arrayAppend = \left -> \right -> append {semigroupArray} left right
 
 genericAppend :: forall value. Data.Semigroup.Semigroup value => value -> value -> value
 genericAppend = \{semigroupDict} -> \left -> \right -> append {semigroupDict} left right
+
+integerBoundary :: (Prim.Int -> Prim.Int) -> Prim.Int
+integerBoundary = \f ->
+  add {semiringInt} (add {semiringInt} (f 1) 2147483647) (add {semiringInt} 2 (f 2))
+
+numberBoundary :: Prim.Number -> Prim.Number
+numberBoundary = \x -> add {semiringNumber} (add {semiringNumber} x 1.0) 1.0
+
+stringBoundary :: Prim.String -> Prim.String -> Prim.String
+stringBoundary = \x -> \y ->
+  append {semigroupString} (append {semigroupString} x "a") (append {semigroupString} "b" y)
+
+stringFailure :: Prim.String -> (Prim.Int -> Prim.String) -> Prim.String
+stringFailure = \x -> \f ->
+  append {semigroupString} (append {semigroupString} x "a") (append {semigroupString} "b" (f 1))

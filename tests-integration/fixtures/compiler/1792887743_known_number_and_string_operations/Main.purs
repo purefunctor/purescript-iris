@@ -46,3 +46,15 @@ arrayAppend left right = left <> right
 
 genericAppend :: forall value. Semigroup value => value -> value -> value
 genericAppend left right = left <> right
+
+integerBoundary :: (Int -> Int) -> Int
+integerBoundary f = (f 1 + 2147483647) + (2 + f 2)
+
+numberBoundary :: Number -> Number
+numberBoundary x = (x + 1.0) + 1.0
+
+stringBoundary :: String -> String -> String
+stringBoundary x y = (x <> "a") <> ("b" <> y)
+
+stringFailure :: String -> (Int -> String) -> String
+stringFailure x f = (x <> "a") <> ("b" <> f 1)
