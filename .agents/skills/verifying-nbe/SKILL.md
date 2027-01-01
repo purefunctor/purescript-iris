@@ -14,14 +14,16 @@ Run from the repository root. The `nbe` shell adds the Lean version pinned by `f
 ```sh
 unset IRIS
 nix develop .#nbe --command bash compiler-backend/functional-convert/verification/check.sh
-just t compiler 1798670462 1798794083 1798524768 1798667348 1798817716 1798819835 1798817500 1798823865 1798825347 1798825504 1792887683 1792887743 1793117315 1793117316 1798811868 1798793863
+just t compiler 1798670462 1798794083 1798524768 1798667348 1798817716 1798819835 1798817500 1798823865 1798825347 1798825504 1792887683 1792887743 1793117315 1793117316 1798811868 1798793863 1798842636
+just t sourcemap 1792293300
+just t native 1798603300
 ```
 
 The script checks the theorems with warnings as errors, prints their axioms, builds Iris and compares its JavaScript with Lean on four input pairs for each of 640 generated functions. Only `propext`, `Quot.sound` and `Classical.choice` are expected. Set `IRIS` to an absolute binary path only to replay a specific build. Inspect the fixture diffs, including the functional trees and generated JavaScript. The fixtures also exercise esbuild and Rolldown.
 
 ## What the proofs cover
 
-The models in `compiler-backend/functional-convert/verification` were checked against `e586b940994eb14b033fe85f6a059d5ce221332d`. Paths below are relative to `compiler-backend/functional-convert/src/normalize`.
+The models in `compiler-backend/functional-convert/verification` were checked against `bd1364b2b6b235a96bdd3dc8cbdff51ec3325d86`. Paths below are relative to `compiler-backend/functional-convert/src/normalize`.
 
 - `Kernel.lean`: `normalize_sound` proves equal denotations for open, typed terms with Booleans, products, functions, branches and lets. Compare `evaluate` and `reify` with `evaluate.rs::expression`, `apply.rs::instantiate` and `quote.rs::quote`. `Probe.lean` renders source terms and uses the normalized terms for expected results.
 - `Strict.lean`: `normalize_strict` transfers Boolean equality to a strict evaluator that can fail. Following *Fast and Loose Reasoning is Morally Correct*, each callback must return related results on related inputs. Without that premise, `unused_differs` shows why dropping an unused argument can hide failure. The script compiles this term and checks both a total and a throwing callback.
@@ -30,6 +32,7 @@ The models in `compiler-backend/functional-convert/verification` were checked ag
 - `guard_hit_sound` and `planGuards_sound` in `Match.lean` preserve the order of Boolean guard events, failure and fallthrough. A static guard must succeed without events. `chain_total` requires a known true guard when there is no fallback. Compare `evaluate.rs::guards` and `branch.rs::case`. The model assumes the static classification and does not cover pattern guards, repeated fallthrough across alternatives or receivers. Check fixture 1798825347 when a guard becomes known only after substitution.
 - `andGuards_sound` in `Match.lean` combines consecutive Boolean guards using short-circuiting conjunction. Check fixture 1798811868: the first false or failing guard must stop the remaining tests.
 - `Boundary.lean`: `add_fold_sound` and `mul_fold_sound` justify regrouping adjacent literals under wrapping 32-bit addition and multiplication. Compare the operator whitelist in `primitive.rs::binary` with `fold_boundary`. The proof does not cover the other operations in `fold_integer`. Check `successiveShifts` and `leftAssociated` in fixtures 1793117315 and 1793117316: folding two literal operands does not imply that the operation is associative.
+- `move_literal` also requires commutativity. Only the literal may cross a dynamic operand. Check callback order in `separatedSum` and `separatedProduct` in fixture 1792887743 and the source positions of both remaining operands in `offsets` in 1792293300.
 - `append_fold_sound` preserves events and failure for bounded strings. Check `plain_string` before regrouping across a suffix: `regroup_differs` shows how an overflowing append can otherwise move past a callback. `append_fold_literal` requires the folding limit to fit the runtime maximum. Count UTF-16 units, not bytes.
 - `Place.lean`: `place_sound`, `instantiate_sound`, `quote_sound` and `quote_observe` cover single-use, capture-free placement, including observable order, failure and a method receiver bit. Compare `place.rs::walk` and `place`, `receiver.rs::preserves_receiver` and `../normalize.rs::strict`. Rust uses fresh IDs and additional barriers for effects, adapters and imported bindings.
 - The model takes the receiver bit as input. Check `receiver.rs::immediate` and `inline_stages` against `purs` before changing when a lambda call counts as the only return in its block. In fixture 1798825347, compare `flipped` with `indirect`, `productMethod` with `projectedMethod` and `innerMethod` with `constantMethod`. Compare `falseBinding` with `foldedMethod` and `guardFallback` with `guardBranch` before moving a call across a branch: folding can erase a statement that determines `this`.
