@@ -1,5 +1,5 @@
-import { deepStrictEqual, throws } from "node:assert/strict";
-import { choose, sample } from "./output/Main/index.js";
+import { deepStrictEqual, strictEqual, throws } from "node:assert/strict";
+import { choose, inner, lookupShared, miss, sample, selected, size } from "./output/Main/index.js";
 
 const seen = [];
 const read = i => {
@@ -13,3 +13,16 @@ throws(() => sample(i => {
   if (i === 3) throw new Error("last element");
   return i;
 }), /last element/);
+
+seen.length = 0;
+deepStrictEqual(lookupShared(read), [
+  "Nothing", { tag: "Just", _1: 11 }, { tag: "Just", _1: 190 }, "Nothing"
+]);
+strictEqual(miss(read), "Nothing");
+deepStrictEqual(seen, [8, 19, 4, 7]);
+throws(() => miss(i => {
+  if (i === 7) throw new Error("before miss");
+  return i;
+}), /before miss/);
+strictEqual(selected._1, inner);
+deepStrictEqual(size, { tag: "Just", _1: 3 });
