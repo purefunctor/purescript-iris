@@ -18,4 +18,14 @@ source: tests-integration/src/fixtures.rs
 @export full = \x%5:Unboxed(Int) suffix%6:Heap ->
   string.append (showIntImpl x%5:Unboxed(Int)) suffix%6:Heap
 
+@export shared = \f%7:Heap c%8:Unboxed(Boolean) d%9:Unboxed(Boolean) ->
+  case if c%8:Unboxed(Boolean) then f%7:Heap 1 else f%7:Heap 2 of
+    x%10:Unboxed(Int) ->
+      case if d%9:Unboxed(Boolean)
+        then f%7:Heap x%10:Unboxed(Int)
+        else f%7:Heap (integer.add x%10:Unboxed(Int) 1) of
+        y%11:Unboxed(Int) ->
+          integer.add (f%7:Heap (integer.multiply x%10:Unboxed(Int) y%11:Unboxed(Int))) (f%7:Heap
+            (integer.subtract x%10:Unboxed(Int) y%11:Unboxed(Int)))
+
 $specialized_Math_Tools_render_0 = render showInt

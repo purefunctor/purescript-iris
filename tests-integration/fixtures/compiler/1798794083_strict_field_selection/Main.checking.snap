@@ -8,5 +8,8 @@ partial :: (Prim.Int -> Prim.Int) -> Prim.Int -> Prim.Int
 combine :: (Prim.Int -> Prim.Int) -> Prim.Int
 select :: (Prim.Int -> Prim.Int) -> { config :: { limit :: Prim.Int }, value :: Prim.Int }
 invoke :: (Prim.Int -> Prim.Int -> Prim.Int) -> Prim.Int
+capture :: (Prim.Int -> Prim.Int) -> Prim.Int -> Prim.Int
+discarded :: (Prim.Int -> Prim.Int) -> Prim.Int
+detached :: (Prim.Int -> { run :: Prim.Int -> Prim.Int }) -> Prim.Int
 
 Types

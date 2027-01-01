@@ -1,5 +1,5 @@
-import { strictEqual } from "node:assert/strict";
-import { aliased, control, full, other, partial, step, third } from "./output/Main/index.js";
+import { deepStrictEqual, strictEqual } from "node:assert/strict";
+import { aliased, control, full, other, partial, shared, step, third } from "./output/Main/index.js";
 
 strictEqual(step(7), 16);
 strictEqual(control(7), 16);
@@ -8,3 +8,10 @@ strictEqual(partial(7)("!"), "7!");
 strictEqual(other(7)("!"), "16!");
 strictEqual(third(7)("!"), "16!");
 strictEqual(full(7)("!"), "7!");
+
+const seen = [];
+strictEqual(shared(x => {
+  seen.push(x);
+  return x + 1;
+})(false)(true), 13);
+deepStrictEqual(seen, [2, 3, 12, -1]);

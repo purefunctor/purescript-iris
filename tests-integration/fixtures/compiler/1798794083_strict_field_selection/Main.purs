@@ -30,3 +30,14 @@ invoke :: (Int -> Int -> Int) -> Int
 invoke make =
   let pair = { run: make 2, bias: 4 }
   in pair.run 3
+
+capture :: (Int -> Int) -> Int -> Int
+capture read = case read 7 of
+  x -> \n -> x + n + x
+
+discarded :: (Int -> Int) -> Int
+discarded read = case read 9 of
+  unused -> 0
+
+detached :: (Int -> { run :: Int -> Int }) -> Int
+detached make = (case make 2 of pair -> pair.run) 3
