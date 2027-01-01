@@ -4,7 +4,7 @@ source: tests-integration/src/fixtures.rs
 @export test = 42
 
 @export partial = \composeArgument%23:Uniform ->
-  integer.multiply (integer.add (integer.add composeArgument%23:Uniform 3) 5) 2
+  integer.multiply (integer.add composeArgument%23:Uniform 8) 2
 
 @export after = \prefix%3:Heap ->
   \showADict%4:Heap ->

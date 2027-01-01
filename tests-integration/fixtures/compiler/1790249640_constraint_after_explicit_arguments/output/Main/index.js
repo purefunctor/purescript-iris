@@ -5,7 +5,7 @@ import "../Data.Lens.Iso/index.js";
 import "../Data.Profunctor/index.js";
 import * as Data_Show from "../Data.Show/index.js";
 export function partial(composeArgument) {
-  return ((composeArgument + (3 | 0) | 0) + (5 | 0) | 0) * (2 | 0) | 0;
+  return (composeArgument + (8 | 0) | 0) * (2 | 0) | 0;
 }
 export function after(prefix) {
   return (showADict) => (value) => prefix + Data_Show.show(showADict)(value);

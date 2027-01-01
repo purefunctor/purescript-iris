@@ -1,8 +1,9 @@
 use functional::tree::{
     BinaryOperator, Comparison, ExpressionKind, Field, FieldIdentity, Global, GlobalId,
-    InstanceIdentity, Literal, PatternKind, PrimitiveType, Representation, SynthesizedEvidence,
-    UnaryOperator,
+    InstanceIdentity, Literal, Origin, PatternKind, PrimitiveType, Representation,
+    SynthesizedEvidence, UnaryOperator,
 };
+use la_arena::Arena;
 
 use crate::application::{
     BINARY_FUNCTIONS, BINARY_INSTANCE_MEMBERS, EQ_INSTANCES, ORD_FUNCTIONS, ORD_INSTANCES,
@@ -18,6 +19,63 @@ const STRING_LIMIT: usize = 256;
 pub struct OrderingOperand {
     pub operand: PrimitiveType,
     pub minimum: usize,
+}
+
+fn plain_string(values: &Arena<Value>, value: ValueId, remaining: &mut usize) -> Option<()> {
+    match values[value] {
+        Value::Literal { literal: Literal::String(_), .. } | Value::Local { .. } => Some(()),
+        Value::Binary { operator: BinaryOperator::StringAppend, left, right } => {
+            *remaining = remaining.checked_sub(1)?;
+            plain_string(values, left, remaining)?;
+            plain_string(values, right, remaining)
+        }
+        _ => None,
+    }
+}
+
+fn fold_boundary(
+    values: &mut Arena<Value>,
+    operator: BinaryOperator,
+    left: ValueId,
+    right: ValueId,
+    origin: Option<Origin>,
+    remaining: &mut usize,
+) -> Option<ValueId> {
+    if let Value::Binary { operator: inner, left: prefix, right: last } = values[left]
+        && inner == operator
+    {
+        *remaining = remaining.checked_sub(1)?;
+        let right = fold_boundary(values, operator, last, right, origin, remaining)?;
+        return Some(values.alloc(Value::Binary { operator, left: prefix, right }));
+    }
+
+    let Value::Literal { literal: a, .. } = &values[left] else { return None };
+    if let Value::Binary { operator: inner, left: first, right: suffix } = values[right]
+        && inner == operator
+    {
+        *remaining = remaining.checked_sub(1)?;
+        if operator == BinaryOperator::StringAppend {
+            plain_string(values, suffix, remaining)?;
+        }
+
+        let left = fold_boundary(values, operator, left, first, origin, remaining)?;
+        return Some(values.alloc(Value::Binary { operator, left, right: suffix }));
+    }
+
+    let Value::Literal { literal: b, .. } = &values[right] else { return None };
+    let literal = match (operator, a, b) {
+        (BinaryOperator::IntegerAdd, Literal::Integer(a), Literal::Integer(b)) => {
+            Literal::Integer((*a as i32).wrapping_add(*b as i32).into())
+        }
+        (BinaryOperator::StringAppend, Literal::String(a), Literal::String(b))
+            if a.as_utf16().len() + b.as_utf16().len() <= STRING_LIMIT =>
+        {
+            Literal::String(a.append(b))
+        }
+        _ => return None,
+    };
+
+    Some(values.alloc(Value::Literal { literal, origin }))
 }
 
 fn show_literal(operand: PrimitiveType, value: &Value) -> Option<String> {
@@ -582,13 +640,17 @@ where
     }
 
     pub fn binary(&mut self, operator: BinaryOperator, left: ValueId, right: ValueId) -> ValueId {
+        if matches!(operator, BinaryOperator::IntegerAdd | BinaryOperator::StringAppend)
+            && let Some(value) =
+                fold_boundary(self.values, operator, left, right, self.call_origin, &mut 48)
+        {
+            return self.reduce(value);
+        }
+
         if let (Value::Literal { literal: a, .. }, Value::Literal { literal: b, .. }) =
             (&self.values[left], &self.values[right])
         {
             let literal = match (operator, a, b) {
-                (BinaryOperator::IntegerAdd, Literal::Integer(a), Literal::Integer(b)) => {
-                    Some(Literal::Integer((*a as i32).wrapping_add(*b as i32).into()))
-                }
                 (BinaryOperator::IntegerSubtract, Literal::Integer(a), Literal::Integer(b)) => {
                     Some(Literal::Integer((*a as i32).wrapping_sub(*b as i32).into()))
                 }
@@ -601,11 +663,6 @@ where
                 }
                 (BinaryOperator::BooleanOr, Literal::Boolean(a), Literal::Boolean(b)) => {
                     Some(Literal::Boolean(*a || *b))
-                }
-                (BinaryOperator::StringAppend, Literal::String(a), Literal::String(b))
-                    if a.as_utf16().len() + b.as_utf16().len() <= STRING_LIMIT =>
-                {
-                    Some(Literal::String(a.append(b)))
                 }
                 (BinaryOperator::Comparison { operand, comparison }, a, b)
                     if operand != PrimitiveType::Number =>
