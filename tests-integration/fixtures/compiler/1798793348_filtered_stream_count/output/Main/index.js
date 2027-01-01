@@ -1,7 +1,7 @@
 import * as $runtime from "../runtime.js";
 import * as Control_Category from "../Control.Category/index.js";
 import "../Data.Tuple/index.js";
-import * as Data_Unit from "../Data.Unit/index.js";
+import "../Data.Unit/index.js";
 const Stream = ($value0) => ({
   tag: "Stream",
   _1: $value0
@@ -109,62 +109,44 @@ export function countTable(keep) {
   return loop(0 | 0)(0 | 0);
 }
 export function search(read) {
-  return first({
-    tag: "Stream",
-    _1: (start) => {
-      return (done) => {
-        return ($yield) => {
-          const seek = (i) => {
-            let $argument0 = i;
-            while (true) {
-              const $currentArgument0 = $argument0;
-              if ($currentArgument0 === (table.length * (5e4 | 0) | 0)) {
-                return done(Data_Unit.unit);
-              } else {
-                const next = $currentArgument0 + (1 | 0) | 0;
-                if (read(next) > (1 | 0)) {
-                  return $yield(next);
-                } else {
-                  $argument0 = next;
-                  continue;
-                }
-              }
-            }
-          };
-          return seek(start);
-        };
-      };
+  const seek = (i) => {
+    let $argument0 = i;
+    while (true) {
+      const $currentArgument0 = $argument0;
+      if ($currentArgument0 === (table.length * (5e4 | 0) | 0)) {
+        return -1 | 0;
+      } else {
+        const next = $currentArgument0 + (1 | 0) | 0;
+        if (read(next) > (1 | 0)) {
+          return next;
+        } else {
+          $argument0 = next;
+          continue;
+        }
+      }
     }
-  });
+  };
+  return seek(0 | 0);
 }
 export function skip(read) {
-  return first({
-    tag: "Stream",
-    _1: (start) => {
-      return (done) => {
-        return ($yield) => {
-          const seek = (i) => {
-            let $argument0 = i;
-            while (true) {
-              const $currentArgument0 = $argument0;
-              if ($currentArgument0 === (1e5 | 0)) {
-                return done(Data_Unit.unit);
-              } else {
-                const next = $currentArgument0 + (1 | 0) | 0;
-                if (read(next) > (1 | 0)) {
-                  return $yield(next);
-                } else {
-                  $argument0 = next;
-                  continue;
-                }
-              }
-            }
-          };
-          return seek(start);
-        };
-      };
+  const seek = (i) => {
+    let $argument0 = i;
+    while (true) {
+      const $currentArgument0 = $argument0;
+      if ($currentArgument0 === (1e5 | 0)) {
+        return -1 | 0;
+      } else {
+        const next = $currentArgument0 + (1 | 0) | 0;
+        if (read(next) > (1 | 0)) {
+          return next;
+        } else {
+          $argument0 = next;
+          continue;
+        }
+      }
     }
-  });
+  };
+  return seek(0 | 0);
 }
 const table = [opaque(2 | 0), 3 | 0];
 const config = {

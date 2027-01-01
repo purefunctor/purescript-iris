@@ -108,7 +108,7 @@ pub fn select(
 
     if entry.round == 0 && best.observed.forced {
         let worker = attempt(Strategy::Worker, full);
-        if worker.normal.is_some() && worker.observed.merged_worker {
+        if worker.normal.is_some() && worker.observed.formed_loop {
             best = worker;
             matches = true;
         }
@@ -170,6 +170,10 @@ where
         let preferred = self.candidate.progress.preferred;
         let mut score = Cost::default();
         let normal = self.quote(value, &mut score, 0)?;
+
+        if self.strategy == Strategy::Worker && !self.candidate.observed.formed_loop {
+            self.candidate.observed.formed_loop = self.tail_worker(self.result(normal)).is_some();
+        }
 
         if self.candidate.progress.built_record
             || self.candidate.progress.split_fields

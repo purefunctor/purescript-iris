@@ -4,38 +4,31 @@ use crate::nbe::apply::Inputs;
 use crate::nbe::policy::{COST_LIMIT, Cost, QUOTE_LIMIT, Specialization, case_cost, cost};
 use crate::nbe::{Evaluator, InlineHint, Lambda, Strategy, Value, ValueId};
 
+pub struct TailWorker<'a> {
+    parameters: &'a [Parameter],
+    arguments: &'a [ValueId],
+    body: ValueId,
+    calls: Vec<ValueId>,
+}
+
 impl<Q> Evaluator<'_, '_, Q>
 where
     Q: crate::ExternalQueries,
 {
-    fn merge_worker(&mut self, outer: &Parameter, worker: ValueId) {
-        let Value::Lambda { parameters, body, kind: Lambda::Curried } = &self.values[worker] else {
-            return;
-        };
-        let Value::Recursive { binding, body: entry } = &self.values[*body] else { return };
-        let Value::Lambda { parameters: inner, body, kind: Lambda::Curried } =
-            &self.values[binding.value]
+    pub fn tail_worker(&self, worker: ValueId) -> Option<TailWorker<'_>> {
+        let Value::Recursive { binding, body: entry } = &self.values[worker] else { return None };
+        let Value::Lambda { parameters, body, kind: Lambda::Curried } = &self.values[binding.value]
         else {
-            return;
+            return None;
         };
         let Value::Call { function, arguments, uncurried: false, .. } = &self.values[*entry] else {
-            return;
-        };
-
-        let ([state, rest @ ..], [next], [initial]) =
-            (parameters.as_slice(), inner.as_slice(), arguments.as_slice())
-        else {
-            return;
+            return None;
         };
 
         let target = binding.parameter.id;
-        let uses = &mut self.scratch.uses;
-        if !self.values[*function].is_local(target)
-            || !self.values[*initial].is_local(state.id)
-            || state.representation != next.representation
-            || uses.get(&state.id) != Some(&1)
-        {
-            return;
+        let arity = parameters.len();
+        if !self.values[*function].is_local(target) || arguments.len() != arity {
+            return None;
         }
 
         let mut pending = vec![*body];
@@ -46,7 +39,7 @@ where
                 Value::Case { arms, .. } => pending.extend(arms.iter().map(|(_, body, _)| *body)),
                 Value::Let { body, .. } => pending.push(*body),
                 Value::Call { function, arguments, uncurried: false, .. }
-                    if self.values[*function].is_local(target) && arguments.len() == 1 =>
+                    if self.values[*function].is_local(target) && arguments.len() == arity =>
                 {
                     calls.push(id);
                 }
@@ -54,12 +47,34 @@ where
             }
         }
 
-        if calls.is_empty() || uses.get(&target) != Some(&(calls.len() + 1)) {
+        let uses = self.scratch.uses.get(&target)?;
+        if calls.is_empty() || *uses != calls.len() + 1 {
+            return None;
+        }
+
+        Some(TailWorker { parameters, arguments, body: *body, calls })
+    }
+
+    fn merge_worker(&mut self, outer: &Parameter, worker: ValueId) {
+        let Value::Lambda { parameters, body, kind: Lambda::Curried } = &self.values[worker] else {
+            return;
+        };
+        let [state, rest @ ..] = parameters.as_slice() else { return };
+        let Some(TailWorker { parameters: [next], arguments: [initial], body, calls }) =
+            self.tail_worker(*body)
+        else {
+            return;
+        };
+
+        if !self.values[*initial].is_local(state.id)
+            || state.representation != next.representation
+            || self.scratch.uses.get(&state.id) != Some(&1)
+        {
             return;
         }
 
-        let body = *body;
         let parameters = std::iter::once(next).chain(rest).cloned().collect::<Vec<_>>();
+        let uses = &mut self.scratch.uses;
         *uses.entry(outer.id).or_default() += calls.len();
 
         let function = self.values.alloc(Value::Local { parameter: outer.clone(), origin: None });
@@ -77,7 +92,7 @@ where
         }
 
         self.values[worker] = Value::Lambda { parameters, body, kind: Lambda::Curried };
-        self.candidate.observed.merged_worker = true;
+        self.candidate.observed.formed_loop = true;
     }
 
     fn open_continuation(

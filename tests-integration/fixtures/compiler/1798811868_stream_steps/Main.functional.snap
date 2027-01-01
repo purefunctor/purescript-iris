@@ -11,11 +11,12 @@ count = \$stream%6:Heap@(Stream step%1:Heap) ->
   in loop%0:Heap 0 0
 
 @export plain = \limit%10:Unboxed(Int) ->
-  count
-    (Stream (\i%7:Unboxed(Int) done%8:Heap yield%9:Heap ->
-      if integer.greater_than_or_equal i%7:Unboxed(Int) limit%10:Unboxed(Int)
-        then done%8:Heap unit
-        else yield%9:Heap (integer.add i%7:Unboxed(Int) 1)))
+  let
+    rec loop%25:Heap = \i%26:Unboxed(Int) n%27:Unboxed(Int) ->
+      if integer.greater_than_or_equal i%26:Unboxed(Int) limit%10:Unboxed(Int)
+        then n%27:Unboxed(Int)
+        else loop%25:Heap (integer.add i%26:Unboxed(Int) 1) (integer.add n%27:Unboxed(Int) 1)
+  in loop%25:Heap 0 0
 
 @export guarded = \stop%15:Heap limit%13:Unboxed(Int) ->
   count
