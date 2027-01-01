@@ -327,10 +327,20 @@ where
             known,
             KnownTerm::EffectUnsafePerformEffect | KnownTerm::ControlMonadSTInternalRun
         ) && let [action] = known_arguments
-            && let ExpressionKind::Effect { effect: EffectExpression::Pure(value) } =
-                &self.storage[*action].kind
+            && let ExpressionKind::Effect { effect } = &self.storage[*action].kind
         {
-            return Ok(Some(*value));
+            if let EffectExpression::Pure(value) = effect {
+                return Ok(Some(*value));
+            }
+
+            if known == KnownTerm::ControlMonadSTInternalRun {
+                let run = ExpressionKind::UncurriedApplication {
+                    function: *action,
+                    arguments: [].into(),
+                    synthetic,
+                };
+                return Ok(Some(self.expression(run)));
+            }
         }
         if known == KnownTerm::PartialUnsafeUnsafePartial
             && let [function, arguments @ ..] = known_arguments

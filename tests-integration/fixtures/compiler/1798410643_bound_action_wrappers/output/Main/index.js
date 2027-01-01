@@ -1,5 +1,5 @@
 import * as Control_Apply from "../Control.Apply/index.js";
-import * as Control_Monad_ST_Internal from "../Control.Monad.ST.Internal/index.js";
+import "../Control.Monad.ST.Internal/index.js";
 import * as Data_Functor from "../Data.Functor/index.js";
 import * as Data_Unit from "../Data.Unit/index.js";
 import "../Effect/index.js";
@@ -34,32 +34,28 @@ export function sequenced(make) {
   };
 }
 export function accumulate(n) {
-  return Control_Monad_ST_Internal.run(() => {
-    let ref = 0 | 0;
-    for (let i = 0 | 0; i < n; i++) {
-      const section214 = ref;
-      const $value = section214 + i | 0;
-      ref = $value;
-    }
-    return ref;
-  });
+  let ref = 0 | 0;
+  for (let i = 0 | 0; i < n; i++) {
+    const section214 = ref;
+    const $value = section214 + i | 0;
+    ref = $value;
+  }
+  return ref;
 }
 export function twice(n) {
-  return Control_Monad_ST_Internal.run(() => {
-    let ref = n;
-    const step = () => {
-      const section259 = ref;
-      const $value = section259 + (1 | 0) | 0;
-      return ref = $value;
-    };
-    const read = () => {
-      return ref;
-    };
-    const second = () => {
-      step();
-      return read();
-    };
+  let ref = n;
+  const step = () => {
+    const section259 = ref;
+    const $value = section259 + (1 | 0) | 0;
+    return ref = $value;
+  };
+  const read = () => {
+    return ref;
+  };
+  const second = () => {
     step();
-    return second();
-  });
+    return read();
+  };
+  step();
+  return second();
 }

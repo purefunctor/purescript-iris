@@ -1,4 +1,4 @@
-import * as Control_Monad_ST_Internal from "../Control.Monad.ST.Internal/index.js";
+import "../Control.Monad.ST.Internal/index.js";
 import "../Data.Functor/index.js";
 import * as Data_Unit from "../Data.Unit/index.js";
 import * as $foreign from "./foreign.js";
@@ -46,17 +46,15 @@ export function visitWithFunction(values) {
   };
 }
 export function sumState(values) {
-  return Control_Monad_ST_Internal.run(() => {
-    let total = 0 | 0;
-    const $length = values.length;
-    for (let $index = 0; $index < $length; $index++) {
-      const value = values[$index];
-      const section256 = total;
-      const $value = section256 + value | 0;
-      total = $value;
-    }
-    return total;
-  });
+  let total = 0 | 0;
+  const $length = values.length;
+  for (let $index = 0; $index < $length; $index++) {
+    const value = values[$index];
+    const section256 = total;
+    const $value = section256 + value | 0;
+    total = $value;
+  }
+  return total;
 }
 export const push = $foreign["push"];
 export const poke = $foreign["poke"];

@@ -35,15 +35,14 @@ source: tests-integration/src/fixtures.rs
 @export drain = effect.while hasNext next
 
 @export doubleUntil = \limit%15:Unboxed(Int) ->
-  run
-    (effect.bind (reference.new 1)
-      \value%13:Uniform -> effect.bind (effect.while
-        (effect.map
-          (\section233%14:Unboxed(Int) ->
-            integer.less_than section233%14:Unboxed(Int) limit%15:Unboxed(Int))
-          (reference.read value%13:Uniform))
-        (effect.bind (reference.read value%13:Uniform)
-          \section252%16:Unboxed(Int) -> reference.write
-            value%13:Uniform
-            (integer.multiply section252%16:Unboxed(Int) 2)))
-        \$unit%17:Uniform -> reference.read value%13:Uniform)
+  uncurried.call effect.bind (reference.new 1)
+    \value%13:Uniform -> effect.bind (effect.while
+      (effect.map
+        (\section233%14:Unboxed(Int) ->
+          integer.less_than section233%14:Unboxed(Int) limit%15:Unboxed(Int))
+        (reference.read value%13:Uniform))
+      (effect.bind (reference.read value%13:Uniform)
+        \section252%16:Unboxed(Int) -> reference.write
+          value%13:Uniform
+          (integer.multiply section252%16:Unboxed(Int) 2)))
+      \$unit%17:Uniform -> reference.read value%13:Uniform()

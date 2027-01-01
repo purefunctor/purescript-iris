@@ -6,6 +6,5 @@ source: tests-integration/src/fixtures.rs
 @export runPure = \value%1:Unboxed(Int) -> integer.multiply value%1:Unboxed(Int) 2
 
 @export runReference = \value%2:Unboxed(Int) ->
-  run
-    (effect.bind (reference.new value%2:Unboxed(Int))
-      \bindValue%3:Uniform -> reference.read bindValue%3:Uniform)
+  uncurried.call effect.bind (reference.new value%2:Unboxed(Int))
+    \bindValue%3:Uniform -> reference.read bindValue%3:Uniform()

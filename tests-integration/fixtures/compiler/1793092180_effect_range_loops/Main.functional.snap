@@ -27,17 +27,16 @@ source: tests-integration/src/fixtures.rs
       \$unit%11:Uniform -> reference.read total%9:Uniform
 
 @export productRange = \end%13:Unboxed(Int) ->
-  run
-    (effect.bind (reference.new 1)
-      \total%12:Uniform -> effect.bind (effect.forRange
-        1
-        end%13:Unboxed(Int)
-        (\index%14:Unboxed(Int) ->
-          effect.bind (reference.read total%12:Uniform)
-            \section210%15:Unboxed(Int) -> reference.write
-              total%12:Uniform
-              (integer.multiply section210%15:Unboxed(Int) index%14:Unboxed(Int))))
-        \$unit%16:Uniform -> reference.read total%12:Uniform)
+  uncurried.call effect.bind (reference.new 1)
+    \total%12:Uniform -> effect.bind (effect.forRange
+      1
+      end%13:Unboxed(Int)
+      (\index%14:Unboxed(Int) ->
+        effect.bind (reference.read total%12:Uniform)
+          \section210%15:Unboxed(Int) -> reference.write
+            total%12:Uniform
+            (integer.multiply section210%15:Unboxed(Int) index%14:Unboxed(Int))))
+      \$unit%16:Uniform -> reference.read total%12:Uniform()
 
 @export sumOdd = \end%18:Unboxed(Int) ->
   effect.bind (reference.new 0)
