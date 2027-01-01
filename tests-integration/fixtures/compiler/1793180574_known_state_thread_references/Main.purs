@@ -57,3 +57,10 @@ triple cursor = do
   b <- peek cursor
   c <- peek cursor
   pure (a + b + c)
+
+capture :: (Int -> Int) -> Int -> Int
+capture observe = ST.run do
+  counter <- STRef.new (observe 1)
+  before <- STRef.read counter
+  after <- STRef.write (observe 2) counter
+  pure (\n -> n + before - after)

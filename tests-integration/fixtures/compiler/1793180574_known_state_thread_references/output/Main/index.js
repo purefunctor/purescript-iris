@@ -130,3 +130,13 @@ export function triple(cursor) {
     return (a + b | 0) + c | 0;
   };
 }
+export function capture(observe) {
+  const $value = observe(1 | 0);
+  return Control_Monad_ST_Internal.run(() => {
+    let counter = $value;
+    const before = counter;
+    const $value$1 = observe(2 | 0);
+    const after = counter = $value$1;
+    return (n) => (n + before | 0) - after | 0;
+  });
+}
