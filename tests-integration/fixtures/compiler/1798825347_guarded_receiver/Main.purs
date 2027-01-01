@@ -4,6 +4,7 @@ import Prelude
 
 import Data.Maybe (Maybe(..))
 import Data.Tuple (Tuple(..))
+import Partial.Unsafe (unsafePartial)
 
 type Row = { run :: Int -> Int, other :: Int -> Int }
 
@@ -185,3 +186,41 @@ innerMethod flag row =
 constantMethod :: Row -> Int
 constantMethod row =
   (\b -> 1 + (if b then (\run -> run 7) (if b then row.run else row.other) else 0)) true
+
+flipped :: (Int -> Int) -> Row -> Int
+flipped f row = row.run # \run -> run (f 7)
+
+indirect :: Row -> Int
+indirect row = let call run = run 7 in call row.run
+
+dictionaryMethod :: Row -> Int
+dictionaryMethod row = let n = zero :: Int in (\run -> run (n + 7)) row.run
+
+newtype Box = Box Int
+
+constructorMethod :: Row -> Int
+constructorMethod row =
+  let wrap = Box in (\run -> case wrap 7 of Box n -> run n) row.run
+
+partialMethod :: Row -> Int
+partialMethod row = unsafePartial (let n = unsafePartial 7 in (\run -> run n) row.run)
+
+foldedMethod :: Row -> Int
+foldedMethod row =
+  let n = if true then 7 else 8 in (\run -> run n) row.run
+
+letArgument :: Row -> Int
+letArgument row =
+  (\b -> 1 + (if b then (\run -> run 7) (let r = row in r.run) else 0)) true
+
+constantGuard :: Row -> Int
+constantGuard row =
+  (\b -> 1 + (case 7 of
+    x | b -> (\run -> run x) (if b then row.run else row.other)
+    _ -> 0)) true
+
+constantCase :: Row -> Int
+constantCase row =
+  (\b -> 1 + (case b of
+    true -> (\run -> run 7) (if b then row.run else row.other)
+    false -> 0)) true

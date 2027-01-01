@@ -1,6 +1,10 @@
 ---
 source: tests-integration/src/fixtures.rs
 ---
+newtype Box :: Prim.Type
+newtype Box
+  | Box :: Prim.Int -> Main.Box
+
 literal :: Main.Row -> Prim.Int
 literal = \row ->
   (case row of
@@ -285,3 +289,81 @@ innerMethod = \flag -> \row ->
 constantMethod :: Main.Row -> Prim.Int
 constantMethod = \row ->
   (\b -> add {semiringInt} 1 if b then (\run -> run 7) if b then row.run else row.other else 0) true
+
+flipped :: (Prim.Int -> Prim.Int) -> Main.Row -> Prim.Int
+flipped = \f -> \row -> applyFlipped row.run \run -> run (f 7)
+
+indirect :: Main.Row -> Prim.Int
+indirect = \row ->
+  let
+    call :: (Prim.Int -> Prim.Int) -> Prim.Int
+    call = \run -> run 7
+  in
+    call row.run
+
+dictionaryMethod :: Main.Row -> Prim.Int
+dictionaryMethod = \row ->
+  let
+    n :: Prim.Int
+    n = zero {semiringInt}
+  in
+    (\run -> run (add {semiringInt} n 7)) row.run
+
+constructorMethod :: Main.Row -> Prim.Int
+constructorMethod = \row ->
+  let
+    wrap :: Prim.Int -> Main.Box
+    wrap = Box
+  in
+    (\run ->
+      case wrap 7 of
+        (Box n) -> run n)
+      row.run
+
+partialMethod :: Main.Row -> Prim.Int
+partialMethod = \row ->
+  unsafePartial \{partialDict} ->
+    let
+      n :: Prim.Int
+      n = unsafePartial \{partialDict1} -> 7
+    in
+      (\run -> run n) row.run
+
+foldedMethod :: Main.Row -> Prim.Int
+foldedMethod = \row ->
+  let
+    n :: Prim.Int
+    n =
+      if true then 7 else 8
+  in
+    (\run -> run n) row.run
+
+letArgument :: Main.Row -> Prim.Int
+letArgument = \row ->
+  (\b ->
+    add {semiringInt} 1 if b then
+      (\run -> run 7) let
+        r :: Main.Row
+        r = row
+      in
+        r.run
+    else
+      0)
+    true
+
+constantGuard :: Main.Row -> Prim.Int
+constantGuard = \row ->
+  (\b ->
+    add {semiringInt} 1 case 7 of
+      x
+        | b -> (\run -> run x) if b then row.run else row.other
+      _ -> 0)
+    true
+
+constantCase :: Main.Row -> Prim.Int
+constantCase = \row ->
+  (\b ->
+    add {semiringInt} 1 case b of
+      true -> (\run -> run 7) if b then row.run else row.other
+      false -> 0)
+    true

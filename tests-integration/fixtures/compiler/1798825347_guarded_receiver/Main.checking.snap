@@ -40,9 +40,23 @@ directMethod :: (Prim.Int -> Prim.Int) -> Main.Row -> Prim.Int
 projectedMethod :: { x :: Prim.Int } -> Main.Row -> Prim.Int
 innerMethod :: Prim.Boolean -> Main.Row -> Prim.Int
 constantMethod :: Main.Row -> Prim.Int
+flipped :: (Prim.Int -> Prim.Int) -> Main.Row -> Prim.Int
+indirect :: Main.Row -> Prim.Int
+dictionaryMethod :: Main.Row -> Prim.Int
+Box :: Prim.Int -> Main.Box
+constructorMethod :: Main.Row -> Prim.Int
+partialMethod :: Main.Row -> Prim.Int
+foldedMethod :: Main.Row -> Prim.Int
+letArgument :: Main.Row -> Prim.Int
+constantGuard :: Main.Row -> Prim.Int
+constantCase :: Main.Row -> Prim.Int
 
 Types
 Row :: Prim.Type
+Box :: Prim.Type
 
 Synonyms
 type Row = { other :: Prim.Int -> Prim.Int, run :: Prim.Int -> Prim.Int }
+
+Roles
+Box = []
