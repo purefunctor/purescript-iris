@@ -43,10 +43,31 @@ function count($stream) {
 }
 export function countWhere(keep) {
   return (limit) => {
-    return count(select(keep)({
-      tag: "Stream",
-      _1: (i) => (done) => ($yield) => i === limit ? done(Data_Unit.unit) : $yield(i + (1 | 0) | 0)
-    }));
+    const loop = (i) => {
+      return (n) => {
+        let $argument0 = i;
+        let $argument1 = n;
+        while (true) {
+          const $currentArgument0 = $argument0;
+          const $currentArgument1 = $argument1;
+          if ($currentArgument0 === limit) {
+            return $currentArgument1;
+          } else {
+            const next = $currentArgument0 + (1 | 0) | 0;
+            if (keep(next)) {
+              $argument0 = next;
+              $argument1 = $currentArgument1 + (1 | 0) | 0;
+              continue;
+            } else {
+              $argument0 = next;
+              $argument1 = $currentArgument1;
+              continue;
+            }
+          }
+        }
+      };
+    };
+    return loop(0 | 0)(0 | 0);
   };
 }
 function first($stream) {
@@ -61,10 +82,31 @@ function opaque(x) {
   return x + (1 | 0) | 0;
 }
 export function countTable(keep) {
-  return count(select(keep)({
-    tag: "Stream",
-    _1: (i) => (done) => ($yield) => i === (table.length * (5e4 | 0) | 0) ? done(Data_Unit.unit) : $yield(i + (1 | 0) | 0)
-  }));
+  const loop = (i) => {
+    return (n) => {
+      let $argument0 = i;
+      let $argument1 = n;
+      while (true) {
+        const $currentArgument0 = $argument0;
+        const $currentArgument1 = $argument1;
+        if ($currentArgument0 === (table.length * (5e4 | 0) | 0)) {
+          return $currentArgument1;
+        } else {
+          const next = $currentArgument0 + (1 | 0) | 0;
+          if (keep(next)) {
+            $argument0 = next;
+            $argument1 = $currentArgument1 + (1 | 0) | 0;
+            continue;
+          } else {
+            $argument0 = next;
+            $argument1 = $currentArgument1;
+            continue;
+          }
+        }
+      }
+    };
+  };
+  return loop(0 | 0)(0 | 0);
 }
 export function search(read) {
   return first({

@@ -319,6 +319,11 @@ where
             (KnownTerm::DataArrayLength, [value]) => {
                 Some(self.unary(UnaryOperator::ArrayLength, *value))
             }
+            (KnownTerm::DataArrayUnsafeIndex, [evidence, array, index])
+                if self.specialize_workers && matches!(self.values[*evidence], Value::Trivial) =>
+            {
+                Some(self.values.alloc(Value::Index { array: *array, index: *index }))
+            }
             (KnownTerm::DataFunctionUncurriedRunFn(n), [f, rest @ ..]) if n == rest.len() => {
                 self.apply(*f, rest.to_vec(), true, false)
             }

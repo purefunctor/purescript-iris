@@ -351,6 +351,8 @@ struct Evaluator<'a, 'c, Q> {
     builder_seen: bool,
     specialize_builders: bool,
     built_record: bool,
+    specialize_workers: bool,
+    merged_worker: bool,
     reductions: usize,
     callbacks: usize,
     recursive_worker: bool,
@@ -425,7 +427,7 @@ where
             };
 
             if let GlobalId::Term(_, term) = id
-                && directives.local.get(&id) == Some(&InlineHint::Explicit(0))
+                && matches!(directives.local.get(&id), Some(InlineHint::Explicit(n)) if *n < usize::MAX)
                 && !worker(root, &context.storage)
             {
                 initializers.insert(term, entry);
@@ -507,6 +509,8 @@ where
                 builder_seen: false,
                 specialize_builders: false,
                 built_record: false,
+                specialize_workers: false,
+                merged_worker: false,
                 reductions: 0,
                 callbacks: 0,
                 recursive_worker: entry.recursive_worker,
@@ -530,6 +534,19 @@ where
                 evaluator.values.clear();
                 evaluator = new_evaluator(false, evaluator.values);
                 normal = evaluator.normal_form(id, round == 0, generated, position);
+            }
+
+            if evaluator.forced && round == 0 {
+                let mut worker = new_evaluator(true, evaluator.values);
+                worker.specialize_workers = true;
+                if let Some(result) = worker.normal_form(id, true, generated, position)
+                    && worker.merged_worker
+                {
+                    evaluator = worker;
+                    normal = Some(result);
+                } else {
+                    evaluator.values = worker.values;
+                }
             }
 
             if evaluator.builder_seen {
@@ -720,6 +737,15 @@ where
         match hint {
             Some(InlineHint::Explicit(minimum)) if arity < minimum => return None,
             Some(InlineHint::Explicit(_)) => self.forced = true,
+            _ if self.specialize_workers
+                && arity > 0
+                && !matches!(
+                    self.storage(module.as_deref())[root].kind,
+                    ExpressionKind::Global { .. }
+                ) =>
+            {
+                return None;
+            }
             Some(InlineHint::Preferred(minimum)) if arity >= minimum => self.preferred = true,
             _ => (),
         }

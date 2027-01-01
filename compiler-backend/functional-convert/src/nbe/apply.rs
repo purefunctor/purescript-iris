@@ -366,6 +366,10 @@ where
                     return Some(self.reduce(result));
                 }
 
+                if self.specialize_workers && self.shared.borrow().contains_key(&function) {
+                    self.callbacks += 1;
+                }
+
                 (self.evaluate(&inner, body)?, arguments.get(parameters.len()..)?)
             }
             Value::Getter { field } if !uncurried => {

@@ -13,6 +13,9 @@ use crate::nbe::{
     Environment, Evaluator, InlineHint, Lambda, LocalBinding, Receiver, Value, ValueId, file,
 };
 
+const COST_LIMIT: usize = 96;
+const QUOTE_LIMIT: usize = 176;
+
 fn case_cost(arms: usize) -> usize {
     6 + 4 * arms
 }
@@ -34,7 +37,7 @@ impl Cost {
     }
 }
 
-fn cost(storage: &Storage, root: ExpressionId) -> Cost {
+fn cost(storage: &Storage, root: ExpressionId, limit: usize) -> Cost {
     let mut pending = vec![root];
     let mut cost = Cost::default();
     while let Some(id) = pending.pop() {
@@ -55,8 +58,8 @@ fn cost(storage: &Storage, root: ExpressionId) -> Cost {
             _ => cost.structure += 1,
         }
 
-        if cost.structure >= 96 {
-            cost.structure = 96;
+        if cost.structure >= limit {
+            cost.structure = limit;
             break;
         }
 
@@ -172,7 +175,7 @@ where
         let preferred = self.preferred;
         let normal = self.quote(value, &mut score, 0)?;
 
-        if self.built_record || score.updates {
+        if self.built_record || score.updates || self.specialize_workers {
             self.preserve_initializers(id, &score.globals)?;
         }
 
@@ -183,7 +186,8 @@ where
         }
 
         let costs = || {
-            let original = cost(storage, id);
+            let limit = if self.specialize_workers { QUOTE_LIMIT } else { COST_LIMIT };
+            let original = cost(storage, id, limit);
             let extra_text = score.text.saturating_sub(original.text);
             (score.structure + extra_text, original.structure)
         };
@@ -384,7 +388,7 @@ where
             return 0;
         }
 
-        cost(storage, value).structure
+        cost(storage, value, COST_LIMIT).structure
     }
 
     fn can_extract_method(&self, root: ExpressionId, method: GlobalId, value: ValueId) -> bool {
@@ -600,6 +604,79 @@ where
         }
     }
 
+    fn merge_worker(&mut self, outer: &Parameter, worker: ValueId) {
+        let Value::Lambda { parameters, body, kind: Lambda::Curried } = &self.values[worker] else {
+            return;
+        };
+        let Value::Recursive { binding, body: entry } = &self.values[*body] else { return };
+        let Value::Lambda { parameters: inner, body, kind: Lambda::Curried } =
+            &self.values[binding.value]
+        else {
+            return;
+        };
+        let Value::Call { function, arguments, uncurried: false, .. } = &self.values[*entry] else {
+            return;
+        };
+
+        let ([state, rest @ ..], [next], [initial]) =
+            (parameters.as_slice(), inner.as_slice(), arguments.as_slice())
+        else {
+            return;
+        };
+
+        let local = |value, id| matches!(&self.values[value], Value::Local { parameter, .. } if parameter.id == id);
+        let target = binding.parameter.id;
+        let mut uses = self.uses.borrow_mut();
+        if !local(*function, target)
+            || !local(*initial, state.id)
+            || state.representation != next.representation
+            || uses.get(&state.id) != Some(&1)
+        {
+            return;
+        }
+
+        let mut pending = vec![*body];
+        let mut calls = Vec::new();
+        while let Some(id) = pending.pop() {
+            match &self.values[id] {
+                Value::Branch { then, else_, .. } => pending.extend([*then, *else_]),
+                Value::Case { arms, .. } => pending.extend(arms.iter().map(|(_, body, _)| *body)),
+                Value::Let { body, .. } => pending.push(*body),
+                Value::Call { function, arguments, uncurried: false, .. }
+                    if local(*function, target) && arguments.len() == 1 =>
+                {
+                    calls.push(id);
+                }
+                _ => (),
+            }
+        }
+
+        if calls.is_empty() || uses.get(&target) != Some(&(calls.len() + 1)) {
+            return;
+        }
+
+        let body = *body;
+        let parameters = std::iter::once(next).chain(rest).cloned().collect::<Vec<_>>();
+        *uses.entry(outer.id).or_default() += calls.len();
+
+        let function = self.values.alloc(Value::Local { parameter: outer.clone(), origin: None });
+        let extra = parameters.iter().skip(1).map(|parameter| {
+            *uses.entry(parameter.id).or_default() += calls.len();
+            self.values.alloc(Value::Local { parameter: parameter.clone(), origin: None })
+        });
+        let extra = extra.collect::<Vec<_>>();
+
+        for id in calls {
+            if let Value::Call { function: callee, arguments, .. } = &mut self.values[id] {
+                *callee = function;
+                arguments.extend_from_slice(&extra);
+            }
+        }
+
+        self.values[worker] = Value::Lambda { parameters, body, kind: Lambda::Curried };
+        self.merged_worker = true;
+    }
+
     fn quote_values(
         &mut self,
         values: &mut [ValueId],
@@ -615,7 +692,7 @@ where
 
     fn quote(&mut self, value: ValueId, score: &mut Cost, depth: usize) -> Option<ValueId> {
         self.tick()?;
-        if depth > 48 || score.structure > 176 {
+        if depth > 48 || score.structure > QUOTE_LIMIT {
             return None;
         }
 
@@ -636,7 +713,7 @@ where
                 return self.quote(original, score, depth);
             }
             Value::Original { expression: id } => {
-                let original = cost(&self.context.storage, id);
+                let original = cost(&self.context.storage, id, COST_LIMIT);
                 score.structure += original.structure;
                 score.text += original.text;
                 return Some(value);
@@ -702,6 +779,10 @@ where
                 binding.value = self.quote(binding.value, score, depth)?;
                 if !self.reify_method && self.callbacks == callbacks {
                     return None;
+                }
+
+                if self.specialize_workers {
+                    self.merge_worker(&binding.parameter, binding.value);
                 }
 
                 (Value::Recursive { binding, body: self.quote(body, score, depth)? }, 4)

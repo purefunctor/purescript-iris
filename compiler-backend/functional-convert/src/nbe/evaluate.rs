@@ -164,7 +164,7 @@ where
                 let mut values = Vec::with_capacity(arguments.len());
 
                 for &argument in arguments {
-                    let value = if input && !self.specialize_builders {
+                    let value = if input && !self.specialize_builders && !self.specialize_workers {
                         self.argument(environment, argument)?
                     } else {
                         self.evaluate(environment, argument)?
@@ -350,6 +350,7 @@ where
 
                 let specializable =
                     environment.bindings.iter().any(|(_, value)| match &self.values[*value] {
+                        Value::Closure { .. } => self.specialize_workers,
                         Value::Saved { inner, .. } => {
                             matches!(&self.values[*inner], Value::Closure { .. })
                         }
