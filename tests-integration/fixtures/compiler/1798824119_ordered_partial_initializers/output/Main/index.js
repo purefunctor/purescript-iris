@@ -5,8 +5,8 @@ export function wrap(f) {
   return flipped((x) => (y) => f(x - y | 0));
 }
 export const flipped = /* @__PURE__ */ Data_Function.flip(Library.curried);
-export const partial = wrap((section81) => section81 + (1 | 0) | 0);
-export const lookup = Library.pick([
+export const partial = /* @__PURE__ */ wrap((section81) => section81 + (1 | 0) | 0);
+export const lookup = /* @__PURE__ */ Library.pick([
   10 | 0,
   20 | 0,
   30 | 0

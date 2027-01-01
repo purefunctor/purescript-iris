@@ -18,6 +18,7 @@ use crate::convert::generator::render::declaration::{
     render_constructors, render_foreign_declarations, render_lazy_initializers,
     render_source_functions, render_value_declarations,
 };
+use crate::convert::generator::render::partial;
 use crate::convert::generator::render::references::GlobalTraversal;
 use crate::convert::generator::render::structure::{
     ReachableExpressions, collect_module_references, has_local_lazy_initializers,
@@ -166,9 +167,12 @@ impl<'m> Generator<'m> {
         let mut pure_partials = Default::default();
         let (lazy_globals, direct_instances) =
             instance_initializers(queries, module, &mut pure_partials)?;
-        super::partial::pure_partials(
+        let value_declarations =
+            sorted_value_declarations(module, &lazy_globals, &direct_instances);
+        partial::pure_partials(
             queries,
             module,
+            &value_declarations,
             &lazy_globals,
             &direct_instances,
             &mut pure_partials,
@@ -227,7 +231,7 @@ impl<'m> Generator<'m> {
             runtime_namespace,
             requires_runtime: Cell::new(requires_runtime),
             lazy_global_names,
-            direct_instances,
+            value_declarations,
             pure_partials,
             foreign_forwarders,
             global_tail_call_groups,
@@ -241,7 +245,6 @@ impl<'m> Generator<'m> {
         let program_text = ProgramText::new();
         let mut tree = Tree::new(&allocator, ProgramText::clone(&program_text));
         let mut writer = Writer::new(&allocator, program_text);
-        let declarations = sorted_value_declarations(&self);
         let initializer_cycle = {
             let mut renderer = ModuleRenderer {
                 generator: &self,
@@ -253,7 +256,8 @@ impl<'m> Generator<'m> {
             render_source_functions(&mut renderer)?;
             render_foreign_declarations(&mut renderer);
             render_lazy_initializers(&mut renderer)?;
-            let initializer_cycle = render_value_declarations(&mut renderer, &declarations)?;
+            let initializer_cycle =
+                render_value_declarations(&mut renderer, &self.value_declarations)?;
             render_exports(&mut renderer);
             initializer_cycle
         };
@@ -277,7 +281,8 @@ impl<'m> Generator<'m> {
                 file: OutputFile::StyleXTheme(theme),
             };
             render_imports(&mut renderer);
-            let initializer_cycle = render_value_declarations(&mut renderer, &declarations)?;
+            let initializer_cycle =
+                render_value_declarations(&mut renderer, &self.value_declarations)?;
             debug_assert!(
                 initializer_cycle.is_empty(),
                 "invariant violated: statically evaluable StyleX theme values form a cycle"
@@ -432,9 +437,12 @@ fn render_named_imports(
     }
 }
 
-fn sorted_value_declarations<'m>(generator: &'m Generator<'_>) -> Vec<(&'m Declaration, bool)> {
-    let values = generator
-        .module
+fn sorted_value_declarations<'m>(
+    module: &'m FunctionalModule,
+    lazy: &FxHashSet<GlobalId>,
+    direct_instances: &FxHashSet<GlobalId>,
+) -> Vec<(&'m Declaration, bool)> {
+    let values = module
         .declarations
         .iter()
         .filter(|declaration| matches!(declaration.kind, DeclarationKind::Value(_)));
@@ -455,19 +463,19 @@ fn sorted_value_declarations<'m>(generator: &'m Generator<'_>) -> Vec<(&'m Decla
         let DeclarationKind::Value(expression) = declaration.kind else {
             unreachable!("invariant violated: expected value declaration")
         };
-        let source_is_lazy = generator.lazy_global_names.contains_key(&declaration.global.id);
-        traversal.visit(generator.module, expression, false, |global| {
+        let source_is_lazy = lazy.contains(&declaration.global.id);
+        traversal.visit(module, expression, false, |global| {
             let Some(&dependency) = positions.get(&global.id) else {
                 return;
             };
-            if !source_is_lazy || !generator.lazy_global_names.contains_key(&global.id) {
+            if !source_is_lazy || !lazy.contains(&global.id) {
                 strict.push(dependency);
             }
         });
         strict.sort_unstable();
         strict.dedup();
 
-        traversal.visit(generator.module, expression, true, |global| {
+        traversal.visit(module, expression, true, |global| {
             if let Some(&dependency) = positions.get(&global.id) {
                 lexical.push(dependency);
             }
@@ -496,7 +504,7 @@ fn sorted_value_declarations<'m>(generator: &'m Generator<'_>) -> Vec<(&'m Decla
             else {
                 unreachable!("invariant violated: component must refer to a ranked value")
             };
-            let direct = generator.direct_instances.contains(&value.global.id);
+            let direct = direct_instances.contains(&value.global.id);
             (!direct, rank)
         });
     }

@@ -37,7 +37,7 @@ const eqEitherMaybeIntUnitDictEq = /* @__PURE__ */ Data_Eq.eq(eqEitherMaybeIntUn
 const eqEitherArrayMaybeIntDictEq = /* @__PURE__ */ Data_Eq.eq(eqEitherArrayMaybeIntDict);
 const $specialized_Data_Lens_Prism_below_7 = /* @__PURE__ */ Data_Lens_Prism.below(Data_Traversable.traversableArray);
 export const results = [
-  eqEitherArrayMaybeIntDictEq(Data_Lens_Prism.matching($specialized_Data_Lens_Prism_below_7(test(Data_Lens_Internal_Market.choiceMarket))(Data_Lens_Internal_Market.choiceMarket))([{
+  eqEitherArrayMaybeIntDictEq(Data_Lens_Prism.matching($specialized_Data_Lens_Prism_below_7(/* @__PURE__ */ test(Data_Lens_Internal_Market.choiceMarket))(Data_Lens_Internal_Market.choiceMarket))([{
     tag: "Just",
     _1: 3 | 0
   }, {

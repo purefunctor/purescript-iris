@@ -8,7 +8,7 @@ export function open(showADict) {
   };
 }
 export const closed = (() => {
-  const showBDict = Data_Show.showArray(Data_Show.showBoolean);
+  const showBDict = /* @__PURE__ */ Data_Show.showArray(Data_Show.showBoolean);
   const $result = (a) => (b) => Data_Show_showIntImpl(a) + Data_Show.show(showBDict)(b);
   return $result(1 | 0)([true]);
 })();
