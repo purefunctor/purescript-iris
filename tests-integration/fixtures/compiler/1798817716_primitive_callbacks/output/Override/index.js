@@ -11,12 +11,6 @@ export function pick(op) {
     };
   };
 }
-export function matches(right) {
-  return "iris" === right;
-}
-export function above(right) {
-  return (1 | 0) > right;
-}
 export function applyBoth(op) {
   return (x) => {
     return (y) => {
@@ -26,7 +20,7 @@ export function applyBoth(op) {
 }
 export function different(a) {
   return (b) => {
-    return [a !== b];
+    return [Data_Eq.notEq(Data_Eq.eqNumber)(a)(b)];
   };
 }
 export const less = (() => {
@@ -38,3 +32,5 @@ export const eqAge = Data_Eq.eqInt;
 export const ordAge = Data_Ord.ordInt;
 export const older = /* @__PURE__ */ pick(/* @__PURE__ */ Data_Ord.greaterThan(ordAge));
 export const first = /* @__PURE__ */ pick(/* @__PURE__ */ Data_Ord.lessThanOrEq(Data_Ord.ordString));
+export const matches = /* @__PURE__ */ Data_Eq.eq(Data_Eq.eqString)("iris");
+export const above = /* @__PURE__ */ Data_Ord.greaterThan(Data_Ord.ordInt)(1 | 0);
