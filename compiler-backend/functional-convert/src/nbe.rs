@@ -297,7 +297,7 @@ struct Progress {
 struct Observations {
     forced: bool,
     builder_seen: bool,
-    merged_worker: bool,
+    formed_loop: bool,
     folded_projection: bool,
     expanded_match: bool,
     simplified_match: bool,
