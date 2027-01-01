@@ -1,0 +1,18 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+@export sample = \read%5:Heap ->
+  let
+    values%0:Heap = [read%5:Heap 7, 12, read%5:Heap 3]
+  in let
+    score%1:Unboxed(Int) = let
+      index%4:Unboxed(Int) = integer.subtract (array.length values%0:Heap) 2
+    in if boolean.or (integer.less_than index%4:Unboxed(Int) 0) (integer.greater_than_or_equal index%4:Unboxed(Int) (array.length values%0:Heap))
+      then 0
+      else integer.add values%0:Heap[index%4:Unboxed(Int)] (array.length values%0:Heap)
+  in { values: values%0:Heap, score: score%1:Unboxed(Int) }
+
+@export choose = \read%7:Heap ->
+  let
+    values%6:Heap = [read%7:Heap 2, read%7:Heap 4]
+  in if integer.equal (array.length values%6:Heap) 2 then values%6:Heap else []
