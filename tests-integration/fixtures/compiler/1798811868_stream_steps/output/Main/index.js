@@ -1,0 +1,61 @@
+import * as $runtime from "../runtime.js";
+import "../Data.Boolean/index.js";
+import * as Data_Unit from "../Data.Unit/index.js";
+const Stream = ($value0) => ({
+  tag: "Stream",
+  _1: $value0
+});
+function count($stream) {
+  if ($stream.tag === "Stream") {
+    const { _1: step } = $stream;
+    const loop = (i) => {
+      return (n) => {
+        return step(i)(($unit) => n)((next) => loop(next)(n + (1 | 0) | 0));
+      };
+    };
+    return loop(0 | 0)(0 | 0);
+  } else {
+    throw $runtime.patternFailure();
+  }
+}
+export function plain(limit) {
+  return count({
+    tag: "Stream",
+    _1: (i) => (done) => ($yield) => i >= limit ? done(Data_Unit.unit) : $yield(i + (1 | 0) | 0)
+  });
+}
+export function guarded(stop) {
+  return (limit) => {
+    return count({
+      tag: "Stream",
+      _1: (i) => (done) => ($yield) => i >= limit ? done(Data_Unit.unit) : stop(i) ? done(Data_Unit.unit) : $yield(i + (1 | 0) | 0)
+    });
+  };
+}
+export function destructured(advance) {
+  return (limit) => {
+    return count({
+      tag: "Stream",
+      _1: (i) => {
+        return (done) => {
+          return ($yield) => {
+            const $scrutinee = {
+              tag: "Tuple",
+              _1: advance(i),
+              _2: limit
+            };
+            if ($scrutinee.tag === "Tuple") {
+              if (i >= $scrutinee._2) {
+                return done(Data_Unit.unit);
+              } else {
+                return $yield($scrutinee._1);
+              }
+            } else {
+              throw $runtime.patternFailure();
+            }
+          };
+        };
+      }
+    });
+  };
+}
