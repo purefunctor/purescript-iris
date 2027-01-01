@@ -1,0 +1,46 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+constructor Stream/1
+
+count = \$stream%6:Heap@(Stream step%1:Heap) ->
+  let
+    rec loop%0:Heap = \i%2:Unboxed(Int) n%4:Unboxed(Int) ->
+      step%1:Heap i%2:Unboxed(Int) (\$unit%3:Uniform@(_) -> n%4:Unboxed(Int))
+        (\next%5:Unboxed(Int) -> loop%0:Heap next%5:Unboxed(Int) (integer.add n%4:Unboxed(Int) 1))
+  in loop%0:Heap 0
+
+@export nested = \next%15:Heap limit%14:Unboxed(Int) ->
+  count
+    (Stream (\i%8:Unboxed(Int) done%10:Heap yield%11:Heap ->
+      let
+        { bounds: Tuple end%9:Unboxed(Int) j%12:Unboxed(Int), k: k%13:Unboxed(Int) } = {
+          bounds: Tuple limit%14:Unboxed(Int) (next%15:Heap i%8:Unboxed(Int)),
+          k: next%15:Heap (integer.add i%8:Unboxed(Int) 1)
+        }
+      in if integer.greater_than_or_equal i%8:Unboxed(Int) end%9:Unboxed(Int)
+        then done%10:Heap unit
+        else yield%11:Heap
+          (integer.subtract (integer.subtract (integer.add j%12:Unboxed(Int) k%13:Unboxed(Int)) i%8:Unboxed(Int)) 2)))
+    0
+
+@export after = \next%16:Heap limit%17:Unboxed(Int) ->
+  integer.add (nested next%16:Heap limit%17:Unboxed(Int)) 1
+
+@export guarded = \next%20:Heap limit%23:Unboxed(Int) ->
+  count
+    (Stream (\i%19:Unboxed(Int) done%24:Heap yield%26:Heap ->
+      case Tuple i%19:Unboxed(Int) (next%20:Heap i%19:Unboxed(Int)) of
+        Tuple current%21:Unboxed(Int) n%22:Unboxed(Int) ->
+          | integer.greater_than_or_equal current%21:Unboxed(Int) limit%23:Unboxed(Int) ->
+            done%24:Heap unit
+          | Just k%25:Unboxed(Int) <- Just n%22:Unboxed(Int) -> yield%26:Heap k%25:Unboxed(Int)
+          | otherwise -> done%24:Heap unit))
+    0
+
+@export seeded = \limit%30:Unboxed(Int) ->
+  count
+    (Stream (\i%27:Unboxed(Int) done%28:Heap yield%29:Heap ->
+      if integer.greater_than_or_equal i%27:Unboxed(Int) limit%30:Unboxed(Int)
+        then done%28:Heap unit
+        else yield%29:Heap (integer.add i%27:Unboxed(Int) 1)))

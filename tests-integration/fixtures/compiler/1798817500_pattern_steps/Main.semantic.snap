@@ -1,0 +1,49 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+data Stream :: Prim.Type
+data Stream
+  | Stream ::
+    (Prim.Int -> (Data.Unit.Unit -> Prim.Int) -> (Prim.Int -> Prim.Int) -> Prim.Int) -> Main.Stream
+
+count :: Main.Stream -> Prim.Int -> Prim.Int
+count = \(Stream step) ->
+  let
+    loop :: Prim.Int -> Prim.Int -> Prim.Int
+    loop = \i -> \n -> step i (\_ -> n) \next -> loop next (add {semiringInt} n 1)
+  in
+    loop 0
+
+nested :: (Prim.Int -> Prim.Int) -> Prim.Int -> Prim.Int
+nested = \next -> \limit -> count (Stream step) 0
+  where
+  step :: Prim.Int -> (Data.Unit.Unit -> Prim.Int) -> (Prim.Int -> Prim.Int) -> Prim.Int
+  step = \i -> \done -> \yield ->
+    let
+      { bounds: (Tuple end j), k } =
+        { bounds: Tuple limit (next i), k: next (add {semiringInt} i 1) }
+    in
+      if greaterThanOrEq {ordInt} i end then
+        done unit
+      else
+        yield (sub {ringInt} (sub {ringInt} (add {semiringInt} j k) i) 2)
+
+after :: (Prim.Int -> Prim.Int) -> Prim.Int -> Prim.Int
+after = \next -> \limit -> add {semiringInt} (nested next limit) 1
+
+guarded :: (Prim.Int -> Prim.Int) -> Prim.Int -> Prim.Int
+guarded = \next -> \limit -> count (Stream step) 0
+  where
+  step :: Prim.Int -> (Data.Unit.Unit -> Prim.Int) -> (Prim.Int -> Prim.Int) -> Prim.Int
+  step = \i -> \done -> \yield ->
+    case Tuple i (next i) of
+      (Tuple current n)
+        | greaterThanOrEq {ordInt} current limit -> done unit
+        | (Just k) <- Just n -> yield k
+        | otherwise -> done unit
+
+seeded :: Prim.Int -> Prim.Int -> Prim.Int
+seeded = \limit ->
+  count
+    (Stream \i done yield ->
+      if greaterThanOrEq {ordInt} i limit then done unit else yield (add {semiringInt} i 1))
