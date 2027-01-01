@@ -1,6 +1,8 @@
 use std::sync::Arc;
 
-use functional::tree::{ExpressionKind, Parameter, PatternKind, Representation, Storage};
+use functional::tree::{
+    ExpressionKind, Global, Origin, Parameter, PatternKind, Representation, Storage,
+};
 
 use crate::nbe::{
     Environment, Evaluator, InlineHint, KnownTerm, Lambda, LocalBinding, Receiver, Strategy, Value,
@@ -10,6 +12,20 @@ use crate::nbe::{
 pub enum Inputs<'a> {
     Apply { arguments: &'a [ValueId], lets: &'a mut Vec<LocalBinding> },
     Reflect { parameters: &'a mut Vec<Parameter> },
+}
+
+#[derive(Clone, Copy)]
+struct Spine<'a> {
+    arguments: &'a [ValueId],
+    uncurried: bool,
+    synthetic: bool,
+}
+
+impl Spine<'_> {
+    fn residual(self, function: ValueId, origin: Option<Origin>) -> Value {
+        let Spine { arguments, uncurried, synthetic } = self;
+        Value::Call { function, arguments: arguments.to_vec(), uncurried, synthetic, origin }
+    }
 }
 
 impl<Q> Evaluator<'_, '_, Q>
@@ -146,7 +162,8 @@ where
     ) -> Option<ValueId> {
         self.enter()?;
         let checkpoint = self.candidate.progress;
-        let result = self.apply_inner(function, &arguments, uncurried, synthetic);
+        let spine = Spine { arguments: &arguments, uncurried, synthetic };
+        let result = self.reduce_call(function, spine);
         self.depth -= 1;
 
         if result.is_some() {
@@ -170,13 +187,8 @@ where
         }))
     }
 
-    fn apply_inner(
-        &mut self,
-        function: ValueId,
-        arguments: &[ValueId],
-        uncurried: bool,
-        synthetic: bool,
-    ) -> Option<ValueId> {
+    fn reduce_call(&mut self, function: ValueId, spine: Spine<'_>) -> Option<ValueId> {
+        let Spine { arguments, uncurried, synthetic } = spine;
         let mut lets = Vec::new();
 
         if self.strategy == Strategy::Builder
@@ -208,7 +220,7 @@ where
             }
             Value::Method { hint: InlineHint::Preferred(minimum), member } => {
                 let minimum = *minimum;
-                let result = self.apply_inner(*member, arguments, uncurried, synthetic)?;
+                let result = self.reduce_call(*member, spine)?;
                 if arguments.len() >= minimum {
                     self.candidate.progress.preferred = true;
                 } else if matches!(&self.values[result], Value::Closure { .. }) {
@@ -228,7 +240,7 @@ where
                     }
 
                     let hint = InlineHint::Explicit(minimum - arguments.len());
-                    let partial = self.apply_inner(*member, arguments, uncurried, synthetic)?;
+                    let partial = self.reduce_call(*member, spine)?;
                     return Some(self.values.alloc(Value::Method { hint, member: partial }));
                 }
 
@@ -239,7 +251,7 @@ where
             Value::Saved { original, inner: value } => {
                 let (original, value) = (*original, *value);
                 let callbacks = self.candidate.progress.callbacks;
-                let result = self.apply_inner(value, arguments, uncurried, synthetic)?;
+                let result = self.reduce_call(value, spine)?;
                 if let Value::Local { parameter, .. } = &self.values[original] {
                     self.scratch.uses.entry(parameter.id).or_default();
                 }
@@ -252,136 +264,20 @@ where
                 }
                 return Some(result);
             }
-            Value::Let { binding, body } => {
+            Value::Let { binding, body } | Value::Recursive { binding, body } => {
+                let recursive = matches!(self.values[function], Value::Recursive { .. });
                 let binding = binding.clone();
                 let projection = self.is_record_projection(*body);
-                let value = self.apply(*body, arguments.to_vec(), uncurried, synthetic)?;
-                let result = self.values.alloc(Value::Let { binding, body: value });
-                if projection {
-                    return Some(self.reduce(result));
+                let body = self.apply(*body, arguments.to_vec(), uncurried, synthetic)?;
+                if recursive {
+                    return Some(self.values.alloc(Value::Recursive { binding, body }));
                 }
 
-                return Some(result);
-            }
-            Value::Recursive { binding, body } => {
-                let binding = binding.clone();
-                let value = self.apply(*body, arguments.to_vec(), uncurried, synthetic)?;
-                return Some(self.values.alloc(Value::Recursive { binding, body: value }));
+                let result = self.values.alloc(Value::Let { binding, body });
+                return Some(if projection { self.reduce(result) } else { result });
             }
             Value::Global { global } => {
-                let global = global.clone();
-                let known = self.known_term(&global);
-
-                if matches!(
-                    known,
-                    Some(
-                        KnownTerm::RecordBuilderBuild
-                            | KnownTerm::RecordBuilderBuildFromScratch
-                            | KnownTerm::RecordBuilderCopyRecord
-                            | KnownTerm::RecordUnsafeUnionUnsafeUnionFn
-                    )
-                ) {
-                    self.candidate.observed.builder_seen = true;
-                }
-
-                if self.strategy == Strategy::Builder {
-                    let record = match (known, uncurried, arguments) {
-                        (Some(KnownTerm::RecordBuilderBuildFromScratch), false, [builder]) => {
-                            self.definition(&global, arguments.len())?;
-                            self.build_record(*builder, None)
-                        }
-                        (Some(KnownTerm::RecordUnsafeUnionUnsafeUnionFn), true, [left, right]) => {
-                            let directives = self.definitions.directives;
-                            let module = self.definitions.module(self.context, file(global.id))?;
-                            let hint = directives.imported(module, &global);
-                            if let Some(InlineHint::Explicit(minimum)) = hint
-                                && arguments.len() < minimum
-                            {
-                                return None;
-                            }
-
-                            self.union_records(*left, *right)
-                        }
-                        _ => None,
-                    };
-
-                    if let Some(record) = record {
-                        return Some(self.reduce(record));
-                    }
-                }
-
-                let known = known.filter(|_| !uncurried);
-                if let Some(known) = known {
-                    if let Some(value) = self.foreign(known, arguments) {
-                        return Some(self.reduce(value));
-                    }
-
-                    if matches!(known, KnownTerm::DataFunctionUncurriedRunFn(2..))
-                        && let [argument] = arguments
-                        && matches!(&self.values[*argument], Value::Global { .. })
-                        && self.stable(*argument)
-                    {
-                        return Some(self.alloc_reduced(Value::Call {
-                            function,
-                            arguments: arguments.to_vec(),
-                            uncurried: false,
-                            synthetic: true,
-                            origin: self.call_origin,
-                        }));
-                    }
-                }
-
-                let value = self.unfold(&global, arguments.len())?;
-                match &self.values[value] {
-                    Value::Global { global: target } => {
-                        if self.is_qualified(function) {
-                            if self
-                                .changes_receiver(target.id, Receiver::Namespace(file(global.id)))
-                            {
-                                return None;
-                            }
-
-                            self.candidate.qualified.push(value);
-                        }
-
-                        let call = self.apply(value, arguments.to_vec(), uncurried, synthetic)?;
-                        return Some(self.reduce(call));
-                    }
-                    Value::Closure { .. } => {
-                        let result = self.apply_inner(value, arguments, uncurried, synthetic)?;
-
-                        if known.is_some_and(KnownTerm::unfold_as_method)
-                            && let [dictionary] = arguments
-                            && matches!(&self.values[*dictionary], Value::Global { .. })
-                            && self.stable(*dictionary)
-                            && matches!(&self.values[result], Value::Closure { .. })
-                        {
-                            let original = Value::Call {
-                                function,
-                                arguments: arguments.to_vec(),
-                                uncurried,
-                                synthetic,
-                                origin: self.call_origin,
-                            };
-                            let original = self.values.alloc(original);
-                            return Some(
-                                self.values.alloc(Value::Saved { original, inner: result }),
-                            );
-                        }
-
-                        return Some(self.methods(&global, arguments, result));
-                    }
-                    Value::Method { .. } => {
-                        return self.apply_inner(value, arguments, uncurried, synthetic);
-                    }
-                    Value::Call { function: head, arguments: prefix, uncurried: false, .. }
-                        if !uncurried =>
-                    {
-                        let actual = prefix.iter().chain(arguments).copied().collect();
-                        return self.apply(*head, actual, false, synthetic);
-                    }
-                    _ => return None,
-                }
+                return self.apply_global(function, global.clone(), spine);
             }
             Value::Closure { patterns, offset, kind, .. } => {
                 let parameters = patterns.get(*offset..)?;
@@ -462,5 +358,108 @@ where
 
         let result = self.wrap(lets, result);
         Some(self.reduce(result))
+    }
+
+    fn apply_global(
+        &mut self,
+        function: ValueId,
+        global: Global,
+        spine: Spine<'_>,
+    ) -> Option<ValueId> {
+        let Spine { arguments, uncurried, synthetic } = spine;
+        let known = self.known_term(&global);
+
+        if matches!(
+            known,
+            Some(
+                KnownTerm::RecordBuilderBuild
+                    | KnownTerm::RecordBuilderBuildFromScratch
+                    | KnownTerm::RecordBuilderCopyRecord
+                    | KnownTerm::RecordUnsafeUnionUnsafeUnionFn
+            )
+        ) {
+            self.candidate.observed.builder_seen = true;
+        }
+
+        if self.strategy == Strategy::Builder {
+            let record = match (known, uncurried, arguments) {
+                (Some(KnownTerm::RecordBuilderBuildFromScratch), false, [builder]) => {
+                    self.definition(&global, arguments.len())?;
+                    self.build_record(*builder, None)
+                }
+                (Some(KnownTerm::RecordUnsafeUnionUnsafeUnionFn), true, [left, right]) => {
+                    let directives = self.definitions.directives;
+                    let module = self.definitions.module(self.context, file(global.id))?;
+                    let hint = directives.imported(module, &global);
+                    if let Some(InlineHint::Explicit(minimum)) = hint
+                        && arguments.len() < minimum
+                    {
+                        return None;
+                    }
+
+                    self.union_records(*left, *right)
+                }
+                _ => None,
+            };
+
+            if let Some(record) = record {
+                return Some(self.reduce(record));
+            }
+        }
+
+        let known = known.filter(|_| !uncurried);
+        if let Some(known) = known {
+            if let Some(value) = self.foreign(known, arguments) {
+                return Some(self.reduce(value));
+            }
+
+            if matches!(known, KnownTerm::DataFunctionUncurriedRunFn(2..))
+                && let [argument] = arguments
+                && matches!(&self.values[*argument], Value::Global { .. })
+                && self.stable(*argument)
+            {
+                let adapter = Spine { synthetic: true, ..spine };
+                return Some(self.alloc_reduced(adapter.residual(function, self.call_origin)));
+            }
+        }
+
+        let value = self.unfold(&global, arguments.len())?;
+        match &self.values[value] {
+            Value::Global { global: target } => {
+                if self.is_qualified(function) {
+                    if self.changes_receiver(target.id, Receiver::Namespace(file(global.id))) {
+                        return None;
+                    }
+
+                    self.candidate.qualified.push(value);
+                }
+
+                let call = self.apply(value, arguments.to_vec(), uncurried, synthetic)?;
+                Some(self.reduce(call))
+            }
+            Value::Closure { .. } => {
+                let result = self.reduce_call(value, spine)?;
+
+                if known.is_some_and(KnownTerm::unfold_as_method)
+                    && let [dictionary] = arguments
+                    && matches!(&self.values[*dictionary], Value::Global { .. })
+                    && self.stable(*dictionary)
+                    && matches!(&self.values[result], Value::Closure { .. })
+                {
+                    let original = self.values.alloc(spine.residual(function, self.call_origin));
+                    return Some(self.values.alloc(Value::Saved { original, inner: result }));
+                }
+
+                Some(self.methods(&global, arguments, result))
+            }
+            Value::Method { .. } => self.reduce_call(value, spine),
+            Value::Call { function: head, arguments: prefix, uncurried: false, .. }
+                if !uncurried =>
+            {
+                let actual = prefix.iter().chain(arguments).copied().collect();
+                self.apply(*head, actual, false, synthetic)
+            }
+            _ => None,
+        }
     }
 }
