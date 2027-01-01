@@ -9,10 +9,8 @@ source: tests-integration/src/fixtures.rs
 
 @export test = \buildFDict%7:Heap ->
   \section62%3:Unboxed(Boolean) section63%4:Unboxed(Boolean) ->
-    case section62%3:Unboxed(Boolean), section63%4:Unboxed(Boolean) of
-      from%5:Unboxed(Boolean), to%6:Unboxed(Boolean) ->
-        if from%5:Unboxed(Boolean)
-          then singleton buildFDict%7:Heap true
-          else if to%6:Unboxed(Boolean)
-            then produce buildFDict%7:Heap identity true
-            else produce buildFDict%7:Heap identity false
+    if section62%3:Unboxed(Boolean)
+      then singleton buildFDict%7:Heap true
+      else if section63%4:Unboxed(Boolean)
+        then produce buildFDict%7:Heap identity true
+        else produce buildFDict%7:Heap identity false

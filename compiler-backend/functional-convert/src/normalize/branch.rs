@@ -1,3 +1,4 @@
+use std::ops::ControlFlow;
 use std::sync::Arc;
 
 use functional::tree::{
@@ -244,6 +245,7 @@ where
             }
         }
 
+        let mut guards = Vec::new();
         let mut arms = Vec::new();
         'arms: for arm in alternatives {
             if arm.patterns.len() != scrutinees.len() {
@@ -277,15 +279,24 @@ where
                 patterns.push(pattern);
             }
 
-            if matches!(storage[arm.expression].kind, ExpressionKind::Guarded { .. }) {
-                return None;
-            }
-
             let known = patterns.iter().all(|pattern| matches!(pattern, Match::Ignore));
+            let body = &storage[arm.expression].kind;
             if known && arms.is_empty() && stable.iter().all(|&is_stable| is_stable) {
                 self.candidate.observed.simplified_match = true;
-                let value = self.evaluate(&inner, arm.expression)?;
+                let value = if let ExpressionKind::Guarded { alternatives } = body {
+                    match self.guards(Some(&inner), alternatives, &mut guards)? {
+                        ControlFlow::Break(value) => value,
+                        ControlFlow::Continue(()) => continue,
+                    }
+                } else {
+                    self.evaluate(&inner, arm.expression)?
+                };
+                let value = self.finish_guards(guards, value);
                 return Some(self.reduce(value));
+            }
+
+            if !guards.is_empty() || matches!(body, ExpressionKind::Guarded { .. }) {
+                return None;
             }
 
             if arms.is_empty() && (values.len() > 1 || environment.module.is_some()) {

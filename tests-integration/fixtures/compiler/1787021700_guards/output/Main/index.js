@@ -22,11 +22,6 @@ export function patternGuard(choice) {
   throw $runtime.patternFailure();
 }
 export function caseBooleanGuard(value) {
-  {
-    if (false) {
-      return 1 | 0;
-    }
-  }
   return 2 | 0;
 }
 export function casePatternGuard(choice) {
@@ -40,11 +35,6 @@ export function casePatternGuard(choice) {
 }
 export function nestedCaseGuard(value) {
   if (value === true) {
-    {
-      if (false) {
-        return 1 | 0;
-      }
-    }
     return 2 | 0;
   }
   return 3 | 0;

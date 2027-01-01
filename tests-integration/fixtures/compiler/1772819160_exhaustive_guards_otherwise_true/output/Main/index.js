@@ -1,35 +1,31 @@
 import "../Data.Boolean/index.js";
 import * as $foreign from "./foreign.js";
 export function test(x) {
-  const n = x;
-  if (lessThan(n)(0 | 0)) {
+  if (lessThan(x)(0 | 0)) {
     return 0 | 0;
   } else {
-    return n;
+    return x;
   }
 }
 function test_(x) {
-  const n = x;
-  if (lessThan(n)(0 | 0)) {
+  if (lessThan(x)(0 | 0)) {
     return 0 | 0;
   } else {
-    return n;
+    return x;
   }
 }
 export function test2(x) {
-  const n = x;
-  if (lessThan(n)(0 | 0)) {
+  if (lessThan(x)(0 | 0)) {
     return 0 | 0;
   } else {
-    return n;
+    return x;
   }
 }
 function test2_(x) {
-  const n = x;
-  if (lessThan(n)(0 | 0)) {
+  if (lessThan(x)(0 | 0)) {
     return 0 | 0;
   } else {
-    return n;
+    return x;
   }
 }
 export const lessThan = $foreign["lessThan"];

@@ -496,4 +496,201 @@ example :
         [([.test (.con just [.var 7]), .known []], 1), ([.known [], .known [(8, .lit one)]], 2)] :=
   rfl
 
+inductive Outcome (β : Type) where
+  | fail
+  | miss
+  | hit (σ : Bindings) (body : β)
+
+abbrev Run (ε β : Type) := List ε × Outcome β
+
+abbrev Alternatives (γ β : Type) := List (γ × β)
+
+def step (r : List ε × Option Bool) (σ : Bindings) (body : β) (k : Run ε β) : Run ε β :=
+  match r with
+  | (es, none) => (es, .fail)
+  | (es, some true) => (es, .hit σ body)
+  | (es, some false) => (es ++ k.1, k.2)
+
+def evalAlternatives (ev : Bindings → γ → List ε × Option Bool) (σ : Bindings) :
+    Alternatives γ β → Run ε β → Run ε β
+  | [], k => k
+  | (g, body) :: rest, k => step (ev σ g) σ body (evalAlternatives ev σ rest k)
+
+def evalGuarded (ev : Bindings → γ → List ε × Option Bool) (numEq : Nat → Nat → Bool)
+    (vs : List Value) : List (Arm (Alternatives γ β)) → Run ε β
+  | [] => ([], .miss)
+  | arm :: rest =>
+    match matchList numEq arm.patterns vs with
+    | some σ => evalAlternatives ev σ arm.body (evalGuarded ev numEq vs rest)
+    | none => evalGuarded ev numEq vs rest
+
+def withRest : List (Arm β) → List (Arm (β × List (Arm β)))
+  | [] => []
+  | arm :: rest => ⟨arm.patterns, (arm.body, rest)⟩ :: withRest rest
+
+inductive Tree (γ β : Type) where
+  | commit (σ : Bindings) (body : β)
+  | branch (σ : Bindings) (guard : γ) (body : β) (otherwise : Tree γ β)
+  | continue (arms : List (Arm (Alternatives γ β)))
+
+def Tree.eval (ev : Bindings → γ → List ε × Option Bool) (numEq : Nat → Nat → Bool)
+    (ρ : Nat → Value) (vs : List Value) : Tree γ β → Run ε β
+  | .commit σ body => ([], .hit (substFields ρ σ) body)
+  | .branch σ g body otherwise =>
+    step (ev (substFields ρ σ) g) (substFields ρ σ) body (otherwise.eval ev numEq ρ vs)
+  | .continue arms => evalGuarded ev numEq vs arms
+
+def chain (static : Bindings → γ → Option Bool) (σ : Bindings) :
+    Alternatives γ β → Option (Tree γ β) → Option (Tree γ β)
+  | [], fallthrough => fallthrough
+  | (g, body) :: rest, fallthrough =>
+    match static σ g with
+    | some true => some (.commit σ body)
+    | some false => chain static σ rest fallthrough
+    | none => (chain static σ rest fallthrough).map (.branch σ g body)
+
+def planGuards (static : Bindings → γ → Option Bool) (ss : List Scrutinee)
+    (arms : List (Arm (Alternatives γ β))) : Option (Tree γ β) :=
+  match select ss (withRest arms) with
+  | .hit σ (alternatives, rest) => chain static σ alternatives (some (.continue rest))
+  | .residual _ => none
+
+def StaticSound (ev : Bindings → γ → List ε × Option Bool) (static : Bindings → γ → Option Bool)
+    (ρ : Nat → Value) :=
+  ∀ σ g b, static σ g = some b → ev (substFields ρ σ) g = ([], some b)
+
+theorem evalGuarded_case (ev : Bindings → γ → List ε × Option Bool) (numEq : Nat → Nat → Bool)
+    (vs : List Value) :
+    (arms : List (Arm (Alternatives γ β))) →
+      evalGuarded ev numEq vs arms =
+        match evalCase numEq vs (withRest arms) with
+        | none => ([], .miss)
+        | some (σ, alternatives, rest) =>
+          evalAlternatives ev σ alternatives (evalGuarded ev numEq vs rest)
+  | [] => rfl
+  | arm :: rest => by
+    have ih := evalGuarded_case ev numEq vs rest
+    simp only [evalGuarded, withRest, evalCase]
+    cases matchList numEq arm.patterns vs with
+    | none => exact ih
+    | some σ => rfl
+
+theorem chain_sound {ev : Bindings → γ → List ε × Option Bool}
+    {static : Bindings → γ → Option Bool} {ρ : Nat → Value} (numEq : Nat → Nat → Bool)
+    (vs : List Value) (σ : Bindings) (hs : StaticSound ev static ρ)
+    {fallthrough : Option (Tree γ β)} {k : Run ε β}
+    (hf : ∀ t, fallthrough = some t → t.eval ev numEq ρ vs = k) :
+    (alternatives : Alternatives γ β) → (tree : Tree γ β) →
+      chain static σ alternatives fallthrough = some tree →
+      tree.eval ev numEq ρ vs = evalAlternatives ev (substFields ρ σ) alternatives k
+  | [], tree, h => hf tree h
+  | (g, body) :: rest, tree, h => by
+    have ih := chain_sound numEq vs σ hs hf rest
+    simp only [chain] at h
+    simp only [evalAlternatives]
+    cases s : static σ g with
+    | none =>
+      simp only [s] at h
+      cases c : chain static σ rest fallthrough with
+      | none => simp [c] at h
+      | some otherwise =>
+        simp [c] at h
+        simp [← h, Tree.eval, ih otherwise c]
+    | some b =>
+      simp only [s] at h
+      rw [hs σ g b s]
+      cases b with
+      | true => simp at h; simp [← h, Tree.eval, step]
+      | false => simp at h; simp [step, ih tree h]
+
+theorem guard_hit_sound {ev : Bindings → γ → List ε × Option Bool}
+    {static : Bindings → γ → Option Bool} (numEq : Nat → Nat → Bool) (ρ : Nat → Value)
+    (ss : List Scrutinee) (arms rest : List (Arm (Alternatives γ β))) (σ : Bindings)
+    (alternatives : Alternatives γ β) (fallthrough : Option (Tree γ β)) (tree : Tree γ β)
+    (hit : select ss (withRest arms) = .hit σ (alternatives, rest))
+    (hs : StaticSound ev static ρ)
+    (hf : ∀ t, fallthrough = some t →
+      t.eval ev numEq ρ (close ρ ss) = evalGuarded ev numEq (close ρ ss) rest)
+    (h : chain static σ alternatives fallthrough = some tree) :
+    ss.all (·.stable) = true ∧
+      tree.eval ev numEq ρ (close ρ ss) = evalGuarded ev numEq (close ρ ss) arms := by
+  refine ⟨select_hit_stable ss (withRest arms) σ (alternatives, rest) hit, ?_⟩
+  have s := select_sound numEq ρ ss (withRest arms)
+  rw [hit] at s
+  simp only [Selection.eval] at s
+  rw [evalGuarded_case ev numEq (close ρ ss) arms, ← s]
+  exact chain_sound numEq (close ρ ss) σ hs hf alternatives tree h
+
+theorem planGuards_sound {ev : Bindings → γ → List ε × Option Bool}
+    {static : Bindings → γ → Option Bool} (numEq : Nat → Nat → Bool) (ρ : Nat → Value)
+    (ss : List Scrutinee) (arms : List (Arm (Alternatives γ β))) (tree : Tree γ β)
+    (hs : StaticSound ev static ρ) (h : planGuards static ss arms = some tree) :
+    ss.all (·.stable) = true ∧
+      tree.eval ev numEq ρ (close ρ ss) = evalGuarded ev numEq (close ρ ss) arms := by
+  simp only [planGuards] at h
+  cases e : select ss (withRest arms) with
+  | residual _ => simp [e] at h
+  | hit σ entry =>
+    cases entry with
+    | mk alternatives rest =>
+      simp only [e] at h
+      exact guard_hit_sound numEq ρ ss arms rest σ alternatives _ tree e hs
+        (fun t r => by cases r; rfl) h
+
+theorem chain_total (static : Bindings → γ → Option Bool) (σ : Bindings) :
+    (alternatives : Alternatives γ β) →
+      ((chain static σ alternatives none).isSome = true ↔
+        ∃ entry ∈ alternatives, static σ entry.1 = some true)
+  | [] => by simp [chain]
+  | (g, body) :: rest => by
+    have ih := chain_total static σ rest
+    simp only [chain]
+    cases s : static σ g with
+    | none => simp [s, ih]
+    | some b => cases b <;> simp [s, ih]
+
+def parity (_ : Bindings) (g : Nat) : List Nat × Option Bool :=
+  ([g], if g = 9 then none else some (g % 2 = 0))
+
+def literal (_ : Bindings) (g : Nat) : Option Bool :=
+  if g = 100 then some true else if g = 101 then some false else none
+
+def silent (σ : Bindings) (g : Nat) : List Nat × Option Bool :=
+  if g = 100 then ([], some true) else if g = 101 then ([], some false) else parity σ g
+
+def scrutinee : List Scrutinee := [⟨true, .con just [.neutral 0]⟩]
+
+def guarded (alternatives : Alternatives Nat Nat) : List (Arm (Alternatives Nat Nat)) :=
+  [⟨[.con nothing []], [(100, 0)]⟩, ⟨[.con just [.var 7]], alternatives⟩, ⟨[.wild], [(100, 9)]⟩]
+
+example :
+    planGuards literal scrutinee (guarded [(1, 1), (3, 2)]) =
+      some (.branch [(7, .neutral 0)] 1 1 (.branch [(7, .neutral 0)] 3 2
+        (.continue [⟨[.wild], [(100, 9)]⟩]))) := rfl
+
+example :
+    (evalGuarded silent (fun a b => a == b) (close .neutral scrutinee)
+      (guarded [(1, 1), (3, 2)])).1 = [1, 3] := rfl
+
+example :
+    (evalGuarded silent (fun a b => a == b) (close .neutral scrutinee)
+      (guarded [(1, 1), (2, 2), (3, 3)])).1 = [1, 2] := rfl
+
+example :
+    (evalGuarded silent (fun a b => a == b) (close .neutral scrutinee)
+      (guarded [(1, 1), (9, 2), (2, 3)])).1 = [1, 9] := rfl
+
+example :
+    chain literal [(7, .neutral 0)] [(1, 1), (101, 2), (100, 3), (2, 4)] none =
+      some (Tree.branch [(7, .neutral 0)] 1 1 (.commit [(7, .neutral 0)] 3)) := rfl
+
+example : chain literal [] [(1, 1), (101, 2)] (none : Option (Tree Nat Nat)) = none := rfl
+
+example :
+    planGuards literal [⟨false, .con just [.neutral 0]⟩] (guarded [(1, 1)]) = none := rfl
+
+example :
+    planGuards literal [⟨true, .con just [.neutral 0]⟩]
+      (⟨[.con foreignJust [.wild]], [(2, 0)]⟩ :: guarded [(1, 1)]) = none := rfl
+
 end Nbe

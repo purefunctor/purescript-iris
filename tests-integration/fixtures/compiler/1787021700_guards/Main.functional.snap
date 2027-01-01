@@ -12,12 +12,7 @@ source: tests-integration/src/fixtures.rs
   | One value%2:Unboxed(Int) <- choice%1:Heap -> value%2:Unboxed(Int)
   | true -> 0
 
-@export caseBooleanGuard = \value%3:Unboxed(Boolean) ->
-  case value%3:Unboxed(Boolean) of
-    _ ->
-      | false -> 1
-    _ ->
-      2
+@export caseBooleanGuard = \value%3:Unboxed(Boolean) -> 2
 
 @export casePatternGuard = \choice%4:Heap ->
   case choice%4:Heap of
@@ -29,10 +24,6 @@ source: tests-integration/src/fixtures.rs
 @export nestedCaseGuard = \value%6:Unboxed(Boolean) ->
   case value%6:Unboxed(Boolean) of
     true ->
-      case value%6:Unboxed(Boolean) of
-        _ ->
-          | false -> 1
-        _ ->
-          2
+      2
     _ ->
       3

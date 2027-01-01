@@ -2,13 +2,11 @@ export function select(test) {
   return (yes) => {
     return (no) => {
       return (input) => {
-        {
-          const value = input;
-          if (test(value)) {
-            return yes(value);
-          }
+        if (test(input)) {
+          return yes(input);
+        } else {
+          return no(input);
         }
-        return no(input);
       };
     };
   };

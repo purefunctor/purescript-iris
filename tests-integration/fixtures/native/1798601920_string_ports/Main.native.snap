@@ -1003,8 +1003,14 @@ function Data.String.CodePoints.singletonFallback$closure(v0: Heap, v1: Uniform)
     drop v1
     v3: Int = 65535
     v4: Boolean = integer.less_than_or_equal v2, v3
-    branch v4 b3 b2
+    branch v4 b1 b2
   b1():
+    v5: Uniform = global Data.Bounded.bottomChar
+    v6: Uniform = global Data.Bounded.topChar
+    v7: Uniform = global Data.Enum.boundedEnumChar
+    drop v0
+    tail call Data.String.CodePoints.lambda$3(v2, v5, v6, v7)
+  b2():
     v8: Int = 65536
     v9: Int = integer.subtract v2, v8
     v10: Int = 1024
@@ -1033,14 +1039,6 @@ function Data.String.CodePoints.singletonFallback$closure(v0: Heap, v1: Uniform)
     v31: Uniform = convert v30
     drop v0
     return v31
-  b2():
-    jump b1()
-  b3():
-    v5: Uniform = global Data.Bounded.bottomChar
-    v6: Uniform = global Data.Bounded.topChar
-    v7: Uniform = global Data.Enum.boundedEnumChar
-    drop v0
-    tail call Data.String.CodePoints.lambda$3(v2, v5, v6, v7)
 
 function Data.String.CodePoints.codePointFromChar(v0: Char) -> Uniform
   b0():
@@ -1663,32 +1661,30 @@ function Data.Enum.charToEnum$closure(v0: Heap, v1: Uniform) -> Uniform closure/
     v4: Char = convert v3
     v5: Int = foreign Data_Enum__toCharCode(v4) unwind [v0]
     v6: Boolean = integer.greater_than_or_equal v2, v5
-    branch v6 b3 b4
+    branch v6 b1 b2
   b1():
-    v17: Heap = constant 3
-    v18: Uniform = convert v17
-    drop v0
-    return v18
-  b2():
-    jump b1()
-  b3():
     v7: Uniform = global Data.Bounded.topChar
     v8: Char = convert v7
     v9: Int = foreign Data_Enum__toCharCode(v8) unwind [v0]
     v10: Boolean = integer.less_than_or_equal v2, v9
-    jump b5(v10)
-  b4():
+    jump b3(v10)
+  b2():
     v12: Boolean = false
-    jump b5(v12)
-  b5(v11: Boolean):
-    branch v11 b6 b2
-  b6():
+    jump b3(v12)
+  b3(v11: Boolean):
+    branch v11 b4 b5
+  b4():
     v13: Char = foreign Data_Enum__fromCharCode(v2) unwind [v0]
     v14: Uniform = convert v13
     v15: Heap = construct 1 [v14]
     v16: Uniform = convert v15
     drop v0
     return v16
+  b5():
+    v17: Heap = constant 3
+    v18: Uniform = convert v17
+    drop v0
+    return v18
 
 function Data.Enum.toCharCode$closure(v0: Heap, v1: Uniform) -> Uniform closure/1
   b0():
@@ -1732,30 +1728,28 @@ function Data.Enum.charToEnum(v0: Int) -> Uniform
     v2: Char = convert v1
     v3: Int = foreign Data_Enum__toCharCode(v2)
     v4: Boolean = integer.greater_than_or_equal v0, v3
-    branch v4 b3 b4
+    branch v4 b1 b2
   b1():
-    v15: Heap = constant 3
-    v16: Uniform = convert v15
-    return v16
-  b2():
-    jump b1()
-  b3():
     v5: Uniform = global Data.Bounded.topChar
     v6: Char = convert v5
     v7: Int = foreign Data_Enum__toCharCode(v6)
     v8: Boolean = integer.less_than_or_equal v0, v7
-    jump b5(v8)
-  b4():
+    jump b3(v8)
+  b2():
     v10: Boolean = false
-    jump b5(v10)
-  b5(v9: Boolean):
-    branch v9 b6 b2
-  b6():
+    jump b3(v10)
+  b3(v9: Boolean):
+    branch v9 b4 b5
+  b4():
     v11: Char = foreign Data_Enum__fromCharCode(v0)
     v12: Uniform = convert v11
     v13: Heap = construct 1 [v12]
     v14: Uniform = convert v13
     return v14
+  b5():
+    v15: Heap = constant 3
+    v16: Uniform = convert v15
+    return v16
 
 function Data.Ord.lambda$closure(v0: Heap) -> Uniform closure/0
   b0():

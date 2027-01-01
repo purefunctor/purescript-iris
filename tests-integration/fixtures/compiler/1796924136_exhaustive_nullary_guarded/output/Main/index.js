@@ -17,14 +17,7 @@ export const annotated = (() => {
   }
   throw $runtime.patternFailure();
 })();
-export const withFallback = (() => {
-  {
-    if (false) {
-      return 1 | 0;
-    }
-  }
-  return 2 | 0;
-})();
+export const withFallback = 2 | 0;
 export const localGuarded = (() => {
   let $result;
   $guard: {

@@ -16,19 +16,17 @@ function guardThenFail(action) {
             return {
               tag: "Run",
               _1: () => {
-                {
-                  const n = value;
-                  if (n > (10 | 0)) {
-                    return {
-                      tag: "Pure",
-                      _1: "big"
-                    };
-                  }
+                if (value > (10 | 0)) {
+                  return {
+                    tag: "Pure",
+                    _1: "big"
+                  };
+                } else {
+                  return {
+                    tag: "Throw",
+                    _1: "small"
+                  };
                 }
-                return {
-                  tag: "Throw",
-                  _1: "small"
-                };
               }
             };
           }
