@@ -1,0 +1,11 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+@export collapse = \foldableFDict%1:Heap monoidADict%0:Heap ->
+  foldMap foldableFDict%1:Heap monoidADict%0:Heap (identity categoryFn)
+
+@export optionalText = collapse foldableMaybe monoidString
+
+@export resultText = collapse foldableEither monoidString
+
+@export optionalArray = collapse foldableMaybe monoidArray
