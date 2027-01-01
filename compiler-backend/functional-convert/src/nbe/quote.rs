@@ -1,5 +1,3 @@
-use std::sync::Arc;
-
 use functional::optimize::{EffectPosition, ExpressionReachability, for_each_expression_child};
 use functional::tree::{
     BinaryOperator, DeclarationKind, ExpressionId, ExpressionKind, FieldIdentity, Global, GlobalId,
@@ -9,6 +7,7 @@ use rustc_hash::FxHashSet;
 use smol_str::SmolStr;
 
 use crate::inline::call;
+use crate::nbe::apply::Inputs;
 use crate::nbe::{
     Environment, Evaluator, InlineHint, Lambda, LocalBinding, Receiver, Strategy, Value, ValueId,
     file,
@@ -749,37 +748,16 @@ where
                 score.structure += 1;
                 return Some(value);
             }
-            Value::Closure { ref environment, ref patterns, offset, body, kind } => {
-                let patterns = Arc::clone(patterns);
-                let patterns = patterns.get(offset..)?;
-                let mut inner = environment.nested(patterns.len());
-                let storage = self.storage(inner.module.as_deref());
-                let mut parameters = Vec::with_capacity(patterns.len());
-                for pattern in patterns {
-                    let fresh = match &storage[*pattern].kind {
-                        PatternKind::Variable(parameter) | PatternKind::Named { parameter, .. } => {
-                            self.fresh(SmolStr::clone(&parameter.name), parameter.representation)?
-                        }
-                        PatternKind::Wildcard => {
-                            self.fresh("arg".into(), Representation::Uniform)?
-                        }
-                        _ => return None,
-                    };
-
-                    let local = self
-                        .values
-                        .alloc(Value::Local { parameter: Parameter::clone(&fresh), origin: None });
-                    self.match_pattern(storage, &mut inner.bindings, *pattern, local).ok()?;
-                    parameters.push(fresh);
-                }
-
-                let level = self.level;
-                self.level = level + 1;
-                let body = self.evaluate(&inner, body)?;
+            Value::Closure { kind, .. } => {
+                let mut parameters = Vec::new();
+                self.level += 1;
+                let body =
+                    self.instantiate(value, Inputs::Reflect { parameters: &mut parameters })?;
                 let body = self.quote(body, score, depth)?;
-                self.level = level;
+                self.level -= 1;
 
-                (Value::Lambda { parameters, body, kind }, 3 * patterns.len())
+                let size = 3 * parameters.len();
+                (Value::Lambda { parameters, body, kind }, size)
             }
             Value::Recursive { ref binding, body } => {
                 let callbacks = self.progress.callbacks;
@@ -1064,10 +1042,7 @@ where
                     }
                     Value::Global { .. } | Value::Local { .. } => {
                         let parameter = self.fresh("bindValue".into(), Representation::Uniform)?;
-                        let value = self.values.alloc(Value::Local {
-                            parameter: Parameter::clone(&parameter),
-                            origin: None,
-                        });
+                        let value = self.reflect(&parameter);
                         let body = Value::Call {
                             function: continuation,
                             arguments: vec![value],

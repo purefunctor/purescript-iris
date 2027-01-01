@@ -91,11 +91,7 @@ where
             PatternKind::Variable(parameter) => {
                 let fresh =
                     self.fresh(SmolStr::clone(&parameter.name), parameter.representation)?;
-                bindings.push((
-                    parameter.id,
-                    self.values
-                        .alloc(Value::Local { parameter: Parameter::clone(&fresh), origin: None }),
-                ));
+                bindings.push((parameter.id, self.reflect(&fresh)));
                 Match::Bind(fresh)
             }
             PatternKind::Wildcard => Match::Ignore,
@@ -373,12 +369,7 @@ where
     ) -> Result<(), Mismatch> {
         self.tick().ok_or(Mismatch::Unknown)?;
 
-        let known = match self.values[value] {
-            Value::Saved { inner: value, .. } => value,
-            _ => value,
-        };
-
-        match (&storage[id].kind, &self.values[known]) {
+        match (&storage[id].kind, &self.values[self.known(value)]) {
             (PatternKind::Wildcard, _) => (),
             (PatternKind::Variable(parameter), _) => {
                 bindings.push((parameter.id, value));
@@ -395,10 +386,9 @@ where
                     return Err(Mismatch::Definite);
                 }
             }
-            (
-                PatternKind::Constructor { global, arguments },
-                Value::Construct { constructor, arguments: fields },
-            ) if global.id != constructor.id => {
+            (PatternKind::Constructor { global, .. }, Value::Construct { constructor, .. })
+                if global.id != constructor.id =>
+            {
                 return Err(if global.item_name == constructor.item_name {
                     Mismatch::Unknown
                 } else {
