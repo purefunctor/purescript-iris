@@ -377,7 +377,7 @@ where
 
     pub fn unary(&mut self, operator: UnaryOperator, value: ValueId) -> ValueId {
         if operator == UnaryOperator::ArrayLength
-            && self.propagate_facts
+            && self.expansion.facts
             && let Value::Global { global } = &self.values[value]
             && let Some((environment, root, hint)) = self.lookup(&global.clone())
             && !matches!(hint, Some(InlineHint::Explicit(minimum)) if minimum > 0)

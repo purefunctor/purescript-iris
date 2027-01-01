@@ -462,7 +462,7 @@ where
             _ => false,
         };
 
-        self.reify_method || self.ordering.is_some() || environment.bindings.iter().any(specializes)
+        self.specialization.is_some() || environment.bindings.iter().any(specializes)
     }
 
     fn restore_constructors(&self, environment: &mut Environment) {
@@ -494,7 +494,7 @@ where
             return self.capture(value, name, *representation, origin, lets);
         }
 
-        if self.propagate_facts
+        if self.expansion.facts
             && let Some(body) = only
             && let Value::Record { fields } = &self.values[value]
             && !self.stable(value)
@@ -602,33 +602,30 @@ where
         };
 
         let original = self.values.alloc(Value::Original { expression: id });
-        let progress = self.candidate.progress;
+        let checkpoint = self.candidate.progress;
         let observed = self.candidate.observed;
         let result = self.evaluate(environment, id);
-        self.candidate.progress.preferred = progress.preferred;
 
         if !callback
             && let Some(value) = result
             && !self.stable(value)
             && self.values[value].dictionary().is_some()
         {
+            self.candidate.progress.preferred = checkpoint.preferred;
             return Some(value);
         }
 
-        self.candidate.progress.reductions = progress.reductions;
-        if callback {
-            self.candidate.progress.callbacks = progress.callbacks;
-            if !result
+        let progress = std::mem::replace(&mut self.candidate.progress, checkpoint);
+        if callback
+            && !result
                 .is_some_and(|value| matches!(self.values[value], Value::Closure { offset: 0, .. }))
-            {
-                self.candidate.observed.forced = observed.forced;
-                self.candidate.observed.simplified_match = observed.simplified_match;
-                self.candidate.observed.expanded_match = observed.expanded_match;
-                return Some(original);
-            }
+        {
+            self.candidate.observed = observed;
+            return Some(original);
         }
 
         let Some(value) = result.filter(|&value| self.stable(value)) else { return Some(original) };
+        self.candidate.progress.split_fields = progress.split_fields;
         let inner = match self.values[value] {
             Value::Method { hint: InlineHint::Explicit(0), member } => member,
             _ => self.known(value),

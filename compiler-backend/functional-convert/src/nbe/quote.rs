@@ -1,71 +1,8 @@
-use functional::optimize::for_each_expression_child;
-use functional::tree::{
-    ExpressionId, ExpressionKind, GlobalId, Literal, Origin, Parameter, PatternKind,
-    Representation, Storage,
-};
+use functional::tree::{ExpressionKind, Origin, Parameter, PatternKind, Representation};
 
 use crate::nbe::apply::Inputs;
+use crate::nbe::policy::{COST_LIMIT, Cost, QUOTE_LIMIT, Specialization, case_cost, cost};
 use crate::nbe::{Evaluator, InlineHint, Lambda, Strategy, Value, ValueId};
-
-pub const COST_LIMIT: usize = 96;
-pub const QUOTE_LIMIT: usize = 176;
-
-pub fn case_cost(arms: usize) -> usize {
-    6 + 4 * arms
-}
-
-#[derive(Default)]
-pub struct Cost {
-    pub structure: usize,
-    pub text: usize,
-    pub updates: bool,
-    pub globals: Vec<GlobalId>,
-}
-
-impl Cost {
-    pub fn total(&self) -> usize {
-        self.structure + self.text
-    }
-
-    fn add_literal(&mut self, literal: &Literal) {
-        self.structure += 1;
-        if let Literal::String(text) = literal {
-            self.text += text.as_utf16().len().saturating_sub(16) / 3;
-        }
-    }
-}
-
-pub fn cost(storage: &Storage, root: ExpressionId, limit: usize) -> Cost {
-    let mut pending = vec![root];
-    let mut cost = Cost::default();
-    while let Some(id) = pending.pop() {
-        let kind = &storage[id].kind;
-        match kind {
-            ExpressionKind::Application { arguments, .. }
-            | ExpressionKind::UncurriedApplication { arguments, synthetic: true, .. } => {
-                cost.structure += 2 * arguments.len().max(1);
-            }
-            ExpressionKind::Abstraction { parameters, .. } => {
-                cost.structure += 3 * parameters.len()
-            }
-            ExpressionKind::Let { bindings, .. } => cost.structure += 4 * bindings.len(),
-            ExpressionKind::Literal { literal } => cost.add_literal(literal),
-            ExpressionKind::Record { fields } => cost.structure += 1 + fields.len() * 3,
-            ExpressionKind::Project { field, .. } => cost.structure += 1 + field.name.len() / 3,
-            ExpressionKind::SynthesizedEvidence { .. } => cost.structure += 8,
-            _ => cost.structure += 1,
-        }
-
-        if cost.structure >= limit {
-            cost.structure = limit;
-            break;
-        }
-
-        for_each_expression_child(kind, |child| pending.push(child));
-    }
-
-    cost
-}
 
 impl<Q> Evaluator<'_, '_, Q>
 where
@@ -279,7 +216,9 @@ where
             Value::Recursive { binding, body } => {
                 let callbacks = self.candidate.progress.callbacks;
                 binding.value = self.quote(binding.value, score, depth)?;
-                if !self.reify_method && self.candidate.progress.callbacks == callbacks {
+                if !matches!(self.specialization, Some(Specialization::Method))
+                    && self.candidate.progress.callbacks == callbacks
+                {
                     return None;
                 }
 
