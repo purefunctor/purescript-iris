@@ -1,7 +1,7 @@
 ---
 source: tests-integration/src/fixtures.rs
 ---
-initialize Data.Bounded.topChar, Data.Bounded.bottomChar, Data.Enum.boundedEnumChar, Data.Char.toCharCode, Main.interesting
+initialize Main.interesting
 
 function iris.entry() -> Uniform entry
   b0():
@@ -177,9 +177,9 @@ function Main.pick(v0: Int) -> Uniform
     v9: Int = 19
     v117: Int = call Main.below(v9, v8)
     v10: Uniform = convert v117
-    v11: Heap = constant 25
+    v11: Heap = constant 11
     v12: Uniform = convert v11
-    v13: Heap = constant 7
+    v13: Heap = constant 12
     v14: Uniform = convert v13
     v15: Uniform = global Main.interesting
     v16: Heap = convert v15
@@ -409,21 +409,20 @@ function Main.describe(v0: Int, v1: Number) -> Uniform
     v84: Uniform = convert v83
     v85: Heap = array [v3, v11, v23, v39, v55, v67, v74, v80, v84]
     v86: Heap = constant 0
-    v87: Heap = constant 21
+    v87: Heap = constant 4
     tail call Data.Foldable.intercalate(v86, v85, v87)
 
 function Main.hashString(v0: Int, v1: &Heap) -> Uniform
   b0():
     v2: Heap = foreign Data_String_CodeUnits__toCharArray(v1)
-    v3: Uniform = global Data.Char.toCharCode
-    v4: Heap = convert v3
-    v5: Heap = foreign Data_Functor__arrayMap(v4, v2) unwind [v2]
+    v3: Heap = constant 2
+    v4: Heap = foreign Data_Functor__arrayMap(v3, v2) unwind [v2]
     drop v2
-    v6: Heap = constant 2
-    v7: Uniform = convert v0
-    v8: Uniform = foreign Data_Foldable__foldlArray(v6, v7, v5) unwind [v5]
-    drop v5
-    return v8
+    v5: Heap = constant 3
+    v6: Uniform = convert v0
+    v7: Uniform = foreign Data_Foldable__foldlArray(v5, v6, v4) unwind [v4]
+    drop v4
+    return v7
 
 function Data.Array.snoc(v0: Heap, v1: &Heap) -> Uniform
   b0():
@@ -453,10 +452,14 @@ function Data.Array.ST.pushImpl$closure(v0: Heap, v1: Uniform, v2: Uniform) -> U
     drop v0
     return v4
 
-function Data.Char.toCharCode$init() -> Uniform initializer
+function Data.Enum.toCharCode$closure(v0: Heap, v1: Uniform) -> Uniform closure/1
   b0():
-    v0: Uniform = global Data.Enum.boundedEnumChar
-    tail call Data.Enum.fromEnum(v0)
+    v2: Char = convert v1
+    drop v1
+    v3: Int = foreign Data_Enum__toCharCode(v2) unwind [v0]
+    v4: Uniform = convert v3
+    drop v0
+    return v4
 
 function Main.lambda$closure(v0: Heap, v1: Uniform, v2: Uniform) -> Uniform closure/2
   b0():
@@ -471,219 +474,12 @@ function Main.lambda$closure(v0: Heap, v1: Uniform, v2: Uniform) -> Uniform clos
     drop v0
     return v8
 
-function Data.Enum.boundedEnumChar$init() -> Uniform initializer
-  b0():
-    v0: Uniform = global Data.Bounded.topChar
-    v1: Char = convert v0
-    v2: Int = foreign Data_Enum__toCharCode(v1)
-    v3: Uniform = global Data.Bounded.bottomChar
-    v4: Char = convert v3
-    v5: Int = foreign Data_Enum__toCharCode(v4)
-    v6: Int = integer.subtract v2, v5
-    v7: Heap = constant 3
-    v8: Uniform = convert v7
-    v9: Heap = constant 4
-    v10: Uniform = convert v9
-    v11: Uniform = convert v6
-    v12: Heap = constant 5
-    v13: Uniform = convert v12
-    v14: Heap = constant 6
-    v15: Uniform = convert v14
-    v16: Heap = record { Bounded0: v8, Enum1: v10, cardinality: v11, toEnum: v13, fromEnum: v15 }
-    v17: Uniform = convert v16
-    return v17
-
-function Data.Enum.fromEnum(v0: &Uniform) -> Uniform
-  b0():
-    v1: Heap = convert v0
-    v2: Uniform = v1.fromEnum
-    dup v2
-    return v2
-
-function Data.Bounded.topChar$init() -> Uniform initializer
-  b0():
-    v0: Char = foreign Data_Bounded__topChar()
-    v1: Uniform = convert v0
-    return v1
-
-function Data.Bounded.bottomChar$init() -> Uniform initializer
-  b0():
-    v0: Char = foreign Data_Bounded__bottomChar()
-    v1: Uniform = convert v0
-    return v1
-
-function Data.Enum.lambda$closure(v0: Heap) -> Uniform closure/0
-  b0():
-    v1: Heap = constant 20
-    v2: Uniform = convert v1
-    v3: Uniform = global Data.Bounded.topChar
-    v4: Uniform = global Data.Bounded.bottomChar
-    v5: Heap = record { Ord0: v2, top: v3, bottom: v4 }
-    v6: Uniform = convert v5
-    drop v0
-    return v6
-
-function Data.Enum.lambda$closure$2(v0: Heap) -> Uniform closure/0
-  b0():
-    v1: Heap = constant 11
-    v2: Uniform = convert v1
-    drop v0
-    return v2
-
-function Data.Enum.charToEnum$closure(v0: Heap, v1: Uniform) -> Uniform closure/1
-  b0():
-    v2: Int = convert v1
-    drop v1
-    v3: Uniform = global Data.Bounded.bottomChar
-    v4: Char = convert v3
-    v5: Int = foreign Data_Enum__toCharCode(v4) unwind [v0]
-    v6: Boolean = integer.greater_than_or_equal v2, v5
-    branch v6 b1 b2
-  b1():
-    v7: Uniform = global Data.Bounded.topChar
-    v8: Char = convert v7
-    v9: Int = foreign Data_Enum__toCharCode(v8) unwind [v0]
-    v10: Boolean = integer.less_than_or_equal v2, v9
-    jump b3(v10)
-  b2():
-    v12: Boolean = false
-    jump b3(v12)
-  b3(v11: Boolean):
-    branch v11 b4 b5
-  b4():
-    v13: Char = foreign Data_Enum__fromCharCode(v2) unwind [v0]
-    v14: Uniform = convert v13
-    v15: Heap = construct 1 [v14]
-    v16: Uniform = convert v15
-    drop v0
-    return v16
-  b5():
-    v17: Heap = constant 7
-    v18: Uniform = convert v17
-    drop v0
-    return v18
-
-function Data.Enum.toCharCode$closure(v0: Heap, v1: Uniform) -> Uniform closure/1
-  b0():
-    v2: Char = convert v1
-    drop v1
-    v3: Int = foreign Data_Enum__toCharCode(v2) unwind [v0]
-    v4: Uniform = convert v3
-    drop v0
-    return v4
-
-function Data.Enum.lambda$closure$3(v0: Heap) -> Uniform closure/0
-  b0():
-    v1: Heap = constant 14
-    v2: Uniform = convert v1
-    drop v0
-    return v2
-
-function Data.Enum.defaultSucc$closure(v0: Heap, v1: Uniform) -> Uniform closure/1
-  b0():
-    v2: Char = convert v1
-    drop v1
-    v3: Int = foreign Data_Enum__toCharCode(v2) unwind [v0]
-    v4: Int = 1
-    v5: Int = integer.add v3, v4
-    drop v0
-    tail call Data.Enum.charToEnum(v5)
-
-function Data.Enum.defaultPred$closure(v0: Heap, v1: Uniform) -> Uniform closure/1
-  b0():
-    v2: Char = convert v1
-    drop v1
-    v3: Int = foreign Data_Enum__toCharCode(v2) unwind [v0]
-    v4: Int = 1
-    v5: Int = integer.subtract v3, v4
-    drop v0
-    tail call Data.Enum.charToEnum(v5)
-
-function Data.Enum.charToEnum(v0: Int) -> Uniform
-  b0():
-    v1: Uniform = global Data.Bounded.bottomChar
-    v2: Char = convert v1
-    v3: Int = foreign Data_Enum__toCharCode(v2)
-    v4: Boolean = integer.greater_than_or_equal v0, v3
-    branch v4 b1 b2
-  b1():
-    v5: Uniform = global Data.Bounded.topChar
-    v6: Char = convert v5
-    v7: Int = foreign Data_Enum__toCharCode(v6)
-    v8: Boolean = integer.less_than_or_equal v0, v7
-    jump b3(v8)
-  b2():
-    v10: Boolean = false
-    jump b3(v10)
-  b3(v9: Boolean):
-    branch v9 b4 b5
-  b4():
-    v11: Char = foreign Data_Enum__fromCharCode(v0)
-    v12: Uniform = convert v11
-    v13: Heap = construct 1 [v12]
-    v14: Uniform = convert v13
-    return v14
-  b5():
-    v15: Heap = constant 7
-    v16: Uniform = convert v15
-    return v16
-
-function Data.Ord.lambda$closure(v0: Heap) -> Uniform closure/0
-  b0():
-    v1: Heap = constant 19
-    v2: Uniform = convert v1
-    drop v0
-    return v2
-
-function closure(v0: Heap, v1: Uniform, v2: Uniform) -> Uniform closure/2
-  b0():
-    v3: Char = convert v1
-    drop v1
-    v4: Char = convert v2
-    drop v2
-    v5: Boolean = char.less_than v3, v4
-    branch v5 b1 b2
-  b1():
-    v8: Heap = constant 15
-    jump b5(v8)
-  b2():
-    v6: Boolean = char.equal v3, v4
-    branch v6 b3 b4
-  b3():
-    v9: Heap = constant 16
-    jump b5(v9)
-  b4():
-    v10: Heap = constant 17
-    jump b5(v10)
-  b5(v7: Heap):
-    v11: Uniform = convert v7
-    drop v0
-    return v11
-
-function closure$2(v0: Heap, v1: Uniform, v2: Uniform) -> Uniform closure/2
-  b0():
-    v3: Char = convert v1
-    drop v1
-    v4: Char = convert v2
-    drop v2
-    v5: Boolean = char.equal v3, v4
-    v6: Uniform = convert v5
-    drop v0
-    return v6
-
-function Data.Bounded.lambda$closure(v0: Heap) -> Uniform closure/0
-  b0():
-    v1: Heap = constant 14
-    v2: Uniform = convert v1
-    drop v0
-    return v2
-
 function Data.Number.fromString(v0: &Heap) -> Uniform
   b0():
-    v1: Heap = constant 24
-    v2: Heap = constant 25
+    v1: Heap = constant 10
+    v2: Heap = constant 11
     v3: Uniform = convert v2
-    v4: Heap = constant 7
+    v4: Heap = constant 12
     v5: Uniform = convert v4
     v6: Heap = foreign Data_Number__fromStringImpl(v0, v1, v3, v5)
     v7: Uniform = convert v6
@@ -742,13 +538,13 @@ function Data.Show.lambda(v0: Boolean) -> Uniform
     v6: Boolean = boolean.equal v0, v5
     branch v6 b4 b3
   b2():
-    v3: Heap = constant 22
+    v3: Heap = constant 8
     v4: Uniform = convert v3
     return v4
   b3():
     fail "pattern match failure"
   b4():
-    v7: Heap = constant 23
+    v7: Heap = constant 9
     v8: Uniform = convert v7
     return v8
 
@@ -886,16 +682,16 @@ function Data.Ord.max(v0: Int, v1: Int) -> Int
     v2: Boolean = integer.less_than v0, v1
     branch v2 b1 b2
   b1():
-    v5: Heap = constant 15
+    v5: Heap = constant 5
     jump b5(v5)
   b2():
     v3: Boolean = integer.equal v0, v1
     branch v3 b3 b4
   b3():
-    v6: Heap = constant 16
+    v6: Heap = constant 6
     jump b5(v6)
   b4():
-    v7: Heap = constant 17
+    v7: Heap = constant 7
     jump b5(v7)
   b5(v4: Heap):
     v8: Int = tag v4
@@ -930,16 +726,16 @@ function Data.Ord.min(v0: Int, v1: Uniform) -> Uniform
     v3: Boolean = integer.less_than v0, v2
     branch v3 b1 b2
   b1():
-    v6: Heap = constant 15
+    v6: Heap = constant 5
     jump b5(v6)
   b2():
     v4: Boolean = integer.equal v0, v2
     branch v4 b3 b4
   b3():
-    v7: Heap = constant 16
+    v7: Heap = constant 6
     jump b5(v7)
   b4():
-    v8: Heap = constant 17
+    v8: Heap = constant 7
     jump b5(v8)
   b5(v5: Heap):
     v9: Int = tag v5
@@ -1136,4 +932,4 @@ function Main.scale(v0: Int, v1: Number) -> Number
 2999 -2072365431
 
 -- statistics
-allocations=178350 reuses=0 peak_bytes=5856 immortal_bytes=224 live_bytes=0 live_objects=0
+allocations=178349 reuses=0 peak_bytes=5856 immortal_bytes=168 live_bytes=0 live_objects=0

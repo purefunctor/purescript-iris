@@ -11,7 +11,7 @@ use crate::application::{
 use crate::inline::call;
 use crate::known::KnownInstance;
 use crate::normalize::apply::Spine;
-use crate::normalize::{Evaluator, InlineHint, KnownTerm, Strategy, Value, ValueId};
+use crate::normalize::{Evaluator, InlineHint, KnownTerm, Strategy, Value, ValueId, known};
 
 pub struct OrderingOperand {
     pub operand: PrimitiveType,
@@ -381,6 +381,17 @@ where
             (KnownTerm::DataArrayLength, [value]) => {
                 Some(self.unary(UnaryOperator::ArrayLength, *value))
             }
+            (KnownTerm::DataEnumToCharCode, [value]) => {
+                let directives = self.definitions.directives;
+                let (_, module) = self.definitions.resolve(self.context, global.id)?;
+                let hint = directives.hint(module.map(AsRef::as_ref), global);
+                if matches!(hint, Some(InlineHint::Explicit(minimum)) if minimum > 1) {
+                    return None;
+                }
+
+                let literal = Literal::Integer(self.char_code(*value)?.into());
+                Some(self.values.alloc(Value::Literal { literal, origin: self.call_origin }))
+            }
             (KnownTerm::DataArrayUnsafeIndex, [evidence, array, index])
                 if self.strategy == Strategy::Worker
                     && matches!(self.values[*evidence], Value::Trivial) =>
@@ -411,6 +422,24 @@ where
                     synthetic: false,
                     origin: self.call_origin,
                 })),
+            },
+            _ => None,
+        }
+    }
+
+    fn char_code(&mut self, mut value: ValueId) -> Option<u16> {
+        if let Value::Global { global } = &self.values[value]
+            && matches!(global.id, GlobalId::Generated(..))
+        {
+            value = self.unfold(&global.clone(), 0)?;
+        }
+
+        match &self.values[known(self.values, value)] {
+            Value::Literal { literal: Literal::Char(value), .. } => u16::try_from(*value).ok(),
+            Value::Global { global } => match self.known_term(global)? {
+                KnownTerm::DataBoundedBottomChar => Some(0),
+                KnownTerm::DataBoundedTopChar => Some(u16::MAX),
+                _ => None,
             },
             _ => None,
         }

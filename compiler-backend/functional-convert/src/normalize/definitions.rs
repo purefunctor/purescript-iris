@@ -144,10 +144,7 @@ where
         }
 
         let DeclarationKind::Value(root) = declaration.kind else { return None };
-        let hint = match module {
-            Some(module) => directives.imported(module, global),
-            None => directives.local.get(&id).copied(),
-        };
+        let hint = directives.hint(module.map(AsRef::as_ref), global);
 
         Some((
             Environment { module: module.cloned(), bindings: vec![], unfolded: true },

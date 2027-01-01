@@ -78,6 +78,9 @@ pub(super) enum KnownTerm {
     DataArrayIndex,
     DataArrayLength,
     DataArrayUnsafeIndex,
+    DataBoundedBottomChar,
+    DataBoundedTopChar,
+    DataEnumToCharCode,
     DataEqEq,
     DataEqNotEq,
     DataEuclideanRingDiv,
@@ -190,6 +193,9 @@ const KNOWN_TERMS: &[(&str, &str, KnownTerm)] = &[
     ("Data.Array", "index", KnownTerm::DataArrayIndex),
     ("Data.Array", "length", KnownTerm::DataArrayLength),
     ("Data.Array", "unsafeIndex", KnownTerm::DataArrayUnsafeIndex),
+    ("Data.Bounded", "bottomChar", KnownTerm::DataBoundedBottomChar),
+    ("Data.Bounded", "topChar", KnownTerm::DataBoundedTopChar),
+    ("Data.Enum", "toCharCode", KnownTerm::DataEnumToCharCode),
     ("Data.Eq", "eq", KnownTerm::DataEqEq),
     ("Data.Eq", "notEq", KnownTerm::DataEqNotEq),
     ("Data.EuclideanRing", "div", KnownTerm::DataEuclideanRingDiv),
@@ -322,6 +328,16 @@ impl KnownTerm {
                 | KnownTerm::DataSemiringMul
         )
     }
+
+    fn matches_kind(self, kind: &IndexedTermItemKind) -> bool {
+        match self {
+            KnownTerm::DataBoundedBottomChar
+            | KnownTerm::DataBoundedTopChar
+            | KnownTerm::DataEnumToCharCode => matches!(kind, IndexedTermItemKind::Foreign { .. }),
+            _ if self.is_class_member() => matches!(kind, IndexedTermItemKind::ClassMember { .. }),
+            _ => true,
+        }
+    }
 }
 
 const ARITIES: [&str; 11] = ["0", "1", "2", "3", "4", "5", "6", "7", "8", "9", "10"];
@@ -343,12 +359,9 @@ fn collect_known_terms(
         for (term_id, item) in indexed.items.iter_terms() {
             let Some(name) = item.name.as_deref() else { continue };
             let Some(known) = KnownTerm::classify(module_name, name) else { continue };
-            if known.is_class_member()
-                && !matches!(item.kind, IndexedTermItemKind::ClassMember { .. })
-            {
-                continue;
+            if known.matches_kind(&item.kind) {
+                terms.insert((file_id, term_id), known);
             }
-            terms.insert((file_id, term_id), known);
         }
     }
     Ok(terms)

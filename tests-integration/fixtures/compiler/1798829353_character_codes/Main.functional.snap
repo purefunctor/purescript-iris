@@ -1,10 +1,7 @@
 ---
 source: tests-integration/src/fixtures.rs
 ---
-@export codes = [toCharCode bottomChar,
-  fromEnum boundedEnumChar 'é',
-  toCharCode '\u{e000}',
-  toCharCode topChar]
+@export codes = [0, 233, 57344, 65535]
 
 @export dynamic = \read%0:Heap -> toCharCode (read%0:Heap 3)
 
