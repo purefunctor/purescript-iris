@@ -1,9 +1,9 @@
 use functional::tree::{ExpressionKind, Origin, Parameter, PatternKind, Representation};
 
-use crate::nbe::apply::Inputs;
-use crate::nbe::policy::{COST_LIMIT, Cost, QUOTE_LIMIT, Specialization, case_cost, cost};
-use crate::nbe::worker::merge_worker;
-use crate::nbe::{Evaluator, InlineHint, Lambda, Strategy, Value, ValueId};
+use crate::normalize::apply::Inputs;
+use crate::normalize::policy::{COST_LIMIT, Cost, QUOTE_LIMIT, Specialization, case_cost, cost};
+use crate::normalize::worker::merge_worker;
+use crate::normalize::{Evaluator, InlineHint, Lambda, Strategy, Value, ValueId};
 
 impl<Q> Evaluator<'_, '_, Q>
 where

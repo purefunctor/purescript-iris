@@ -11,7 +11,9 @@ use rustc_hash::{FxHashMap, FxHashSet};
 
 use crate::Context;
 use crate::inline::Directives;
-use crate::nbe::{Environment, Evaluator, KnownTerm, Strategy, Value, ValueId, file, protect};
+use crate::normalize::{
+    Environment, Evaluator, KnownTerm, Strategy, Value, ValueId, file, protect,
+};
 
 fn method_rules<'a>(
     module: Option<&'a Module>,

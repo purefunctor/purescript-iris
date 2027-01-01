@@ -6,7 +6,7 @@ use functional::tree::{
 use la_arena::Arena;
 use smol_str::SmolStr;
 
-use crate::nbe::{Evaluator, Lambda, LocalBinding, Value, ValueId, file, result};
+use crate::normalize::{Evaluator, Lambda, LocalBinding, Value, ValueId, file, result};
 
 #[derive(PartialEq)]
 pub enum Receiver {

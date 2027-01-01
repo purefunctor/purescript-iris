@@ -10,8 +10,8 @@ use crate::application::{
 };
 use crate::inline::call;
 use crate::known::KnownInstance;
-use crate::nbe::apply::Spine;
-use crate::nbe::{Evaluator, InlineHint, KnownTerm, Strategy, Value, ValueId};
+use crate::normalize::apply::Spine;
+use crate::normalize::{Evaluator, InlineHint, KnownTerm, Strategy, Value, ValueId};
 
 pub fn field_value(fields: &[(Field, ValueId)], field: &Field) -> Option<ValueId> {
     let label = |other: &Field| {

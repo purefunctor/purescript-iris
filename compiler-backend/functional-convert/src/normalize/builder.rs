@@ -1,7 +1,7 @@
 use functional::tree::{Field, Literal, Representation};
 
-use crate::nbe::apply::Spine;
-use crate::nbe::{Evaluator, KnownTerm, LocalBinding, Value, ValueId};
+use crate::normalize::apply::Spine;
+use crate::normalize::{Evaluator, KnownTerm, LocalBinding, Value, ValueId};
 
 type Fields = Vec<(Field, ValueId)>;
 

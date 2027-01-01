@@ -2,7 +2,7 @@ use functional::tree::{LocalId, Parameter};
 use la_arena::Arena;
 use rustc_hash::FxHashMap;
 
-use crate::nbe::{Lambda, Value, ValueId};
+use crate::normalize::{Lambda, Value, ValueId};
 
 pub struct TailWorker<'a> {
     parameters: &'a [Parameter],
