@@ -135,14 +135,13 @@ where
                 value = self.evaluate(&Environment::default(), expression)?;
             }
 
-            value =
-                self.split_constructor(storage, &storage[*pattern].kind, value, origin, lets)?;
+            value = self.split_fields(storage, binder, value, origin, lets)?;
         }
 
         self.strict(value, "arg", Representation::Uniform, origin, lets)
     }
 
-    pub fn split_constructor(
+    pub fn split_fields(
         &mut self,
         storage: &Storage,
         pattern: &PatternKind,
@@ -150,30 +149,63 @@ where
         origin: Option<Origin>,
         lets: &mut Vec<LocalBinding>,
     ) -> Option<ValueId> {
-        let PatternKind::Constructor { global, arguments: fields } = pattern else {
-            return Some(value);
-        };
-        let Value::Construct { constructor, arguments } = &self.values[value] else {
-            return Some(value);
-        };
-        if constructor.id != global.id || arguments.len() != fields.len() || self.stable(value) {
+        if self.stable(value) {
             return Some(value);
         }
 
-        let constructor = constructor.clone();
-        let mut arguments = arguments.clone();
-        for (argument, &field) in arguments.iter_mut().zip(fields.iter()) {
-            let (name, representation) = match &storage[field].kind {
-                PatternKind::Variable(parameter) => {
-                    (parameter.name.as_str(), parameter.representation)
-                }
-                _ => ("field", Representation::Uniform),
-            };
-            *argument = self.strict(*argument, name, representation, origin, lets)?;
+        let mut pattern = pattern;
+        while let PatternKind::Named { pattern: nested, .. } = pattern {
+            pattern = &storage[*nested].kind;
         }
+
+        let result = match (pattern, &self.values[value]) {
+            (
+                PatternKind::Constructor { global, arguments: patterns },
+                Value::Construct { constructor, arguments },
+            ) if global.id == constructor.id && patterns.len() == arguments.len() => {
+                let constructor = constructor.clone();
+                let mut arguments = arguments.clone();
+                for (item, &pattern) in arguments.iter_mut().zip(patterns.iter()) {
+                    *item =
+                        self.strict_field(storage, &storage[pattern].kind, *item, origin, lets)?;
+                }
+                Value::Construct { constructor, arguments }
+            }
+            (PatternKind::Record(patterns), Value::Record { fields }) => {
+                let mut fields = fields.clone();
+                for (field, item) in &mut fields {
+                    if field.name == "__proto__" {
+                        return None;
+                    }
+                    let pattern = patterns.iter().find(|p| p.field.identity == field.identity);
+                    let binder =
+                        pattern.map_or(&PatternKind::Wildcard, |p| &storage[p.pattern].kind);
+                    *item = self.strict_field(storage, binder, *item, origin, lets)?;
+                }
+                Value::Record { fields }
+            }
+            _ => return Some(value),
+        };
 
         self.candidate.progress.split_fields = true;
-        Some(self.values.alloc(Value::Construct { constructor, arguments }))
+        Some(self.values.alloc(result))
+    }
+
+    fn strict_field(
+        &mut self,
+        storage: &Storage,
+        pattern: &PatternKind,
+        value: ValueId,
+        origin: Option<Origin>,
+        lets: &mut Vec<LocalBinding>,
+    ) -> Option<ValueId> {
+        self.scratch.tick()?;
+        let (name, representation) = match pattern {
+            PatternKind::Variable(parameter) => (parameter.name.as_str(), parameter.representation),
+            _ => ("field", Representation::Uniform),
+        };
+        let value = self.split_fields(storage, pattern, value, origin, lets)?;
+        self.strict(value, name, representation, origin, lets)
     }
 
     pub fn apply(&mut self, function: ValueId, spine: Spine<'_>) -> Option<ValueId> {
