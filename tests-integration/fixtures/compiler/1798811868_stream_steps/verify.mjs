@@ -1,4 +1,4 @@
-import { deepStrictEqual, strictEqual, throws } from "node:assert/strict";
+import { deepStrictEqual, strictEqual } from "node:assert/strict";
 import { destructured, guarded, plain } from "./output/Main/index.js";
 
 strictEqual(plain(7), 7);
@@ -20,4 +20,4 @@ deepStrictEqual(steps, [0, 2, 4, 6]);
 
 strictEqual(plain(100000), 100000);
 strictEqual(guarded(() => false)(100000), 100000);
-throws(() => destructured(i => i + 1)(100000), RangeError);
+strictEqual(destructured(i => i + 1)(100000), 100000);

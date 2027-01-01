@@ -12,28 +12,28 @@ count = \$stream%6:Heap@(Stream step%1:Heap) ->
 
 @export plain = \limit%10:Unboxed(Int) ->
   let
-    rec loop%29:Heap = \i%30:Unboxed(Int) n%31:Unboxed(Int) ->
-      if integer.greater_than_or_equal i%30:Unboxed(Int) limit%10:Unboxed(Int)
-        then n%31:Unboxed(Int)
-        else loop%29:Heap (integer.add i%30:Unboxed(Int) 1) (integer.add n%31:Unboxed(Int) 1)
-  in loop%29:Heap 0 0
+    rec loop%33:Heap = \i%34:Unboxed(Int) n%35:Unboxed(Int) ->
+      if integer.greater_than_or_equal i%34:Unboxed(Int) limit%10:Unboxed(Int)
+        then n%35:Unboxed(Int)
+        else loop%33:Heap (integer.add i%34:Unboxed(Int) 1) (integer.add n%35:Unboxed(Int) 1)
+  in loop%33:Heap 0 0
 
 @export guarded = \stop%15:Heap limit%13:Unboxed(Int) ->
   let
-    rec loop%25:Heap = \i%26:Unboxed(Int) n%27:Unboxed(Int) ->
-      if integer.greater_than_or_equal i%26:Unboxed(Int) limit%13:Unboxed(Int)
-        then n%27:Unboxed(Int)
-        else if stop%15:Heap i%26:Unboxed(Int)
-          then n%27:Unboxed(Int)
-          else loop%25:Heap (integer.add i%26:Unboxed(Int) 1) (integer.add n%27:Unboxed(Int) 1)
-  in loop%25:Heap 0 0
+    rec loop%29:Heap = \i%30:Unboxed(Int) n%31:Unboxed(Int) ->
+      if integer.greater_than_or_equal i%30:Unboxed(Int) limit%13:Unboxed(Int)
+        then n%31:Unboxed(Int)
+        else if stop%15:Heap i%30:Unboxed(Int)
+          then n%31:Unboxed(Int)
+          else loop%29:Heap (integer.add i%30:Unboxed(Int) 1) (integer.add n%31:Unboxed(Int) 1)
+  in loop%29:Heap 0 0
 
 @export destructured = \advance%23:Heap limit%24:Unboxed(Int) ->
-  count
-    (Stream (\i%18:Unboxed(Int) done%20:Heap yield%21:Heap ->
+  let
+    rec loop%25:Heap = \i%26:Unboxed(Int) n%27:Unboxed(Int) ->
       let
-        Tuple next%22:Unboxed(Int) end%19:Unboxed(Int) = Tuple (advance%23:Heap
-          i%18:Unboxed(Int)) limit%24:Unboxed(Int)
-      in if integer.greater_than_or_equal i%18:Unboxed(Int) end%19:Unboxed(Int)
-        then done%20:Heap unit
-        else yield%21:Heap next%22:Unboxed(Int)))
+        next%28:Unboxed(Int) = advance%23:Heap i%26:Unboxed(Int)
+      in if integer.greater_than_or_equal i%26:Unboxed(Int) limit%24:Unboxed(Int)
+        then n%27:Unboxed(Int)
+        else loop%25:Heap next%28:Unboxed(Int) (integer.add n%27:Unboxed(Int) 1)
+  in loop%25:Heap 0 0

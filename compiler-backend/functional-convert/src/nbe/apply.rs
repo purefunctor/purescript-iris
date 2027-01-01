@@ -135,31 +135,45 @@ where
                 value = self.evaluate(&Environment::default(), expression)?;
             }
 
-            if let Value::Construct { constructor, arguments } = &self.values[value]
-                && !self.stable(value)
-            {
-                let constructor = constructor.clone();
-                let mut arguments = arguments.clone();
-                self.strict_arguments(&mut arguments, "field", lets)?;
-                value = self.values.alloc(Value::Construct { constructor, arguments });
-                self.candidate.progress.split_fields = true;
-            }
+            value =
+                self.split_constructor(storage, &storage[*pattern].kind, value, origin, lets)?;
         }
 
         self.strict(value, "arg", Representation::Uniform, origin, lets)
     }
 
-    fn strict_arguments(
+    pub fn split_constructor(
         &mut self,
-        arguments: &mut [ValueId],
-        name: &str,
+        storage: &Storage,
+        pattern: &PatternKind,
+        value: ValueId,
+        origin: Option<Origin>,
         lets: &mut Vec<LocalBinding>,
-    ) -> Option<()> {
-        for argument in arguments {
-            *argument =
-                self.strict(*argument, name, Representation::Uniform, self.call_origin, lets)?;
+    ) -> Option<ValueId> {
+        let PatternKind::Constructor { global, arguments: fields } = pattern else {
+            return Some(value);
+        };
+        let Value::Construct { constructor, arguments } = &self.values[value] else {
+            return Some(value);
+        };
+        if constructor.id != global.id || arguments.len() != fields.len() || self.stable(value) {
+            return Some(value);
         }
-        Some(())
+
+        let constructor = constructor.clone();
+        let mut arguments = arguments.clone();
+        for (argument, &field) in arguments.iter_mut().zip(fields.iter()) {
+            let (name, representation) = match &storage[field].kind {
+                PatternKind::Variable(parameter) => {
+                    (parameter.name.as_str(), parameter.representation)
+                }
+                _ => ("field", Representation::Uniform),
+            };
+            *argument = self.strict(*argument, name, representation, origin, lets)?;
+        }
+
+        self.candidate.progress.split_fields = true;
+        Some(self.values.alloc(Value::Construct { constructor, arguments }))
     }
 
     pub fn apply(&mut self, function: ValueId, spine: Spine<'_>) -> Option<ValueId> {
@@ -208,7 +222,16 @@ where
                 }
 
                 let mut actual = arguments.to_vec();
-                self.strict_arguments(&mut actual, "argument", &mut lets)?;
+                for argument in &mut actual {
+                    *argument = self.strict(
+                        *argument,
+                        "argument",
+                        Representation::Uniform,
+                        self.call_origin,
+                        &mut lets,
+                    )?;
+                }
+
                 let spine = Spine { arguments: &actual, uncurried: !uncurried, synthetic: false };
                 let result = self.apply(callback, spine)?;
                 self.detach_callback(callback);

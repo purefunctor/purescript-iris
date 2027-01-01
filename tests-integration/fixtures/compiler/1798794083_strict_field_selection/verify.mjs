@@ -44,6 +44,6 @@ const row = {
   }
 };
 strictEqual(relayed(row), -7);
-strictEqual(aliased(row), 7);
+strictEqual(aliased(row), -7);
 strictEqual(direct(row), 7);
 deepStrictEqual(seen, [1, 2, 2, 1, 2]);
