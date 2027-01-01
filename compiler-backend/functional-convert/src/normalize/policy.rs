@@ -263,7 +263,7 @@ where
         }
 
         let uses = self.definitions.closure_uses.get(&method)?;
-        let operand = self.ordering_operand(dictionary, 2, 8)?;
+        let operand = self.ordering_operand(dictionary, 0, 8)?.operand;
         let limit = (uses * 5).min(WORKER_LIMIT);
         Some(Specialization::Ordering { argument, dictionary: dictionary.id, operand, limit })
     }

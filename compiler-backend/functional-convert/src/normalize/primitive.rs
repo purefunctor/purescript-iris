@@ -13,6 +13,11 @@ use crate::known::KnownInstance;
 use crate::normalize::apply::Spine;
 use crate::normalize::{Evaluator, InlineHint, KnownTerm, Strategy, Value, ValueId};
 
+pub struct OrderingOperand {
+    pub operand: PrimitiveType,
+    pub minimum: usize,
+}
+
 pub fn field_value(fields: &[(Field, ValueId)], field: &Field) -> Option<ValueId> {
     let label = |other: &Field| {
         other.name == field.name && matches!(other.identity, FieldIdentity::Label(_))
@@ -90,13 +95,8 @@ where
                     }
 
                     let minimum = self.primitive_arity(&global.clone(), &field.name)?;
-                    let member = self.alloc_reduced(Value::Primitive { operator, left: None });
-                    if minimum == 0 {
-                        return Some(member);
-                    }
-
-                    let hint = InlineHint::Explicit(minimum);
-                    return Some(self.values.alloc(Value::Method { hint, member }));
+                    let primitive = self.primitive(operator, minimum);
+                    return Some(self.reduce(primitive));
                 }
 
                 match self.unfold(&global.clone(), 0) {
@@ -171,21 +171,32 @@ where
         Some(self.projection(record, field))
     }
 
+    fn primitive(&mut self, operator: BinaryOperator, minimum: usize) -> ValueId {
+        let member = self.values.alloc(Value::Primitive { operator, left: None });
+        if minimum == 0 {
+            return member;
+        }
+
+        let hint = InlineHint::Explicit(minimum);
+        self.values.alloc(Value::Method { hint, member })
+    }
+
     pub fn ordering_operand(
         &mut self,
         dictionary: &Global,
-        arity: usize,
+        minimum: usize,
         remaining: usize,
-    ) -> Option<PrimitiveType> {
+    ) -> Option<OrderingOperand> {
         let GlobalId::Instance(id) = dictionary.id else { return None };
-        if arity < self.primitive_arity(dictionary, "compare")? {
+        let minimum = minimum.max(self.primitive_arity(dictionary, "compare")?);
+        if minimum > 2 {
             return None;
         }
 
         let core = &self.context.functional_core;
         if let Some(instance) = core.known_instances.get(&id) {
             let &(_, operand) = ORD_INSTANCES.iter().find(|(i, _)| i == instance)?;
-            return Some(operand);
+            return Some(OrderingOperand { operand, minimum });
         }
 
         let remaining = remaining.checked_sub(1)?;
@@ -193,7 +204,7 @@ where
         let (environment, root) = self.definition(dictionary, 0)?;
         let storage = self.storage(environment.module.as_deref());
         if let ExpressionKind::Global { global } = &storage[root].kind {
-            return self.ordering_operand(global, arity, remaining);
+            return self.ordering_operand(global, minimum, remaining);
         }
 
         let ExpressionKind::Record { fields } = &storage[root].kind else { return None };
@@ -242,7 +253,7 @@ where
         }
 
         let ExpressionKind::Global { global } = &storage[evidence].kind else { return None };
-        self.ordering_operand(global, arity, remaining)
+        self.ordering_operand(global, minimum, remaining)
     }
 
     pub fn foreign(
@@ -259,14 +270,14 @@ where
 
         if let [evidence, operands @ ..] = arguments
             && let Value::Global { global: dictionary } = &self.values[*evidence]
-            && let Some(operator) = self.comparison(known, &dictionary.clone(), operands.len())
+            && let Some((operator, minimum)) = self.comparison(known, &dictionary.clone())
         {
             self.definition(global, arguments.len())?;
             if let [left, right] = operands {
                 return Some(self.operation(operator, *left, *right));
             }
 
-            let section = self.values.alloc(Value::Primitive { operator, left: None });
+            let section = self.primitive(operator, minimum);
             if operands.is_empty() {
                 return Some(section);
             }
@@ -277,8 +288,14 @@ where
         if let [evidence, a, b] = arguments
             && matches!(known, KnownTerm::DataOrdMax | KnownTerm::DataOrdMin)
             && let Value::Global { global: dictionary } = &self.values[*evidence]
-            && let Some(operand) = self.ordering_operand(&dictionary.clone(), 2, 8)
+            && let Some(ordering) = self.ordering_operand(&dictionary.clone(), 0, 8)
         {
+            let (_, _, hint) = self.lookup(global)?;
+            if matches!(hint, Some(InlineHint::Explicit(minimum)) if minimum > arguments.len()) {
+                return None;
+            }
+
+            let operand = ordering.operand;
             let mut lets = Vec::new();
             let origin = self.call_origin;
             let left = self.strict(*a, "left", Representation::Uniform, origin, &mut lets)?;
@@ -403,22 +420,23 @@ where
         &mut self,
         known: KnownTerm,
         dictionary: &Global,
-        arity: usize,
-    ) -> Option<BinaryOperator> {
-        let (operand, comparison) = if known == KnownTerm::DataEqNotEq {
+    ) -> Option<(BinaryOperator, usize)> {
+        let (operand, comparison, minimum) = if known == KnownTerm::DataEqNotEq {
             let GlobalId::Instance(id) = dictionary.id else { return None };
             let instance = self.context.functional_core.known_instances.get(&id)?;
             let &(_, operand) = EQ_INSTANCES.iter().find(|(i, _)| i == instance)?;
-            if arity < self.primitive_arity(dictionary, "eq")? {
+            let minimum = self.primitive_arity(dictionary, "eq")?;
+            if minimum > 2 {
                 return None;
             }
-            (operand, Comparison::NotEqual)
+            (operand, Comparison::NotEqual, minimum)
         } else {
             let &(_, comparison) = ORD_FUNCTIONS.iter().find(|(k, _)| *k == known)?;
-            (self.ordering_operand(dictionary, arity, 8)?, comparison)
+            let OrderingOperand { operand, minimum } = self.ordering_operand(dictionary, 0, 8)?;
+            (operand, comparison, minimum)
         };
 
-        Some(BinaryOperator::Comparison { operand, comparison })
+        Some((BinaryOperator::Comparison { operand, comparison }, minimum))
     }
 
     pub fn operation(

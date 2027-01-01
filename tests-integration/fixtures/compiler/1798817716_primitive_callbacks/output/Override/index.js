@@ -30,13 +30,13 @@ export function atLeast(x) {
 }
 export function between(f) {
   return (x) => {
-    const over = Data_Ord.greaterThan(Data_Ord.ordInt)(f(1 | 0));
-    return [over(x), over(3 | 0)];
+    const left = f(1 | 0);
+    return [left > x, left > (3 | 0)];
   };
 }
 export function extrema(x) {
   return (y) => {
-    return [x < y ? y : x, x <= y ? x : y];
+    return [Data_Ord.max(Data_Ord.ordInt)(x)(y), Data_Ord.min(Data_Ord.ordInt)(x)(y)];
   };
 }
 export const less = (() => {
