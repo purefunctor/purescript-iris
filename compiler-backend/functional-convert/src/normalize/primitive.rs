@@ -67,6 +67,9 @@ fn fold_boundary(
         (BinaryOperator::IntegerAdd, Literal::Integer(a), Literal::Integer(b)) => {
             Literal::Integer((*a as i32).wrapping_add(*b as i32).into())
         }
+        (BinaryOperator::IntegerMultiply, Literal::Integer(a), Literal::Integer(b)) => {
+            Literal::Integer((*a as i32).wrapping_mul(*b as i32).into())
+        }
         (BinaryOperator::StringAppend, Literal::String(a), Literal::String(b))
             if a.as_utf16().len() + b.as_utf16().len() <= STRING_LIMIT =>
         {
@@ -175,10 +178,6 @@ where
                             .find(|(m, i, _)| m == member && i == known)?;
                         operator
                     };
-
-                    if operator == BinaryOperator::IntegerDivide {
-                        return None;
-                    }
 
                     let minimum = self.primitive_arity(&global.clone(), &field.name)?;
                     let primitive = self.primitive(operator, minimum);
@@ -640,9 +639,13 @@ where
     }
 
     pub fn binary(&mut self, operator: BinaryOperator, left: ValueId, right: ValueId) -> ValueId {
-        if matches!(operator, BinaryOperator::IntegerAdd | BinaryOperator::StringAppend)
-            && let Some(value) =
-                fold_boundary(self.values, operator, left, right, self.call_origin, &mut 48)
+        if matches!(
+            operator,
+            BinaryOperator::IntegerAdd
+                | BinaryOperator::IntegerMultiply
+                | BinaryOperator::StringAppend
+        ) && let Some(value) =
+            fold_boundary(self.values, operator, left, right, self.call_origin, &mut 48)
         {
             return self.reduce(value);
         }
@@ -653,10 +656,6 @@ where
             let literal = match (operator, a, b) {
                 (BinaryOperator::IntegerSubtract, Literal::Integer(a), Literal::Integer(b)) => {
                     Some(Literal::Integer((*a as i32).wrapping_sub(*b as i32).into()))
-                }
-                (BinaryOperator::IntegerMultiply, Literal::Integer(a), Literal::Integer(b)) => {
-                    let product = *a as f64 * *b as f64;
-                    Some(Literal::Integer((product as i64 as i32).into()))
                 }
                 (BinaryOperator::BooleanAnd, Literal::Boolean(a), Literal::Boolean(b)) => {
                     Some(Literal::Boolean(*a && *b))

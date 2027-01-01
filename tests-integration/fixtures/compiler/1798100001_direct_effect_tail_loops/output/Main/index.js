@@ -120,7 +120,7 @@ export function swap(counter) {
             const $currentArgument2 = $argument2;
             const $currentArgument3 = $argument3;
             if ($currentArgument3 <= (0 | 0)) {
-              const $value = ($currentArgument1 * (10 | 0) | 0) + $currentArgument2 | 0;
+              const $value = /* @__PURE__ */ Math.imul($currentArgument1, 10 | 0) + $currentArgument2 | 0;
               return () => {
                 return [false, $value];
               };
@@ -158,7 +158,7 @@ export function swap(counter) {
             const $currentArgument2$1 = $argument2$1;
             const $currentArgument3$1 = $argument3$1;
             if ($currentArgument3$1 <= (0 | 0)) {
-              return ($currentArgument1$1 * (10 | 0) | 0) + $currentArgument2$1 | 0;
+              return /* @__PURE__ */ Math.imul($currentArgument1$1, 10 | 0) + $currentArgument2$1 | 0;
             } else {
               const section270$1 = $currentArgument0$1.value;
               const $value$2 = section270$1 + (1 | 0) | 0;

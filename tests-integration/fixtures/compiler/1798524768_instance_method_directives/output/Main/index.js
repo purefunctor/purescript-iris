@@ -9,17 +9,17 @@ import "../Data.Tuple/index.js";
 import * as Library from "../Library/index.js";
 export function direct(x) {
   return (y) => {
-    return ((x + (1 | 0) | 0) * (y + (2 | 0) | 0) | 0) + (x * y | 0) | 0;
+    return /* @__PURE__ */ Math.imul(x + (1 | 0) | 0, y + (2 | 0) | 0) + /* @__PURE__ */ Math.imul(x, y) | 0;
   };
 }
 export function applied(x) {
   return (y) => {
-    return (x * x | 0) + (y * y | 0) | 0;
+    return /* @__PURE__ */ Math.imul(x, x) + /* @__PURE__ */ Math.imul(y, y) | 0;
   };
 }
 export function derived(x) {
   return (y) => {
-    return (x * x | 0) + (y * y | 0) | 0;
+    return /* @__PURE__ */ Math.imul(x, x) + /* @__PURE__ */ Math.imul(y, y) | 0;
   };
 }
 export function shared(x) {
@@ -41,7 +41,7 @@ export function staged(combineADict) {
 }
 export function throughPartial(x) {
   return (y) => {
-    return (x * x | 0) + (y * y | 0) | 0;
+    return /* @__PURE__ */ Math.imul(x, x) + /* @__PURE__ */ Math.imul(y, y) | 0;
   };
 }
 export function forwarded(x) {
@@ -64,13 +64,13 @@ export function emptyMember(x) {
 export function callback(x) {
   return (r) => {
     const f = r.f;
-    return f(x, ((x * x | 0) + (x * (3 | 0) | 0) | 0) + (x * (4 | 0) | 0) | 0);
+    return f(x, (/* @__PURE__ */ Math.imul(x, x) + /* @__PURE__ */ Math.imul(x, 3 | 0) | 0) + /* @__PURE__ */ Math.imul(x, 4 | 0) | 0);
   };
 }
 export function selected(x) {
   return (r) => {
     const f = r.f;
-    return f(x, ((x * x | 0) + (x * (3 | 0) | 0) | 0) + (x * (4 | 0) | 0) | 0);
+    return f(x, (/* @__PURE__ */ Math.imul(x, x) + /* @__PURE__ */ Math.imul(x, 3 | 0) | 0) + /* @__PURE__ */ Math.imul(x, 4 | 0) | 0);
   };
 }
 export function select(dictionary) {
@@ -79,7 +79,7 @@ export function select(dictionary) {
 export function fromMember(x) {
   return (r) => {
     const f = r.f;
-    return f(x, ((x * x | 0) + (x * (3 | 0) | 0) | 0) + (x * (4 | 0) | 0) | 0);
+    return f(x, (/* @__PURE__ */ Math.imul(x, x) + /* @__PURE__ */ Math.imul(x, 3 | 0) | 0) + /* @__PURE__ */ Math.imul(x, 4 | 0) | 0);
   };
 }
 export function method(r) {

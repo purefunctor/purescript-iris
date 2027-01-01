@@ -10,7 +10,7 @@ export function sharedRecord(value) {
 }
 export function directUse(left) {
   return (right) => {
-    return (left + right | 0) * (2 | 0) | 0;
+    return /* @__PURE__ */ Math.imul(left + right | 0, 2 | 0);
   };
 }
 export function branchUse(flag) {

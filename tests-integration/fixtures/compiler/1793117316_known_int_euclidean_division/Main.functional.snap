@@ -10,4 +10,4 @@ source: tests-integration/src/fixtures.rs
 @export halveAndRemainder = \value%4:Unboxed(Int) ->
   integer.add (integer.divide value%4:Unboxed(Int) 2) (integer.modulo value%4:Unboxed(Int) 2)
 
-@export partiallyAppliedDivide = div euclideanRingInt 100
+@export partiallyAppliedDivide = \right%5:Uniform -> integer.divide 100 right%5:Uniform

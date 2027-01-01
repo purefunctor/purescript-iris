@@ -44,5 +44,5 @@ function $symbol(name) {
   return { reflectSymbol: ($argument) => name };
 }
 const $specialized_Control_Semigroupoid_composeFlipped_0 = /* @__PURE__ */ Control_Semigroupoid.composeFlipped(Record_Builder.semigroupoidBuilder);
-export const initial = Data_Functor.map(Data_Functor.functorFn)((section270) => section270 + (1 | 0) | 0)((section278) => section278 * (3 | 0) | 0)(5 | 0);
+export const initial = Data_Functor.map(Data_Functor.functorFn)((section270) => section270 + (1 | 0) | 0)((section278) => /* @__PURE__ */ Math.imul(section278, 3 | 0))(5 | 0);
 export const y = "Proxy";

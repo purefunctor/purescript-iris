@@ -132,7 +132,7 @@ export function integerSubtract(left) {
 }
 export function integerMultiply(left) {
   return (right) => {
-    return left * right | 0;
+    return /* @__PURE__ */ Math.imul(left, right);
   };
 }
 export function integerNegate(value) {

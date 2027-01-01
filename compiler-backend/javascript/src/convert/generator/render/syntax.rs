@@ -89,7 +89,9 @@ pub(super) fn binary_expression(
             integer_binary_expression(tree, BinaryOperator::Subtract, left, right)
         }
         FunctionalBinaryOperator::IntegerMultiply => {
-            integer_binary_expression(tree, BinaryOperator::Multiply, left, right)
+            let math = tree.identifier("Math");
+            let imul = tree.member(math, "imul");
+            tree.pure_call(imul, vec![left, right])
         }
         FunctionalBinaryOperator::IntegerDivide => {
             runtime_call_expression(tree, runtime_namespace, "intDiv", vec![left, right])
@@ -111,7 +113,7 @@ pub(super) fn binary_expression(
             tree.binary(BinaryOperator::ShiftRight, left, right)
         }
         FunctionalBinaryOperator::IntegerZeroFillShiftRight => {
-            tree.binary(BinaryOperator::UnsignedShiftRight, left, right)
+            integer_binary_expression(tree, BinaryOperator::UnsignedShiftRight, left, right)
         }
         FunctionalBinaryOperator::NumberAdd | FunctionalBinaryOperator::StringAppend => {
             tree.binary(BinaryOperator::Add, left, right)

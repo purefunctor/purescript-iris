@@ -128,10 +128,10 @@ source: tests-integration/src/fixtures.rs
    |         ^ 24:18 first else second * third
 38 |       } else {
    |       ^ 24:5 if flag then first else second * third
-39 |         return triple._2 * triple._3 | 0;
+39 |         return /* @__PURE__ */ Math.imul(triple._2, triple._3);
    |         ^ 24:29 second * third
-   |                            ^ 24:38 third
-   |                                        ^ 24:29 second * third
+   |                                                     ^ 24:38 third
+   |                                                              ^ 24:29 second * third
 40 |       }
    |       ^ 24:5 if flag then first else second * third
 41 |     }

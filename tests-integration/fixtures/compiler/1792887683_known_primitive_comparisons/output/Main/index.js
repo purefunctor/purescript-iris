@@ -13,11 +13,11 @@ export function integerEqual(left) {
 }
 export function multiply(left) {
   return (right) => {
-    return left * right | 0;
+    return /* @__PURE__ */ Math.imul(left, right);
   };
 }
 export function groupedProduct(x) {
-  return (x * (3 | 0) | 0) * (1431655765 | 0) | 0;
+  return /* @__PURE__ */ Math.imul(x, -1 | 0);
 }
 export function numberEqual(left) {
   return (right) => {
@@ -133,7 +133,7 @@ export function comparisonCaseOrder(left) {
 }
 export const observe = $foreign["observe"];
 export const readTrace = $foreign["readTrace"];
-export const products = [-67153024 | 0, 0 | 0];
+export const products = [-67153019 | 0, 1 | 0];
 export const literalChars = [
   "𐀀" < "",
   "" < "𐀀",

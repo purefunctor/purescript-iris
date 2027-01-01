@@ -26,7 +26,7 @@ export function shiftRight(value) {
 }
 export function zeroFillShiftRight(value) {
   return (count) => {
-    return value >>> count;
+    return value >>> count | 0;
   };
 }
 export function bitComplement(value) {

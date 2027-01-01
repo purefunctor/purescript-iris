@@ -40,13 +40,13 @@ export function countTwice(value) {
   return () => {
     let counter = value;
     const section163 = counter;
-    const $value = section163 * (2 | 0) | 0;
+    const $value = /* @__PURE__ */ Math.imul(section163, 2 | 0);
     counter = $value;
     const $value$1 = value + (1 | 0) | 0;
     counter = $value$1;
     let next;
     const section190 = counter;
-    const $value$2 = section190 * (10 | 0) | 0;
+    const $value$2 = /* @__PURE__ */ Math.imul(section190, 10 | 0);
     next = counter = $value$2;
     const current = counter;
     return next + current | 0;

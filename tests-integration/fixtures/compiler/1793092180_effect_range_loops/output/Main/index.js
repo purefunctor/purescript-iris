@@ -42,7 +42,7 @@ export function productRange(end) {
     let total = 1 | 0;
     for (let index = 1 | 0; index < end; index++) {
       const section210 = total;
-      const $value = section210 * index | 0;
+      const $value = /* @__PURE__ */ Math.imul(section210, index);
       total = $value;
     }
     return total;

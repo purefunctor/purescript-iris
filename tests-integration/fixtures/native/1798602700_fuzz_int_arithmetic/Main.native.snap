@@ -667,49 +667,31 @@ function Data.Maybe.maybe(v0: Int, v1: Heap) -> Uniform
 
 function Main.divisions(v0: Int, v1: Int) -> Uniform
   b0():
-    v2: Uniform = global Data.Bounded.bottomInt
-    v3: Int = convert v2
-    v4: Boolean = integer.equal v0, v3
-    branch v4 b1 b2
-  b1():
-    v5: Int = -1
-    v6: Boolean = integer.equal v1, v5
-    jump b3(v6)
-  b2():
-    v8: Boolean = false
-    jump b3(v8)
-  b3(v7: Boolean):
-    branch v7 b4 b5
-  b4():
-    v9: Heap = constant 19
-    v10: Uniform = convert v9
-    return v10
-  b5():
-    v11: Int = integer.divide v0, v1
-    v12: Heap = foreign Data_Show__showIntImpl(v11)
-    v13: Heap = constant 0
-    v14: Int = integer.modulo v0, v1
-    v15: Heap = foreign Data_Show__showIntImpl(v14) unwind [v12]
-    v16: Heap = constant 0
-    v17: Int = integer.divide v0, v1
-    v18: Int = integer.multiply v17, v1
-    v19: Int = integer.modulo v0, v1
-    v20: Int = integer.add v18, v19
-    v21: Boolean = integer.equal v20, v0
-    v22: Uniform = call Data.Show.lambda(v21) unwind [v12, v15]
-    v23: Heap = convert v22
-    v24: Heap = string.append v16, v23
-    drop v23
-    v25: Heap = string.append v15, v24
+    v2: Int = integer.divide v0, v1
+    v3: Heap = foreign Data_Show__showIntImpl(v2)
+    v4: Heap = constant 0
+    v5: Int = integer.modulo v0, v1
+    v6: Heap = foreign Data_Show__showIntImpl(v5) unwind [v3]
+    v7: Heap = constant 0
+    v8: Int = integer.divide v0, v1
+    v9: Int = integer.multiply v8, v1
+    v10: Int = integer.modulo v0, v1
+    v11: Int = integer.add v9, v10
+    v12: Boolean = integer.equal v11, v0
+    v13: Uniform = call Data.Show.lambda(v12) unwind [v3, v6]
+    v14: Heap = convert v13
+    v15: Heap = string.append v7, v14
+    drop v14
+    v16: Heap = string.append v6, v15
+    drop v6
     drop v15
-    drop v24
-    v26: Heap = string.append v13, v25
-    drop v25
-    v27: Heap = string.append v12, v26
-    drop v12
-    drop v26
-    v28: Uniform = convert v27
-    return v28
+    v17: Heap = string.append v4, v16
+    drop v16
+    v18: Heap = string.append v3, v17
+    drop v3
+    drop v17
+    v19: Uniform = convert v18
+    return v19
 
 function Main.remainders(v0: Int, v1: Int) -> Uniform
   b0():
@@ -948,24 +930,24 @@ function Data.Int.unsafeClamp(v0: Number) -> Uniform
 
 -- stdout
 5 9 -14 -7 -3 1 true -3 1 0 GT 7-2 falsefalse 7 -10 (Just 7) (Just -2) 2.3333333333333335 1 -2 -1 (Just 14)
-2147483647 -2147483647 -2147483648 -2147483648 wraps -2147483648 0 0 LT -1-2147483648 truetrue -80000000 -1 (Just -2147483648) (Just -1) -715827882.6666666 -306783378 -1 0 Nothing
+2147483647 -2147483647 -2147483648 -2147483648 -2147483648 0 true -2147483648 0 0 LT -1-2147483648 truetrue -80000000 -1 (Just -2147483648) (Just -1) -715827882.6666666 -306783378 -1 0 Nothing
 -2147483647 2147483645 -2 -2147483647 1073741823 1 true 1073741823 1 0 GT 21474836472 falsefalse 7fffffff 10 (Just 2147483647) (Just 2) 715827882.3333334 306783378 1 2 Nothing
-249 -581888987
-499 1413674743
-749 1858344226
-999 1784277536
-1249 478098777
-1499 1124097567
-1749 223913962
-1999 1317717565
-2249 466342881
-2499 -779709091
-2749 -1975664866
-2999 -628038523
-3249 -1273114798
-3499 1163149018
-3749 -746513676
-3999 -442191507
+249 1623278753
+499 1163560254
+749 -633907895
+999 -355568161
+1249 -913204496
+1499 1474216904
+1749 -1333937855
+1999 -530516633
+2249 1731282815
+2499 1490197780
+2749 827393083
+2999 -830213925
+3249 -1688530826
+3499 2064146804
+3749 -480981759
+3999 -1049891351
 
 -- statistics
-allocations=410656 reuses=0 peak_bytes=5888 immortal_bytes=160 live_bytes=0 live_objects=0
+allocations=410071 reuses=0 peak_bytes=5872 immortal_bytes=160 live_bytes=0 live_objects=0
