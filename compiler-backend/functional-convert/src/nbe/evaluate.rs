@@ -616,16 +616,17 @@ where
         }
 
         let progress = std::mem::replace(&mut self.candidate.progress, checkpoint);
-        if callback
-            && !result
-                .is_some_and(|value| matches!(self.values[value], Value::Closure { offset: 0, .. }))
+        self.candidate.progress.split_fields = progress.split_fields;
+        if !callback {
+            self.candidate.progress.callbacks = progress.callbacks;
+        } else if !result
+            .is_some_and(|value| matches!(self.values[value], Value::Closure { offset: 0, .. }))
         {
             self.candidate.observed = observed;
             return Some(original);
         }
 
         let Some(value) = result.filter(|&value| self.stable(value)) else { return Some(original) };
-        self.candidate.progress.split_fields = progress.split_fields;
         let inner = match self.values[value] {
             Value::Method { hint: InlineHint::Explicit(0), member } => member,
             _ => self.known(value),
