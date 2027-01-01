@@ -33,6 +33,14 @@ export function miss(read) {
   const values = [read(4 | 0), read(7 | 0)];
   return "Nothing";
 }
+export function lookupCallback(row) {
+  return row.run(7 | 0);
+}
+export function sharedCallback(other) {
+  return (row) => {
+    return row.run(9 | 0);
+  };
+}
 export const inner = [
   3 | 0,
   5 | 0,

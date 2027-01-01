@@ -1,4 +1,5 @@
 import * as $runtime from "../runtime.js";
+import * as Data_Boolean from "../Data.Boolean/index.js";
 import "../Data.Semiring/index.js";
 import "../Data.Unit/index.js";
 export function literal(row) {
@@ -218,4 +219,33 @@ export function constantCase(row) {
   const run = row.run;
   const $result = run(7 | 0);
   return $left + $result | 0;
+}
+export function falseBinding(row) {
+  return row.run(7 | 0);
+}
+export function guardFallback(i) {
+  return (row) => {
+    return ((flag) => {
+      {
+        if (flag) {
+          const n = 7 | 0;
+          if (Data_Boolean.otherwise) {
+            return row.run(n);
+          }
+        }
+      }
+      return 0 | 0;
+    })(true);
+  };
+}
+export function guardBranch(flag) {
+  return (row) => {
+    {
+      const n = 7 | 0;
+      if (flag) {
+        return row.run(n);
+      }
+    }
+    return 0 | 0;
+  };
 }

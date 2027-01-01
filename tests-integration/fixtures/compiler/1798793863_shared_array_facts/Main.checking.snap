@@ -10,5 +10,7 @@ inner :: Prim.Array Prim.Int
 outer :: Prim.Array (Prim.Array Prim.Int)
 selected :: Data.Maybe.Maybe (Prim.Array Prim.Int)
 size :: Data.Maybe.Maybe Prim.Int
+lookupCallback :: { run :: Prim.Int -> Prim.Int } -> Prim.Int
+sharedCallback :: (Prim.Int -> Prim.Int) -> { run :: Prim.Int -> Prim.Int } -> Prim.Int
 
 Types

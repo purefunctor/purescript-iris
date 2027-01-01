@@ -367,3 +367,28 @@ constantCase = \row ->
       true -> (\run -> run 7) if b then row.run else row.other
       false -> 0)
     true
+
+falseBinding :: Main.Row -> Prim.Int
+falseBinding = \row ->
+  let
+    n :: Prim.Int
+    n =
+      if false then 8 else 7
+  in
+    (\run -> run n) row.run
+
+guardFallback :: Prim.Int -> Main.Row -> Prim.Int
+guardFallback = \i -> \row ->
+  (\flag ->
+    case i of
+      _
+        | flag, n <- 7, otherwise -> (\run -> run n) row.run
+      _ -> 0)
+    true
+
+guardBranch :: Prim.Boolean -> Main.Row -> Prim.Int
+guardBranch = \flag -> \row ->
+  case flag of
+    _
+      | n <- 7, flag -> (\run -> run n) row.run
+    _ -> 0

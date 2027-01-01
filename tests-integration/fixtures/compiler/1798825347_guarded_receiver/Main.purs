@@ -224,3 +224,18 @@ constantCase row =
   (\b -> 1 + (case b of
     true -> (\run -> run 7) (if b then row.run else row.other)
     false -> 0)) true
+
+falseBinding :: Row -> Int
+falseBinding row =
+  let n = if false then 8 else 7 in (\run -> run n) row.run
+
+guardFallback :: Int -> Row -> Int
+guardFallback i row =
+  (\flag -> case i of
+    _ | flag, n <- 7, otherwise -> (\run -> run n) row.run
+    _ -> 0) true
+
+guardBranch :: Boolean -> Row -> Int
+guardBranch flag row = case flag of
+  _ | n <- 7, flag -> (\run -> run n) row.run
+  _ -> 0

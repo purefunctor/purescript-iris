@@ -50,6 +50,9 @@ foldedMethod :: Main.Row -> Prim.Int
 letArgument :: Main.Row -> Prim.Int
 constantGuard :: Main.Row -> Prim.Int
 constantCase :: Main.Row -> Prim.Int
+falseBinding :: Main.Row -> Prim.Int
+guardFallback :: Prim.Int -> Main.Row -> Prim.Int
+guardBranch :: Prim.Boolean -> Main.Row -> Prim.Int
 
 Types
 Row :: Prim.Type

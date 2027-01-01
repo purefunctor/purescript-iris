@@ -10,7 +10,7 @@ source: tests-integration/src/fixtures.rs
 
 @export miss = \read%11:Heap ->
   let
-    values%12:Heap = [read%11:Heap 4, read%11:Heap 7]
+    values%22:Heap = [read%11:Heap 4, read%11:Heap 7]
   in Nothing
 
 @export inner = [3, 5, 7]
@@ -20,3 +20,7 @@ source: tests-integration/src/fixtures.rs
 @export selected = Just inner
 
 @export size = Just 3
+
+@export lookupCallback = \row%14:Heap -> row%14:Heap.run 7
+
+@export sharedCallback = \other%19:Heap row%15:Heap -> row%15:Heap.run 9
