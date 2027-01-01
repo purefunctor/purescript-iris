@@ -58,6 +58,13 @@ for (const [run, expected] of [[Main.separatedSum, -2147483637], [Main.separated
   strictEqual(run(i => { order.push(i); return i; }), expected);
   deepStrictEqual(order, [7, 3]);
   throws(() => run(i => { throw new Error(`read ${i}`); }), /read 7/);
+  order.length = 0;
+  throws(() => run(i => {
+    order.push(i);
+    if (i === 3) throw new Error("second read");
+    return i;
+  }), /second read/);
+  deepStrictEqual(order, [7, 3]);
 }
 
 strictEqual(Main.numberBoundary(1e16), 1e16);
