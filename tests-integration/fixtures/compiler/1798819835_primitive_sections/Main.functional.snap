@@ -1,0 +1,30 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+@export search = \f%0:Heap limit%1:Unboxed(Int) ->
+  let
+    rec go%5:Heap = \limit%6:Unboxed(Int) i%7:Unboxed(Int) ->
+      let
+        condition%8:Unboxed(Boolean) = case compare ordInt i%7:Unboxed(Int) limit%6:Unboxed(Int) of
+          LT ->
+            true
+          _ ->
+            false
+      in let
+        result%9:Unboxed(Int) = f%0:Heap i%7:Unboxed(Int)
+      in if condition%8:Unboxed(Boolean)
+        then go%5:Heap limit%6:Unboxed(Int) (integer.add i%7:Unboxed(Int) 1)
+        else result%9:Unboxed(Int)
+  in go%5:Heap limit%1:Unboxed(Int) 0
+
+@export section = \f%2:Heap -> semiringIntDictAdd (f%2:Heap 3)
+
+@export compareFrom = \f%3:Heap -> greaterThan ordNumber (f%3:Heap 5)
+
+@export offset = semiringIntDictAdd 2147483647
+
+@export above = greaterThan ordNumber 1.0
+
+@export different = \y%4:Uniform -> boolean.equal (number.equal 1.0 y%4:Uniform) false
+
+semiringIntDictAdd = add semiringInt

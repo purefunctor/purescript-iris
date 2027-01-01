@@ -1,0 +1,20 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+search :: (Prim.Int -> Prim.Int) -> Prim.Int -> Prim.Int
+search = \f -> \limit -> scan (lessThan {ordInt}) f limit 0
+
+section :: (Prim.Int -> Prim.Int) -> Prim.Int -> Prim.Int
+section = \f -> add {semiringInt} (f 3)
+
+compareFrom :: (Prim.Int -> Prim.Number) -> Prim.Number -> Prim.Boolean
+compareFrom = \f -> greaterThan {ordNumber} (f 5)
+
+offset :: Prim.Int -> Prim.Int
+offset = add {semiringInt} 2147483647
+
+above :: Prim.Number -> Prim.Boolean
+above = greaterThan {ordNumber} 1.0
+
+different :: Prim.Number -> Prim.Boolean
+different = notEq {eqNumber} 1.0

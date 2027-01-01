@@ -1,0 +1,71 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+@export directions = \op%0:Heap x%1:Uniform y%2:Uniform ->
+  [op%0:Heap x%1:Uniform y%2:Uniform,
+    op%0:Heap y%2:Uniform x%1:Uniform,
+    op%0:Heap x%1:Uniform x%1:Uniform]
+
+@export ascending = directions (lessThan ordInt) 3 7
+
+@export inclusive = directions (greaterThanOrEq ordString) "a" "z"
+
+@export floating = \n%3:Unboxed(Number) ->
+  directions (greaterThan ordNumber) n%3:Unboxed(Number) 0.0
+
+@export instance eqReverse = eqInt
+
+@export instance ordReverse = {
+  "Eq0": \() -> eqReverse,
+  compare: \x%5:Unboxed(Int) y%4:Unboxed(Int) -> compare ordInt y%4:Unboxed(Int) x%5:Unboxed(Int)
+}
+
+@export descending = directions (lessThan ordReverse) 3 7
+
+@export partial = \x%7:Unboxed(Int) ->
+  (\op%8:Heap y%9:Unboxed(Int) -> op%8:Heap y%9:Unboxed(Int)) (lessThan ordInt) x%7:Unboxed(Int)
+
+@export overridden = less
+
+@export both = directions heytingAlgebraBooleanDictConj true false
+
+@export either = directions (disj heytingAlgebraBoolean) false true
+
+@export andThen = \f%10:Heap -> heytingAlgebraBooleanDictConj false (f%10:Heap 1)
+
+@export orElse = \f%11:Heap -> disj heytingAlgebraBoolean true (f%11:Heap 1)
+
+@export recursive[12] lessLoop = \limit%13:Unboxed(Int) i%12:Unboxed(Int) ->
+  if call
+    (\a1%29:Uniform a2%30:Uniform ->
+      case compare ordInt a1%29:Uniform a2%30:Uniform of
+        LT ->
+          true
+        _ ->
+          false)
+    i%12:Unboxed(Int)
+    limit%13:Unboxed(Int)
+    then lessLoop limit%13:Unboxed(Int) (integer.add i%12:Unboxed(Int) 1)
+    else i%12:Unboxed(Int)
+
+@export recursive[13] addLoop = \limit%16:Unboxed(Int) i%15:Unboxed(Int) ->
+  whenPositive (integer.negate i%15:Unboxed(Int)) limit%16:Unboxed(Int)
+    (\$unit%17:Uniform@(_) -> addLoop limit%16:Unboxed(Int) (integer.add i%15:Unboxed(Int) 1))
+
+@export recursive[14] bothLoop = \limit%19:Unboxed(Int) i%18:Unboxed(Int) ->
+  let
+    x%28:Unboxed(Boolean) = integer.less_than i%18:Unboxed(Int) limit%19:Unboxed(Int)
+  in if call (conj heytingAlgebraBoolean) x%28:Unboxed(Boolean) true
+    then bothLoop limit%19:Unboxed(Int) (integer.add i%18:Unboxed(Int) 1)
+    else 7
+
+@export recursive[15] genericLoop = \f%23:Heap limit%22:Unboxed(Int) i%21:Unboxed(Int) ->
+  let
+    x%26:Uniform = integer.less_than i%21:Unboxed(Int) limit%22:Unboxed(Int)
+  in if conj heytingAlgebraBoolean x%26:Uniform (f%23:Heap unit)
+    then genericLoop f%23:Heap limit%22:Unboxed(Int) (integer.add i%21:Unboxed(Int) 1)
+    else 7
+
+@export ordered = \f%25:Heap -> conj heytingAlgebraBoolean (f%25:Heap 1) (f%25:Heap 2)
+
+heytingAlgebraBooleanDictConj = conj heytingAlgebraBoolean
