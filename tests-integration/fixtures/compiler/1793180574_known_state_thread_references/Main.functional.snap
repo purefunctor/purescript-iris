@@ -60,7 +60,7 @@ source: tests-integration/src/fixtures.rs
 @export pair = \left%26:Heap right%27:Heap ->
   effect.apply
     (effect.map
-      (\left%36:Uniform right%37:Uniform -> integer.add left%36:Uniform right%37:Uniform)
+      (\left%41:Uniform right%42:Uniform -> integer.add left%41:Uniform right%42:Uniform)
       (advance left%26:Heap))
     (advance right%27:Heap)
 
@@ -73,3 +73,13 @@ source: tests-integration/src/fixtures.rs
     \a%33:Unboxed(Int) -> effect.bind (peek cursor%32:Heap)
       \b%34:Unboxed(Int) -> effect.bind (peek cursor%32:Heap)
         \c%35:Unboxed(Int) -> effect.pure (integer.add (integer.add a%33:Unboxed(Int) b%34:Unboxed(Int)) c%35:Unboxed(Int))
+
+@export capture = \observe%36:Heap ->
+  run
+    (effect.bind (reference.new (observe%36:Heap 1))
+      \counter%37:Uniform -> effect.bind (reference.read counter%37:Uniform)
+        \before%38:Unboxed(Int) -> effect.bind (reference.write
+          counter%37:Uniform
+          (observe%36:Heap 2))
+          \after%39:Unboxed(Int) -> effect.pure (\n%40:Unboxed(Int) ->
+            integer.subtract (integer.add n%40:Unboxed(Int) before%38:Unboxed(Int)) after%39:Unboxed(Int)))

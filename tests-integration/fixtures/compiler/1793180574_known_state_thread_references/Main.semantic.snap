@@ -54,3 +54,11 @@ triple = \cursor ->
     bind {bindST} (peek cursor) \b ->
       bind {bindST} (peek cursor) \c ->
         pure {applicativeST} (add {semiringInt} (add {semiringInt} a b) c)
+
+capture :: (Prim.Int -> Prim.Int) -> Prim.Int -> Prim.Int
+capture = \observe ->
+  run
+    (bind {bindST} (new (observe 1)) \counter ->
+      bind {bindST} (read counter) \before ->
+        bind {bindST} (write (observe 2) counter) \after ->
+          pure {applicativeST} \n -> sub {ringInt} (add {semiringInt} n before) after)
