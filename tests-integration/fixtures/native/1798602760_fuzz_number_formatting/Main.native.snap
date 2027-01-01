@@ -167,136 +167,134 @@ function Main.pick(v0: Int) -> Uniform
     v6: Boolean = integer.equal v4, v5
     branch v6 b2 b1
   b1():
-    v22: Int = 1
-    v23: Boolean = integer.equal v4, v22
-    branch v23 b4 b3
+    v20: Int = 1
+    v21: Boolean = integer.equal v4, v20
+    branch v21 b4 b3
   b2():
-    v7: Uniform = global Main.interesting
-    v8: Heap = convert v7
-    v9: Int = array.length v8
-    v118: Int = call Main.next(v0)
-    v10: Uniform = convert v118
-    v11: Int = convert v10
-    v119: Int = call Main.below(v9, v11)
-    v12: Uniform = convert v119
-    v13: Heap = constant 25
+    v116: Int = call Main.next(v0)
+    v7: Uniform = convert v116
+    v8: Int = convert v7
+    v9: Int = 19
+    v117: Int = call Main.below(v9, v8)
+    v10: Uniform = convert v117
+    v11: Heap = constant 25
+    v12: Uniform = convert v11
+    v13: Heap = constant 7
     v14: Uniform = convert v13
-    v15: Heap = constant 7
-    v16: Uniform = convert v15
-    v17: Uniform = global Main.interesting
-    v18: Heap = convert v17
-    v19: Int = convert v12
-    v20: Heap = foreign Data_Array__indexImpl(v14, v16, v18, v19)
-    v21: Number = 0.0
-    tail call Data.Maybe.maybe(v21, v20)
+    v15: Uniform = global Main.interesting
+    v16: Heap = convert v15
+    v17: Int = convert v10
+    v18: Heap = foreign Data_Array__indexImpl(v12, v14, v16, v17)
+    v19: Number = 0.0
+    tail call Data.Maybe.maybe(v19, v18)
   b3():
-    v120: Int = call Main.next(v0)
-    v46: Uniform = convert v120
-    v47: Int = convert v46
-    v48: Int = 65536
-    v49: Int = integer.divide v47, v48
-    v50: Int = 1048576
-    v51: Int = integer.modulo v49, v50
-    v52: Number = foreign Data_Int__toNumber(v51)
-    v53: Int = 1103515245
-    v54: Int = integer.multiply v0, v53
-    v55: Int = 12345
-    v56: Int = integer.add v54, v55
-    v57: Int = 1103515245
-    v58: Int = integer.multiply v56, v57
-    v59: Int = 12345
-    v60: Int = integer.add v58, v59
-    v61: Int = 65536
-    v62: Int = integer.divide v60, v61
-    v63: Int = 1073741824
-    v64: Int = integer.modulo v62, v63
-    v65: Number = foreign Data_Int__toNumber(v64)
-    v66: Int = 1103515245
-    v67: Int = integer.multiply v0, v66
-    v68: Int = 12345
-    v69: Int = integer.add v67, v68
-    v70: Int = 1103515245
-    v71: Int = integer.multiply v69, v70
-    v72: Int = 12345
-    v73: Int = integer.add v71, v72
-    v74: Int = 1103515245
-    v75: Int = integer.multiply v73, v74
-    v76: Int = 12345
-    v77: Int = integer.add v75, v76
-    v78: Int = 65536
-    v79: Int = integer.divide v77, v78
-    v80: Int = 2
-    v81: Int = integer.modulo v79, v80
-    v82: Int = 0
-    v83: Boolean = integer.equal v81, v82
-    branch v83 b5 b6
+    v118: Int = call Main.next(v0)
+    v44: Uniform = convert v118
+    v45: Int = convert v44
+    v46: Int = 65536
+    v47: Int = integer.divide v45, v46
+    v48: Int = 1048576
+    v49: Int = integer.modulo v47, v48
+    v50: Number = foreign Data_Int__toNumber(v49)
+    v51: Int = 1103515245
+    v52: Int = integer.multiply v0, v51
+    v53: Int = 12345
+    v54: Int = integer.add v52, v53
+    v55: Int = 1103515245
+    v56: Int = integer.multiply v54, v55
+    v57: Int = 12345
+    v58: Int = integer.add v56, v57
+    v59: Int = 65536
+    v60: Int = integer.divide v58, v59
+    v61: Int = 1073741824
+    v62: Int = integer.modulo v60, v61
+    v63: Number = foreign Data_Int__toNumber(v62)
+    v64: Int = 1103515245
+    v65: Int = integer.multiply v0, v64
+    v66: Int = 12345
+    v67: Int = integer.add v65, v66
+    v68: Int = 1103515245
+    v69: Int = integer.multiply v67, v68
+    v70: Int = 12345
+    v71: Int = integer.add v69, v70
+    v72: Int = 1103515245
+    v73: Int = integer.multiply v71, v72
+    v74: Int = 12345
+    v75: Int = integer.add v73, v74
+    v76: Int = 65536
+    v77: Int = integer.divide v75, v76
+    v78: Int = 2
+    v79: Int = integer.modulo v77, v78
+    v80: Int = 0
+    v81: Boolean = integer.equal v79, v80
+    branch v81 b5 b6
   b4():
-    v121: Int = call Main.next(v0)
-    v24: Uniform = convert v121
-    v25: Int = convert v24
-    v26: Int = 65536
-    v27: Int = integer.divide v25, v26
-    v28: Int = 2000000
-    v29: Int = integer.modulo v27, v28
-    v30: Int = 1000000
-    v31: Int = integer.subtract v29, v30
-    v32: Number = foreign Data_Int__toNumber(v31)
-    v33: Int = 1
-    v122: Int = call Main.next(v0)
-    v34: Uniform = convert v122
+    v119: Int = call Main.next(v0)
+    v22: Uniform = convert v119
+    v23: Int = convert v22
+    v24: Int = 65536
+    v25: Int = integer.divide v23, v24
+    v26: Int = 2000000
+    v27: Int = integer.modulo v25, v26
+    v28: Int = 1000000
+    v29: Int = integer.subtract v27, v28
+    v30: Number = foreign Data_Int__toNumber(v29)
+    v31: Int = 1
+    v120: Int = call Main.next(v0)
+    v32: Uniform = convert v120
+    v33: Int = convert v32
+    v121: Int = call Main.next(v33)
+    v34: Uniform = convert v121
     v35: Int = convert v34
-    v123: Int = call Main.next(v35)
-    v36: Uniform = convert v123
-    v37: Int = convert v36
-    v38: Int = 65536
-    v39: Int = integer.divide v37, v38
-    v40: Int = 1000
-    v41: Int = integer.modulo v39, v40
-    v42: Int = integer.add v33, v41
-    v43: Number = foreign Data_Int__toNumber(v42)
-    v44: Number = number.divide v32, v43
-    v45: Uniform = convert v44
-    return v45
+    v36: Int = 65536
+    v37: Int = integer.divide v35, v36
+    v38: Int = 1000
+    v39: Int = integer.modulo v37, v38
+    v40: Int = integer.add v31, v39
+    v41: Number = foreign Data_Int__toNumber(v40)
+    v42: Number = number.divide v30, v41
+    v43: Uniform = convert v42
+    return v43
   b5():
-    v85: Number = 1.0
-    jump b7(v85)
+    v83: Number = 1.0
+    jump b7(v83)
   b6():
-    v86: Number = -1.0
-    jump b7(v86)
-  b7(v84: Number):
-    v87: Int = 1103515245
-    v88: Int = integer.multiply v0, v87
-    v89: Int = 12345
-    v90: Int = integer.add v88, v89
-    v91: Int = 1103515245
-    v92: Int = integer.multiply v90, v91
-    v93: Int = 12345
-    v94: Int = integer.add v92, v93
-    v95: Int = 1103515245
-    v96: Int = integer.multiply v94, v95
-    v97: Int = 12345
-    v98: Int = integer.add v96, v97
-    v99: Int = 1103515245
-    v100: Int = integer.multiply v98, v99
-    v101: Int = 12345
-    v102: Int = integer.add v100, v101
-    v103: Int = 65536
-    v104: Int = integer.divide v102, v103
-    v105: Int = 400
-    v106: Int = integer.modulo v104, v105
-    v107: Int = 252
-    v108: Int = integer.subtract v106, v107
-    v109: Number = 4503599627370496.0
-    v110: Number = 4294967296.0
-    v111: Number = number.multiply v52, v110
-    v112: Number = number.add v109, v111
-    v113: Number = number.add v112, v65
-    v124: Number = call Main.scale(v108, v113)
-    v114: Uniform = convert v124
-    v115: Number = convert v114
-    v116: Number = number.multiply v84, v115
-    v117: Uniform = convert v116
-    return v117
+    v84: Number = -1.0
+    jump b7(v84)
+  b7(v82: Number):
+    v85: Int = 1103515245
+    v86: Int = integer.multiply v0, v85
+    v87: Int = 12345
+    v88: Int = integer.add v86, v87
+    v89: Int = 1103515245
+    v90: Int = integer.multiply v88, v89
+    v91: Int = 12345
+    v92: Int = integer.add v90, v91
+    v93: Int = 1103515245
+    v94: Int = integer.multiply v92, v93
+    v95: Int = 12345
+    v96: Int = integer.add v94, v95
+    v97: Int = 1103515245
+    v98: Int = integer.multiply v96, v97
+    v99: Int = 12345
+    v100: Int = integer.add v98, v99
+    v101: Int = 65536
+    v102: Int = integer.divide v100, v101
+    v103: Int = 400
+    v104: Int = integer.modulo v102, v103
+    v105: Int = 252
+    v106: Int = integer.subtract v104, v105
+    v107: Number = 4503599627370496.0
+    v108: Number = 4294967296.0
+    v109: Number = number.multiply v50, v108
+    v110: Number = number.add v107, v109
+    v111: Number = number.add v110, v63
+    v122: Number = call Main.scale(v106, v111)
+    v112: Uniform = convert v122
+    v113: Number = convert v112
+    v114: Number = number.multiply v82, v113
+    v115: Uniform = convert v114
+    return v115
 
 function Main.next(v0: Int) -> Int
   b0():
@@ -1028,6 +1026,13 @@ function Data.Maybe.Just$closure(v0: Heap, v1: Uniform) -> Uniform closure/1
     drop v0
     return v3
 
+function Main.below(v0: Int, v1: Int) -> Int
+  b0():
+    v2: Int = 65536
+    v3: Int = integer.divide v1, v2
+    v4: Int = integer.modulo v3, v0
+    return v4
+
 function Main.interesting$init() -> Uniform initializer
   b0():
     v0: Number = 0.0
@@ -1071,13 +1076,6 @@ function Main.interesting$init() -> Uniform initializer
     v38: Heap = array [v1, v3, v5, v7, v9, v11, v13, v15, v17, v19, v21, v23, v25, v27, v29, v31, v33, v35, v37]
     v39: Uniform = convert v38
     return v39
-
-function Main.below(v0: Int, v1: Int) -> Int
-  b0():
-    v2: Int = 65536
-    v3: Int = integer.divide v1, v2
-    v4: Int = integer.modulo v3, v0
-    return v4
 
 function Data.Maybe.maybe(v0: Number, v1: Heap) -> Uniform
   b0():

@@ -175,7 +175,11 @@ where
         let preferred = self.preferred;
         let normal = self.quote(value, &mut score, 0)?;
 
-        if self.built_record || score.updates || self.specialize_workers {
+        if self.built_record
+            || score.updates
+            || self.specialize_workers
+            || self.inspected_initializer
+        {
             self.preserve_initializers(id, &score.globals)?;
         }
 
@@ -340,7 +344,10 @@ where
                     | ExpressionKind::TrivialEvidence
                     | ExpressionKind::Literal { .. }
                     | ExpressionKind::Constructor { .. } => (),
-                    ExpressionKind::Construct { arguments, .. } if arguments.is_empty() => (),
+                    ExpressionKind::Array { elements }
+                    | ExpressionKind::Construct { arguments: elements, .. } => {
+                        values.extend(elements.iter().copied());
+                    }
                     ExpressionKind::Record { fields } => {
                         values.extend(fields.iter().map(|field| field.expression));
                     }

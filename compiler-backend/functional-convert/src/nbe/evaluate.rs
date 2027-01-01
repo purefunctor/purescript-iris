@@ -280,15 +280,15 @@ where
             ExpressionKind::Index { value, index } => {
                 let array = self.evaluate(environment, *value)?;
                 let index = self.evaluate(environment, *index)?;
-                if let (
-                    Value::Array { items: values },
-                    Value::Literal { literal: Literal::Integer(i), .. },
-                ) = (&self.values[array], &self.values[index])
-                    && self.stable(array)
-                    && let Some(element) = values.get(*i as usize)
+                if let Value::Literal { literal: Literal::Integer(i), .. } = &self.values[index]
+                    && let Some(items) = self.array_items(array)
+                    && let Some(&element) = items.get(*i as usize)
+                    && (matches!(self.values[array], Value::Array { .. })
+                        || matches!(self.values[element], Value::Literal { .. }))
                 {
-                    return Some(self.reduce(*element));
+                    return Some(self.reduce(element));
                 }
+
                 Value::Index { array, index }
             }
             ExpressionKind::Binary { operator, left, right } => {

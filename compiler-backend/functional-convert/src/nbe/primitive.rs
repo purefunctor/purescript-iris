@@ -354,6 +354,19 @@ where
     }
 
     pub fn unary(&mut self, operator: UnaryOperator, value: ValueId) -> ValueId {
+        if operator == UnaryOperator::ArrayLength
+            && self.propagate_facts
+            && let Value::Global { global } = &self.values[value]
+            && let Some((environment, root, hint)) = self.lookup(global)
+            && !matches!(hint, Some(InlineHint::Explicit(minimum)) if minimum > 0)
+            && let ExpressionKind::Array { elements } =
+                &self.storage(environment.module.as_deref())[root].kind
+        {
+            let literal = Literal::Integer(elements.len() as i64);
+            self.inspected_initializer = true;
+            return self.alloc_reduced(Value::Literal { literal, origin: self.call_origin });
+        }
+
         let result = match (operator, &self.values[value]) {
             (UnaryOperator::BooleanNot, Value::Literal { literal: Literal::Boolean(b), .. }) => {
                 Literal::Boolean(!b)
@@ -365,7 +378,7 @@ where
                 UnaryOperator::IntegerComplement,
                 Value::Literal { literal: Literal::Integer(i), .. },
             ) => Literal::Integer((!(*i as i32)).into()),
-            (UnaryOperator::ArrayLength, Value::Array { items }) if self.stable(value) => {
+            (UnaryOperator::ArrayLength, _) if let Some(items) = self.array_items(value) => {
                 Literal::Integer(items.len() as i64)
             }
             _ => return self.values.alloc(Value::Unary { operator, value }),

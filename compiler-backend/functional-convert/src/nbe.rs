@@ -341,6 +341,9 @@ struct Evaluator<'a, 'c, Q> {
     detached: &'a FxHashSet<LocalId>,
     new_detached: Vec<LocalId>,
     qualified: Vec<ValueId>,
+    arrays: FxHashMap<LocalId, ValueId>,
+    propagate_facts: bool,
+    inspected_initializer: bool,
 
     next: u32,
     fuel: Cell<usize>,
@@ -499,6 +502,9 @@ where
                 detached: &detached,
                 new_detached: Vec::new(),
                 qualified: Vec::new(),
+                arrays: FxHashMap::default(),
+                propagate_facts: true,
+                inspected_initializer: false,
 
                 next: context.next_local,
                 fuel: Cell::new(4096),
@@ -526,24 +532,36 @@ where
                 uses: &uses,
             };
 
+            let attempt = |values, specialize_workers| {
+                let mut evaluator = new_evaluator(true, values);
+                evaluator.specialize_workers = specialize_workers;
+                let mut normal = evaluator.normal_form(id, round == 0, generated, position);
+
+                if normal.is_none() && evaluator.inspected_initializer {
+                    evaluator = new_evaluator(true, evaluator.values);
+                    evaluator.specialize_workers = specialize_workers;
+                    evaluator.propagate_facts = false;
+                    normal = evaluator.normal_form(id, round == 0, generated, position);
+                }
+
+                (evaluator, normal)
+            };
+
             values.clear();
-            let mut evaluator = new_evaluator(true, values);
-            let mut normal = evaluator.normal_form(id, round == 0, generated, position);
+            let (mut evaluator, mut normal) = attempt(values, false);
 
             if normal.is_none() && evaluator.expanded_match {
                 evaluator.values.clear();
                 evaluator = new_evaluator(false, evaluator.values);
+                evaluator.propagate_facts = false;
                 normal = evaluator.normal_form(id, round == 0, generated, position);
             }
 
             if evaluator.forced && round == 0 {
-                let mut worker = new_evaluator(true, evaluator.values);
-                worker.specialize_workers = true;
-                if let Some(result) = worker.normal_form(id, true, generated, position)
-                    && worker.merged_worker
-                {
+                let (worker, result) = attempt(evaluator.values, true);
+                if result.is_some() && worker.merged_worker {
                     evaluator = worker;
-                    normal = Some(result);
+                    normal = result;
                 } else {
                     evaluator.values = worker.values;
                 }
@@ -714,7 +732,7 @@ where
         module
     }
 
-    fn definition(&mut self, global: &Global, arity: usize) -> Option<(Environment, ExpressionId)> {
+    fn lookup(&self, global: &Global) -> Option<(Environment, ExpressionId, Option<InlineHint>)> {
         let id = global.id;
         let module =
             if file(id) == self.context.file_id { None } else { Some(self.module(file(id))?) };
@@ -734,13 +752,19 @@ where
             None => directives.local.get(&id).copied(),
         };
 
+        Some((Environment { module, bindings: vec![], unfolded: true }, root, hint))
+    }
+
+    fn definition(&mut self, global: &Global, arity: usize) -> Option<(Environment, ExpressionId)> {
+        let (environment, root, hint) = self.lookup(global)?;
+
         match hint {
             Some(InlineHint::Explicit(minimum)) if arity < minimum => return None,
             Some(InlineHint::Explicit(_)) => self.forced = true,
             _ if self.specialize_workers
                 && arity > 0
                 && !matches!(
-                    self.storage(module.as_deref())[root].kind,
+                    self.storage(environment.module.as_deref())[root].kind,
                     ExpressionKind::Global { .. }
                 ) =>
             {
@@ -750,7 +774,7 @@ where
             _ => (),
         }
 
-        Some((Environment { module, bindings: vec![], unfolded: true }, root))
+        Some((environment, root))
     }
 
     fn methods(&mut self, global: &Global, arguments: &[ValueId], value: ValueId) -> ValueId {
@@ -1177,9 +1201,24 @@ where
         lets: &mut Vec<LocalBinding>,
     ) -> Option<ValueId> {
         let parameter = self.fresh(name.into(), representation)?;
+        if matches!(self.values[value], Value::Array { .. }) {
+            self.arrays.insert(parameter.id, value);
+        }
+
         lets.push(LocalBinding { parameter: Parameter::clone(&parameter), value, origin });
 
         Some(self.values.alloc(Value::Local { parameter, origin: None }))
+    }
+
+    fn array_items(&self, value: ValueId) -> Option<&[ValueId]> {
+        let known = match &self.values[value] {
+            Value::Local { parameter, .. } => *self.arrays.get(&parameter.id)?,
+            Value::Array { .. } if self.stable(value) => value,
+            _ => return None,
+        };
+
+        let Value::Array { items } = &self.values[known] else { return None };
+        Some(items)
     }
 
     fn wrap(&mut self, lets: Vec<LocalBinding>, body: ValueId) -> ValueId {
