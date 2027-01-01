@@ -1,0 +1,17 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Terms
+Label :: Prim.Int -> Main.Label
+rendered :: Prim.Array Prim.String
+dynamic :: (Prim.Int -> Prim.Int) -> Prim.String
+discard :: (Prim.Int -> Prim.Int) -> Prim.String
+
+Types
+Label :: Prim.Type
+
+Instances
+instance Data.Show.Show Main.Label
+
+Roles
+Label = []
