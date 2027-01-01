@@ -2,6 +2,7 @@ module Main where
 
 import Prelude
 
+import Data.Foldable (product, sum)
 import Override (less)
 import Strict as Strict
 
@@ -61,3 +62,9 @@ genericLoop f limit i = Strict.whenGeneric identity (i < limit) f \_ -> genericL
 
 ordered :: (Int -> Boolean) -> Boolean
 ordered f = Strict.ordered f
+
+total :: (Int -> Int) -> Int
+total read = sum [ read 7, read 2, read 3 ]
+
+multiply :: Array Int -> Int
+multiply = product

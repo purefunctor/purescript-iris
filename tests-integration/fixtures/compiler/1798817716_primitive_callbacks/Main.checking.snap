@@ -19,6 +19,8 @@ addLoop :: Prim.Int -> Prim.Int -> Prim.Int
 bothLoop :: Prim.Int -> Prim.Int -> Prim.Int
 genericLoop :: (Data.Unit.Unit -> Prim.Boolean) -> Prim.Int -> Prim.Int -> Prim.Int
 ordered :: (Prim.Int -> Prim.Boolean) -> Prim.Boolean
+total :: (Prim.Int -> Prim.Int) -> Prim.Int
+multiply :: Prim.Array Prim.Int -> Prim.Int
 
 Types
 Reverse :: Prim.Type
