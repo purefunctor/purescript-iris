@@ -1,13 +1,14 @@
 import "../Control.Category/index.js";
 import * as Data_Eq from "../Data.Eq/index.js";
-import * as Data_Foldable from "../Data.Foldable/index.js";
+import "../Data.Foldable/index.js";
 import "../Data.HeytingAlgebra/index.js";
 import * as Data_Ord from "../Data.Ord/index.js";
-import * as Data_Semiring from "../Data.Semiring/index.js";
+import "../Data.Semiring/index.js";
 import * as Override from "../Override/index.js";
 import "../Strict/index.js";
 import * as Data_Unit from "../Data.Unit/index.js";
 import * as Opaque from "../Opaque/index.js";
+import { foldlArray as Data_Foldable_foldlArray } from "../Data.Foldable/foreign.js";
 export function directions(op) {
   return (x) => {
     return (y) => {
@@ -121,7 +122,7 @@ export function ordered(f) {
   return left && right;
 }
 export function total(read) {
-  return Data_Foldable.sum(Data_Foldable.foldableArray)(Data_Semiring.semiringInt)([
+  return Data_Foldable_foldlArray((left) => (right) => left + right | 0)(0 | 0)([
     read(7 | 0),
     read(2 | 0),
     read(3 | 0)
@@ -159,4 +160,4 @@ export const either = [
   true,
   false
 ];
-export const multiply = Data_Foldable.product(Data_Foldable.foldableArray)(Data_Semiring.semiringInt);
+export const multiply = /* @__PURE__ */ Data_Foldable_foldlArray((left) => (right) => /* @__PURE__ */ Math.imul(left, right))(1 | 0);
