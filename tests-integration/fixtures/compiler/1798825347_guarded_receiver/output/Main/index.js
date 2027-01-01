@@ -319,3 +319,56 @@ export function consecutiveGuards(row) {
     return 0 | 0;
   })(true);
 }
+export function patternFallback(i) {
+  return (active) => {
+    return (row) => {
+      if (i === (0 | 0)) {
+        const n = i;
+        if (active) {
+          return n;
+        }
+      }
+      const run = row.run;
+      return run(7 | 0);
+    };
+  };
+}
+export function booleanFallback(i) {
+  return (a) => {
+    return (b) => {
+      return (row) => {
+        if (i === (0 | 0)) {
+          if (a) {
+            if (b) {
+              return 1 | 0;
+            }
+          }
+        }
+        const run = row.run;
+        return run(7 | 0);
+      };
+    };
+  };
+}
+export function interveningGuard(i) {
+  return (a) => {
+    return (b) => {
+      return (row) => {
+        if (i === (0 | 0)) {
+          const n = i;
+          if (a) {
+            return n;
+          }
+          if (b) {
+            return 1 | 0;
+          }
+        }
+        const run = row.run;
+        return run(7 | 0);
+      };
+    };
+  };
+}
+export function operandMethod(row) {
+  return (1 | 0) + row.run(7 | 0) | 0;
+}

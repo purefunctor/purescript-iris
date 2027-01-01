@@ -59,6 +59,10 @@ afterGuard :: Prim.Int -> Prim.Boolean -> Main.Row -> Prim.Int
 falseArgument :: Main.Row -> Prim.Int
 foldedGuard :: Main.Row -> Prim.Int
 consecutiveGuards :: Main.Row -> Prim.Int
+patternFallback :: Prim.Int -> Prim.Boolean -> Main.Row -> Prim.Int
+booleanFallback :: Prim.Int -> Prim.Boolean -> Prim.Boolean -> Main.Row -> Prim.Int
+interveningGuard :: Prim.Int -> Prim.Boolean -> Prim.Boolean -> Main.Row -> Prim.Int
+operandMethod :: Main.Row -> Prim.Int
 
 Types
 Row :: Prim.Type

@@ -273,3 +273,22 @@ consecutiveGuards row =
   (\b -> case 1 of
     _ | b, b, n <- 7 -> (\run -> run n) row.run
     _ -> 0) true
+
+patternFallback :: Int -> Boolean -> Row -> Int
+patternFallback i active row = case i of
+  0 | n <- i, active -> n
+  _ -> (\run -> run 7) row.run
+
+booleanFallback :: Int -> Boolean -> Boolean -> Row -> Int
+booleanFallback i a b row = case i of
+  0 | a, b -> 1
+  _ -> (\run -> run 7) row.run
+
+interveningGuard :: Int -> Boolean -> Boolean -> Row -> Int
+interveningGuard i a b row = case i of
+  0 | n <- i, a -> n
+    | b -> 1
+  _ -> (\run -> run 7) row.run
+
+operandMethod :: Row -> Int
+operandMethod row = 1 + ((\b -> (\run -> run 7) (if b then row.run else row.other)) true)
