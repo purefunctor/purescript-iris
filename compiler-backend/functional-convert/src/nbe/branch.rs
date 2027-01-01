@@ -97,7 +97,7 @@ where
             PatternKind::Wildcard => Match::Ignore,
             PatternKind::Literal(literal) => Match::Literal(Literal::clone(literal)),
             PatternKind::Constructor { global, arguments } => {
-                self.visible(global)?;
+                self.visible(global.id)?;
                 let arguments = arguments
                     .iter()
                     .map(|pattern| self.reflect_pattern(storage, bindings, *pattern, depth + 1));

@@ -81,7 +81,7 @@ where
             }
         } else if let Value::Global { global } = &self.values[function]
             && direct_projection(storage, head)
-            && self.changes_receiver(global, Receiver::Record)
+            && self.changes_receiver(global.id, Receiver::Record)
         {
             return None;
         }

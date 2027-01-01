@@ -311,7 +311,7 @@ where
         )
     }
 
-    fn preserve_initializers(&self, id: ExpressionId, globals: &[GlobalId]) -> Option<()> {
+    fn preserve_initializers(&mut self, id: ExpressionId, globals: &[GlobalId]) -> Option<()> {
         let mut seen = FxHashSet::default();
         let mut expressions = ExpressionReachability::default();
         let mut visit = |storage: &Storage, root, pending: &mut Vec<_>| {
@@ -332,15 +332,8 @@ where
                 continue;
             }
 
-            let module =
-                if file(id) == self.context.file_id { None } else { Some(self.module(file(id))?) };
-            let (declarations, storage) = match &module {
-                Some(module) => (module.declarations.as_ref(), &module.storage),
-                None => (self.definitions.local, &self.context.storage),
-            };
-
-            let index = *self.definitions.indices.borrow().get(&id)?;
-            let declaration = declarations.get(index)?;
+            let (declaration, module) = self.definitions.resolve(self.context, id)?;
+            let storage = module.map_or(&self.context.storage, |module| &module.storage);
             let root = match declaration.kind {
                 DeclarationKind::Value(root) => root,
                 _ if arity == 0 => continue,
@@ -403,8 +396,7 @@ where
             return None;
         }
 
-        let index = *self.definitions.indices.borrow().get(&global.id)?;
-        let declaration = self.definitions.local.get(index)?;
+        let declaration = self.definitions.local_declaration(global.id)?;
         let DeclarationKind::Value(value) = declaration.kind else { return None };
         let removed = !declaration.exported
             && matches!(storage[value].kind, ExpressionKind::Abstraction { .. })
