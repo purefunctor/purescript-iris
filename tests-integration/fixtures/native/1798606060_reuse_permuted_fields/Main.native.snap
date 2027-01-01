@@ -10,43 +10,31 @@ function Main.main() -> Uniform
     v0: Int = 1
     v1: Uniform = call Main.build(v0)
     v2: Heap = convert v1
-    v25: Int = call Main.update(v2)
-    v3: Uniform = convert v25
+    v19: Int = call Main.update(v2)
+    v3: Uniform = convert v19
     v4: Int = convert v3
     v5: Heap = foreign Data_Show__showIntImpl(v4)
     v6: Uniform = foreign Effect_Console__log(v5) unwind [v5]
     drop v5
     drop v6
-    v7: Int = 12132
-    v8: Heap = foreign Data_Show__showIntImpl(v7)
-    v9: Uniform = foreign Effect_Console__log(v8) unwind [v8]
+    v7: Heap = constant 0
+    v8: Uniform = foreign Effect_Console__log(v7)
     drop v8
-    drop v9
-    v10: Int = 1823
-    v11: Heap = foreign Data_Show__showIntImpl(v10)
-    v12: Uniform = foreign Effect_Console__log(v11) unwind [v11]
-    drop v11
+    v9: Heap = constant 1
+    v10: Uniform = foreign Effect_Console__log(v9)
+    drop v10
+    v11: Heap = constant 2
+    v12: Uniform = foreign Effect_Console__log(v11)
     drop v12
-    v13: Int = 1656
-    v14: Heap = foreign Data_Show__showIntImpl(v13)
-    v15: Uniform = foreign Effect_Console__log(v14) unwind [v14]
+    v13: Heap = constant 3
+    v14: Uniform = foreign Effect_Console__log(v13)
     drop v14
-    drop v15
-    v16: Int = 15465
-    v17: Heap = foreign Data_Show__showIntImpl(v16)
-    v18: Uniform = foreign Effect_Console__log(v17) unwind [v17]
-    drop v17
-    drop v18
-    v19: Int = 1956
-    v20: Heap = foreign Data_Show__showIntImpl(v19)
-    v21: Uniform = foreign Effect_Console__log(v20) unwind [v20]
-    drop v20
-    drop v21
-    v22: Int = 456
-    v23: Heap = foreign Data_Show__showIntImpl(v22)
-    v24: Uniform = foreign Effect_Console__log(v23) unwind [v23]
-    drop v23
-    return v24
+    v15: Heap = constant 4
+    v16: Uniform = foreign Effect_Console__log(v15)
+    drop v16
+    v17: Heap = constant 5
+    v18: Uniform = foreign Effect_Console__log(v17)
+    return v18
 
 function Main.build(v0: Int) -> Uniform
   b0():
@@ -213,4 +201,4 @@ function Main.encode(v0: Heap) -> Int
 456
 
 -- statistics
-allocations=11 reuses=1 peak_bytes=80 immortal_bytes=0 live_bytes=0 live_objects=0
+allocations=5 reuses=1 peak_bytes=80 immortal_bytes=0 live_bytes=0 live_objects=0

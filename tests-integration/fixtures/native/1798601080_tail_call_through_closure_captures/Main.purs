@@ -1,4 +1,5 @@
 -- @inline export next never
+-- @inline Data.Show.showIntImpl never
 module Main where
 
 import Prelude

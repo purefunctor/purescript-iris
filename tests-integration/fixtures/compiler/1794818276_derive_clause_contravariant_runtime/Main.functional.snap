@@ -4,16 +4,16 @@ source: tests-integration/src/fixtures.rs
 @export instance contravariantPredicate = {
   cmap:
     \function%0:Heap value%1:Heap ->
-      \argument%17:Uniform -> value%1:Heap (function%0:Heap argument%17:Uniform)
+      \argument%16:Uniform -> value%1:Heap (function%0:Heap argument%16:Uniform)
 }
 
 @export instance profunctorTransform = {
   dimap:
     \firstFunction%4:Heap secondFunction%5:Heap value%6:Heap ->
-      \argument%16:Uniform ->
-        secondFunction%5:Heap (value%6:Heap (firstFunction%4:Heap argument%16:Uniform))
+      \argument%15:Uniform ->
+        secondFunction%5:Heap (value%6:Heap (firstFunction%4:Heap argument%15:Uniform))
 }
 
 @export predicate = true
 
-@export transformed = string.append (showIntImpl 11) "!"
+@export transformed = "11!"

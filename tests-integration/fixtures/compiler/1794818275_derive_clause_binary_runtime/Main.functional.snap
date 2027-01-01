@@ -71,7 +71,7 @@ source: tests-integration/src/fixtures.rs
 
 @export mapped = true
 
-@export folded = string.append (showIntImpl 3) "right"
+@export folded = "3right"
 
 @export traversed = eq (eqMaybe eqPairIntStringDict)
   (bitraverse bitraversablePair applicativeMaybe

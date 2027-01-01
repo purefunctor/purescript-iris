@@ -1,8 +1,8 @@
 ---
 source: tests-integration/src/fixtures.rs
 ---
-@export once = showIntImpl 1
+@export once = "1"
 
-@export twice = string.append (showIntImpl 1) "true"
+@export twice = "1true"
 
 @export explicit = 3

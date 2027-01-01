@@ -5,13 +5,13 @@ source: tests-integration/src/fixtures.rs
   show: \n%0:Unboxed(Int) -> string.append "#" (showIntImpl n%0:Unboxed(Int))
 }
 
-@export rendered = [showIntImpl 42,
-  showNumberImpl 42.0,
+@export rendered = ["42",
+  "42.0",
   showNumberImpl 1.25,
-  showCharImpl 'π',
-  showStringImpl "hi",
+  "'π'",
+  "\"hi\"",
   showStringImpl "\x0000013",
-  showArrayImpl showStringImpl ["one", "two"],
+  "[\"one\",\"two\"]",
   show (showArray showLabel) [7, 8],
   opaque]
 

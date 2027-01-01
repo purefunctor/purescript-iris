@@ -110,39 +110,11 @@ function Main.main() -> Uniform
     drop v74
     drop v75
     v76: Heap = constant 29
-    v77: Heap = constant 30
-    v78: Int = 5
-    v79: Heap = foreign Data_Show__showIntImpl(v78)
-    v80: Heap = string.append v77, v79
-    drop v79
-    v81: Heap = string.append v76, v80
-    drop v80
-    v82: Uniform = foreign Effect_Console__log(v81) unwind [v81]
-    drop v81
-    drop v82
-    v83: Heap = constant 5
-    v84: Heap = constant 6
-    v85: Heap = constant 19
-    v86: Heap = constant 8
-    v87: Int = 2
-    v88: Heap = foreign Data_Show__showIntImpl(v87)
-    v89: Heap = constant 6
-    v90: Heap = string.append v88, v89
-    drop v88
-    v91: Heap = string.append v86, v90
-    drop v90
-    v92: Heap = string.append v85, v91
-    drop v91
-    v93: Heap = string.append v84, v92
-    drop v92
-    v94: Heap = constant 9
-    v95: Heap = string.append v93, v94
-    drop v93
-    v96: Heap = string.append v83, v95
-    drop v95
-    v97: Uniform = foreign Effect_Console__log(v96) unwind [v96]
-    drop v96
-    return v97
+    v77: Uniform = foreign Effect_Console__log(v76)
+    drop v77
+    v78: Heap = constant 30
+    v79: Uniform = foreign Effect_Console__log(v78)
+    return v79
 
 function Main.extended$init() -> Uniform initializer
   b0():
@@ -520,4 +492,4 @@ truefalse5
 { b: 2 }
 
 -- statistics
-allocations=112 reuses=0 peak_bytes=168 immortal_bytes=88 live_bytes=0 live_objects=0
+allocations=102 reuses=0 peak_bytes=168 immortal_bytes=88 live_bytes=0 live_objects=0
