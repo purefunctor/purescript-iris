@@ -289,14 +289,15 @@ where
                 self.quote_all([value], score, depth)?;
                 1
             }
-            Value::Branch { condition, then, else_ } => {
-                self.quote_all([condition, then, else_], score, depth)?;
+            Value::Branch { condition, .. } => {
+                *condition = self.quote(*condition, score, depth)?;
+                self.quote_all(normal.branches()?, score, depth)?;
                 2
             }
             Value::Case { scrutinees, arms } => {
                 let size = case_cost(arms.len());
-                let bodies = arms.iter_mut().map(|(_, body, _)| body);
-                self.quote_all(scrutinees.iter_mut().chain(bodies), score, depth)?;
+                self.quote_all(scrutinees, score, depth)?;
+                self.quote_all(normal.branches()?, score, depth)?;
                 size
             }
             Value::Pure { value } => {
