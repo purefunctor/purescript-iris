@@ -7,11 +7,11 @@ use functional::tree::{
     PatternKind, RecordUpdate, Representation, Storage, SynthesizedEvidence, UnaryOperator,
 };
 
-use crate::nbe::apply::Spine;
-use crate::nbe::receiver::{
+use crate::normalize::apply::Spine;
+use crate::normalize::receiver::{
     Receiver, direct_projection, direct_target, is_record_projection, substitutable_projection,
 };
-use crate::nbe::{
+use crate::normalize::{
     Environment, Evaluator, InlineHint, KnownTerm, Lambda, LocalBinding, Scratch, Strategy, Value,
     ValueId, file, known, result,
 };

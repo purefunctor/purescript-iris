@@ -7,7 +7,7 @@ use functional::tree::{
 };
 use la_arena::Arena;
 
-use crate::nbe::{Context, ConversionResult, Lambda, Value, ValueId, file};
+use crate::normalize::{Context, ConversionResult, Lambda, Value, ValueId, file};
 
 pub fn emit<Q>(
     context: &mut Context<'_, Q>,

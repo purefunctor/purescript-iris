@@ -33,10 +33,10 @@ use smol_str::SmolStr;
 
 use crate::inline::Directives;
 use crate::known::KnownTerm;
-use crate::nbe::branch::Match;
-use crate::nbe::definitions::Definitions;
-use crate::nbe::emit::emit;
-use crate::nbe::policy::{Expansion, Specialization};
+use crate::normalize::branch::Match;
+use crate::normalize::definitions::Definitions;
+use crate::normalize::emit::emit;
+use crate::normalize::policy::{Expansion, Specialization};
 use crate::{Context, ConversionResult};
 
 type ValueId = Idx<Value>;
@@ -429,7 +429,7 @@ struct PendingExpression {
     callee: bool,
 }
 
-pub fn normalize<Q>(
+pub fn declarations<Q>(
     context: &mut Context<'_, Q>,
     declarations: &[Declaration],
     directives: &Directives<'_>,

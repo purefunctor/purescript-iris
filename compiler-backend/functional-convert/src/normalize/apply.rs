@@ -4,8 +4,8 @@ use functional::tree::{
     BinaryOperator, ExpressionKind, Global, Origin, Parameter, PatternKind, Representation, Storage,
 };
 
-use crate::nbe::receiver::{Receiver, is_record_projection};
-use crate::nbe::{
+use crate::normalize::receiver::{Receiver, is_record_projection};
+use crate::normalize::{
     Environment, Evaluator, InlineHint, KnownTerm, Lambda, LocalBinding, Strategy, Value, ValueId,
     file, known,
 };

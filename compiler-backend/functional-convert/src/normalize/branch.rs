@@ -9,9 +9,9 @@ use la_arena::Arena;
 use smol_str::SmolStr;
 
 use crate::inline::call;
-use crate::nbe::apply::Spine;
-use crate::nbe::policy::Specialization;
-use crate::nbe::{
+use crate::normalize::apply::Spine;
+use crate::normalize::policy::Specialization;
+use crate::normalize::{
     Context, ConversionResult, Environment, Evaluator, KnownTerm, Lambda, Scratch, Value, ValueId,
     file, known, protect,
 };

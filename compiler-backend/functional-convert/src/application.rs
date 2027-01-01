@@ -14,7 +14,7 @@ use itertools::Itertools;
 use smol_str::SmolStr;
 
 use crate::known::{KnownInstance, KnownTerm};
-use crate::nbe::direct_projection;
+use crate::normalize::direct_projection;
 use crate::{Context, ConversionResult};
 
 mod builder;

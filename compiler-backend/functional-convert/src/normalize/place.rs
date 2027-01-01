@@ -1,8 +1,8 @@
 use functional::tree::{BinaryOperator, ExpressionKind};
 
-use crate::nbe::policy::Cost;
-use crate::nbe::receiver::is_record_projection;
-use crate::nbe::{Evaluator, LocalBinding, Value, ValueId, file};
+use crate::normalize::policy::Cost;
+use crate::normalize::receiver::is_record_projection;
+use crate::normalize::{Evaluator, LocalBinding, Value, ValueId, file};
 
 enum Placement {
     Substitute(ValueId),

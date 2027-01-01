@@ -6,8 +6,8 @@ use functional::tree::{
 use rustc_hash::FxHashSet;
 
 use crate::inline::call;
-use crate::nbe::worker::tail_worker;
-use crate::nbe::{
+use crate::normalize::worker::tail_worker;
+use crate::normalize::{
     Candidate, Environment, Evaluator, Lambda, LocalBinding, Observations, PendingExpression,
     Progress, Strategy, Value, ValueId, file, result,
 };

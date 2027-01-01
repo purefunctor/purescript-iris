@@ -10,7 +10,7 @@ mod evidence;
 mod expression;
 mod inline;
 mod known;
-mod nbe;
+mod normalize;
 mod representation;
 mod stylex;
 
@@ -249,7 +249,8 @@ where
     let runtime_imports = runtime_imports.filter_map(|&id| inline::imported(id, context.file_id));
     let runtime_imports = runtime_imports.collect::<FxHashSet<_>>();
 
-    let foreign_references = nbe::normalize(&mut context, &declarations, &directives, &closures)?;
+    let foreign_references =
+        normalize::declarations(&mut context, &declarations, &directives, &closures)?;
     let inline = inline::closed_workers(&mut context, &mut declarations, &directives.exports)?;
     arity::optimize(
         &mut context.storage,
