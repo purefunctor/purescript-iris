@@ -1,5 +1,5 @@
 -- @inline export count arity=1
-module Main (nested, after, guarded, seeded) where
+module Main (nested, after, guarded, seeded, alias) where
 
 import Prelude
 
@@ -37,3 +37,8 @@ guarded next limit = count (Stream step) 0
 seeded :: Int -> Int -> Int
 seeded limit = count (Stream \i done yield ->
   if i >= limit then done unit else yield (i + 1))
+
+alias :: Int -> Int
+alias limit =
+  let less = (<)
+  in count (Stream \i done yield -> if less i limit then yield (i + 1) else done unit) 0

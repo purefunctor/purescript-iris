@@ -47,3 +47,14 @@ seeded = \limit ->
   count
     (Stream \i done yield ->
       if greaterThanOrEq {ordInt} i limit then done unit else yield (add {semiringInt} i 1))
+
+alias :: Prim.Int -> Prim.Int
+alias = \limit ->
+  let
+    less :: forall t0. Data.Ord.Ord t0 => t0 -> t0 -> Prim.Boolean
+    less = lessThan
+  in
+    count
+      (Stream \i done yield ->
+        if less {ordInt} i limit then yield (add {semiringInt} i 1) else done unit)
+      0
