@@ -23,6 +23,22 @@ export function different(a) {
     return [Data_Eq.notEq(Data_Eq.eqNumber)(a)(b)];
   };
 }
+export function atLeast(x) {
+  return (y) => {
+    return x >= y;
+  };
+}
+export function between(f) {
+  return (x) => {
+    const over = Data_Ord.greaterThan(Data_Ord.ordInt)(f(1 | 0));
+    return [over(x), over(3 | 0)];
+  };
+}
+export function extrema(x) {
+  return (y) => {
+    return [x < y ? y : x, x <= y ? x : y];
+  };
+}
 export const less = (() => {
   const op = /* @__PURE__ */ Data_Ord.lessThan(Data_Ord.ordInt);
   return [op(3 | 0)(7 | 0), op(7 | 0)(3 | 0)];
