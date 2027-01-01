@@ -16,6 +16,9 @@ export function multiply(left) {
     return left * right | 0;
   };
 }
+export function groupedProduct(x) {
+  return (x * (3 | 0) | 0) * (1431655765 | 0) | 0;
+}
 export function numberEqual(left) {
   return (right) => {
     return left === right;
