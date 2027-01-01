@@ -389,8 +389,7 @@ export function tupleFallback(i) {
         }
       }
       if ($scrutinee.tag === "Tuple") {
-        const run = row.run;
-        return run($scrutinee._2);
+        return row.run($scrutinee._2);
       }
       throw $runtime.patternFailure();
     };
@@ -418,10 +417,10 @@ export function afterStatement(i) {
     if (i === (0 | 0)) {
       return 1 | 0;
     }
-    return row.run(7 | 0);
+    const callback = row.run;
+    return callback(7 | 0);
   };
 }
 export function caseArgument(row) {
-  const run = row.run;
-  return run(7 | 0);
+  return row.run(7 | 0);
 }

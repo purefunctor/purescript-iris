@@ -11,53 +11,53 @@ source: tests-integration/src/fixtures.rs
 
 @export folded = \row%8:Heap ->
   let
-    callback%299:Heap = row%8:Heap.run
-  in callback%299:Heap 7
+    callback%300:Heap = row%8:Heap.run
+  in callback%300:Heap 7
 
 @export selected = \row%11:Heap ->
   let
-    result%298:Uniform = row%11:Heap.run
-  in result%298:Uniform 7
+    result%299:Uniform = row%11:Heap.run
+  in result%299:Uniform 7
 
 @export later = \row%15:Heap ->
   let
-    result%297:Uniform = row%15:Heap.other
-  in result%297:Uniform 7
+    result%298:Uniform = row%15:Heap.other
+  in result%298:Uniform 7
 
 @export matched = \row%18:Heap ->
   let
-    callback%296:Heap = row%18:Heap.run
-  in callback%296:Heap 7
+    callback%297:Heap = row%18:Heap.run
+  in callback%297:Heap 7
 
 @export nested = \b%21:Unboxed(Boolean) row%22:Heap ->
   let
-    run%295:Heap = row%22:Heap.run
-  in if b%21:Unboxed(Boolean) then { call: run%295:Heap }.call 7 else run%295:Heap 7
+    run%296:Heap = row%22:Heap.run
+  in if b%21:Unboxed(Boolean) then { call: run%296:Heap }.call 7 else run%296:Heap 7
 
 @export named = \row%25:Heap ->
   let
-    callback%294:Heap = row%25:Heap.run
-  in callback%294:Heap 7
+    callback%295:Heap = row%25:Heap.run
+  in callback%295:Heap 7
 
 @export curried = \row%28:Heap ->
   let
-    callback%293:Heap = row%28:Heap.run
-  in callback%293:Heap 7
+    callback%294:Heap = row%28:Heap.run
+  in callback%294:Heap 7
 
 @export passed = \row%31:Heap ->
   let
-    callback%292:Heap = row%31:Heap.run
-  in callback%292:Heap 7
+    callback%293:Heap = row%31:Heap.run
+  in callback%293:Heap 7
 
 @export unpacked = \row%34:Heap ->
   let
-    callback%291:Heap = row%34:Heap.run
-  in callback%291:Heap 7
+    callback%292:Heap = row%34:Heap.run
+  in callback%292:Heap 7
 
 @export projected = \row%37:Heap ->
   let
-    callback%290:Heap = row%37:Heap.run
-  in callback%290:Heap 7
+    callback%291:Heap = row%37:Heap.run
+  in callback%291:Heap 7
 
 @export aliased = \row%40:Heap -> row%40:Heap.run 7
 
@@ -67,8 +67,8 @@ source: tests-integration/src/fixtures.rs
 
 @export destructured = \row%47:Heap ->
   let
-    callback%289:Heap = row%47:Heap.run
-  in callback%289:Heap 7
+    callback%290:Heap = row%47:Heap.run
+  in callback%290:Heap 7
 
 @export multiple = \row%52:Heap -> row%52:Heap.run 7
 
@@ -82,94 +82,94 @@ source: tests-integration/src/fixtures.rs
 
 @export namedLiteral = \row%67:Heap ->
   let
-    callback%286:Heap = row%67:Heap.run
-  in callback%286:Heap 7
+    callback%287:Heap = row%67:Heap.run
+  in callback%287:Heap 7
 
 @export curriedMethod = \row%73:Heap ->
   let
-    run%285:Heap = row%73:Heap.run
-  in run%285:Heap 7
+    run%286:Heap = row%73:Heap.run
+  in run%286:Heap 7
 
 @export nestedMethod = \row%76:Heap ->
   integer.add 1 (let
-    run%284:Heap = row%76:Heap.run
-  in run%284:Heap 7)
+    run%285:Heap = row%76:Heap.run
+  in run%285:Heap 7)
 
 @export branchMethod = \flag%78:Unboxed(Boolean) row%80:Heap ->
   if flag%78:Unboxed(Boolean)
     then row%80:Heap.run 7
     else let
-      run%283:Heap = row%80:Heap.run
-    in run%283:Heap 8
+      run%284:Heap = row%80:Heap.run
+    in run%284:Heap 8
 
 @export caseMethod = \input%83:Heap row%86:Heap ->
   case input%83:Heap of
-    Just x%279:Unboxed(Int) ->
-      row%86:Heap.run x%279:Unboxed(Int)
+    Just x%280:Unboxed(Int) ->
+      row%86:Heap.run x%280:Unboxed(Int)
     _ ->
       let
-        run%281:Heap = row%86:Heap.run
-      in run%281:Heap 8
+        run%282:Heap = row%86:Heap.run
+      in run%282:Heap 8
 
 @export aliasMethod = \row%91:Heap -> row%91:Heap.run 7
 
 @export strictMethod = \f%96:Heap row%95:Heap ->
   let
-    x%276:Unboxed(Int) = f%96:Heap 7
+    x%277:Unboxed(Int) = f%96:Heap 7
   in let
-    run%277:Heap = row%95:Heap.run
-  in run%277:Heap x%276:Unboxed(Int)
+    run%278:Heap = row%95:Heap.run
+  in run%278:Heap x%277:Unboxed(Int)
 
 @export productMethod = \f%98:Heap row%101:Heap ->
   case Tuple (f%98:Heap 7) 0 of
-    Tuple x%274:Unboxed(Int) _ ->
+    Tuple x%275:Unboxed(Int) _ ->
       let
-        run%275:Heap = row%101:Heap.run
-      in run%275:Heap x%274:Unboxed(Int)
+        run%276:Heap = row%101:Heap.run
+      in run%276:Heap x%275:Unboxed(Int)
 
 @export guardMethod = \f%104:Heap row%107:Heap ->
   let
-    value%272:Uniform = f%104:Heap 7
+    value%273:Uniform = f%104:Heap 7
   in let
-    run%273:Heap = row%107:Heap.run
-  in run%273:Heap value%272:Uniform
+    run%274:Heap = row%107:Heap.run
+  in run%274:Heap value%273:Uniform
 
 @export helperMethod = \row%111:Heap ->
   let
-    run%271:Heap = row%111:Heap.run
-  in run%271:Heap 8
+    run%272:Heap = row%111:Heap.run
+  in run%272:Heap 8
 
 @export negativeMethod = \row%116:Heap ->
   let
-    run%270:Heap = row%116:Heap.run
-  in run%270:Heap -7
+    run%271:Heap = row%116:Heap.run
+  in run%271:Heap -7
 
 @export directMethod = \f%120:Heap row%119:Heap ->
   let
-    x%268:Unboxed(Int) = f%120:Heap 7
+    x%269:Unboxed(Int) = f%120:Heap 7
   in let
-    run%269:Heap = row%119:Heap.run
-  in run%269:Heap x%268:Unboxed(Int)
+    run%270:Heap = row%119:Heap.run
+  in run%270:Heap x%269:Unboxed(Int)
 
 @export projectedMethod = \input%125:Heap row%124:Heap ->
   let
-    x%266:Unboxed(Int) = input%125:Heap.x
-  in row%124:Heap.run x%266:Unboxed(Int)
+    x%267:Unboxed(Int) = input%125:Heap.x
+  in row%124:Heap.run x%267:Unboxed(Int)
 
 @export innerMethod = \flag%127:Unboxed(Boolean) row%129:Heap ->
   integer.add 1 (if flag%127:Unboxed(Boolean) then row%129:Heap.run 7 else 0)
 
 @export constantMethod = \row%132:Heap ->
   integer.add 1 (let
-    run%264:Heap = row%132:Heap.run
-  in run%264:Heap 7)
+    run%265:Heap = row%132:Heap.run
+  in run%265:Heap 7)
 
 @export flipped = \f%135:Heap row%133:Heap -> row%133:Heap.run (f%135:Heap 7)
 
 @export indirect = \row%137:Heap ->
   let
-    run%262:Heap = row%137:Heap.run
-  in run%262:Heap 7
+    run%263:Heap = row%137:Heap.run
+  in run%263:Heap 7
 
 @export dictionaryMethod = \row%141:Heap -> row%141:Heap.run 7
 
@@ -183,18 +183,18 @@ source: tests-integration/src/fixtures.rs
 
 @export constantGuard = \row%162:Heap ->
   integer.add 1 (let
-    run%256:Heap = row%162:Heap.run
-  in run%256:Heap 7)
+    run%257:Heap = row%162:Heap.run
+  in run%257:Heap 7)
 
 @export constantCase = \row%165:Heap ->
   integer.add 1 (let
-    run%255:Heap = row%165:Heap.run
-  in run%255:Heap 7)
+    run%256:Heap = row%165:Heap.run
+  in run%256:Heap 7)
 
 @export falseBinding = \row%168:Heap ->
   let
-    run%254:Heap = row%168:Heap.run
-  in run%254:Heap 7
+    run%255:Heap = row%168:Heap.run
+  in run%255:Heap 7
 
 @export guardFallback = \i%170:Unboxed(Int) row%173:Heap ->
   (\flag%169:Unboxed(Boolean) ->
@@ -202,8 +202,8 @@ source: tests-integration/src/fixtures.rs
       _ ->
         | flag%169:Unboxed(Boolean), n%171:Unboxed(Int) <- 7, otherwise ->
           let
-            run%253:Heap = row%173:Heap.run
-          in run%253:Heap n%171:Unboxed(Int)
+            run%254:Heap = row%173:Heap.run
+          in run%254:Heap n%171:Unboxed(Int)
       _ ->
         0)
     true
@@ -244,13 +244,13 @@ source: tests-integration/src/fixtures.rs
 
 @export falseArgument = \row%194:Heap ->
   let
-    run%248:Heap = row%194:Heap.run
-  in run%248:Heap 7
+    run%249:Heap = row%194:Heap.run
+  in run%249:Heap 7
 
 @export foldedGuard = \row%198:Heap ->
   let
-    run%246:Heap = row%198:Heap.run
-  in run%246:Heap 7
+    run%247:Heap = row%198:Heap.run
+  in run%247:Heap 7
 
 @export consecutiveGuards = \row%202:Heap ->
   (\b%199:Unboxed(Boolean) ->
@@ -258,8 +258,8 @@ source: tests-integration/src/fixtures.rs
       _ ->
         | b%199:Unboxed(Boolean), b%199:Unboxed(Boolean), n%200:Unboxed(Int) <- 7 ->
           let
-            run%245:Heap = row%202:Heap.run
-          in run%245:Heap n%200:Unboxed(Int)
+            run%246:Heap = row%202:Heap.run
+          in run%246:Heap n%200:Unboxed(Int)
       _ ->
         0)
     true
@@ -285,22 +285,20 @@ source: tests-integration/src/fixtures.rs
       | b%216:Unboxed(Boolean) -> 1
     _ ->
       let
-        run%242:Heap = row%218:Heap.run
-      in run%242:Heap 7
+        run%243:Heap = row%218:Heap.run
+      in run%243:Heap 7
 
 @export operandMethod = \row%221:Heap ->
   integer.add 1 (let
-    run%241:Heap = row%221:Heap.run
-  in run%241:Heap 7)
+    run%242:Heap = row%221:Heap.run
+  in run%242:Heap 7)
 
 @export tupleFallback = \i%222:Unboxed(Int) active%223:Unboxed(Boolean) row%226:Heap ->
   case Tuple i%222:Unboxed(Int) 7 of
     Tuple 0 _ ->
       | active%223:Unboxed(Boolean), active%223:Unboxed(Boolean) -> 1
     Tuple _ n%224:Unboxed(Int) ->
-      let
-        run%240:Heap = row%226:Heap.run
-      in run%240:Heap n%224:Unboxed(Int)
+      row%226:Heap.run n%224:Unboxed(Int)
 
 @export recordFallback = \f%227:Heap active%228:Unboxed(Boolean) row%231:Heap ->
   case { n: f%227:Heap 7 } of
@@ -308,17 +306,16 @@ source: tests-integration/src/fixtures.rs
       | active%228:Unboxed(Boolean), active%228:Unboxed(Boolean) -> 1
     { n: n%229:Unboxed(Int) } ->
       let
-        run%239:Heap = row%231:Heap.run
-      in run%239:Heap n%229:Unboxed(Int)
+        run%240:Heap = row%231:Heap.run
+      in run%240:Heap n%229:Unboxed(Int)
 
 @export afterStatement = \i%232:Unboxed(Int) row%234:Heap ->
   case i%232:Unboxed(Int) of
     0 ->
       1
     _ ->
-      row%234:Heap.run 7
+      let
+        callback%239:Heap = row%234:Heap.run
+      in callback%239:Heap 7
 
-@export caseArgument = \row%237:Heap ->
-  let
-    run%238:Heap = row%237:Heap.run
-  in run%238:Heap 7
+@export caseArgument = \row%237:Heap -> row%237:Heap.run 7

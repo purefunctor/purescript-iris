@@ -110,16 +110,24 @@ where
                 branch.max(InlineStage::AfterFolding)
             }
             ExpressionKind::Case { scrutinees, alternatives }
-                if let [arm] = alternatives.as_ref()
+                if let Some(arm) = alternatives.first() =>
+            {
+                let simple = alternatives.len() == 1
                     && arm.patterns.iter().all(|&pattern| {
                         matches!(
                             unnamed(storage, pattern),
                             PatternKind::Variable(_) | PatternKind::Wildcard
                         )
-                    }) =>
-            {
-                let body = stage(arm.expression).max(InlineStage::AfterFolding);
-                scrutinees.iter().copied().map(stage).fold(body, InlineStage::max)
+                    });
+                let selected = boolean_test(storage, scrutinees, &arm.patterns)
+                    .is_some_and(|test| tests.contains(&test) || unconditional(context, test));
+
+                if simple || selected {
+                    let body = stage(arm.expression).max(InlineStage::AfterFolding);
+                    scrutinees.iter().copied().map(stage).fold(body, InlineStage::max)
+                } else {
+                    InlineStage::Statement
+                }
             }
             _ if context.expression_is_stable(id) => InlineStage::Immediate,
             _ => InlineStage::Statement,
@@ -220,7 +228,7 @@ where
     let last_pattern = guards.iter().rposition(|guard| matches!(guard, Guard::Pattern { .. }));
     for (index, guard) in guards.iter().enumerate() {
         match guard {
-            Guard::Boolean(test) if last_pattern.is_some() && unconditional(context, *test) => {
+            Guard::Boolean(test) if guards.len() > 1 && unconditional(context, *test) => {
                 continue;
             }
             Guard::Boolean(test)
@@ -257,8 +265,27 @@ pub fn immediate<Q>(context: &Context<'_, Q>) -> QueryResult<Immediate>
 where
     Q: crate::ExternalQueries,
 {
+    let mut tests = immediate_tests(&context.storage, &FxHashSet::default());
+    let mut lambdas = immediate_lambdas(context, &tests)?;
+    if !lambdas.is_empty() {
+        let substituted = immediate_tests(&context.storage, &lambdas);
+        if substituted != tests {
+            tests = substituted;
+            lambdas = immediate_lambdas(context, &tests)?;
+        }
+    }
+
+    Ok(Immediate { tests, lambdas })
+}
+
+fn immediate_lambdas<Q>(
+    context: &Context<'_, Q>,
+    tests: &FxHashSet<ExpressionId>,
+) -> QueryResult<FxHashSet<ExpressionId>>
+where
+    Q: crate::ExternalQueries,
+{
     let storage = &context.storage;
-    let tests = immediate_tests(storage);
     let mut lambdas = FxHashSet::default();
 
     let candidates = storage.expressions().filter_map(|(id, expression)| {
@@ -272,10 +299,10 @@ where
 
     let mut candidates = candidates.peekable();
     if candidates.peek().is_none() {
-        return Ok(Immediate { tests, lambdas });
+        return Ok(lambdas);
     }
 
-    let stages = inline_stages(context, &tests);
+    let stages = inline_stages(context, tests);
     let transparent = |id| stages[id] != InlineStage::Statement;
     let mut positions = ArenaMap::default();
     for (id, expression) in storage.expressions() {
@@ -311,10 +338,11 @@ where
                     let first = index == 0 && transparent_inputs;
                     let guarded = ends_in_continuation(storage, arm.expression);
                     let fallback = guarded && index + 1 < alternatives.len();
-                    let binds_input = || {
-                        scrutinees.iter().zip(arm.patterns.iter()).any(|(&input, &pattern)| {
-                            !transparent(input) && destructures(storage, pattern)
-                        })
+                    let binds_record = match arm.patterns.as_ref() {
+                        [pattern] if !transparent_inputs => {
+                            matches!(unnamed(storage, *pattern), PatternKind::Record(_))
+                        }
+                        _ => false,
                     };
 
                     let test = boolean_test(storage, scrutinees, &arm.patterns);
@@ -328,7 +356,7 @@ where
                         }
                     } else if refutable(context, &arm.patterns)? {
                         ReturnPosition::Tested
-                    } else if continuation && !fallback && !binds_input() {
+                    } else if continuation && !fallback && !binds_record {
                         ReturnPosition::Sole
                     } else if first && !fallback {
                         ReturnPosition::Inherit(id)
@@ -388,36 +416,13 @@ where
         }
     }
 
-    Ok(Immediate { tests, lambdas })
+    Ok(lambdas)
 }
 
-fn returned_argument(storage: &Storage, id: ExpressionId) -> Option<(PatternId, ExpressionId)> {
-    let ExpressionKind::Application { function, arguments, .. } = &storage[id].kind else {
-        return None;
-    };
-    let &[argument] = arguments.as_ref() else { return None };
-    if !matches!(
-        storage[argument].kind,
-        ExpressionKind::Local { .. }
-            | ExpressionKind::Literal { literal: Literal::Boolean(true) }
-            | ExpressionKind::IfThenElse { .. }
-    ) {
-        return None;
-    }
-
-    let target = direct_target(storage, *function, None)?;
-    let ExpressionKind::Abstraction { parameters, body, .. } = &storage[target].kind else {
-        return None;
-    };
-    let &[pattern] = parameters.as_ref() else { return None };
-    if matches!(storage[*body].kind, ExpressionKind::Abstraction { .. }) {
-        return None;
-    }
-
-    Some((pattern, argument))
-}
-
-fn immediate_tests(storage: &Storage) -> FxHashSet<ExpressionId> {
+fn immediate_tests(
+    storage: &Storage,
+    lambdas: &FxHashSet<ExpressionId>,
+) -> FxHashSet<ExpressionId> {
     let mut aliases = FxHashMap::<LocalId, Vec<LocalId>>::default();
     let mut pending = Vec::new();
 
@@ -461,6 +466,17 @@ fn immediate_tests(storage: &Storage) -> FxHashSet<ExpressionId> {
                     bind(local, *value);
                 }
             }
+            ExpressionKind::Application { function, arguments, .. }
+                if lambdas.contains(function)
+                    && let [argument] = arguments.as_ref()
+                    && let ExpressionKind::Abstraction { parameters, body, .. } =
+                        &storage[*function].kind
+                    && !matches!(storage[*body].kind, ExpressionKind::Abstraction { .. })
+                    && let [pattern] = parameters.as_ref()
+                    && let Some(local) = binder(*pattern) =>
+            {
+                bind(local, *argument);
+            }
             ExpressionKind::Case { scrutinees, alternatives } => {
                 for arm in alternatives.iter() {
                     for (&pattern, &value) in arm.patterns.iter().zip(scrutinees.iter()) {
@@ -468,32 +484,6 @@ fn immediate_tests(storage: &Storage) -> FxHashSet<ExpressionId> {
                             bind(local, value);
                         }
                     }
-                }
-            }
-            _ => (),
-        }
-
-        let mut returned = |id| {
-            if let Some((pattern, argument)) = returned_argument(storage, id)
-                && let Some(local) = binder(pattern)
-            {
-                bind(local, argument);
-            }
-        };
-
-        match &expression.kind {
-            ExpressionKind::Abstraction { body, .. }
-            | ExpressionKind::Let { body, .. }
-            | ExpressionKind::LetPattern { body, .. } => returned(*body),
-            ExpressionKind::IfThenElse { then, .. } => returned(*then),
-            ExpressionKind::Case { alternatives, .. } => {
-                for arm in alternatives.iter() {
-                    returned(arm.expression);
-                }
-            }
-            ExpressionKind::Guarded { alternatives } => {
-                for arm in alternatives.iter() {
-                    returned(arm.expression);
                 }
             }
             _ => (),
