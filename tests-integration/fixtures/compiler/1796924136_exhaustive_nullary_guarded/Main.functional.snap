@@ -9,11 +9,7 @@ source: tests-integration/src/fixtures.rs
 @export partial = \partialDict%1:Heap ->
   | false -> 1
 
-@export withFallback = case  of
-   ->
-    | false -> 1
-   ->
-    2
+@export withFallback = 2
 
 @export localGuarded = let
   y%2:Unboxed(Int) = | false -> 1

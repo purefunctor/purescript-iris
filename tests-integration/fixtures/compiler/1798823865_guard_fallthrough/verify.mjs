@@ -23,3 +23,4 @@ const fail = () => { throw new Error("guard"); };
 strictEqual(fallthrough(fail)(next)(0), 0);
 throws(() => fallthrough(fail)(next)(1), /guard/);
 deepStrictEqual(seen, []);
+strictEqual(fallthrough(() => false)(i => i + 1)(100000), 100000);

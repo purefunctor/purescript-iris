@@ -6,12 +6,9 @@ guardThenFail = \action%0:Heap ->
     Run (uncurried \ ->
       uncurried.call effect.pure (Bind (action%0:Heap environment%5:Heap) (\value%1:Unboxed(Int) ->
         Run (uncurried \ ->
-          case value%1:Unboxed(Int) of
-            n%2:Unboxed(Int) ->
-              | integer.greater_than n%2:Unboxed(Int) 10 ->
-                uncurried.call effect.pure (Pure "big")()
-            _ ->
-              uncurried.call effect.pure (Throw "small")())))())
+          if integer.greater_than value%1:Unboxed(Int) 10
+            then uncurried.call effect.pure (Pure "big")()
+            else uncurried.call effect.pure (Throw "small")())))())
 
 guardThenJust = \action%6:Heap ->
   \environment%13:Heap ->

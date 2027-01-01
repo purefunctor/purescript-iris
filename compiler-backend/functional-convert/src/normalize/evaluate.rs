@@ -1,3 +1,4 @@
+use std::ops::ControlFlow;
 use std::sync::Arc;
 
 use functional::optimize::for_each_expression_child;
@@ -311,16 +312,36 @@ where
         environment: Option<&Environment>,
         alternatives: &[GuardedAlternative],
     ) -> Option<ValueId> {
+        let mut branches = Vec::new();
+        let body = self.guards(environment, alternatives, &mut branches)?.break_value()?;
+        Some(self.finish_guards(branches, body))
+    }
+
+    pub fn finish_guards(&mut self, branches: Vec<(ValueId, ValueId)>, body: ValueId) -> ValueId {
+        branches.into_iter().rev().fold(body, |else_, (condition, then)| {
+            self.values.alloc(Value::Branch { condition, then, else_ })
+        })
+    }
+
+    pub fn guards(
+        &mut self,
+        environment: Option<&Environment>,
+        alternatives: &[GuardedAlternative],
+        branches: &mut Vec<(ValueId, ValueId)>,
+    ) -> Option<ControlFlow<ValueId>> {
         let storage = self.storage(environment.and_then(|env| env.module.as_deref()));
         let operand = |evaluator: &mut Evaluator<'_, '_, Q>, expression| match environment {
             Some(environment) => evaluator.evaluate(environment, expression),
             None => Some(evaluator.values.alloc(Value::Original { expression })),
         };
 
-        let mut branches = Vec::new();
-        for arm in alternatives.iter().take(32) {
+        for arm in alternatives {
+            if branches.len() >= 32 {
+                return None;
+            }
+
             let [guard] = arm.guards.as_ref() else { return None };
-            let mut body = match *guard {
+            let body = match *guard {
                 Guard::Pattern { expression, pattern } => {
                     let origin = self.call_origin;
                     self.let_pattern(environment?, pattern, expression, arm.expression, origin)?
@@ -337,14 +358,10 @@ where
                 },
             };
 
-            for (condition, then) in branches.into_iter().rev() {
-                body = self.values.alloc(Value::Branch { condition, then, else_: body });
-            }
-
-            return Some(body);
+            return Some(ControlFlow::Break(body));
         }
 
-        None
+        Some(ControlFlow::Continue(()))
     }
 
     fn guard_value(&mut self, storage: &Storage, test: ExpressionId) -> Option<bool> {
