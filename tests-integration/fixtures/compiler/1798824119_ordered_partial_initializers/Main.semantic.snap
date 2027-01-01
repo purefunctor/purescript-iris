@@ -8,13 +8,25 @@ wrap :: (Prim.Int -> Prim.Int) -> Prim.Int -> Prim.Int -> Prim.Int
 wrap = \f -> flipped \x y -> f (sub {ringInt} x y)
 
 partial :: Prim.Int -> Prim.Int -> Prim.Int
-partial = wrap \v81 -> add {semiringInt} v81 1
+partial = wrap \v87 -> add {semiringInt} v87 1
 
 lookup :: Prim.Int -> Prim.Int
-lookup = pick [10, 20, 30] \v102 -> add {semiringInt} v102 1
+lookup = pick [10, 20, 30] \v108 -> add {semiringInt} v108 1
 
 strictElement :: Prim.Int -> Prim.Int
-strictElement = pick [10, observe 20] \v125 -> add {semiringInt} v125 2
+strictElement = pick [10, observe 20] \v131 -> add {semiringInt} v131 2
 
 strictArgument :: Prim.Int -> Prim.Int -> Prim.Int
 strictArgument = wrap (add {semiringInt} (observe 30))
+
+inertCallbacks :: Prim.Array (Prim.Int -> Prim.Int)
+inertCallbacks = [pick [3] (identity {categoryFn}), pick [4] (identity {categoryFn})]
+
+eagerCallbacks :: Prim.Array (Prim.Int -> Prim.Int)
+eagerCallbacks = [eager 40, eager 50]
+
+inertLength :: Prim.Int
+inertLength = length inertCallbacks
+
+eagerLength :: Prim.Int
+eagerLength = length eagerCallbacks

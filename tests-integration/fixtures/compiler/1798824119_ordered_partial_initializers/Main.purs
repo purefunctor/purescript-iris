@@ -2,7 +2,8 @@ module Main where
 
 import Prelude
 
-import Library (curried, observe, pick)
+import Data.Array (length)
+import Library (curried, eager, observe, pick)
 
 flipped :: (Int -> Int -> Int) -> Int -> Int -> Int
 flipped = flip curried
@@ -21,3 +22,15 @@ strictElement = pick [ 10, observe 20 ] (_ + 2)
 
 strictArgument :: Int -> Int -> Int
 strictArgument = wrap (add (observe 30))
+
+inertCallbacks :: Array (Int -> Int)
+inertCallbacks = [ pick [ 3 ] identity, pick [ 4 ] identity ]
+
+eagerCallbacks :: Array (Int -> Int)
+eagerCallbacks = [ eager 40, eager 50 ]
+
+inertLength :: Int
+inertLength = length inertCallbacks
+
+eagerLength :: Int
+eagerLength = length eagerCallbacks
