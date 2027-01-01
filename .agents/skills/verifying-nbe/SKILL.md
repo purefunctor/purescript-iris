@@ -24,11 +24,12 @@ The script checks the theorems with warnings as errors, prints their axioms, bui
 The models in `compiler-backend/functional-convert/verification` were checked against `d14be5c5adf62a0bd7843322f1a6ee97e46ef79f`. Paths below are relative to `compiler-backend/functional-convert/src/nbe`.
 
 - `Kernel.lean`: `normalize_sound` proves equal denotations for open, typed terms with Booleans, products, functions, branches and lets. Compare `evaluate` and `reify` with `evaluate.rs::expression`, `apply.rs::instantiate` and `quote.rs::quote`. `Probe.lean` renders source terms and uses the normalized terms for expected results.
+- `Strict.lean`: `normalize_strict` transfers Boolean equality to a strict evaluator that can fail. Following *Fast and Loose Reasoning is Morally Correct*, each callback must return related results on related inputs. Without that premise, `unused_differs` shows why dropping an unused argument can hide failure. The script compiles this term and checks both a total and a throwing callback.
 - `Match.lean`: `decidePat_sound`, `select_sound` and `select_hit_stable` cover ordered, unguarded patterns given stable scrutinee flags. Compare `branch.rs::decide`, `match_pattern` and `case`. An undecided pattern must remain possible. In particular, different constructors can share a JavaScript tag name.
 - `Place.lean`: `place_sound`, `instantiate_sound`, `quote_sound` and `quote_observe` cover single-use, capture-free placement, including observable order, failure and a method receiver bit. Compare `place.rs::walk` and `place`, `receiver.rs::preserves_receiver` and `../nbe.rs::strict`. Rust uses fresh IDs and additional barriers for effects, adapters and imported bindings.
 - `apply_let_sound` in `Place.lean` requires a fresh binder and a detached callee. Compare `apply.rs::reduce_call` and `evaluate.rs::application`. Moving a call inside a binding can turn a detached function into a method. Check `detached` in fixture 1798794083 and `shared` in 1798667348 before broadening the variable-case rule.
 
-These are independent proofs about the models. They do not verify the Rust translation, stability classification, physical sharing, recursion, imports, fuel, cost limits, full effects or the JavaScript backend. Only the pure kernel has a generated comparison. Do not assume that every functional expression terminates or that foreign calls are pure.
+These are independent proofs about the models. They do not verify the Rust translation, stability classification, physical sharing, recursion, imports, fuel, cost limits, full effects or the JavaScript backend. Do not assume that every functional expression terminates or that foreign calls are pure.
 
 ## Diagnose a failure
 
