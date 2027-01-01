@@ -8,6 +8,7 @@ count :: Main.Stream -> Prim.Int
 plain :: Prim.Int -> Prim.Int
 guarded :: (Prim.Int -> Prim.Boolean) -> Prim.Int -> Prim.Int
 destructured :: (Prim.Int -> Prim.Int) -> Prim.Int -> Prim.Int
+consecutive :: (Prim.Int -> Prim.Boolean) -> Prim.Int -> Prim.Int
 
 Types
 Stream :: Prim.Type
