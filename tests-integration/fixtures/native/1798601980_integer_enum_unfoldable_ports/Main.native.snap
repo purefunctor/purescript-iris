@@ -393,36 +393,9 @@ function Main.main() -> Uniform
     v283: Uniform = foreign Effect_Console__log(v282) unwind [v282]
     drop v282
     drop v283
-    v284: Int = 4
-    v304: Boolean = call Data.Int.even(v284)
-    v285: Uniform = convert v304
-    v286: Boolean = convert v285
-    v287: Uniform = call Data.Show.lambda(v286)
-    v288: Heap = convert v287
-    v289: Int = 4
-    v305: Boolean = call Data.Int.odd(v289) unwind [v288]
-    v290: Uniform = convert v305
-    v291: Boolean = convert v290
-    v292: Uniform = call Data.Show.lambda(v291) unwind [v288]
-    v293: Heap = convert v292
-    v294: Int = 3
-    v295: Uniform = call Data.Int.parity(v294) unwind [v288, v293]
-    v296: Heap = convert v295
-    v306: Boolean = call Data.Int.lambda(v296) unwind [v288, v293, v296]
-    drop v296
-    v297: Uniform = convert v306
-    v298: Boolean = convert v297
-    v299: Uniform = call Data.Show.lambda(v298) unwind [v288, v293]
-    v300: Heap = convert v299
-    v301: Heap = string.append v293, v300
-    drop v293
-    drop v300
-    v302: Heap = string.append v288, v301
-    drop v288
-    drop v301
-    v303: Uniform = foreign Effect_Console__log(v302) unwind [v302]
-    drop v302
-    return v303
+    v284: Heap = constant 23
+    v285: Uniform = foreign Effect_Console__log(v284)
+    return v285
 
 function Data.Maybe.Just$closure(v0: Heap, v1: Uniform) -> Uniform closure/1
   b0():
@@ -444,10 +417,10 @@ function Data.Maybe.lambda(v0: &Heap) -> Uniform
     branch v14 b4 b3
   b2():
     v4: Uniform = field v0.0
-    v5: Heap = constant 30
+    v5: Heap = constant 27
     v6: Int = convert v4
     v7: Heap = foreign Data_Show__showIntImpl(v6)
-    v8: Heap = constant 31
+    v8: Heap = constant 28
     v9: Heap = string.append v7, v8
     drop v7
     v10: Heap = string.append v5, v9
@@ -457,7 +430,7 @@ function Data.Maybe.lambda(v0: &Heap) -> Uniform
   b3():
     fail "pattern match failure"
   b4():
-    v15: Heap = constant 32
+    v15: Heap = constant 29
     v16: Uniform = convert v15
     return v16
 
@@ -474,10 +447,10 @@ function Data.Maybe.lambda$2(v0: &Heap) -> Uniform
     branch v14 b4 b3
   b2():
     v4: Uniform = field v0.0
-    v5: Heap = constant 30
+    v5: Heap = constant 27
     v6: Char = convert v4
     v7: Heap = foreign Data_Show__showCharImpl(v6)
-    v8: Heap = constant 31
+    v8: Heap = constant 28
     v9: Heap = string.append v7, v8
     drop v7
     v10: Heap = string.append v5, v9
@@ -487,7 +460,7 @@ function Data.Maybe.lambda$2(v0: &Heap) -> Uniform
   b3():
     fail "pattern match failure"
   b4():
-    v15: Heap = constant 32
+    v15: Heap = constant 29
     v16: Uniform = convert v15
     return v16
 
@@ -816,98 +789,6 @@ function Data.Unfoldable.replicate$2(v0: Int, v1: Int, v2: Boolean) -> Uniform
     v16: Uniform = convert v15
     return v16
 
-function Data.Int.even(v0: Int) -> Boolean
-  b0():
-    v1: Int = 1
-    v2: Int = integer.and v0, v1
-    v3: Int = 0
-    v4: Boolean = integer.equal v2, v3
-    return v4
-
-function Data.Show.lambda(v0: Boolean) -> Uniform
-  b0():
-    v1: Boolean = true
-    v2: Boolean = boolean.equal v0, v1
-    branch v2 b2 b1
-  b1():
-    v5: Boolean = false
-    v6: Boolean = boolean.equal v0, v5
-    branch v6 b4 b3
-  b2():
-    v3: Heap = constant 25
-    v4: Uniform = convert v3
-    return v4
-  b3():
-    fail "pattern match failure"
-  b4():
-    v7: Heap = constant 26
-    v8: Uniform = convert v7
-    return v8
-
-function Data.Int.odd(v0: Int) -> Boolean
-  b0():
-    v1: Int = 1
-    v2: Int = integer.and v0, v1
-    v3: Int = 0
-    v4: Boolean = integer.not_equal v2, v3
-    return v4
-
-function Data.Int.parity(v0: Int) -> Uniform
-  b0():
-    v7: Boolean = call Data.Int.even(v0)
-    v1: Uniform = convert v7
-    v2: Boolean = convert v1
-    branch v2 b1 b2
-  b1():
-    v3: Heap = constant 24
-    v4: Uniform = convert v3
-    return v4
-  b2():
-    v5: Heap = constant 23
-    v6: Uniform = convert v5
-    return v6
-
-function Data.Int.lambda(v0: &Heap) -> Boolean
-  b0():
-    v1: Int = tag v0
-    v2: Int = 0
-    v3: Boolean = integer.equal v1, v2
-    branch v3 b2 b7
-  b1():
-    v10: Int = tag v0
-    v11: Int = 1
-    v12: Boolean = integer.equal v10, v11
-    branch v12 b5 b8
-  b2():
-    v4: Heap = constant 23
-    v5: Int = tag v4
-    v6: Int = 0
-    v7: Boolean = integer.equal v5, v6
-    branch v7 b3 b9
-  b3():
-    v8: Boolean = true
-    return v8
-  b4():
-    v19: Boolean = false
-    return v19
-  b5():
-    v13: Heap = constant 23
-    v14: Int = tag v13
-    v15: Int = 1
-    v16: Boolean = integer.equal v14, v15
-    branch v16 b6 b10
-  b6():
-    v17: Boolean = true
-    return v17
-  b7():
-    jump b1()
-  b8():
-    jump b4()
-  b9():
-    jump b1()
-  b10():
-    jump b4()
-
 function Data.Maybe.maybe$closure$2(v0: Heap, v1: Uniform) -> Uniform closure/1
   b0():
     v2: Uniform = capture v0.0
@@ -1044,16 +925,16 @@ function Data.Ord.lessThan(v0: Int, v1: Int) -> Boolean
     v2: Boolean = integer.less_than v0, v1
     branch v2 b1 b2
   b1():
-    v5: Heap = constant 27
+    v5: Heap = constant 24
     jump b5(v5)
   b2():
     v3: Boolean = integer.equal v0, v1
     branch v3 b3 b4
   b3():
-    v6: Heap = constant 28
+    v6: Heap = constant 25
     jump b5(v6)
   b4():
-    v7: Heap = constant 29
+    v7: Heap = constant 26
     jump b5(v7)
   b5(v4: Heap):
     v8: Int = tag v4
@@ -1075,9 +956,9 @@ function Data.Enum.lambda$closure(v0: Heap, v1: Uniform) -> Uniform closure/1
     v4: Int = convert v1
     v5: Uniform = call Data.Enum.lambda$5(v4) unwind [v0, v1]
     v6: Heap = convert v5
-    v7: Heap = constant 27
-    v8: Heap = constant 28
-    v9: Heap = constant 29
+    v7: Heap = constant 24
+    v8: Heap = constant 25
+    v9: Heap = constant 26
     v10: Uniform = call Data.Maybe.lambda$5(v6, v7, v8, v9, v3) unwind [v0, v1, v6]
     drop v6
     v11: Heap = construct 0 [v1, v10]
@@ -1092,9 +973,9 @@ function Data.Enum.lambda$closure$2(v0: Heap, v1: Uniform) -> Uniform closure/1
     v4: Int = convert v1
     v5: Uniform = call Data.Enum.lambda$3(v4) unwind [v0, v1]
     v6: Heap = convert v5
-    v7: Heap = constant 27
-    v8: Heap = constant 28
-    v9: Heap = constant 29
+    v7: Heap = constant 24
+    v8: Heap = constant 25
+    v9: Heap = constant 26
     v10: Uniform = call Data.Maybe.lambda$3(v6, v7, v8, v9, v3) unwind [v0, v1, v6]
     drop v6
     v11: Heap = construct 0 [v1, v10]
@@ -1381,16 +1262,16 @@ function Data.Ord.lessThan$2(v0: Char, v1: Char) -> Boolean
     v2: Boolean = char.less_than v0, v1
     branch v2 b1 b2
   b1():
-    v5: Heap = constant 27
+    v5: Heap = constant 24
     jump b5(v5)
   b2():
     v3: Boolean = char.equal v0, v1
     branch v3 b3 b4
   b3():
-    v6: Heap = constant 28
+    v6: Heap = constant 25
     jump b5(v6)
   b4():
-    v7: Heap = constant 29
+    v7: Heap = constant 26
     jump b5(v7)
   b5(v4: Heap):
     v8: Int = tag v4
@@ -1411,9 +1292,9 @@ function Data.Enum.lambda$closure$3(v0: Heap, v1: Uniform) -> Uniform closure/1
     v3: Char = convert v2
     v4: Uniform = call Data.Enum.defaultSucc(v1) unwind [v0, v1]
     v5: Heap = convert v4
-    v6: Heap = constant 27
-    v7: Heap = constant 28
-    v8: Heap = constant 29
+    v6: Heap = constant 24
+    v7: Heap = constant 25
+    v8: Heap = constant 26
     v9: Uniform = call Data.Maybe.lambda$7(v5, v6, v7, v8, v3) unwind [v0, v1, v5]
     drop v5
     v10: Heap = construct 0 [v1, v9]
@@ -1427,9 +1308,9 @@ function Data.Enum.lambda$closure$4(v0: Heap, v1: Uniform) -> Uniform closure/1
     v3: Char = convert v2
     v4: Uniform = call Data.Enum.defaultPred(v1) unwind [v0, v1]
     v5: Heap = convert v4
-    v6: Heap = constant 27
-    v7: Heap = constant 28
-    v8: Heap = constant 29
+    v6: Heap = constant 24
+    v7: Heap = constant 25
+    v8: Heap = constant 26
     v9: Uniform = call Data.Maybe.lambda$6(v5, v6, v7, v8, v3) unwind [v0, v1, v5]
     drop v5
     v10: Heap = construct 0 [v1, v9]
@@ -1652,4 +1533,4 @@ function Data.Unfoldable1.lambda$closure$3(v0: Heap, v1: Uniform) -> Uniform clo
 truefalsetrue
 
 -- statistics
-allocations=220 reuses=13 peak_bytes=288 immortal_bytes=0 live_bytes=0 live_objects=0
+allocations=218 reuses=13 peak_bytes=288 immortal_bytes=0 live_bytes=0 live_objects=0

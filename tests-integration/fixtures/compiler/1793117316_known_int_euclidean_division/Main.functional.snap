@@ -12,12 +12,6 @@ source: tests-integration/src/fixtures.rs
 
 @export partiallyAppliedDivide = \right%5:Uniform -> integer.divide 100 right%5:Uniform
 
-@export quotients = [integer.divide -7 2,
-  integer.divide -7 -2,
-  integer.divide -2147483648 -1,
-  integer.divide 7 0]
+@export quotients = [-4, 4, -2147483648, 0]
 
-@export remainders = [integer.modulo -7 -2,
-  integer.modulo -1 -2147483648,
-  integer.modulo -2147483648 -1,
-  integer.modulo 7 0]
+@export remainders = [1, 2147483647, 0, 0]
