@@ -1,0 +1,11 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Terms
+empty :: Data.Unit.Unit -> Foreign.Object.Object Prim.Int
+build :: (Prim.Int -> Prim.Int) -> Foreign.Object.Object Prim.Int
+reuse :: Prim.Int -> { left :: Prim.Array Prim.Int, right :: Prim.Array Prim.Int }
+append :: (Prim.Int -> Prim.Int) -> Prim.Array Prim.Int -> Prim.Array Prim.Int
+copy :: Prim.Array Prim.Int -> Prim.Array Prim.Int
+
+Types

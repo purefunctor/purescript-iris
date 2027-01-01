@@ -1,0 +1,40 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+@export empty = \$unit%0:Uniform@(_) -> runST new
+
+@export build = \f%2:Heap ->
+  runST
+    (effect.bind new
+      \object%1:Uniform -> effect.bind (poke "first" (f%2:Heap 3) object%1:Uniform)
+        \$sTObject%3:Uniform -> poke "last" (f%2:Heap 1) object%1:Uniform)
+
+@export reuse = \n%11:Unboxed(Int) ->
+  run
+    (let
+      allocate%4:Heap = effect.bind new
+        \array%10:Uniform -> effect.bind (effect.uncurried.call pushImpl(n%11:Unboxed(Int),
+          array%10:Uniform))
+          \$int%12:Unboxed(Int) -> effect.pure array%10:Uniform
+    in effect.bind allocate%4:Heap
+      \a%5:Uniform -> effect.bind allocate%4:Heap
+        \b%6:Uniform -> effect.bind (effect.uncurried.call pushImpl(9, a%5:Uniform))
+          \$int%7:Unboxed(Int) -> effect.bind (effect.uncurried.call unsafeFreezeImpl(a%5:Uniform))
+            \left%8:Heap -> effect.bind (effect.uncurried.call unsafeFreezeImpl(b%6:Uniform))
+              \right%9:Heap -> effect.pure { left: left%8:Heap, right: right%9:Heap })
+
+@export append = \f%15:Heap input%13:Heap ->
+  run
+    (effect.bind (effect.uncurried.call unsafeThawImpl(input%13:Heap))
+      \array%14:Uniform -> effect.bind (effect.uncurried.call pushImpl((f%15:Heap 3),
+        array%14:Uniform))
+        \size%16:Unboxed(Int) -> effect.bind (effect.uncurried.call pushImpl((f%15:Heap
+            size%16:Unboxed(Int)),
+          array%14:Uniform))
+          \$int%17:Unboxed(Int) -> effect.pure array%14:Uniform)
+
+@export copy = \input%18:Heap ->
+  run
+    (effect.bind (effect.uncurried.call thawImpl(input%18:Heap))
+      \array%19:Uniform -> effect.bind (effect.uncurried.call pushImpl(19, array%19:Uniform))
+        \$int%20:Unboxed(Int) -> effect.pure array%19:Uniform)
