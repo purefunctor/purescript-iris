@@ -160,6 +160,76 @@ theorem move_literal {α : Type} (op : α → α → α)
   obtain ⟨es, _ | a⟩ := left <;> obtain ⟨fs, _ | b⟩ := right <;>
     simp [combine, assoc, comm k]
 
+section Search
+
+variable {α : Type} (op : α → α → α)
+
+def search : Nat → Term α → Term α → Nat × Option (Term α)
+  | 0, .bin _ _, _ => (0, none)
+  | n + 1, .bin prefix_ last, right =>
+    match search n last right with
+    | (n, some folded) => (n, some (.bin prefix_ folded))
+    | (n, none) =>
+      match right with
+      | .lit k => (search n prefix_ (.lit k)).map id (·.map (.bin · last))
+      | _ => (n, none)
+  | 0, .lit _, .bin _ _ => (0, none)
+  | n + 1, .lit a, .bin first suffix =>
+    match search n (.lit a) first with
+    | (n, some folded) => (n, some (.bin folded suffix))
+    | (n, none) => (search n (.lit a) suffix).map id (·.map (.bin first))
+  | n, .lit a, .lit b => (n, some (.lit (op a b)))
+  | n, _, _ => (n, none)
+termination_by _ x y => sizeOf x + sizeOf y
+
+theorem search_budget (n : Nat) (x y : Term α) : (search op n x y).1 ≤ n := by
+  fun_induction search op n x y <;> simp_all <;> omega
+
+theorem search_sound (assoc : ∀ a b c, op (op a b) c = op a (op b c))
+    (comm : ∀ a b, op a b = op b a) (env : Nat → α) (n : Nat) (x y result : Term α)
+    (h : (search op n x y).2 = some result) :
+    eval (fun a b => some (op a b)) env result =
+      eval (fun a b => some (op a b)) env (.bin x y) := by
+  have regroup := fun u v w =>
+    combine_assoc (fun a b => some (op a b)) (by simp [assoc]) u v w (.inl (by simp))
+  have move := move_literal op assoc comm env
+  fun_induction search op n x y generalizing result <;> simp at h
+  case case2 found ih =>
+    subst h
+    simpa [eval, ih _ (by rw [found])] using (regroup _ _ _).symm
+  case case3 ih =>
+    obtain ⟨v, p, rfl⟩ := h
+    simpa [eval, ih v p] using ((move _ _ _).2).symm
+  case case6 found ih =>
+    subst h
+    simpa [eval, ih _ (by rw [found])] using regroup _ _ _
+  case case7 ih =>
+    obtain ⟨v, p, rfl⟩ := h
+    simpa [eval, ih v p] using ((move _ _ _).1).symm
+  case case8 =>
+    subst h
+    simp [eval, combine]
+
+end Search
+
+theorem add_search_sound (env : Nat → BitVec 32) (n : Nat) (x y result : Term (BitVec 32))
+    (h : (search (· + ·) n x y).2 = some result) :
+    eval (fun a b => some (a + b)) env result = eval (fun a b => some (a + b)) env (.bin x y) :=
+  search_sound (· + ·) BitVec.add_assoc BitVec.add_comm env n x y result h
+
+theorem mul_search_sound (env : Nat → BitVec 32) (n : Nat) (x y result : Term (BitVec 32))
+    (h : (search (· * ·) n x y).2 = some result) :
+    eval (fun a b => some (a * b)) env result = eval (fun a b => some (a * b)) env (.bin x y) :=
+  search_sound (· * ·) BitVec.mul_assoc BitVec.mul_comm env n x y result h
+
+def missed : Term (BitVec 32) := .bin (.bin (.lit 1) (.var 0)) (.bin (.var 1) (.var 2))
+
+theorem miss_spends_budget :
+    search (· + ·) 2 missed (.lit 2) = (0, none) ∧
+      search (· + ·) 3 missed (.lit 2) =
+        (0, some (.bin (.bin (.lit 3) (.var 0)) (.bin (.var 1) (.var 2)))) := by
+  simp [missed, search]
+
 def overflow : Term (List Nat) := .bin (.lit [0, 0]) (.lit [1])
 
 def effect : Term (List Nat) := .bin (.lit [2]) (.run [7] (some []))
