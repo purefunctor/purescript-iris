@@ -8,5 +8,6 @@ halveAndRemainder :: Prim.Int -> Prim.Int
 partiallyAppliedDivide :: Prim.Int -> Prim.Int
 quotients :: Prim.Array Prim.Int
 remainders :: Prim.Array Prim.Int
+leftAssociated :: Prim.Int -> Prim.Array Prim.Int
 
 Types

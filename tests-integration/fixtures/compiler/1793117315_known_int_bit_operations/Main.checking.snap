@@ -13,5 +13,6 @@ lowByte :: Prim.Int -> Prim.Int
 partiallyAppliedAnd :: Prim.Int -> Prim.Int
 bitLiterals :: Prim.Array Prim.Int
 shiftLiterals :: Prim.Array Prim.Int
+successiveShifts :: Prim.Int -> Prim.Int
 
 Types

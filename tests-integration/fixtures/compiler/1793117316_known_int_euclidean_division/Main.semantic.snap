@@ -26,3 +26,8 @@ remainders =
     (negate {ringInt} 1)
     (negate {ringInt} 2147483648), mod {euclideanRingInt} (negate {ringInt} 2147483648)
     (negate {ringInt} 1), mod {euclideanRingInt} 7 0]
+
+leftAssociated :: Prim.Int -> Prim.Array Prim.Int
+leftAssociated = \value ->
+  [sub {ringInt} (sub {ringInt} value 2) 3, div {euclideanRingInt} (div {euclideanRingInt} value 2)
+    3, mod {euclideanRingInt} (mod {euclideanRingInt} value 7) 3]

@@ -28,3 +28,6 @@ source: tests-integration/src/fixtures.rs
 @export bitLiterals = [2, 15, 13]
 
 @export shiftLiterals = [-2147483648, -4, -1, 2147483647]
+
+@export successiveShifts = \value%14:Unboxed(Int) ->
+  integer.shift_left (integer.shift_left value%14:Unboxed(Int) 2) 3

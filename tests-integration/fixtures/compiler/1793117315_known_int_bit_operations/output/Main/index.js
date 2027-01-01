@@ -35,6 +35,9 @@ export function bitComplement(value) {
 export function lowByte(value) {
   return value & (255 | 0) | (0 | 0);
 }
+export function successiveShifts(value) {
+  return value << (2 | 0) << (3 | 0);
+}
 export const partiallyAppliedAnd = /* @__PURE__ */ Data_Int_Bits.and(15 | 0);
 export const bitLiterals = [
   2 | 0,

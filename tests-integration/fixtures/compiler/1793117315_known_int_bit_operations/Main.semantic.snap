@@ -34,3 +34,6 @@ bitLiterals = [and 11 6, or 11 6, xor 11 6]
 shiftLiterals :: Prim.Array Prim.Int
 shiftLiterals =
   [shl 1 (complement 0), shr (complement 6) 33, zshr (complement 0) 32, zshr (complement 0) 1]
+
+successiveShifts :: Prim.Int -> Prim.Int
+successiveShifts = \value -> shl (shl value 2) 3

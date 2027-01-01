@@ -32,3 +32,4 @@ strictEqual(Main.lowByte(-1), 255);
 strictEqual(Main.partiallyAppliedAnd(-1), 15);
 deepStrictEqual(Main.bitLiterals, [2, 15, 13]);
 deepStrictEqual(Main.shiftLiterals, [-2147483648, -4, -1, 2147483647]);
+strictEqual(Main.successiveShifts(3), 96);

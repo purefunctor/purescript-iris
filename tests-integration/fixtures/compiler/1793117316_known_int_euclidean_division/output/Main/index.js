@@ -16,6 +16,13 @@ export function halveAndRemainder(value) {
 export function partiallyAppliedDivide(right) {
   return /* @__PURE__ */ $runtime.intDiv(100 | 0, right);
 }
+export function leftAssociated(value) {
+  return [
+    (value - (2 | 0) | 0) - (3 | 0) | 0,
+    /* @__PURE__ */ $runtime.intDiv(/* @__PURE__ */ $runtime.intDiv(value, 2 | 0), 3 | 0),
+    /* @__PURE__ */ $runtime.intMod(/* @__PURE__ */ $runtime.intMod(value, 7 | 0), 3 | 0)
+  ];
+}
 export const quotients = [
   -4 | 0,
   4 | 0,
