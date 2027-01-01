@@ -17,6 +17,9 @@ multiply left right = left * right
 products :: Array Int
 products = [ multiply 123456789 987654321, multiply 2147483647 2147483647 ]
 
+groupedProduct :: Int -> Int
+groupedProduct x = (x * 3) * 1431655765
+
 numberEqual :: Number -> Number -> Boolean
 numberEqual left right = left == right
 

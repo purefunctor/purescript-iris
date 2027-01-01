@@ -17,6 +17,9 @@ multiply = \left -> \right -> mul {semiringInt} left right
 products :: Prim.Array Prim.Int
 products = [multiply 123456789 987654321, multiply 2147483647 2147483647]
 
+groupedProduct :: Prim.Int -> Prim.Int
+groupedProduct = \x -> mul {semiringInt} (mul {semiringInt} x 3) 1431655765
+
 numberEqual :: Prim.Number -> Prim.Number -> Prim.Boolean
 numberEqual = \left -> \right -> eq {eqNumber} left right
 
