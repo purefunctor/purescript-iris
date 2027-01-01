@@ -19,6 +19,12 @@ projected :: Main.Row -> Prim.Int
 aliased :: Main.Row -> Prim.Int
 shadowed :: Main.Row -> Prim.Int
 bound :: Main.Row -> Prim.Int
+destructured :: Main.Row -> Prim.Int
+multiple :: Main.Row -> Prim.Int
+guardAlias :: Main.Row -> Prim.Int
+localMethod :: Main.Row -> Prim.Int
+passedMethod :: Main.Row -> Prim.Int
+literalArgument :: Main.Row -> Prim.Int
 
 Types
 Row :: Prim.Type

@@ -88,3 +88,33 @@ shadowed row =
 bound :: Row -> Int
 bound row =
   (\b@_ -> case b of c -> (if c then row.run else row.other) 7) true
+
+destructured :: Row -> Int
+destructured row =
+  (case Just row of
+    Just target -> \b -> (if b then target.run else target.other) 7
+    Nothing -> \_ -> 0) true
+
+multiple :: Row -> Int
+multiple row =
+  (\b -> case b, row of
+    false, _ -> 0
+    c, target -> (if c then target.run else target.other) 7) true
+
+guardAlias :: Row -> Int
+guardAlias row =
+  (\b -> (case b of
+    c | c -> row.run
+    _ -> row.other) 7) true
+
+localMethod :: Row -> Int
+localMethod row =
+  (\b -> let run = if b then row.run else row.other in run 7) true
+
+passedMethod :: Row -> Int
+passedMethod row =
+  (\b -> (\run -> run 7) (if b then row.run else row.other)) true
+
+literalArgument :: Row -> Int
+literalArgument row =
+  (\b -> (if b then row.run else row.other) 7) (if true then true else false)
