@@ -501,10 +501,14 @@ where
 
         let mut lets = Vec::new();
         if is_record_projection(self.values, function)
-            && !target()
-                .is_some_and(|id| matches!(storage[id].kind, ExpressionKind::Project { .. }))
+            && !target().is_some_and(|target| {
+                matches!(storage[target].kind, ExpressionKind::Project { .. })
+            })
         {
-            if !matches!(storage[head].kind, ExpressionKind::IfThenElse { .. }) {
+            if !matches!(
+                storage[head].kind,
+                ExpressionKind::IfThenElse { .. } | ExpressionKind::Case { .. }
+            ) {
                 return None;
             }
 

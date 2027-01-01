@@ -10,30 +10,24 @@ source: tests-integration/src/fixtures.rs
 @export fallback = \row%7:Heap -> row%7:Heap.run 7
 
 @export folded = \row%8:Heap ->
-  (case row%8:Heap of
-    target%9:Heap ->
-      | true -> target%9:Heap.run
-    _ ->
-      row%8:Heap.other)
-    7
+  let
+    callback%56:Heap = row%8:Heap.run
+  in callback%56:Heap 7
 
 @export selected = \row%11:Heap ->
   let
-    result%54:Uniform = row%11:Heap.run
-  in result%54:Uniform 7
+    result%55:Uniform = row%11:Heap.run
+  in result%55:Uniform 7
 
 @export later = \row%15:Heap ->
   let
-    result%53:Uniform = row%15:Heap.other
-  in result%53:Uniform 7
+    result%54:Uniform = row%15:Heap.other
+  in result%54:Uniform 7
 
 @export matched = \row%18:Heap ->
-  (case 1 of
-    1 ->
-      row%18:Heap.run
-    _ ->
-      row%18:Heap.other)
-    7
+  let
+    callback%53:Heap = row%18:Heap.run
+  in callback%53:Heap 7
 
 @export nested = \b%21:Unboxed(Boolean) row%22:Heap ->
   let

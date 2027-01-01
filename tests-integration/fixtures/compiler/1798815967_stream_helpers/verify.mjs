@@ -1,5 +1,5 @@
 import { deepStrictEqual, strictEqual, throws } from "node:assert/strict";
-import { advance, doubleStep, fast, fresh, guarded, shared, slow } from "./output/Main/index.js";
+import { advance, doubleStep, fast, fresh, guarded, matched, shared, slow } from "./output/Main/index.js";
 
 const seen = [];
 strictEqual(advance(i => {
@@ -34,7 +34,7 @@ for (const count of [shared, fresh, guarded]) {
   strictEqual(calls, 40001);
 }
 
-for (const [count, key, delta] of [[fast, "fast", 3], [slow, "slow", 2]]) {
+for (const [count, key, delta] of [[fast, "fast", 3], [slow, "slow", 2], [matched, "fast", 3]]) {
   let reads = 0;
   let calls = 0;
   const steps = {

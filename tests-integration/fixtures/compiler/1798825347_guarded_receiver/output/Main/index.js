@@ -12,19 +12,8 @@ export function fallback(row) {
   return row.run(7 | 0);
 }
 export function folded(row) {
-  let $result;
-  $case: {
-    {
-      const target = row;
-      if (true) {
-        $result = target.run;
-        break $case;
-      }
-    }
-    $result = row.other;
-    break $case;
-  }
-  return $result(7 | 0);
+  const callback = row.run;
+  return callback(7 | 0);
 }
 export function selected(row) {
   const result = row.run;
@@ -35,16 +24,8 @@ export function later(row) {
   return result(7 | 0);
 }
 export function matched(row) {
-  let $result;
-  $case: {
-    if ((1 | 0) === (1 | 0)) {
-      $result = row.run;
-      break $case;
-    }
-    $result = row.other;
-    break $case;
-  }
-  return $result(7 | 0);
+  const callback = row.run;
+  return callback(7 | 0);
 }
 export function nested(b) {
   return (row) => {
