@@ -1,15 +1,142 @@
 use std::sync::Arc;
 
-use functional::tree::{ExpressionKind, GlobalId, PatternKind, Representation};
+use functional::tree::{ExpressionKind, Parameter, PatternKind, Representation, Storage};
 
 use crate::nbe::{
-    Environment, Evaluator, InlineHint, KnownTerm, Lambda, Receiver, Strategy, Value, ValueId, file,
+    Environment, Evaluator, InlineHint, KnownTerm, Lambda, LocalBinding, Receiver, Strategy, Value,
+    ValueId, file,
 };
+
+pub enum Inputs<'a> {
+    Apply { arguments: &'a [ValueId], lets: &'a mut Vec<LocalBinding> },
+    Reflect { parameters: &'a mut Vec<Parameter> },
+}
 
 impl<Q> Evaluator<'_, '_, Q>
 where
     Q: crate::ExternalQueries,
 {
+    pub fn instantiate(&mut self, function: ValueId, mut inputs: Inputs<'_>) -> Option<ValueId> {
+        let Value::Closure { environment, patterns, offset, body, kind } = &self.values[function]
+        else {
+            return None;
+        };
+
+        let (offset, body, kind) = (*offset, *body, *kind);
+        let patterns = Arc::clone(patterns);
+        let remaining = patterns.get(offset..)?;
+        let arity = match &inputs {
+            Inputs::Apply { arguments, .. } => arguments.len(),
+            Inputs::Reflect { .. } => remaining.len(),
+        };
+        let mut inner = environment.nested(arity);
+        let storage = self.storage(inner.module.as_deref());
+
+        for &pattern in remaining.iter().take(arity) {
+            let binder = &storage[pattern].kind;
+            let value = match &mut inputs {
+                Inputs::Reflect { parameters } => {
+                    let fresh = match binder {
+                        PatternKind::Variable(parameter) | PatternKind::Named { parameter, .. } => {
+                            self.fresh(parameter.name.clone(), parameter.representation)?
+                        }
+                        PatternKind::Wildcard => {
+                            self.fresh("arg".into(), Representation::Uniform)?
+                        }
+                        _ => return None,
+                    };
+                    let local = self.reflect(&fresh);
+                    parameters.push(fresh);
+                    local
+                }
+                Inputs::Apply { arguments, lets } => {
+                    let (&value, rest) = arguments.split_first()?;
+                    *arguments = rest;
+                    self.strict_argument(storage, binder, &storage[body].kind, value, lets)?
+                }
+            };
+
+            self.match_pattern(storage, &mut inner.bindings, pattern, value).ok()?;
+        }
+
+        if arity < remaining.len() {
+            return Some(self.values.alloc(Value::Closure {
+                environment: inner,
+                patterns,
+                offset: offset + arity,
+                body,
+                kind,
+            }));
+        }
+
+        if matches!(inputs, Inputs::Apply { .. })
+            && self.strategy == Strategy::Worker
+            && self.shared.borrow().contains_key(&function)
+        {
+            self.progress.callbacks += 1;
+        }
+
+        self.evaluate(&inner, body)
+    }
+
+    fn strict_argument(
+        &mut self,
+        storage: &Storage,
+        binder: &PatternKind,
+        body: &ExpressionKind,
+        mut value: ValueId,
+        lets: &mut Vec<LocalBinding>,
+    ) -> Option<ValueId> {
+        let origin = self.call_origin;
+        if let PatternKind::Variable(parameter) = binder {
+            let name = &parameter.name;
+            let representation = parameter.representation;
+            if matches!(body, ExpressionKind::UncurriedAbstraction { .. })
+                && matches!(self.values[self.known(value)], Value::Construct { .. })
+            {
+                return self.capture(value, name, representation, origin, lets);
+            }
+
+            return self.strict(value, name, representation, origin, lets);
+        }
+
+        if self.propagate_facts
+            && let PatternKind::Named { pattern, .. } = binder
+            && matches!(storage[*pattern].kind, PatternKind::Constructor { .. })
+        {
+            if let Value::Original { expression } = self.values[value]
+                && matches!(self.context.storage[expression].kind, ExpressionKind::Construct { .. })
+            {
+                value = self.evaluate(&Environment::default(), expression)?;
+            }
+
+            if let Value::Construct { constructor, arguments } = &self.values[value]
+                && !self.stable(value)
+            {
+                let constructor = constructor.clone();
+                let mut arguments = arguments.clone();
+                self.strict_arguments(&mut arguments, "field", lets)?;
+                value = self.values.alloc(Value::Construct { constructor, arguments });
+                self.progress.split_fields = true;
+            }
+        }
+
+        self.strict(value, "arg", Representation::Uniform, origin, lets)
+    }
+
+    fn strict_arguments(
+        &mut self,
+        arguments: &mut [ValueId],
+        name: &str,
+        lets: &mut Vec<LocalBinding>,
+    ) -> Option<()> {
+        for argument in arguments {
+            *argument =
+                self.strict(*argument, name, Representation::Uniform, self.call_origin, lets)?;
+        }
+        Some(())
+    }
+
     pub fn apply(
         &mut self,
         function: ValueId,
@@ -58,9 +185,7 @@ where
             && let Value::Call { function: copy, arguments: source, uncurried: false, .. } =
                 &self.values[*argument]
             && let Value::Global { global } = &self.values[*copy]
-            && let GlobalId::Term(file, term) = global.id
-            && self.context.functional_core.known_terms.get(&(file, term))
-                == Some(&KnownTerm::RecordBuilderCopyRecord)
+            && self.known_term(global) == Some(KnownTerm::RecordBuilderCopyRecord)
             && let [record] = source.as_slice()
             && let Some(result) = self.build_record(function, Some((*record, *argument)))
         {
@@ -74,17 +199,8 @@ where
                     return None;
                 }
 
-                let mut actual = Vec::with_capacity(arity);
-                for argument in arguments {
-                    actual.push(self.strict(
-                        *argument,
-                        "argument",
-                        Representation::Uniform,
-                        self.call_origin,
-                        &mut lets,
-                    )?);
-                }
-
+                let mut actual = arguments.to_vec();
+                self.strict_arguments(&mut actual, "argument", &mut lets)?;
                 let result = self.apply(callback, actual, !uncurried, false)?;
                 self.detach_callback(callback);
                 let result = self.wrap(lets, result);
@@ -154,12 +270,7 @@ where
             }
             Value::Global { global } => {
                 let global = global.clone();
-                let known = match global.id {
-                    GlobalId::Term(file, term) => {
-                        self.context.functional_core.known_terms.get(&(file, term)).copied()
-                    }
-                    _ => None,
-                };
+                let known = self.known_term(&global);
 
                 if matches!(
                     known,
@@ -269,7 +380,7 @@ where
                     _ => return None,
                 }
             }
-            Value::Closure { environment, patterns, offset, body, kind } => {
+            Value::Closure { patterns, offset, kind, .. } => {
                 let parameters = patterns.get(*offset..)?;
                 if (*kind == Lambda::Uncurried) != uncurried
                     || (uncurried && parameters.len() != arguments.len())
@@ -307,94 +418,10 @@ where
                     }
                 }
 
-                let mut inner = environment.nested(parameters.len().min(arguments.len()));
-                let storage = self.storage(inner.module.as_deref());
-                let (offset, body, kind) = (*offset, *body, *kind);
-                let patterns = Arc::clone(patterns);
-                let parameters = patterns.get(offset..)?;
-
-                for (&pattern, argument) in parameters.iter().zip(arguments) {
-                    let (name, representation) = match &storage[pattern].kind {
-                        PatternKind::Variable(parameter) => {
-                            (parameter.name.as_str(), parameter.representation)
-                        }
-                        _ => ("arg", Representation::Uniform),
-                    };
-
-                    let known = match &self.values[*argument] {
-                        Value::Saved { inner: value, .. } => &self.values[*value],
-                        value => value,
-                    };
-                    let capture =
-                        matches!(storage[body].kind, ExpressionKind::UncurriedAbstraction { .. })
-                            && matches!(storage[pattern].kind, PatternKind::Variable(_))
-                            && matches!(known, Value::Construct { .. });
-
-                    let mut argument = *argument;
-                    let origin = self.call_origin;
-
-                    if self.propagate_facts
-                        && let PatternKind::Named { pattern, .. } = storage[pattern].kind
-                        && matches!(storage[pattern].kind, PatternKind::Constructor { .. })
-                    {
-                        if let Value::Original { expression } = self.values[argument]
-                            && matches!(
-                                self.context.storage[expression].kind,
-                                ExpressionKind::Construct { .. }
-                            )
-                        {
-                            argument = self.evaluate(&Environment::default(), expression)?;
-                        }
-
-                        if let Value::Construct { constructor, arguments } = &self.values[argument]
-                            && !self.stable(argument)
-                        {
-                            let constructor = constructor.clone();
-                            let mut arguments = arguments.clone();
-                            for field in &mut arguments {
-                                *field = self.strict(
-                                    *field,
-                                    "field",
-                                    Representation::Uniform,
-                                    origin,
-                                    &mut lets,
-                                )?;
-                            }
-
-                            argument =
-                                self.values.alloc(Value::Construct { constructor, arguments });
-                            self.progress.split_fields = true;
-                        }
-                    }
-
-                    let value = if capture {
-                        self.capture(argument, name, representation, origin, &mut lets)?
-                    } else {
-                        self.strict(argument, name, representation, origin, &mut lets)?
-                    };
-
-                    self.match_pattern(storage, &mut inner.bindings, pattern, value).ok()?;
-                }
-
-                if arguments.len() < parameters.len() {
-                    let partial = Value::Closure {
-                        environment: inner,
-                        patterns,
-                        offset: offset + arguments.len(),
-                        body,
-                        kind,
-                    };
-                    let partial = self.values.alloc(partial);
-                    let result = self.wrap(lets, partial);
-                    return Some(self.reduce(result));
-                }
-
-                if self.strategy == Strategy::Worker && self.shared.borrow().contains_key(&function)
-                {
-                    self.progress.callbacks += 1;
-                }
-
-                (self.evaluate(&inner, body)?, arguments.get(parameters.len()..)?)
+                let count = parameters.len().min(arguments.len());
+                let (actual, rest) = arguments.split_at(count);
+                let inputs = Inputs::Apply { arguments: actual, lets: &mut lets };
+                (self.instantiate(function, inputs)?, rest)
             }
             Value::Getter { field } if !uncurried => {
                 let (record, remaining) = arguments.split_first()?;

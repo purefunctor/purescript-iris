@@ -350,7 +350,7 @@ struct Progress {
     split_fields: bool,
 }
 
-#[derive(Default)]
+#[derive(Clone, Copy, Default)]
 struct Observations {
     forced: bool,
     builder_seen: bool,
@@ -715,6 +715,32 @@ where
         Some(Parameter { id: LocalId(id), name, representation })
     }
 
+    fn reflect(&mut self, parameter: &Parameter) -> ValueId {
+        self.values.alloc(Value::Local { parameter: parameter.clone(), origin: None })
+    }
+
+    fn bind_fresh(
+        &mut self,
+        environment: &mut Environment,
+        parameter: &Parameter,
+    ) -> Option<Parameter> {
+        let fresh = self.fresh(parameter.name.clone(), parameter.representation)?;
+        environment.bindings.push((parameter.id, self.reflect(&fresh)));
+        Some(fresh)
+    }
+
+    fn known(&self, value: ValueId) -> ValueId {
+        match self.values[value] {
+            Value::Saved { inner, .. } => inner,
+            _ => value,
+        }
+    }
+
+    fn known_term(&self, global: &Global) -> Option<KnownTerm> {
+        let GlobalId::Term(file, term) = global.id else { return None };
+        self.context.functional_core.known_terms.get(&(file, term)).copied()
+    }
+
     fn module(&self, id: FileId) -> Option<Arc<Module>> {
         if let Some(module) = self.definitions.modules.borrow().get(&id) {
             return module.clone();
@@ -1054,10 +1080,7 @@ where
         };
 
         let Value::Global { global } = &self.values[*function] else { return None };
-        let GlobalId::Term(file, term) = global.id else { return None };
-
-        let known = self.context.functional_core.known_terms.get(&(file, term))?;
-        let (arity, uncurried) = known.function_adapter()?;
+        let (arity, uncurried) = self.known_term(global)?.function_adapter()?;
 
         Some((arguments, arity, uncurried))
     }
@@ -1232,9 +1255,9 @@ where
             self.aggregates.insert(parameter.id, value);
         }
 
-        lets.push(LocalBinding { parameter: Parameter::clone(&parameter), value, origin });
-
-        Some(self.values.alloc(Value::Local { parameter, origin: None }))
+        let local = self.reflect(&parameter);
+        lets.push(LocalBinding { parameter, value, origin });
+        Some(local)
     }
 
     fn array_items(&self, value: ValueId) -> Option<&[ValueId]> {

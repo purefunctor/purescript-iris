@@ -11,10 +11,23 @@ use crate::inline::call;
 use crate::known::KnownInstance;
 use crate::nbe::{Evaluator, InlineHint, KnownTerm, Strategy, Value, ValueId};
 
+pub fn field_value(fields: &[(Field, ValueId)], field: &Field) -> Option<ValueId> {
+    let label = |other: &Field| {
+        other.name == field.name && matches!(other.identity, FieldIdentity::Label(_))
+    };
+    let (_, value) =
+        fields.iter().rev().find(|(other, _)| other.identity == field.identity || label(other))?;
+    Some(*value)
+}
+
 impl<Q> Evaluator<'_, '_, Q>
 where
     Q: crate::ExternalQueries,
 {
+    fn projection(&mut self, record: ValueId, field: &Field) -> ValueId {
+        self.values.alloc(Value::Project { record, field: Field::clone(field) })
+    }
+
     fn captured_field(&self, record: ValueId, field: &Field) -> Option<ValueId> {
         self.tick()?;
         if field.name == "__proto__" || !matches!(field.identity, FieldIdentity::Label(_)) {
@@ -28,34 +41,19 @@ where
         };
 
         let Value::Record { fields } = &self.values[known] else { return None };
-        let (_, value) = fields.iter().rev().find(|(key, _)| key.identity == field.identity)?;
-        Some(*value)
+        field_value(fields, field)
     }
 
     pub fn project(&mut self, record: ValueId, field: &Field) -> Option<ValueId> {
         self.tick()?;
 
-        match &self.values[record] {
+        let through = match &self.values[record] {
             Value::Local { .. }
                 if self.recursive_worker && matches!(field.identity, FieldIdentity::Member(..)) =>
             {
-                return Some(
-                    self.values.alloc(Value::Project { record, field: Field::clone(field) }),
-                );
+                return Some(self.projection(record, field));
             }
-            Value::Saved { inner: value, .. } => {
-                let projected = self.project(*value, field)?;
-                if matches!(
-                    &self.values[projected],
-                    Value::Method { hint: InlineHint::Explicit(usize::MAX), .. }
-                ) {
-                    return Some(
-                        self.values.alloc(Value::Project { record, field: Field::clone(field) }),
-                    );
-                }
-
-                return Some(projected);
-            }
+            Value::Saved { inner, .. } => Some(self.project(*inner, field)?),
             Value::Let { binding, body } => {
                 let binding = binding.clone();
                 let projected = self.project(*body, field)?;
@@ -94,54 +92,44 @@ where
                     return Some(self.alloc_reduced(Value::Primitive { operator }));
                 }
 
-                if let Some(value) = self.unfold(&global.clone(), 0)
-                    && matches!(&self.values[value], Value::Record { .. } | Value::Global { .. })
-                {
-                    let depth = self.depth;
-                    if depth >= 48 {
-                        return None;
+                match self.unfold(&global.clone(), 0) {
+                    Some(value)
+                        if matches!(
+                            &self.values[value],
+                            Value::Record { .. } | Value::Global { .. }
+                        ) =>
+                    {
+                        let depth = self.depth;
+                        if depth >= 48 {
+                            return None;
+                        }
+                        self.depth = depth + 1;
+                        let projected = self.project(value, field);
+                        self.depth = depth;
+                        Some(projected?)
                     }
-                    self.depth = depth + 1;
-                    let projected = self.project(value, field);
-                    self.depth = depth;
-
-                    if matches!(
-                        projected.map(|id| &self.values[id]),
-                        Some(Value::Method { hint: InlineHint::Explicit(usize::MAX), .. })
-                    ) {
-                        return Some(
-                            self.values
-                                .alloc(Value::Project { record, field: Field::clone(field) }),
-                        );
-                    }
-
-                    return projected;
+                    _ => None,
                 }
             }
             Value::Record { fields } if self.stable(record) => {
-                let (_, member) = fields.iter().rev().find(|(f, _)| {
-                    f.identity == field.identity
-                        || (f.name == field.name && matches!(f.identity, FieldIdentity::Label(_)))
-                })?;
-
-                if let Value::Method { hint: InlineHint::Preferred(0), member: value } =
-                    &self.values[*member]
-                {
-                    self.progress.preferred = true;
-                    return Some(self.reduce(*value));
-                }
-
-                if let Value::Method { hint: InlineHint::Explicit(0), member: value } =
-                    &self.values[*member]
-                {
-                    self.observed.forced = true;
-                    if !matches!(&self.values[*value], Value::Closure { .. } | Value::Global { .. })
-                    {
-                        return Some(self.reduce(*value));
+                let member = field_value(fields, field)?;
+                let selected = match &self.values[member] {
+                    Value::Method { hint: InlineHint::Preferred(0), member: value } => {
+                        self.progress.preferred = true;
+                        *value
                     }
-                }
+                    Value::Method { hint: InlineHint::Explicit(0), member: value } => {
+                        self.observed.forced = true;
+                        let function = matches!(
+                            &self.values[*value],
+                            Value::Closure { .. } | Value::Global { .. }
+                        );
+                        if function { member } else { *value }
+                    }
+                    _ => member,
+                };
 
-                return Some(self.reduce(*member));
+                return Some(self.reduce(selected));
             }
             Value::Evidence { evidence: SynthesizedEvidence::IsSymbol(symbol) }
                 if field.name == "reflectSymbol" =>
@@ -150,7 +138,15 @@ where
                     self.alloc_reduced(Value::Reflect { literal: Literal::String(symbol.clone()) }),
                 );
             }
-            _ => (),
+            _ => None,
+        };
+
+        if let Some(projected) = through {
+            let opaque = matches!(
+                &self.values[projected],
+                Value::Method { hint: InlineHint::Explicit(usize::MAX), .. }
+            );
+            return Some(if opaque { self.projection(record, field) } else { projected });
         }
 
         if !matches!(field.identity, FieldIdentity::Label(_)) {
@@ -165,7 +161,7 @@ where
             return Some(self.reduce(value));
         }
 
-        Some(self.values.alloc(Value::Project { record, field: Field::clone(field) }))
+        Some(self.projection(record, field))
     }
 
     pub fn ordering_operand(
@@ -465,25 +461,24 @@ where
             }
         }
 
-        if matches!(
-            (operator, &self.values[left]),
-            (BinaryOperator::BooleanAnd, Value::Literal { literal: Literal::Boolean(true), .. })
-                | (
+        let neutral = |value: ValueId| {
+            matches!(
+                (operator, &self.values[value]),
+                (
+                    BinaryOperator::BooleanAnd,
+                    Value::Literal { literal: Literal::Boolean(true), .. }
+                ) | (
                     BinaryOperator::BooleanOr,
                     Value::Literal { literal: Literal::Boolean(false), .. }
                 )
-        ) {
+            )
+        };
+
+        if neutral(left) {
             return self.reduce(right);
         }
 
-        if matches!(
-            (operator, &self.values[right]),
-            (BinaryOperator::BooleanAnd, Value::Literal { literal: Literal::Boolean(true), .. })
-                | (
-                    BinaryOperator::BooleanOr,
-                    Value::Literal { literal: Literal::Boolean(false), .. }
-                )
-        ) {
+        if neutral(right) {
             return self.reduce(left);
         }
 

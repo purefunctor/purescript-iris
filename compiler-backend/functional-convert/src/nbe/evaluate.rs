@@ -6,7 +6,6 @@ use functional::tree::{
     GlobalId, Literal, LocalId, Origin, Parameter, RecordUpdate, Representation, Storage,
     SynthesizedEvidence, UnaryOperator,
 };
-use smol_str::SmolStr;
 
 use crate::nbe::{
     Environment, Evaluator, InlineHint, KnownTerm, Lambda, LocalBinding, Receiver, Strategy, Value,
@@ -136,19 +135,17 @@ where
             ExpressionKind::SynthesizedEvidence { evidence } => {
                 Value::Evidence { evidence: SynthesizedEvidence::clone(evidence) }
             }
-            ExpressionKind::Abstraction { parameters, body, implicit } => Value::Closure {
+            ExpressionKind::Abstraction { parameters, body, .. }
+            | ExpressionKind::UncurriedAbstraction { parameters, body } => Value::Closure {
                 environment: Environment::clone(environment),
                 patterns: Arc::clone(parameters),
                 offset: 0,
                 body: *body,
-                kind: if *implicit { Lambda::Implicit } else { Lambda::Curried },
-            },
-            ExpressionKind::UncurriedAbstraction { parameters, body } => Value::Closure {
-                environment: Environment::clone(environment),
-                patterns: Arc::clone(parameters),
-                offset: 0,
-                body: *body,
-                kind: Lambda::Uncurried,
+                kind: match expression {
+                    ExpressionKind::Abstraction { implicit: true, .. } => Lambda::Implicit,
+                    ExpressionKind::Abstraction { .. } => Lambda::Curried,
+                    _ => Lambda::Uncurried,
+                },
             },
             ExpressionKind::Application { synthetic, .. }
             | ExpressionKind::UncurriedApplication { synthetic, .. } => {
@@ -405,17 +402,8 @@ where
                     }
                 }
 
-                let parameter = &binding.parameter;
-                let worker =
-                    self.fresh(SmolStr::clone(&parameter.name), parameter.representation)?;
-                inner.bindings.push((
-                    parameter.id,
-                    self.values
-                        .alloc(Value::Local { parameter: Parameter::clone(&worker), origin: None }),
-                ));
-
                 let binding = LocalBinding {
-                    parameter: worker,
+                    parameter: self.bind_fresh(&mut inner, &binding.parameter)?,
                     value: self.evaluate(&inner, binding.expression)?,
                     origin: self.local_origin(environment, binding.origin),
                 };
@@ -510,13 +498,8 @@ where
                 effect: EffectExpression::Bind { action, parameter, body },
             } => {
                 let action = self.evaluate(environment, *action)?;
-                let fresh =
-                    self.fresh(SmolStr::clone(&parameter.name), parameter.representation)?;
                 let mut inner = environment.nested(1);
-                let bound = self
-                    .values
-                    .alloc(Value::Local { parameter: Parameter::clone(&fresh), origin: None });
-                inner.bindings.push((parameter.id, bound));
+                let fresh = self.bind_fresh(&mut inner, parameter)?;
 
                 let level = self.level;
                 self.level = level + 1;
@@ -561,14 +544,13 @@ where
     }
 
     fn argument(&mut self, environment: &Environment, id: ExpressionId) -> Option<ValueId> {
-        let storage = self.storage(environment.module.as_deref());
-        let kind = &storage[id].kind;
-        match kind {
+        let storage = &self.context.storage;
+        let callback = match &storage[id].kind {
             ExpressionKind::Local { .. }
             | ExpressionKind::Global { .. }
             | ExpressionKind::Literal { .. }
             | ExpressionKind::SynthesizedEvidence { .. }
-            | ExpressionKind::TrivialEvidence => self.evaluate(environment, id),
+            | ExpressionKind::TrivialEvidence => return self.evaluate(environment, id),
             ExpressionKind::Application { function, arguments, .. }
                 if arguments.len() == 1
                     && self
@@ -577,36 +559,7 @@ where
                         .and_then(KnownTerm::function_adapter)
                         .is_some() =>
             {
-                self.evaluate(environment, id)
-            }
-            ExpressionKind::Application { arguments, synthetic: false, .. }
-                if arguments.last().is_some_and(|&last| {
-                    matches!(storage[last].kind, ExpressionKind::Abstraction { .. })
-                }) =>
-            {
-                let original = self.values.alloc(Value::Original { expression: id });
-                let reductions = self.progress.reductions;
-                let callbacks = self.progress.callbacks;
-                let forced = self.observed.forced;
-                let preferred = self.progress.preferred;
-                let simplified = self.observed.simplified_match;
-                let expanded = self.observed.expanded_match;
-
-                let value = self.evaluate(environment, id);
-                self.progress.reductions = reductions;
-                self.progress.callbacks = callbacks;
-                self.progress.preferred = preferred;
-
-                if let Some(value) = value
-                    && matches!(&self.values[value], Value::Closure { offset: 0, .. })
-                {
-                    return Some(self.values.alloc(Value::Saved { original, inner: value }));
-                }
-
-                self.observed.forced = forced;
-                self.observed.simplified_match = simplified;
-                self.observed.expanded_match = expanded;
-                Some(original)
+                return self.evaluate(environment, id);
             }
             ExpressionKind::Construct { .. }
             | ExpressionKind::Array { .. }
@@ -614,35 +567,49 @@ where
             | ExpressionKind::Abstraction { .. }
             | ExpressionKind::UncurriedAbstraction { .. }
             | ExpressionKind::Application { synthetic: true, .. }
-            | ExpressionKind::UncurriedApplication { synthetic: true, .. } => {
-                let original = self.values.alloc(Value::Original { expression: id });
-                let reductions = self.progress.reductions;
-                let preferred = self.progress.preferred;
-                let value = self.evaluate(environment, id);
-                self.progress.preferred = preferred;
-
-                if let Some(value) = value {
-                    if self.stable(value) {
-                        self.progress.reductions = reductions;
-                        let value = match &self.values[value] {
-                            Value::Saved { inner, .. }
-                            | Value::Method { hint: InlineHint::Explicit(0), member: inner } => {
-                                *inner
-                            }
-                            _ => value,
-                        };
-                        return Some(self.values.alloc(Value::Saved { original, inner: value }));
-                    }
-
-                    if self.values[value].dictionary().is_some() {
-                        return Some(value);
-                    }
-                }
-
-                self.progress.reductions = reductions;
-                Some(original)
+            | ExpressionKind::UncurriedApplication { synthetic: true, .. } => false,
+            ExpressionKind::Application { arguments, .. }
+                if arguments.last().is_some_and(|&last| {
+                    matches!(storage[last].kind, ExpressionKind::Abstraction { .. })
+                }) =>
+            {
+                true
             }
-            _ => Some(self.values.alloc(Value::Original { expression: id })),
+            _ => return Some(self.values.alloc(Value::Original { expression: id })),
+        };
+
+        let original = self.values.alloc(Value::Original { expression: id });
+        let progress = self.progress;
+        let observed = self.observed;
+        let result = self.evaluate(environment, id);
+        self.progress.preferred = progress.preferred;
+
+        if !callback
+            && let Some(value) = result
+            && !self.stable(value)
+            && self.values[value].dictionary().is_some()
+        {
+            return Some(value);
         }
+
+        self.progress.reductions = progress.reductions;
+        if callback {
+            self.progress.callbacks = progress.callbacks;
+            if !result
+                .is_some_and(|value| matches!(self.values[value], Value::Closure { offset: 0, .. }))
+            {
+                self.observed.forced = observed.forced;
+                self.observed.simplified_match = observed.simplified_match;
+                self.observed.expanded_match = observed.expanded_match;
+                return Some(original);
+            }
+        }
+
+        let Some(value) = result.filter(|&value| self.stable(value)) else { return Some(original) };
+        let inner = match self.values[value] {
+            Value::Method { hint: InlineHint::Explicit(0), member } => member,
+            _ => self.known(value),
+        };
+        Some(self.values.alloc(Value::Saved { original, inner }))
     }
 }
