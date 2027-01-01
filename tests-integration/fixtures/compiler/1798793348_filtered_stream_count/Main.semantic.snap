@@ -70,3 +70,17 @@ skip = \read -> first (select (\i -> greaterThan {ordInt} (read i) 1) (Stream st
   step :: Prim.Int -> (Data.Unit.Unit -> Prim.Int) -> (Prim.Int -> Prim.Int) -> Prim.Int
   step = \i -> \done -> \yield ->
     if fst (Tuple (eq {eqInt} i config.limit) i) then done unit else yield (add {semiringInt} i 1)
+
+countWith :: Data.Maybe.Maybe (Prim.Int -> Prim.Boolean) -> Prim.Int -> Prim.Int
+countWith = \predicate -> \limit ->
+  count
+    (select
+      (let
+        keep :: Prim.Int -> Prim.Boolean
+        keep =
+          | (Just f) <- predicate -> f
+          | otherwise -> \_ -> true
+      in
+        keep)
+      (Stream \i done yield ->
+        if greaterThanOrEq {ordInt} i limit then done unit else yield (add {semiringInt} i 1)))
