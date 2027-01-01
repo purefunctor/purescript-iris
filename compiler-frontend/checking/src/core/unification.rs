@@ -430,9 +430,19 @@ where
 }
 
 /// Reports the failure returned by a recursive core for the types given to an entry point.
+#[inline]
 fn report(state: &mut CheckState, unified: Unified, t1: TypeId, t2: TypeId) -> bool {
+    if matches!(unified, Unified::Success) {
+        return true;
+    }
+    report_failure(state, unified, t1, t2);
+    false
+}
+
+#[cold]
+fn report_failure(state: &mut CheckState, unified: Unified, t1: TypeId, t2: TypeId) {
     match unified {
-        Unified::Success => true,
+        Unified::Success => unreachable!(),
         Unified::Mismatch { t1: mismatch_t1, t2: mismatch_t2 } => {
             let outer = (t1, t2);
             state.insert_error(UnificationErrorKind::CannotUnify {
@@ -440,7 +450,6 @@ fn report(state: &mut CheckState, unified: Unified, t1: TypeId, t2: TypeId) -> b
                 t2: mismatch_t2,
                 outer,
             });
-            false
         }
         Unified::Labels { missing, additional } => {
             if !missing.is_empty() {
@@ -449,7 +458,6 @@ fn report(state: &mut CheckState, unified: Unified, t1: TypeId, t2: TypeId) -> b
             if !additional.is_empty() {
                 state.insert_error(UnificationErrorKind::AdditionalProperty { labels: additional });
             }
-            false
         }
     }
 }
