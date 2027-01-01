@@ -1,0 +1,19 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+modify :: (Prim.Int -> Prim.Int) -> Main.Focus -> Main.Focus
+modify = \transform -> \(Tuple value setter) -> Tuple (transform value) setter
+
+update :: (Prim.Int -> Prim.Int) -> (Prim.Int -> Prim.Int) -> (Prim.Int -> Prim.Int) -> Prim.Int -> Prim.Int
+update = \read -> \transform -> \write -> \n ->
+  let
+    (Tuple value setter) = modify transform (Tuple (read n) write)
+  in
+    setter value
+
+discard :: (Prim.Int -> Prim.Int) -> (Prim.Int -> Prim.Int) -> Prim.Int -> Prim.Int
+discard = \read -> \transform -> \n ->
+  let
+    (Tuple _ setter) = modify transform (Tuple (read n) \v152 -> add {semiringInt} v152 7)
+  in
+    setter n

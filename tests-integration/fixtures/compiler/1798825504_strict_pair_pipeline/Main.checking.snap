@@ -1,0 +1,14 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Terms
+modify :: (Prim.Int -> Prim.Int) -> Main.Focus -> Main.Focus
+update ::
+  (Prim.Int -> Prim.Int) -> (Prim.Int -> Prim.Int) -> (Prim.Int -> Prim.Int) -> Prim.Int -> Prim.Int
+discard :: (Prim.Int -> Prim.Int) -> (Prim.Int -> Prim.Int) -> Prim.Int -> Prim.Int
+
+Types
+Focus :: Prim.Type
+
+Synonyms
+type Focus = Data.Tuple.Tuple Prim.Int (Prim.Int -> Prim.Int)
