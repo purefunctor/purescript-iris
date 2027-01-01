@@ -1,0 +1,22 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Terms
+Stream ::
+  (Prim.Int -> (Data.Unit.Unit -> Prim.Int) -> (Prim.Int -> Prim.Int) -> Prim.Int) -> Main.Stream
+select :: (Prim.Int -> Prim.Boolean) -> Main.Stream -> Main.Stream
+count :: Main.Stream -> Prim.Int
+countWhere :: (Prim.Int -> Prim.Boolean) -> Prim.Int -> Prim.Int
+first :: Main.Stream -> Prim.Int
+opaque :: Prim.Int -> Prim.Int
+table :: Prim.Array Prim.Int
+countTable :: (Prim.Int -> Prim.Boolean) -> Prim.Int
+search :: (Prim.Int -> Prim.Int) -> Prim.Int
+config :: { limit :: Prim.Int, seed :: Data.Tuple.Tuple Prim.Int Prim.Int }
+skip :: (Prim.Int -> Prim.Int) -> Prim.Int
+
+Types
+Stream :: Prim.Type
+
+Roles
+Stream = []

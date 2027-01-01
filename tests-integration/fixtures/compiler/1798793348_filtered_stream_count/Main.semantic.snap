@@ -1,0 +1,72 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+data Stream :: Prim.Type
+data Stream
+  | Stream ::
+    (Prim.Int -> (Data.Unit.Unit -> Prim.Int) -> (Prim.Int -> Prim.Int) -> Prim.Int) -> Main.Stream
+
+select :: (Prim.Int -> Prim.Boolean) -> Main.Stream -> Main.Stream
+select = \keep -> \(Stream step) ->
+  Stream \start done yield ->
+    let
+      seek :: Prim.Int -> Prim.Int
+      seek = \i ->
+        step i done \next ->
+          if keep next then yield next else seek next
+    in
+      seek start
+
+count :: Main.Stream -> Prim.Int
+count = \(Stream step) ->
+  let
+    loop :: Prim.Int -> Prim.Int -> Prim.Int
+    loop = \i -> \n -> step i (\_ -> n) \next -> loop next (add {semiringInt} n 1)
+  in
+    loop 0 0
+
+countWhere :: (Prim.Int -> Prim.Boolean) -> Prim.Int -> Prim.Int
+countWhere = \keep -> \limit -> count (select keep (Stream step))
+  where
+  step :: Prim.Int -> (Data.Unit.Unit -> Prim.Int) -> (Prim.Int -> Prim.Int) -> Prim.Int
+  step = \i -> \done -> \yield ->
+    if eq {eqInt} i limit then done unit else yield (add {semiringInt} i 1)
+
+first :: Main.Stream -> Prim.Int
+first = \(Stream step) -> step 0 (\_ -> negate {ringInt} 1) (identity {categoryFn})
+
+opaque :: Prim.Int -> Prim.Int
+opaque = \x -> add {semiringInt} x 1
+
+table :: Prim.Array Prim.Int
+table = [opaque 2, 3]
+
+countTable :: (Prim.Int -> Prim.Boolean) -> Prim.Int
+countTable = \keep -> count (select keep (Stream step))
+  where
+  step :: Prim.Int -> (Data.Unit.Unit -> Prim.Int) -> (Prim.Int -> Prim.Int) -> Prim.Int
+  step = \i -> \done -> \yield ->
+    if eq {eqInt} i (mul {semiringInt} (length table) 50000) then
+      done unit
+    else
+      yield (add {semiringInt} i 1)
+
+search :: (Prim.Int -> Prim.Int) -> Prim.Int
+search = \read -> first (select (\i -> greaterThan {ordInt} (read i) 1) (Stream step))
+  where
+  step :: Prim.Int -> (Data.Unit.Unit -> Prim.Int) -> (Prim.Int -> Prim.Int) -> Prim.Int
+  step = \i -> \done -> \yield ->
+    if eq {eqInt} i (mul {semiringInt} (length table) 50000) then
+      done unit
+    else
+      yield (add {semiringInt} i 1)
+
+config :: { limit :: Prim.Int, seed :: Data.Tuple.Tuple Prim.Int Prim.Int }
+config = { seed: Tuple 1 2, limit: 100000 }
+
+skip :: (Prim.Int -> Prim.Int) -> Prim.Int
+skip = \read -> first (select (\i -> greaterThan {ordInt} (read i) 1) (Stream step))
+  where
+  step :: Prim.Int -> (Data.Unit.Unit -> Prim.Int) -> (Prim.Int -> Prim.Int) -> Prim.Int
+  step = \i -> \done -> \yield ->
+    if fst (Tuple (eq {eqInt} i config.limit) i) then done unit else yield (add {semiringInt} i 1)
