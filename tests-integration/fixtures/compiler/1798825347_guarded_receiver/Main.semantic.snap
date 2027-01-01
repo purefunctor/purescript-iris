@@ -465,3 +465,31 @@ interveningGuard = \i -> \a -> \b -> \row ->
 operandMethod :: Main.Row -> Prim.Int
 operandMethod = \row ->
   add {semiringInt} 1 ((\b -> (\run -> run 7) if b then row.run else row.other) true)
+
+tupleFallback :: Prim.Int -> Prim.Boolean -> Main.Row -> Prim.Int
+tupleFallback = \i -> \active -> \row ->
+  case Tuple i 7 of
+    (Tuple 0 _)
+      | active, active -> 1
+    (Tuple _ n) -> (\run -> run n) row.run
+
+recordFallback :: (Prim.Int -> Prim.Int) -> Prim.Boolean -> Main.Row -> Prim.Int
+recordFallback = \f -> \active -> \row ->
+  case { n: f 7 } of
+    { n: 0 }
+      | active, active -> 1
+    { n } -> (\run -> run n) row.run
+
+afterStatement :: Prim.Int -> Main.Row -> Prim.Int
+afterStatement = \i -> \row ->
+  case i of
+    0 -> 1
+    _ -> (\b -> (if b then row.run else row.other) 7) true
+
+caseArgument :: Main.Row -> Prim.Int
+caseArgument = \row ->
+  (\b ->
+    (\run -> run 7) case b of
+      true -> row.run
+      _ -> row.other)
+    true

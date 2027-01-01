@@ -292,3 +292,24 @@ interveningGuard i a b row = case i of
 
 operandMethod :: Row -> Int
 operandMethod row = 1 + ((\b -> (\run -> run 7) (if b then row.run else row.other)) true)
+
+tupleFallback :: Int -> Boolean -> Row -> Int
+tupleFallback i active row = case Tuple i 7 of
+  Tuple 0 _ | active, active -> 1
+  Tuple _ n -> (\run -> run n) row.run
+
+recordFallback :: (Int -> Int) -> Boolean -> Row -> Int
+recordFallback f active row = case { n: f 7 } of
+  { n: 0 } | active, active -> 1
+  { n } -> (\run -> run n) row.run
+
+afterStatement :: Int -> Row -> Int
+afterStatement i row = case i of
+  0 -> 1
+  _ -> (\b -> (if b then row.run else row.other) 7) true
+
+caseArgument :: Row -> Int
+caseArgument row =
+  (\b -> (\run -> run 7) (case b of
+    true -> row.run
+    _ -> row.other)) true

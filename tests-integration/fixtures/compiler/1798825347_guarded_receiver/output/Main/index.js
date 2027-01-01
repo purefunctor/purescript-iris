@@ -373,3 +373,55 @@ export function operandMethod(row) {
   const $result = run(7 | 0);
   return $left + $result | 0;
 }
+export function tupleFallback(i) {
+  return (active) => {
+    return (row) => {
+      const $scrutinee = {
+        tag: "Tuple",
+        _1: i,
+        _2: 7 | 0
+      };
+      if ($scrutinee.tag === "Tuple" && $scrutinee._1 === (0 | 0)) {
+        if (active) {
+          if (active) {
+            return 1 | 0;
+          }
+        }
+      }
+      if ($scrutinee.tag === "Tuple") {
+        const run = row.run;
+        return run($scrutinee._2);
+      }
+      throw $runtime.patternFailure();
+    };
+  };
+}
+export function recordFallback(f) {
+  return (active) => {
+    return (row) => {
+      const $scrutinee = { n: f(7 | 0) };
+      if ($scrutinee.n === (0 | 0)) {
+        if (active) {
+          if (active) {
+            return 1 | 0;
+          }
+        }
+      }
+      const n = $scrutinee.n;
+      const run = row.run;
+      return run(n);
+    };
+  };
+}
+export function afterStatement(i) {
+  return (row) => {
+    if (i === (0 | 0)) {
+      return 1 | 0;
+    }
+    return row.run(7 | 0);
+  };
+}
+export function caseArgument(row) {
+  const run = row.run;
+  return run(7 | 0);
+}
