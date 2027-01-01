@@ -1,7 +1,7 @@
 import * as $runtime from "../runtime.js";
 import * as Data_HeytingAlgebra from "../Data.HeytingAlgebra/index.js";
 import * as Data_Ring from "../Data.Ring/index.js";
-import * as Data_Semiring from "../Data.Semiring/index.js";
+import "../Data.Semiring/index.js";
 import * as Lookalike from "../Lookalike/index.js";
 import * as $foreign from "./foreign.js";
 export function booleanNot(value) {
@@ -16,6 +16,9 @@ export function booleanDisj(left) {
   return (right) => {
     return left || right;
   };
+}
+export function partiallyAppliedConj(right) {
+  return right;
 }
 export function genericConj(heytingAlgebraValueDict) {
   return (left) => (right) => Data_HeytingAlgebra.conj(heytingAlgebraValueDict)(left)(right);
@@ -144,6 +147,9 @@ export function genericNegate(ringValueDict) {
 export function integerAddOrder($boolean) {
   return observe("left")(20 | 0) + observe("right")(22 | 0) | 0;
 }
+export function partiallyAppliedAdd(right) {
+  return (1 | 0) + right | 0;
+}
 export function lookalikeAdd(left) {
   return (right) => {
     return Lookalike.intAdd(left)(right);
@@ -154,7 +160,6 @@ export function lookalikeNegate(value) {
 }
 export const observe = $foreign["observe"];
 export const readTrace = $foreign["readTrace"];
-export const partiallyAppliedConj = /* @__PURE__ */ Data_HeytingAlgebra.conj(Data_HeytingAlgebra.heytingAlgebraBoolean)(true);
 export const integerNegateLiteral = -20 | 0;
 export const inlineIntegerNegateLiteral = -20 | 0;
 export const numberNegateLiteral = -20.5;
@@ -162,4 +167,3 @@ export const numberNegateZero = -0;
 export const numberNegateNegativeZero = 0;
 export const syntacticNegativeZero = -0;
 export const partiallyAppliedNegate = /* @__PURE__ */ Data_Ring.negate(Data_Ring.ringInt);
-export const partiallyAppliedAdd = /* @__PURE__ */ Data_Semiring.add(Data_Semiring.semiringInt)(1 | 0);

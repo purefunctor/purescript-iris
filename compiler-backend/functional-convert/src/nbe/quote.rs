@@ -95,7 +95,6 @@ where
             | Value::Reflect { .. }
             | Value::Building { .. }
             | Value::Getter { .. }
-            | Value::Primitive { .. }
             | Value::Lambda { .. }
             | Value::LetPattern { .. } => return None,
             Value::Method { member: inner, .. }
@@ -129,16 +128,35 @@ where
                 1
             }
             Value::Closure { kind, .. } => {
-                let kind = *kind;
                 let mut parameters = Vec::new();
                 self.level += 1;
-                let body =
-                    self.instantiate(value, Inputs::Reflect { parameters: &mut parameters })?;
+                let inputs = Inputs::Reflect { parameters: &mut parameters };
+                let body = self.instantiate(value, inputs)?;
                 let body = self.quote(body, score, depth)?;
                 self.level -= 1;
 
                 let size = 3 * parameters.len();
-                normal = Value::Lambda { parameters, body, kind };
+                normal = Value::Lambda { parameters, body, kind: *kind };
+                size
+            }
+            Value::Primitive { operator, left } => {
+                let mut parameters = Vec::new();
+                let mut argument = |name: &str| {
+                    let parameter = self.fresh(name.into(), Representation::Uniform)?;
+                    let local = self.reflect(&parameter);
+                    parameters.push(parameter);
+                    Some(local)
+                };
+
+                let left = left.or_else(|| argument("left"))?;
+                let right = argument("right")?;
+                let body = self.operation(*operator, left, right);
+                self.level += 1;
+                let body = self.quote(body, score, depth)?;
+                self.level -= 1;
+
+                let size = 3 * parameters.len();
+                normal = Value::Lambda { parameters, body, kind: Lambda::Curried };
                 size
             }
             Value::Recursive { binding, body } => {

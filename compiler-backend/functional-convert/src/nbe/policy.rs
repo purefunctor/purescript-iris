@@ -166,7 +166,8 @@ where
             }
         }
 
-        let preferred = self.candidate.progress.preferred;
+        let primitive = matches!(self.values[result(self.values, value)], Value::Primitive { .. });
+        let preferred = self.candidate.progress.preferred || primitive;
         let mut score = Cost::default();
         let normal = self.quote(value, &mut score, 0)?;
 
@@ -190,9 +191,10 @@ where
             score.structure = score.structure.saturating_sub(2);
         }
 
+        let target = if primitive { result(self.values, normal) } else { normal };
         let preferred = preferred
             && !self.candidate.observed.expanded_match
-            && matches!(&self.values[normal], Value::Lambda { .. });
+            && matches!(self.values[target], Value::Lambda { .. });
         let partial = matches!(&self.values[value], Value::Closure { offset: 1.., .. });
         let requested =
             self.candidate.observed.forced || self.candidate.progress.built_record || preferred;

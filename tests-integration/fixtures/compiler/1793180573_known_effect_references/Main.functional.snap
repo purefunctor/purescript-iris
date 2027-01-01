@@ -15,7 +15,7 @@ source: tests-integration/src/fixtures.rs
 
 @export addToField = \step%5:Unboxed(Int) state%6:Heap ->
   let
-    modifyFunction%7:Heap = add semiringInt step%5:Unboxed(Int)
+    modifyFunction%7:Heap = \right%18:Uniform -> integer.add step%5:Unboxed(Int) right%18:Uniform
     modifyReference%9:Uniform = state%6:Heap.counter
   in effect.bind (reference.read modifyReference%9:Uniform)
     \value%8:Uniform -> reference.write

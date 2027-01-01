@@ -1,16 +1,15 @@
 import * as $runtime from "../runtime.js";
 import * as Data_Maybe from "../Data.Maybe/index.js";
-import * as Data_Semiring from "../Data.Semiring/index.js";
+import "../Data.Semiring/index.js";
 import * as Data_Unit from "../Data.Unit/index.js";
 export function eager(f) {
   const $b = f(Data_Unit.unit);
-  const $function = semiringIntDictAdd(1 | 0);
   return ($maybe) => {
     if ($maybe === "Nothing") {
       return $b;
     }
     if ($maybe.tag === "Just") {
-      return $function($maybe._1);
+      return (1 | 0) + $maybe._1 | 0;
     }
     throw $runtime.patternFailure();
   };
@@ -20,14 +19,17 @@ export function partial(f) {
 }
 export function saturated(f) {
   return (m) => {
-    const $function = semiringIntDictAdd(1 | 0);
     if (m === "Nothing") {
       return f(Data_Unit.unit);
     }
     if (m.tag === "Just") {
-      return $function(m._1);
+      return (1 | 0) + m._1 | 0;
     }
     throw $runtime.patternFailure();
   };
 }
-const semiringIntDictAdd = /* @__PURE__ */ Data_Semiring.add(Data_Semiring.semiringInt);
+function semiringIntDictAdd(left) {
+  return (right) => {
+    return left + right | 0;
+  };
+}

@@ -1,7 +1,7 @@
 use std::sync::Arc;
 
 use functional::tree::{
-    ExpressionKind, Global, Origin, Parameter, PatternKind, Representation, Storage,
+    BinaryOperator, ExpressionKind, Global, Origin, Parameter, PatternKind, Representation, Storage,
 };
 
 use crate::nbe::receiver::{Receiver, is_record_projection};
@@ -220,6 +220,10 @@ where
 
         self.candidate.progress = checkpoint;
 
+        if matches!(self.values[function], Value::Primitive { .. }) {
+            return None;
+        }
+
         if matches!(&self.values[function], Value::Closure { .. })
             && self.scratch.shared.contains_key(&function)
         {
@@ -372,10 +376,31 @@ where
                 let value = Value::Literal { literal, origin: self.call_origin };
                 (self.values.alloc(value), remaining)
             }
-            Value::Primitive { operator } if !uncurried => {
-                let [left, right, remaining @ ..] = arguments else { return None };
+            &Value::Primitive { operator, left } if !uncurried => {
+                let origin = self.call_origin;
+                let (mut left, mut right, remaining) = match (left, arguments) {
+                    (None, [one]) => {
+                        let left =
+                            self.strict(*one, "left", Representation::Uniform, origin, &mut lets)?;
+                        let section = Value::Primitive { operator, left: Some(left) };
+                        let value = self.alloc_reduced(section);
+                        return Some(self.wrap(lets, value));
+                    }
+                    (None, [x, y, rest @ ..]) => (*x, *y, rest),
+                    (Some(x), [y, rest @ ..]) => (x, *y, rest),
+                    _ => return None,
+                };
+
+                if matches!(operator, BinaryOperator::BooleanAnd | BinaryOperator::BooleanOr)
+                    && !self.stable(right)
+                {
+                    left = self.strict(left, "left", Representation::Uniform, origin, &mut lets)?;
+                    right =
+                        self.strict(right, "right", Representation::Uniform, origin, &mut lets)?;
+                }
+
                 self.candidate.progress.callbacks += 2;
-                (self.binary(*operator, *left, *right), remaining)
+                (self.operation(operator, left, right), remaining)
             }
             _ => return None,
         };
@@ -443,7 +468,7 @@ where
 
         let known = known.filter(|_| !uncurried);
         if let Some(known) = known {
-            if let Some(value) = self.foreign(known, arguments) {
+            if let Some(value) = self.foreign(&global, known, arguments) {
                 return Some(self.reduce(value));
             }
 
@@ -475,10 +500,10 @@ where
                 let result = self.reduce_call(value, spine)?;
 
                 if known.is_some_and(KnownTerm::unfold_as_method)
+                    && matches!(self.values[result], Value::Closure { .. })
                     && let [dictionary] = arguments
                     && matches!(&self.values[*dictionary], Value::Global { .. })
                     && self.stable(*dictionary)
-                    && matches!(&self.values[result], Value::Closure { .. })
                 {
                     let original = self.values.alloc(spine.residual(function, self.call_origin));
                     return Some(self.values.alloc(Value::Saved { original, inner: result }));

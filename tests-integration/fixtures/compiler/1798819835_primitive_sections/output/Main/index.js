@@ -1,6 +1,6 @@
 import "../Data.Eq/index.js";
-import * as Data_Ord from "../Data.Ord/index.js";
-import * as Data_Semiring from "../Data.Semiring/index.js";
+import "../Data.Ord/index.js";
+import "../Data.Semiring/index.js";
 import "../Scan/index.js";
 export function search(f) {
   return (limit) => {
@@ -11,17 +11,7 @@ export function search(f) {
         while (true) {
           const $currentArgument0 = $argument0;
           const $currentArgument1 = $argument1;
-          let $result;
-          const $scrutinee = Data_Ord.compare(Data_Ord.ordInt)($currentArgument1)($currentArgument0);
-          $case: {
-            if ($scrutinee === "LT") {
-              $result = true;
-              break $case;
-            }
-            $result = false;
-            break $case;
-          }
-          const condition = $result;
+          const condition = $currentArgument1 < $currentArgument0;
           const result = f($currentArgument1);
           if (condition) {
             $argument0 = $currentArgument0;
@@ -40,11 +30,18 @@ export function section(f) {
   return semiringIntDictAdd(f(3 | 0));
 }
 export function compareFrom(f) {
-  return Data_Ord.greaterThan(Data_Ord.ordNumber)(f(5 | 0));
+  const left = f(5 | 0);
+  return (right) => !(left <= right);
 }
-export function different(y) {
-  return 1 === y === false;
+export function above(right) {
+  return !(1 <= right);
 }
-const semiringIntDictAdd = /* @__PURE__ */ Data_Semiring.add(Data_Semiring.semiringInt);
+export function different(right) {
+  return 1 !== right;
+}
+function semiringIntDictAdd(left) {
+  return (right) => {
+    return left + right | 0;
+  };
+}
 export const offset = /* @__PURE__ */ semiringIntDictAdd(2147483647 | 0);
-export const above = /* @__PURE__ */ Data_Ord.greaterThan(Data_Ord.ordNumber)(1);

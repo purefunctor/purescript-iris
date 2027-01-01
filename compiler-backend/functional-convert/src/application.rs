@@ -91,6 +91,14 @@ pub const ORD_FUNCTIONS: &[(KnownTerm, Comparison)] = &[
     (KnownTerm::DataOrdGreaterThanOrEq, Comparison::GreaterThanOrEqual),
 ];
 
+pub fn negated_comparison(operand: PrimitiveType, comparison: Comparison) -> Option<Comparison> {
+    match (operand, comparison) {
+        (PrimitiveType::Number, Comparison::GreaterThan) => Some(Comparison::LessThanOrEqual),
+        (PrimitiveType::Number, Comparison::GreaterThanOrEqual) => Some(Comparison::LessThan),
+        _ => None,
+    }
+}
+
 #[derive(Clone, Copy)]
 enum ModifyResult {
     State,
@@ -559,12 +567,7 @@ where
         left: ExpressionId,
         right: ExpressionId,
     ) -> ExpressionKind {
-        let negated = match (operand, comparison) {
-            (PrimitiveType::Number, Comparison::GreaterThan) => Some(Comparison::LessThanOrEqual),
-            (PrimitiveType::Number, Comparison::GreaterThanOrEqual) => Some(Comparison::LessThan),
-            _ => None,
-        };
-        let Some(negated) = negated else {
+        let Some(negated) = negated_comparison(operand, comparison) else {
             let operator = BinaryOperator::Comparison { operand, comparison };
             return ExpressionKind::Binary { operator, left, right };
         };

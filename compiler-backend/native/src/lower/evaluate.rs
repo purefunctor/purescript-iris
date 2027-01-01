@@ -5,11 +5,50 @@ use functional::tree::{
     PatternKind,
 };
 
+use crate::lower::expression::binary_primitive;
 use crate::lower::value::{
     Binding, Code, Environment, EnvironmentNode, Group, GroupScope, Intrinsic, Origin, Static,
     Value, bind, lookup, lookup_group,
 };
 use crate::lower::{EVALUATION_FUEL, GlobalKind, Lowerer};
+
+fn primitive_function(module: &Module, code: Code) -> Option<Intrinsic> {
+    let storage = &module.storage;
+    let ExpressionKind::Abstraction { parameters, body, implicit: false } =
+        &storage[code.expression].kind
+    else {
+        return None;
+    };
+    let &[first, second] = parameters.as_ref() else { return None };
+    let ExpressionKind::Binary { operator, left, right } = storage[*body].kind else {
+        return None;
+    };
+
+    if matches!(operator, BinaryOperator::BooleanAnd | BinaryOperator::BooleanOr) {
+        return None;
+    }
+
+    for (pattern, argument) in [(first, left), (second, right)] {
+        let PatternKind::Variable(binder) = &storage[pattern].kind else { return None };
+        let ExpressionKind::Local { parameter } = &storage[argument].kind else { return None };
+        if parameter.id != binder.id {
+            return None;
+        }
+    }
+
+    let (operator, operand, result) = binary_primitive(operator);
+    Some(Intrinsic::Primitive { operator, operand, result })
+}
+
+pub fn function_value(module: &Module, code: Code, environment: &Environment) -> Value {
+    let bound = Vec::new();
+    if let Some(intrinsic) = primitive_function(module, code) {
+        return Value::from_static(Static::Intrinsic { intrinsic, bound });
+    }
+
+    let environment = Rc::clone(environment);
+    Value::from_static(Static::Function { code, bound, environment, inline: true })
+}
 
 impl Lowerer<'_> {
     pub(crate) fn abstraction(&self, code: Code) -> (&[PatternId], ExpressionId) {
@@ -58,12 +97,7 @@ impl Lowerer<'_> {
                 Some(self.global_value(index))
             }
             ExpressionKind::Abstraction { .. } | ExpressionKind::UncurriedAbstraction { .. } => {
-                Some(Value::from_static(Static::Function {
-                    code,
-                    bound: Vec::new(),
-                    environment: Rc::clone(environment),
-                    inline: true,
-                }))
+                Some(function_value(module, code, environment))
             }
             ExpressionKind::Effect { .. } => Some(Value::from_static(Static::Thunk {
                 code,

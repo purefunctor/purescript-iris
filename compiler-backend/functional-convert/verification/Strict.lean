@@ -93,4 +93,35 @@ theorem unused_differs : eval diverge (normalize unused) = some false ∧ eval d
 theorem diverge_unrelated (δ : Env [.arrow .bool .bool] Denote) : ¬ Related diverge δ :=
   fun h => nomatch h .here true true rfl
 
+def section2 (body : Term (b :: a :: Γ) c) : Term Γ (.arrow a (.arrow b c)) := .lam (.lam body)
+
+theorem apply_section (ρ : Env Γ Val) (body : Term (b :: a :: Γ) c) (x : Term Γ a) (y : Term Γ b) :
+    eval ρ (.app (.app (section2 body) x) y) =
+      (eval ρ x).bind fun u => (eval ρ y).bind fun v => eval (extend (extend ρ u) v) body := by
+  simp only [section2, eval]
+  cases eval ρ x <;> rfl
+
+theorem partial_section (ρ : Env Γ Val) (body : Term (b :: a :: Γ) c) (x : Term Γ a) :
+    eval ρ (.app (section2 body) x) = eval ρ (.bind x (.lam body)) := by
+  simp only [section2, eval]
+  rfl
+
+def strictOp (stop : Bool) (x y : Term Γ .bool) : Term Γ .bool :=
+  .app (.app (section2 (.branch (.var (.there .here))
+    (if stop then .lit true else .var .here)
+    (if stop then .var .here else .lit false))) x) y
+
+def shortOp (stop : Bool) (x y : Term Γ .bool) : Term Γ .bool :=
+  if stop then .branch x (.lit true) y else .branch x y (.lit false)
+
+theorem short_iff (ρ : Env Γ Val) (stop : Bool) (x y : Term Γ .bool) :
+    eval ρ (strictOp stop x y) = eval ρ (shortOp stop x y) ↔
+      (eval ρ x = some stop → eval ρ y ≠ none) := by
+  cases hx : eval ρ x with
+  | none => cases stop <;> simp [strictOp, apply_section, shortOp, eval, hx, Option.bind]
+  | some b =>
+    cases hy : eval ρ y <;> cases b <;> cases stop <;>
+      simp [strictOp, apply_section, shortOp, eval, extend, hx, hy, Option.bind] <;>
+      first | rfl | intro h; cases h
+
 end Nbe.Strict

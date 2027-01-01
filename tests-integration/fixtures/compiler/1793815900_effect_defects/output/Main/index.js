@@ -1,6 +1,6 @@
 import * as $runtime from "../runtime.js";
 import * as Data_Functor from "../Data.Functor/index.js";
-import * as Data_Semigroup from "../Data.Semigroup/index.js";
+import "../Data.Semigroup/index.js";
 import "../Data.Show/index.js";
 import * as Data_Unit from "../Data.Unit/index.js";
 import "../Effect/index.js";
@@ -451,7 +451,9 @@ export function forkServiceStartupDefect(report) {
       if (parent.tag === "Succeeded") {
         const { _1: child } = parent;
         const $function = Iris_Effect_Eff.run(Iris_Effect_Eff.await(child));
-        const composeOuter = Data_Semigroup.append(Data_Semigroup.semigroupString)("child ");
+        const composeOuter = (right) => {
+          return "child " + right;
+        };
         const composeInner = (composeArgument) => {
           return composeOuter(describeAwaited(composeArgument));
         };
