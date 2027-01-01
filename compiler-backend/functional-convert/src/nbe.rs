@@ -1,6 +1,7 @@
 mod apply;
 mod branch;
 mod builder;
+mod definitions;
 mod emit;
 mod evaluate;
 mod place;
@@ -8,11 +9,10 @@ mod policy;
 mod primitive;
 mod quote;
 
-use std::cell::{Cell, RefCell};
+use std::cell::Cell;
 use std::collections::hash_map::Entry;
 use std::sync::Arc;
 
-use building_types::QueryError;
 use files::FileId;
 use functional::optimize::{
     EffectPosition, ExpressionVisitation, for_each_evaluated_child, local_uses,
@@ -30,6 +30,7 @@ use smol_str::SmolStr;
 use crate::inline::Directives;
 use crate::known::KnownTerm;
 use crate::nbe::branch::Match;
+use crate::nbe::definitions::Definitions;
 use crate::nbe::emit::emit;
 use crate::{Context, ConversionResult};
 
@@ -326,16 +327,6 @@ fn direct_target(storage: &Storage, mut id: ExpressionId) -> Option<ExpressionId
     }
 }
 
-struct Definitions<'a> {
-    local: &'a [Declaration],
-    directives: &'a Directives<'a>,
-    closure_uses: &'a FxHashMap<GlobalId, usize>,
-    modules: RefCell<FxHashMap<FileId, Option<Arc<Module>>>>,
-    indices: RefCell<FxHashMap<GlobalId, usize>>,
-    foreign: RefCell<FxHashSet<GlobalId>>,
-    error: RefCell<Option<QueryError>>,
-}
-
 #[derive(Clone, Copy, PartialEq)]
 enum Strategy {
     Ordinary,
@@ -422,9 +413,9 @@ struct Candidate {
     progress: Progress,
 }
 
-struct Evaluator<'a, 'c, Q> {
-    context: &'a Context<'c, Q>,
-    definitions: &'a Definitions<'a>,
+struct Evaluator<'a, 'd, Q> {
+    context: &'a Context<'a, Q>,
+    definitions: &'a mut Definitions<'d>,
     values: &'a mut Arena<Value>,
     scratch: &'a mut Scratch,
     detached: &'a FxHashSet<LocalId>,
@@ -460,18 +451,7 @@ pub fn normalize<Q>(
 where
     Q: crate::ExternalQueries,
 {
-    let indices =
-        declarations.iter().enumerate().map(|(index, declaration)| (declaration.global.id, index));
-
-    let definitions = Definitions {
-        local: declarations,
-        directives,
-        closure_uses,
-        indices: RefCell::new(indices.collect()),
-        foreign: RefCell::default(),
-        modules: RefCell::default(),
-        error: RefCell::default(),
-    };
+    let mut definitions = Definitions::new(declarations, directives, closure_uses);
 
     let worker = |id: ExpressionId, storage: &Storage| {
         matches!(
@@ -567,7 +547,7 @@ where
             values.clear();
             let mut evaluator = Evaluator {
                 context,
-                definitions: &definitions,
+                definitions: &mut definitions,
                 values: &mut values,
                 scratch: &mut scratch,
                 detached: &detached,
@@ -598,7 +578,7 @@ where
                 }
             }
 
-            if let Some(error) = definitions.error.take() {
+            if let Some(error) = evaluator.definitions.error.take() {
                 return Err(error.into());
             }
 
@@ -670,7 +650,7 @@ where
         }
     }
 
-    Ok(definitions.foreign.into_inner())
+    Ok(definitions.foreign)
 }
 
 impl<'a, Q> Evaluator<'a, '_, Q>
@@ -736,58 +716,29 @@ where
         self.context.functional_core.known_terms.get(&(file, term)).copied()
     }
 
-    fn module(&self, id: FileId) -> Option<Arc<Module>> {
-        if let Some(module) = self.definitions.modules.borrow().get(&id) {
-            return module.clone();
-        }
-
-        if self.context.module_is_virtual(id) {
-            return None;
-        }
-
-        let module = match self.context.queries.functional(id) {
-            Ok(module) => module.ok(),
-            Err(error) => {
-                self.definitions.error.replace(Some(error));
-                return None;
-            }
-        };
-
-        if let Some(module) = &module {
-            let indices = module
-                .declarations
-                .iter()
-                .enumerate()
-                .map(|(index, declaration)| (declaration.global.id, index));
-            self.definitions.indices.borrow_mut().extend(indices);
-        }
-
-        self.definitions.modules.borrow_mut().insert(id, module.clone());
-
-        module
-    }
-
-    fn lookup(&self, global: &Global) -> Option<(Environment, ExpressionId, Option<InlineHint>)> {
+    fn lookup(
+        &mut self,
+        global: &Global,
+    ) -> Option<(Environment, ExpressionId, Option<InlineHint>)> {
         let id = global.id;
-        let module =
-            if file(id) == self.context.file_id { None } else { Some(self.module(file(id))?) };
-        let declarations =
-            module.as_ref().map_or(self.definitions.local, |module| module.declarations.as_ref());
-        let index = *self.definitions.indices.borrow().get(&id)?;
-        let declaration = declarations.get(index)?;
+        let directives = self.definitions.directives;
+        let (declaration, module) = self.definitions.resolve(self.context, id)?;
 
         if declaration.recursive_group.is_some() {
             return None;
         }
 
         let DeclarationKind::Value(root) = declaration.kind else { return None };
-        let directives = self.definitions.directives;
-        let hint = match &module {
+        let hint = match module {
             Some(module) => directives.imported(module, global),
             None => directives.local.get(&id).copied(),
         };
 
-        Some((Environment { module, bindings: vec![], unfolded: true }, root, hint))
+        Some((
+            Environment { module: module.cloned(), bindings: vec![], unfolded: true },
+            root,
+            hint,
+        ))
     }
 
     fn definition(&mut self, global: &Global, arity: usize) -> Option<(Environment, ExpressionId)> {
@@ -818,7 +769,7 @@ where
         let GlobalId::Instance(_) = global.id else { return value };
         let applied = !arguments.is_empty();
 
-        let module = self.definitions.modules.borrow().get(&file(global.id)).cloned().flatten();
+        let module = self.definitions.modules.get(&file(global.id)).cloned().flatten();
         let module = module.as_deref();
         let name = module.map_or(&self.context.module_name, |module| &module.name);
         let local = self.definitions.directives.methods.as_slice();
@@ -987,12 +938,13 @@ where
             }
         }
 
+        let directives = self.definitions.directives;
         if self.definitions.closure_uses.contains_key(&global.id)
             && let Value::Call { function, arguments, uncurried: false, .. } = &self.values[result]
             && let Value::Global { global: head } = &self.values[*function]
-            && let Some(module) = self.module(file(head.id))
+            && let Some(module) = self.definitions.module(self.context, file(head.id))
             && let Some(InlineHint::Explicit(minimum) | InlineHint::Preferred(minimum)) =
-                self.definitions.directives.imported(&module, head)
+                directives.imported(module, head)
             && arguments.len() < minimum
             && arguments.len() + arity >= minimum
             && arguments.iter().all(|argument| self.stable(*argument))
@@ -1112,10 +1064,7 @@ where
                 file(global.id) != self.context.file_id
                     || self
                         .definitions
-                        .indices
-                        .borrow()
-                        .get(&global.id)
-                        .and_then(|&index| self.definitions.local.get(index))
+                        .local_declaration(global.id)
                         .is_some_and(|declaration| declaration.recursive_group.is_none())
             }
             Value::Saved { .. } => true,

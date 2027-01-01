@@ -291,8 +291,9 @@ where
                             self.build_record(*builder, None)
                         }
                         (Some(KnownTerm::RecordUnsafeUnionUnsafeUnionFn), true, [left, right]) => {
-                            let module = self.module(file(global.id))?;
-                            let hint = self.definitions.directives.imported(&module, &global);
+                            let directives = self.definitions.directives;
+                            let module = self.definitions.module(self.context, file(global.id))?;
+                            let hint = directives.imported(module, &global);
                             if let Some(InlineHint::Explicit(minimum)) = hint
                                 && arguments.len() < minimum
                             {
@@ -334,7 +335,9 @@ where
                 match &self.values[value] {
                     Value::Global { global: target } => {
                         if self.is_qualified(function) {
-                            if self.changes_receiver(target, Receiver::Namespace(file(global.id))) {
+                            if self
+                                .changes_receiver(target.id, Receiver::Namespace(file(global.id)))
+                            {
                                 return None;
                             }
 

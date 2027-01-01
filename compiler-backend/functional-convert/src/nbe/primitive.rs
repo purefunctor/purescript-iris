@@ -379,7 +379,7 @@ where
         if operator == UnaryOperator::ArrayLength
             && self.propagate_facts
             && let Value::Global { global } = &self.values[value]
-            && let Some((environment, root, hint)) = self.lookup(global)
+            && let Some((environment, root, hint)) = self.lookup(&global.clone())
             && !matches!(hint, Some(InlineHint::Explicit(minimum)) if minimum > 0)
             && let ExpressionKind::Array { elements } =
                 &self.storage(environment.module.as_deref())[root].kind

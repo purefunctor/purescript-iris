@@ -1,7 +1,7 @@
 use functional::optimize::for_each_expression_child;
 use functional::tree::{
-    DeclarationKind, ExpressionId, ExpressionKind, FieldIdentity, Global, GlobalId, Literal,
-    Parameter, PatternKind, Representation, Storage,
+    DeclarationKind, ExpressionId, ExpressionKind, FieldIdentity, GlobalId, Literal, Parameter,
+    PatternKind, Representation, Storage,
 };
 use smol_str::SmolStr;
 
@@ -74,15 +74,12 @@ impl<Q> Evaluator<'_, '_, Q>
 where
     Q: crate::ExternalQueries,
 {
-    pub fn visible(&self, global: &Global) -> Option<()> {
-        let id = file(global.id);
-        if id == self.context.file_id {
+    pub fn visible(&mut self, id: GlobalId) -> Option<()> {
+        if file(id) == self.context.file_id {
             return Some(());
         }
 
-        let module = self.module(id)?;
-        let index = *self.definitions.indices.borrow().get(&global.id)?;
-        let declaration = module.declarations.get(index)?;
+        let (declaration, _) = self.definitions.resolve(self.context, id)?;
         if declaration.exported {
             return Some(());
         }
@@ -91,14 +88,14 @@ where
             return None;
         }
 
-        match self.context.queries.foreign_binding(id, &declaration.global.item_name) {
+        match self.context.queries.foreign_binding(file(id), &declaration.global.item_name) {
             Ok(binding) if binding.stable => {
-                self.definitions.foreign.borrow_mut().insert(global.id);
+                self.definitions.foreign.insert(id);
                 Some(())
             }
             Ok(_) => None,
             Err(error) => {
-                self.definitions.error.replace(Some(error));
+                self.definitions.error = Some(error);
                 None
             }
         }
@@ -108,33 +105,21 @@ where
         self.candidate.qualified.contains(&value)
     }
 
-    pub fn needs_detachment(&self, value: ValueId) -> bool {
+    pub fn needs_detachment(&mut self, value: ValueId) -> bool {
         let Value::Global { global } = &self.values[value] else { return false };
         file(global.id) != self.context.file_id
             && !self.is_qualified(value)
-            && self.changes_receiver(global, Receiver::Detached)
+            && self.changes_receiver(global.id, Receiver::Detached)
     }
 
-    pub fn changes_receiver(&self, global: &Global, receiver: Receiver) -> bool {
-        let mut id = global.id;
+    pub fn changes_receiver(&mut self, global: GlobalId, receiver: Receiver) -> bool {
+        let mut id = global;
         for _ in self.depth..48 {
-            let module = if file(id) == self.context.file_id {
-                None
-            } else {
-                let Some(module) = self.module(file(id)) else { return true };
-                Some(module)
-            };
-            let (declarations, storage) = match &module {
-                Some(module) => (module.declarations.as_ref(), &module.storage),
-                None => (self.definitions.local, &self.context.storage),
-            };
-            let indices = self.definitions.indices.borrow();
-            let Some(declaration) = indices.get(&id).and_then(|&index| declarations.get(index))
-            else {
+            let Some((declaration, module)) = self.definitions.resolve(self.context, id) else {
                 return true;
             };
 
-            if id == global.id {
+            if id == global {
                 let target = if module.is_some() && declaration.exported {
                     Receiver::Namespace(file(id))
                 } else {
@@ -150,13 +135,14 @@ where
                 return match self.context.queries.foreign_binding(file(id), name) {
                     Ok(binding) => !binding.receiver_independent,
                     Err(error) => {
-                        self.definitions.error.replace(Some(error));
+                        self.definitions.error = Some(error);
                         true
                     }
                 };
             }
 
             let DeclarationKind::Value(root) = declaration.kind else { return true };
+            let storage = module.map_or(&self.context.storage, |module| &module.storage);
             match &storage[root].kind {
                 ExpressionKind::Abstraction { .. }
                 | ExpressionKind::UncurriedAbstraction { .. } => return false,
@@ -327,8 +313,9 @@ where
                 return Some(value);
             }
             Value::Global { ref global } => {
-                self.visible(global)?;
-                score.globals.push(global.id);
+                let id = global.id;
+                self.visible(id)?;
+                score.globals.push(id);
                 score.structure += 1;
                 return Some(value);
             }
@@ -455,7 +442,7 @@ where
             ref residual => {
                 let mut normal = residual.clone();
                 if let Value::Construct { constructor, .. } = &normal {
-                    self.visible(constructor)?;
+                    self.visible(constructor.id)?;
                 }
 
                 let mut visit = |id: &mut ValueId| {
