@@ -1,6 +1,6 @@
 import * as $runtime from "../runtime.js";
-import "../Data.Boolean/index.js";
-import "../Data.Unit/index.js";
+import * as Data_Boolean from "../Data.Boolean/index.js";
+import * as Data_Unit from "../Data.Unit/index.js";
 const Stream = ($value0) => ({
   tag: "Stream",
   _1: $value0
@@ -85,5 +85,27 @@ export function destructured(advance) {
       };
     };
     return loop(0 | 0)(0 | 0);
+  };
+}
+export function consecutive(keep) {
+  return (limit) => {
+    return count({
+      tag: "Stream",
+      _1: (i) => {
+        return (done) => {
+          return ($yield) => {
+            if (i < limit) {
+              if (keep(i)) {
+                return $yield(i + (1 | 0) | 0);
+              }
+            }
+            if (Data_Boolean.otherwise) {
+              return done(Data_Unit.unit);
+            }
+            throw $runtime.patternFailure();
+          };
+        };
+      }
+    });
   };
 }

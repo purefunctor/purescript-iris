@@ -38,3 +38,11 @@ destructured = \advance -> \limit -> count (Stream step)
       (Tuple next end) = Tuple (advance i) limit
     in
       if greaterThanOrEq {ordInt} i end then done unit else yield next
+
+consecutive :: (Prim.Int -> Prim.Boolean) -> Prim.Int -> Prim.Int
+consecutive = \keep -> \limit -> count (Stream step)
+  where
+  step :: Prim.Int -> (Data.Unit.Unit -> Prim.Int) -> (Prim.Int -> Prim.Int) -> Prim.Int
+  step = \i -> \done -> \yield ->
+    | lessThan {ordInt} i limit, keep i -> yield (add {semiringInt} i 1)
+    | otherwise -> done unit

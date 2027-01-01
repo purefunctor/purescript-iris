@@ -1,5 +1,5 @@
 -- @inline export count arity=1
-module Main (plain, guarded, destructured) where
+module Main (plain, guarded, destructured, consecutive) where
 
 import Prelude
 
@@ -31,3 +31,10 @@ destructured advance limit = count (Stream step)
   step i done yield =
     let Tuple next end = Tuple (advance i) limit
     in if i >= end then done unit else yield next
+
+consecutive :: (Int -> Boolean) -> Int -> Int
+consecutive keep limit = count (Stream step)
+  where
+  step i done yield
+    | i < limit, keep i = yield (i + 1)
+    | otherwise = done unit
