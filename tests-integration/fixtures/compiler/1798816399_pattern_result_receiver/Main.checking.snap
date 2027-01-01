@@ -1,0 +1,22 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Terms
+returned :: Main.Row -> Prim.Int
+computed :: (Prim.Int -> Main.Row) -> Prim.Int
+named :: Main.Row -> Prim.Int
+record :: Main.Row -> Prim.Int
+array :: Main.Row -> Prim.Int
+Wrapped :: Main.Row -> Main.Wrapped
+erased :: Main.Row -> Prim.Int
+direct :: Main.Row -> Prim.Int
+
+Types
+Row :: Prim.Type
+Wrapped :: Prim.Type
+
+Synonyms
+type Row = { run :: Prim.Int -> Prim.Int }
+
+Roles
+Wrapped = []

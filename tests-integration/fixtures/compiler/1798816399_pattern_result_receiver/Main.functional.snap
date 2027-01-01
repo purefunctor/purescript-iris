@@ -1,0 +1,16 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+@export returned = \row%0:Heap -> row%0:Heap.run 7
+
+@export computed = \make%2:Heap -> (make%2:Heap 1).run 7
+
+@export named = \row%6:Heap -> row%6:Heap.run 7
+
+@export record = \row%9:Heap -> row%9:Heap.run 7
+
+@export array = \row%10:Heap -> row%10:Heap.run 7
+
+@export erased = \row%12:Heap -> row%12:Heap.run 7
+
+@export direct = \row%14:Heap -> row%14:Heap.run 7

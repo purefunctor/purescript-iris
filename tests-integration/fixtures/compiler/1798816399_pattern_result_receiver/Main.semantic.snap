@@ -1,0 +1,52 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+newtype Wrapped :: Prim.Type
+newtype Wrapped
+  | Wrapped :: Main.Row -> Main.Wrapped
+
+returned :: Main.Row -> Prim.Int
+returned = \row ->
+  (case Tuple row 0 of
+    (Tuple target _) -> target.run)
+    7
+
+computed :: (Prim.Int -> Main.Row) -> Prim.Int
+computed = \make ->
+  (case Tuple (make 1) 0 of
+    (Tuple target other) -> target.run)
+    7
+
+named :: Main.Row -> Prim.Int
+named = \row ->
+  (let
+    pair@(Tuple target _) = Tuple row 0
+  in
+    target.run)
+    7
+
+record :: Main.Row -> Prim.Int
+record = \row ->
+  (let
+    { target } = { target: row }
+  in
+    target.run)
+    7
+
+array :: Main.Row -> Prim.Int
+array = \row ->
+  (case [row] of
+    [target] -> target.run
+    _ -> row.run)
+    7
+
+erased :: Main.Row -> Prim.Int
+erased = \row ->
+  (case Wrapped row of
+    (Wrapped target) -> target.run)
+    7
+
+direct :: Main.Row -> Prim.Int
+direct = \row ->
+  case Tuple row 0 of
+    (Tuple target _) -> target.run 7
