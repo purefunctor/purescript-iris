@@ -1,7 +1,9 @@
 import "../Control.Category/index.js";
 import * as Data_Eq from "../Data.Eq/index.js";
+import * as Data_Foldable from "../Data.Foldable/index.js";
 import "../Data.HeytingAlgebra/index.js";
 import * as Data_Ord from "../Data.Ord/index.js";
+import * as Data_Semiring from "../Data.Semiring/index.js";
 import * as Override from "../Override/index.js";
 import "../Strict/index.js";
 import * as Data_Unit from "../Data.Unit/index.js";
@@ -118,6 +120,13 @@ export function ordered(f) {
   const right = f(2 | 0);
   return left && right;
 }
+export function total(read) {
+  return Data_Foldable.sum(Data_Foldable.foldableArray)(Data_Semiring.semiringInt)([
+    read(7 | 0),
+    read(2 | 0),
+    read(3 | 0)
+  ]);
+}
 function heytingAlgebraBooleanDictConj(left) {
   return (right) => {
     return left && right;
@@ -150,3 +159,4 @@ export const either = [
   true,
   false
 ];
+export const multiply = Data_Foldable.product(Data_Foldable.foldableArray)(Data_Semiring.semiringInt);

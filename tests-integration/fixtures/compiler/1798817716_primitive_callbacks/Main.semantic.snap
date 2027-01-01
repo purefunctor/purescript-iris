@@ -66,3 +66,9 @@ genericLoop = \f -> \limit -> \i ->
 
 ordered :: (Prim.Int -> Prim.Boolean) -> Prim.Boolean
 ordered = \f -> ordered {heytingAlgebraBoolean} f
+
+total :: (Prim.Int -> Prim.Int) -> Prim.Int
+total = \read -> sum {foldableArray} {semiringInt} [read 7, read 2, read 3]
+
+multiply :: Prim.Array Prim.Int -> Prim.Int
+multiply = product {foldableArray} {semiringInt}

@@ -45,3 +45,9 @@ strictEqual(count, limit + 1);
 const order = [];
 strictEqual(Main.ordered(i => { order.push(i); return i === 2; }), false);
 deepStrictEqual(order, [1, 2]);
+
+const reads = [];
+strictEqual(Main.total(i => { reads.push(i); return i * 10; }), 120);
+deepStrictEqual(reads, [7, 2, 3]);
+strictEqual(Main.multiply([]), 1);
+strictEqual(Main.multiply([2147483647, 2147483647]), 1);
