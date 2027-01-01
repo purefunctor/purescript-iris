@@ -1,6 +1,6 @@
 import * as $runtime from "../runtime.js";
-import * as Data_Boolean from "../Data.Boolean/index.js";
-import * as Data_Unit from "../Data.Unit/index.js";
+import "../Data.Boolean/index.js";
+import "../Data.Unit/index.js";
 const Stream = ($value0) => ({
   tag: "Stream",
   _1: $value0
@@ -20,80 +20,94 @@ function count($stream) {
 }
 export function nested(next) {
   return (limit) => {
-    return count({
-      tag: "Stream",
-      _1: (i) => {
-        return (done) => {
-          return ($yield) => {
-            const $scrutinee = {
-              bounds: {
-                tag: "Tuple",
-                _1: limit,
-                _2: next(i)
-              },
-              k: next(i + (1 | 0) | 0)
-            };
-            if ($scrutinee.bounds.tag === "Tuple") {
-              const { _1: end, _2: j } = $scrutinee.bounds;
-              const k = $scrutinee.k;
-              if (i >= end) {
-                return done(Data_Unit.unit);
-              } else {
-                return $yield(((j + k | 0) - i | 0) - (2 | 0) | 0);
-              }
-            } else {
-              throw $runtime.patternFailure();
-            }
-          };
-        };
-      }
-    })(0 | 0);
+    const loop = (i) => {
+      return (n) => {
+        let $argument0 = i;
+        let $argument1 = n;
+        while (true) {
+          const $currentArgument0 = $argument0;
+          const $currentArgument1 = $argument1;
+          const j = next($currentArgument0);
+          const k = next($currentArgument0 + (1 | 0) | 0);
+          if ($currentArgument0 >= limit) {
+            return $currentArgument1;
+          } else {
+            $argument0 = ((j + k | 0) - $currentArgument0 | 0) - (2 | 0) | 0;
+            $argument1 = $currentArgument1 + (1 | 0) | 0;
+            continue;
+          }
+        }
+      };
+    };
+    return loop(0 | 0)(0 | 0);
   };
 }
 export function after(next) {
   return (limit) => {
-    return nested(next)(limit) + (1 | 0) | 0;
+    let $result;
+    const loop = (i) => {
+      return (n) => {
+        let $argument0 = i;
+        let $argument1 = n;
+        while (true) {
+          const $currentArgument0 = $argument0;
+          const $currentArgument1 = $argument1;
+          const j = next($currentArgument0);
+          const k = next($currentArgument0 + (1 | 0) | 0);
+          if ($currentArgument0 >= limit) {
+            return $currentArgument1;
+          } else {
+            $argument0 = ((j + k | 0) - $currentArgument0 | 0) - (2 | 0) | 0;
+            $argument1 = $currentArgument1 + (1 | 0) | 0;
+            continue;
+          }
+        }
+      };
+    };
+    $result = loop(0 | 0)(0 | 0);
+    return $result + (1 | 0) | 0;
   };
 }
 export function guarded(next) {
   return (limit) => {
-    return count({
-      tag: "Stream",
-      _1: (i) => {
-        return (done) => {
-          return ($yield) => {
-            const $scrutinee = {
-              tag: "Tuple",
-              _1: i,
-              _2: next(i)
-            };
-            if ($scrutinee.tag === "Tuple") {
-              const { _1: current, _2: n } = $scrutinee;
-              if (current >= limit) {
-                return done(Data_Unit.unit);
-              }
-              const $scrutinee$1 = {
-                tag: "Just",
-                _1: n
-              };
-              if ($scrutinee$1.tag === "Just") {
-                const { _1: k } = $scrutinee$1;
-                return $yield(k);
-              }
-              if (Data_Boolean.otherwise) {
-                return done(Data_Unit.unit);
-              }
-            }
-            throw $runtime.patternFailure();
-          };
-        };
-      }
-    })(0 | 0);
+    const loop = (i) => {
+      return (n) => {
+        let $argument0 = i;
+        let $argument1 = n;
+        while (true) {
+          const $currentArgument0 = $argument0;
+          const $currentArgument1 = $argument1;
+          const n$1 = next($currentArgument0);
+          if ($currentArgument0 >= limit) {
+            return $currentArgument1;
+          } else {
+            $argument0 = n$1;
+            $argument1 = $currentArgument1 + (1 | 0) | 0;
+            continue;
+          }
+        }
+      };
+    };
+    return loop(0 | 0)(0 | 0);
   };
 }
 export function seeded(limit) {
-  return count({
-    tag: "Stream",
-    _1: (i) => (done) => ($yield) => i >= limit ? done(Data_Unit.unit) : $yield(i + (1 | 0) | 0)
-  });
+  const loop = (i) => {
+    return (n) => {
+      let $argument0 = i;
+      let $argument1 = n;
+      while (true) {
+        const $currentArgument0 = $argument0;
+        const $currentArgument1 = $argument1;
+        if ($currentArgument0 >= limit) {
+          return $currentArgument1;
+        } else {
+          $argument0 = $currentArgument0 + (1 | 0) | 0;
+          $argument1 = $currentArgument1 + (1 | 0) | 0;
+          continue;
+        }
+      }
+    };
+  };
+  return loop(0 | 0);
 }

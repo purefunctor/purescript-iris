@@ -6,7 +6,7 @@ use crate::nbe::{Evaluator, Lambda, Value, ValueId};
 
 pub struct TailWorker<'a> {
     parameters: &'a [Parameter],
-    arguments: &'a [ValueId],
+    initial: ValueId,
     body: ValueId,
     calls: Vec<ValueId>,
 }
@@ -20,15 +20,24 @@ pub fn tail_worker<'a>(
     let Value::Lambda { parameters, body, kind: Lambda::Curried } = &values[binding.value] else {
         return None;
     };
-    let Value::Call { function, arguments, uncurried: false, .. } = &values[*entry] else {
-        return None;
-    };
 
     let target = binding.parameter.id;
     let arity = parameters.len();
-    if !values[*function].is_local(target) || arguments.len() != arity {
-        return None;
-    }
+    let mut entry = *entry;
+    let mut remaining = arity;
+    let initial = loop {
+        let Value::Call { function, arguments, uncurried: false, .. } = &values[entry] else {
+            return None;
+        };
+
+        let first = *arguments.first()?;
+        remaining = remaining.checked_sub(arguments.len())?;
+        if values[*function].is_local(target) {
+            break first;
+        }
+
+        entry = *function;
+    };
 
     let mut pending = vec![*body];
     let mut calls = Vec::new();
@@ -51,7 +60,7 @@ pub fn tail_worker<'a>(
         return None;
     }
 
-    Some(TailWorker { parameters, arguments, body: *body, calls })
+    Some(TailWorker { parameters, initial, body: *body, calls })
 }
 
 impl<Q> Evaluator<'_, '_, Q>
@@ -63,13 +72,13 @@ where
             return;
         };
         let [state, rest @ ..] = parameters.as_slice() else { return };
-        let Some(TailWorker { parameters: [next], arguments: [initial], body, calls }) =
+        let Some(TailWorker { parameters: [next], initial, body, calls }) =
             tail_worker(self.values, &self.scratch.uses, *body)
         else {
             return;
         };
 
-        if !self.values[*initial].is_local(state.id)
+        if !self.values[initial].is_local(state.id)
             || state.representation != next.representation
             || self.scratch.uses.get(&state.id) != Some(&1)
         {

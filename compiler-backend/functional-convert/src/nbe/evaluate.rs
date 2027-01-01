@@ -264,7 +264,7 @@ where
         let origin = self.local_origin(environment, origin);
 
         if self.expansion.facts {
-            value = self.split_constructor(storage, binder, value, origin, &mut lets)?;
+            value = self.split_fields(storage, binder, value, origin, &mut lets)?;
         }
 
         let scrutinee = self.strict(value, "value", Representation::Uniform, origin, &mut lets)?;
@@ -326,30 +326,42 @@ where
 
         let mut branches = Vec::new();
         for arm in alternatives.iter().take(32) {
-            let [Guard::Boolean(test)] = arm.guards.as_ref() else { return None };
-            let known = match &storage[*test].kind {
-                ExpressionKind::Global { global } => {
-                    self.unfold(global, 0).and_then(|value| self.values[value].boolean())
-                }
-                ExpressionKind::Literal { literal: Literal::Boolean(value) } => Some(*value),
-                _ => None,
+            let body = match arm.guards.as_ref() {
+                [Guard::Pattern { expression, pattern }] => self.let_pattern(
+                    environment?,
+                    *pattern,
+                    *expression,
+                    arm.expression,
+                    self.call_origin,
+                )?,
+                [Guard::Boolean(test)] => match self.guard_value(storage, *test) {
+                    Some(false) => continue,
+                    Some(true) => operand(self, arm.expression)?,
+                    None => {
+                        branches.push((operand(self, *test)?, operand(self, arm.expression)?));
+                        continue;
+                    }
+                },
+                _ => return None,
             };
 
-            if known == Some(false) {
-                continue;
-            }
-
-            if known == Some(true) {
-                let body = operand(self, arm.expression)?;
-                return Some(branches.into_iter().rev().fold(body, |else_, (condition, then)| {
-                    self.values.alloc(Value::Branch { condition, then, else_ })
-                }));
-            }
-
-            branches.push((operand(self, *test)?, operand(self, arm.expression)?));
+            return Some(branches.into_iter().rev().fold(body, |else_, (condition, then)| {
+                self.values.alloc(Value::Branch { condition, then, else_ })
+            }));
         }
 
         None
+    }
+
+    fn guard_value(&mut self, storage: &Storage, test: ExpressionId) -> Option<bool> {
+        match &storage[test].kind {
+            ExpressionKind::Global { global } => {
+                let value = self.unfold(global, 0)?;
+                self.values[value].boolean()
+            }
+            ExpressionKind::Literal { literal: Literal::Boolean(value) } => Some(*value),
+            _ => None,
+        }
     }
 
     fn local(

@@ -1,4 +1,4 @@
-import { deepStrictEqual, strictEqual, throws } from "node:assert/strict";
+import { deepStrictEqual, strictEqual } from "node:assert/strict";
 import { after, guarded, nested, seeded } from "./output/Main/index.js";
 
 const seen = [];
@@ -13,7 +13,9 @@ seen.length = 0;
 strictEqual(guarded(next)(2), 2);
 deepStrictEqual(seen, [0, 1, 2]);
 
-throws(() => nested(i => i + 1)(100000), RangeError);
-throws(() => after(i => i + 1)(100000), RangeError);
-throws(() => guarded(i => i + 1)(100000), RangeError);
-throws(() => seeded(100000)(7), RangeError);
+strictEqual(nested(i => i + 1)(100000), 100000);
+strictEqual(after(i => i + 1)(100000), 100001);
+strictEqual(guarded(i => i + 1)(100000), 100000);
+const count = seeded(100000);
+strictEqual(count(7), 100007);
+strictEqual(count(-2), 99998);

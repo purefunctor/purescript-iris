@@ -197,7 +197,6 @@ where
             && !self.stable(*value)
             && let [arm] = alternatives
             && let [pattern] = arm.patterns.as_ref()
-            && !matches!(storage[arm.expression].kind, ExpressionKind::Guarded { .. })
         {
             let bindings = match (&storage[*pattern].kind, &self.values[*value]) {
                 (
