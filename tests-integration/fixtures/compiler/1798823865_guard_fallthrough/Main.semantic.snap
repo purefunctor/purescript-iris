@@ -1,0 +1,30 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+data Stream :: Prim.Type
+data Stream
+  | Stream ::
+    (Prim.Int -> (Data.Unit.Unit -> Prim.Int) -> (Prim.Int -> Prim.Int) -> Prim.Int) -> Main.Stream
+
+count :: Main.Stream -> Prim.Int -> Prim.Int
+count = \(Stream step) ->
+  let
+    loop :: Prim.Int -> Prim.Int -> Prim.Int
+    loop = \i -> \n -> step i (\_ -> n) \next -> loop next (add {semiringInt} n 1)
+  in
+    loop 0
+
+fallthrough :: (Prim.Int -> Prim.Boolean) -> (Prim.Int -> Prim.Int) -> Prim.Int -> Prim.Int
+fallthrough = \stop -> \next -> \limit -> count (Stream step) 0
+  where
+  step :: Prim.Int -> (Data.Unit.Unit -> Prim.Int) -> (Prim.Int -> Prim.Int) -> Prim.Int
+  step = \i -> \done -> \yield ->
+    case i of
+      n
+        | greaterThanOrEq {ordInt} n limit -> done unit
+        | stop n -> done unit
+      _ -> yield (next i)
+
+classify :: (Prim.Int -> Prim.Boolean) -> (Prim.Int -> Prim.Int) -> Prim.Int -> Prim.Int
+classify = \test -> \read -> \n ->
+  select test (\v193 -> add {semiringInt} v193 7) (\v200 -> sub {ringInt} v200 3) (read n)
