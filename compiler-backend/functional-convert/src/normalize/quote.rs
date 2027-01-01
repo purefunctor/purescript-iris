@@ -91,6 +91,11 @@ where
         let depth = depth + 1;
         let mut normal = self.values[value].clone();
         let size = match &mut normal {
+            Value::Method { hint: InlineHint::Explicit(1..), member }
+                if matches!(self.values[*member], Value::Primitive { .. }) =>
+            {
+                return None;
+            }
             Value::Method { hint: InlineHint::Explicit(usize::MAX), .. }
             | Value::Void { action: None, .. }
             | Value::Reflect { .. }

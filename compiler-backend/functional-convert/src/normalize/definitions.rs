@@ -184,10 +184,10 @@ where
         Some((environment, root))
     }
 
-    pub fn permits_primitive(&mut self, global: &Global, member: &str) -> bool {
-        let Some((environment, _, hint)) = self.lookup(global) else { return false };
-        if matches!(hint, Some(InlineHint::Explicit(usize::MAX))) {
-            return false;
+    pub fn primitive_arity(&mut self, global: &Global, member: &str) -> Option<usize> {
+        let (environment, _, hint) = self.lookup(global)?;
+        if matches!(hint, Some(InlineHint::Explicit(1..))) {
+            return None;
         }
 
         let module = environment.module.as_deref();
@@ -196,7 +196,12 @@ where
         let rule = rules.rfind(|rule| {
             !rule.applied && rule.instance == global.item_name && rule.member == member
         });
-        !matches!(rule.map(|rule| rule.hint), Some(InlineHint::Explicit(usize::MAX)))
+
+        match rule.map(|rule| rule.hint) {
+            Some(InlineHint::Explicit(usize::MAX)) => None,
+            Some(InlineHint::Explicit(minimum)) => Some(minimum),
+            _ => Some(0),
+        }
     }
 
     pub fn methods(&mut self, global: &Global, arguments: &[ValueId], value: ValueId) -> ValueId {

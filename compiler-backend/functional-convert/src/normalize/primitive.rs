@@ -85,13 +85,18 @@ where
                         operator
                     };
 
-                    if operator == BinaryOperator::IntegerDivide
-                        || !self.permits_primitive(&global.clone(), &field.name)
-                    {
+                    if operator == BinaryOperator::IntegerDivide {
                         return None;
                     }
 
-                    return Some(self.alloc_reduced(Value::Primitive { operator, left: None }));
+                    let minimum = self.primitive_arity(&global.clone(), &field.name)?;
+                    let member = self.alloc_reduced(Value::Primitive { operator, left: None });
+                    if minimum == 0 {
+                        return Some(member);
+                    }
+
+                    let hint = InlineHint::Explicit(minimum);
+                    return Some(self.values.alloc(Value::Method { hint, member }));
                 }
 
                 match self.unfold(&global.clone(), 0) {
@@ -169,10 +174,11 @@ where
     pub fn ordering_operand(
         &mut self,
         dictionary: &Global,
+        arity: usize,
         remaining: usize,
     ) -> Option<PrimitiveType> {
         let GlobalId::Instance(id) = dictionary.id else { return None };
-        if !self.permits_primitive(dictionary, "compare") {
+        if arity < self.primitive_arity(dictionary, "compare")? {
             return None;
         }
 
@@ -187,7 +193,7 @@ where
         let (environment, root) = self.definition(dictionary, 0)?;
         let storage = self.storage(environment.module.as_deref());
         if let ExpressionKind::Global { global } = &storage[root].kind {
-            return self.ordering_operand(global, remaining);
+            return self.ordering_operand(global, arity, remaining);
         }
 
         let ExpressionKind::Record { fields } = &storage[root].kind else { return None };
@@ -236,7 +242,7 @@ where
         }
 
         let ExpressionKind::Global { global } = &storage[evidence].kind else { return None };
-        self.ordering_operand(global, remaining)
+        self.ordering_operand(global, arity, remaining)
     }
 
     pub fn foreign(
@@ -253,13 +259,13 @@ where
 
         if let [evidence, operands @ ..] = arguments
             && let Value::Global { global: dictionary } = &self.values[*evidence]
-            && let Some(operator) = self.comparison(known, &dictionary.clone())
+            && let Some(operator) = self.comparison(known, &dictionary.clone(), operands.len())
         {
+            self.definition(global, arguments.len())?;
             if let [left, right] = operands {
                 return Some(self.operation(operator, *left, *right));
             }
 
-            self.definition(global, arguments.len())?;
             let section = self.values.alloc(Value::Primitive { operator, left: None });
             if operands.is_empty() {
                 return Some(section);
@@ -271,7 +277,7 @@ where
         if let [evidence, a, b] = arguments
             && matches!(known, KnownTerm::DataOrdMax | KnownTerm::DataOrdMin)
             && let Value::Global { global: dictionary } = &self.values[*evidence]
-            && let Some(operand) = self.ordering_operand(&dictionary.clone(), 8)
+            && let Some(operand) = self.ordering_operand(&dictionary.clone(), 2, 8)
         {
             let mut lets = Vec::new();
             let origin = self.call_origin;
@@ -393,18 +399,23 @@ where
         }
     }
 
-    fn comparison(&mut self, known: KnownTerm, dictionary: &Global) -> Option<BinaryOperator> {
+    fn comparison(
+        &mut self,
+        known: KnownTerm,
+        dictionary: &Global,
+        arity: usize,
+    ) -> Option<BinaryOperator> {
         let (operand, comparison) = if known == KnownTerm::DataEqNotEq {
             let GlobalId::Instance(id) = dictionary.id else { return None };
             let instance = self.context.functional_core.known_instances.get(&id)?;
             let &(_, operand) = EQ_INSTANCES.iter().find(|(i, _)| i == instance)?;
-            if !self.permits_primitive(dictionary, "eq") {
+            if arity < self.primitive_arity(dictionary, "eq")? {
                 return None;
             }
             (operand, Comparison::NotEqual)
         } else {
             let &(_, comparison) = ORD_FUNCTIONS.iter().find(|(k, _)| *k == known)?;
-            (self.ordering_operand(dictionary, 8)?, comparison)
+            (self.ordering_operand(dictionary, arity, 8)?, comparison)
         };
 
         Some(BinaryOperator::Comparison { operand, comparison })

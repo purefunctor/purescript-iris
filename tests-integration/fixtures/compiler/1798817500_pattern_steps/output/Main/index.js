@@ -1,7 +1,7 @@
 import * as $runtime from "../runtime.js";
 import "../Data.Boolean/index.js";
 import "../Data.Ord/index.js";
-import * as Data_Unit from "../Data.Unit/index.js";
+import "../Data.Unit/index.js";
 const Stream = ($value0) => ({
   tag: "Stream",
   _1: $value0
@@ -113,8 +113,22 @@ export function seeded(limit) {
   return loop(0 | 0);
 }
 export function alias(limit) {
-  return count({
-    tag: "Stream",
-    _1: (i) => (done) => ($yield) => i < limit ? $yield(i + (1 | 0) | 0) : done(Data_Unit.unit)
-  })(0 | 0);
+  const loop = (i) => {
+    return (n) => {
+      let $argument0 = i;
+      let $argument1 = n;
+      while (true) {
+        const $currentArgument0 = $argument0;
+        const $currentArgument1 = $argument1;
+        if ($currentArgument0 < limit) {
+          $argument0 = $currentArgument0 + (1 | 0) | 0;
+          $argument1 = $currentArgument1 + (1 | 0) | 0;
+          continue;
+        } else {
+          return $currentArgument1;
+        }
+      }
+    };
+  };
+  return loop(0 | 0)(0 | 0);
 }
