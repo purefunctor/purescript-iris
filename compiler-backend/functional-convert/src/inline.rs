@@ -37,6 +37,13 @@ pub struct Directives<'a> {
 }
 
 impl Directives<'_> {
+    pub fn hint(&self, module: Option<&Module>, global: &Global) -> Option<InlineHint> {
+        match module {
+            Some(module) => self.imported(module, global),
+            None => self.local.get(&global.id).copied(),
+        }
+    }
+
     pub fn imported(&self, module: &Module, global: &Global) -> Option<InlineHint> {
         let key = (module.name.as_str(), global.item_name.as_str());
         self.qualified.get(&key).or_else(|| module.directives.get(&global.id)).copied()
