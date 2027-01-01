@@ -1,0 +1,6 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+@export sample = \read%5:Heap -> { values: [read%5:Heap 7, 12, read%5:Heap 3], score: 15 }
+
+@export choose = \read%7:Heap -> [read%7:Heap 2, read%7:Heap 4]

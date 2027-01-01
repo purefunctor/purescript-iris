@@ -15,6 +15,23 @@ impl<Q> Evaluator<'_, '_, Q>
 where
     Q: crate::ExternalQueries,
 {
+    fn captured_field(&self, record: ValueId, field: &Field) -> Option<ValueId> {
+        self.tick()?;
+        if field.name == "__proto__" || !matches!(field.identity, FieldIdentity::Label(_)) {
+            return None;
+        }
+
+        let known = match &self.values[record] {
+            Value::Local { parameter, .. } => *self.aggregates.get(&parameter.id)?,
+            Value::Project { record, field } => self.captured_field(*record, field)?,
+            _ => return None,
+        };
+
+        let Value::Record { fields } = &self.values[known] else { return None };
+        let (_, value) = fields.iter().rev().find(|(key, _)| key.identity == field.identity)?;
+        Some(*value)
+    }
+
     pub fn project(&mut self, record: ValueId, field: &Field) -> Option<ValueId> {
         self.tick()?;
 
@@ -138,6 +155,14 @@ where
 
         if !matches!(field.identity, FieldIdentity::Label(_)) {
             return None;
+        }
+
+        if !self.aggregates.is_empty()
+            && let Some(value) = self.captured_field(record, field)
+            && matches!(self.values[value], Value::Literal { .. })
+        {
+            self.folded_projection = true;
+            return Some(self.reduce(value));
         }
 
         Some(self.values.alloc(Value::Project { record, field: Field::clone(field) }))
@@ -319,6 +344,11 @@ where
             (KnownTerm::DataArrayLength, [value]) => {
                 Some(self.unary(UnaryOperator::ArrayLength, *value))
             }
+            (KnownTerm::DataArrayUnsafeIndex, [evidence, array, index])
+                if self.specialize_workers && matches!(self.values[*evidence], Value::Trivial) =>
+            {
+                Some(self.values.alloc(Value::Index { array: *array, index: *index }))
+            }
             (KnownTerm::DataFunctionUncurriedRunFn(n), [f, rest @ ..]) if n == rest.len() => {
                 self.apply(*f, rest.to_vec(), true, false)
             }
@@ -349,6 +379,19 @@ where
     }
 
     pub fn unary(&mut self, operator: UnaryOperator, value: ValueId) -> ValueId {
+        if operator == UnaryOperator::ArrayLength
+            && self.propagate_facts
+            && let Value::Global { global } = &self.values[value]
+            && let Some((environment, root, hint)) = self.lookup(global)
+            && !matches!(hint, Some(InlineHint::Explicit(minimum)) if minimum > 0)
+            && let ExpressionKind::Array { elements } =
+                &self.storage(environment.module.as_deref())[root].kind
+        {
+            let literal = Literal::Integer(elements.len() as i64);
+            self.folded_projection = true;
+            return self.alloc_reduced(Value::Literal { literal, origin: self.call_origin });
+        }
+
         let result = match (operator, &self.values[value]) {
             (UnaryOperator::BooleanNot, Value::Literal { literal: Literal::Boolean(b), .. }) => {
                 Literal::Boolean(!b)
@@ -360,7 +403,7 @@ where
                 UnaryOperator::IntegerComplement,
                 Value::Literal { literal: Literal::Integer(i), .. },
             ) => Literal::Integer((!(*i as i32)).into()),
-            (UnaryOperator::ArrayLength, Value::Array { items }) if self.stable(value) => {
+            (UnaryOperator::ArrayLength, _) if let Some(items) = self.array_items(value) => {
                 Literal::Integer(items.len() as i64)
             }
             _ => return self.values.alloc(Value::Unary { operator, value }),

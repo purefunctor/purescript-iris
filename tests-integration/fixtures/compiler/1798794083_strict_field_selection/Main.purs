@@ -1,0 +1,32 @@
+module Main where
+
+import Prelude
+
+import Data.Tuple (Tuple(..), fst)
+
+view :: { value :: Int } -> Int
+view input = fst (Tuple input.value (\value -> input { value = value }))
+
+first :: (Int -> Int) -> Int
+first read = fst (Tuple (read 5) (read 9))
+
+partial :: (Int -> Int) -> Int -> Int
+partial read = (\(Tuple a _) b -> a + b) (Tuple (read 1) (read 6))
+
+combine :: (Int -> Int) -> Int
+combine read =
+  let
+    pair = { left: read 2, right: read 8 }
+    right = pair.right
+    left = pair.left
+  in right - left + right
+
+select :: (Int -> Int) -> { value :: Int, config :: { limit :: Int } }
+select read =
+  let row = { value: read 7, config: { limit: 4 } }
+  in if row.config.limit + 1 == 5 then row else row { value = read 0 }
+
+invoke :: (Int -> Int -> Int) -> Int
+invoke make =
+  let pair = { run: make 2, bias: 4 }
+  in pair.run 3

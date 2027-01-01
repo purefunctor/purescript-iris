@@ -1,0 +1,84 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+constructor Stream/1
+
+select = \keep%7:Heap $stream%8:Heap@(Stream step%4:Heap) ->
+  Stream (\start%0:Unboxed(Int) done%1:Heap yield%2:Heap ->
+    let
+      rec seek%3:Heap = \i%5:Unboxed(Int) ->
+        step%4:Heap i%5:Unboxed(Int) done%1:Heap
+          (\next%6:Unboxed(Int) ->
+            if keep%7:Heap next%6:Unboxed(Int)
+              then yield%2:Heap next%6:Unboxed(Int)
+              else seek%3:Heap next%6:Unboxed(Int))
+    in seek%3:Heap start%0:Unboxed(Int))
+
+count = \$stream%15:Heap@(Stream step%10:Heap) ->
+  let
+    rec loop%9:Heap = \i%11:Unboxed(Int) n%13:Unboxed(Int) ->
+      step%10:Heap i%11:Unboxed(Int) (\$unit%12:Uniform@(_) -> n%13:Unboxed(Int))
+        (\next%14:Unboxed(Int) ->
+          loop%9:Heap next%14:Unboxed(Int) (integer.add n%13:Unboxed(Int) 1))
+  in loop%9:Heap 0 0
+
+@export countWhere = \keep%16:Heap limit%19:Unboxed(Int) ->
+  let
+    rec loop%62:Heap = \i%66:Unboxed(Int) n%64:Unboxed(Int) ->
+      if integer.equal i%66:Unboxed(Int) limit%19:Unboxed(Int)
+        then n%64:Unboxed(Int)
+        else let
+          next%67:Unboxed(Int) = integer.add i%66:Unboxed(Int) 1
+        in if keep%16:Heap next%67:Unboxed(Int)
+          then loop%62:Heap next%67:Unboxed(Int) (integer.add n%64:Unboxed(Int) 1)
+          else loop%62:Heap next%67:Unboxed(Int) n%64:Unboxed(Int)
+  in loop%62:Heap 0 0
+
+first = \$stream%24:Heap@(Stream step%22:Heap) ->
+  step%22:Heap 0 (\$unit%23:Uniform@(_) -> -1) (identity categoryFn)
+
+opaque = \x%25:Unboxed(Int) -> integer.add x%25:Unboxed(Int) 1
+
+table = [opaque 2, 3]
+
+@export countTable = \keep%26:Heap ->
+  let
+    rec loop%56:Heap = \i%60:Unboxed(Int) n%58:Unboxed(Int) ->
+      if integer.equal i%60:Unboxed(Int) (integer.multiply (array.length table) 50000)
+        then n%58:Unboxed(Int)
+        else let
+          next%61:Unboxed(Int) = integer.add i%60:Unboxed(Int) 1
+        in if keep%26:Heap next%61:Unboxed(Int)
+          then loop%56:Heap next%61:Unboxed(Int) (integer.add n%58:Unboxed(Int) 1)
+          else loop%56:Heap next%61:Unboxed(Int) n%58:Unboxed(Int)
+  in loop%56:Heap 0 0
+
+@export search = \read%32:Heap ->
+  first
+    (Stream (\start%50:Unboxed(Int) done%51:Heap yield%52:Heap ->
+      let
+        rec seek%53:Heap = \i%54:Unboxed(Int) ->
+          if integer.equal i%54:Unboxed(Int) (integer.multiply (array.length table) 50000)
+            then done%51:Heap unit
+            else let
+              next%55:Unboxed(Int) = integer.add i%54:Unboxed(Int) 1
+            in if integer.greater_than (read%32:Heap next%55:Unboxed(Int)) 1
+              then yield%52:Heap next%55:Unboxed(Int)
+              else seek%53:Heap next%55:Unboxed(Int)
+      in seek%53:Heap start%50:Unboxed(Int)))
+
+config = { seed: Tuple 1 2, limit: 100000 }
+
+@export skip = \read%38:Heap ->
+  first
+    (Stream (\start%43:Unboxed(Int) done%44:Heap yield%45:Heap ->
+      let
+        rec seek%46:Heap = \i%47:Unboxed(Int) ->
+          if integer.equal i%47:Unboxed(Int) 100000
+            then done%44:Heap unit
+            else let
+              next%49:Unboxed(Int) = integer.add i%47:Unboxed(Int) 1
+            in if integer.greater_than (read%38:Heap next%49:Unboxed(Int)) 1
+              then yield%45:Heap next%49:Unboxed(Int)
+              else seek%46:Heap next%49:Unboxed(Int)
+      in seek%46:Heap start%43:Unboxed(Int)))

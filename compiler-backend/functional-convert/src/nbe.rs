@@ -341,6 +341,10 @@ struct Evaluator<'a, 'c, Q> {
     detached: &'a FxHashSet<LocalId>,
     new_detached: Vec<LocalId>,
     qualified: Vec<ValueId>,
+    aggregates: FxHashMap<LocalId, ValueId>,
+    propagate_facts: bool,
+    folded_projection: bool,
+    split_fields: bool,
 
     next: u32,
     fuel: Cell<usize>,
@@ -351,6 +355,8 @@ struct Evaluator<'a, 'c, Q> {
     builder_seen: bool,
     specialize_builders: bool,
     built_record: bool,
+    specialize_workers: bool,
+    merged_worker: bool,
     reductions: usize,
     callbacks: usize,
     recursive_worker: bool,
@@ -425,7 +431,7 @@ where
             };
 
             if let GlobalId::Term(_, term) = id
-                && directives.local.get(&id) == Some(&InlineHint::Explicit(0))
+                && matches!(directives.local.get(&id), Some(InlineHint::Explicit(n)) if *n < usize::MAX)
                 && !worker(root, &context.storage)
             {
                 initializers.insert(term, entry);
@@ -497,6 +503,10 @@ where
                 detached: &detached,
                 new_detached: Vec::new(),
                 qualified: Vec::new(),
+                aggregates: FxHashMap::default(),
+                propagate_facts: true,
+                folded_projection: false,
+                split_fields: false,
 
                 next: context.next_local,
                 fuel: Cell::new(4096),
@@ -507,6 +517,8 @@ where
                 builder_seen: false,
                 specialize_builders: false,
                 built_record: false,
+                specialize_workers: false,
+                merged_worker: false,
                 reductions: 0,
                 callbacks: 0,
                 recursive_worker: entry.recursive_worker,
@@ -522,14 +534,39 @@ where
                 uses: &uses,
             };
 
+            let attempt = |values, specialize_workers| {
+                let mut evaluator = new_evaluator(true, values);
+                evaluator.specialize_workers = specialize_workers;
+                let mut normal = evaluator.normal_form(id, round == 0, generated, position);
+
+                if normal.is_none() && (evaluator.folded_projection || evaluator.split_fields) {
+                    evaluator = new_evaluator(true, evaluator.values);
+                    evaluator.specialize_workers = specialize_workers;
+                    evaluator.propagate_facts = false;
+                    normal = evaluator.normal_form(id, round == 0, generated, position);
+                }
+
+                (evaluator, normal)
+            };
+
             values.clear();
-            let mut evaluator = new_evaluator(true, values);
-            let mut normal = evaluator.normal_form(id, round == 0, generated, position);
+            let (mut evaluator, mut normal) = attempt(values, false);
 
             if normal.is_none() && evaluator.expanded_match {
                 evaluator.values.clear();
                 evaluator = new_evaluator(false, evaluator.values);
+                evaluator.propagate_facts = false;
                 normal = evaluator.normal_form(id, round == 0, generated, position);
+            }
+
+            if evaluator.forced && round == 0 {
+                let (worker, result) = attempt(evaluator.values, true);
+                if result.is_some() && worker.merged_worker {
+                    evaluator = worker;
+                    normal = result;
+                } else {
+                    evaluator.values = worker.values;
+                }
             }
 
             if evaluator.builder_seen {
@@ -697,7 +734,7 @@ where
         module
     }
 
-    fn definition(&mut self, global: &Global, arity: usize) -> Option<(Environment, ExpressionId)> {
+    fn lookup(&self, global: &Global) -> Option<(Environment, ExpressionId, Option<InlineHint>)> {
         let id = global.id;
         let module =
             if file(id) == self.context.file_id { None } else { Some(self.module(file(id))?) };
@@ -717,14 +754,29 @@ where
             None => directives.local.get(&id).copied(),
         };
 
+        Some((Environment { module, bindings: vec![], unfolded: true }, root, hint))
+    }
+
+    fn definition(&mut self, global: &Global, arity: usize) -> Option<(Environment, ExpressionId)> {
+        let (environment, root, hint) = self.lookup(global)?;
+
         match hint {
             Some(InlineHint::Explicit(minimum)) if arity < minimum => return None,
             Some(InlineHint::Explicit(_)) => self.forced = true,
+            _ if self.specialize_workers
+                && arity > 0
+                && !matches!(
+                    self.storage(environment.module.as_deref())[root].kind,
+                    ExpressionKind::Global { .. }
+                ) =>
+            {
+                return None;
+            }
             Some(InlineHint::Preferred(minimum)) if arity >= minimum => self.preferred = true,
             _ => (),
         }
 
-        Some((Environment { module, bindings: vec![], unfolded: true }, root))
+        Some((environment, root))
     }
 
     fn methods(&mut self, global: &Global, arguments: &[ValueId], value: ValueId) -> ValueId {
@@ -1100,6 +1152,19 @@ where
         }
     }
 
+    fn strict_fields(
+        &mut self,
+        fields: &mut [(Field, ValueId)],
+        origin: Option<Origin>,
+        lets: &mut Vec<LocalBinding>,
+    ) -> Option<()> {
+        for (field, member) in fields {
+            *member = self.strict(*member, &field.name, Representation::Uniform, origin, lets)?;
+        }
+
+        Some(())
+    }
+
     fn strict(
         &mut self,
         mut value: ValueId,
@@ -1129,11 +1194,7 @@ where
 
         if let Some(fields) = self.values[value].dictionary() {
             let mut members = fields.to_vec();
-            for (field, member) in &mut members {
-                *member =
-                    self.strict(*member, &field.name, Representation::Uniform, origin, lets)?;
-            }
-
+            self.strict_fields(&mut members, origin, lets)?;
             let record = self.values.alloc(Value::Record { fields: members });
             self.protect(record, self.level)?;
             return Some(record);
@@ -1151,9 +1212,26 @@ where
         lets: &mut Vec<LocalBinding>,
     ) -> Option<ValueId> {
         let parameter = self.fresh(name.into(), representation)?;
+        if self.propagate_facts
+            && matches!(self.values[value], Value::Array { .. } | Value::Record { .. })
+        {
+            self.aggregates.insert(parameter.id, value);
+        }
+
         lets.push(LocalBinding { parameter: Parameter::clone(&parameter), value, origin });
 
         Some(self.values.alloc(Value::Local { parameter, origin: None }))
+    }
+
+    fn array_items(&self, value: ValueId) -> Option<&[ValueId]> {
+        let known = match &self.values[value] {
+            Value::Local { parameter, .. } => *self.aggregates.get(&parameter.id)?,
+            Value::Array { .. } if self.stable(value) => value,
+            _ => return None,
+        };
+
+        let Value::Array { items } = &self.values[known] else { return None };
+        Some(items)
     }
 
     fn wrap(&mut self, lets: Vec<LocalBinding>, body: ValueId) -> ValueId {

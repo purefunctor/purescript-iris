@@ -1,0 +1,39 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+view :: { value :: Prim.Int } -> Prim.Int
+view = \input -> fst (Tuple input.value \value -> input { value = value })
+
+first :: (Prim.Int -> Prim.Int) -> Prim.Int
+first = \read -> fst (Tuple (read 5) (read 9))
+
+partial :: (Prim.Int -> Prim.Int) -> Prim.Int -> Prim.Int
+partial = \read -> (\(Tuple a _) b -> add {semiringInt} a b) (Tuple (read 1) (read 6))
+
+combine :: (Prim.Int -> Prim.Int) -> Prim.Int
+combine = \read ->
+  let
+    pair :: { left :: Prim.Int, right :: Prim.Int }
+    pair = { left: read 2, right: read 8 }
+    right :: Prim.Int
+    right = pair.right
+    left :: Prim.Int
+    left = pair.left
+  in
+    add {semiringInt} (sub {ringInt} right left) right
+
+select :: (Prim.Int -> Prim.Int) -> { config :: { limit :: Prim.Int }, value :: Prim.Int }
+select = \read ->
+  let
+    row :: { config :: { limit :: Prim.Int }, value :: Prim.Int }
+    row = { value: read 7, config: { limit: 4 } }
+  in
+    if eq {eqInt} (add {semiringInt} row.config.limit 1) 5 then row else row { value = read 0 }
+
+invoke :: (Prim.Int -> Prim.Int -> Prim.Int) -> Prim.Int
+invoke = \make ->
+  let
+    pair :: { bias :: Prim.Int, run :: Prim.Int -> Prim.Int }
+    pair = { run: make 2, bias: 4 }
+  in
+    pair.run 3

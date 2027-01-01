@@ -1,3 +1,4 @@
+-- @inline export next never
 module Main where
 
 import Prelude

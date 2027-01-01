@@ -1,0 +1,23 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+sample :: (Prim.Int -> Prim.Int) -> { score :: Prim.Int, values :: Prim.Array Prim.Int }
+sample = \read ->
+  let
+    values :: Prim.Array Prim.Int
+    values = [read 7, 12, read 3]
+    score :: Prim.Int
+    score =
+      case index values (sub {ringInt} (length values) 2) of
+        (Just n) -> add {semiringInt} n (length values)
+        Nothing -> 0
+  in
+    { values, score }
+
+choose :: (Prim.Int -> Prim.Int) -> Prim.Array Prim.Int
+choose = \read ->
+  let
+    values :: Prim.Array Prim.Int
+    values = [read 2, read 4]
+  in
+    if eq {eqInt} (length values) 2 then values else []
