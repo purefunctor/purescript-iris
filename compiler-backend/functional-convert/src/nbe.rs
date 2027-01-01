@@ -9,6 +9,7 @@ mod policy;
 mod primitive;
 mod quote;
 mod receiver;
+mod worker;
 
 use std::cell::Cell;
 use std::collections::hash_map::Entry;
@@ -223,7 +224,29 @@ enum Value {
     },
 }
 
+fn result(values: &Arena<Value>, mut value: ValueId) -> ValueId {
+    while let Value::Let { body, .. } = values[value] {
+        value = body;
+    }
+
+    value
+}
+
+fn known(values: &Arena<Value>, value: ValueId) -> ValueId {
+    match values[value] {
+        Value::Saved { inner, .. } => inner,
+        _ => value,
+    }
+}
+
 impl Value {
+    fn boolean(&self) -> Option<bool> {
+        match self {
+            Value::Literal { literal: Literal::Boolean(boolean), .. } => Some(*boolean),
+            _ => None,
+        }
+    }
+
     fn is_local(&self, id: LocalId) -> bool {
         matches!(self, Value::Local { parameter, .. } if parameter.id == id)
     }
@@ -647,20 +670,6 @@ where
         let fresh = self.fresh(parameter.name.clone(), parameter.representation)?;
         environment.bindings.push((parameter.id, self.reflect(&fresh)));
         Some(fresh)
-    }
-
-    fn result(&self, mut value: ValueId) -> ValueId {
-        while let Value::Let { body, .. } = self.values[value] {
-            value = body;
-        }
-        value
-    }
-
-    fn known(&self, value: ValueId) -> ValueId {
-        match self.values[value] {
-            Value::Saved { inner, .. } => inner,
-            _ => value,
-        }
     }
 
     fn known_term(&self, global: &Global) -> Option<KnownTerm> {
