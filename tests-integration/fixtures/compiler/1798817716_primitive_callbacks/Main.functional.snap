@@ -25,7 +25,7 @@ source: tests-integration/src/fixtures.rs
 @export descending = directions (lessThan ordReverse) 3 7
 
 @export partial = \x%7:Unboxed(Int) ->
-  \right%44:Uniform -> integer.less_than x%7:Unboxed(Int) right%44:Uniform
+  \right%48:Uniform -> integer.less_than x%7:Unboxed(Int) right%48:Uniform
 
 @export overridden = less
 
@@ -35,17 +35,17 @@ source: tests-integration/src/fixtures.rs
 
 @export andThen = \f%10:Heap ->
   let
-    right%43:Uniform = f%10:Heap 1
+    right%47:Uniform = f%10:Heap 1
   in false
 
 @export orElse = \f%11:Heap ->
   let
-    right%42:Uniform = f%11:Heap 1
+    right%46:Uniform = f%11:Heap 1
   in true
 
 @export recursive[12] lessLoop = \limit%13:Unboxed(Int) i%12:Unboxed(Int) ->
   if call
-    (\left%40:Uniform right%41:Uniform -> integer.less_than left%40:Uniform right%41:Uniform)
+    (\left%44:Uniform right%45:Uniform -> integer.less_than left%44:Uniform right%45:Uniform)
     i%12:Unboxed(Int)
     limit%13:Unboxed(Int)
     then lessLoop limit%13:Unboxed(Int) (integer.add i%12:Unboxed(Int) 1)
@@ -53,44 +53,47 @@ source: tests-integration/src/fixtures.rs
 
 @export recursive[13] addLoop = \limit%16:Unboxed(Int) i%15:Unboxed(Int) ->
   let
-    x%37:Unboxed(Int) = integer.negate i%15:Unboxed(Int)
+    x%41:Unboxed(Int) = integer.negate i%15:Unboxed(Int)
   in if integer.greater_than (call
-    (\left%38:Uniform right%39:Uniform -> integer.add left%38:Uniform right%39:Uniform)
-    x%37:Unboxed(Int)
+    (\left%42:Uniform right%43:Uniform -> integer.add left%42:Uniform right%43:Uniform)
+    x%41:Unboxed(Int)
     limit%16:Unboxed(Int)) 0
     then addLoop limit%16:Unboxed(Int) (integer.add i%15:Unboxed(Int) 1)
-    else x%37:Unboxed(Int)
+    else x%41:Unboxed(Int)
 
 @export recursive[14] bothLoop = \limit%19:Unboxed(Int) i%18:Unboxed(Int) ->
   let
-    x%34:Unboxed(Boolean) = integer.less_than i%18:Unboxed(Int) limit%19:Unboxed(Int)
+    x%38:Unboxed(Boolean) = integer.less_than i%18:Unboxed(Int) limit%19:Unboxed(Int)
   in if call
-    (\left%35:Uniform right%36:Uniform -> boolean.and left%35:Uniform right%36:Uniform)
-    x%34:Unboxed(Boolean)
+    (\left%39:Uniform right%40:Uniform -> boolean.and left%39:Uniform right%40:Uniform)
+    x%38:Unboxed(Boolean)
     true
     then bothLoop limit%19:Unboxed(Int) (integer.add i%18:Unboxed(Int) 1)
     else 7
 
 @export recursive[15] genericLoop = \f%23:Heap limit%22:Unboxed(Int) i%21:Unboxed(Int) ->
   let
-    x%31:Uniform = integer.less_than i%21:Unboxed(Int) limit%22:Unboxed(Int)
+    x%35:Uniform = integer.less_than i%21:Unboxed(Int) limit%22:Unboxed(Int)
   in if let
-    right%32:Uniform = f%23:Heap unit
-  in boolean.and x%31:Uniform right%32:Uniform
+    right%36:Uniform = f%23:Heap unit
+  in boolean.and x%35:Uniform right%36:Uniform
     then genericLoop f%23:Heap limit%22:Unboxed(Int) (integer.add i%21:Unboxed(Int) 1)
     else 7
 
 @export ordered = \f%25:Heap ->
   let
-    left%29:Uniform = f%25:Heap 1
+    left%33:Uniform = f%25:Heap 1
   in let
-    right%30:Uniform = f%25:Heap 2
-  in boolean.and left%29:Uniform right%30:Uniform
+    right%34:Uniform = f%25:Heap 2
+  in boolean.and left%33:Uniform right%34:Uniform
 
 @export total = \read%26:Heap ->
-  sum foldableArray semiringInt [read%26:Heap 7, read%26:Heap 2, read%26:Heap 3]
+  foldlArray (\left%31:Uniform right%32:Uniform -> integer.add left%31:Uniform right%32:Uniform) 0
+    [read%26:Heap 7, read%26:Heap 2, read%26:Heap 3]
 
-@export multiply = product foldableArray semiringInt
+@export multiply = foldlArray
+  (\left%29:Uniform right%30:Uniform -> integer.multiply left%29:Uniform right%30:Uniform)
+  1
 
 heytingAlgebraBooleanDictConj = \left%27:Uniform right%28:Uniform ->
   boolean.and left%27:Uniform right%28:Uniform

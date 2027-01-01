@@ -46,6 +46,7 @@ pub struct Cost {
     pub structure: usize,
     pub text: usize,
     pub updates: bool,
+    pub primitive_callback: bool,
     pub globals: Vec<GlobalId>,
 }
 
@@ -191,6 +192,7 @@ where
         let preferred = self.candidate.progress.preferred || primitive;
         let mut score = Cost::default();
         let normal = self.quote(value, &mut score, 0)?;
+        score.primitive_callback = self.foreign_primitive_callback(value);
 
         if self.candidate.observed.forced && !self.candidate.observed.formed_loop {
             let worker = tail_worker(self.values, &self.scratch.uses, result(self.values, normal));
@@ -201,6 +203,7 @@ where
             || self.candidate.progress.split_fields
             || self.candidate.observed.folded_projection
             || self.strategy == Strategy::Worker
+            || score.primitive_callback
             || score.updates
         {
             self.preserve_initializers(id, &score.globals)?;
@@ -223,6 +226,23 @@ where
         let shrink = (entry.round > 0 && !worker) || (partial && !requested);
 
         self.accepts(id, normal, &score, generated.is_some(), preferred, shrink).then_some(normal)
+    }
+
+    fn foreign_primitive_callback(&self, value: ValueId) -> bool {
+        let mut head = result(self.values, value);
+        while let Value::Call { function, arguments, .. } = &self.values[head] {
+            head = *function;
+            let Value::Global { global } = &self.values[head] else { continue };
+            if !self.definitions.foreign.contains(&global.id) {
+                return false;
+            }
+
+            return arguments.iter().any(|&argument| {
+                matches!(self.values[argument], Value::Primitive { left: None, .. })
+            });
+        }
+
+        false
     }
 
     fn imported_worker(
@@ -333,6 +353,7 @@ where
                 60
             }
             _ if expanded_match => return false,
+            Value::Call { .. } if score.primitive_callback => 8,
             _ if preferred || split_fields => 6,
             _ => 0,
         };
