@@ -53,3 +53,30 @@ detached = \make ->
   (case make 2 of
     pair -> pair.run)
     3
+
+relayed :: { bias :: Prim.Int, run :: Prim.Int -> Prim.Int } -> Prim.Int
+relayed = \row ->
+  (let
+    (Tuple target _) = Tuple row row.bias
+  in
+    target.run)
+    7
+
+aliased :: { bias :: Prim.Int, run :: Prim.Int -> Prim.Int } -> Prim.Int
+aliased = \row ->
+  (let
+    (Tuple target _) = Tuple row 0
+  in
+    let
+      f :: Prim.Int -> Prim.Int
+      f = target.run
+    in
+      f)
+    7
+
+direct :: { bias :: Prim.Int, run :: Prim.Int -> Prim.Int } -> Prim.Int
+direct = \row ->
+  let
+    (Tuple target _) = Tuple row row.bias
+  in
+    target.run 7
