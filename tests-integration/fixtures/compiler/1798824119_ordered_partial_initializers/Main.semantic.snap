@@ -1,0 +1,20 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+flipped :: (Prim.Int -> Prim.Int -> Prim.Int) -> Prim.Int -> Prim.Int -> Prim.Int
+flipped = flip curried
+
+wrap :: (Prim.Int -> Prim.Int) -> Prim.Int -> Prim.Int -> Prim.Int
+wrap = \f -> flipped \x y -> f (sub {ringInt} x y)
+
+partial :: Prim.Int -> Prim.Int -> Prim.Int
+partial = wrap \v81 -> add {semiringInt} v81 1
+
+lookup :: Prim.Int -> Prim.Int
+lookup = pick [10, 20, 30] \v102 -> add {semiringInt} v102 1
+
+strictElement :: Prim.Int -> Prim.Int
+strictElement = pick [10, observe 20] \v125 -> add {semiringInt} v125 2
+
+strictArgument :: Prim.Int -> Prim.Int -> Prim.Int
+strictArgument = wrap (add {semiringInt} (observe 30))
