@@ -1,7 +1,7 @@
 use files::FileId;
 use functional::tree::{
-    DeclarationKind, ExpressionId, ExpressionKind, Field, FieldIdentity, GlobalId, Literal, Origin,
-    Parameter, PatternId, PatternKind, Representation, Storage,
+    DeclarationKind, ExpressionId, ExpressionKind, Field, FieldIdentity, GlobalId, Guard, Literal,
+    Origin, Parameter, PatternId, PatternKind, Representation, Storage,
 };
 use la_arena::Arena;
 use smol_str::SmolStr;
@@ -54,8 +54,22 @@ pub fn direct_projection(storage: &Storage, id: ExpressionId) -> bool {
         .is_some_and(|target| matches!(storage[target].kind, ExpressionKind::Project { .. }))
 }
 
+fn literal_branch(storage: &Storage, mut id: ExpressionId) -> Option<ExpressionId> {
+    while let ExpressionKind::IfThenElse { condition, then, else_ } = storage[id].kind {
+        let ExpressionKind::Literal { literal: Literal::Boolean(test) } = storage[condition].kind
+        else {
+            return None;
+        };
+
+        id = if test { then } else { else_ };
+    }
+
+    Some(id)
+}
+
 pub fn direct_target(storage: &Storage, mut id: ExpressionId) -> Option<ExpressionId> {
     loop {
+        id = literal_branch(storage, id)?;
         id = match &storage[id].kind {
             ExpressionKind::LetPattern { body, .. } => *body,
             ExpressionKind::Let { recursive: false, bindings, body } => {
@@ -80,28 +94,32 @@ pub fn direct_target(storage: &Storage, mut id: ExpressionId) -> Option<Expressi
 
                 *body
             }
-            ExpressionKind::IfThenElse { condition, then, else_ } => {
-                match storage[*condition].kind {
-                    ExpressionKind::Literal { literal: Literal::Boolean(true) } => *then,
-                    ExpressionKind::Literal { literal: Literal::Boolean(false) } => *else_,
-                    _ => return None,
-                }
+            ExpressionKind::Guarded { alternatives } => {
+                let first = alternatives.first()?;
+                let [Guard::Boolean(test)] = first.guards.as_ref() else { return None };
+                let ExpressionKind::Literal { literal: Literal::Boolean(true) } =
+                    storage[literal_branch(storage, *test)?].kind
+                else {
+                    return None;
+                };
+
+                first.expression
             }
             ExpressionKind::Case { scrutinees, alternatives } => {
+                let first = alternatives.first()?;
                 let [scrutinee] = scrutinees.as_ref() else { return None };
+                let [pattern] = first.patterns.as_ref() else { return None };
 
-                let selected = alternatives.iter().find(|arm| {
-                    let [pattern] = arm.patterns.as_ref() else { return false };
-
-                    match (&storage[*pattern].kind, &storage[*scrutinee].kind) {
-                        (PatternKind::Literal(expected), ExpressionKind::Literal { literal }) => {
-                            expected == literal
-                        }
-                        _ => true,
+                if let PatternKind::Literal(expected) = &storage[*pattern].kind {
+                    let ExpressionKind::Literal { literal } = &storage[*scrutinee].kind else {
+                        return None;
+                    };
+                    if *expected != Literal::Boolean(true) || expected != literal {
+                        return None;
                     }
-                });
+                }
 
-                selected?.expression
+                first.expression
             }
             _ => return Some(id),
         };

@@ -1,21 +1,39 @@
 ---
 source: tests-integration/src/fixtures.rs
 ---
-@export literal = \row%0:Heap ->
-  (case row%0:Heap of
-    target%1:Heap ->
-      target%1:Heap.run)
+@export literal = \row%0:Heap -> row%0:Heap.run 7
+
+@export folded = \row%2:Heap ->
+  (case row%2:Heap of
+    target%3:Heap ->
+      | true -> target%3:Heap.run
+    _ ->
+      row%2:Heap.other)
     7
 
-@export folded = \row%2:Heap -> row%2:Heap.run 7
+@export selected = \row%5:Heap ->
+  let
+    result%18:Uniform = row%5:Heap.run
+  in result%18:Uniform 7
 
-@export selected = \row%5:Heap -> row%5:Heap.run 7
+@export later = \row%9:Heap ->
+  let
+    result%17:Uniform = row%9:Heap.other
+  in result%17:Uniform 7
 
-@export later = \row%9:Heap -> row%9:Heap.other 7
-
-@export matched = \row%12:Heap -> row%12:Heap.run 7
+@export matched = \row%12:Heap ->
+  (case 1 of
+    1 ->
+      row%12:Heap.run
+    _ ->
+      row%12:Heap.other)
+    7
 
 @export nested = \b%15:Unboxed(Boolean) row%16:Heap ->
   let
-    run%17:Heap = row%16:Heap.run
-  in if b%15:Unboxed(Boolean) then run%17:Heap 7 else run%17:Heap 7
+    run%13:Heap = row%16:Heap.run
+  in case { inner: { call: run%13:Heap } } of
+    { inner: target%14:Heap } ->
+      | b%15:Unboxed(Boolean) -> target%14:Heap.call 7
+    _ ->
+      run%13:Heap 7

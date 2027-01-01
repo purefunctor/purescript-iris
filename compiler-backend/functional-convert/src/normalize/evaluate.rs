@@ -4,8 +4,9 @@ use std::sync::Arc;
 use functional::optimize::for_each_expression_child;
 use functional::tree::{
     ArrayElement, BinaryOperator, Binding, EffectExpression, ExpressionId, ExpressionKind, Field,
-    Global, GlobalId, Guard, GuardedAlternative, Literal, LocalId, Origin, Parameter, PatternId,
-    RecordUpdate, Representation, Storage, SynthesizedEvidence, UnaryOperator,
+    FieldIdentity, Global, GlobalId, Guard, GuardedAlternative, Literal, LocalId, Origin,
+    Parameter, PatternId, RecordUpdate, Representation, Storage, SynthesizedEvidence,
+    UnaryOperator,
 };
 
 use crate::normalize::apply::Spine;
@@ -346,16 +347,23 @@ where
                     let origin = self.call_origin;
                     self.let_pattern(environment?, pattern, expression, arm.expression, origin)?
                 }
-                Guard::Boolean(test) => match self.guard_value(storage, test) {
-                    Some(false) => continue,
-                    Some(true) => operand(self, arm.expression)?,
-                    None => {
-                        let condition = operand(self, test)?;
-                        let then = operand(self, arm.expression)?;
+                Guard::Boolean(test) => {
+                    let condition = operand(self, test)?;
+                    let known = self.values[condition]
+                        .boolean()
+                        .or_else(|| self.guard_value(storage, test));
+                    if known == Some(false) {
+                        continue;
+                    }
+
+                    let then = operand(self, arm.expression)?;
+                    if known.is_none() {
                         branches.push((condition, then));
                         continue;
                     }
-                },
+
+                    then
+                }
             };
 
             return Some(ControlFlow::Break(body));
@@ -413,6 +421,11 @@ where
             if file(global.id) != source {
                 self.candidate.qualified.push(function);
             }
+        } else if matches!(self.values[function], Value::Local { .. })
+            && let ExpressionKind::Project { field, .. } = &storage[head].kind
+            && matches!(field.identity, FieldIdentity::Label(_))
+        {
+            return None;
         } else if let Value::Global { global } = &self.values[function]
             && direct_projection(storage, head)
             && self.changes_receiver(global.id, Receiver::Record)
