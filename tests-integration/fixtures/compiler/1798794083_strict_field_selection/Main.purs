@@ -41,3 +41,12 @@ discarded read = case read 9 of
 
 detached :: (Int -> { run :: Int -> Int }) -> Int
 detached make = (case make 2 of pair -> pair.run) 3
+
+relayed :: { run :: Int -> Int, bias :: Int } -> Int
+relayed row = (let Tuple target _ = Tuple row row.bias in target.run) 7
+
+aliased :: { run :: Int -> Int, bias :: Int } -> Int
+aliased row = (let Tuple target _ = Tuple row 0 in let f = target.run in f) 7
+
+direct :: { run :: Int -> Int, bias :: Int } -> Int
+direct row = let Tuple target _ = Tuple row row.bias in target.run 7

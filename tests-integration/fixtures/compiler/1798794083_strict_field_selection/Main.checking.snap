@@ -11,5 +11,8 @@ invoke :: (Prim.Int -> Prim.Int -> Prim.Int) -> Prim.Int
 capture :: (Prim.Int -> Prim.Int) -> Prim.Int -> Prim.Int
 discarded :: (Prim.Int -> Prim.Int) -> Prim.Int
 detached :: (Prim.Int -> { run :: Prim.Int -> Prim.Int }) -> Prim.Int
+relayed :: { bias :: Prim.Int, run :: Prim.Int -> Prim.Int } -> Prim.Int
+aliased :: { bias :: Prim.Int, run :: Prim.Int -> Prim.Int } -> Prim.Int
+direct :: { bias :: Prim.Int, run :: Prim.Int -> Prim.Int } -> Prim.Int
 
 Types

@@ -1,3 +1,4 @@
+import * as $runtime from "../runtime.js";
 import "../Data.Tuple/index.js";
 export function view(input) {
   return input.value;
@@ -49,4 +50,34 @@ export function detached(make) {
     break $case;
   }
   return $result(3 | 0);
+}
+export function relayed(row) {
+  let $result;
+  const $scrutinee = {
+    tag: "Tuple",
+    _1: row,
+    _2: row.bias
+  };
+  if ($scrutinee.tag === "Tuple") {
+    $result = $scrutinee._1.run;
+  } else {
+    throw $runtime.patternFailure();
+  }
+  return $result(7 | 0);
+}
+export function aliased(row) {
+  return row.run(7 | 0);
+}
+export function direct(row) {
+  const $scrutinee = {
+    tag: "Tuple",
+    _1: row,
+    _2: row.bias
+  };
+  if ($scrutinee.tag === "Tuple") {
+    const { _1: target } = $scrutinee;
+    return target.run(7 | 0);
+  } else {
+    throw $runtime.patternFailure();
+  }
 }

@@ -1,5 +1,5 @@
 import { deepStrictEqual, strictEqual, throws } from "node:assert/strict";
-import { capture, combine, detached, discarded, first, invoke, partial, select, view } from "./output/Main/index.js";
+import { aliased, capture, combine, detached, direct, discarded, first, invoke, partial, relayed, select, view } from "./output/Main/index.js";
 
 const seen = [];
 const read = i => {
@@ -34,3 +34,16 @@ strictEqual(detached(n => ({
     return n - x;
   }
 })), -1);
+
+seen.length = 0;
+const row = {
+  get bias() { return read(1); },
+  get run() {
+    read(2);
+    return function (x) { return this === row ? x : -x; };
+  }
+};
+strictEqual(relayed(row), -7);
+strictEqual(aliased(row), 7);
+strictEqual(direct(row), 7);
+deepStrictEqual(seen, [1, 2, 2, 1, 2]);
