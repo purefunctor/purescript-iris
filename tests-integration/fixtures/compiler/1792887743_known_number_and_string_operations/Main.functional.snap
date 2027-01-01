@@ -31,9 +31,9 @@ source: tests-integration/src/fixtures.rs
 @export numberAddOrder = \$boolean%19:Unboxed(Boolean)@(_) ->
   number.add (observe "left" 20.0) (observe "right" 22.0)
 
-@export partiallyAppliedDivide = div euclideanRingNumber 1.0
+@export partiallyAppliedDivide = \right%28:Uniform -> number.divide 1.0 right%28:Uniform
 
-@export partiallyAppliedAppend = append semigroupString "prefix"
+@export partiallyAppliedAppend = \right%27:Uniform -> string.append "prefix" right%27:Uniform
 
 @export integerDivide = \left%20:Unboxed(Int) right%21:Unboxed(Int) ->
   integer.divide left%20:Unboxed(Int) right%21:Unboxed(Int)

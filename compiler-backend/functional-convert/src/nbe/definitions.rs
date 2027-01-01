@@ -5,13 +5,25 @@ use building_types::QueryError;
 use files::FileId;
 use functional::tree::{
     Declaration, DeclarationKind, ExpressionId, ExpressionKind, FieldIdentity, Global, GlobalId,
-    InlineHint, InstanceIdentity, Module,
+    InlineHint, InstanceIdentity, MethodDirective, Module,
 };
 use rustc_hash::{FxHashMap, FxHashSet};
 
 use crate::Context;
 use crate::inline::Directives;
 use crate::nbe::{Environment, Evaluator, KnownTerm, Strategy, Value, ValueId, file};
+
+fn method_rules<'a>(
+    module: Option<&'a Module>,
+    module_name: &'a str,
+    local: &'a [MethodDirective],
+) -> impl DoubleEndedIterator<Item = &'a MethodDirective> {
+    let name = module.map_or(module_name, |module| &module.name);
+    let exports = module.map_or(local, |module| &module.method_directives);
+    let exported = exports.iter().filter(|rule| rule.module.is_none());
+    let overrides = local.iter().filter(move |rule| rule.module.as_deref() == Some(name));
+    exported.chain(overrides)
+}
 
 pub struct Definitions<'a> {
     pub local: &'a [Declaration],
@@ -170,19 +182,28 @@ where
         Some((environment, root))
     }
 
+    pub fn permits_primitive(&mut self, global: &Global, member: &str) -> bool {
+        let Some((environment, _, hint)) = self.lookup(global) else { return false };
+        if matches!(hint, Some(InlineHint::Explicit(usize::MAX))) {
+            return false;
+        }
+
+        let module = environment.module.as_deref();
+        let local = &self.definitions.directives.methods;
+        let mut rules = method_rules(module, &self.context.module_name, local);
+        let rule = rules.rfind(|rule| {
+            !rule.applied && rule.instance == global.item_name && rule.member == member
+        });
+        !matches!(rule.map(|rule| rule.hint), Some(InlineHint::Explicit(usize::MAX)))
+    }
+
     pub fn methods(&mut self, global: &Global, arguments: &[ValueId], value: ValueId) -> ValueId {
         let GlobalId::Instance(_) = global.id else { return value };
         let applied = !arguments.is_empty();
 
         let module = self.definitions.modules.get(&file(global.id)).cloned().flatten();
-        let module = module.as_deref();
-        let name = module.map_or(&self.context.module_name, |module| &module.name);
         let local = self.definitions.directives.methods.as_slice();
-        let exports = module.map_or(local, |module| &module.method_directives);
-        let exported = exports.iter().filter(|rule| rule.module.is_none());
-        let overrides = local.iter().filter(|rule| rule.module.as_ref() == Some(name));
-        let rules = exported
-            .chain(overrides)
+        let rules = method_rules(module.as_deref(), &self.context.module_name, local)
             .filter(|rule| rule.instance == global.item_name && rule.applied == applied);
 
         let mut rules = rules.peekable();

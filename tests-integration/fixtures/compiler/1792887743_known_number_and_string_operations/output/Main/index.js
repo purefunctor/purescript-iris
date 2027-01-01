@@ -1,5 +1,5 @@
 import * as $runtime from "../runtime.js";
-import * as Data_EuclideanRing from "../Data.EuclideanRing/index.js";
+import "../Data.EuclideanRing/index.js";
 import * as Data_Semigroup from "../Data.Semigroup/index.js";
 import * as $foreign from "./foreign.js";
 export function numberAdd(left) {
@@ -51,6 +51,12 @@ export function stringAppendGrouped(first) {
 export function numberAddOrder($boolean) {
   return observe("left")(20) + observe("right")(22);
 }
+export function partiallyAppliedDivide(right) {
+  return 1 / right;
+}
+export function partiallyAppliedAppend(right) {
+  return "prefix" + right;
+}
 export function integerDivide(left) {
   return (right) => {
     return /* @__PURE__ */ $runtime.intDiv(left, right);
@@ -66,5 +72,3 @@ export function genericAppend(semigroupValueDict) {
 }
 export const observe = $foreign["observe"];
 export const readTrace = $foreign["readTrace"];
-export const partiallyAppliedDivide = /* @__PURE__ */ Data_EuclideanRing.div(Data_EuclideanRing.euclideanRingNumber)(1);
-export const partiallyAppliedAppend = /* @__PURE__ */ Data_Semigroup.append(Data_Semigroup.semigroupString)("prefix");

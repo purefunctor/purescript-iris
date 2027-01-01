@@ -247,7 +247,8 @@ throwingCanceler = async (\$function%92:Heap@(_) -> effect.pure (die "canceler")
             effect.bind (run (await child%112:Uniform)
               (let
                 composeInner%115:Heap = let
-                  composeOuter%113:Heap = append semigroupString "child "
+                  composeOuter%113:Heap = \right%151:Uniform ->
+                    string.append "child " right%151:Uniform
                 in \composeArgument%114:Uniform ->
                   composeOuter%113:Heap (describeAwaited composeArgument%114:Uniform)
               in \composeArgument%116:Uniform ->

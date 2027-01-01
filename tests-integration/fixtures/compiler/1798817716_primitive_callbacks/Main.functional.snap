@@ -6,12 +6,14 @@ source: tests-integration/src/fixtures.rs
     op%0:Heap y%2:Uniform x%1:Uniform,
     op%0:Heap x%1:Uniform x%1:Uniform]
 
-@export ascending = directions (lessThan ordInt) 3 7
+@export ascending = [true, false, false]
 
-@export inclusive = directions (greaterThanOrEq ordString) "a" "z"
+@export inclusive = [false, true, true]
 
 @export floating = \n%3:Unboxed(Number) ->
-  directions (greaterThan ordNumber) n%3:Unboxed(Number) 0.0
+  [boolean.not (number.less_than_or_equal n%3:Unboxed(Number) 0.0),
+    boolean.not (number.less_than_or_equal 0.0 n%3:Unboxed(Number)),
+    boolean.not (number.less_than_or_equal n%3:Unboxed(Number) n%3:Unboxed(Number))]
 
 @export instance eqReverse = eqInt
 
@@ -23,49 +25,67 @@ source: tests-integration/src/fixtures.rs
 @export descending = directions (lessThan ordReverse) 3 7
 
 @export partial = \x%7:Unboxed(Int) ->
-  (\op%8:Heap y%9:Unboxed(Int) -> op%8:Heap y%9:Unboxed(Int)) (lessThan ordInt) x%7:Unboxed(Int)
+  \right%43:Uniform -> integer.less_than x%7:Unboxed(Int) right%43:Uniform
 
 @export overridden = less
 
-@export both = directions heytingAlgebraBooleanDictConj true false
+@export both = [false, false, true]
 
-@export either = directions (disj heytingAlgebraBoolean) false true
+@export either = [true, true, false]
 
-@export andThen = \f%10:Heap -> heytingAlgebraBooleanDictConj false (f%10:Heap 1)
+@export andThen = \f%10:Heap ->
+  let
+    right%42:Uniform = f%10:Heap 1
+  in false
 
-@export orElse = \f%11:Heap -> disj heytingAlgebraBoolean true (f%11:Heap 1)
+@export orElse = \f%11:Heap ->
+  let
+    right%41:Uniform = f%11:Heap 1
+  in true
 
 @export recursive[12] lessLoop = \limit%13:Unboxed(Int) i%12:Unboxed(Int) ->
   if call
-    (\a1%29:Uniform a2%30:Uniform ->
-      case compare ordInt a1%29:Uniform a2%30:Uniform of
-        LT ->
-          true
-        _ ->
-          false)
+    (\left%39:Uniform right%40:Uniform -> integer.less_than left%39:Uniform right%40:Uniform)
     i%12:Unboxed(Int)
     limit%13:Unboxed(Int)
     then lessLoop limit%13:Unboxed(Int) (integer.add i%12:Unboxed(Int) 1)
     else i%12:Unboxed(Int)
 
 @export recursive[13] addLoop = \limit%16:Unboxed(Int) i%15:Unboxed(Int) ->
-  whenPositive (integer.negate i%15:Unboxed(Int)) limit%16:Unboxed(Int)
-    (\$unit%17:Uniform@(_) -> addLoop limit%16:Unboxed(Int) (integer.add i%15:Unboxed(Int) 1))
+  let
+    x%36:Unboxed(Int) = integer.negate i%15:Unboxed(Int)
+  in if integer.greater_than (call
+    (\left%37:Uniform right%38:Uniform -> integer.add left%37:Uniform right%38:Uniform)
+    x%36:Unboxed(Int)
+    limit%16:Unboxed(Int)) 0
+    then addLoop limit%16:Unboxed(Int) (integer.add i%15:Unboxed(Int) 1)
+    else x%36:Unboxed(Int)
 
 @export recursive[14] bothLoop = \limit%19:Unboxed(Int) i%18:Unboxed(Int) ->
   let
-    x%28:Unboxed(Boolean) = integer.less_than i%18:Unboxed(Int) limit%19:Unboxed(Int)
-  in if call (conj heytingAlgebraBoolean) x%28:Unboxed(Boolean) true
+    x%33:Unboxed(Boolean) = integer.less_than i%18:Unboxed(Int) limit%19:Unboxed(Int)
+  in if call
+    (\left%34:Uniform right%35:Uniform -> boolean.and left%34:Uniform right%35:Uniform)
+    x%33:Unboxed(Boolean)
+    true
     then bothLoop limit%19:Unboxed(Int) (integer.add i%18:Unboxed(Int) 1)
     else 7
 
 @export recursive[15] genericLoop = \f%23:Heap limit%22:Unboxed(Int) i%21:Unboxed(Int) ->
   let
-    x%26:Uniform = integer.less_than i%21:Unboxed(Int) limit%22:Unboxed(Int)
-  in if conj heytingAlgebraBoolean x%26:Uniform (f%23:Heap unit)
+    x%30:Uniform = integer.less_than i%21:Unboxed(Int) limit%22:Unboxed(Int)
+  in if let
+    right%31:Uniform = f%23:Heap unit
+  in boolean.and x%30:Uniform right%31:Uniform
     then genericLoop f%23:Heap limit%22:Unboxed(Int) (integer.add i%21:Unboxed(Int) 1)
     else 7
 
-@export ordered = \f%25:Heap -> conj heytingAlgebraBoolean (f%25:Heap 1) (f%25:Heap 2)
+@export ordered = \f%25:Heap ->
+  let
+    left%28:Uniform = f%25:Heap 1
+  in let
+    right%29:Uniform = f%25:Heap 2
+  in boolean.and left%28:Uniform right%29:Uniform
 
-heytingAlgebraBooleanDictConj = conj heytingAlgebraBoolean
+heytingAlgebraBooleanDictConj = \left%26:Uniform right%27:Uniform ->
+  boolean.and left%26:Uniform right%27:Uniform

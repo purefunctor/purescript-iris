@@ -6,6 +6,7 @@ use functional::tree::{
 
 use crate::application::{
     BINARY_FUNCTIONS, BINARY_INSTANCE_MEMBERS, EQ_INSTANCES, ORD_FUNCTIONS, ORD_INSTANCES,
+    negated_comparison,
 };
 use crate::inline::call;
 use crate::known::KnownInstance;
@@ -81,16 +82,16 @@ where
                         let &(_, _, operator) = BINARY_INSTANCE_MEMBERS
                             .iter()
                             .find(|(m, i, _)| m == member && i == known)?;
-                        if matches!(
-                            operator,
-                            BinaryOperator::BooleanAnd | BinaryOperator::BooleanOr
-                        ) {
-                            return None;
-                        }
                         operator
                     };
 
-                    return Some(self.alloc_reduced(Value::Primitive { operator }));
+                    if operator == BinaryOperator::IntegerDivide
+                        || !self.permits_primitive(&global.clone(), &field.name)
+                    {
+                        return None;
+                    }
+
+                    return Some(self.alloc_reduced(Value::Primitive { operator, left: None }));
                 }
 
                 match self.unfold(&global.clone(), 0) {
@@ -171,9 +172,14 @@ where
         remaining: usize,
     ) -> Option<PrimitiveType> {
         let GlobalId::Instance(id) = dictionary.id else { return None };
+        if !self.permits_primitive(dictionary, "compare") {
+            return None;
+        }
+
         let core = &self.context.functional_core;
         if let Some(instance) = core.known_instances.get(&id) {
-            return ORD_INSTANCES.iter().find_map(|(i, ty)| (i == instance).then_some(*ty));
+            let &(_, operand) = ORD_INSTANCES.iter().find(|(i, _)| i == instance)?;
+            return Some(operand);
         }
 
         let remaining = remaining.checked_sub(1)?;
@@ -233,45 +239,56 @@ where
         self.ordering_operand(global, remaining)
     }
 
-    pub fn foreign(&mut self, known: KnownTerm, arguments: &[ValueId]) -> Option<ValueId> {
+    pub fn foreign(
+        &mut self,
+        global: &Global,
+        known: KnownTerm,
+        arguments: &[ValueId],
+    ) -> Option<ValueId> {
         if let [a, b] = arguments
             && let Some((_, operator)) = BINARY_FUNCTIONS.iter().find(|(k, _)| *k == known)
         {
             return Some(self.binary(*operator, *a, *b));
         }
 
-        if let [evidence, a, b] = arguments
+        if let [evidence, operands @ ..] = arguments
             && let Value::Global { global: dictionary } = &self.values[*evidence]
-            && (matches!(known, KnownTerm::DataOrdMax | KnownTerm::DataOrdMin)
-                || ORD_FUNCTIONS.iter().any(|(k, _)| *k == known))
+            && let Some(operator) = self.comparison(known, &dictionary.clone())
+        {
+            if let [left, right] = operands {
+                return Some(self.operation(operator, *left, *right));
+            }
+
+            self.definition(global, arguments.len())?;
+            let section = self.values.alloc(Value::Primitive { operator, left: None });
+            if operands.is_empty() {
+                return Some(section);
+            }
+
+            return self.apply(section, Spine::curried(operands));
+        }
+
+        if let [evidence, a, b] = arguments
+            && matches!(known, KnownTerm::DataOrdMax | KnownTerm::DataOrdMin)
+            && let Value::Global { global: dictionary } = &self.values[*evidence]
             && let Some(operand) = self.ordering_operand(&dictionary.clone(), 8)
         {
-            if matches!(known, KnownTerm::DataOrdMax | KnownTerm::DataOrdMin) {
-                let mut lets = Vec::new();
-                let origin = self.call_origin;
-                let left = self.strict(*a, "left", Representation::Uniform, origin, &mut lets)?;
-                let right = self.strict(*b, "right", Representation::Uniform, origin, &mut lets)?;
-                let comparison = if known == KnownTerm::DataOrdMax {
-                    Comparison::LessThan
-                } else {
-                    Comparison::LessThanOrEqual
-                };
-                let operator = BinaryOperator::Comparison { operand, comparison };
-                let test = self.binary(operator, left, right);
-                let (yes, no) =
-                    if known == KnownTerm::DataOrdMax { (right, left) } else { (left, right) };
+            let mut lets = Vec::new();
+            let origin = self.call_origin;
+            let left = self.strict(*a, "left", Representation::Uniform, origin, &mut lets)?;
+            let right = self.strict(*b, "right", Representation::Uniform, origin, &mut lets)?;
+            let comparison = if known == KnownTerm::DataOrdMax {
+                Comparison::LessThan
+            } else {
+                Comparison::LessThanOrEqual
+            };
+            let operator = BinaryOperator::Comparison { operand, comparison };
+            let test = self.binary(operator, left, right);
+            let (yes, no) =
+                if known == KnownTerm::DataOrdMax { (right, left) } else { (left, right) };
 
-                let branch =
-                    self.values.alloc(Value::Branch { condition: test, then: yes, else_: no });
-                return Some(self.wrap(lets, branch));
-            }
-
-            if operand == PrimitiveType::Number {
-                return None;
-            }
-            let (_, comparison) = ORD_FUNCTIONS.iter().find(|(k, _)| *k == known)?;
-            let operator = BinaryOperator::Comparison { operand, comparison: *comparison };
-            return Some(self.binary(operator, *a, *b));
+            let branch = self.values.alloc(Value::Branch { condition: test, then: yes, else_: no });
+            return Some(self.wrap(lets, branch));
         }
 
         if matches!(
@@ -376,6 +393,40 @@ where
         }
     }
 
+    fn comparison(&mut self, known: KnownTerm, dictionary: &Global) -> Option<BinaryOperator> {
+        let (operand, comparison) = if known == KnownTerm::DataEqNotEq {
+            let GlobalId::Instance(id) = dictionary.id else { return None };
+            let instance = self.context.functional_core.known_instances.get(&id)?;
+            let &(_, operand) = EQ_INSTANCES.iter().find(|(i, _)| i == instance)?;
+            if !self.permits_primitive(dictionary, "eq") {
+                return None;
+            }
+            (operand, Comparison::NotEqual)
+        } else {
+            let &(_, comparison) = ORD_FUNCTIONS.iter().find(|(k, _)| *k == known)?;
+            (self.ordering_operand(dictionary, 8)?, comparison)
+        };
+
+        Some(BinaryOperator::Comparison { operand, comparison })
+    }
+
+    pub fn operation(
+        &mut self,
+        operator: BinaryOperator,
+        left: ValueId,
+        right: ValueId,
+    ) -> ValueId {
+        if let BinaryOperator::Comparison { operand, comparison } = operator
+            && let Some(comparison) = negated_comparison(operand, comparison)
+        {
+            let operator = BinaryOperator::Comparison { operand, comparison };
+            let value = self.binary(operator, left, right);
+            return self.unary(UnaryOperator::BooleanNot, value);
+        }
+
+        self.binary(operator, left, right)
+    }
+
     pub fn unary(&mut self, operator: UnaryOperator, value: ValueId) -> ValueId {
         if operator == UnaryOperator::ArrayLength
             && self.expansion.facts
@@ -424,6 +475,12 @@ where
                 (BinaryOperator::IntegerMultiply, Literal::Integer(a), Literal::Integer(b)) => {
                     let product = *a as f64 * *b as f64;
                     Some(Literal::Integer((product as i64 as i32).into()))
+                }
+                (BinaryOperator::BooleanAnd, Literal::Boolean(a), Literal::Boolean(b)) => {
+                    Some(Literal::Boolean(*a && *b))
+                }
+                (BinaryOperator::BooleanOr, Literal::Boolean(a), Literal::Boolean(b)) => {
+                    Some(Literal::Boolean(*a || *b))
                 }
                 (BinaryOperator::StringAppend, Literal::String(a), Literal::String(b))
                     if a.as_utf16().len() + b.as_utf16().len() <= 256 =>

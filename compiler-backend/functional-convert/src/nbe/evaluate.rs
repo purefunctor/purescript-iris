@@ -557,7 +557,10 @@ where
     fn can_specialize(&self, environment: &Environment) -> bool {
         let specializes = |&(_, value): &(LocalId, ValueId)| match &self.values[value] {
             Value::Closure { .. } => self.strategy == Strategy::Worker,
-            Value::Saved { inner, .. } => matches!(&self.values[*inner], Value::Closure { .. }),
+            Value::Primitive { .. } => true,
+            Value::Saved { inner, .. } => {
+                matches!(self.values[*inner], Value::Closure { .. } | Value::Primitive { .. })
+            }
             Value::Global { global: Global { id: GlobalId::Instance(instance), .. } } => {
                 self.context.functional_core.known_instances.contains_key(instance)
             }

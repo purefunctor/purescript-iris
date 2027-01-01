@@ -23,7 +23,7 @@ for (const run of [Main.andThen, Main.orElse]) {
 
 const limit = 100000;
 strictEqual(Main.lessLoop(limit)(0), limit);
-strictEqual(Main.addLoop(100)(0), -100);
+strictEqual(Main.addLoop(limit)(0), -limit);
 strictEqual(Main.bothLoop(limit)(0), 7);
 let count = 0;
 strictEqual(Main.genericLoop(() => { count++; return true; })(limit)(0), 7);

@@ -1,4 +1,4 @@
-import * as Data_Semiring from "../Data.Semiring/index.js";
+import "../Data.Semiring/index.js";
 import * as Data_Unit from "../Data.Unit/index.js";
 export function newCounter(value) {
   return () => {
@@ -25,7 +25,9 @@ export function incrementCounter(counter) {
 }
 export function addToField(step) {
   return (state) => {
-    const modifyFunction = Data_Semiring.add(Data_Semiring.semiringInt)(step);
+    const modifyFunction = (right) => {
+      return step + right | 0;
+    };
     const modifyReference = state.counter;
     return () => {
       const value = modifyReference.value;

@@ -5,6 +5,7 @@ source: tests-integration/src/fixtures.rs
 
 @export foreign prepare
 
-@export deferred = effect.uncurried.call run((mkFn2 (sub ringInt)))
+@export deferred = effect.uncurried.call run((mkFn2
+    (\left%0:Uniform right%1:Uniform -> integer.subtract left%0:Uniform right%1:Uniform)))
 
 @export strict = effect.uncurried.call run((prepare 5))

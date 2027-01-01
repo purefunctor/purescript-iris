@@ -1,6 +1,6 @@
 import * as $runtime from "../runtime.js";
 import * as Control_Monad_ST_Internal from "../Control.Monad.ST.Internal/index.js";
-import * as Data_Semiring from "../Data.Semiring/index.js";
+import "../Data.Semiring/index.js";
 import "../Data.Unit/index.js";
 export const Cursor = ($value0) => ($value1) => ({
   tag: "Cursor",
@@ -80,7 +80,7 @@ export function advance($cursor) {
 }
 export function pair(left) {
   return (right) => {
-    const $function = Data_Semiring.add(Data_Semiring.semiringInt);
+    const $function = (left$1) => (right$1) => left$1 + right$1 | 0;
     if (!(left.tag === "Cursor")) {
       throw $runtime.patternFailure();
     }

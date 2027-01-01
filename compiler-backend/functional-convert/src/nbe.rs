@@ -217,6 +217,7 @@ enum Value {
     },
     Primitive {
         operator: BinaryOperator,
+        left: Option<ValueId>,
     },
     Saved {
         original: ValueId,
@@ -364,7 +365,10 @@ impl Scratch {
                     self.protect(values, *inner, usize::MAX)?;
                 }
             }
-            Value::Closure { .. } | Value::Trivial | Value::Evidence { .. } => {
+            Value::Closure { .. }
+            | Value::Primitive { .. }
+            | Value::Trivial
+            | Value::Evidence { .. } => {
                 mark()?;
             }
             aggregate if let Some(elements) = aggregate.elements() => {
