@@ -171,7 +171,7 @@ where
         let greater = self.evaluate(environment, greater)?;
         let otherwise =
             self.values.alloc(Value::Branch { condition: is_equal, then: equal, else_: greater });
-        self.callbacks += 1;
+        self.progress.callbacks += 1;
         Some(self.alloc_reduced(Value::Branch { condition: is_less, then: less, else_: otherwise }))
     }
 
@@ -232,7 +232,7 @@ where
                 let fields = fields.to_vec();
                 let continuation = self.values.alloc(continuation);
                 let body = self.apply(continuation, fields, false, false)?;
-                self.simplified_match = true;
+                self.observed.simplified_match = true;
                 return Some(self.reduce(body));
             }
         }
@@ -284,16 +284,16 @@ where
 
             let known = patterns.iter().all(|pattern| matches!(pattern, Match::Ignore));
             if known && arms.is_empty() && stable.iter().all(|&is_stable| is_stable) {
-                self.simplified_match = true;
+                self.observed.simplified_match = true;
                 let value = self.evaluate(&inner, arm.expression)?;
                 return Some(self.reduce(value));
             }
 
             if arms.is_empty() && (values.len() > 1 || environment.module.is_some()) {
-                if !self.expand_matches || (alternatives.len() > 4 && !self.forced) {
+                if !self.expand_matches || (alternatives.len() > 4 && !self.observed.forced) {
                     return None;
                 }
-                self.expanded_match = true;
+                self.observed.expanded_match = true;
             }
 
             let origin = arm.origin.filter(|_| environment.module.is_none());
@@ -322,7 +322,7 @@ where
                 )
             })
         {
-            self.simplified_match = true;
+            self.observed.simplified_match = true;
             return Some(self.reduce(*value));
         }
 
@@ -341,7 +341,7 @@ where
         let simplified = values.len() < scrutinees.len() || arms.len() < alternatives.len();
         let result = self.values.alloc(Value::Case { scrutinees: values, arms });
         if simplified {
-            self.simplified_match = true;
+            self.observed.simplified_match = true;
             return Some(self.reduce(result));
         }
 

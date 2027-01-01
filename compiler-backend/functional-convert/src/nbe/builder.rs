@@ -46,7 +46,7 @@ where
         let result = self.strict(result, "result", Representation::Heap, origin, &mut lets)?;
         let Value::Building { record } = &self.values[result] else { return None };
 
-        self.built_record = true;
+        self.progress.built_record = true;
         Some(self.wrap(lets, *record))
     }
 

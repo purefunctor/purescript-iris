@@ -9,7 +9,7 @@ use crate::application::{
 };
 use crate::inline::call;
 use crate::known::KnownInstance;
-use crate::nbe::{Evaluator, InlineHint, KnownTerm, Value, ValueId};
+use crate::nbe::{Evaluator, InlineHint, KnownTerm, Strategy, Value, ValueId};
 
 impl<Q> Evaluator<'_, '_, Q>
 where
@@ -68,7 +68,7 @@ where
                         self.context.functional_core.known_terms.get(&(file, term))
                     && !member.unfold_as_method()
                     && let Some(known) = self.context.functional_core.known_instances.get(&instance)
-                    && !(self.specialize_builders
+                    && !(self.strategy == Strategy::Builder
                         && matches!(
                             known,
                             KnownInstance::SemigroupoidBuilder
@@ -127,14 +127,14 @@ where
                 if let Value::Method { hint: InlineHint::Preferred(0), member: value } =
                     &self.values[*member]
                 {
-                    self.preferred = true;
+                    self.progress.preferred = true;
                     return Some(self.reduce(*value));
                 }
 
                 if let Value::Method { hint: InlineHint::Explicit(0), member: value } =
                     &self.values[*member]
                 {
-                    self.forced = true;
+                    self.observed.forced = true;
                     if !matches!(&self.values[*value], Value::Closure { .. } | Value::Global { .. })
                     {
                         return Some(self.reduce(*value));
@@ -161,7 +161,7 @@ where
             && let Some(value) = self.captured_field(record, field)
             && matches!(self.values[value], Value::Literal { .. })
         {
-            self.folded_projection = true;
+            self.observed.folded_projection = true;
             return Some(self.reduce(value));
         }
 
@@ -345,7 +345,8 @@ where
                 Some(self.unary(UnaryOperator::ArrayLength, *value))
             }
             (KnownTerm::DataArrayUnsafeIndex, [evidence, array, index])
-                if self.specialize_workers && matches!(self.values[*evidence], Value::Trivial) =>
+                if self.strategy == Strategy::Worker
+                    && matches!(self.values[*evidence], Value::Trivial) =>
             {
                 Some(self.values.alloc(Value::Index { array: *array, index: *index }))
             }
@@ -388,7 +389,7 @@ where
                 &self.storage(environment.module.as_deref())[root].kind
         {
             let literal = Literal::Integer(elements.len() as i64);
-            self.folded_projection = true;
+            self.observed.folded_projection = true;
             return self.alloc_reduced(Value::Literal { literal, origin: self.call_origin });
         }
 

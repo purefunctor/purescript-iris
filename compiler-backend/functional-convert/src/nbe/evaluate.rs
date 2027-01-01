@@ -9,8 +9,8 @@ use functional::tree::{
 use smol_str::SmolStr;
 
 use crate::nbe::{
-    Environment, Evaluator, InlineHint, KnownTerm, Lambda, LocalBinding, Receiver, Value, ValueId,
-    direct_projection, direct_target, file, substitutable_projection,
+    Environment, Evaluator, InlineHint, KnownTerm, Lambda, LocalBinding, Receiver, Strategy, Value,
+    ValueId, direct_projection, direct_target, file, substitutable_projection,
 };
 
 impl<Q> Evaluator<'_, '_, Q>
@@ -18,15 +18,9 @@ where
     Q: crate::ExternalQueries,
 {
     pub fn evaluate(&mut self, environment: &Environment, id: ExpressionId) -> Option<ValueId> {
-        self.tick()?;
-        let depth = self.depth;
-        if depth >= 48 {
-            return None;
-        }
-
-        self.depth = depth + 1;
+        self.enter()?;
         let result = self.expression(environment, id);
-        self.depth = depth;
+        self.depth -= 1;
         result
     }
 
@@ -202,7 +196,7 @@ where
                 let mut values = Vec::with_capacity(arguments.len());
 
                 for &argument in arguments {
-                    let value = if input && !self.specialize_builders && !self.specialize_workers {
+                    let value = if input && self.strategy == Strategy::Ordinary {
                         self.argument(environment, argument)?
                     } else {
                         self.evaluate(environment, argument)?
@@ -388,7 +382,7 @@ where
 
                 let specializable =
                     environment.bindings.iter().any(|(_, value)| match &self.values[*value] {
-                        Value::Closure { .. } => self.specialize_workers,
+                        Value::Closure { .. } => self.strategy == Strategy::Worker,
                         Value::Saved { inner, .. } => {
                             matches!(&self.values[*inner], Value::Closure { .. })
                         }
@@ -459,7 +453,7 @@ where
                         let mut fields = fields.clone();
                         self.strict_fields(&mut fields, origin, &mut lets)?;
                         value = self.values.alloc(Value::Record { fields });
-                        self.split_fields = true;
+                        self.progress.split_fields = true;
                     }
 
                     if !environment.unfolded
@@ -591,17 +585,17 @@ where
                 }) =>
             {
                 let original = self.values.alloc(Value::Original { expression: id });
-                let reductions = self.reductions;
-                let callbacks = self.callbacks;
-                let forced = self.forced;
-                let preferred = self.preferred;
-                let simplified = self.simplified_match;
-                let expanded = self.expanded_match;
+                let reductions = self.progress.reductions;
+                let callbacks = self.progress.callbacks;
+                let forced = self.observed.forced;
+                let preferred = self.progress.preferred;
+                let simplified = self.observed.simplified_match;
+                let expanded = self.observed.expanded_match;
 
                 let value = self.evaluate(environment, id);
-                self.reductions = reductions;
-                self.callbacks = callbacks;
-                self.preferred = preferred;
+                self.progress.reductions = reductions;
+                self.progress.callbacks = callbacks;
+                self.progress.preferred = preferred;
 
                 if let Some(value) = value
                     && matches!(&self.values[value], Value::Closure { offset: 0, .. })
@@ -609,9 +603,9 @@ where
                     return Some(self.values.alloc(Value::Saved { original, inner: value }));
                 }
 
-                self.forced = forced;
-                self.simplified_match = simplified;
-                self.expanded_match = expanded;
+                self.observed.forced = forced;
+                self.observed.simplified_match = simplified;
+                self.observed.expanded_match = expanded;
                 Some(original)
             }
             ExpressionKind::Construct { .. }
@@ -622,14 +616,14 @@ where
             | ExpressionKind::Application { synthetic: true, .. }
             | ExpressionKind::UncurriedApplication { synthetic: true, .. } => {
                 let original = self.values.alloc(Value::Original { expression: id });
-                let reductions = self.reductions;
-                let preferred = self.preferred;
+                let reductions = self.progress.reductions;
+                let preferred = self.progress.preferred;
                 let value = self.evaluate(environment, id);
-                self.preferred = preferred;
+                self.progress.preferred = preferred;
 
                 if let Some(value) = value {
                     if self.stable(value) {
-                        self.reductions = reductions;
+                        self.progress.reductions = reductions;
                         let value = match &self.values[value] {
                             Value::Saved { inner, .. }
                             | Value::Method { hint: InlineHint::Explicit(0), member: inner } => {
@@ -645,7 +639,7 @@ where
                     }
                 }
 
-                self.reductions = reductions;
+                self.progress.reductions = reductions;
                 Some(original)
             }
             _ => Some(self.values.alloc(Value::Original { expression: id })),
