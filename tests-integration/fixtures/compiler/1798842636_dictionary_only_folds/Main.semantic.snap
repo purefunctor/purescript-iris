@@ -13,3 +13,13 @@ resultText = collapse {foldableEither} {monoidString}
 
 optionalArray :: Data.Maybe.Maybe (Prim.Array Prim.Int) -> Prim.Array Prim.Int
 optionalArray = collapse {foldableMaybe} {monoidArray}
+
+applied :: Data.Maybe.Maybe Prim.String -> Prim.String
+applied = \value -> collapse {foldableMaybe} {monoidString} value
+
+mapped :: Prim.Array (Data.Maybe.Maybe Prim.String) ->
+Prim.Array (Data.Maybe.Maybe Prim.String) ->
+Prim.Array Prim.String
+mapped = \left -> \right ->
+  append {semigroupArray} (map {functorArray} (collapse {foldableMaybe} {monoidString}) left)
+    (map {functorArray} (collapse {foldableMaybe} {monoidString}) right)
