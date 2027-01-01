@@ -13,6 +13,11 @@ use crate::nbe::{
     Context, ConversionResult, Environment, Evaluator, KnownTerm, Lambda, Value, ValueId, file,
 };
 
+pub enum Mismatch {
+    Definite,
+    Unknown,
+}
+
 #[derive(Clone)]
 pub enum Match {
     Bind(Parameter),
@@ -251,14 +256,13 @@ where
             let inputs = izip!(arm.patterns.iter(), scrutinees, &values, &stable);
             for (&pattern, &id, value, &stable) in inputs {
                 if stable {
-                    let start = inner.bindings.len();
                     match self.match_pattern(storage, &mut inner.bindings, pattern, *value) {
-                        Some(false) => continue 'arms,
-                        Some(true) => {
+                        Err(Mismatch::Definite) => continue 'arms,
+                        Ok(()) => {
                             patterns.push(Match::Ignore);
                             continue;
                         }
-                        None => inner.bindings.truncate(start),
+                        Err(Mismatch::Unknown) => {}
                     }
                 }
 
@@ -350,86 +354,86 @@ where
         bindings: &mut Vec<(LocalId, ValueId)>,
         id: PatternId,
         value: ValueId,
-    ) -> Option<bool> {
-        self.tick()?;
+    ) -> Result<(), Mismatch> {
+        let start = bindings.len();
+        let result = self.decide(storage, bindings, id, value);
+        if result.is_err() {
+            bindings.truncate(start);
+        }
+
+        result
+    }
+
+    fn decide(
+        &self,
+        storage: &Storage,
+        bindings: &mut Vec<(LocalId, ValueId)>,
+        id: PatternId,
+        value: ValueId,
+    ) -> Result<(), Mismatch> {
+        self.tick().ok_or(Mismatch::Unknown)?;
 
         let known = match self.values[value] {
             Value::Saved { inner: value, .. } => value,
             _ => value,
         };
 
-        match &storage[id].kind {
-            PatternKind::Wildcard => Some(true),
-            PatternKind::Variable(parameter) => {
+        match (&storage[id].kind, &self.values[known]) {
+            (PatternKind::Wildcard, _) => (),
+            (PatternKind::Variable(parameter), _) => {
                 bindings.push((parameter.id, value));
-                Some(true)
             }
-            PatternKind::Named { parameter, pattern } => {
+            (PatternKind::Named { parameter, pattern }, _) => {
                 bindings.push((parameter.id, value));
-                self.match_pattern(storage, bindings, *pattern, value)
+                self.decide(storage, bindings, *pattern, value)?;
             }
-            PatternKind::Literal(expected) => {
-                let Value::Literal { literal: actual, .. } = &self.values[known] else {
-                    return None;
-                };
-
-                if matches!(expected, Literal::Number(_))
-                    || std::mem::discriminant(expected) != std::mem::discriminant(actual)
-                {
-                    return None;
+            (PatternKind::Literal(expected), Value::Literal { literal: actual, .. })
+                if !matches!(expected, Literal::Number(_))
+                    && std::mem::discriminant(expected) == std::mem::discriminant(actual) =>
+            {
+                if expected != actual {
+                    return Err(Mismatch::Definite);
                 }
-
-                Some(expected == actual)
             }
-            PatternKind::Constructor { global, arguments } => {
-                let Value::Construct { constructor, arguments: fields } = &self.values[known]
-                else {
-                    return None;
-                };
-
-                if global.id != constructor.id {
-                    return (global.item_name != constructor.item_name).then_some(false);
-                }
-
-                for (pattern, argument) in arguments.iter().zip(fields) {
-                    if !self.match_pattern(storage, bindings, *pattern, *argument)? {
-                        return Some(false);
-                    }
-                }
-
-                Some(true)
+            (
+                PatternKind::Constructor { global, arguments },
+                Value::Construct { constructor, arguments: fields },
+            ) if global.id != constructor.id => {
+                return Err(if global.item_name == constructor.item_name {
+                    Mismatch::Unknown
+                } else {
+                    Mismatch::Definite
+                });
             }
-            PatternKind::Array(patterns) => {
-                let Value::Array { items } = &self.values[known] else { return None };
-
-                if patterns.len() != items.len() {
-                    return Some(false);
-                }
-
-                for (pattern, item) in patterns.iter().zip(items) {
-                    if !self.match_pattern(storage, bindings, *pattern, *item)? {
-                        return Some(false);
-                    }
-                }
-
-                Some(true)
+            (PatternKind::Array(patterns), Value::Array { items })
+                if patterns.len() != items.len() =>
+            {
+                return Err(Mismatch::Definite);
             }
-            PatternKind::Record(fields) => {
-                let Value::Record { fields: items } = &self.values[known] else { return None };
-
-                for field_pattern in fields.iter() {
-                    let (_, argument) = items
+            (
+                PatternKind::Constructor { arguments: patterns, .. },
+                Value::Construct { arguments: items, .. },
+            )
+            | (PatternKind::Array(patterns), Value::Array { items })
+                if patterns.len() == items.len() =>
+            {
+                for (&pattern, &item) in patterns.iter().zip(items) {
+                    self.decide(storage, bindings, pattern, item)?;
+                }
+            }
+            (PatternKind::Record(fields), Value::Record { fields: items }) => {
+                for field in fields.iter() {
+                    let (_, item) = items
                         .iter()
                         .rev()
-                        .find(|(field, _)| field.identity == field_pattern.field.identity)?;
-
-                    if !self.match_pattern(storage, bindings, field_pattern.pattern, *argument)? {
-                        return Some(false);
-                    }
+                        .find(|(key, _)| key.identity == field.field.identity)
+                        .ok_or(Mismatch::Unknown)?;
+                    self.decide(storage, bindings, field.pattern, *item)?;
                 }
-
-                Some(true)
             }
+            _ => return Err(Mismatch::Unknown),
         }
+
+        Ok(())
     }
 }

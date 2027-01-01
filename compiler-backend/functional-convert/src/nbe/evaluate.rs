@@ -500,9 +500,7 @@ where
                     &mut lets,
                 )?;
 
-                if !self.match_pattern(storage, &mut inner.bindings, *pattern, scrutinee)? {
-                    return None;
-                }
+                self.match_pattern(storage, &mut inner.bindings, *pattern, scrutinee).ok()?;
 
                 let body = self.evaluate(&inner, *body)?;
                 let result = self.wrap(lets, body);

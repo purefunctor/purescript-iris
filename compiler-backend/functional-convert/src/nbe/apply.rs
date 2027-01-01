@@ -388,9 +388,7 @@ where
                         self.strict(argument, name, representation, origin, &mut lets)?
                     };
 
-                    if !self.match_pattern(storage, &mut inner.bindings, pattern, value)? {
-                        return None;
-                    }
+                    self.match_pattern(storage, &mut inner.bindings, pattern, value).ok()?;
                 }
 
                 if arguments.len() < parameters.len() {

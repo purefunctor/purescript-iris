@@ -767,9 +767,7 @@ where
                     let local = self
                         .values
                         .alloc(Value::Local { parameter: Parameter::clone(&fresh), origin: None });
-                    if !self.match_pattern(storage, &mut inner.bindings, *pattern, local)? {
-                        return None;
-                    }
+                    self.match_pattern(storage, &mut inner.bindings, *pattern, local).ok()?;
                     parameters.push(fresh);
                 }
 
