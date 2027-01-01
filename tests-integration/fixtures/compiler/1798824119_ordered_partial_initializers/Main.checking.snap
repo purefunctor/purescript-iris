@@ -8,5 +8,9 @@ partial :: Prim.Int -> Prim.Int -> Prim.Int
 lookup :: Prim.Int -> Prim.Int
 strictElement :: Prim.Int -> Prim.Int
 strictArgument :: Prim.Int -> Prim.Int -> Prim.Int
+inertCallbacks :: Prim.Array (Prim.Int -> Prim.Int)
+eagerCallbacks :: Prim.Array (Prim.Int -> Prim.Int)
+inertLength :: Prim.Int
+eagerLength :: Prim.Int
 
 Types

@@ -5,3 +5,7 @@ export const observe = x => {
 };
 export const curried = x => f => y => f(x)(y);
 export const pick = xs => f => i => f(xs[i]);
+export const eager = x => {
+  calls.push(x);
+  return y => x + y;
+};
