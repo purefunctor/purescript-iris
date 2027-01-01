@@ -1,7 +1,9 @@
+use std::sync::Arc;
+
 use functional::tree::{
-    BinaryOperator, Comparison, ExpressionKind, Field, FieldIdentity, Global, GlobalId,
-    InstanceIdentity, Literal, Origin, PatternKind, PrimitiveType, Representation,
-    SynthesizedEvidence, UnaryOperator,
+    BinaryOperator, Comparison, DeclarationKind, ExpressionId, ExpressionKind, Field,
+    FieldIdentity, Global, GlobalId, InstanceIdentity, Literal, Origin, PatternKind, PrimitiveType,
+    Representation, SynthesizedEvidence, UnaryOperator,
 };
 use la_arena::Arena;
 
@@ -12,7 +14,9 @@ use crate::application::{
 use crate::inline::call;
 use crate::known::KnownInstance;
 use crate::normalize::apply::Spine;
-use crate::normalize::{Evaluator, InlineHint, KnownTerm, Strategy, Value, ValueId, known};
+use crate::normalize::{
+    Environment, Evaluator, InlineHint, KnownTerm, Strategy, Value, ValueId, known,
+};
 
 const STRING_LIMIT: usize = 256;
 
@@ -485,6 +489,10 @@ where
             (KnownTerm::DataArrayLength, [value]) => {
                 Some(self.unary(UnaryOperator::ArrayLength, *value))
             }
+            (KnownTerm::DataArrayIndex, [array, index]) if self.expansion.facts => {
+                self.permit_fold(global, 2)?;
+                self.array_lookup(*array, *index)
+            }
             (KnownTerm::DataEnumToCharCode, [value]) => {
                 self.permit_fold(global, 1)?;
                 let literal = Literal::Integer(self.char_code(*value)?.into());
@@ -541,6 +549,64 @@ where
         let (_, module) = self.definitions.resolve(self.context, global.id)?;
         let hint = directives.hint(module.map(AsRef::as_ref), global);
         (!matches!(hint, Some(InlineHint::Explicit(minimum)) if minimum > arity)).then_some(())
+    }
+
+    fn global_array(&mut self, value: ValueId) -> Option<(Environment, Arc<[ExpressionId]>)> {
+        let Value::Global { global } = &self.values[value] else { return None };
+        let (environment, root, hint) = self.lookup(&global.clone())?;
+        if matches!(hint, Some(InlineHint::Explicit(minimum)) if minimum > 0) {
+            return None;
+        }
+
+        let storage = self.storage(environment.module.as_deref());
+        let ExpressionKind::Array { elements } = &storage[root].kind else { return None };
+        let elements = Arc::clone(elements);
+        Some((environment, elements))
+    }
+
+    fn array_lookup(&mut self, array: ValueId, index: ValueId) -> Option<ValueId> {
+        let Value::Literal { literal: Literal::Integer(index), .. } = self.values[index] else {
+            return None;
+        };
+
+        let array = known(self.values, array);
+        let index = usize::try_from(index).unwrap_or(usize::MAX);
+        let item = if let Some(items) = self.array_items(array) {
+            items.get(index).copied()
+        } else {
+            let (environment, elements) = self.global_array(array)?;
+            let storage = self.storage(environment.module.as_deref());
+            match elements.get(index).map(|&id| (id, &storage[id].kind)) {
+                Some((id, ExpressionKind::Global { .. } | ExpressionKind::Literal { .. })) => {
+                    Some(self.evaluate(&environment, id)?)
+                }
+                Some(_) => return None,
+                None => None,
+            }
+        };
+
+        let term = match item.map(|item| &self.values[item]) {
+            Some(Value::Literal { .. } | Value::Local { .. }) => KnownTerm::DataMaybeJust,
+            Some(Value::Global { global }) => {
+                self.lookup(&global.clone())?;
+                KnownTerm::DataMaybeJust
+            }
+            Some(_) => return None,
+            None => KnownTerm::DataMaybeNothing,
+        };
+
+        let terms = &self.context.functional_core.known_terms;
+        let (&(file, id), _) = terms.iter().find(|(_, known)| **known == term)?;
+        let (declaration, _) = self.definitions.resolve(self.context, GlobalId::Term(file, id))?;
+        let DeclarationKind::Constructor { arity, .. } = declaration.kind else { return None };
+        if arity != usize::from(item.is_some()) {
+            return None;
+        }
+
+        let constructor = Global::clone(&declaration.global);
+        let arguments = item.into_iter().collect();
+        self.candidate.observed.folded_projection = true;
+        Some(self.values.alloc(Value::Construct { constructor, arguments }))
     }
 
     fn show_array(&mut self, display: ValueId, array: ValueId) -> Option<Literal> {
@@ -626,11 +692,7 @@ where
     pub fn unary(&mut self, operator: UnaryOperator, value: ValueId) -> ValueId {
         if operator == UnaryOperator::ArrayLength
             && self.expansion.facts
-            && let Value::Global { global } = &self.values[value]
-            && let Some((environment, root, hint)) = self.lookup(&global.clone())
-            && !matches!(hint, Some(InlineHint::Explicit(minimum)) if minimum > 0)
-            && let ExpressionKind::Array { elements } =
-                &self.storage(environment.module.as_deref())[root].kind
+            && let Some((_, elements)) = self.global_array(value)
         {
             let literal = Literal::Integer(elements.len() as i64);
             self.candidate.observed.folded_projection = true;

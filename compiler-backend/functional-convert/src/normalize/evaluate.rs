@@ -8,6 +8,7 @@ use functional::tree::{
     PatternKind, RecordUpdate, Representation, Storage, SynthesizedEvidence, UnaryOperator,
 };
 
+use crate::inline::call;
 use crate::normalize::apply::Spine;
 use crate::normalize::receiver::{
     Receiver, direct_projection, direct_target, is_record_projection, substitutable_projection,
@@ -695,6 +696,14 @@ where
                 }) =>
             {
                 true
+            }
+            ExpressionKind::Application { .. }
+                if self.expansion.facts
+                    && let Some((head, arguments, _)) = call(storage, id)
+                    && arguments.len() == 2
+                    && self.context.known_term(head) == Some(KnownTerm::DataArrayIndex) =>
+            {
+                false
             }
             _ => return Some(self.values.alloc(Value::Original { expression: id })),
         };

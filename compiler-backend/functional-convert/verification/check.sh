@@ -24,6 +24,7 @@ check Strict Strict.normalize_strict Strict.unused_differs Strict.diverge_unrela
   Strict.apply_section Strict.partial_section Strict.short_iff
 check Boundary Boundary.add_fold_sound Boundary.mul_fold_sound Boundary.append_fold_sound \
   Boundary.append_fold_literal Boundary.unguarded_regroups Boundary.regroup_differs Boundary.guarded_rejects
+check Lookup Lookup.predict_sound Lookup.strict_lookup
 check Match decidePat_sound select_sound select_hit_stable guard_hit_sound planGuards_sound chain_total andGuards_sound
 check Place place_sound instantiate_sound apply_let_sound split_pair_sound quote_sound quote_observe
 
