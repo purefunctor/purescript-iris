@@ -1,6 +1,7 @@
 import { strictEqual } from "node:assert/strict";
 import {
-  fallback, folded, later, literal, matched, nested, scrutinee, selected, substituted
+  curried, fallback, folded, later, literal, matched, named, nested,
+  passed, projected, scrutinee, selected, substituted, unpacked
 } from "./output/Main/index.js";
 
 const row = {
@@ -23,3 +24,7 @@ strictEqual(selected(row), -7);
 strictEqual(later(row), -193);
 strictEqual(matched(row), -7);
 strictEqual(nested(true)(row), 107);
+
+for (const detached of [named, curried, passed, unpacked, projected]) {
+  strictEqual(detached(row), -7);
+}

@@ -510,15 +510,6 @@ where
         let arguments = arguments.get_mut(start..)?;
         for (&argument, slot) in spine.get(start..)?.iter().zip(arguments.iter_mut()) {
             let value = self.argument(environment, argument)?;
-            if substitutes
-                && matches!(
-                    storage[argument].kind,
-                    ExpressionKind::Literal { literal: Literal::Boolean(true) }
-                )
-            {
-                self.candidate.true_arguments.push(value);
-            }
-
             let direct = substitutes
                 && substitutable_projection(storage, argument)
                 && (is_record_projection(self.values, value)

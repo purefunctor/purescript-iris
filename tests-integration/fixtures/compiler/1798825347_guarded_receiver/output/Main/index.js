@@ -57,17 +57,17 @@ export function nested(b) {
   };
 }
 export function named(row) {
-  return row.run(7 | 0);
+  return ((b) => (b ? row.run : row.other)(7 | 0))(true);
 }
 export function curried(row) {
-  return row.run(7 | 0);
+  return ((b) => (b ? row.run : row.other)(7 | 0))(true);
 }
 export function passed(row) {
-  return row.run(7 | 0);
+  return ((b) => (b ? row.run : row.other)(7 | 0))(true);
 }
 export function unpacked(row) {
-  return row.run(7 | 0);
+  return ((b) => (b ? row.run : row.other)(7 | 0))(true);
 }
 export function projected(row) {
-  return row.run(7 | 0);
+  return ((b) => (b ? row.run : row.other)(7 | 0))(true);
 }

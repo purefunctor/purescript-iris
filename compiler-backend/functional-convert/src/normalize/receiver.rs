@@ -4,6 +4,7 @@ use functional::tree::{
     LocalId, Origin, Parameter, PatternId, PatternKind, Representation, Storage,
 };
 use la_arena::Arena;
+use rustc_hash::FxHashSet;
 use smol_str::SmolStr;
 
 use crate::normalize::{
@@ -51,19 +52,53 @@ pub fn substitutable_projection(storage: &Storage, id: ExpressionId) -> bool {
     matches!(storage[record].kind, ExpressionKind::Local { .. } | ExpressionKind::Global { .. })
 }
 
+pub fn immediate_tests(storage: &Storage) -> FxHashSet<ExpressionId> {
+    let mut binders = FxHashSet::default();
+    for (_, expression) in storage.expressions() {
+        let ExpressionKind::Application { function, arguments, .. } = &expression.kind else {
+            continue;
+        };
+        let [argument] = arguments.as_ref() else { continue };
+        let ExpressionKind::Literal { literal: Literal::Boolean(true) } = storage[*argument].kind
+        else {
+            continue;
+        };
+
+        let ExpressionKind::Abstraction { parameters, body, .. } = &storage[*function].kind else {
+            continue;
+        };
+        let [pattern] = parameters.as_ref() else { continue };
+        if let PatternKind::Variable(parameter) = &storage[*pattern].kind
+            && !matches!(storage[*body].kind, ExpressionKind::Abstraction { .. })
+        {
+            binders.insert(parameter.id);
+        }
+    }
+
+    if binders.is_empty() {
+        return FxHashSet::default();
+    }
+
+    let tests = storage.expressions().filter_map(|(id, expression)| {
+        let ExpressionKind::Local { parameter } = &expression.kind else { return None };
+        binders.contains(&parameter.id).then_some(id)
+    });
+    tests.collect()
+}
+
 pub fn direct_projection(storage: &Storage, id: ExpressionId) -> bool {
-    direct_target(storage, id, |_| false)
+    direct_target(storage, id, |_, _| false)
         .is_some_and(|target| matches!(storage[target].kind, ExpressionKind::Project { .. }))
 }
 
 fn direct_target(
     storage: &Storage,
     mut id: ExpressionId,
-    substituted_true: impl Fn(LocalId) -> bool,
+    substituted_true: impl Fn(ExpressionId, LocalId) -> bool,
 ) -> Option<ExpressionId> {
     let literal_true = |test: ExpressionId| match &storage[test].kind {
         ExpressionKind::Literal { literal: Literal::Boolean(true) } => true,
-        ExpressionKind::Local { parameter } => substituted_true(parameter.id),
+        ExpressionKind::Local { parameter } => substituted_true(test, parameter.id),
         _ => false,
     };
 
@@ -138,11 +173,12 @@ where
 {
     pub fn call_target(&self, environment: &Environment, id: ExpressionId) -> Option<ExpressionId> {
         let storage = self.storage(environment.module.as_deref());
-        direct_target(storage, id, |local| {
+        direct_target(storage, id, |test, local| {
             !environment.unfolded
+                && self.immediate_tests.contains(&test)
                 && environment
                     .binding(local)
-                    .is_some_and(|value| self.candidate.true_arguments.contains(&value))
+                    .is_some_and(|value| self.values[value].boolean() == Some(true))
         })
     }
 

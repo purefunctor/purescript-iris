@@ -19,13 +19,13 @@ source: tests-integration/src/fixtures.rs
 
 @export selected = \row%11:Heap ->
   let
-    result%40:Uniform = row%11:Heap.run
-  in result%40:Uniform 7
+    result%41:Uniform = row%11:Heap.run
+  in result%41:Uniform 7
 
 @export later = \row%15:Heap ->
   let
-    result%39:Uniform = row%15:Heap.other
-  in result%39:Uniform 7
+    result%40:Uniform = row%15:Heap.other
+  in result%40:Uniform 7
 
 @export matched = \row%18:Heap ->
   (case 1 of
@@ -37,15 +37,30 @@ source: tests-integration/src/fixtures.rs
 
 @export nested = \b%21:Unboxed(Boolean) row%22:Heap ->
   let
-    run%38:Heap = row%22:Heap.run
-  in if b%21:Unboxed(Boolean) then { call: run%38:Heap }.call 7 else run%38:Heap 7
+    run%39:Heap = row%22:Heap.run
+  in if b%21:Unboxed(Boolean) then { call: run%39:Heap }.call 7 else run%39:Heap 7
 
-@export named = \row%25:Heap -> row%25:Heap.run 7
+@export named = \row%25:Heap ->
+  (\b%24:Unboxed(Boolean) ->
+    (if b%24:Unboxed(Boolean) then row%25:Heap.run else row%25:Heap.other) 7)
+    true
 
-@export curried = \row%28:Heap -> row%28:Heap.run 7
+@export curried = \row%28:Heap ->
+  (\b%38:Unboxed(Boolean) ->
+    (if b%38:Unboxed(Boolean) then row%28:Heap.run else row%28:Heap.other) 7)
+    true
 
-@export passed = \row%31:Heap -> row%31:Heap.run 7
+@export passed = \row%31:Heap ->
+  (\b%30:Unboxed(Boolean) ->
+    (if b%30:Unboxed(Boolean) then row%31:Heap.run else row%31:Heap.other) 7)
+    true
 
-@export unpacked = \row%34:Heap -> row%34:Heap.run 7
+@export unpacked = \row%34:Heap ->
+  (\b%32:Unboxed(Boolean) ->
+    (if b%32:Unboxed(Boolean) then row%34:Heap.run else row%34:Heap.other) 7)
+    true
 
-@export projected = \row%37:Heap -> row%37:Heap.run 7
+@export projected = \row%37:Heap ->
+  (\b%35:Unboxed(Boolean) ->
+    (if b%35:Unboxed(Boolean) then row%37:Heap.run else row%37:Heap.other) 7)
+    true
