@@ -14,6 +14,7 @@ countTable :: (Prim.Int -> Prim.Boolean) -> Prim.Int
 search :: (Prim.Int -> Prim.Int) -> Prim.Int
 config :: { limit :: Prim.Int, seed :: Data.Tuple.Tuple Prim.Int Prim.Int }
 skip :: (Prim.Int -> Prim.Int) -> Prim.Int
+countWith :: Data.Maybe.Maybe (Prim.Int -> Prim.Boolean) -> Prim.Int -> Prim.Int
 
 Types
 Stream :: Prim.Type

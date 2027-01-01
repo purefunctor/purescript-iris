@@ -1,5 +1,6 @@
 import * as $runtime from "../runtime.js";
 import * as Control_Category from "../Control.Category/index.js";
+import * as Data_Boolean from "../Data.Boolean/index.js";
 import "../Data.Tuple/index.js";
 import "../Data.Unit/index.js";
 const Stream = ($value0) => ({
@@ -147,6 +148,49 @@ export function skip(read) {
     }
   };
   return seek(0 | 0);
+}
+export function countWith(predicate) {
+  return (limit) => {
+    let $result;
+    $guard: {
+      if (predicate.tag === "Just") {
+        const { _1: f } = predicate;
+        $result = f;
+        break $guard;
+      }
+      if (Data_Boolean.otherwise) {
+        $result = ($int) => true;
+        break $guard;
+      }
+      throw $runtime.patternFailure();
+    }
+    const keep = $result;
+    const loop = (i) => {
+      return (n) => {
+        let $argument0 = i;
+        let $argument1 = n;
+        while (true) {
+          const $currentArgument0 = $argument0;
+          const $currentArgument1 = $argument1;
+          if ($currentArgument0 >= limit) {
+            return $currentArgument1;
+          } else {
+            const next = $currentArgument0 + (1 | 0) | 0;
+            if (keep(next)) {
+              $argument0 = next;
+              $argument1 = $currentArgument1 + (1 | 0) | 0;
+              continue;
+            } else {
+              $argument0 = next;
+              $argument1 = $currentArgument1;
+              continue;
+            }
+          }
+        }
+      };
+    };
+    return loop(0 | 0)(0 | 0);
+  };
 }
 const table = [opaque(2 | 0), 3 | 0];
 const config = {

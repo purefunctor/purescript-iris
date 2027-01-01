@@ -2,11 +2,12 @@
 -- @inline export select arity=1
 -- @inline export first arity=1
 -- @inline export opaque never
-module Main (countWhere, countTable, search, skip) where
+module Main (countWhere, countTable, search, skip, countWith) where
 
 import Prelude
 
 import Data.Array (length)
+import Data.Maybe (Maybe(..))
 import Data.Tuple (Tuple(..), fst)
 
 data Stream = Stream (Int -> (Unit -> Int) -> (Int -> Int) -> Int)
@@ -55,3 +56,13 @@ skip :: (Int -> Int) -> Int
 skip read = first (select (\i -> read i > 1) (Stream step))
   where
   step i done yield = if fst (Tuple (i == config.limit) i) then done unit else yield (i + 1)
+
+countWith :: Maybe (Int -> Boolean) -> Int -> Int
+countWith predicate limit = count (select
+  ( let
+      keep
+        | Just f <- predicate = f
+        | otherwise = \_ -> true
+    in keep
+  )
+  (Stream \i done yield -> if i >= limit then done unit else yield (i + 1)))
