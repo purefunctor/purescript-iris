@@ -36,3 +36,14 @@ export function lowByte(value) {
   return value & (255 | 0) | (-1 | 0) & (0 | 0);
 }
 export const partiallyAppliedAnd = /* @__PURE__ */ Data_Int_Bits.and(15 | 0);
+export const bitLiterals = [
+  (11 | 0) & (6 | 0),
+  11 | 0 | (6 | 0),
+  (11 | 0) ^ (6 | 0)
+];
+export const shiftLiterals = [
+  (1 | 0) << (-1 | 0),
+  (-7 | 0) >> (33 | 0),
+  (-1 | 0) >>> (32 | 0) | 0,
+  (-1 | 0) >>> (1 | 0) | 0
+];

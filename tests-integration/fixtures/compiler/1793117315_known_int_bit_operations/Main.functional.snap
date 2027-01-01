@@ -25,3 +25,10 @@ source: tests-integration/src/fixtures.rs
   integer.or (integer.and value%13:Unboxed(Int) 255) (integer.and -1 0)
 
 @export partiallyAppliedAnd = and 15
+
+@export bitLiterals = [integer.and 11 6, integer.or 11 6, integer.xor 11 6]
+
+@export shiftLiterals = [integer.shift_left 1 -1,
+  integer.shift_right -7 33,
+  integer.zero_fill_shift_right -1 32,
+  integer.zero_fill_shift_right -1 1]
