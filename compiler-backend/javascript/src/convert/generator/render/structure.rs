@@ -13,6 +13,7 @@ use rustc_hash::{FxHashMap, FxHashSet};
 
 use crate::convert::generator::render::global_file;
 use crate::convert::generator::render::inline::is_abstraction;
+use crate::convert::generator::render::partial::{Unavailable, inert};
 use crate::convert::generator::render::references::GlobalTraversal;
 
 pub(super) fn collect_module_references(module: &Module) -> Vec<Global> {
@@ -90,7 +91,8 @@ where
         }
     }
 
-    let mut unavailable = initializer_positions.keys().copied().collect();
+    let initial = initializer_positions.keys().copied().collect::<FxHashSet<_>>();
+    let mut pending = initial.clone();
     for position in initializer_postorder(&initializer_dependencies) {
         let Some(&(declaration, root)) = initializers.get(position) else {
             unreachable!("invariant violated: postorder must refer to an initializer")
@@ -103,9 +105,10 @@ where
             continue;
         }
 
-        if super::partial::inert(queries, module, &unavailable, partials, &[], root)? {
+        let unavailable = Unavailable { direct: &pending, through_call: &initial };
+        if inert(queries, module, unavailable, partials, &[], root)? {
             direct.insert(id);
-            unavailable.remove(&id);
+            pending.remove(&id);
         }
     }
 

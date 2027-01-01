@@ -52,7 +52,7 @@ pub(crate) struct Generator<'m> {
     runtime_namespace: SmolStr,
     requires_runtime: Cell<bool>,
     lazy_global_names: FxHashMap<GlobalId, SmolStr>,
-    direct_instances: FxHashSet<GlobalId>,
+    value_declarations: Vec<(&'m Declaration, bool)>,
     pure_partials: FxHashSet<FunctionalExpressionId>,
     foreign_forwarders: FxHashMap<GlobalId, usize>,
     global_tail_call_groups: Vec<TailCallGroup>,
