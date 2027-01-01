@@ -70,5 +70,21 @@ export function arrayAppend(left) {
 export function genericAppend(semigroupValueDict) {
   return (left) => (right) => Data_Semigroup.append(semigroupValueDict)(left)(right);
 }
+export function integerBoundary(f) {
+  return (f(1 | 0) + (2147483647 | 0) | 0) + ((2 | 0) + f(2 | 0) | 0) | 0;
+}
+export function numberBoundary(x) {
+  return x + 1 + 1;
+}
+export function stringBoundary(x) {
+  return (y) => {
+    return x + "a" + ("b" + y);
+  };
+}
+export function stringFailure(x) {
+  return (f) => {
+    return x + "a" + ("b" + f(1 | 0));
+  };
+}
 export const observe = $foreign["observe"];
 export const readTrace = $foreign["readTrace"];
