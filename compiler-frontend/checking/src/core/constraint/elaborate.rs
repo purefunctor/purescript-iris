@@ -60,6 +60,9 @@ where
     let constraints = elaborated.iter().map(|&(constraint, _)| constraint);
     let constraints = constraints.collect_vec();
     let edges = superclass_edges(state, context, &constraints)?;
+    if edges.is_empty() {
+        return Ok(elaborated);
+    }
 
     let evidence_by_constraint = elaborated.iter().copied();
     let mut evidence_by_constraint = evidence_by_constraint.collect::<FxHashMap<_, _>>();
