@@ -1,7 +1,8 @@
 import { strictEqual } from "node:assert/strict";
 import {
-  aliased, bound, curried, fallback, folded, later, literal, matched, named,
-  nested, passed, projected, scrutinee, selected, shadowed, substituted, unpacked
+  aliased, bound, curried, destructured, fallback, folded, guardAlias, later,
+  literal, literalArgument, localMethod, matched, multiple, named, nested,
+  passed, passedMethod, projected, scrutinee, selected, shadowed, substituted, unpacked
 } from "./output/Main/index.js";
 
 const row = {
@@ -25,10 +26,12 @@ strictEqual(later(row), -193);
 strictEqual(matched(row), -7);
 strictEqual(nested(true)(row), 107);
 
-for (const attached of [aliased, shadowed, bound]) {
+for (const attached of [
+  aliased, shadowed, bound, multiple, guardAlias, localMethod, passedMethod, literalArgument
+]) {
   strictEqual(attached(row), 7);
 }
 
-for (const detached of [named, curried, passed, unpacked, projected]) {
+for (const detached of [named, curried, passed, unpacked, projected, destructured]) {
   strictEqual(detached(row), -7);
 }

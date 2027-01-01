@@ -11,53 +11,53 @@ source: tests-integration/src/fixtures.rs
 
 @export folded = \row%8:Heap ->
   let
-    callback%81:Heap = row%8:Heap.run
-  in callback%81:Heap 7
+    callback%78:Heap = row%8:Heap.run
+  in callback%78:Heap 7
 
 @export selected = \row%11:Heap ->
   let
-    result%80:Uniform = row%11:Heap.run
-  in result%80:Uniform 7
+    result%77:Uniform = row%11:Heap.run
+  in result%77:Uniform 7
 
 @export later = \row%15:Heap ->
   let
-    result%79:Uniform = row%15:Heap.other
-  in result%79:Uniform 7
+    result%76:Uniform = row%15:Heap.other
+  in result%76:Uniform 7
 
 @export matched = \row%18:Heap ->
   let
-    callback%78:Heap = row%18:Heap.run
-  in callback%78:Heap 7
+    callback%75:Heap = row%18:Heap.run
+  in callback%75:Heap 7
 
 @export nested = \b%21:Unboxed(Boolean) row%22:Heap ->
   let
-    run%77:Heap = row%22:Heap.run
-  in if b%21:Unboxed(Boolean) then { call: run%77:Heap }.call 7 else run%77:Heap 7
+    run%74:Heap = row%22:Heap.run
+  in if b%21:Unboxed(Boolean) then { call: run%74:Heap }.call 7 else run%74:Heap 7
 
 @export named = \row%25:Heap ->
   let
-    callback%76:Heap = row%25:Heap.run
-  in callback%76:Heap 7
+    callback%73:Heap = row%25:Heap.run
+  in callback%73:Heap 7
 
 @export curried = \row%28:Heap ->
   let
-    callback%75:Heap = row%28:Heap.run
-  in callback%75:Heap 7
+    callback%72:Heap = row%28:Heap.run
+  in callback%72:Heap 7
 
 @export passed = \row%31:Heap ->
   let
-    callback%74:Heap = row%31:Heap.run
-  in callback%74:Heap 7
+    callback%71:Heap = row%31:Heap.run
+  in callback%71:Heap 7
 
 @export unpacked = \row%34:Heap ->
   let
-    callback%73:Heap = row%34:Heap.run
-  in callback%73:Heap 7
+    callback%70:Heap = row%34:Heap.run
+  in callback%70:Heap 7
 
 @export projected = \row%37:Heap ->
   let
-    callback%72:Heap = row%37:Heap.run
-  in callback%72:Heap 7
+    callback%69:Heap = row%37:Heap.run
+  in callback%69:Heap 7
 
 @export aliased = \row%40:Heap -> row%40:Heap.run 7
 
@@ -65,29 +65,17 @@ source: tests-integration/src/fixtures.rs
 
 @export bound = \row%46:Heap -> row%46:Heap.run 7
 
-@export destructured = \row%47:Heap -> row%47:Heap.run 7
-
-@export multiple = \row%52:Heap ->
+@export destructured = \row%47:Heap ->
   let
-    callback%71:Heap = row%52:Heap.run
-  in callback%71:Heap 7
+    callback%68:Heap = row%47:Heap.run
+  in callback%68:Heap 7
 
-@export guardAlias = \row%57:Heap ->
-  let
-    callback%70:Heap = row%57:Heap.run
-  in callback%70:Heap 7
+@export multiple = \row%52:Heap -> row%52:Heap.run 7
 
-@export localMethod = \row%60:Heap ->
-  let
-    run%69:Heap = row%60:Heap.run
-  in run%69:Heap 7
+@export guardAlias = \row%57:Heap -> row%57:Heap.run 7
 
-@export passedMethod = \row%63:Heap ->
-  let
-    run%68:Heap = row%63:Heap.run
-  in run%68:Heap 7
+@export localMethod = \row%60:Heap -> row%60:Heap.run 7
 
-@export literalArgument = \row%65:Heap ->
-  let
-    callback%67:Heap = row%65:Heap.run
-  in callback%67:Heap 7
+@export passedMethod = \row%63:Heap -> row%63:Heap.run 7
+
+@export literalArgument = \row%65:Heap -> row%65:Heap.run 7

@@ -10,7 +10,7 @@ use functional::tree::{
 };
 
 use crate::normalize::apply::Spine;
-use crate::normalize::receiver::{Receiver, is_record_projection, substitutable_projection};
+use crate::normalize::receiver::{Receiver, is_record_projection};
 use crate::normalize::{
     Environment, Evaluator, InlineHint, KnownTerm, Lambda, LocalBinding, Scratch, Strategy, Value,
     ValueId, file, known,
@@ -524,7 +524,7 @@ where
         for (&argument, slot) in spine.get(start..)?.iter().zip(arguments.iter_mut()) {
             let value = self.argument(environment, argument)?;
             let direct = substitutes
-                && substitutable_projection(storage, argument)
+                && self.substitutable_projection(environment, argument)
                 && (is_record_projection(self.values, value)
                     || matches!(&self.values[value], Value::Original { .. }));
             *slot =
@@ -674,7 +674,7 @@ where
         if !environment.unfolded
             && is_record_projection(self.values, value)
             && !detached
-            && substitutable_projection(storage, binding.expression)
+            && self.substitutable_projection(environment, binding.expression)
         {
             value = self.values.alloc(Value::DirectProjection { value });
         }
@@ -700,6 +700,13 @@ where
             | ExpressionKind::Literal { .. }
             | ExpressionKind::SynthesizedEvidence { .. }
             | ExpressionKind::TrivialEvidence => return self.evaluate(environment, id),
+            ExpressionKind::IfThenElse { .. }
+                if self.call_target(environment, id).is_some_and(|target| {
+                    matches!(storage[target].kind, ExpressionKind::Literal { .. })
+                }) =>
+            {
+                return self.evaluate(environment, id);
+            }
             ExpressionKind::Application { function, arguments, .. }
                 if arguments.len() == 1
                     && self

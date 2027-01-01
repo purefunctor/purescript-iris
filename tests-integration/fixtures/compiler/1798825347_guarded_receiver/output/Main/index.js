@@ -67,25 +67,21 @@ export function bound(row) {
   return row.run(7 | 0);
 }
 export function destructured(row) {
-  return row.run(7 | 0);
+  const callback = row.run;
+  return callback(7 | 0);
 }
 export function multiple(row) {
-  const callback = row.run;
-  return callback(7 | 0);
+  return row.run(7 | 0);
 }
 export function guardAlias(row) {
-  const callback = row.run;
-  return callback(7 | 0);
+  return row.run(7 | 0);
 }
 export function localMethod(row) {
-  const run = row.run;
-  return run(7 | 0);
+  return row.run(7 | 0);
 }
 export function passedMethod(row) {
-  const run = row.run;
-  return run(7 | 0);
+  return row.run(7 | 0);
 }
 export function literalArgument(row) {
-  const callback = row.run;
-  return callback(7 | 0);
+  return row.run(7 | 0);
 }

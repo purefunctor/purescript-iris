@@ -36,45 +36,58 @@ fn destructures(storage: &Storage, mut pattern: PatternId) -> bool {
     )
 }
 
-pub fn substitutable_projection(storage: &Storage, id: ExpressionId) -> bool {
-    if matches!(storage[id].kind, ExpressionKind::Let { .. }) {
-        return false;
-    }
-
-    let ExpressionKind::Project { mut record, .. } = storage[id].kind else {
-        return direct_projection(storage, id);
-    };
-
-    while let ExpressionKind::Project { record: inner, .. } = storage[record].kind {
-        record = inner;
-    }
-
-    matches!(storage[record].kind, ExpressionKind::Local { .. } | ExpressionKind::Global { .. })
-}
-
 pub fn immediate_tests(storage: &Storage) -> FxHashSet<ExpressionId> {
     let mut aliases = FxHashMap::<LocalId, Vec<LocalId>>::default();
     let mut pending = Vec::new();
-    let mut bind = |local: LocalId, value: ExpressionId| match &storage[value].kind {
-        ExpressionKind::Literal { literal: Literal::Boolean(true) } => pending.push(local),
-        ExpressionKind::Local { parameter } => aliases.entry(parameter.id).or_default().push(local),
-        _ => (),
+
+    let mut bind = |local: LocalId, mut value: ExpressionId| {
+        while let ExpressionKind::IfThenElse { condition, then, .. } = storage[value].kind {
+            match (&storage[condition].kind, &storage[then].kind) {
+                (ExpressionKind::Literal { literal: Literal::Boolean(true) }, _) => value = then,
+                (
+                    ExpressionKind::Local { parameter },
+                    ExpressionKind::Local { parameter: next },
+                ) if parameter.id == next.id => value = then,
+                _ => return,
+            }
+        }
+
+        match &storage[value].kind {
+            ExpressionKind::Literal { literal: Literal::Boolean(true) } => pending.push(local),
+            ExpressionKind::Local { parameter } => {
+                aliases.entry(parameter.id).or_default().push(local)
+            }
+            _ => (),
+        }
+    };
+
+    let binder = |pattern: PatternId| match &storage[pattern].kind {
+        PatternKind::Variable(parameter) | PatternKind::Named { parameter, .. } => {
+            Some(parameter.id)
+        }
+        _ => None,
     };
 
     for (_, expression) in storage.expressions() {
-        let (pattern, value) = match &expression.kind {
+        match &expression.kind {
             ExpressionKind::Let { recursive: false, bindings, .. } => {
                 for binding in bindings.iter() {
                     bind(binding.parameter.id, binding.expression);
                 }
-                continue;
             }
-            ExpressionKind::LetPattern { pattern, value, .. } => (*pattern, *value),
+            ExpressionKind::LetPattern { pattern, value, .. } => {
+                if let Some(local) = binder(*pattern) {
+                    bind(local, *value);
+                }
+            }
             ExpressionKind::Case { scrutinees, alternatives } => {
-                let [scrutinee] = scrutinees.as_ref() else { continue };
-                let [arm] = alternatives.as_ref() else { continue };
-                let [pattern] = arm.patterns.as_ref() else { continue };
-                (*pattern, *scrutinee)
+                for arm in alternatives.iter() {
+                    for (&pattern, &value) in arm.patterns.iter().zip(scrutinees.iter()) {
+                        if let Some(local) = binder(pattern) {
+                            bind(local, value);
+                        }
+                    }
+                }
             }
             ExpressionKind::Application { function, arguments, .. } => {
                 let [argument] = arguments.as_ref() else { continue };
@@ -82,11 +95,12 @@ pub fn immediate_tests(storage: &Storage) -> FxHashSet<ExpressionId> {
                     storage[*argument].kind,
                     ExpressionKind::Local { .. }
                         | ExpressionKind::Literal { literal: Literal::Boolean(true) }
+                        | ExpressionKind::IfThenElse { .. }
                 ) {
                     continue;
                 }
 
-                let Some(target) = direct_target(storage, *function, |_, _| false) else {
+                let Some(target) = direct_target(storage, *function, None) else {
                     continue;
                 };
                 let ExpressionKind::Abstraction { parameters, body, .. } = &storage[target].kind
@@ -98,15 +112,11 @@ pub fn immediate_tests(storage: &Storage) -> FxHashSet<ExpressionId> {
                     continue;
                 }
 
-                (*pattern, *argument)
+                if let Some(local) = binder(*pattern) {
+                    bind(local, *argument);
+                }
             }
-            _ => continue,
-        };
-
-        if let PatternKind::Variable(parameter) | PatternKind::Named { parameter, .. } =
-            &storage[pattern].kind
-        {
-            bind(parameter.id, value);
+            _ => (),
         }
     }
 
@@ -131,18 +141,18 @@ pub fn immediate_tests(storage: &Storage) -> FxHashSet<ExpressionId> {
 }
 
 pub fn direct_projection(storage: &Storage, id: ExpressionId) -> bool {
-    direct_target(storage, id, |_, _| false)
+    direct_target(storage, id, None)
         .is_some_and(|target| matches!(storage[target].kind, ExpressionKind::Project { .. }))
 }
 
 fn direct_target(
     storage: &Storage,
     mut id: ExpressionId,
-    substituted_true: impl Fn(ExpressionId, LocalId) -> bool,
+    tests: Option<&FxHashSet<ExpressionId>>,
 ) -> Option<ExpressionId> {
     let literal_true = |test: ExpressionId| match &storage[test].kind {
         ExpressionKind::Literal { literal: Literal::Boolean(true) } => true,
-        ExpressionKind::Local { parameter } => substituted_true(test, parameter.id),
+        ExpressionKind::Local { .. } => tests.is_some_and(|tests| tests.contains(&test)),
         _ => false,
     };
 
@@ -161,7 +171,12 @@ fn direct_target(
     loop {
         id = literal_branch(id)?;
         id = match &storage[id].kind {
-            ExpressionKind::LetPattern { body, .. } => *body,
+            ExpressionKind::LetPattern { pattern, body, .. } => {
+                if destructures(storage, *pattern) {
+                    return None;
+                }
+                *body
+            }
             ExpressionKind::Let { recursive: false, bindings, body } => {
                 let mut pending: Vec<_> =
                     bindings.iter().map(|binding| binding.expression).collect();
@@ -195,13 +210,15 @@ fn direct_target(
             }
             ExpressionKind::Case { scrutinees, alternatives } => {
                 let first = alternatives.first()?;
-                let [scrutinee] = scrutinees.as_ref() else { return None };
-                let [pattern] = first.patterns.as_ref() else { return None };
-
-                if let PatternKind::Literal(expected) = &storage[*pattern].kind
-                    && (*expected != Literal::Boolean(true) || !literal_true(*scrutinee))
-                {
-                    return None;
+                for (&pattern, &scrutinee) in first.patterns.iter().zip(scrutinees.iter()) {
+                    if destructures(storage, pattern) {
+                        return None;
+                    }
+                    if let PatternKind::Literal(expected) = &storage[pattern].kind
+                        && (*expected != Literal::Boolean(true) || !literal_true(scrutinee))
+                    {
+                        return None;
+                    }
                 }
 
                 first.expression
@@ -217,17 +234,31 @@ where
 {
     pub fn call_target(&self, environment: &Environment, id: ExpressionId) -> Option<ExpressionId> {
         let storage = self.storage(environment.module.as_deref());
-        direct_target(storage, id, |test, local| {
-            !environment.unfolded
-                && self.immediate_tests.contains(&test)
-                && environment
-                    .binding(local)
-                    .is_some_and(|value| self.values[value].boolean() == Some(true))
-        })
+        let local = environment.module.is_none() && !environment.unfolded;
+        direct_target(storage, id, local.then_some(self.immediate_tests))
     }
 
     pub fn is_qualified(&self, value: ValueId) -> bool {
         self.candidate.qualified.contains(&value)
+    }
+
+    pub fn substitutable_projection(&self, environment: &Environment, id: ExpressionId) -> bool {
+        let storage = self.storage(environment.module.as_deref());
+        if matches!(storage[id].kind, ExpressionKind::Let { .. }) {
+            return false;
+        }
+
+        let ExpressionKind::Project { mut record, .. } = storage[id].kind else {
+            return self.call_target(environment, id).is_some_and(|target| {
+                matches!(storage[target].kind, ExpressionKind::Project { .. })
+            });
+        };
+
+        while let ExpressionKind::Project { record: inner, .. } = storage[record].kind {
+            record = inner;
+        }
+
+        matches!(storage[record].kind, ExpressionKind::Local { .. } | ExpressionKind::Global { .. })
     }
 
     pub fn preserves_receiver(&mut self, source: ExpressionId, value: ValueId) -> bool {
