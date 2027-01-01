@@ -269,18 +269,14 @@ source: tests-integration/src/fixtures.rs
     0 ->
       | n%204:Unboxed(Int) <- i%203:Unboxed(Int), active%205:Unboxed(Boolean) -> n%204:Unboxed(Int)
     _ ->
-      let
-        run%225:Heap = row%207:Heap.run
-      in run%225:Heap 7
+      row%207:Heap.run 7
 
 @export booleanFallback = \i%208:Unboxed(Int) a%209:Unboxed(Boolean) b%210:Unboxed(Boolean) row%212:Heap ->
   case i%208:Unboxed(Int) of
     0 ->
       | a%209:Unboxed(Boolean), b%210:Unboxed(Boolean) -> 1
     _ ->
-      let
-        run%224:Heap = row%212:Heap.run
-      in run%224:Heap 7
+      row%212:Heap.run 7
 
 @export interveningGuard = \i%213:Unboxed(Int) a%215:Unboxed(Boolean) b%216:Unboxed(Boolean) row%218:Heap ->
   case i%213:Unboxed(Int) of
@@ -292,4 +288,7 @@ source: tests-integration/src/fixtures.rs
         run%223:Heap = row%218:Heap.run
       in run%223:Heap 7
 
-@export operandMethod = \row%221:Heap -> integer.add 1 (row%221:Heap.run 7)
+@export operandMethod = \row%221:Heap ->
+  integer.add 1 (let
+    run%222:Heap = row%221:Heap.run
+  in run%222:Heap 7)

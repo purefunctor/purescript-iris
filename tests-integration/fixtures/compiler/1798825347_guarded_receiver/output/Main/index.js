@@ -328,8 +328,7 @@ export function patternFallback(i) {
           return n;
         }
       }
-      const run = row.run;
-      return run(7 | 0);
+      return row.run(7 | 0);
     };
   };
 }
@@ -344,8 +343,7 @@ export function booleanFallback(i) {
             }
           }
         }
-        const run = row.run;
-        return run(7 | 0);
+        return row.run(7 | 0);
       };
     };
   };
@@ -370,5 +368,8 @@ export function interveningGuard(i) {
   };
 }
 export function operandMethod(row) {
-  return (1 | 0) + row.run(7 | 0) | 0;
+  const $left = 1 | 0;
+  const run = row.run;
+  const $result = run(7 | 0);
+  return $left + $result | 0;
 }

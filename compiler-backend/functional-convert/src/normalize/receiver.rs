@@ -189,12 +189,12 @@ fn has_pattern(guards: &[Guard]) -> bool {
     guards.iter().any(|guard| matches!(guard, Guard::Pattern { .. }))
 }
 
-fn pattern_guarded(storage: &Storage, expression: ExpressionId) -> bool {
+fn ends_in_continuation(storage: &Storage, expression: ExpressionId) -> bool {
     let ExpressionKind::Guarded { alternatives } = &storage[expression].kind else {
         return false;
     };
 
-    alternatives.iter().any(|arm| has_pattern(&arm.guards))
+    alternatives.last().is_some_and(|arm| arm.guards.len() > 1 || has_pattern(&arm.guards))
 }
 
 fn unconditional<Q>(context: &Context<'_, Q>, test: ExpressionId) -> bool {
@@ -309,8 +309,13 @@ where
                 let mut continuation = false;
                 for (index, arm) in alternatives.iter().enumerate() {
                     let first = index == 0 && transparent_inputs;
-                    let guarded = pattern_guarded(storage, arm.expression);
+                    let guarded = ends_in_continuation(storage, arm.expression);
                     let fallback = guarded && index + 1 < alternatives.len();
+                    let binds_input = || {
+                        scrutinees.iter().zip(arm.patterns.iter()).any(|(&input, &pattern)| {
+                            !transparent(input) && destructures(storage, pattern)
+                        })
+                    };
 
                     let test = boolean_test(storage, scrutinees, &arm.patterns);
                     let folded = test.map(|test| branch(test, first.then_some(id)));
@@ -323,6 +328,8 @@ where
                         }
                     } else if refutable(context, &arm.patterns)? {
                         ReturnPosition::Tested
+                    } else if continuation && !fallback && !binds_input() {
+                        ReturnPosition::Sole
                     } else if first && !fallback {
                         ReturnPosition::Inherit(id)
                     } else {
@@ -384,6 +391,32 @@ where
     Ok(Immediate { tests, lambdas })
 }
 
+fn returned_argument(storage: &Storage, id: ExpressionId) -> Option<(PatternId, ExpressionId)> {
+    let ExpressionKind::Application { function, arguments, .. } = &storage[id].kind else {
+        return None;
+    };
+    let &[argument] = arguments.as_ref() else { return None };
+    if !matches!(
+        storage[argument].kind,
+        ExpressionKind::Local { .. }
+            | ExpressionKind::Literal { literal: Literal::Boolean(true) }
+            | ExpressionKind::IfThenElse { .. }
+    ) {
+        return None;
+    }
+
+    let target = direct_target(storage, *function, None)?;
+    let ExpressionKind::Abstraction { parameters, body, .. } = &storage[target].kind else {
+        return None;
+    };
+    let &[pattern] = parameters.as_ref() else { return None };
+    if matches!(storage[*body].kind, ExpressionKind::Abstraction { .. }) {
+        return None;
+    }
+
+    Some((pattern, argument))
+}
+
 fn immediate_tests(storage: &Storage) -> FxHashSet<ExpressionId> {
     let mut aliases = FxHashMap::<LocalId, Vec<LocalId>>::default();
     let mut pending = Vec::new();
@@ -437,31 +470,30 @@ fn immediate_tests(storage: &Storage) -> FxHashSet<ExpressionId> {
                     }
                 }
             }
-            ExpressionKind::Application { function, arguments, .. } => {
-                let [argument] = arguments.as_ref() else { continue };
-                if !matches!(
-                    storage[*argument].kind,
-                    ExpressionKind::Local { .. }
-                        | ExpressionKind::Literal { literal: Literal::Boolean(true) }
-                        | ExpressionKind::IfThenElse { .. }
-                ) {
-                    continue;
-                }
+            _ => (),
+        }
 
-                let Some(target) = direct_target(storage, *function, None) else {
-                    continue;
-                };
-                let ExpressionKind::Abstraction { parameters, body, .. } = &storage[target].kind
-                else {
-                    continue;
-                };
-                let [pattern] = parameters.as_ref() else { continue };
-                if matches!(storage[*body].kind, ExpressionKind::Abstraction { .. }) {
-                    continue;
-                }
+        let mut returned = |id| {
+            if let Some((pattern, argument)) = returned_argument(storage, id)
+                && let Some(local) = binder(pattern)
+            {
+                bind(local, argument);
+            }
+        };
 
-                if let Some(local) = binder(*pattern) {
-                    bind(local, *argument);
+        match &expression.kind {
+            ExpressionKind::Abstraction { body, .. }
+            | ExpressionKind::Let { body, .. }
+            | ExpressionKind::LetPattern { body, .. } => returned(*body),
+            ExpressionKind::IfThenElse { then, .. } => returned(*then),
+            ExpressionKind::Case { alternatives, .. } => {
+                for arm in alternatives.iter() {
+                    returned(arm.expression);
+                }
+            }
+            ExpressionKind::Guarded { alternatives } => {
+                for arm in alternatives.iter() {
+                    returned(arm.expression);
                 }
             }
             _ => (),

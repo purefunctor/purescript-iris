@@ -1,12 +1,13 @@
 import { strictEqual } from "node:assert/strict";
 import {
-  afterGuard, aliased, aliasMethod, bound, branchMethod, caseMethod, consecutiveGuards,
+  afterGuard, aliased, aliasMethod, booleanFallback, bound, branchMethod, caseMethod, consecutiveGuards,
   constantCase, constantGuard, constantMethod,
   constructorMethod, curried, curriedMethod, destructured, dictionaryMethod, directMethod, fallback,
   falseArgument, falseBinding, flipped, folded, foldedGuard, foldedMethod, guardAlias, guardBranch,
-  guardFallback, guardMethod, helperMethod, indirect, innerMethod, later, laterGuard, letArgument,
+  guardFallback, guardMethod, helperMethod, indirect, innerMethod, interveningGuard, later, laterGuard, letArgument,
   literal, literalArgument, localMethod, matched, multiple, named, namedLiteral, nested, nestedMethod,
-  negativeMethod, partialMethod, passed, passedMethod, productMethod, projected, projectedMethod, scrutinee,
+  negativeMethod, operandMethod, partialMethod, passed, passedMethod, patternFallback, productMethod,
+  projected, projectedMethod, scrutinee,
   selected, shadowed, strictMethod, substituted, testedGuard, unpacked
 } from "./output/Main/index.js";
 
@@ -58,6 +59,12 @@ strictEqual(afterGuard(9)(false)(row), 7);
 strictEqual(falseArgument(row), -7);
 strictEqual(foldedGuard(row), -7);
 strictEqual(consecutiveGuards(row), -7);
+strictEqual(patternFallback(0)(true)(row), 0);
+strictEqual(patternFallback(0)(false)(row), 7);
+strictEqual(booleanFallback(0)(true)(false)(row), 7);
+strictEqual(booleanFallback(1)(true)(true)(row), 7);
+strictEqual(interveningGuard(0)(false)(false)(row), -7);
+strictEqual(operandMethod(row), -6);
 
 const events = [];
 const target = {
