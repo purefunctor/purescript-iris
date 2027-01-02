@@ -16,3 +16,7 @@ deepStrictEqual(point, { x: 1, y: 2 });
 const calls = [];
 deepStrictEqual(Main.replace(n => calls.push(n)), { x: 1, y: 3 });
 deepStrictEqual(calls, [1, 2, 3]);
+
+const nested = [];
+deepStrictEqual(Main.replaceBoth(n => nested.push(n)), { x: 1, y: 2 });
+deepStrictEqual(nested, [1, 2, 3, 4]);

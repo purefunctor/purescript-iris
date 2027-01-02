@@ -8,6 +8,7 @@ setX :: Prim.Int -> Main.Point -> Main.Point
 addZ :: Prim.Int -> Main.Point -> { x :: Prim.Int, y :: Prim.Int, z :: Prim.Int }
 readLabel :: Prim.String -> Main.Point -> Prim.Int
 replace :: (Prim.Int -> Prim.Int) -> Main.Point
+replaceBoth :: (Prim.Int -> Prim.Int) -> Main.Point
 
 Types
 Point :: Prim.Type

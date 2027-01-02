@@ -18,3 +18,6 @@ readLabel = \label -> \point -> unsafeGet label point
 
 replace :: (Prim.Int -> Prim.Int) -> Main.Point
 replace = \f -> unsafeSet "x" (f 1) { x: f 2, y: f 3 }
+
+replaceBoth :: (Prim.Int -> Prim.Int) -> Main.Point
+replaceBoth = \f -> unsafeSet "x" (f 1) (unsafeSet "y" (f 2) { x: f 3, y: f 4 })

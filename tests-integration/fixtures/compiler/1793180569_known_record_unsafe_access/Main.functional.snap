@@ -13,7 +13,18 @@ source: tests-integration/src/fixtures.rs
 
 @export replace = \f%8:Heap ->
   let
-    x%9:Uniform = f%8:Heap 1
+    x%14:Uniform = f%8:Heap 1
   in let
-    x%10:Uniform = f%8:Heap 2
-  in { x: x%9:Uniform, y: f%8:Heap 3 }
+    x%15:Uniform = f%8:Heap 2
+  in { x: x%14:Uniform, y: f%8:Heap 3 }
+
+@export replaceBoth = \f%9:Heap ->
+  let
+    x%13:Uniform = f%9:Heap 1
+  in (let
+    y%10:Uniform = f%9:Heap 2
+  in let
+    x%11:Uniform = f%9:Heap 3
+  in let
+    y%12:Uniform = f%9:Heap 4
+  in { x: x%11:Uniform, y: y%10:Uniform }) { x = x%13:Uniform }
