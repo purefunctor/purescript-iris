@@ -6,6 +6,7 @@ import Control.Monad.ST as ST
 import Data.Array.ST as Array
 import Foreign.Object as Object
 import Foreign.Object.ST as Mutable
+import Foreign.Object.ST.Unsafe as Unsafe
 
 empty :: Unit -> Object.Object Int
 empty _ = Object.runST Mutable.new
@@ -41,3 +42,23 @@ copy input = Array.run do
   array <- Array.thaw input
   _ <- Array.push 19 array
   pure array
+
+snapshots :: Array Int -> { frozen :: Array Int, cloned :: Array Int, size :: Int }
+snapshots input = ST.run do
+  source <- Array.thaw input
+  target <- Array.clone source
+  _ <- Array.push 7 source
+  frozen <- Array.freeze source
+  _ <- Array.push 11 source
+  _ <- Array.push 13 target
+  size <- Array.length source
+  cloned <- Array.unsafeFreeze target
+  pure { frozen, cloned, size }
+
+views :: Int -> { live :: Object.Object Int, frozen :: Object.Object Int }
+views n = ST.run do
+  object <- Mutable.new
+  live <- Unsafe.unsafeFreeze object
+  frozen <- Object.freezeST object
+  _ <- Mutable.poke "n" n object
+  pure { live, frozen }

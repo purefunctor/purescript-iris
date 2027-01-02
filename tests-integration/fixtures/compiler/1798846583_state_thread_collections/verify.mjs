@@ -1,11 +1,13 @@
 import { deepStrictEqual, notStrictEqual, strictEqual, throws } from "node:assert/strict";
-import { append, build, copy, empty, reuse } from "./output/Main/index.js";
+import { append, build, copy, empty, reuse, snapshots, views } from "./output/Main/index.js";
 
 notStrictEqual(empty(), empty());
 deepStrictEqual(build(x => x * 2), { first: 6, last: 2 });
 deepStrictEqual(reuse(4), { left: [4, 9], right: [4] });
+deepStrictEqual(views(5), { live: { n: 5 }, frozen: {} });
 
 const input = [7];
+deepStrictEqual(snapshots(input), { frozen: [7, 7], cloned: [7, 13], size: 3 });
 deepStrictEqual(copy(input), [7, 19]);
 deepStrictEqual(input, [7]);
 strictEqual(append(x => x + 10)(input), input);
