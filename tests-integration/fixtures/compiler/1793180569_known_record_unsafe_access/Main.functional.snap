@@ -5,9 +5,9 @@ source: tests-integration/src/fixtures.rs
 
 @export readSpacedLabel = \person%1:Heap -> person%1:Heap."first name"
 
-@export setX = \value%2:Unboxed(Int) point%3:Heap -> point%3:Heap { x = value%2:Unboxed(Int) }
+@export setX = \value%2:Unboxed(Int) point%3:Heap -> unsafeSet "x" value%2:Unboxed(Int) point%3:Heap
 
-@export addZ = \value%4:Unboxed(Int) point%5:Heap -> point%5:Heap { z = value%4:Unboxed(Int) }
+@export addZ = \value%4:Unboxed(Int) point%5:Heap -> unsafeSet "z" value%4:Unboxed(Int) point%5:Heap
 
 @export readLabel = \label%6:Heap point%7:Heap -> unsafeGet label%6:Heap point%7:Heap
 
@@ -21,10 +21,10 @@ source: tests-integration/src/fixtures.rs
 @export replaceBoth = \f%9:Heap ->
   let
     x%13:Uniform = f%9:Heap 1
-  in (let
+  in let
     y%10:Uniform = f%9:Heap 2
   in let
     x%11:Uniform = f%9:Heap 3
   in let
     y%12:Uniform = f%9:Heap 4
-  in { x: x%11:Uniform, y: y%10:Uniform }) { x = x%13:Uniform }
+  in { x: x%13:Uniform, y: y%10:Uniform }

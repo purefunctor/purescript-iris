@@ -50,6 +50,7 @@ where
     }
 
     fn record_fields(&mut self, record: ValueId, lets: &mut Vec<LocalBinding>) -> Option<Fields> {
+        let record = self.collect_lets(record, lets);
         let fields = self.values[record].fields()?;
         if position(fields, "__proto__").is_some() {
             return None;
@@ -79,14 +80,9 @@ where
             (KnownTerm::RecordUnsafeUnsafeSet, [value]) => {
                 let value =
                     self.strict(*value, &field.name, Representation::Uniform, origin, &mut lets)?;
-                if self.values[*record].fields().is_some() {
-                    let mut fields = self.record_fields(*record, &mut lets)?;
-                    set_field(&mut fields, field, value);
-                    self.values.alloc(Value::Record { fields })
-                } else {
-                    let fields = vec![(field, value)];
-                    self.values.alloc(Value::Update { base: Some(*record), fields })
-                }
+                let mut fields = self.record_fields(*record, &mut lets)?;
+                set_field(&mut fields, field, value);
+                self.values.alloc(Value::Record { fields })
             }
             (KnownTerm::RecordUnsafeUnsafeHas, []) => {
                 let fields = self.record_fields(*record, &mut lets)?;
@@ -172,7 +168,6 @@ where
 
     pub fn union_records(&mut self, left: ValueId, right: ValueId) -> Option<ValueId> {
         let mut lets = Vec::new();
-        let left = self.collect_lets(left, &mut lets);
         let overrides = self.record_fields(left, &mut lets)?;
         let (base, mut fields) = match &self.values[right] {
             Value::Building { record } => (None, self.record_fields(*record, &mut lets)?),

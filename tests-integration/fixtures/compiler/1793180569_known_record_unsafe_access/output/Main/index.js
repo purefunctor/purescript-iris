@@ -7,18 +7,12 @@ export function readSpacedLabel(person) {
 }
 export function setX(value) {
   return (point) => {
-    return {
-      ...point,
-      x: value
-    };
+    return Record_Unsafe.unsafeSet("x")(value)(point);
   };
 }
 export function addZ(value) {
   return (point) => {
-    return {
-      ...point,
-      z: value
-    };
+    return Record_Unsafe.unsafeSet("z")(value)(point);
   };
 }
 export function readLabel(label) {
@@ -39,14 +33,8 @@ export function replaceBoth(f) {
   const y = f(2 | 0);
   const x$1 = f(3 | 0);
   const y$1 = f(4 | 0);
-  const $result$2 = {
-    x: x$1,
-    y
-  };
-  const $result$1 = $result$2;
-  const $result = $result$1;
   return {
-    ...$result,
-    x
+    x,
+    y
   };
 }

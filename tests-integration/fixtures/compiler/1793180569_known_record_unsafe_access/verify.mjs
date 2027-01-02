@@ -20,3 +20,7 @@ deepStrictEqual(calls, [1, 2, 3]);
 const nested = [];
 deepStrictEqual(Main.replaceBoth(n => nested.push(n)), { x: 1, y: 2 });
 deepStrictEqual(nested, [1, 2, 3, 4]);
+
+const extra = Symbol("extra");
+const source = { ...point, [extra]: 3 };
+deepStrictEqual(Main.setX(10)(source), { x: 10, y: 2 });
