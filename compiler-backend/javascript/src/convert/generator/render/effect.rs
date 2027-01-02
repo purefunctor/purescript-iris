@@ -180,7 +180,7 @@ impl Generator<'_> {
             let effect = capture_effect(&mut renderer, effect)?;
             return execute_effect(&mut renderer, effect, destination);
         }
-        if let Some(effect) = capture_object_update(&mut renderer, expression)? {
+        if let Some(effect) = capture_object_action(&mut renderer, expression)? {
             return execute_effect(&mut renderer, effect, destination);
         }
 
@@ -341,23 +341,29 @@ fn capture_effect(
         }
         EffectExpression::UncurriedApplication { function, arguments } => {
             let name = renderer.generator.foreign_term(*function, "Data.Array.ST");
-            match (name, arguments.as_ref()) {
+            let expression = match (name, arguments.as_ref()) {
                 (Some("pushImpl"), &[value, array]) => {
                     let value = capture_effect_value(renderer, value, "$argument")?;
                     let array = capture_effect_value(renderer, array, "$array")?;
                     let push = renderer.tree.member(array, "push");
-                    let expression = renderer.tree.call(push, vec![value]);
-                    return Ok(CapturedEffect::Operation(CapturedOperation::Collection {
-                        expression,
-                    }));
+                    Some(renderer.tree.call(push, vec![value]))
+                }
+                (Some("freezeImpl" | "thawImpl" | "cloneImpl"), &[array]) => {
+                    let array = capture_effect_value(renderer, array, "$array")?;
+                    let slice = renderer.tree.member(array, "slice");
+                    Some(renderer.tree.call(slice, Vec::new()))
+                }
+                (Some("lengthImpl"), &[array]) => {
+                    let array = capture_effect_value(renderer, array, "$array")?;
+                    Some(renderer.tree.member(array, "length"))
                 }
                 (Some("unsafeFreezeImpl" | "unsafeThawImpl"), &[array]) => {
-                    let expression = capture_effect_value(renderer, array, "$array")?;
-                    return Ok(CapturedEffect::Operation(CapturedOperation::Collection {
-                        expression,
-                    }));
+                    Some(capture_effect_value(renderer, array, "$array")?)
                 }
-                _ => (),
+                _ => None,
+            };
+            if let Some(expression) = expression {
+                return Ok(CapturedEffect::Operation(CapturedOperation::Collection { expression }));
             }
 
             let function = capture_effect_value(renderer, *function, "$function")?;
@@ -504,7 +510,7 @@ pub fn reference_reader(
     Some((pattern, *body))
 }
 
-fn capture_object_update(
+fn capture_object_action(
     renderer: &mut FunctionRenderer<'_, '_, '_>,
     expression: FunctionalExpressionId,
 ) -> ModuleResult<Option<CapturedEffect>> {
@@ -514,13 +520,19 @@ fn capture_object_update(
         return Ok(None);
     };
 
+    let _origin = renderer.tree.enter_origin(storage[expression].origin);
     let (key, value, object) = match (generator.imported_term(function), arguments.as_ref()) {
+        (Some(("Foreign.Object.ST.Unsafe", "unsafeFreeze")), &[object]) => {
+            let expression = capture_effect_value(renderer, object, "$object")?;
+            return Ok(Some(CapturedEffect::Operation(CapturedOperation::Collection {
+                expression,
+            })));
+        }
         (Some(("Foreign.Object.ST", "poke")), &[key, value, object]) => (key, Some(value), object),
         (Some(("Foreign.Object.ST", "delete")), &[key, object]) => (key, None, object),
         _ => return Ok(None),
     };
 
-    let _origin = renderer.tree.enter_origin(storage[expression].origin);
     let key = capture_effect_value(renderer, key, "$key")?;
     let value = value.map(|value| capture_effect_value(renderer, value, "$value")).transpose()?;
     let mut object = capture_effect_value(renderer, object, "$object")?;
@@ -572,7 +584,7 @@ pub(super) fn capture_effect_action(
         return Ok(CapturedEffectAction::Effect(Box::new(effect)));
     }
 
-    if let Some(effect) = capture_object_update(renderer, expression)? {
+    if let Some(effect) = capture_object_action(renderer, expression)? {
         return Ok(CapturedEffectAction::Effect(Box::new(effect)));
     }
 
