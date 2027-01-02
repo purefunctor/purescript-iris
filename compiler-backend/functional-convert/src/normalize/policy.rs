@@ -455,6 +455,7 @@ where
                     ExpressionKind::Abstraction { .. }
                     | ExpressionKind::UncurriedAbstraction { .. }
                     | ExpressionKind::Global { .. }
+                    | ExpressionKind::SynthesizedEvidence { .. }
                     | ExpressionKind::TrivialEvidence
                     | ExpressionKind::Literal { .. }
                     | ExpressionKind::Constructor { .. } => (),
