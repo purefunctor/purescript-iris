@@ -51,8 +51,7 @@ export function forwarded(x) {
 }
 export function kept(x) {
   return (y) => {
-    const combine = Library.combineKeep.combine;
-    return combine(x)(y);
+    return Library.combineKeep.combine(x)(y);
   };
 }
 export function withEmpty(monoidADict) {
@@ -63,14 +62,12 @@ export function emptyMember(x) {
 }
 export function callback(x) {
   return (r) => {
-    const f = r.f;
-    return f(x, (/* @__PURE__ */ Math.imul(x, x) + /* @__PURE__ */ Math.imul(x, 3 | 0) | 0) + /* @__PURE__ */ Math.imul(x, 4 | 0) | 0);
+    return r.f(x, (/* @__PURE__ */ Math.imul(x, x) + /* @__PURE__ */ Math.imul(x, 3 | 0) | 0) + /* @__PURE__ */ Math.imul(x, 4 | 0) | 0);
   };
 }
 export function selected(x) {
   return (r) => {
-    const f = r.f;
-    return f(x, (/* @__PURE__ */ Math.imul(x, x) + /* @__PURE__ */ Math.imul(x, 3 | 0) | 0) + /* @__PURE__ */ Math.imul(x, 4 | 0) | 0);
+    return r.f(x, (/* @__PURE__ */ Math.imul(x, x) + /* @__PURE__ */ Math.imul(x, 3 | 0) | 0) + /* @__PURE__ */ Math.imul(x, 4 | 0) | 0);
   };
 }
 export function select(dictionary) {
@@ -78,8 +75,7 @@ export function select(dictionary) {
 }
 export function fromMember(x) {
   return (r) => {
-    const f = r.f;
-    return f(x, (/* @__PURE__ */ Math.imul(x, x) + /* @__PURE__ */ Math.imul(x, 3 | 0) | 0) + /* @__PURE__ */ Math.imul(x, 4 | 0) | 0);
+    return r.f(x, (/* @__PURE__ */ Math.imul(x, x) + /* @__PURE__ */ Math.imul(x, 3 | 0) | 0) + /* @__PURE__ */ Math.imul(x, 4 | 0) | 0);
   };
 }
 export function method(r) {
@@ -114,12 +110,10 @@ export function matched(store) {
   };
 }
 export function flipped(r) {
-  const f = r.f;
-  return f(2 | 0)(1 | 0);
+  return r.f(2 | 0)(1 | 0);
 }
 export function uncurried(r) {
-  const f = r.f;
-  return f(1 | 0)(2 | 0);
+  return r.f(1 | 0)(2 | 0);
 }
 export function run(f) {
   return (s) => {
@@ -136,19 +130,14 @@ export function next(dictionary) {
 }
 export function repeated(r) {
   return (n) => {
-    const f = r.f;
-    const a = f(n);
-    const f$1 = r.f;
-    return f$1(a);
+    const a = r.f(n);
+    return r.f(a);
   };
 }
 export function throughEither(r) {
   return (t) => {
     return (b) => {
-      return r.has((() => {
-        const composeInner = b ? t : Control_Category.identity(Control_Category.categoryFn);
-        return composeInner(3 | 0);
-      })());
+      return r.has((b ? t : Control_Category.identity(Control_Category.categoryFn))(3 | 0));
     };
   };
 }

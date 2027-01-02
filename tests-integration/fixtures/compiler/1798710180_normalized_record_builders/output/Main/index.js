@@ -29,11 +29,10 @@ export function direct(f) {
   }.run(4 | 0);
 }
 export function detached(f) {
-  const run = {
+  return {
     x: 11 | 0,
     run: f
-  }.run;
-  return run(4 | 0);
+  }.run(4 | 0);
 }
 export function options(n) {
   return {

@@ -12,9 +12,6 @@ source: tests-integration/src/fixtures.rs
       (\$unit%11:Uniform ->
         uncurried.call done%10:Uniform((f%2:Heap s%8:Unboxed(Int)), s%8:Unboxed(Int), unit))
 
-@export resumeWith = \r%3:Heap ->
-  let
-    callback%6:Uniform = r%3:Heap.callback
-  in uncurried.call callback%6:Uniform(5, 5)
+@export resumeWith = \r%3:Heap -> uncurried.call r%3:Heap.callback(5, 5)
 
 suspendStateDictSuspend = suspend suspendState

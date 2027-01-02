@@ -341,8 +341,7 @@ impl Generator<'_> {
                 }
 
                 let pure = self.pure_partials.contains(&expression);
-                let (mut function, method) =
-                    self.render_call_target(tree, writer, *function, context)?;
+                let mut function = self.rendered_expression(tree, writer, *function, context)?;
 
                 if pure {
                     tree.clear_call_purity(&function.value);
@@ -353,13 +352,8 @@ impl Generator<'_> {
                 }
                 for (index, &argument) in arguments.iter().enumerate() {
                     let mut renderer = self.renderer(tree, writer, context);
-                    let argument = render_call_argument(
-                        &mut renderer,
-                        &mut function,
-                        method && index == 0,
-                        &mut [],
-                        argument,
-                    )?;
+                    let argument =
+                        render_call_argument(&mut renderer, &mut function, &mut [], argument)?;
                     let outermost = index + 1 == arguments.len();
                     let value = tree.call_with_purity(
                         function.value,
@@ -375,19 +369,13 @@ impl Generator<'_> {
                     return self.render_zip_fold(tree, writer, context, fold);
                 }
 
-                let (mut function, method) =
-                    self.render_call_target(tree, writer, *function, context)?;
+                let mut function = self.rendered_expression(tree, writer, *function, context)?;
 
                 let mut values = Vec::with_capacity(arguments.len());
                 for &argument in arguments.iter() {
                     let mut renderer = self.renderer(tree, writer, context);
-                    let value = render_call_argument(
-                        &mut renderer,
-                        &mut function,
-                        method,
-                        &mut values,
-                        argument,
-                    )?;
+                    let value =
+                        render_call_argument(&mut renderer, &mut function, &mut values, argument)?;
                     values.push(value);
                 }
 
@@ -448,40 +436,6 @@ impl Generator<'_> {
                 unreachable!("invariant violated: atomic functional expression was not inlineable")
             }
         }
-    }
-
-    pub(super) fn render_call_target<'t>(
-        &self,
-        tree: &mut Tree<'t>,
-        writer: &mut Writer<'t>,
-        function: FunctionalExpressionId,
-        context: &mut FunctionContext,
-    ) -> ModuleResult<(RenderedExpression, bool)> {
-        let mut target = self.rendered_expression(tree, writer, function, context)?;
-        if let Some(name) = self.class_member(function) {
-            self.materialize_rendered_expression(tree, writer, &mut target, name, context);
-        }
-
-        if let ExpressionKind::Global { global } = &self.module.storage[function].kind
-            && global_file(global.id) != self.module.file_id
-        {
-            target.pending_evaluation = false;
-        }
-
-        let method = matches!(&self.module.storage[function].kind,
-            ExpressionKind::Project { field, .. } if matches!(field.identity, FieldIdentity::Label(_))
-        );
-        Ok((target, method))
-    }
-
-    pub(super) fn class_member(&self, function: FunctionalExpressionId) -> Option<&str> {
-        if let ExpressionKind::Project { field, .. } = &self.module.storage[function].kind
-            && matches!(field.identity, FieldIdentity::Member(..))
-        {
-            return Some(&field.name);
-        }
-
-        None
     }
 
     fn render_zip_fold<'t>(
@@ -774,8 +728,7 @@ impl Generator<'_> {
             }
             ExpressionKind::Application { function, arguments, .. }
             | ExpressionKind::UncurriedApplication { function, arguments, .. } => {
-                self.class_member(*function).is_some()
-                    || self.expression_rendering_is_eager(*function, context)
+                self.expression_rendering_is_eager(*function, context)
                     || arguments
                         .iter()
                         .any(|argument| self.expression_rendering_is_eager(*argument, context))
@@ -1340,7 +1293,6 @@ pub(super) fn rendered_expression_is_reusable(
 fn render_call_argument(
     renderer: &mut FunctionRenderer<'_, '_, '_>,
     function: &mut RenderedExpression,
-    method: bool,
     previous: &mut [RenderedExpression],
     argument: FunctionalExpressionId,
 ) -> ModuleResult<RenderedExpression> {
@@ -1350,18 +1302,6 @@ fn render_call_argument(
     }
 
     if generator.expression_rendering_is_eager(argument, context) {
-        if method {
-            let outer_tail_calls = context.tail_calls.take();
-            let (closure, result) = writer.arrow(tree, None, Vec::new(), |tree, writer| {
-                generator.render_expression(tree, writer, argument, Destination::Return, context)
-            });
-            context.tail_calls = outer_tail_calls;
-            result?;
-
-            let value = tree.call(closure, Vec::new());
-            return Ok(RenderedExpression { value, pending_evaluation: true });
-        }
-
         generator.materialize_rendered_expression(tree, writer, function, "$function", context);
         generator.materialize_rendered_expressions(tree, writer, previous, "$argument", context);
     }

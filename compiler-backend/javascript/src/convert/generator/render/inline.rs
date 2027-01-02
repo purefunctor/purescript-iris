@@ -169,7 +169,7 @@ impl Generator<'_> {
                         Some(LocalBinding::Direct(_))
                     ) => {}
                 ExpressionKind::Application { .. }
-                | ExpressionKind::UncurriedApplication { .. } => (),
+                | ExpressionKind::UncurriedApplication { .. } => {}
                 _ => return None,
             }
         } else {
@@ -421,8 +421,7 @@ impl Generator<'_> {
             }
             ExpressionKind::Application { function, arguments, .. }
             | ExpressionKind::UncurriedApplication { function, arguments, .. } => {
-                self.class_member(*function).is_none()
-                    && self.expression_can_inline(*function)
+                self.expression_can_inline(*function)
                     && arguments.iter().all(|argument| self.expression_can_inline(*argument))
             }
             ExpressionKind::StyleX(stylex) => stylex

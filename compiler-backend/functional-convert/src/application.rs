@@ -14,7 +14,6 @@ use itertools::Itertools;
 use smol_str::SmolStr;
 
 use crate::known::{KnownInstance, KnownTerm};
-use crate::normalize::direct_projection;
 use crate::{Context, ConversionResult};
 
 mod builder;
@@ -180,35 +179,10 @@ where
             return Ok(expression);
         }
 
-        let function = self.call_target(function)?;
         Ok(self.expression(ExpressionKind::Application {
             function,
             arguments: arguments.into(),
             synthetic,
-        }))
-    }
-
-    fn call_target(&mut self, function: ExpressionId) -> ConversionResult<ExpressionId> {
-        let mut result = function;
-        while let ExpressionKind::Let { body, .. } = self.storage[result].kind {
-            result = body;
-        }
-
-        if result == function
-            || !direct_projection(&self.storage, result)
-            || direct_projection(&self.storage, function)
-        {
-            return Ok(function);
-        }
-
-        let mut bindings = Vec::new();
-        let body =
-            self.let_bound_local(function, "callback", Representation::Heap, &mut bindings)?;
-
-        Ok(self.expression(ExpressionKind::Let {
-            recursive: false,
-            bindings: bindings.into(),
-            body,
         }))
     }
 
@@ -240,9 +214,8 @@ where
                 return Ok(Some(self.expression(ExpressionKind::Record { fields })));
             }
 
-            let function = self.call_target(*function)?;
             return Ok(Some(self.expression(ExpressionKind::UncurriedApplication {
-                function,
+                function: *function,
                 arguments: arguments.into(),
                 synthetic,
             })));
@@ -1346,7 +1319,8 @@ where
         synthetic: bool,
         result_type: Option<checking::TypeId>,
     ) -> ConversionResult<ExpressionId> {
-        if self.expression_is_stable(argument) || self.expression_is_stable(function) {
+        let lambda = matches!(self.storage[function].kind, ExpressionKind::Abstraction { .. });
+        if lambda || self.expression_is_stable(argument) || self.expression_is_stable(function) {
             return self.application_with_synthetic(function, [argument], synthetic, result_type);
         }
 

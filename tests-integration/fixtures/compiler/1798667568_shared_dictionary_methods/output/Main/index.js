@@ -46,12 +46,7 @@ export function repeated(typeEqualsAIntDict) {
             if ($currentArgument1 === (0 | 0)) {
               return $currentArgument0;
             }
-            $argument0 = Data_Functor_arrayMap((x) => {
-              const proof = typeEqualsAIntDict.proof;
-              const $function = proof((a) => a);
-              const proof$1 = typeEqualsAIntDict.proof;
-              return $function(/* @__PURE__ */ Math.imul(proof$1((a$1) => a$1)(x), 3 | 0) + $currentArgument1 | 0);
-            })($currentArgument0);
+            $argument0 = Data_Functor_arrayMap((x) => typeEqualsAIntDict.proof((a) => a)(/* @__PURE__ */ Math.imul(typeEqualsAIntDict.proof((a$1) => a$1)(x), 3 | 0) + $currentArgument1 | 0))($currentArgument0);
             $argument1 = $currentArgument1 - (1 | 0) | 0;
             continue;
           }

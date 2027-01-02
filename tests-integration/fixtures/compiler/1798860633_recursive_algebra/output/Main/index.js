@@ -12,8 +12,7 @@ export const Fork = ($value0) => ($value1) => ({
 export function fold(functorFDict) {
   return (reduce) => {
     const go = (layer) => {
-      const map = functorFDict.map;
-      return reduce(map(go)(layer));
+      return reduce(functorFDict.map(go)(layer));
     };
     return go;
   };

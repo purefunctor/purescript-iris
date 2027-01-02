@@ -10,10 +10,7 @@ source: tests-integration/src/fixtures.rs
 
 @export viaAlias = \x%3:Unboxed(Int) -> inspect x%3:Unboxed(Int)
 
-@export viaPartial = \x%4:Unboxed(Int) ->
-  integer.add (let
-    partial%16:Heap = partial
-  in partial%16:Heap x%4:Unboxed(Int)) 1
+@export viaPartial = \x%4:Unboxed(Int) -> integer.add (partial x%4:Unboxed(Int)) 1
 
 @export callback = \x%5:Unboxed(Int) -> inspect x%5:Unboxed(Int)
 
@@ -27,9 +24,6 @@ source: tests-integration/src/fixtures.rs
 
 @export run = \f%9:Heap x%10:Unboxed(Int) -> f%9:Heap x%10:Unboxed(Int)
 
-@export composed = \x%12:Unboxed(Int) ->
-  let
-    partial%14:Heap = partial
-  in partial%14:Heap (integer.add x%12:Unboxed(Int) 1)
+@export composed = \x%12:Unboxed(Int) -> partial (integer.add x%12:Unboxed(Int) 1)
 
 @export addLimit = \x%13:Unboxed(Int) -> integer.add x%13:Unboxed(Int) limit

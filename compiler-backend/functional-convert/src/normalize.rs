@@ -8,14 +8,11 @@ mod place;
 mod policy;
 mod primitive;
 mod quote;
-mod receiver;
 mod worker;
 
 use std::cell::Cell;
 use std::collections::hash_map::Entry;
 use std::sync::Arc;
-
-pub use receiver::direct_projection;
 
 use files::FileId;
 use functional::optimize::{
@@ -231,9 +228,6 @@ enum Value {
         hint: InlineHint,
         member: ValueId,
     },
-    DirectProjection {
-        value: ValueId,
-    },
     Reflect {
         literal: Literal,
     },
@@ -420,8 +414,6 @@ fn protect(
 struct Candidate {
     normal: Option<ValueId>,
     next: u32,
-    detached: Vec<LocalId>,
-    qualified: Vec<ValueId>,
     observed: Observations,
     progress: Progress,
 }
@@ -431,7 +423,6 @@ struct Evaluator<'a, 'd, Q> {
     definitions: &'a mut Definitions<'d>,
     values: &'a mut Arena<Value>,
     scratch: &'a mut Scratch,
-    detached: &'a FxHashSet<LocalId>,
     candidate: Candidate,
 
     strategy: Strategy,
@@ -444,20 +435,13 @@ struct Evaluator<'a, 'd, Q> {
     call_origin: Option<Origin>,
 }
 
-#[derive(Clone, Copy, PartialEq)]
-enum Site {
-    Declaration,
-    Callee,
-    Nested,
-}
-
 struct PendingExpression {
     id: ExpressionId,
     round: u8,
     generated: Option<GlobalId>,
     position: EffectPosition,
     recursive_worker: bool,
-    site: Site,
+    declaration: bool,
 }
 
 pub fn declarations<Q>(
@@ -495,7 +479,7 @@ where
                 generated,
                 position: EffectPosition::Constructed,
                 recursive_worker: declaration.recursive_group.is_some(),
-                site: Site::Declaration,
+                declaration: true,
             };
 
             if let GlobalId::Term(_, term) = id
@@ -522,7 +506,6 @@ where
     let mut values = Arena::new();
     let mut scratch = Scratch::default();
     let mut captures = Vec::new();
-    let mut detached = FxHashSet::default();
 
     while let Some(mut entry) = pending.pop() {
         let PendingExpression { id, position, .. } = entry;
@@ -546,7 +529,6 @@ where
                     definitions: &mut definitions,
                     values: &mut values,
                     scratch: &mut scratch,
-                    detached: &detached,
                     candidate: Candidate { next: context.next_local, ..Candidate::default() },
                     strategy,
                     expansion,
@@ -557,9 +539,7 @@ where
                     call_origin: None,
                 };
 
-                evaluator.candidate.normal = evaluator.normal_form(&entry).filter(|&value| {
-                    entry.site != Site::Callee || evaluator.preserves_receiver(id, value)
-                });
+                evaluator.candidate.normal = evaluator.normal_form(&entry);
                 evaluator.candidate
             });
 
@@ -568,7 +548,6 @@ where
             }
 
             let Some(normal) = candidate.normal else { break };
-            detached.extend(candidate.detached);
             context.next_local = candidate.next;
 
             let origin = context.storage[id].origin;
@@ -592,11 +571,6 @@ where
             ExpressionKind::Let { recursive: true, body, .. } => Some(*body),
             _ => None,
         };
-        let callee = match kind {
-            ExpressionKind::Application { function, .. }
-            | ExpressionKind::UncurriedApplication { function, .. } => Some(*function),
-            _ => None,
-        };
 
         for_each_evaluated_child(kind, position, |child, evaluation| {
             let original = (child.into_raw().into_u32() as usize) < original_count;
@@ -607,7 +581,7 @@ where
                 position: evaluation.effect_position,
                 recursive_worker: entry.recursive_worker
                     || recursive_binding.is_some_and(|body| child != body),
-                site: if callee == Some(child) { Site::Callee } else { Site::Nested },
+                declaration: false,
             });
         });
     }

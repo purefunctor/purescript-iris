@@ -1,15 +1,10 @@
 import * as Iris_Effect_Environment from "../Iris.Effect.Environment/index.js";
 import { insertKey as Iris_Effect_Environment_insertKey } from "../Iris.Effect.Environment/foreign.js";
 export function read(hasBundleTagABundleDict) {
-  return (env) => {
-    const getService = hasBundleTagABundleDict.service1.getService;
-    const $field = getService(env);
-    const getService$1 = hasBundleTagABundleDict.service2.getService;
-    return {
-      tag: $field,
-      clock: getService$1(env)
-    };
-  };
+  return (env) => ({
+    tag: hasBundleTagABundleDict.service1.getService(env),
+    clock: hasBundleTagABundleDict.service2.getService(env)
+  });
 }
 export function reordered(hasBundleClockTagIntDict) {
   return (env) => {

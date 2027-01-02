@@ -10,7 +10,7 @@ use rustc_hash::FxHashSet;
 use crate::normalize::worker::tail_worker;
 use crate::normalize::{
     Candidate, Environment, Evaluator, Lambda, LocalBinding, Observations, PendingExpression,
-    Progress, Site, Strategy, Value, ValueId, file, result, unnamed,
+    Progress, Strategy, Value, ValueId, file, result, unnamed,
 };
 
 const MATCH_LIMIT: usize = 24;
@@ -201,10 +201,7 @@ where
             self.candidate.observed.formed_loop = worker.is_some();
         }
 
-        if entry.site == Site::Declaration
-            && entry.round == 0
-            && self.specialized_match(id, normal, &score)
-        {
+        if entry.declaration && entry.round == 0 && self.specialized_match(id, normal, &score) {
             self.preserve_initializers(id, &score.globals)?;
             return Some(normal);
         }

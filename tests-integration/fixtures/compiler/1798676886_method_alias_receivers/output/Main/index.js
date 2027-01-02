@@ -1,5 +1,6 @@
 import * as Methods from "../Methods/index.js";
 import * as Other from "../Other/index.js";
+import { privateInspect as Methods_privateInspect } from "../Methods/foreign.js";
 export function direct(x) {
   return Methods.inspect(x);
 }
@@ -10,7 +11,7 @@ export function increment(x) {
   return x + (1 | 0) | 0;
 }
 export function hidden(x) {
-  return Methods.hiddenAlias(x);
+  return Methods_privateInspect(x);
 }
 export function external(x) {
   return Other.inspect(x);
@@ -19,6 +20,7 @@ export function ordinary(x) {
   return Other.inspect(x);
 }
 export function caseArgument(x) {
+  const $function = Methods.inspect;
   let $result;
   $case: {
     if (x === (0 | 0)) {
@@ -28,7 +30,7 @@ export function caseArgument(x) {
     $result = x + (2 | 0) | 0;
     break $case;
   }
-  return Methods.inspect($result);
+  return $function($result);
 }
 export function step(n) {
   return /* @__PURE__ */ Math.imul(n, 3 | 0);
@@ -53,7 +55,7 @@ export function passedImport(n) {
 }
 export function selectedFrom(record) {
   return (n) => {
-    return Methods.select(record)(n);
+    return record.step(n);
   };
 }
 export const local = Methods.inspectAlias;

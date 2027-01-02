@@ -23,10 +23,7 @@ source: tests-integration/src/fixtures.rs
 
 @export direct = \f%3:Heap -> ({} { x = 11, run = f%3:Heap }).run 4
 
-@export detached = \f%5:Heap ->
-  let
-    run%78:Heap = ({} { x = 11, run = f%5:Heap }).run
-  in run%78:Heap 4
+@export detached = \f%5:Heap -> ({} { x = 11, run = f%5:Heap }).run 4
 
 @export options = \n%6:Unboxed(Int) -> {} { port = integer.add n%6:Unboxed(Int) 1, secure = true }
 

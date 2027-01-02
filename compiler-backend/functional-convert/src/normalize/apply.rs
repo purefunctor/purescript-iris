@@ -4,7 +4,6 @@ use functional::tree::{
     BinaryOperator, ExpressionKind, Global, Origin, Parameter, PatternKind, Representation, Storage,
 };
 
-use crate::normalize::receiver::{Receiver, is_record_projection};
 use crate::normalize::{
     Environment, Evaluator, InlineHint, KnownTerm, Lambda, LocalBinding, Strategy, Value, ValueId,
     file, known,
@@ -116,6 +115,7 @@ where
         if let PatternKind::Variable(parameter) = binder {
             let name = &parameter.name;
             let representation = parameter.representation;
+
             if matches!(body, ExpressionKind::UncurriedAbstraction { .. })
                 && matches!(self.values[known(self.values, value)], Value::Construct { .. })
             {
@@ -234,6 +234,38 @@ where
         Some(self.values.alloc(spine.residual(function, self.call_origin)))
     }
 
+    pub fn stable_adapter(&self, value: ValueId) -> Option<(ValueId, usize, bool)> {
+        let Value::Call { function, arguments, uncurried: false, .. } = &self.values[value] else {
+            return None;
+        };
+        let Value::Global { global } = &self.values[*function] else { return None };
+        let (arity, uncurried) = self.known_term(global)?.function_adapter()?;
+        let [callback] = arguments.as_slice() else { return None };
+
+        match &self.values[*callback] {
+            Value::Local { .. } => {}
+            Value::Saved { original, .. }
+                if matches!(&self.values[*original], Value::Local { .. }) => {}
+            Value::Saved { inner, .. } => {
+                let Value::Closure { patterns, offset: 0, kind: Lambda::Curried, .. } =
+                    &self.values[*inner]
+                else {
+                    return None;
+                };
+
+                if patterns.len() < arity {
+                    return None;
+                }
+            }
+            Value::Call { .. } => {
+                self.stable_adapter(*callback)?;
+            }
+            _ => return None,
+        }
+
+        Some((*callback, arity, uncurried))
+    }
+
     fn apply_adapter(&mut self, function: ValueId, spine: Spine<'_>) -> Option<ValueId> {
         if !spine.uncurried
             && let Value::Call { function: runner, arguments, uncurried: false, .. } =
@@ -264,7 +296,6 @@ where
 
         let spine = Spine { arguments: &arguments, uncurried: !uncurried, synthetic: false };
         let result = self.apply(callback, spine)?;
-        self.detach_callback(callback);
         let result = self.wrap(lets, result);
         Some(self.reduce(result))
     }
@@ -360,14 +391,12 @@ where
             Value::Let { binding, body } | Value::Recursive { binding, body } => {
                 let recursive = matches!(self.values[function], Value::Recursive { .. });
                 let binding = binding.clone();
-                let projection = is_record_projection(self.values, *body);
                 let body = self.apply(*body, spine)?;
                 if recursive {
                     return Some(self.values.alloc(Value::Recursive { binding, body }));
                 }
 
-                let result = self.values.alloc(Value::Let { binding, body });
-                return Some(if projection { self.reduce(result) } else { result });
+                return Some(self.values.alloc(Value::Let { binding, body }));
             }
             Value::Global { global } => {
                 return self.apply_global(function, global.clone(), spine);
@@ -445,10 +474,6 @@ where
         let result = if remaining.is_empty() {
             value
         } else {
-            if is_record_projection(self.values, value) || self.adapts_record_field(value) {
-                return None;
-            }
-
             self.apply(value, Spine { arguments: remaining, uncurried: false, synthetic })?
         };
 
@@ -521,15 +546,7 @@ where
 
         let value = self.unfold(&global, arguments.len())?;
         match &self.values[value] {
-            Value::Global { global: target } => {
-                if self.is_qualified(function) {
-                    if self.changes_receiver(target.id, Receiver::Namespace(file(global.id))) {
-                        return None;
-                    }
-
-                    self.candidate.qualified.push(value);
-                }
-
+            Value::Global { .. } => {
                 let call = self.apply(value, spine)?;
                 Some(self.reduce(call))
             }

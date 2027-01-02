@@ -53,12 +53,10 @@ export function detached(make) {
 }
 export function relayed(row) {
   const field = row.bias;
-  const result = row.run;
-  return result(7 | 0);
+  return row.run(7 | 0);
 }
 export function aliased(row) {
-  const result = row.run;
-  return result(7 | 0);
+  return row.run(7 | 0);
 }
 export function direct(row) {
   const field = row.bias;

@@ -78,6 +78,7 @@ function describe(section206) {
 }
 export function run(report) {
   const $action = Iris_Effect_Eff.launch({ onUncaught: (error) => report("uncaught " + error) })(((report$1) => {
+    const $function = Iris_Effect_Eff.fork;
     const effArgument$1 = sleep(report$1, 1e3 | 0);
     const effArgument$2 = say(report$1, "woke");
     const $result = (environment) => {
@@ -99,7 +100,7 @@ export function run(report) {
         }
       };
     };
-    const effArgument = Iris_Effect_Eff.fork($result);
+    const effArgument = $function($result);
     return (environment$1) => {
       return {
         tag: "Run",

@@ -94,7 +94,6 @@ where
 
                 let function =
                     self.strict(*function, "modify", Representation::Heap, origin, &mut lets)?;
-                self.detach_callback(function);
                 self.apply(function, Spine::curried(&[current]))?
             }
             (KnownTerm::RecordBuilderUnsafeDelete, [])

@@ -251,7 +251,6 @@ where
         | Value::Building { .. }
         | Value::Saved { .. }
         | Value::Method { .. }
-        | Value::DirectProjection { .. }
         | Value::Getter { .. }
         | Value::Reflect { .. }
         | Value::Primitive { .. } => {

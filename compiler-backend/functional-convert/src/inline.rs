@@ -5,9 +5,7 @@ use std::collections::hash_map::Entry;
 use std::sync::Arc;
 
 use files::FileId;
-use functional::optimize::{
-    ExpressionVisitation, call, for_each_expression_child, local_uses, reachable_expressions,
-};
+use functional::optimize::{call, for_each_expression_child, local_uses, reachable_expressions};
 use functional::tree::{
     Declaration, DeclarationKind, Expression, ExpressionId, ExpressionKind, Field, FieldIdentity,
     Global, GlobalId, InlineBody, InlineHint, InlineSummary, InstanceIdentity, Literal,
@@ -490,17 +488,6 @@ where
     let mut groups = FxHashMap::<(Global, Vec<Argument>), Vec<ExpressionId>>::default();
 
     let reachable = reachable_expressions(&context.storage, value_roots(declarations));
-    let mut callees = ExpressionVisitation::default();
-    callees.reset();
-
-    for id in reachable.iter() {
-        if let ExpressionKind::Application { function, .. }
-        | ExpressionKind::UncurriedApplication { function, .. } = context.storage[id].kind
-        {
-            callees.insert(&context.storage, function);
-        }
-    }
-
     for id in reachable.iter() {
         let storage = &context.storage;
         if let ExpressionKind::Global { global } | ExpressionKind::Constructor { global } =
@@ -562,7 +549,6 @@ where
 
         let kind = match &summary.body {
             InlineBody::Curried => continue,
-            InlineBody::Identity | InlineBody::Selector(_) if callees.contains(&id) => continue,
             InlineBody::Identity => {
                 let &[value] = arguments.as_ref() else { continue };
                 context.storage.replace_expression(id, value);

@@ -112,6 +112,7 @@ function killed(report, label, body) {
 }
 export function run(report) {
   const $action = Iris_Effect_Eff.launch({ onUncaught: (error) => report("uncaught " + error) })(((report$1) => {
+    const $function = Iris_Effect_Eff.bracket;
     const effArgument$1 = sleep(report$1, "acquire", 10 | 0);
     const effArgument$2 = say(report$1, "acquired");
     const $result = (environment) => {
@@ -133,7 +134,7 @@ export function run(report) {
         }
       };
     };
-    const effArgument = killed(report$1, "during acquire", Iris_Effect_Eff.bracket($result)(($unit) => say(report$1, "released"))(($unit$1) => say(report$1, "used")));
+    const effArgument = killed(report$1, "during acquire", $function($result)(($unit) => say(report$1, "released"))(($unit$1) => say(report$1, "used")));
     return (environment$1) => {
       return {
         tag: "Run",

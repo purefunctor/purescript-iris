@@ -23,8 +23,7 @@ export function repeatStep(stepADict) {
               return $currentArgument1;
             } else {
               $argument0 = $currentArgument0 - (1 | 0) | 0;
-              const step$1 = stepADict.step;
-              $argument1 = step$1($currentArgument1);
+              $argument1 = stepADict.step($currentArgument1);
               continue;
             }
           }
@@ -52,8 +51,7 @@ export function reduce(stepADict) {
             return () => {
               const next = $action();
               const $tailArgument = $currentArgument1 - (1 | 0) | 0;
-              const combine$1 = $currentArgument0.combine;
-              const $tailArgument$1 = combine$1($currentArgument2, next);
+              const $tailArgument$1 = $currentArgument0.combine($currentArgument2, next);
               return [
                 true,
                 0,
@@ -79,15 +77,13 @@ export function reduce(stepADict) {
           const $currentArgument1$1 = $argument1$1;
           const $currentArgument2$1 = $argument2$1;
           if ($currentArgument1$1 <= (0 | 0)) {
-            const finish$1 = $currentArgument0$1.finish;
-            return finish$1();
+            return $currentArgument0$1.finish();
           } else {
             const $action$1 = $currentArgument0$1.finish;
             const next$1 = $action$1();
             $argument0$1 = $currentArgument0$1;
             $argument1$1 = $currentArgument1$1 - (1 | 0) | 0;
-            const combine$2 = $currentArgument0$1.combine;
-            $argument2$1 = combine$2($currentArgument2$1, next$1);
+            $argument2$1 = $currentArgument0$1.combine($currentArgument2$1, next$1);
             continue;
           }
         }
@@ -110,8 +106,7 @@ export function sumCopies(semiringADict) {
                 return $currentArgument1;
               } else {
                 $argument0 = $currentArgument0 - (1 | 0) | 0;
-                const add = semiringADict.add;
-                $argument1 = add($currentArgument1)(amount);
+                $argument1 = semiringADict.add($currentArgument1)(amount);
                 continue;
               }
             }

@@ -11,8 +11,7 @@ function record(hasMetricsServicesDict) {
     return {
       tag: "Run",
       _1: () => {
-        const getService = hasMetricsServicesDict.getService;
-        const lookups = getService(environment);
+        const lookups = hasMetricsServicesDict.getService(environment);
         const effArgument = () => {
           const section123 = lookups.value;
           const $value = section123 + (1 | 0) | 0;
@@ -34,8 +33,7 @@ function lookup(hasPoolServicesDict) {
       return {
         tag: "Run",
         _1: () => {
-          const getService = hasPoolServicesDict.getService;
-          const name = getService(environment);
+          const name = hasPoolServicesDict.getService(environment);
           const $result = name + ("#" + Data_Show_showIntImpl(bookId));
           return {
             tag: "Pure",

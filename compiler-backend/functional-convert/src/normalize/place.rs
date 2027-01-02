@@ -1,15 +1,7 @@
 use functional::tree::{BinaryOperator, ExpressionKind};
 
 use crate::normalize::policy::Cost;
-use crate::normalize::receiver::is_record_projection;
 use crate::normalize::{Evaluator, LocalBinding, Value, ValueId, file};
-
-enum Placement {
-    Substitute(ValueId),
-    Detach(ValueId),
-    Keep,
-    Projection,
-}
 
 impl<Q> Evaluator<'_, '_, Q>
 where
@@ -28,11 +20,9 @@ where
         }
 
         let start = score.structure;
-        let callee = self.can_substitute_callee(binding.value);
-        let body = if let Some((callback, ..)) = self.stable_adapter(binding.value) {
+        let body = if self.stable_adapter(binding.value).is_some() {
             let body = self.quote(body, score, depth)?;
             if self.scratch.uses.get(&local) == Some(&0) {
-                self.detach_callback(callback);
                 return Some(body);
             }
 
@@ -43,14 +33,9 @@ where
             self.quote(body, score, depth)?
         };
 
-        let callee = callee && !self.candidate.detached.contains(&local);
-        let placement = if self.scratch.uses.get(&local) == Some(&1) {
-            self.walk(&binding, body, callee, score.structure - start <= 32)
-        } else {
-            Placement::Keep
-        };
-
-        if let Placement::Substitute(hole) = placement {
+        if self.scratch.uses.get(&local) == Some(&1)
+            && let Some(hole) = self.walk(&binding, body, score.structure - start <= 32)
+        {
             score.structure -= 1;
             if hole == body {
                 return Some(binding.value);
@@ -60,56 +45,24 @@ where
             return Some(body);
         }
 
-        if !callee {
-            self.candidate.detached.push(local);
-        }
-
-        score.structure += if matches!(placement, Placement::Projection) { 1 } else { 4 };
-        if let Placement::Detach(call) = placement {
-            let inner = self.values.alloc(self.values[call].clone());
-            self.values[call] = Value::Let { binding, body: inner };
-            return Some(body);
-        }
-
+        score.structure += 4;
         Some(self.values.alloc(Value::Let { binding, body }))
     }
 
-    fn walk(
-        &self,
-        binding: &LocalBinding,
-        mut position: ValueId,
-        callee: bool,
-        small: bool,
-    ) -> Placement {
+    fn walk(&self, binding: &LocalBinding, mut position: ValueId, small: bool) -> Option<ValueId> {
         let bound = |id: &ValueId| self.values[*id].is_local(binding.parameter.id);
         let demanded = |id: &&ValueId| !self.stable_except(**id, Some(binding.parameter.id));
-        let original = |id: ValueId| match self.values[id] {
-            Value::Original { expression } => Some(&self.context.storage[expression].kind),
-            _ => None,
-        };
-        let effect = |id| {
-            matches!(self.values[id], Value::EffectCall { .. } | Value::Bind { .. })
-                || matches!(original(id), Some(ExpressionKind::Effect { .. }))
+        let effect = |id: ValueId| match self.values[id] {
+            Value::EffectCall { .. } | Value::Bind { .. } => true,
+            Value::Original { expression } => {
+                matches!(self.context.storage[expression].kind, ExpressionKind::Effect { .. })
+            }
+            _ => false,
         };
 
-        let mut argument = false;
         while !bound(&position) {
-            let next = match &self.values[position] {
-                Value::Call { function, uncurried, .. }
-                    if bound(function) && (*uncurried || !callee) =>
-                {
-                    if argument && !callee {
-                        return Placement::Detach(position);
-                    }
-                    if is_record_projection(self.values, binding.value)
-                        || matches!(original(binding.value), Some(ExpressionKind::Project { .. }))
-                    {
-                        return Placement::Projection;
-                    }
-                    return Placement::Keep;
-                }
+            position = *match &self.values[position] {
                 Value::Call { function, arguments, uncurried, .. } => {
-                    argument = self.stable(*function);
                     let count = if *uncurried { arguments.len() } else { 1 };
                     std::iter::once(function).chain(arguments.iter().take(count)).find(demanded)
                 }
@@ -140,11 +93,9 @@ where
                 }
                 Value::Case { scrutinees, .. } => scrutinees.iter().find(demanded),
                 aggregate => aggregate.elements().and_then(|mut elements| elements.find(demanded)),
-            };
-            let Some(next) = next else { return Placement::Keep };
-            position = *next;
+            }?;
         }
 
-        Placement::Substitute(position)
+        Some(position)
     }
 }

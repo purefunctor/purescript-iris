@@ -9,10 +9,7 @@ inductive Ty where
   deriving DecidableEq
 
 abbrev Local := Ty × Nat
-
-structure Operation where
-  name : Nat
-  method : Bool
+abbrev Operation := Nat
 
 inductive Tm : Ty → Type where
   | var {τ} (id : Nat) : Tm τ
@@ -32,7 +29,7 @@ inductive Tm : Ty → Type where
 @[reducible] def Ty.denote (M : Type → Type) : Ty → Type
   | .int => Int
   | .bool => Bool
-  | .arr α β => Bool → α.denote M → M (β.denote M)
+  | .arr α β => α.denote M → M (β.denote M)
   | .pair α β => α.denote M × β.denote M
   | .act τ => M (τ.denote M)
 
@@ -44,20 +41,16 @@ abbrev Env (M : Type → Type) := (x : Local) → x.1.denote M
 def Env.set {M} (ρ : Env M) (x : Local) (v : x.1.denote M) : Env M :=
   fun y => if h : x = y then h ▸ v else ρ y
 
-def Tm.method {τ} : Tm τ → Bool
-  | .op o _ => o.method
-  | _ => false
-
 def eval {M : Type → Type} [Monad M] (w : World M) {τ : Ty} (ρ : Env M) :
     Tm τ → M (τ.denote M)
   | .var id => pure (ρ (τ, id))
   | .int n => pure n
   | .bool b => pure b
-  | .lam (α := α) x b => pure fun _ v => eval w (ρ.set (α, x) v) b
+  | .lam (α := α) x b => pure fun v => eval w (ρ.set (α, x) v) b
   | .app f a => do
     let g ← eval w ρ f
     let v ← eval w ρ a
-    g f.method v
+    g v
   | .letE (α := α) x r b => do
     let v ← eval w ρ r
     eval w (ρ.set (α, x) v) b
@@ -115,18 +108,12 @@ def Tm.binders {τ : Ty} : Tm τ → List Local
   | .bind (α := α) x a b => (α, x) :: (a.binders ++ b.binders)
   | .run a => a.binders
 
-def Tm.local? {τ : Ty} : Tm τ → Option Local
-  | .var id => some (τ, id)
-  | _ => none
-
 def subst (x : Local) (r : Tm x.1) {τ : Ty} : Tm τ → Tm τ
   | .var id => if h : x = (τ, id) then (show x.1 = τ from congrArg Prod.fst h) ▸ r else .var id
   | .int n => .int n
   | .bool b => .bool b
   | .lam y b => .lam y (subst x r b)
-  | .app f a =>
-    if f.local? = some x ∧ r.method = true then .letE x.2 r (.app f a)
-    else .app (subst x r f) (subst x r a)
+  | .app f a => .app (subst x r f) (subst x r a)
   | .letE y v b => .letE y (subst x r v) (subst x r b)
   | .add a b => .add (subst x r a) (subst x r b)
   | .pair a b => .pair (subst x r a) (subst x r b)
@@ -169,9 +156,7 @@ def quote {τ : Ty} : Tm τ → Tm τ
   | .int n => .int n
   | .bool b => .bool b
   | .lam x b => .lam x (quote b)
-  | .app f a =>
-    let g := quote f
-    .app (if g.method = f.method then g else f) (quote a)
+  | .app f a => .app (quote f) (quote a)
   | .letE (α := α) x r b => place (α, x) (quote r) (quote b)
   | .add a b => .add (quote a) (quote b)
   | .pair a b => .pair (quote a) (quote b)
@@ -225,7 +210,7 @@ theorem eval_agree {τ : Ty} (t : Tm τ) : ∀ {ρ σ : Env M},
     intro ρ σ h
     simp only [eval]
     congr 1
-    funext _ v
+    funext v
     exact ih (Env.set_agree h)
   | app f a ihf iha | add f a ihf iha | pair f a ihf iha =>
     intro ρ σ h
@@ -263,32 +248,7 @@ theorem walk_locals {τ : Ty} (t : Tm τ) {x : Local} :
 
 theorem subst_absent (x : Local) (r : Tm x.1) {τ : Ty} (t : Tm τ) :
     x ∉ t.locals → subst x r t = t := by
-  induction t with
-  | var id => intro h; simp_all [subst, Tm.locals]
-  | app f a ihf iha =>
-    intro h
-    simp only [Tm.locals, List.mem_append, not_or] at h
-    have : f.local? ≠ some x := by
-      intro e
-      cases f <;> simp_all [Tm.local?, Tm.locals]
-    simp [subst, this, ihf h.1, iha h.2]
-  | _ => intro h; simp_all [subst, Tm.locals]
-
-theorem subst_method (x : Local) (r : Tm x.1) {τ : Ty} (t : Tm τ)
-    (h : ¬(t.local? = some x ∧ r.method = true)) : (subst x r t).method = t.method := by
-  cases t with
-  | var id =>
-    unfold subst
-    split
-    · next e =>
-      obtain ⟨α, x⟩ := x
-      cases e
-      simpa [Tm.local?, Tm.method] using h
-    · rfl
-  | app f a =>
-    unfold subst
-    split <;> rfl
-  | _ => rfl
+  induction t <;> intro h <;> simp_all [subst, Tm.locals]
 
 section Placement
 
@@ -344,16 +304,7 @@ theorem subst_front (x : Local) (r : Tm x.1) {τ : Ty} (t : Tm τ) : Moves w x r
     cases hole
     simp [subst, eval, Env.set_same]
   | int | bool | lam => intro ρ _ hole; simp [walk] at hole
-  | app f a ihf iha =>
-    intro ρ count hole apart
-    unfold subst
-    split
-    · rfl
-    · next h =>
-      simp only [walk, Bool.or_eq_true, Bool.and_eq_true] at hole
-      simp only [eval, subst_method x r f h]
-      exact move_sequence w x r f a ihf iha ρ count hole apart fun g v => g f.method v
-  | add a b iha ihb | pair a b iha ihb =>
+  | app a b iha ihb | add a b iha ihb | pair a b iha ihb =>
     intro ρ count hole apart
     simp only [walk, Bool.or_eq_true, Bool.and_eq_true] at hole
     exact move_sequence w x r a b iha ihb ρ count hole apart _
@@ -406,10 +357,9 @@ theorem instantiate_sound (x : Local) (r : Tm x.1) {τ : Ty} (b : Tm τ) (ρ : E
   simp [eval]
 
 theorem apply_let_sound (x : Local) (r : Tm x.1) {α β : Ty} (f : Tm (.arr α β)) (a : Tm α)
-    (ρ : Env M) (fresh : x ∉ a.locals) (detached : f.method = false) :
+    (ρ : Env M) (fresh : x ∉ a.locals) :
     eval w ρ (.app (.letE x.2 r f) a) = eval w ρ (.letE x.2 r (.app f a)) := by
-  simp only [eval, bind_assoc, detached, eval_set w a ρ _ fresh]
-  rfl
+  simp only [eval, bind_assoc, eval_set w a ρ _ fresh]
 
 def lets {τ : Ty} : List ((x : Local) × Tm x.1) → Tm τ → Tm τ
   | [], t => t
@@ -440,18 +390,12 @@ theorem split_pair_sound (ps : List ((x : Local) × Tm x.1)) {α β τ : Ty} (l 
 
 theorem quote_sound {τ : Ty} (t : Tm τ) : ∀ ρ : Env M, eval w ρ (quote t) = eval w ρ t := by
   induction t with
-  | app f a ihf iha =>
-    intro ρ
-    simp only [quote, eval, iha]
-    split
-    · next h => simp only [ihf, h]
-    · rfl
   | letE x r b ihr ihb => simp only [quote, place_sound, eval, ihr, ihb, implies_true]
   | _ => intros; simp_all [quote, eval]
 
 end Placement
 
-abbrev Traced := ExceptT Nat (StateM (List (Nat × Bool)))
+abbrev Traced := ExceptT Nat (StateM (List Nat))
 
 def observe {τ : Ty} (w : World Traced) (ρ : Env Traced) (t : Tm τ) :=
   ((eval w ρ t).run []).run
@@ -462,9 +406,9 @@ theorem quote_observe {τ : Ty} (w : World Traced) (ρ : Env Traced) (t : Tm τ)
 
 namespace Example
 
-abbrev call (n : Nat) (a : Tm .int) : Tm .int := .op ⟨n, false⟩ a
-abbrev fail (a : Tm .int) : Tm .int := .op ⟨9, false⟩ a
-abbrev method (a : Tm .int) : Tm (.arr .int .int) := .op ⟨8, true⟩ a
+abbrev call (n : Nat) (a : Tm .int) : Tm .int := .op n a
+abbrev fail (a : Tm .int) : Tm .int := call 9 a
+abbrev callback (a : Tm .int) : Tm (.arr .int .int) := .op 8 a
 abbrev x : Tm .int := .var 0
 abbrev y : Tm .int := .var 1
 abbrev f : Tm (.arr .int .int) := .var 2
@@ -473,19 +417,19 @@ abbrev g : Tm (.arr .int (.arr .int .int)) := .var 3
 def default : (τ : Ty) → τ.denote Traced
   | .int => (0 : Int)
   | .bool => true
-  | .arr _ β => fun receiver _ => do
-    modify (· ++ [(100, receiver)])
+  | .arr _ β => fun _ => do
+    modify (· ++ [100])
     pure (default β)
   | .pair α β => (default α, default β)
   | .act τ => pure (default τ)
 
 def world : World Traced := fun o _ β _ => do
-  modify (· ++ [(o.name, false)])
-  if o.name = 9 then throw 9 else pure (default β)
+  modify (· ++ [o])
+  if o = 9 then throw 9 else pure (default β)
 
 def env : Env Traced := fun x => default x.1
 
-def trace {τ : Ty} (t : Tm τ) : List (Nat × Bool) := (observe world env t).2
+def trace {τ : Ty} (t : Tm τ) : List Nat := (observe world env t).2
 
 example : quote (.letE 0 (call 1 (.int 5)) (.letE 1 (call 2 (.int 9)) (.pair x y))) =
     .pair (call 1 (.int 5)) (call 2 (.int 9)) := rfl
@@ -502,14 +446,14 @@ example : quote (.letE 0 (call 1 (.int 5)) (.app (.app g (.int 1)) x)) =
 example : quote (.letE 0 (call 1 (.int 5)) (.app (.app g x) (.int 1))) =
     .app (.app g (call 1 (.int 5))) (.int 1) := rfl
 
-example : quote (.letE 2 (method (.int 5)) (.app f (.int 1))) =
-    .letE 2 (method (.int 5)) (.app f (.int 1)) := rfl
+example : quote (.letE 2 (callback (.int 5)) (.app f (.int 1))) =
+    .app (callback (.int 5)) (.int 1) := rfl
 
-example : quote (.app f (.letE 2 (method (.int 5)) (.add (.app f (.int 1)) (.int 3)))) =
-    .app f (.add (.letE 2 (method (.int 5)) (.app f (.int 1))) (.int 3)) := rfl
+example : quote (.app f (.letE 2 (callback (.int 5)) (.add (.app f (.int 1)) (.int 3)))) =
+    .app f (.add (.app (callback (.int 5)) (.int 1)) (.int 3)) := rfl
 
-example : quote (.app (.letE 2 (method (.int 5)) f) (.int 1)) =
-    .app (.letE 2 (method (.int 5)) f) (.int 1) := rfl
+example : quote (.app (.letE 2 (callback (.int 5)) f) (.int 1)) =
+    .app (callback (.int 5)) (.int 1) := rfl
 
 example : quote (.letE 0 (fail (.int 5)) (.lam (α := .int) 1 x)) =
     .letE 0 (fail (.int 5)) (.lam 1 x) := rfl
@@ -523,8 +467,8 @@ example : quote (.letE 0 (.add y (.int 1)) (.pair x (.lam (α := .int) 4 x))) =
 example : trace (.letE 0 (call 1 y) (.letE 4 (fail x) (.letE 5 (call 2 x) (.int 1)))) ≠
     trace (.letE 0 (call 1 y) (.int 1)) := by decide
 
-example : trace (.letE 0 (call 1 y) (.letE 2 (method x) (.letE 5 (call 2 x) (.app f y)))) ≠
-    trace (.letE 0 (call 1 y) (.letE 5 (call 2 x) (.app (method x) y))) := by decide
+example : trace (.letE 0 (call 1 y) (.letE 2 (callback x) (.letE 5 (call 2 x) (.app f y)))) ≠
+    trace (.letE 0 (call 1 y) (.letE 5 (call 2 x) (.app (callback x) y))) := by decide
 
 def differs (x : Local) (r : Tm x.1) {τ : Ty} (b : Tm τ) : Prop :=
   trace (subst x r b) ≠ trace (.letE x.2 r b)
@@ -540,12 +484,12 @@ example : differs (.int, 0) (call 1 y) (.ite (.bool false) x y) := by decide
 example : differs (.int, 0) (call 1 y) (.app (.app g y) x) := by decide
 example : differs (.int, 0) (fail y) (.pair (call 2 y) x) := by decide
 example : differs (.int, 0) (call 1 y)
-    (.bind (α := .int) (β := .int) 4 (.effect ⟨2, false⟩ y) (.effect ⟨3, false⟩ x)) := by decide
+    (.bind (α := .int) (β := .int) 4 (.effect 2 y) (.effect 3 x)) := by decide
 
-example : trace (.app (method y) y) ≠ trace (.letE 2 (method y) (.app f y)) := by decide
+example : trace (.app (callback y) y) = trace (.letE 2 (callback y) (.app f y)) := by decide
 
-example : trace (.app (.letE 0 (call 1 y) (method x)) y) ≠
-    trace (.letE 0 (call 1 y) (.app (method x) y)) := by decide
+example : trace (.app (.letE 0 (call 1 y) (callback x)) y) =
+    trace (.letE 0 (call 1 y) (.app (callback x) y)) := by decide
 
 end Example
 

@@ -15,12 +15,10 @@ export function applyField(r) {
   return Data_Function_Uncurried.mkFn2(r.call)(5 | 0, 2 | 0);
 }
 export function applyArgument(r) {
-  const callback = r.call;
-  return callback(5 | 0)(2 | 0);
+  return r.call(5 | 0)(2 | 0);
 }
 export function applyLocal(make) {
-  const callback = make(4 | 0).call;
-  return callback(5 | 0)(2 | 0);
+  return make(4 | 0).call(5 | 0)(2 | 0);
 }
 export function applyCaptured(make) {
   const callback = make(4 | 0).call;
@@ -53,8 +51,7 @@ export function applyComputed(f) {
       const first = input(1 | 0);
       const $function = Data_Function_Uncurried.mkFn2(f);
       const unused = Data_Function_Uncurried.mkFn2(f);
-      const callback = r.call;
-      const $result = callback;
+      const $result = r.call;
       return $function(first, $result(6 | 0, 2 | 0));
     };
   };
@@ -62,14 +59,11 @@ export function applyComputed(f) {
 export function applyProjected(f) {
   return (r) => {
     const unused = r.call;
-    const callback = r.call;
-    const $result = callback(5 | 0, 2 | 0);
-    return f($result)(7 | 0);
+    return f(r.call(5 | 0, 2 | 0))(7 | 0);
   };
 }
 export function applyAdapted(r) {
-  const callback = Data_Function_Uncurried.runFn2(r.call);
-  return callback(5 | 0)(2 | 0);
+  return r.call(5 | 0, 2 | 0);
 }
 export function applyPartial(r) {
   return Data_Function_Uncurried.mkFn2((x) => Data_Function_Uncurried.runFn2(r.call)(x))(5 | 0, 2 | 0);
@@ -77,15 +71,13 @@ export function applyPartial(r) {
 export function applyReturned(f) {
   return (r) => {
     const unused = f(1 | 0)(2 | 0);
-    const $result = Data_Function_Uncurried.runFn2(r.call);
-    return $result(5 | 0)(2 | 0);
+    return r.call(5 | 0, 2 | 0);
   };
 }
 export function applyAlias(f) {
   return (r) => {
     const unused = f(1 | 0)(2 | 0);
-    const $result = Data_Function_Uncurried.runFn2(r.call);
-    return $result(5 | 0)(2 | 0);
+    return r.call(5 | 0, 2 | 0);
   };
 }
 export function parser(action) {

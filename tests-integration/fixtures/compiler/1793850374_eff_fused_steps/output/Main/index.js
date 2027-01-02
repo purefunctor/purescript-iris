@@ -9,8 +9,7 @@ function lowered(hasOffsetServicesDict) {
     return {
       tag: "Run",
       _1: () => {
-        const getService = hasOffsetServicesDict.getService;
-        const offset = getService(environment);
+        const offset = hasOffsetServicesDict.getService(environment);
         const effArgument = record(offset + (1 | 0) | 0);
         const first = effArgument();
         const effArgument$1 = record(first + (1 | 0) | 0);
@@ -60,6 +59,7 @@ const pause = /* @__PURE__ */ (() => {
   });
 })();
 export const runLowered = (() => {
+  const $function = Iris_Effect_Eff.run;
   const effArgument = Iris_Effect_Environment_insertKey("Main.Offset")(3 | 0)(Iris_Effect_Environment.none);
   const effArgument$1 = lowered({ getService: (environment) => environment["Main.Offset"] });
   const $result = (environment$1) => {
@@ -70,7 +70,7 @@ export const runLowered = (() => {
       }
     };
   };
-  return Iris_Effect_Eff.run($result);
+  return $function($result);
 })();
 export const runGeneric = (() => {
   return Iris_Effect_Eff.run(generic(Iris_Effect_Eff.monadEff)((composeArgument) => {

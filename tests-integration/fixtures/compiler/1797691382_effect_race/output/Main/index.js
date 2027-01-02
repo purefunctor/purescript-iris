@@ -33,6 +33,7 @@ export function run(action) {
 }
 export function pending(report) {
   return (label) => {
+    const $function = Iris_Effect_Eff.finally;
     const effArgument = Iris_Effect_Time.sleep(0 | 0);
     const effArgument$1 = report(label);
     const $result = (environment) => {
@@ -58,7 +59,7 @@ export function pending(report) {
         }
       };
     };
-    return Iris_Effect_Eff.finally($result)(Iris_Effect_Eff.async(($function) => {
+    return $function($result)(Iris_Effect_Eff.async(($function$1) => {
       const effArgument$2 = report("cancel " + label);
       const $result$1 = (environment$1) => {
         return {
@@ -100,6 +101,7 @@ export function interrupt(report) {
 }
 const $specialized_Data_Functor_voidRight_0 = /* @__PURE__ */ Data_Functor.voidRight(Iris_Effect_Eff.functorEff);
 export const defect = (() => {
+  const $function = Iris_Effect_Concurrent.race;
   const effArgument = Effect_Exception.throw("broken");
   const $result = (environment) => {
     return {
@@ -113,7 +115,7 @@ export const defect = (() => {
       }
     };
   };
-  return run(Iris_Effect_Concurrent.race($result)((environment$1) => ({
+  return run($function($result)((environment$1) => ({
     tag: "Pure",
     _1: "late"
   })));
@@ -139,6 +141,7 @@ export const losingDefect = (() => {
   return run($function($result));
 })();
 export const cleanupDefect = (() => {
+  const $function = Iris_Effect_Eff.finally;
   const effArgument = Effect_Exception.throw("cleanup");
   const $result = (environment) => {
     return {
@@ -152,7 +155,7 @@ export const cleanupDefect = (() => {
       }
     };
   };
-  const loser = Iris_Effect_Eff.finally($result)($specialized_Data_Functor_voidRight_0("late")(/* @__PURE__ */ Iris_Effect_Time.sleep(6e4 | 0)));
+  const loser = $function($result)($specialized_Data_Functor_voidRight_0("late")(/* @__PURE__ */ Iris_Effect_Time.sleep(6e4 | 0)));
   return run(Iris_Effect_Concurrent.race((environment$1) => ({
     tag: "Pure",
     _1: "first"

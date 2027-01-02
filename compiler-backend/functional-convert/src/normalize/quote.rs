@@ -56,8 +56,7 @@ where
                     synthetic: false,
                     origin,
                 };
-                let body = self.detach_call(call)?;
-                Some((parameter, self.values.alloc(body), 4))
+                Some((parameter, self.values.alloc(call), 4))
             }
             _ => None,
         }
@@ -103,9 +102,9 @@ where
             | Value::Getter { .. }
             | Value::Lambda { .. }
             | Value::LetPattern { .. } => return None,
-            Value::Method { member: inner, .. }
-            | Value::Saved { original: inner, .. }
-            | Value::DirectProjection { value: inner } => return self.quote(*inner, score, depth),
+            Value::Method { member: inner, .. } | Value::Saved { original: inner, .. } => {
+                return self.quote(*inner, score, depth);
+            }
             Value::Let { binding, body } => {
                 return self.place(binding.clone(), *body, score, depth);
             }
@@ -213,7 +212,6 @@ where
 
                 self.level += 1;
                 let body = self.apply(*function, Spine::curried(&[argument]))?;
-                self.detach_callback(*function);
                 let body = self.quote(body, score, depth)?;
                 self.level -= 1;
 
@@ -281,7 +279,6 @@ where
         };
 
         score.structure += size;
-        let normal = self.detach_call(normal)?;
         Some(self.values.alloc(normal))
     }
 }

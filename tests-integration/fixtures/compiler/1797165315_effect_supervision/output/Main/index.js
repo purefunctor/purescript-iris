@@ -57,6 +57,7 @@ function pending(report) {
 }
 export function nestedSupervision(report) {
   const $action = Iris_Effect_Eff.run(((outer, inner, between) => {
+    const $function = Iris_Effect_Eff.supervise;
     const effArgument = Iris_Effect_Eff.fork(worker(outer));
     const $result = (environment) => {
       return {
@@ -82,7 +83,7 @@ export function nestedSupervision(report) {
         }
       };
     };
-    return Iris_Effect_Eff.supervise($result);
+    return $function($result);
   })(mark(report, "outer"), mark(report, "inner"), mark(report, "between")))(reportExit(report));
   return () => {
     $action();
@@ -185,6 +186,7 @@ function scopedScenario(report, killParent, body) {
     const childRelease = { value: "Nothing" };
     const grandchildRelease = { value: "Nothing" };
     const program = ((first, second, body$1) => {
+      const $function = Iris_Effect_Eff.supervise;
       const effArgument = Iris_Effect_Eff.fork(worker(first));
       const $result = (environment) => {
         return {
@@ -210,7 +212,7 @@ function scopedScenario(report, killParent, body) {
           }
         };
       };
-      return Iris_Effect_Eff.supervise($result);
+      return $function($result);
     })(cleanupAwaitingRelease(report, childRelease), cleanupAwaitingRelease(report, grandchildRelease), body);
     const $action = Iris_Effect_Eff.run(program)(reportExit(report));
     const parent = $action();

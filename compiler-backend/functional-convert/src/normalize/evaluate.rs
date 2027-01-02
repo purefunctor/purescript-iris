@@ -5,16 +5,13 @@ use functional::optimize::call;
 use functional::tree::{
     ArrayElement, BinaryOperator, Binding, EffectExpression, ExpressionId, ExpressionKind, Field,
     Global, GlobalId, Guard, GuardedAlternative, Literal, LocalId, Origin, Parameter, PatternId,
-    PatternKind, RecordUpdate, Representation, Storage, SynthesizedEvidence, UnaryOperator,
+    RecordUpdate, Representation, Storage, SynthesizedEvidence, UnaryOperator,
 };
 
 use crate::normalize::apply::Spine;
-use crate::normalize::receiver::{
-    Receiver, direct_projection, direct_target, is_record_projection, substitutable_projection,
-};
 use crate::normalize::{
     Environment, Evaluator, InlineHint, KnownTerm, Lambda, LocalBinding, Strategy, Value, ValueId,
-    file, known, result,
+    file, known,
 };
 
 impl<Q> Evaluator<'_, '_, Q>
@@ -187,7 +184,7 @@ where
             ExpressionKind::Effect {
                 effect: EffectExpression::UncurriedApplication { function, arguments },
             } if !input => {
-                let function = self.callee(environment, *function)?;
+                let function = self.evaluate(environment, *function)?;
                 let arguments = self.sequence(environment, arguments)?;
                 Value::EffectCall {
                     function,
@@ -271,15 +268,7 @@ where
 
         self.match_pattern(storage, &mut inner.bindings, pattern, scrutinee).ok()?;
 
-        let mut body = self.evaluate(&inner, body)?;
-        if matches!(binder, PatternKind::Constructor { .. }) {
-            if is_record_projection(self.values, body) {
-                let representation = Representation::Uniform;
-                body = self.strict(body, "result", representation, origin, &mut lets)?;
-            }
-            self.detach_callback(result(self.values, body));
-        }
-
+        let body = self.evaluate(&inner, body)?;
         let result = self.wrap(lets, body);
         Some(self.reduce(result))
     }
@@ -421,26 +410,6 @@ where
         Some(value)
     }
 
-    fn callee(&mut self, environment: &Environment, head: ExpressionId) -> Option<ValueId> {
-        let function = self.evaluate(environment, head)?;
-        let storage = self.storage(environment.module.as_deref());
-
-        if let ExpressionKind::Global { global } = &storage[head].kind {
-            let source =
-                environment.module.as_ref().map_or(self.context.file_id, |module| module.file_id);
-            if file(global.id) != source {
-                self.candidate.qualified.push(function);
-            }
-        } else if let Value::Global { global } = &self.values[function]
-            && direct_projection(storage, head)
-            && self.changes_receiver(global.id, Receiver::Record)
-        {
-            return None;
-        }
-
-        Some(function)
-    }
-
     fn application(
         &mut self,
         environment: &Environment,
@@ -477,29 +446,11 @@ where
             return None;
         }
 
-        let function = self.callee(environment, head)?;
-        if self.adapts_record_field(function) {
-            let target = direct_target(storage, head)?;
-            if !matches!(storage[target].kind, ExpressionKind::Application { .. }) {
-                return None;
-            }
-        }
-
-        if is_record_projection(self.values, function) && !direct_projection(storage, head) {
-            return None;
-        }
-
-        let substitutes = matches!(storage[head].kind, ExpressionKind::Abstraction { .. });
+        let function = self.evaluate(environment, head)?;
         let mut arguments = [function; CAPACITY];
         let arguments = arguments.get_mut(start..)?;
         for (&argument, slot) in spine.get(start..)?.iter().zip(arguments.iter_mut()) {
-            let value = self.argument(environment, argument)?;
-            let direct = substitutes
-                && substitutable_projection(storage, argument)
-                && (is_record_projection(self.values, value)
-                    || matches!(&self.values[value], Value::Original { .. }));
-            *slot =
-                if direct { self.values.alloc(Value::DirectProjection { value }) } else { value };
+            *slot = self.argument(environment, argument)?;
         }
 
         let enclosing = self.call_origin;
@@ -627,11 +578,11 @@ where
         &mut self,
         environment: &Environment,
         binding: &Binding,
-        mut value: ValueId,
+        value: ValueId,
         lets: &mut Vec<LocalBinding>,
     ) -> Option<ValueId> {
         let storage = self.storage(environment.module.as_deref());
-        let Parameter { id, name, representation } = &binding.parameter;
+        let Parameter { name, representation, .. } = &binding.parameter;
         let origin = self.local_origin(environment, binding.origin);
 
         if let ExpressionKind::Global { global } = &storage[binding.expression].kind
@@ -640,21 +591,7 @@ where
             return self.capture(value, name, *representation, origin, lets);
         }
 
-        let detached = self.detached.contains(id);
-        if !environment.unfolded
-            && is_record_projection(self.values, value)
-            && !detached
-            && substitutable_projection(storage, binding.expression)
-        {
-            value = self.values.alloc(Value::DirectProjection { value });
-        }
-
-        let value = self.strict(value, name, *representation, origin, lets)?;
-        if !environment.unfolded && detached {
-            self.detach_callback(value);
-        }
-
-        Some(value)
+        self.strict(value, name, *representation, origin, lets)
     }
 
     fn argument(&mut self, environment: &Environment, id: ExpressionId) -> Option<ValueId> {

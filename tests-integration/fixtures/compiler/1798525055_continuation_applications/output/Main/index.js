@@ -20,18 +20,19 @@ export function skip(f) {
 }
 export function contains(s) {
   return (f) => {
-    return s.has((() => {
-      const composeArgument = f(1 | 0);
-      return /* @__PURE__ */ Math.imul(composeArgument, composeArgument);
-    })());
+    const $function = s.has;
+    const composeArgument = f(1 | 0);
+    const $result = /* @__PURE__ */ Math.imul(composeArgument, composeArgument);
+    return $function($result);
   };
 }
 export function send(r) {
   return (f) => {
-    return r.emit(f(2 | 0), (() => {
-      const composeArgument = f(3 | 0);
-      return composeArgument + composeArgument | 0;
-    })());
+    const $function = r.emit;
+    const $argument = f(2 | 0);
+    const composeArgument = f(3 | 0);
+    const $result = composeArgument + composeArgument | 0;
+    return $function($argument, $result);
   };
 }
 const bindContTIntIdentityDict = /* @__PURE__ */ Control_Monad_Cont_Trans.bindContT(Data_Identity.bindIdentity);

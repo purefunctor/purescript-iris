@@ -21,13 +21,10 @@ export function liftEffect(effect) {
   });
 }
 export function service(hasServiceServicesDict) {
-  return (environment) => {
-    const getService = hasServiceServicesDict.getService;
-    return {
-      tag: "Pure",
-      _1: getService(environment)
-    };
-  };
+  return (environment) => ({
+    tag: "Pure",
+    _1: hasServiceServicesDict.getService(environment)
+  });
 }
 export function provide(environment) {
   return (program) => {
@@ -48,8 +45,7 @@ export function within(hasServiceServicesDict) {
         return {
           tag: "Run",
           _1: () => {
-            const getService = hasServiceServicesDict.getService;
-            const mappedValue = getService(environment);
+            const mappedValue = hasServiceServicesDict.getService(environment);
             const environment$1 = effArgument(mappedValue);
             return action(environment$1);
           }
@@ -64,8 +60,7 @@ export function call(hasServiceServicesDict) {
       return {
         tag: "Run",
         _1: () => {
-          const getService = hasServiceServicesDict.getService;
-          const composeArgument = getService(environment);
+          const composeArgument = hasServiceServicesDict.getService(environment);
           return expand(operation(composeArgument))(environment);
         }
       };

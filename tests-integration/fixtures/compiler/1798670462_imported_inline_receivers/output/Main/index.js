@@ -12,9 +12,7 @@ export function viaAlias(x) {
   return Receiver.inspect(x);
 }
 export function viaPartial(x) {
-  const partial = Receiver.partial;
-  const $result = partial(x);
-  return $result + (1 | 0) | 0;
+  return Receiver.partial(x) + (1 | 0) | 0;
 }
 export function callback(x) {
   return Receiver.inspect(x);
@@ -23,9 +21,10 @@ export function nested(x) {
   return Receiver.inspect(Receiver.inspect(x));
 }
 export function uncurried(x) {
+  const $function = Receiver.difference;
   const n = Receiver.inspect(x);
   const $result = n + n | 0;
-  return Receiver.difference($result, 3 | 0);
+  return $function($result, 3 | 0);
 }
 export function run(f) {
   return (x) => {
@@ -33,8 +32,7 @@ export function run(f) {
   };
 }
 export function composed(x) {
-  const partial = Receiver.partial;
-  return partial(x + (1 | 0) | 0);
+  return Receiver.partial(x + (1 | 0) | 0);
 }
 export function addLimit(x) {
   return x + Receiver.limit | 0;
