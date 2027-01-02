@@ -82,7 +82,7 @@ where
         small: bool,
     ) -> Placement {
         let bound = |id: &ValueId| self.values[*id].is_local(binding.parameter.id);
-        let demanded = |id: &&ValueId| bound(id) || !self.stable(**id);
+        let demanded = |id: &&ValueId| !self.stable_except(**id, Some(binding.parameter.id));
         let original = |id: ValueId| match self.values[id] {
             Value::Original { expression } => Some(&self.context.storage[expression].kind),
             _ => None,

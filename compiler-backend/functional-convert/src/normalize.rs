@@ -670,10 +670,13 @@ where
     }
 
     fn stable(&self, value: ValueId) -> bool {
-        let shared = || self.scratch.shared.contains_key(&value);
+        self.stable_except(value, None)
+    }
+
+    fn stable_except(&self, value: ValueId, pending: Option<LocalId>) -> bool {
         match &self.values[value] {
+            Value::Local { parameter, .. } => pending != Some(parameter.id),
             Value::Literal { .. }
-            | Value::Local { .. }
             | Value::Closure { .. }
             | Value::Evidence { .. }
             | Value::Trivial
@@ -689,10 +692,11 @@ where
                         .is_some_and(|declaration| declaration.recursive_group.is_none())
             }
             Value::Saved { .. } => true,
-            Value::Method { member, .. } => self.stable(*member),
+            Value::Method { member, .. } => self.stable_except(*member, pending),
             Value::Update { .. } if self.strategy != Strategy::Builder => false,
             aggregate => aggregate.elements().is_some_and(|mut elements| {
-                shared() || elements.all(|&element| self.stable(element))
+                (pending.is_none() && self.scratch.shared.contains_key(&value))
+                    || elements.all(|&element| self.stable_except(element, pending))
             }),
         }
     }
