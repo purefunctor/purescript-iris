@@ -24,7 +24,9 @@ source: tests-integration/src/fixtures.rs
     { n: 0 }, _ ->
       | active%11:Unboxed(Boolean), active%11:Unboxed(Boolean) -> 1
     _, value%12:Unboxed(Int) ->
-      row%14:Heap.run value%12:Unboxed(Int)
+      let
+        run%22:Heap = row%14:Heap.run
+      in run%22:Heap value%12:Unboxed(Int)
 
 @export computed = \n%15:Unboxed(Int) test%16:Heap row%20:Heap ->
   case { n: n%15:Unboxed(Int) }, test%16:Heap n%15:Unboxed(Int) of

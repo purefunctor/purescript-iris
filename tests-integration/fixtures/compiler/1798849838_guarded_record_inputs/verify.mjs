@@ -1,5 +1,5 @@
 import { strictEqual } from "node:assert/strict";
-import { computed, fields, whole } from "./output/Main/index.js";
+import { computed, fields, otherInput, whole } from "./output/Main/index.js";
 
 const handler = {
   run(n) {
@@ -7,7 +7,7 @@ const handler = {
   }
 };
 
-for (const fallback of [fields, whole]) {
+for (const fallback of [fields, whole, otherInput]) {
   strictEqual(fallback(0)(true)(handler), 1);
   strictEqual(fallback(7)(false)(handler), -7);
 }

@@ -44,7 +44,8 @@ export function otherInput(n) {
         }
       }
       const value = n;
-      return row.run(value);
+      const run = row.run;
+      return run(value);
     };
   };
 }

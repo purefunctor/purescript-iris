@@ -3,20 +3,11 @@ source: tests-integration/src/fixtures.rs
 ---
 @export selected = \row%4:Heap -> row%4:Heap.run 7
 
-@export conditional = \row%7:Heap ->
-  let
-    callback%25:Heap = row%7:Heap.run
-  in callback%25:Heap 7
+@export conditional = \row%7:Heap -> row%7:Heap.run 7
 
-@export guarded = \row%11:Heap ->
-  let
-    run%24:Heap = row%11:Heap.run
-  in run%24:Heap 7
+@export guarded = \row%11:Heap -> row%11:Heap.run 7
 
-@export alias = \row%16:Heap ->
-  let
-    run%23:Heap = row%16:Heap.run
-  in run%23:Heap 7
+@export alias = \row%16:Heap -> row%16:Heap.run 7
 
 @export operand = \row%21:Heap ->
   let

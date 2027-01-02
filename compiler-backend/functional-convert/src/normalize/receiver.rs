@@ -2,7 +2,7 @@ use building_types::QueryResult;
 use files::FileId;
 use functional::tree::{
     DeclarationKind, ExpressionId, ExpressionKind, Field, FieldIdentity, GlobalId, Guard, Literal,
-    LocalId, Origin, Parameter, PatternId, PatternKind, Representation, Storage,
+    Origin, Parameter, PatternId, PatternKind, Representation, Storage,
 };
 use la_arena::{Arena, ArenaMap};
 use rustc_hash::{FxHashMap, FxHashSet};
@@ -101,24 +101,20 @@ where
                     _ => InlineStage::Statement,
                 }
             }
-            ExpressionKind::IfThenElse { condition, then, .. } => {
-                let branch = match storage[*condition].kind {
-                    ExpressionKind::Literal { literal: Literal::Boolean(true) } => stage(*then),
-                    _ if tests.contains(condition) => stage(*then),
-                    _ => InlineStage::Statement,
-                };
-                branch.max(InlineStage::AfterFolding)
+            ExpressionKind::IfThenElse { condition, then, .. } if tests.contains(condition) => {
+                stage(*condition).max(stage(*then)).max(InlineStage::AfterFolding)
+            }
+            ExpressionKind::Guarded { alternatives }
+                if let Some(arm) = alternatives.first()
+                    && let [Guard::Boolean(test)] = arm.guards.as_ref()
+                    && tests.contains(test) =>
+            {
+                stage(*test).max(stage(arm.expression)).max(InlineStage::AfterFolding)
             }
             ExpressionKind::Case { scrutinees, alternatives }
                 if let Some(arm) = alternatives.first() =>
             {
-                let simple = alternatives.len() == 1
-                    && arm.patterns.iter().all(|&pattern| {
-                        matches!(
-                            unnamed(storage, pattern),
-                            PatternKind::Variable(_) | PatternKind::Wildcard
-                        )
-                    });
+                let simple = alternatives.len() == 1 && simple_patterns(storage, &arm.patterns);
                 let selected = boolean_test(storage, scrutinees, &arm.patterns)
                     .is_some_and(|test| tests.contains(&test) || unconditional(context, test));
 
@@ -172,6 +168,12 @@ enum ReturnPosition {
     BeforeFolding(Option<ExpressionId>),
     Fallthrough(ExpressionId),
     AfterStatement,
+}
+
+fn simple_patterns(storage: &Storage, patterns: &[PatternId]) -> bool {
+    patterns.iter().all(|&pattern| {
+        matches!(unnamed(storage, pattern), PatternKind::Variable(_) | PatternKind::Wildcard)
+    })
 }
 
 fn boolean_test(
@@ -365,12 +367,11 @@ where
                     let first = index == 0 && transparent_inputs;
                     let guarded = ends_in_continuation(storage, arm.expression);
                     let fallback = guarded && index + 1 < alternatives.len();
-                    let mut inputs = scrutinees.iter().zip(arm.patterns.iter());
                     let binds_input = continuation
                         && trivial
-                        && inputs.any(|(&input, &pattern)| {
-                            !transparent(input)
-                                && !matches!(storage[pattern].kind, PatternKind::Wildcard)
+                        && !transparent_inputs
+                        && arm.patterns.iter().any(|&pattern| {
+                            !matches!(storage[pattern].kind, PatternKind::Wildcard)
                         });
 
                     let test = boolean_test(storage, scrutinees, &arm.patterns);
@@ -451,44 +452,8 @@ fn immediate_tests(
     storage: &Storage,
     lambdas: &FxHashSet<ExpressionId>,
 ) -> FxHashSet<ExpressionId> {
-    let mut aliases = FxHashMap::<LocalId, Vec<LocalId>>::default();
+    let mut bindings = FxHashMap::default();
     let mut pending = Vec::new();
-
-    let mut bind = |local: LocalId, mut value: ExpressionId| {
-        loop {
-            let (condition, then) = match &storage[value].kind {
-                ExpressionKind::IfThenElse { condition, then, .. } => (*condition, *then),
-                ExpressionKind::Case { scrutinees, alternatives }
-                    if let [input] = scrutinees.as_ref()
-                        && let Some(arm) = alternatives.first()
-                        && boolean_test(storage, scrutinees, &arm.patterns).is_some() =>
-                {
-                    (*input, arm.expression)
-                }
-                _ => break,
-            };
-
-            match (&storage[condition].kind, &storage[then].kind) {
-                (ExpressionKind::Literal { literal: Literal::Boolean(true) }, _) => value = then,
-                (_, ExpressionKind::Literal { literal: Literal::Boolean(true) }) => {
-                    value = condition
-                }
-                (
-                    ExpressionKind::Local { parameter },
-                    ExpressionKind::Local { parameter: next },
-                ) if parameter.id == next.id => value = then,
-                _ => return,
-            }
-        }
-
-        match &storage[value].kind {
-            ExpressionKind::Literal { literal: Literal::Boolean(true) } => pending.push(local),
-            ExpressionKind::Local { parameter } => {
-                aliases.entry(parameter.id).or_default().push(local)
-            }
-            _ => (),
-        }
-    };
 
     let binder = |pattern: PatternId| match &storage[pattern].kind {
         PatternKind::Variable(parameter) | PatternKind::Named { parameter, .. } => {
@@ -497,16 +462,17 @@ fn immediate_tests(
         _ => None,
     };
 
-    for (_, expression) in storage.expressions() {
+    for (id, expression) in storage.expressions() {
         match &expression.kind {
-            ExpressionKind::Let { recursive: false, bindings, .. } => {
-                for binding in bindings.iter() {
-                    bind(binding.parameter.id, binding.expression);
+            ExpressionKind::Literal { literal: Literal::Boolean(true) } => pending.push(id),
+            ExpressionKind::Let { recursive: false, bindings: group, .. } => {
+                for binding in group.iter() {
+                    bindings.insert(binding.parameter.id, binding.expression);
                 }
             }
             ExpressionKind::LetPattern { pattern, value, .. } => {
                 if let Some(local) = binder(*pattern) {
-                    bind(local, *value);
+                    bindings.insert(local, *value);
                 }
             }
             ExpressionKind::Application { function, arguments, .. }
@@ -518,13 +484,13 @@ fn immediate_tests(
                     && let [pattern] = parameters.as_ref()
                     && let Some(local) = binder(*pattern) =>
             {
-                bind(local, *argument);
+                bindings.insert(local, *argument);
             }
             ExpressionKind::Case { scrutinees, alternatives } => {
                 for arm in alternatives.iter() {
                     for (&pattern, &value) in arm.patterns.iter().zip(scrutinees.iter()) {
                         if let Some(local) = binder(pattern) {
-                            bind(local, value);
+                            bindings.insert(local, value);
                         }
                     }
                 }
@@ -537,20 +503,54 @@ fn immediate_tests(
         return FxHashSet::default();
     }
 
-    let mut binders = FxHashSet::default();
-    while let Some(local) = pending.pop() {
-        if binders.insert(local)
-            && let Some(next) = aliases.get(&local)
-        {
-            pending.extend(next);
+    let mut dependents = ArenaMap::<ExpressionId, Vec<ExpressionId>>::default();
+    let mut needs_both = FxHashSet::default();
+    for (id, expression) in storage.expressions() {
+        let (value, condition) = match &expression.kind {
+            ExpressionKind::Local { parameter } => {
+                let Some(&value) = bindings.get(&parameter.id) else { continue };
+                (value, None)
+            }
+            ExpressionKind::Let { recursive: false, body, .. } => (*body, None),
+            ExpressionKind::IfThenElse { condition, then, .. } => (*then, Some(*condition)),
+            ExpressionKind::Guarded { alternatives }
+                if let Some(arm) = alternatives.first()
+                    && let [Guard::Boolean(test)] = arm.guards.as_ref() =>
+            {
+                (arm.expression, Some(*test))
+            }
+            ExpressionKind::Case { scrutinees, alternatives }
+                if let Some(arm) = alternatives.first() =>
+            {
+                let test = boolean_test(storage, scrutinees, &arm.patterns);
+                if test.is_none() && !simple_patterns(storage, &arm.patterns) {
+                    continue;
+                }
+
+                (arm.expression, test)
+            }
+            _ => continue,
+        };
+
+        dependents.entry(value).or_default().push(id);
+        if let Some(test) = condition {
+            dependents.entry(test).or_default().push(id);
+            needs_both.insert(id);
         }
     }
 
-    let tests = storage.expressions().filter_map(|(id, expression)| {
-        let ExpressionKind::Local { parameter } = &expression.kind else { return None };
-        binders.contains(&parameter.id).then_some(id)
-    });
-    tests.collect()
+    let mut tests = FxHashSet::default();
+    while let Some(id) = pending.pop() {
+        tests.insert(id);
+        let Some(next) = dependents.get(id) else { continue };
+        for &dependent in next {
+            if !needs_both.remove(&dependent) {
+                pending.push(dependent);
+            }
+        }
+    }
+
+    tests
 }
 
 pub fn direct_projection(storage: &Storage, id: ExpressionId) -> bool {
