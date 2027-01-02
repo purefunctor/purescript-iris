@@ -1,6 +1,3 @@
-import "../Control.Bind/index.js";
-import "../Control.Monad.ST.Internal/index.js";
-import "../Foreign.Object/index.js";
 import * as Foreign_Object_ST from "../Foreign.Object.ST/index.js";
 import { bind_ as Control_Monad_ST_Internal_bind_ } from "../Control.Monad.ST.Internal/foreign.js";
 export function update(key) {

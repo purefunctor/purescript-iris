@@ -1,5 +1,4 @@
 import * as $runtime from "../runtime.js";
-import "../Data.Ord/index.js";
 import * as $foreign from "./foreign.js";
 export function booleanEqual(left) {
   return (right) => {

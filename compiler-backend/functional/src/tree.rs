@@ -91,7 +91,6 @@ pub struct ModuleDependency {
     pub file_id: FileId,
     pub module_name: SmolStr,
     pub import: Option<ImportId>,
-    pub runtime: bool,
 }
 
 #[derive(Debug, Clone, Default, PartialEq, Eq)]

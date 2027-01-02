@@ -1,5 +1,3 @@
-import "../Control.Semigroupoid/index.js";
-import "../Record.Builder/index.js";
 export function inserted(value) {
   return {
     x: 1 | 0,

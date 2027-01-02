@@ -1,8 +1,6 @@
 import * as $runtime from "../runtime.js";
 import * as Control_Category from "../Control.Category/index.js";
 import * as Data_Boolean from "../Data.Boolean/index.js";
-import "../Data.Tuple/index.js";
-import "../Data.Unit/index.js";
 const Stream = ($value0) => ({
   tag: "Stream",
   _1: $value0

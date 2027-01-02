@@ -1,13 +1,12 @@
 import * as Control_Apply from "../Control.Apply/index.js";
-import "../Data.Functor/index.js";
 import * as Data_Unit from "../Data.Unit/index.js";
 import * as Effect from "../Effect/index.js";
 import * as Effect_Exception from "../Effect.Exception/index.js";
 import * as Iris_Effect_Concurrent from "../Iris.Effect.Concurrent/index.js";
 import * as Iris_Effect_Deferred from "../Iris.Effect.Deferred/index.js";
 import * as Iris_Effect_Eff from "../Iris.Effect.Eff/index.js";
-import * as Iris_Effect_Time from "../Iris.Effect.Time/index.js";
 import * as Iris_Effect_Fiber from "../Iris.Effect.Fiber/index.js";
+import * as Iris_Effect_Time from "../Iris.Effect.Time/index.js";
 function observe(action) {
   return (report) => {
     const $action = Iris_Effect_Eff.run(action)((section93) => {

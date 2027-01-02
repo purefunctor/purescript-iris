@@ -1,6 +1,4 @@
 import * as $runtime from "../runtime.js";
-import "../Data.Generic.Rep/index.js";
-import "../Data.Newtype/index.js";
 export const Phantom = ($value0) => ({
   tag: "Phantom",
   _1: $value0

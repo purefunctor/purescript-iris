@@ -1,4 +1,3 @@
-import "../Data.Semigroup/index.js";
 import * as Data_Semiring from "../Data.Semiring/index.js";
 export function combine(dictionary) {
   return dictionary.combine;

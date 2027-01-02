@@ -1,5 +1,4 @@
 import * as $runtime from "../runtime.js";
-import "../Library/index.js";
 export function direct(a) {
   return (b) => {
     return [a, b];

@@ -1,9 +1,5 @@
 import * as $runtime from "../runtime.js";
-import "../Control.Applicative/index.js";
-import "../Control.Apply/index.js";
 import * as Control_Bind from "../Control.Bind/index.js";
-import "../Data.Functor/index.js";
-import "../Data.Identity/index.js";
 export const Leaf = ($value0) => ({
   tag: "Leaf",
   _1: $value0

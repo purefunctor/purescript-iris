@@ -1,11 +1,8 @@
 import * as $runtime from "../runtime.js";
 import * as Control_Applicative from "../Control.Applicative/index.js";
-import "../Control.Apply/index.js";
 import * as Control_Category from "../Control.Category/index.js";
-import "../Data.Boolean/index.js";
 import * as Data_Newtype from "../Data.Newtype/index.js";
 import * as Data_Unit from "../Data.Unit/index.js";
-import "../Effect/index.js";
 import * as Effect_Exception from "../Effect.Exception/index.js";
 import * as Iris_Effect_Environment from "../Iris.Effect.Environment/index.js";
 import * as Iris_Effect_Fiber from "../Iris.Effect.Fiber/index.js";

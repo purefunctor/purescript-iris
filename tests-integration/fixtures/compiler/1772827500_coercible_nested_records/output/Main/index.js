@@ -1,4 +1,3 @@
-import "../Safe.Coerce/index.js";
 import * as Unsafe_Coerce from "../Unsafe.Coerce/index.js";
 export const unwrapCompany = Unsafe_Coerce.unsafeCoerce;
 export const fullyUnwrap = Unsafe_Coerce.unsafeCoerce;

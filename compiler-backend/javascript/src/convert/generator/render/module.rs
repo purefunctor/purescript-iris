@@ -350,27 +350,17 @@ fn render_imports(renderer: &mut ModuleRenderer<'_, '_, '_>) {
     }
 
     let rendered_module_namespaces = generator.rendered_module_namespaces.borrow();
-    let dependencies = &generator.module.dependencies;
-    let original = dependencies.iter().filter(|dependency| dependency.runtime);
-    let added = dependencies.iter().filter(|dependency| {
-        !dependency.runtime && rendered_module_namespaces.contains(&dependency.file_id)
-    });
-    for dependency in original.chain(added) {
+    let dependencies = generator.module.dependencies.iter();
+    let rendered =
+        dependencies.filter(|dependency| rendered_module_namespaces.contains(&dependency.file_id));
+    for dependency in rendered {
         let _origin = tree.enter_origin(dependency.import.map(Origin::Import));
         let path = format!("../{}", module_filename(&dependency.module_name));
-        if rendered_module_namespaces.contains(&dependency.file_id) {
-            let namespace = generator
-                .external_module_namespaces
-                .get(&dependency.file_id)
-                .expect("invariant violated: external JavaScript global has no module namespace");
-            writer.import_namespace(namespace, &path);
-        } else if !generator.external_named_imports.iter().any(|(&id, binding)| {
-            global_file(id) == dependency.file_id
-                && binding.foreign.is_none()
-                && !generator.module.stylex_theme_imports.contains(&id)
-        }) {
-            writer.import_named(&[], &path);
-        }
+        let namespace = generator
+            .external_module_namespaces
+            .get(&dependency.file_id)
+            .expect("invariant violated: external JavaScript global has no module namespace");
+        writer.import_namespace(namespace, &path);
     }
     render_named_imports(generator, tree, writer, generator.external_named_imports.keys().copied());
     if let Some(theme) = &generator.stylex_theme {
@@ -431,7 +421,7 @@ fn render_named_imports(
             group.push((binding.exported_name.as_str(), binding.local_binding_name.as_str()));
         }
     }
-    let mut groups = groups.into_iter().collect_vec();
+    let mut groups = groups.into_iter().filter(|(_, bindings)| !bindings.is_empty()).collect_vec();
     groups.sort_by_key(|&((file_id, theme, foreign), _)| {
         (generator.module_dependency(file_id).module_name.as_str(), theme, foreign)
     });

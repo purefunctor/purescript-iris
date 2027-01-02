@@ -1,4 +1,3 @@
-import "../Data.Symbol/index.js";
 export function deriveAppended(appendAppendedDict) {
   return "Proxy";
 }

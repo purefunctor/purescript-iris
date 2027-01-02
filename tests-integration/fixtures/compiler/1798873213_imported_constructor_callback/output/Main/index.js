@@ -1,6 +1,4 @@
 import * as $runtime from "../runtime.js";
-import "../Chain/index.js";
-import "../Data.Identity/index.js";
 export function rewrite(k) {
   const go = (a) => {
     if (a === "End") {

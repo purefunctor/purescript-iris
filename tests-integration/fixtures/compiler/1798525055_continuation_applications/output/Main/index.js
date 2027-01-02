@@ -1,7 +1,6 @@
 import * as Control_Applicative from "../Control.Applicative/index.js";
 import * as Control_Bind from "../Control.Bind/index.js";
 import * as Control_Category from "../Control.Category/index.js";
-import "../Control.Monad.Cont/index.js";
 import * as Control_Monad_Cont_Trans from "../Control.Monad.Cont.Trans/index.js";
 import * as Data_Identity from "../Data.Identity/index.js";
 export function nested(n) {

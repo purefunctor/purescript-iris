@@ -27,7 +27,7 @@ use building_types::{QueryError, QueryResult};
 use checking::evidence::{EvidenceBinderId, InstanceCandidateOrigin};
 use checking::tree as checking_tree;
 use files::FileId;
-use functional::optimize::{ExpressionReachability, imported, inline_simple_bindings, value_roots};
+use functional::optimize::{ExpressionReachability, inline_simple_bindings, value_roots};
 use functional::tree::{
     Declaration, ExpressionId, ExpressionKind, Field, FieldIdentity, Global, GlobalId,
     IndirectModuleExports, InstanceIdentity, Literal, Module, ModuleDependency, ModuleSurface,
@@ -110,7 +110,6 @@ struct Context<'c, Q> {
     recursive_groups: FxHashMap<TermItemId, RecursiveGroupId>,
     record_pun_names: FxHashMap<lowering::RecordPunId, SmolStr>,
     dependencies: FxHashMap<FileId, Dependency>,
-    runtime_references: FxHashSet<GlobalId>,
     indexed_dependencies: RefCell<FxHashMap<FileId, Arc<indexing::IndexedModule>>>,
     /// The virtual StyleX modules whose terms were referenced, the only source of StyleX
     /// intrinsics and expressions.
@@ -157,7 +156,6 @@ where
             recursive_groups: FxHashMap::default(),
             record_pun_names: FxHashMap::default(),
             dependencies: FxHashMap::default(),
-            runtime_references: FxHashSet::default(),
             indexed_dependencies: RefCell::default(),
             referenced_stylex_modules: FxHashSet::default(),
 
@@ -231,16 +229,10 @@ where
     let mut signed_literals = Vec::new();
     for root in value_roots(&declarations) {
         let mut needs_sign = false;
-        reachability.visit(&context.builder.storage, [root], |kind| match kind {
-            ExpressionKind::Global { global } | ExpressionKind::Constructor { global }
-                if imported(global.id, context.file_id).is_some() =>
-            {
-                context.runtime_references.insert(global.id);
-            }
-            ExpressionKind::Literal { literal: Literal::Integer(value) } => {
+        reachability.visit(&context.builder.storage, [root], |kind| {
+            if let ExpressionKind::Literal { literal: Literal::Integer(value) } = kind {
                 needs_sign |= *value == -i64::from(i32::MIN);
             }
-            _ => {}
         });
         if needs_sign {
             signed_literals.push(root);
@@ -257,9 +249,6 @@ where
     context.lower_eff_programs(&declarations)?;
 
     let stylex_theme_imports = context.validate_stylex_uses(&declarations)?;
-    let runtime_imports = context.runtime_references.difference(&stylex_theme_imports);
-    let runtime_imports = runtime_imports.filter_map(|&id| imported(id, context.file_id));
-    let runtime_imports = runtime_imports.collect::<FxHashSet<_>>();
 
     let resolved = context.queries.resolved(context.file_id)?;
     let import_statements = import_statements(&context, &resolved)?;
@@ -273,7 +262,6 @@ where
         file_id,
         module_name: SmolStr::clone(&dependency.module_name),
         import: import_statements.get(&file_id).copied(),
-        runtime: runtime_imports.contains(&file_id),
     });
     let mut dependencies = dependencies.collect_vec();
     dependencies.sort_by(|left, right| {

@@ -1,5 +1,4 @@
 import * as $runtime from "../runtime.js";
-import "../Data.Profunctor/index.js";
 export const Function = ($value0) => ({
   tag: "Function",
   _1: $value0

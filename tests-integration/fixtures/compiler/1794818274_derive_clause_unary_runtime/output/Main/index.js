@@ -4,12 +4,9 @@ import * as Control_Apply from "../Control.Apply/index.js";
 import * as Data_Eq from "../Data.Eq/index.js";
 import * as Data_Foldable from "../Data.Foldable/index.js";
 import * as Data_Functor from "../Data.Functor/index.js";
-import "../Data.Maybe/index.js";
 import * as Data_Monoid from "../Data.Monoid/index.js";
 import * as Data_Ord from "../Data.Ord/index.js";
-import "../Data.Ordering/index.js";
 import * as Data_Semigroup from "../Data.Semigroup/index.js";
-import "../Data.Show/index.js";
 import * as Data_Traversable from "../Data.Traversable/index.js";
 export const Nil = "Nil";
 export const Cons = ($value0) => ($value1) => ({

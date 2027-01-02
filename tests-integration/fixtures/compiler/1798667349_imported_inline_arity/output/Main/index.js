@@ -1,6 +1,5 @@
 import * as $runtime from "../runtime.js";
 import * as Data_Maybe from "../Data.Maybe/index.js";
-import "../Data.Semiring/index.js";
 import * as Data_Unit from "../Data.Unit/index.js";
 export function eager(f) {
   const $b = f(Data_Unit.unit);

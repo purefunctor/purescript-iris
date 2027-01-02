@@ -1,6 +1,4 @@
 import * as $runtime from "../runtime.js";
-import "../Data.Eq/index.js";
-import "../Data.Show/index.js";
 export const Box = "Box";
 export function showIdentity(showADict) {
   return showADict;

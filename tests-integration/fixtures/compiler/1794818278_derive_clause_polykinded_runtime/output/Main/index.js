@@ -1,15 +1,8 @@
 import * as $runtime from "../runtime.js";
 import * as Control_Applicative from "../Control.Applicative/index.js";
 import * as Data_Eq from "../Data.Eq/index.js";
-import "../Data.Foldable/index.js";
-import "../Data.Functor/index.js";
-import "../Data.Functor.Contravariant/index.js";
-import "../Data.Maybe/index.js";
 import * as Data_Monoid from "../Data.Monoid/index.js";
 import * as Data_Ord from "../Data.Ord/index.js";
-import "../Data.Ordering/index.js";
-import "../Data.Ring/index.js";
-import "../Data.Traversable/index.js";
 export const Phantom = ($value0) => ({
   tag: "Phantom",
   _1: $value0

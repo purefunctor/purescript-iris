@@ -1,4 +1,3 @@
-import "../Data.Functor/index.js";
 import * as Data_Show from "../Data.Show/index.js";
 import * as Library from "../Library/index.js";
 export function partial(y) {

@@ -1,5 +1,3 @@
-import "../Data.Unit/index.js";
-import "../Stream/index.js";
 export function before(n) {
   return plain(n + (1 | 0) | 0);
 }

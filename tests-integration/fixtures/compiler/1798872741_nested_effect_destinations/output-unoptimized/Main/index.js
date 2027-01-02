@@ -1,6 +1,4 @@
-import "../Data.Functor/index.js";
 import * as Data_Unit from "../Data.Unit/index.js";
-import "../Effect/index.js";
 export function sequence(send) {
   return (xs) => {
     return () => {

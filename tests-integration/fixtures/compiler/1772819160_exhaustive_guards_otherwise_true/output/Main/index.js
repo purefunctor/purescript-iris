@@ -1,4 +1,3 @@
-import "../Data.Boolean/index.js";
 import * as $foreign from "./foreign.js";
 export function test(x) {
   if (lessThan(x)(0 | 0)) {

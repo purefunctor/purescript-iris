@@ -197,11 +197,10 @@ impl<'a> Writer<'a> {
             )
         });
         let specifiers = ArenaVec::from_iter_in(specifiers, &self.allocator);
-        let specifiers = (!bindings.is_empty()).then_some(specifiers);
         let source = StringLiteral::new(self.span(), self.text(path), None, &self.builder);
         let statement = Statement::new_import_declaration(
             self.span(),
-            specifiers,
+            Some(specifiers),
             source,
             None,
             None,

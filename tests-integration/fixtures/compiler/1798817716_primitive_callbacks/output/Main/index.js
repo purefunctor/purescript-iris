@@ -1,13 +1,10 @@
-import "../Control.Category/index.js";
 import * as Data_Eq from "../Data.Eq/index.js";
 import * as Data_Foldable from "../Data.Foldable/index.js";
-import "../Data.HeytingAlgebra/index.js";
 import * as Data_Ord from "../Data.Ord/index.js";
 import * as Data_Semiring from "../Data.Semiring/index.js";
-import * as Override from "../Override/index.js";
-import "../Strict/index.js";
 import * as Data_Unit from "../Data.Unit/index.js";
 import * as Opaque from "../Opaque/index.js";
+import * as Override from "../Override/index.js";
 export function directions(op) {
   return (x) => {
     return (y) => {

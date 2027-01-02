@@ -1,6 +1,3 @@
-import "../Control.Semigroupoid/index.js";
-import "../Data.Functor/index.js";
-import "../Record.Builder/index.js";
 import * as Record_Unsafe_Union from "../Record.Unsafe.Union/index.js";
 import { unsafeDelete as Record_Builder_unsafeDelete, unsafeInsert as Record_Builder_unsafeInsert, unsafeModify as Record_Builder_unsafeModify, unsafeRename as Record_Builder_unsafeRename } from "../Record.Builder/foreign.js";
 export function adjust(f) {

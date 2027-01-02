@@ -3,7 +3,6 @@ import * as Control_Monad_ST_Internal from "../Control.Monad.ST.Internal/index.j
 import * as Data_Function from "../Data.Function/index.js";
 import * as Data_Ring from "../Data.Ring/index.js";
 import * as Data_Semiring from "../Data.Semiring/index.js";
-import "../Data.Unit/index.js";
 export const Cursor = ($value0) => ($value1) => ({
   tag: "Cursor",
   _1: $value0,

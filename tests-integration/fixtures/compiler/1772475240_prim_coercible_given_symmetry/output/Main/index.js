@@ -1,4 +1,3 @@
-import "../Safe.Coerce/index.js";
 import * as Unsafe_Coerce from "../Unsafe.Coerce/index.js";
 export function test(coercibleBADict) {
   return Unsafe_Coerce.unsafeCoerce;

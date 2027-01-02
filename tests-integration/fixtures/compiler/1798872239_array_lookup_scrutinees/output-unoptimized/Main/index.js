@@ -1,4 +1,3 @@
-import "../Data.Array/index.js";
 export function pick(xs) {
   return (i) => {
     const $has = !(0 >= xs.length);

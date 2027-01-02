@@ -1,5 +1,4 @@
 import * as $runtime from "../runtime.js";
-import "../Data.Tuple/index.js";
 export const Found = ($value0) => ({
   tag: "Found",
   _1: $value0

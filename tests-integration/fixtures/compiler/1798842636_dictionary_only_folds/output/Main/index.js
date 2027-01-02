@@ -1,6 +1,5 @@
 import * as Control_Category from "../Control.Category/index.js";
 import * as Data_Foldable from "../Data.Foldable/index.js";
-import "../Data.Functor/index.js";
 import * as Data_Monoid from "../Data.Monoid/index.js";
 import { arrayMap as Data_Functor_arrayMap } from "../Data.Functor/foreign.js";
 export function collapse(foldableFDict) {

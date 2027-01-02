@@ -1,7 +1,4 @@
 import * as $runtime from "../runtime.js";
-import "../Data.Maybe/index.js";
-import "../Data.Unit/index.js";
-import "../Stream/index.js";
 export function advance(next) {
   return (limit) => {
     const loop = (i) => {

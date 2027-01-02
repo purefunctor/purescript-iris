@@ -1,7 +1,5 @@
 import * as $runtime from "../runtime.js";
-import "../Control.Bind/index.js";
 import * as Data_Foldable from "../Data.Foldable/index.js";
-import "../Data.Functor/index.js";
 import * as Data_Unit from "../Data.Unit/index.js";
 import * as Effect from "../Effect/index.js";
 import * as Effect_Exception from "../Effect.Exception/index.js";

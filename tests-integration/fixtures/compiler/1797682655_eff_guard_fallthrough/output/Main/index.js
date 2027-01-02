@@ -1,8 +1,5 @@
 import * as $runtime from "../runtime.js";
-import "../Data.Boolean/index.js";
-import "../Data.Functor/index.js";
 import * as Data_Unit from "../Data.Unit/index.js";
-import "../Effect/index.js";
 import * as Iris_Effect_Eff from "../Iris.Effect.Eff/index.js";
 function guardThenFail(action) {
   return (environment) => {

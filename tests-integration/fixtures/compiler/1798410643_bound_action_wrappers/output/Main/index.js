@@ -1,8 +1,6 @@
 import * as Control_Apply from "../Control.Apply/index.js";
-import "../Control.Monad.ST.Internal/index.js";
 import * as Data_Functor from "../Data.Functor/index.js";
 import * as Data_Unit from "../Data.Unit/index.js";
-import "../Effect/index.js";
 export function andThen(applyFDict) {
   return (first) => (second) => Control_Apply.applySecond(applyFDict)(first)(second);
 }

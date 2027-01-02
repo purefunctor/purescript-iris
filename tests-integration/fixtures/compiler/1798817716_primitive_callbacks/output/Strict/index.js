@@ -1,6 +1,4 @@
 import * as Data_HeytingAlgebra from "../Data.HeytingAlgebra/index.js";
-import "../Data.Ord/index.js";
-import "../Data.Semiring/index.js";
 import * as Data_Unit from "../Data.Unit/index.js";
 import * as Opaque from "../Opaque/index.js";
 export function whenLess(x) {

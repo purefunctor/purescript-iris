@@ -1,5 +1,3 @@
-import "../Control.Semigroupoid/index.js";
-import "../Record.Builder/index.js";
 import { copyRecord as Record_Builder_copyRecord, unsafeDelete as Record_Builder_unsafeDelete } from "../Record.Builder/foreign.js";
 export function withZ(value) {
   return (point) => {

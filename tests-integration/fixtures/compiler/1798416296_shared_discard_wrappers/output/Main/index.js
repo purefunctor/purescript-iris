@@ -1,11 +1,8 @@
 import * as Control_Monad_ST_Internal from "../Control.Monad.ST.Internal/index.js";
-import "../Data.Array.ST/index.js";
 import * as Data_Functor from "../Data.Functor/index.js";
 import * as Data_Unit from "../Data.Unit/index.js";
-import "../Effect/index.js";
 import * as Library from "../Library/index.js";
 import { map_ as Control_Monad_ST_Internal_map_ } from "../Control.Monad.ST.Internal/foreign.js";
-import "../Data.Array.ST/foreign.js";
 export function append(xs) {
   const arr = [];
   const $length = xs.length;

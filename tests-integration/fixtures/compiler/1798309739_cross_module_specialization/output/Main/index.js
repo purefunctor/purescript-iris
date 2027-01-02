@@ -1,7 +1,4 @@
 import * as $runtime from "../runtime.js";
-import "../Data.Boolean/index.js";
-import "../Data.Eq/index.js";
-import "../Data.Maybe/index.js";
 import * as Data_Ord from "../Data.Ord/index.js";
 import * as Library from "../Library/index.js";
 import { observe as Library_observe } from "../Library/foreign.js";

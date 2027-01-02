@@ -1,12 +1,6 @@
 ---
 source: tests-integration/src/fixtures.rs
 ---
-1 | import "../Config/index.js";
-  | ^ 5:1 import Config (value)
-2 | import "../Data.Show/index.js";
-  | ^ 3:1 import Prelude
-3 | import "../Library/index.js";
-  | ^ 4:1 import Facade (Box)
-4 | export const described = "box";
+1 | export const described = "box";
   | ^ 8:1 described = show value
   |                          ^ 8:13 show value

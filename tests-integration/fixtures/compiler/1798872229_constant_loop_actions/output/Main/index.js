@@ -1,7 +1,3 @@
-import "../Control.Monad.ST.Internal/index.js";
-import "../Data.Function/index.js";
-import "../Data.Functor/index.js";
-import "../Data.Semiring/index.js";
 import * as Data_Unit from "../Data.Unit/index.js";
 export function range(ref) {
   return (step) => {

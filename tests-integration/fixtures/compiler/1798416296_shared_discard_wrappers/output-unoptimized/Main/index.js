@@ -1,7 +1,6 @@
 import * as Control_Monad_ST_Internal from "../Control.Monad.ST.Internal/index.js";
 import * as Data_Array_ST from "../Data.Array.ST/index.js";
 import * as Data_Functor from "../Data.Functor/index.js";
-import "../Data.Unit/index.js";
 import * as Effect from "../Effect/index.js";
 import * as Library from "../Library/index.js";
 export function append(xs) {

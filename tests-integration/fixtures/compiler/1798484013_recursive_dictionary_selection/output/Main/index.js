@@ -1,4 +1,3 @@
-import "../Data.Boolean/index.js";
 import * as Data_Semiring from "../Data.Semiring/index.js";
 export function step(dictionary) {
   return dictionary.step;

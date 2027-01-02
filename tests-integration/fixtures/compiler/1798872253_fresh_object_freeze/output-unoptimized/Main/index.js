@@ -1,5 +1,4 @@
 import * as Foreign_Object from "../Foreign.Object/index.js";
-import "../Foreign.Object.ST/index.js";
 export function other(input) {
   return () => {
     ({});

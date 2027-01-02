@@ -1,5 +1,4 @@
 import * as Data_Reflectable from "../Data.Reflectable/index.js";
-import "../Data.Symbol/index.js";
 export const symbol = "iris";
 export const reflectedString = Data_Reflectable.reflectType({ reflectType: ($proxy) => "reflected" })("Proxy");
 export const reflectedInteger = Data_Reflectable.reflectType({ reflectType: ($proxy) => 42 | 0 })("Proxy");

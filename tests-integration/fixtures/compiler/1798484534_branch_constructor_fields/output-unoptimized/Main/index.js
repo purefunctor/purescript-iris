@@ -1,6 +1,5 @@
 import * as $runtime from "../runtime.js";
 import * as Control_Category from "../Control.Category/index.js";
-import * as Control_Monad_ST_Internal from "../Control.Monad.ST.Internal/index.js";
 export const Empty = "Empty";
 export const Pair = ($value0) => ($value1) => ({
   tag: "Pair",

@@ -1,4 +1,3 @@
-import "../Control.Category/index.js";
 function $function(left) {
   return ($int) => {
     return left;

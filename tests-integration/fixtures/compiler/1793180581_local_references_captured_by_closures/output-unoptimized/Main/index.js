@@ -1,6 +1,3 @@
-import "../Control.Monad.ST.Internal/index.js";
-import "../Data.Functor/index.js";
-import "../Data.Unit/index.js";
 export function delayedRead(value) {
   return () => {
     let reference = value;

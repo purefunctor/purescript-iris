@@ -1,95 +1,93 @@
 ---
 source: tests-integration/src/fixtures.rs
 ---
- 1 | import "../Data.Functor/index.js";
+ 1 | import * as Data_Show from "../Data.Show/index.js";
    | ^ 3:1 import Prelude
- 2 | import * as Data_Show from "../Data.Show/index.js";
+ 2 | import { arrayMap as Data_Functor_arrayMap } from "../Data.Functor/foreign.js";
    | ^ 3:1 import Prelude
- 3 | import { arrayMap as Data_Functor_arrayMap } from "../Data.Functor/foreign.js";
-   | ^ 3:1 import Prelude
- 4 | function scale_(factor) {
+ 3 | function scale_(factor) {
    | ^ (scale') 6:1 scale' factor value = factor * value
    |                         ^ 6:1 scale' factor value = factor * value
- 5 |   return (value) => {
+ 4 |   return (value) => {
    |   ^ (scale') 6:1 scale' factor value = factor * value
    |                     ^ 6:1 scale' factor value = factor * value
- 6 |     return /* @__PURE__ */ Math.imul(factor, value);
+ 5 |     return /* @__PURE__ */ Math.imul(factor, value);
    |     ^ 6:23 factor * value
    |                                              ^ 6:32 value
    |                                                   ^ 6:23 factor * value
- 7 |   };
+ 6 |   };
    |   ^ 6:1 scale' factor value = factor * value
- 8 | }
+ 7 | }
    | ^ 6:1 scale' factor value = factor * value
- 9 | export function offsets(value) {
+ 8 | export function offsets(value) {
    | ^ 9:1 offsets value = shift value + shift (value + 1)
    |        ^ (offsets) 9:1 offsets value = shift value + shift (value + 1)
    |                                ^ 9:1 offsets value = shift value + shift (value + 1)
-10 |   return value + (value + (21 | 0) | 0) | 0;
+ 9 |   return value + (value + (21 | 0) | 0) | 0;
    |   ^ 9:1 offsets value = shift value + shift (value + 1)
    |          ^ 9:23 value + shift (value + 1)
    |                   ^ 9:38 value + 1)
    |                            ^ 9:1 offsets value = shift value + shift (value + 1)
-11 | }
+10 | }
    | ^ 9:1 offsets value = shift value + shift (value + 1)
-12 | export function countdown(start) {
+11 | export function countdown(start) {
    | ^ 14:1 countdown start = go start 0
    |        ^ (countdown) 14:1 countdown start = go start 0
    |                                  ^ 14:1 countdown start = go start 0
-13 |   const go = ($int) => {
+12 |   const go = ($int) => {
    |   ^ 16:3 go 0 total = total
    |         ^ (go) 16:3 go 0 total = total
    |                        ^ 16:3 go 0 total = total
-14 |     return ($int$1) => {
+13 |     return ($int$1) => {
    |     ^ (go) 16:3 go 0 total = total
    |                        ^ 16:3 go 0 total = total
-15 |       let $argument0 = $int;
+14 |       let $argument0 = $int;
    |       ^ 16:3 go 0 total = total
-16 |       let $argument1 = $int$1;
+15 |       let $argument1 = $int$1;
    |       ^ 16:3 go 0 total = total
-17 |       while (true) {
+16 |       while (true) {
    |       ^ 16:3 go 0 total = total
-18 |         const $currentArgument0 = $argument0;
+17 |         const $currentArgument0 = $argument0;
    |         ^ 16:3 go 0 total = total
-19 |         const $currentArgument1 = $argument1;
+18 |         const $currentArgument1 = $argument1;
    |         ^ 16:3 go 0 total = total
-20 |         if ($currentArgument0 === (0 | 0)) {
+19 |         if ($currentArgument0 === (0 | 0)) {
    |         ^ 16:3 go 0 total = total
-21 |           return $currentArgument1;
+20 |           return $currentArgument1;
    |           ^ 16:16 total
-22 |         }
+21 |         }
    |         ^ 16:3 go 0 total = total
-23 |         $argument0 = $currentArgument0 - (1 | 0) | 0;
+22 |         $argument0 = $currentArgument0 - (1 | 0) | 0;
    |         ^ 17:20 go (count - 1) (total + count)
    |                      ^ 17:24 count - 1) (total + count)
    |                                           ^ 17:32 1) (total + count)
    |                                                    ^ 17:20 go (count - 1) (total + count)
-24 |         $argument1 = $currentArgument1 + $currentArgument0 | 0;
+23 |         $argument1 = $currentArgument1 + $currentArgument0 | 0;
    |         ^ 17:20 go (count - 1) (total + count)
    |                      ^ 17:36 total + count)
    |                                          ^ 17:44 count)
    |                                                              ^ 17:20 go (count - 1) (total + count)
-25 |         continue;
+24 |         continue;
    |         ^ 17:20 go (count - 1) (total + count)
-26 |       }
+25 |       }
    |       ^ 16:3 go 0 total = total
-27 |     };
+26 |     };
    |     ^ 16:3 go 0 total = total
-28 |   };
+27 |   };
    |   ^ 16:3 go 0 total = total
-29 |   return go(start)(0 | 0);
+28 |   return go(start)(0 | 0);
    |   ^ 14:19 go start 0
    |             ^ 14:22 start 0
    |                  ^ 14:19 go start 0
    |                    ^ 14:28 0
    |                         ^ 14:19 go start 0
-30 | }
+29 | }
    | ^ 14:1 countdown start = go start 0
-31 | export function increments(values) {
+30 | export function increments(values) {
    | ^ 20:1 increments values = map (\value -> value + 1) values
    |        ^ (increments) 20:1 increments values = map (\value -> value + 1) values
    |                                    ^ 20:1 increments values = map (\value -> value + 1) values
-32 |   return Data_Functor_arrayMap((value) => value + (1 | 0) | 0)(values);
+31 |   return Data_Functor_arrayMap((value) => value + (1 | 0) | 0)(values);
    |   ^ 20:21 map (\value -> value + 1) values
    |                                 ^ 20:26 \value -> value + 1) values
    |                                           ^ 20:36 value + 1) values
@@ -98,13 +96,13 @@ source: tests-integration/src/fixtures.rs
    |                                                              ^ 20:21 map (\value -> value + 1) values
    |                                                                ^ 20:47 values
    |                                                                      ^ 20:21 map (\value -> value + 1) values
-33 | }
+32 | }
    | ^ 20:1 increments values = map (\value -> value + 1) values
-34 | export function describe(showADict) {
+33 | export function describe(showADict) {
    | ^ 23:1 describe first second = show first <> " and " <> show second
    |        ^ (describe) 23:1 describe first second = show first <> " and " <> show second
    |                                     ^ 23:1 describe first second = show first <> " and " <> show second
-35 |   return (first) => (second) => Data_Show.show(showADict)(first) + (" and " + Data_Show.show(showADict)(second));
+34 |   return (first) => (second) => Data_Show.show(showADict)(first) + (" and " + Data_Show.show(showADict)(second));
    |   ^ (describe) 23:1 describe first second = show first <> " and " <> show second
    |                                 ^ 23:25 show first <> " and " <> show second
    |                                                           ^ 23:30 first <> " and " <> show second
@@ -113,19 +111,19 @@ source: tests-integration/src/fixtures.rs
    |                                                                               ^ 23:50 show second
    |                                                                                                         ^ 23:55 second
    |                                                                                                               ^ 23:50 show second
-36 | }
+35 | }
    | ^ 23:1 describe first second = show first <> " and " <> show second
-37 | export function exclaim(showADict) {
+36 | export function exclaim(showADict) {
    | ^ 26:1 exclaim = show >>> \text -> text <> "!"
    |        ^ (exclaim) 26:1 exclaim = show >>> \text -> text <> "!"
    |                                    ^ 26:1 exclaim = show >>> \text -> text <> "!"
-38 |   const composeInner = Data_Show.show(showADict);
+37 |   const composeInner = Data_Show.show(showADict);
    |   ^ 26:11 show >>> \text -> text <> "!"
-39 |   return (composeArgument) => composeInner(composeArgument) + "!";
+38 |   return (composeArgument) => composeInner(composeArgument) + "!";
    |   ^ (exclaim) 26:11 show >>> \text -> text <> "!"
    |                               ^ 26:11 show >>> \text -> text <> "!"
    |                                                               ^ 26:37 "!"
-40 | }
+39 | }
    | ^ 26:1 exclaim = show >>> \text -> text <> "!"
-41 | export { scale_ as "scale'" };
+40 | export { scale_ as "scale'" };
    | ^ 6:1 scale' factor value = factor * value

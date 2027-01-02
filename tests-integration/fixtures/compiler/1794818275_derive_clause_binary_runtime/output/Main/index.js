@@ -1,15 +1,9 @@
 import * as $runtime from "../runtime.js";
 import * as Control_Apply from "../Control.Apply/index.js";
-import "../Control.Category/index.js";
-import "../Data.Bifoldable/index.js";
-import "../Data.Bifunctor/index.js";
 import * as Data_Bitraversable from "../Data.Bitraversable/index.js";
 import * as Data_Eq from "../Data.Eq/index.js";
 import * as Data_Functor from "../Data.Functor/index.js";
-import "../Data.Maybe/index.js";
-import "../Data.Monoid/index.js";
 import * as Data_Semigroup from "../Data.Semigroup/index.js";
-import "../Data.Show/index.js";
 export const Pair = ($value0) => ($value1) => ({
   tag: "Pair",
   _1: $value0,

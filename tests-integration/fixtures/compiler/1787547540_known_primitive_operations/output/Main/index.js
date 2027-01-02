@@ -1,7 +1,6 @@
 import * as $runtime from "../runtime.js";
 import * as Data_HeytingAlgebra from "../Data.HeytingAlgebra/index.js";
 import * as Data_Ring from "../Data.Ring/index.js";
-import "../Data.Semiring/index.js";
 import * as Lookalike from "../Lookalike/index.js";
 import * as $foreign from "./foreign.js";
 export function booleanNot(value) {

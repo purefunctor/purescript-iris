@@ -1,5 +1,4 @@
 import * as Data_Function_Uncurried from "../Data.Function.Uncurried/index.js";
-import "../Data.Ring/index.js";
 import * as $foreign from "./foreign.js";
 export const run = $foreign["run"];
 export const prepare = $foreign["prepare"];

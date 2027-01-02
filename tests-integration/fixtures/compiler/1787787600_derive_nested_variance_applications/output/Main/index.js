@@ -1,8 +1,6 @@
 import * as $runtime from "../runtime.js";
 import * as Data_Bifunctor from "../Data.Bifunctor/index.js";
-import "../Data.Functor/index.js";
 import * as Data_Functor_Contravariant from "../Data.Functor.Contravariant/index.js";
-import "../Data.Profunctor/index.js";
 export const Predicate = ($value0) => ({
   tag: "Predicate",
   _1: $value0

@@ -1,10 +1,4 @@
-import "../Data.Function/index.js";
-import "../Data.Functor/index.js";
-import "../Data.Ring/index.js";
-import "../Data.Semiring/index.js";
 import * as Data_Unit from "../Data.Unit/index.js";
-import "../Effect/index.js";
-import "../Effect.Ref/index.js";
 export function newCounter(value) {
   return () => {
     return { value };

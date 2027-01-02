@@ -103,8 +103,9 @@ its own implementation.
 
 ## Modules, control flow, and integrations
 
-- Iris emits each PureScript module as an ES module at `<Module>/index.js`. A bare import can remain
-  after inlining removes the last reference, so the imported module still initializes. Foreign
+- Iris emits each PureScript module as an ES module at `<Module>/index.js`. It imports another module only
+  when the generated code references it, so an import that optimization leaves unused does not
+  initialize its module. Foreign
   declarations read exports from the adjacent `foreign.js` or `foreign.jsx`. Inlined callers can
   import a foreign constant directly. Iris validates export names, not a foreign value's runtime
   shape or its declared PureScript type.

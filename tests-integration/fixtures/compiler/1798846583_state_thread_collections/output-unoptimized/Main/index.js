@@ -1,8 +1,6 @@
 import * as Control_Monad_ST_Internal from "../Control.Monad.ST.Internal/index.js";
 import * as Data_Array_ST from "../Data.Array.ST/index.js";
 import * as Foreign_Object from "../Foreign.Object/index.js";
-import "../Foreign.Object.ST/index.js";
-import "../Foreign.Object.ST.Unsafe/index.js";
 export function empty($unit) {
   return {};
 }

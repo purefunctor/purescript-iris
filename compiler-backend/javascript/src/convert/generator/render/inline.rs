@@ -199,11 +199,6 @@ impl Generator<'_> {
             }
         }
 
-        let file = global_file(global.id);
-        if file != self.module.file_id && !self.external_named_imports.contains_key(&global.id) {
-            self.rendered_module_namespaces.borrow_mut().insert(file);
-        }
-
         forwarded.reverse();
 
         Some((function, forwarded, missing))

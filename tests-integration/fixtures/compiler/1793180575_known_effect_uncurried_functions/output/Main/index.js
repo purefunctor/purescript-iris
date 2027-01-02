@@ -1,6 +1,4 @@
-import "../Data.Functor/index.js";
 import * as Data_Unit from "../Data.Unit/index.js";
-import "../Effect/index.js";
 import * as Effect_Uncurried from "../Effect.Uncurried/index.js";
 export function addToReference(reference, amount) {
   const section61 = reference.value;

@@ -3,13 +3,9 @@ source: tests-integration/src/fixtures.rs
 ---
 1 | import * as Config from "../Config/index.js";
   | ^ 5:1 import Config (value)
-2 | import "../Data.Show/index.js";
-  | ^ 3:1 import Prelude
-3 | import "../Library/index.js";
-  | ^ 4:1 import Operators (type (:*:))
-4 | const selected = Config.value;
+2 | const selected = Config.value;
   | ^ 8:1 selected = value
   |                  ^ 8:12 value
-5 | export const described = "pair";
+3 | export const described = "pair";
   | ^ 11:1 described = show selected
   |                          ^ 11:13 show selected

@@ -1,6 +1,4 @@
 import * as $runtime from "../runtime.js";
-import "../Data.Unit/index.js";
-import "../Guards/index.js";
 const Stream = ($value0) => ({
   tag: "Stream",
   _1: $value0

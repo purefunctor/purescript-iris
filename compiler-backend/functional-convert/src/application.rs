@@ -523,10 +523,10 @@ where
         let (function, arguments) = self.application_spine(*scrutinee, &[]);
         match (self.known_term(function), arguments.as_slice()) {
             (Some(KnownTerm::DataArrayIndex), [array, index]) => {
-                return self.array_index_case(function, *array, Some(*index), alternatives);
+                return self.array_index_case(*array, Some(*index), alternatives);
             }
             (Some(KnownTerm::DataArrayHead), [array]) => {
-                return self.array_index_case(function, *array, None, alternatives);
+                return self.array_index_case(*array, None, alternatives);
             }
             (Some(KnownTerm::DataOrdCompare), _) => (),
             _ => return Ok(None),
@@ -631,7 +631,6 @@ where
 
     fn array_index_case(
         &mut self,
-        function: ExpressionId,
         array: ExpressionId,
         index: Option<ExpressionId>,
         alternatives: &[CaseAlternative],
@@ -678,10 +677,6 @@ where
         let (Some((parameter, body)), Some(then)) = (just, nothing) else {
             return Ok(None);
         };
-
-        if let ExpressionKind::Global { global } = &self.builder.storage[function].kind {
-            self.runtime_references.insert(global.id);
-        }
 
         let mut bindings = Vec::new();
         let array =
@@ -843,12 +838,6 @@ where
             && self.known_thunk_instance(dictionary, None)
             && let Some(unit) = self.unit_value()?
         {
-            for id in [function, dictionary] {
-                if let ExpressionKind::Global { global } = &self.builder.storage[id].kind {
-                    self.runtime_references.insert(global.id);
-                }
-            }
-
             return self.builder.void_effect(action, unit).map(Some);
         }
 

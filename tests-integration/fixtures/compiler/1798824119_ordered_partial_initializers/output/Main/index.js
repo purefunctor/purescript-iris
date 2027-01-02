@@ -1,6 +1,5 @@
 import * as Control_Category from "../Control.Category/index.js";
 import * as Data_Function from "../Data.Function/index.js";
-import "../Data.Semiring/index.js";
 import * as Library from "../Library/index.js";
 export function wrap(f) {
   return flipped((x) => (y) => f(x - y | 0));

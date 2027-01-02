@@ -1,7 +1,3 @@
-import "../Data.Eq/index.js";
-import "../Data.Ord/index.js";
-import "../Data.Semiring/index.js";
-import "../Scan/index.js";
 export function search(f) {
   return (limit) => {
     const go = (limit$1) => {

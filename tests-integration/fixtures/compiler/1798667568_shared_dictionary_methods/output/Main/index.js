@@ -1,4 +1,3 @@
-import "../Data.Function.Uncurried/index.js";
 import * as Steps from "../Steps/index.js";
 import * as Type_Equality from "../Type.Equality/index.js";
 import { arrayMap as Data_Functor_arrayMap } from "../Data.Functor/foreign.js";

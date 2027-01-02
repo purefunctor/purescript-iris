@@ -1,11 +1,8 @@
 import * as Control_Category from "../Control.Category/index.js";
-import "../Data.Either/index.js";
-import "../Data.Function/index.js";
 import * as Data_Functor from "../Data.Functor/index.js";
 import * as Data_Monoid from "../Data.Monoid/index.js";
 import * as Data_Semigroup from "../Data.Semigroup/index.js";
 import * as Data_Semiring from "../Data.Semiring/index.js";
-import "../Data.Tuple/index.js";
 import * as Library from "../Library/index.js";
 export function direct(x) {
   return (y) => {

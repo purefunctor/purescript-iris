@@ -1,4 +1,3 @@
-import "../Data.Newtype/index.js";
 export const Plain = ($value0) => ({
   tag: "Plain",
   _1: $value0

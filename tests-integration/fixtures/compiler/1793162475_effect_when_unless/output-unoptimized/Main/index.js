@@ -1,5 +1,3 @@
-import "../Control.Monad.ST.Internal/index.js";
-import "../Data.Functor/index.js";
 import * as Data_Unit from "../Data.Unit/index.js";
 import * as $foreign from "./foreign.js";
 export function statementWhen(flag) {

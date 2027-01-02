@@ -1,10 +1,7 @@
-import "../Data.Function/index.js";
-import "../Data.Functor/index.js";
+import * as Control_Category from "../Control.Category/index.js";
 import * as Data_Unit from "../Data.Unit/index.js";
-import "../Effect/index.js";
 import * as Iris_Effect_Deferred from "../Iris.Effect.Deferred/index.js";
 import * as Iris_Effect_Eff from "../Iris.Effect.Eff/index.js";
-import * as Control_Category from "../Control.Category/index.js";
 import * as Iris_Effect_Fiber from "../Iris.Effect.Fiber/index.js";
 function waiters(environment) {
   return {

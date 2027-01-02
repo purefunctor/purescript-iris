@@ -1,7 +1,3 @@
-import "../Control.Apply/index.js";
-import "../Data.Function/index.js";
-import "../Data.Ring/index.js";
-import "../Inherited/index.js";
 export function distance(project) {
   return (x) => (y) => project(x) - project(y) | 0;
 }

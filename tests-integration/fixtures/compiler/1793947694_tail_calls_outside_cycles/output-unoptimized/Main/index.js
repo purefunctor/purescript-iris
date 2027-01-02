@@ -1,6 +1,5 @@
 import * as $runtime from "../runtime.js";
 import * as Data_Boolean from "../Data.Boolean/index.js";
-import "../Data.Unit/index.js";
 export const Literal = ($value0) => ({
   tag: "Literal",
   _1: $value0

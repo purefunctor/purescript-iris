@@ -1,5 +1,3 @@
-import "../Data.Eq/index.js";
-import "../Data.Ord/index.js";
 export function eqOpaque(eqADict) {
   return { eq: ($opaque) => ($opaque$1) => true };
 }

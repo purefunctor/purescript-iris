@@ -1,4 +1,3 @@
-import "../Data.Semiring/index.js";
 import * as Lib from "../Lib/index.js";
 export function token($int) {
   return Lib.shared.token;

@@ -1,9 +1,3 @@
-import "../Control.Apply/index.js";
-import "../Data.Eq/index.js";
-import "../Data.Function/index.js";
-import "../Data.HeytingAlgebra/index.js";
-import "../Data.Maybe/index.js";
-import "../Data.Ring/index.js";
 import * as Data_Unit from "../Data.Unit/index.js";
 export function distance(project) {
   return (x) => (y) => project(x) - project(y) | 0;

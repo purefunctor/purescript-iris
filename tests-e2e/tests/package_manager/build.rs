@@ -505,7 +505,7 @@ failure = fail Unit
 }
 
 #[test]
-fn preserves_import_initialization_and_branch_locations_after_inlining() {
+fn preserves_branch_locations_after_inlining() {
     let workspace = TestWorkspace::empty();
     workspace
         .write("spago.yaml", "workspace: {}\npackage:\n  name: application\n  dependencies: []\n");
@@ -513,16 +513,10 @@ fn preserves_import_initialization_and_branch_locations_after_inlining() {
         "src/Library.purs",
         r#"module Library (choose) where
 
-foreign import observe :: Int -> Int
-
-startup :: Int
-startup = observe 71
-
 choose :: Boolean -> Boolean -> Boolean
 choose a _ = a
 "#,
     );
-    workspace.write("src/Library.js", "export const observe = n => globalThis.startup = n;\n");
     workspace.write(
         "src/Main.purs",
         r#"module Main where
@@ -558,10 +552,9 @@ callback flag = (\b ->
     workspace.write("src/Main.js", "export const fail = n => { throw new Error(String(n)); };\n");
     workspace.write(
         "main.mjs",
-        r#"import { strictEqual, throws } from "node:assert/strict";
+        r#"import { throws } from "node:assert/strict";
 import { callback, entry, Invalid, partial } from "./output/Main/index.js";
 
-strictEqual(globalThis.startup, 71);
 for (const [flag, line, inner] of [[true, 11, 25], [false, 13, 27]]) {
   throws(() => entry(flag), error => error.stack.includes(`Main.purs:${line}:7`));
   throws(() => callback(flag), error => error.stack.includes(`Main.purs:${inner}:7`));

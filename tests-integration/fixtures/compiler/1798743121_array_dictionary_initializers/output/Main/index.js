@@ -1,5 +1,3 @@
-import "../Data.Eq/index.js";
-import "../Data.Show/index.js";
 import { eqArrayImpl as Data_Eq_eqArrayImpl } from "../Data.Eq/foreign.js";
 import { showArrayImpl as Data_Show_showArrayImpl, showIntImpl as Data_Show_showIntImpl } from "../Data.Show/foreign.js";
 export const describe = /* @__PURE__ */ (() => {

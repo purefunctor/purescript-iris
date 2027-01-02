@@ -1,6 +1,3 @@
-import "../Data.Bounded/index.js";
-import "../Data.Char/index.js";
-import "../Data.Enum/index.js";
 import { toCharCode as Data_Enum_toCharCode } from "../Data.Enum/foreign.js";
 export function dynamic(read) {
   return Data_Enum_toCharCode(read(3 | 0));

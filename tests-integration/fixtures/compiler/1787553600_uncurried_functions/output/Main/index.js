@@ -1,5 +1,4 @@
 import * as Data_Function_Uncurried from "../Data.Function.Uncurried/index.js";
-import "../Lookalike/index.js";
 import * as $foreign from "./foreign.js";
 export function made(first, second) {
   return second;

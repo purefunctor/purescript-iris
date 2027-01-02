@@ -1,6 +1,4 @@
 import * as Data_Array from "../Data.Array/index.js";
-import "../Data.Functor/index.js";
-import "../Data.Maybe/index.js";
 export function sample(read) {
   return {
     values: [

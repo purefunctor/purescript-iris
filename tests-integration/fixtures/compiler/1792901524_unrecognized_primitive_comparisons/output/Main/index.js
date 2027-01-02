@@ -1,6 +1,5 @@
 import * as Data_Eq from "../Data.Eq/index.js";
 import * as Data_Ord from "../Data.Ord/index.js";
-import "../Lookalike/index.js";
 export function partiallyAppliedEqual(right) {
   return (1 | 0) === right;
 }

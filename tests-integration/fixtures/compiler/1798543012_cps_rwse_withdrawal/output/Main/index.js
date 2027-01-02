@@ -1,12 +1,9 @@
 import * as $runtime from "../runtime.js";
 import * as Control_Bind from "../Control.Bind/index.js";
-import "../Control.Category/index.js";
 import * as Control_Monad_Error_Class from "../Control.Monad.Error.Class/index.js";
 import * as Control_Monad_Reader_Class from "../Control.Monad.Reader.Class/index.js";
 import * as Control_Monad_State_Class from "../Control.Monad.State.Class/index.js";
 import * as Control_Monad_Writer_Class from "../Control.Monad.Writer.Class/index.js";
-import "../Data.Either/index.js";
-import "../Data.Function/index.js";
 import * as Data_Monoid from "../Data.Monoid/index.js";
 import * as Uncurried_RWSE from "../Uncurried.RWSE/index.js";
 import * as Uncurried_RWSET from "../Uncurried.RWSET/index.js";

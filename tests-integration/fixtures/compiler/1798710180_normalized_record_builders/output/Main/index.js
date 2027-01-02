@@ -1,9 +1,6 @@
-import "../Control.Category/index.js";
-import "../Control.Semigroupoid/index.js";
 import * as Data_Functor from "../Data.Functor/index.js";
 import * as Library from "../Library/index.js";
 import * as Override from "../Override/index.js";
-import "../Record/index.js";
 import * as Record_Builder from "../Record.Builder/index.js";
 import { copyRecord as Record_Builder_copyRecord } from "../Record.Builder/foreign.js";
 export function adjust(f) {

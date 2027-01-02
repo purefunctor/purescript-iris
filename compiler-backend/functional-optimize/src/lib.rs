@@ -150,7 +150,6 @@ where
                 file_id,
                 module_name: indexed.name.clone().expect("checked module has a name"),
                 import: functional.imports.get(&file_id).copied(),
-                runtime: false,
             });
         }
         dependencies.sort_by(|left, right| {

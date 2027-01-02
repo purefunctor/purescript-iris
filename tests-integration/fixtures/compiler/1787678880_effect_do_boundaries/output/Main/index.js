@@ -1,5 +1,4 @@
 import * as Control_Bind from "../Control.Bind/index.js";
-import "../Effect/index.js";
 import { bindE as Effect_bindE } from "../Effect/foreign.js";
 import * as $foreign from "./foreign.js";
 export function genericBind(bindMDict) {

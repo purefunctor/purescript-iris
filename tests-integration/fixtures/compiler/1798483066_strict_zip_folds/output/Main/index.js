@@ -1,5 +1,4 @@
 import * as Control_Category from "../Control.Category/index.js";
-import "../Data.Array/index.js";
 import { allImpl as Data_Array_allImpl, anyImpl as Data_Array_anyImpl, zipWithImpl as Data_Array_zipWithImpl } from "../Data.Array/foreign.js";
 export function every(f) {
   return (xs) => {

@@ -1,9 +1,4 @@
-import "../Data.Array/index.js";
-import "../Data.Functor/index.js";
-import "../Data.Semiring/index.js";
-import "../Data.Show/index.js";
 import * as Data_Unit from "../Data.Unit/index.js";
-import "../Effect/index.js";
 import * as Iris_Effect_Eff from "../Iris.Effect.Eff/index.js";
 import { rangeImpl as Data_Array_rangeImpl } from "../Data.Array/foreign.js";
 import { foldlArray as Data_Foldable_foldlArray } from "../Data.Foldable/foreign.js";

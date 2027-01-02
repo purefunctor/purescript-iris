@@ -1,5 +1,3 @@
-import "../Control.Semigroupoid/index.js";
-import "../Record.Builder/index.js";
 import { copyRecord as Record_Builder_copyRecord } from "../Record.Builder/foreign.js";
 export function adjust(decode) {
   return (transform) => {

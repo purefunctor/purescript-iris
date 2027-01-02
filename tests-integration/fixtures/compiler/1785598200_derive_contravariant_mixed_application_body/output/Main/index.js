@@ -1,5 +1,4 @@
 import * as $runtime from "../runtime.js";
-import "../Data.Functor/index.js";
 import * as Data_Functor_Contravariant from "../Data.Functor.Contravariant/index.js";
 export const Box = ($value0) => ({
   tag: "Box",

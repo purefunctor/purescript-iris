@@ -1,5 +1,4 @@
 import * as $runtime from "../runtime.js";
-import "../Data.Bifunctor/index.js";
 export const Pair = ($value0) => ($value1) => ({
   tag: "Pair",
   _1: $value0,
