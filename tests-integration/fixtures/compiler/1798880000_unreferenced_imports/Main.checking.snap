@@ -1,0 +1,8 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Terms
+sum :: Prim.Int
+inlined :: Prim.Int
+
+Types

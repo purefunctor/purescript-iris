@@ -1,0 +1,6 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+@export sum = integer.add 1 2
+
+@export inlined = integer.add answer 1

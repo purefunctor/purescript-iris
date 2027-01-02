@@ -1,0 +1,8 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+sum :: Prim.Int
+sum = add {semiringInt} 1 2
+
+inlined :: Prim.Int
+inlined = add {semiringInt} answer 1
