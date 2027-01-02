@@ -1,0 +1,23 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+fields :: Prim.Int -> Prim.Boolean -> Main.Handler -> Prim.Int
+fields = \n -> \active -> \row ->
+  case active, { n } of
+    _, { n: 0 }
+      | active, active -> 1
+    _, { n: value } -> (\run -> run value) row.run
+
+whole :: Prim.Int -> Prim.Boolean -> Main.Handler -> Prim.Int
+whole = \n -> \active -> \row ->
+  case { n }, active of
+    { n: 0 }, _
+      | active, active -> 1
+    record, _ -> (\run -> run record.n) row.run
+
+computed :: Prim.Int -> (Prim.Int -> Prim.Boolean) -> Main.Handler -> Prim.Int
+computed = \n -> \test -> \row ->
+  case { n }, test n of
+    { n: 0 }, flag
+      | flag, flag -> 1
+    { n: value }, _ -> (\run -> run value) row.run

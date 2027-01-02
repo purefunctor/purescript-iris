@@ -1,0 +1,12 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+@export selected = \row%4:Heap ->
+  let
+    run%9:Heap = row%4:Heap.run
+  in run%9:Heap 7
+
+@export operand = \row%7:Heap ->
+  let
+    callback%8:Heap = row%7:Heap.run
+  in callback%8:Heap 7

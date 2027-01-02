@@ -1,0 +1,13 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Terms
+fields :: Prim.Int -> Prim.Boolean -> Main.Handler -> Prim.Int
+whole :: Prim.Int -> Prim.Boolean -> Main.Handler -> Prim.Int
+computed :: Prim.Int -> (Prim.Int -> Prim.Boolean) -> Main.Handler -> Prim.Int
+
+Types
+Handler :: Prim.Type
+
+Synonyms
+type Handler = { run :: Prim.Int -> Prim.Int }

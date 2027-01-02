@@ -1,0 +1,50 @@
+export function fields(n) {
+  return (active) => {
+    return (row) => {
+      const $scrutinee = { n };
+      if ($scrutinee.n === (0 | 0)) {
+        if (active) {
+          if (active) {
+            return 1 | 0;
+          }
+        }
+      }
+      const value = $scrutinee.n;
+      return row.run(value);
+    };
+  };
+}
+export function whole(n) {
+  return (active) => {
+    return (row) => {
+      const $scrutinee = { n };
+      if ($scrutinee.n === (0 | 0)) {
+        if (active) {
+          if (active) {
+            return 1 | 0;
+          }
+        }
+      }
+      const record = $scrutinee;
+      return row.run(record.n);
+    };
+  };
+}
+export function computed(n) {
+  return (test) => {
+    return (row) => {
+      const $scrutinee = { n };
+      const $scrutinee$1 = test(n);
+      if ($scrutinee.n === (0 | 0)) {
+        const flag = $scrutinee$1;
+        if (flag) {
+          if (flag) {
+            return 1 | 0;
+          }
+        }
+      }
+      const value = $scrutinee.n;
+      return row.run(value);
+    };
+  };
+}

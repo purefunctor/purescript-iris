@@ -1,0 +1,23 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+@export fields = \n%1:Unboxed(Int) active%0:Unboxed(Boolean) row%4:Heap ->
+  case active%0:Unboxed(Boolean), { n: n%1:Unboxed(Int) } of
+    _, { n: 0 } ->
+      | active%0:Unboxed(Boolean), active%0:Unboxed(Boolean) -> 1
+    _, { n: value%2:Unboxed(Int) } ->
+      row%4:Heap.run value%2:Unboxed(Int)
+
+@export whole = \n%5:Unboxed(Int) active%6:Unboxed(Boolean) row%9:Heap ->
+  case { n: n%5:Unboxed(Int) }, active%6:Unboxed(Boolean) of
+    { n: 0 }, _ ->
+      | active%6:Unboxed(Boolean), active%6:Unboxed(Boolean) -> 1
+    record%7:Heap, _ ->
+      row%9:Heap.run record%7:Heap.n
+
+@export computed = \n%10:Unboxed(Int) test%11:Heap row%15:Heap ->
+  case { n: n%10:Unboxed(Int) }, test%11:Heap n%10:Unboxed(Int) of
+    { n: 0 }, flag%12:Unboxed(Boolean) ->
+      | flag%12:Unboxed(Boolean), flag%12:Unboxed(Boolean) -> 1
+    { n: value%13:Unboxed(Int) }, _ ->
+      row%15:Heap.run value%13:Unboxed(Int)

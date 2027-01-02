@@ -1,0 +1,12 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Terms
+selected :: Main.Handler -> Prim.Int
+operand :: Main.Handler -> Prim.Int
+
+Types
+Handler :: Prim.Type
+
+Synonyms
+type Handler = { other :: Prim.Int -> Prim.Int, run :: Prim.Int -> Prim.Int }

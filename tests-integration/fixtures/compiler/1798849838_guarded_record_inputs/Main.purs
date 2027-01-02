@@ -1,0 +1,18 @@
+module Main where
+
+type Handler = { run :: Int -> Int }
+
+fields :: Int -> Boolean -> Handler -> Int
+fields n active row = case active, { n } of
+  _, { n: 0 } | active, active -> 1
+  _, { n: value } -> (\run -> run value) row.run
+
+whole :: Int -> Boolean -> Handler -> Int
+whole n active row = case { n }, active of
+  { n: 0 }, _ | active, active -> 1
+  record, _ -> (\run -> run record.n) row.run
+
+computed :: Int -> (Int -> Boolean) -> Handler -> Int
+computed n test row = case { n }, test n of
+  { n: 0 }, flag | flag, flag -> 1
+  { n: value }, _ -> (\run -> run value) row.run
