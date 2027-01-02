@@ -8,10 +8,12 @@ export function guarded(row) {
   return row.run(7 | 0);
 }
 export function folded(row) {
-  return row.run(7 | 0);
+  const run = row.run;
+  return run(7 | 0);
 }
 export function indirect(row) {
-  return row.run(7 | 0);
+  const run = row.run;
+  return run(7 | 0);
 }
 export function alias(row) {
   return row.run(7 | 0);

@@ -286,24 +286,39 @@ where
     Ok(Immediate { tests, lambdas })
 }
 
-fn trivial_input<Q>(context: &Context<'_, Q>, mut id: ExpressionId) -> bool {
-    while let ExpressionKind::Project { record, .. } = context.storage[id].kind {
-        id = record;
-    }
+fn trivial_inputs<Q>(context: &Context<'_, Q>, origin: Option<Origin>) -> bool {
+    use lowering::ExpressionKind as Source;
 
-    let input = &context.storage[id];
-    match input.kind {
-        ExpressionKind::Local { .. }
-        | ExpressionKind::Global { .. }
-        | ExpressionKind::Array { .. }
-        | ExpressionKind::Record { .. } => true,
-        ExpressionKind::Literal { .. } => {
-            let Some(Origin::Expression(source)) = input.origin else { return true };
-            let kind = context.lowered.tree.get_expression_kind(source);
-            !matches!(kind, Some(lowering::ExpressionKind::Negate { .. }))
+    let tree = &context.lowered.tree;
+    let Some(Origin::Expression(source)) = origin else { return false };
+    let Some(Source::CaseOf { trunk, .. }) = tree.get_expression_kind(source) else {
+        return false;
+    };
+
+    trunk.iter().copied().all(|mut id| {
+        while let Some(
+            Source::Parenthesized { parenthesized: Some(inner) }
+            | Source::Typed { expression: Some(inner), .. }
+            | Source::RecordAccess { record: Some(inner), .. },
+        ) = tree.get_expression_kind(id)
+        {
+            id = *inner;
         }
-        _ => false,
-    }
+
+        matches!(
+            tree.get_expression_kind(id),
+            Some(
+                Source::Variable { .. }
+                    | Source::Array { .. }
+                    | Source::Record { .. }
+                    | Source::Boolean { .. }
+                    | Source::Char { .. }
+                    | Source::String { .. }
+                    | Source::Integer { .. }
+                    | Source::Number { .. }
+            )
+        )
+    })
 }
 
 fn immediate_lambdas<Q>(
@@ -325,8 +340,8 @@ where
         lambda.then_some((id, *function, argument))
     });
 
-    let mut candidates = candidates.peekable();
-    if candidates.peek().is_none() {
+    let candidates = candidates.collect::<Vec<_>>();
+    if candidates.is_empty() {
         return Ok(lambdas);
     }
 
@@ -361,7 +376,7 @@ where
             }
             ExpressionKind::Case { scrutinees, alternatives } => {
                 let transparent_inputs = scrutinees.iter().copied().all(transparent);
-                let trivial = scrutinees.iter().all(|&input| trivial_input(context, input));
+                let trivial = trivial_inputs(context, expression.origin);
                 let mut continuation = false;
                 for (index, arm) in alternatives.iter().enumerate() {
                     let first = index == 0 && transparent_inputs;
@@ -414,11 +429,12 @@ where
         }
     }
 
-    for (mut call, function, argument) in candidates {
+    for (application, function, argument) in candidates.into_iter().rev() {
         if !transparent(argument) {
             continue;
         }
 
+        let mut call = application;
         while let Some(&position) = positions.get(call) {
             match position {
                 ReturnPosition::Inherit(parent) => call = parent,
@@ -439,6 +455,11 @@ where
                 | ReturnPosition::Tested
                 | ReturnPosition::BeforeFolding(_) => {
                     lambdas.insert(function);
+                    if stages[argument] == InlineStage::Immediate
+                        && let ExpressionKind::Abstraction { body, .. } = storage[function].kind
+                    {
+                        positions.insert(body, ReturnPosition::BeforeFolding(Some(application)));
+                    }
                     break;
                 }
             }
@@ -446,6 +467,13 @@ where
     }
 
     Ok(lambdas)
+}
+
+#[derive(Clone, Copy, PartialEq)]
+enum Dependency {
+    Alias,
+    Fold,
+    BeforeFolding,
 }
 
 fn immediate_tests(
@@ -464,7 +492,9 @@ fn immediate_tests(
 
     for (id, expression) in storage.expressions() {
         match &expression.kind {
-            ExpressionKind::Literal { literal: Literal::Boolean(true) } => pending.push(id),
+            ExpressionKind::Literal { literal: Literal::Boolean(true) } => {
+                pending.push((id, false))
+            }
             ExpressionKind::Let { recursive: false, bindings: group, .. } => {
                 for binding in group.iter() {
                     bindings.insert(binding.parameter.id, binding.expression);
@@ -503,21 +533,23 @@ fn immediate_tests(
         return FxHashSet::default();
     }
 
-    let mut dependents = ArenaMap::<ExpressionId, Vec<ExpressionId>>::default();
+    let mut dependents = ArenaMap::<ExpressionId, Vec<_>>::default();
     let mut needs_both = FxHashSet::default();
     for (id, expression) in storage.expressions() {
-        let (value, condition) = match &expression.kind {
+        let (value, condition, dependency) = match &expression.kind {
             ExpressionKind::Local { parameter } => {
                 let Some(&value) = bindings.get(&parameter.id) else { continue };
-                (value, None)
+                (value, None, Dependency::Alias)
             }
-            ExpressionKind::Let { recursive: false, body, .. } => (*body, None),
-            ExpressionKind::IfThenElse { condition, then, .. } => (*then, Some(*condition)),
+            ExpressionKind::Let { recursive: false, body, .. } => (*body, None, Dependency::Alias),
+            ExpressionKind::IfThenElse { condition, then, .. } => {
+                (*then, Some(*condition), Dependency::Fold)
+            }
             ExpressionKind::Guarded { alternatives }
                 if let Some(arm) = alternatives.first()
                     && let [Guard::Boolean(test)] = arm.guards.as_ref() =>
             {
-                (arm.expression, Some(*test))
+                (arm.expression, Some(*test), Dependency::Fold)
             }
             ExpressionKind::Case { scrutinees, alternatives }
                 if let Some(arm) = alternatives.first() =>
@@ -527,25 +559,50 @@ fn immediate_tests(
                     continue;
                 }
 
-                (arm.expression, test)
+                let binds = arm.patterns.iter().any(|&pattern| binder(pattern).is_some());
+                let dependency = if let Some(test) = test
+                    && matches!(storage[arm.expression].kind, ExpressionKind::Guarded { .. })
+                {
+                    if binds
+                        && !matches!(
+                            storage[test].kind,
+                            ExpressionKind::Literal { .. } | ExpressionKind::Local { .. }
+                        )
+                    {
+                        continue;
+                    }
+
+                    Dependency::BeforeFolding
+                } else if test.is_some() || binds {
+                    Dependency::Fold
+                } else {
+                    Dependency::Alias
+                };
+
+                (arm.expression, test, dependency)
             }
             _ => continue,
         };
 
-        dependents.entry(value).or_default().push(id);
         if let Some(test) = condition {
-            dependents.entry(test).or_default().push(id);
+            dependents.entry(value).or_default().push((id, Dependency::Fold));
+            dependents.entry(test).or_default().push((id, dependency));
             needs_both.insert(id);
+        } else {
+            dependents.entry(value).or_default().push((id, dependency));
         }
     }
 
     let mut tests = FxHashSet::default();
-    while let Some(id) = pending.pop() {
+    while let Some((id, folded)) = pending.pop() {
         tests.insert(id);
         let Some(next) = dependents.get(id) else { continue };
-        for &dependent in next {
+        for &(dependent, dependency) in next {
+            if folded && dependency == Dependency::BeforeFolding {
+                continue;
+            }
             if !needs_both.remove(&dependent) {
-                pending.push(dependent);
+                pending.push((dependent, folded || dependency != Dependency::Alias));
             }
         }
     }

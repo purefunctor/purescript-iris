@@ -7,9 +7,15 @@ source: tests-integration/src/fixtures.rs
 
 @export guarded = \row%11:Heap -> row%11:Heap.run 7
 
-@export folded = \row%16:Heap -> row%16:Heap.run 7
+@export folded = \row%16:Heap ->
+  let
+    run%35:Heap = row%16:Heap.run
+  in run%35:Heap 7
 
-@export indirect = \row%22:Heap -> row%22:Heap.run 7
+@export indirect = \row%22:Heap ->
+  let
+    run%34:Heap = row%22:Heap.run
+  in run%34:Heap 7
 
 @export alias = \row%26:Heap -> row%26:Heap.run 7
 

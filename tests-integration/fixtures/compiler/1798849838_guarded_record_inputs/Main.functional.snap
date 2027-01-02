@@ -40,13 +40,13 @@ source: tests-integration/src/fixtures.rs
     { n: 0 }, _ ->
       | active%22:Unboxed(Boolean), active%22:Unboxed(Boolean) -> 1
     _, value%23:Unboxed(Int) ->
-      let
-        run%33:Heap = row%25:Heap.run
-      in run%33:Heap value%23:Unboxed(Int)
+      row%25:Heap.run value%23:Unboxed(Int)
 
 @export guarded = \n%26:Unboxed(Int) active%27:Unboxed(Boolean) row%31:Heap ->
   case { n: n%26:Unboxed(Int) }, active%27:Unboxed(Boolean) of
     { n: 0 }, _ ->
       | active%27:Unboxed(Boolean), active%27:Unboxed(Boolean) -> 1
     { n: value%28:Unboxed(Int) }, _ ->
-      row%31:Heap.run value%28:Unboxed(Int)
+      let
+        run%32:Heap = row%31:Heap.run
+      in run%32:Heap value%28:Unboxed(Int)

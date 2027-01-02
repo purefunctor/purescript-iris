@@ -79,8 +79,7 @@ export function erased(n) {
         }
       }
       const value = n;
-      const run = row.run;
-      return run(value);
+      return row.run(value);
     };
   };
 }
@@ -96,7 +95,8 @@ export function guarded(n) {
         }
       }
       const value = $scrutinee.n;
-      return row.run(value);
+      const run = row.run;
+      return run(value);
     };
   };
 }
