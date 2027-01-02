@@ -240,3 +240,41 @@ export function combinedTest(row) {
   const run = row.run;
   return run(7 | 0);
 }
+export function selected(row) {
+  const run = row.run;
+  return run(7 | 0);
+}
+export function selectedLater(n) {
+  return (active) => {
+    return (row) => {
+      const $scrutinee = { n };
+      if ($scrutinee.n === (0 | 0)) {
+        if (active) {
+          if (active) {
+            return 1 | 0;
+          }
+        }
+      }
+      {
+        const record = $scrutinee;
+        if (true) {
+          const run = row.run;
+          return run(record.n);
+        }
+      }
+      return 1e3 | 0;
+    };
+  };
+}
+export function twoTests(n) {
+  return (row) => {
+    {
+      if (true) {
+        if (true) {
+          return row.run(7 | 0);
+        }
+      }
+    }
+    return 98 | 0;
+  };
+}

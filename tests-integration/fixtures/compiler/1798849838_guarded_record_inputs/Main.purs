@@ -107,3 +107,19 @@ combinedTest row =
         _, _ -> false
     in
       (\run -> run 7) row.run
+
+selected :: Handler -> Int
+selected row = (\run -> run 7) (if (if true then true else false) then row.run else row.other)
+
+selectedLater :: Int -> Boolean -> Handler -> Int
+selectedLater n active row = case row, { n } of
+  _, { n: 0 } | active, active -> 1
+  _, record | (if true then (if true then true else false) else false) ->
+    (\run -> run record.n) (if (if true then true else false) then row.run else row.other)
+  _, _ -> 1000
+
+twoTests :: Int -> Handler -> Int
+twoTests n row = case n of
+  _ | (let x = true in x), (let y = true in y) ->
+    (\run -> run 7) (if true then row.run else row.other)
+  _ -> 98

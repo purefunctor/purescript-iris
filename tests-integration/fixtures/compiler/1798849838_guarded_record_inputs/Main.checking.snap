@@ -18,6 +18,9 @@ computedGuard :: Prim.Int -> Prim.Boolean -> Main.Handler -> Prim.Int
 nestedArgument :: Prim.Int -> Prim.Boolean -> Main.Handler -> Prim.Int
 computedTest :: Main.Handler -> Prim.Int
 combinedTest :: Main.Handler -> Prim.Int
+selected :: Main.Handler -> Prim.Int
+selectedLater :: Prim.Int -> Prim.Boolean -> Main.Handler -> Prim.Int
+twoTests :: Prim.Int -> Main.Handler -> Prim.Int
 
 Types
 Handler :: Prim.Type
