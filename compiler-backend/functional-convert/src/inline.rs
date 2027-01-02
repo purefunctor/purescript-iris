@@ -476,6 +476,7 @@ pub fn inline_imports<Q>(
     context: &mut Context<'_, Q>,
     declarations: &mut Vec<Declaration>,
     directives: &Directives<'_>,
+    hoisted: &FxHashMap<GlobalId, ExpressionId>,
 ) -> ConversionResult<FxHashMap<GlobalId, usize>>
 where
     Q: crate::ExternalQueries,
@@ -536,6 +537,9 @@ where
                     && imported(global.id, context.file_id).is_some() =>
             {
                 Some(Argument::Instance(global.id))
+            }
+            ExpressionKind::Global { global } => {
+                hoisted.get(&global.id).copied().map(Argument::Constructed)
             }
             _ => dictionaries.get(argument).copied().map(Argument::Constructed),
         };

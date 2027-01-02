@@ -19,7 +19,9 @@ source: tests-integration/src/fixtures.rs
   string.append (showIntImpl x%5:Unboxed(Int)) suffix%6:Heap
 
 @export rows = \xs%7:Heap ->
-  [render showArrayIntDict xs%7:Heap, render showArrayIntDict [1], render showArrayIntDict [2]]
+  [$specialized_Math_Tools_render_2 xs%7:Heap,
+    $specialized_Math_Tools_render_2 [1],
+    $specialized_Math_Tools_render_2 [2]]
 
 @export shared = \f%8:Heap c%9:Unboxed(Boolean) d%10:Unboxed(Boolean) ->
   case if c%9:Unboxed(Boolean) then f%8:Heap 1 else f%8:Heap 2 of
@@ -34,3 +36,5 @@ source: tests-integration/src/fixtures.rs
 showArrayIntDict = showArray showInt
 
 $specialized_Math_Tools_render_1 = render showInt
+
+$specialized_Math_Tools_render_2 = render showArrayIntDict

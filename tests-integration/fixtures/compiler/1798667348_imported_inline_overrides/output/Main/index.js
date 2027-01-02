@@ -24,9 +24,9 @@ export function full(x) {
 }
 export function rows(xs) {
   return [
-    Math_Tools.render(showArrayIntDict)(xs),
-    Math_Tools.render(showArrayIntDict)([1 | 0]),
-    Math_Tools.render(showArrayIntDict)([2 | 0])
+    $specialized_Math_Tools_render_2(xs),
+    $specialized_Math_Tools_render_2([1 | 0]),
+    $specialized_Math_Tools_render_2([2 | 0])
   ];
 }
 export function shared(f) {
@@ -42,4 +42,5 @@ export function shared(f) {
 }
 const showArrayIntDict = /* @__PURE__ */ Data_Show.showArray(Data_Show.showInt);
 const $specialized_Math_Tools_render_1 = /* @__PURE__ */ Math_Tools.render(Data_Show.showInt);
+const $specialized_Math_Tools_render_2 = /* @__PURE__ */ Math_Tools.render(showArrayIntDict);
 export const control = Control.step;

@@ -600,10 +600,11 @@ where
     pub(super) fn hoist_closed_evidence(
         &mut self,
         declarations: &mut Vec<Declaration>,
-    ) -> ConversionResult<()> {
+    ) -> ConversionResult<FxHashMap<GlobalId, ExpressionId>> {
+        let mut dictionaries = FxHashMap::default();
         let occurrences = std::mem::take(&mut self.evidence_hoisting.occurrences);
         if occurrences.is_empty() {
-            return Ok(());
+            return Ok(dictionaries);
         }
 
         let roots = declarations.iter().filter_map(|declaration| match declaration.kind {
@@ -664,6 +665,10 @@ where
                 self.storage.relocate_expression(first, ExpressionKind::clone(&replacement));
             let origin = self.storage[initializer].origin;
 
+            if matches!(key, ClosedEvidenceKey::Dictionary(_)) {
+                dictionaries.insert(global.id, initializer);
+            }
+
             for &expression in remaining {
                 self.storage
                     .replace_expression_kind(expression, ExpressionKind::clone(&replacement));
@@ -679,7 +684,7 @@ where
             declarations.push(declaration);
         }
 
-        Ok(())
+        Ok(dictionaries)
     }
 
     fn local_worker(

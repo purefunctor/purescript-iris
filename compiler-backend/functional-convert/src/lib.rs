@@ -76,6 +76,7 @@ struct Dependency {
 #[derive(Debug, PartialEq, Eq)]
 pub struct Functional {
     pub module: Arc<Module>,
+    dictionaries: FxHashMap<GlobalId, ExpressionId>,
     next_local: u32,
     next_generated_global: u32,
 }
@@ -288,7 +289,7 @@ where
         inline_simple_bindings(&mut context.storage, signed_literals, &recursive.collect());
     }
 
-    context.hoist_closed_evidence(&mut declarations)?;
+    let dictionaries = context.hoist_closed_evidence(&mut declarations)?;
     context.lower_eff_programs(&declarations)?;
 
     let stylex_theme_imports = context.validate_stylex_uses(&declarations)?;
@@ -332,6 +333,7 @@ where
 
     Ok(Functional {
         module: Arc::new(module),
+        dictionaries,
         next_local: context.next_local,
         next_generated_global: context.next_generated_global,
     })
@@ -349,7 +351,12 @@ where
 
     let source = context.queries.content(context.file_id)?;
     let directives = inline::directives(&source, &context.module_name, &declarations);
-    let closures = inline::inline_imports(&mut context, &mut declarations, &directives)?;
+    let closures = inline::inline_imports(
+        &mut context,
+        &mut declarations,
+        &directives,
+        &functional.dictionaries,
+    )?;
 
     let recursive_globals = declarations
         .iter()
