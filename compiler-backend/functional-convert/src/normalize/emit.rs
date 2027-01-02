@@ -7,6 +7,7 @@ use functional::tree::{
 };
 use la_arena::Arena;
 
+use crate::application::ModifyResult;
 use crate::normalize::{Context, ConversionResult, Lambda, Value, ValueId, file};
 
 pub fn emit<Q>(
@@ -22,6 +23,7 @@ where
         | Value::Literal { origin, .. }
         | Value::Call { origin, .. }
         | Value::EffectCall { origin, .. }
+        | Value::Modify { origin, .. }
         | Value::LetPattern { origin, .. }
         | Value::Void { origin, .. }
         | Value::Bind { origin, .. } => *origin,
@@ -238,6 +240,11 @@ where
                 arguments: emit_all(context, arena, arguments)?,
             },
         },
+        Value::Modify { function, reference, .. } => {
+            let function = emit(context, arena, *function)?;
+            let reference = emit(context, arena, *reference)?;
+            return context.reference_modification(function, reference, ModifyResult::State);
+        }
         Value::Closure { .. }
         | Value::BindWith { .. }
         | Value::Void { action: None, .. }

@@ -206,6 +206,20 @@ where
                 self.quote_all(std::iter::once(function).chain(arguments), score, depth)?;
                 3
             }
+            Value::Modify { function, reference, .. } => {
+                *function = self.quote(*function, score, depth)?;
+                let Value::Lambda { parameters, kind: Lambda::Curried, .. } =
+                    &self.values[*function]
+                else {
+                    return None;
+                };
+                if parameters.len() != 1 {
+                    return None;
+                }
+
+                *reference = self.quote(*reference, score, depth)?;
+                5
+            }
             Value::Construct { constructor, arguments } => {
                 self.visible(constructor.id)?;
                 self.quote_all(arguments, score, depth)?;
