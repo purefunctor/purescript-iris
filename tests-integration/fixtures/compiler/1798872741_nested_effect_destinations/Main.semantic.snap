@@ -1,0 +1,26 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+sequence :: Effect.Uncurried.EffectFn1 Prim.Int Prim.Int -> Prim.Array Prim.Int -> Effect.Effect Data.Unit.Unit
+sequence = \send -> \xs ->
+  foreachE xs \i ->
+    bind {bindEffect}
+      (bind {bindEffect}
+        (if lessThan {ordInt} i 10 then
+          runEffectFn1 send i
+        else
+          runEffectFn1 send (add {semiringInt} i 1)) \y ->
+        runEffectFn1 send (add {semiringInt} y 1)) \x ->
+      void {functorEffect} (runEffectFn1 send (add {semiringInt} x 10))
+
+capture :: Prim.Boolean ->
+(Prim.Int -> Prim.Array Prim.Int) ->
+Effect.Uncurried.EffectFn1 (Prim.Array Prim.Int) Prim.Int ->
+Effect.Effect Data.Unit.Unit ->
+Effect.Effect Data.Unit.Unit
+capture = \flag -> \make -> \send -> \finish ->
+  discard {discardUnit} {bindEffect}
+    (void {functorEffect} if flag then
+      runEffectFn1 send (make 1)
+    else
+      runEffectFn1 send (make 2)) \_ -> finish

@@ -1,0 +1,21 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+@export sequence = \send%2:Uniform xs%0:Heap ->
+  effect.forEach
+    xs%0:Heap
+    (\i%1:Unboxed(Int) ->
+      effect.bind (effect.bind (if integer.less_than i%1:Unboxed(Int) 10
+        then effect.uncurried.call send%2:Uniform(i%1:Unboxed(Int))
+        else effect.uncurried.call send%2:Uniform((integer.add i%1:Unboxed(Int) 1)))
+        \y%3:Unboxed(Int) -> effect.uncurried.call send%2:Uniform((integer.add y%3:Unboxed(Int) 1)))
+        \x%4:Unboxed(Int) -> effect.bind (effect.uncurried.call send%2:Uniform(
+          (integer.add x%4:Unboxed(Int) 10)))
+          \ignored%5:Uniform -> effect.pure unit)
+
+@export capture = \flag%6:Unboxed(Boolean) make%8:Heap send%7:Uniform finish%11:Heap ->
+  effect.bind (effect.bind (if flag%6:Unboxed(Boolean)
+    then effect.uncurried.call send%7:Uniform((make%8:Heap 1))
+    else effect.uncurried.call send%7:Uniform((make%8:Heap 2)))
+    \ignored%9:Uniform -> effect.pure unit)
+    \$unit%10:Uniform -> finish%11:Heap

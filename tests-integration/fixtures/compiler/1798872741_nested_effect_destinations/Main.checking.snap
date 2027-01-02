@@ -1,0 +1,16 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Terms
+sequence ::
+  Effect.Uncurried.EffectFn1 Prim.Int Prim.Int ->
+  Prim.Array Prim.Int ->
+  Effect.Effect Data.Unit.Unit
+capture ::
+  Prim.Boolean ->
+  (Prim.Int -> Prim.Array Prim.Int) ->
+  Effect.Uncurried.EffectFn1 (Prim.Array Prim.Int) Prim.Int ->
+  Effect.Effect Data.Unit.Unit ->
+  Effect.Effect Data.Unit.Unit
+
+Types
