@@ -1,5 +1,5 @@
 use functional::optimize::{
-    EffectPosition, ExpressionReachability, call, for_each_expression_child,
+    EffectPosition, ExpressionReachability, call, for_each_expression_child, is_abstraction,
 };
 use functional::tree::{
     BinaryOperator, DeclarationKind, EffectExpression, ExpressionId, ExpressionKind, Field,
@@ -9,8 +9,8 @@ use rustc_hash::FxHashSet;
 
 use crate::normalize::worker::tail_worker;
 use crate::normalize::{
-    Candidate, Environment, Evaluator, Lambda, LocalBinding, Observations, PendingExpression,
-    Progress, Strategy, Value, ValueId, file, result, unnamed,
+    Candidate, Environment, Evaluator, KnownTerm, Lambda, LocalBinding, Observations,
+    PendingExpression, Progress, Strategy, Value, ValueId, file, result, unnamed,
 };
 
 const MATCH_LIMIT: usize = 24;
@@ -139,10 +139,7 @@ pub fn select(mut run: impl FnMut(Strategy, Expansion) -> Candidate) -> Candidat
 
     if best.observed.builder_seen {
         let builder = run(Strategy::Builder, Expansion { matches, ..full });
-        if builder.normal.is_some()
-            && builder.progress.built_record
-            && !builder.observed.depth_limited
-        {
+        if builder.normal.is_some() && builder.progress.built_record {
             return builder;
         }
     }
@@ -198,6 +195,13 @@ where
         let mut score = Cost::default();
         let normal = self.quote(value, &mut score, 0)?;
         score.primitive_callback = self.foreign_primitive_callback(value);
+
+        if self.strategy == Strategy::Builder && self.candidate.observed.depth_limited {
+            let mut remaining = score.globals.iter().filter_map(|&id| self.known_term(id));
+            if remaining.any(KnownTerm::is_builder_step) {
+                return None;
+            }
+        }
 
         if self.candidate.observed.forced && !self.candidate.observed.formed_loop {
             let worker = tail_worker(self.values, &self.scratch.uses, result(self.values, normal));
@@ -442,13 +446,7 @@ where
                 _ => return None,
             };
 
-            if declaration.recursive_group.is_some()
-                && !matches!(
-                    storage[root].kind,
-                    ExpressionKind::Abstraction { .. }
-                        | ExpressionKind::UncurriedAbstraction { .. }
-                )
-            {
+            if declaration.recursive_group.is_some() && !is_abstraction(storage, root) {
                 return None;
             }
 

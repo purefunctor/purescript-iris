@@ -239,7 +239,7 @@ where
             return None;
         };
         let Value::Global { global } = &self.values[*function] else { return None };
-        let (arity, uncurried) = self.known_term(global)?.function_adapter()?;
+        let (arity, uncurried) = self.known_term(global.id)?.function_adapter()?;
         let [callback] = arguments.as_slice() else { return None };
 
         match &self.values[*callback] {
@@ -271,7 +271,7 @@ where
             && let Value::Call { function: runner, arguments, uncurried: false, .. } =
                 &self.values[function]
             && let Value::Global { global } = &self.values[*runner]
-            && let Some(arity) = self.known_term(global).and_then(KnownTerm::effect_runner)
+            && let Some(arity) = self.known_term(global.id).and_then(KnownTerm::effect_runner)
             && let [callback, prefix @ ..] = arguments.as_slice()
             && prefix.len() + spine.arguments.len() == arity
             && matches!(self.values[*callback], Value::Global { .. })
@@ -377,7 +377,7 @@ where
             && let Value::Call { function: copy, arguments: source, uncurried: false, .. } =
                 &self.values[*argument]
             && let Value::Global { global } = &self.values[*copy]
-            && self.known_term(global) == Some(KnownTerm::RecordBuilderCopyRecord)
+            && self.known_term(global.id) == Some(KnownTerm::RecordBuilderCopyRecord)
             && let [record] = source.as_slice()
             && let Some(result) = self.build_record(function, Some((*record, *argument)))
         {
@@ -488,7 +488,7 @@ where
         spine: Spine<'_>,
     ) -> Option<ValueId> {
         let Spine { arguments, uncurried, .. } = spine;
-        let known = self.known_term(&global);
+        let known = self.known_term(global.id);
 
         if matches!(
             known,

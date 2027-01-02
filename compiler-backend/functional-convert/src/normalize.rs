@@ -52,6 +52,16 @@ impl KnownTerm {
         matches!(self, KnownTerm::ControlCategoryIdentity | KnownTerm::ControlBindDiscard)
     }
 
+    fn is_builder_step(self) -> bool {
+        matches!(
+            self,
+            KnownTerm::RecordBuilderUnsafeInsert
+                | KnownTerm::RecordBuilderUnsafeModify
+                | KnownTerm::RecordBuilderUnsafeDelete
+                | KnownTerm::RecordBuilderUnsafeRename
+        )
+    }
+
     fn function_adapter(self) -> Option<(usize, bool)> {
         match self {
             KnownTerm::DataFunctionUncurriedMkFn(arity @ 2..) => Some((arity, true)),
@@ -656,8 +666,8 @@ where
         Some(fresh)
     }
 
-    fn known_term(&self, global: &Global) -> Option<KnownTerm> {
-        let GlobalId::Term(file, term) = global.id else { return None };
+    fn known_term(&self, id: GlobalId) -> Option<KnownTerm> {
+        let GlobalId::Term(file, term) = id else { return None };
         self.context.functional_core.known_terms.get(&(file, term)).copied()
     }
 

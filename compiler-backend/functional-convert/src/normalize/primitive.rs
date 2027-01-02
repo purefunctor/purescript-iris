@@ -485,13 +485,7 @@ where
         }
 
         match (known, arguments) {
-            (
-                KnownTerm::RecordBuilderUnsafeInsert
-                | KnownTerm::RecordBuilderUnsafeModify
-                | KnownTerm::RecordBuilderUnsafeDelete
-                | KnownTerm::RecordBuilderUnsafeRename,
-                _,
-            ) => self.builder_step(known, arguments),
+            _ if known.is_builder_step() => self.builder_step(known, arguments),
             (
                 KnownTerm::RecordUnsafeUnsafeHas
                 | KnownTerm::RecordUnsafeUnsafeDelete
@@ -647,7 +641,7 @@ where
 
     fn show_array(&mut self, display: ValueId, array: ValueId) -> Option<Literal> {
         let Value::Global { global } = &self.values[display] else { return None };
-        let KnownTerm::DataShow(operand) = self.known_term(global)? else { return None };
+        let KnownTerm::DataShow(operand) = self.known_term(global.id)? else { return None };
         self.permit_fold(&global.clone(), 1)?;
 
         let Value::Array { items } = &self.values[known(self.values, array)] else { return None };
@@ -676,7 +670,7 @@ where
 
         match &self.values[known(self.values, value)] {
             Value::Literal { literal: Literal::Char(c), .. } => u16::try_from(*c).ok(),
-            Value::Global { global } => match self.known_term(global)? {
+            Value::Global { global } => match self.known_term(global.id)? {
                 KnownTerm::DataBoundedBottomChar => Some(0),
                 KnownTerm::DataBoundedTopChar => Some(u16::MAX),
                 _ => None,
