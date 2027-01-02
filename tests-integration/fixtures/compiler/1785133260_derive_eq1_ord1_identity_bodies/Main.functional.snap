@@ -9,7 +9,7 @@ source: tests-integration/src/fixtures.rs
       \left%1:Heap right%2:Heap ->
         case left%1:Heap, right%2:Heap of
           Identity left0%16:Uniform, Identity right0%17:Uniform ->
-            eq eqADict%0:Heap left0%16:Uniform right0%17:Uniform
+            eqADict%0:Heap.eq left0%16:Uniform right0%17:Uniform
   }
 
 @export instance eq1Identity = { eq1: \eqADict%5:Heap -> eq (eqIdentity eqADict%5:Heap) }
@@ -21,7 +21,7 @@ source: tests-integration/src/fixtures.rs
       \left%7:Heap right%8:Heap ->
         case left%7:Heap, right%8:Heap of
           Identity left0%13:Uniform, Identity right0%14:Uniform ->
-            compare ordADict%6:Heap left0%13:Uniform right0%14:Uniform
+            ordADict%6:Heap.compare left0%13:Uniform right0%14:Uniform
   }
 
 @export instance ord1Identity = {

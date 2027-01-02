@@ -15,7 +15,7 @@ source: tests-integration/src/fixtures.rs
 
 @export ready = \dictionary%5:Heap -> dictionary%5:Heap.ready
 
-@export instance ready1 = \prepareADict%6:Heap -> { ready: prepare prepareADict%6:Heap 5 6 }
+@export instance ready1 = \prepareADict%6:Heap -> { ready: prepareADict%6:Heap.prepare 5 6 }
 
 @export adjust = bimap bifunctorTuple
   (\section111%7:Unboxed(Int) -> integer.add section111%7:Unboxed(Int) 1)

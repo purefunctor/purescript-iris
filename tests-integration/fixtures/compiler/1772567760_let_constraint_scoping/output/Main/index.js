@@ -2,6 +2,6 @@ export function method(dictionary) {
   return dictionary.method;
 }
 export function test(myClassADict) {
-  return (x) => method(myClassADict)(x);
+  return (x) => myClassADict.method(x);
 }
 export const myClassInt = { method: ($int) => 42 | 0 };

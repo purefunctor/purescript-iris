@@ -374,7 +374,6 @@ struct Evaluator<'a, 'd, Q> {
     scratch: &'a mut Scratch,
     next: u32,
     progress: Progress,
-    recursive_worker: bool,
     specialization: Option<Specialization>,
 
     depth: usize,
@@ -387,7 +386,6 @@ struct PendingExpression {
     round: u8,
     generated: Option<GlobalId>,
     position: EffectPosition,
-    recursive_worker: bool,
     declaration: bool,
 }
 
@@ -418,7 +416,6 @@ where
                 round: 0,
                 generated,
                 position: EffectPosition::Constructed,
-                recursive_worker: declaration.recursive_group.is_some(),
                 declaration: true,
             };
 
@@ -473,7 +470,6 @@ where
                 scratch: &mut scratch,
                 next: context.builder.next_local,
                 progress: Progress::default(),
-                recursive_worker: entry.recursive_worker,
                 specialization: None,
                 depth: 0,
                 level: 0,
@@ -505,11 +501,6 @@ where
             ExpressionKind::Effect { .. } => EffectPosition::Executed,
             _ => position,
         };
-        let recursive_binding = match kind {
-            ExpressionKind::Let { recursive: true, body, .. } => Some(*body),
-            _ => None,
-        };
-
         for_each_evaluated_child(kind, position, |child, evaluation| {
             let original = (child.into_raw().into_u32() as usize) < original_count;
             pending.push(PendingExpression {
@@ -517,8 +508,6 @@ where
                 round: if original { 0 } else { entry.round },
                 generated: None,
                 position: evaluation.effect_position,
-                recursive_worker: entry.recursive_worker
-                    || recursive_binding.is_some_and(|body| child != body),
                 declaration: false,
             });
         });

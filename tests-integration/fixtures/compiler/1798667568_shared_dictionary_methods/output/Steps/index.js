@@ -1,10 +1,9 @@
-import * as Type_Equality from "../Type.Equality/index.js";
 import { arrayMap as Data_Functor_arrayMap } from "../Data.Functor/foreign.js";
 export function step(dictionary) {
   return dictionary.step;
 }
 export function stepArray(typeEqualsAIntDict) {
-  return { step: (xs) => (n) => Data_Functor_arrayMap((x) => Type_Equality.proof(typeEqualsAIntDict)((a) => a)(/* @__PURE__ */ Math.imul(Type_Equality.proof(typeEqualsAIntDict)((a$1) => a$1)(x), 3 | 0) + n | 0))(xs) };
+  return { step: (xs) => (n) => Data_Functor_arrayMap((x) => typeEqualsAIntDict.proof((a) => a)(/* @__PURE__ */ Math.imul(typeEqualsAIntDict.proof((a$1) => a$1)(x), 3 | 0) + n | 0))(xs) };
 }
 export function loop(f) {
   const go = ($a) => {

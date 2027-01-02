@@ -13,12 +13,12 @@ export function apply(dictionary) {
   return dictionary.apply;
 }
 export function usingMapApply(operationsEffectDict) {
-  return apply(operationsEffectDict)(map(operationsEffectDict)((first) => (second) => ({
+  return operationsEffectDict.apply(operationsEffectDict.map((first) => (second) => ({
     tag: "Tuple",
     _1: first,
     _2: second
-  }))(pure(operationsEffectDict)(1 | 0)))(pure(operationsEffectDict)("two"));
+  }))(operationsEffectDict.pure(1 | 0)))(operationsEffectDict.pure("two"));
 }
 export function usingPure(operationsEffectDict) {
-  return pure(operationsEffectDict)(1 | 0);
+  return operationsEffectDict.pure(1 | 0);
 }

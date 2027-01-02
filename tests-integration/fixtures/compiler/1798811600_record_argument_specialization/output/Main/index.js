@@ -8,4 +8,4 @@ export function split(read) {
 }
 export const count = (23 | 0) - Lib.opaque.nested.count | 0;
 export const strict = Lib.shared.nested.count;
-export const run = Lib.iterate((x) => x + (1 | 0) | 0)({ seed: 3 | 0 });
+export const run = /* @__PURE__ */ Lib.iterate((x) => x + (1 | 0) | 0)({ seed: 3 | 0 });

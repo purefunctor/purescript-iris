@@ -318,9 +318,18 @@ fn summarize(
         binding.id == parameter.id
     };
 
+    let alias = |field: &Field| match field.identity {
+        FieldIdentity::Member(file, term) => {
+            *implicit && declaration.global.id != GlobalId::Term(file, term)
+        }
+        _ => false,
+    };
+
     let body = match &storage[*body].kind {
         ExpressionKind::Local { .. } if argument(*body) => InlineBody::Identity,
-        ExpressionKind::Project { record, field } if (!implicit || forced) && argument(*record) => {
+        ExpressionKind::Project { record, field }
+            if (!implicit || forced) && argument(*record) && !alias(field) =>
+        {
             InlineBody::Selector(Field::clone(field))
         }
         ExpressionKind::Binary { operator, left, right } if forced && argument(*left) => {
@@ -332,6 +341,10 @@ fn summarize(
             InlineBody::Binary(*operator, Literal::clone(literal))
         }
         _ if !implicit => return None,
+        ExpressionKind::Project { record, field } if argument(*record) && alias(field) => {
+            let FieldIdentity::Member(file, term) = field.identity else { return None };
+            InlineBody::MemberAlias(file, term)
+        }
         ExpressionKind::Abstraction { implicit: false, .. } => InlineBody::Delayed,
         ExpressionKind::Record { fields }
             if matches!(declaration.global.id, GlobalId::Instance(_)) =>
@@ -377,16 +390,25 @@ fn summarize(
                             return None;
                         }
 
-                        let ExpressionKind::Application { function, arguments, .. } =
-                            &storage[*function].kind
-                        else {
-                            return None;
+                        let (member, dictionary) = match &storage[*function].kind {
+                            ExpressionKind::Application { function, arguments, .. } => {
+                                let [dictionary] = arguments.as_ref() else { return None };
+                                let ExpressionKind::Global { global } = &storage[*function].kind
+                                else {
+                                    return None;
+                                };
+                                (global.id, *dictionary)
+                            }
+                            ExpressionKind::Project { record, field } => {
+                                let FieldIdentity::Member(file, term) = field.identity else {
+                                    return None;
+                                };
+                                (GlobalId::Term(file, term), *record)
+                            }
+                            _ => return None,
                         };
-                        let [dictionary] = arguments.as_ref() else { return None };
-                        let ExpressionKind::Global { global } = &storage[*function].kind else {
-                            return None;
-                        };
-                        let ExpressionKind::Local { parameter } = &storage[*dictionary].kind else {
+
+                        let ExpressionKind::Local { parameter } = &storage[dictionary].kind else {
                             return None;
                         };
 
@@ -396,7 +418,7 @@ fn summarize(
                         })?;
                         return Some(InlineSummary {
                             arity,
-                            body: InlineBody::PartialMember(index, global.id),
+                            body: InlineBody::PartialMember(index, member),
                         });
                     }
                     _ => return None,

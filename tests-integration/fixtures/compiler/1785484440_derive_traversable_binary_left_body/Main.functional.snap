@@ -7,7 +7,8 @@ source: tests-integration/src/fixtures.rs
   {
     map:
       \function%1:Heap $leftDuplicate%4:Heap@(LeftDuplicate value%3:Uniform) ->
-        LeftDuplicate (bimap bifunctorPDict%0:Heap function%1:Heap
+        LeftDuplicate (bifunctorPDict%0:Heap.bimap
+          function%1:Heap
           (\fixed%2:Unboxed(Int) -> fixed%2:Unboxed(Int))
           value%3:Uniform)
   }
@@ -16,21 +17,25 @@ source: tests-integration/src/fixtures.rs
   {
     foldr:
       \function%6:Heap initial%9:Uniform $leftDuplicate%11:Heap@(LeftDuplicate value%10:Uniform) ->
-        bifoldr bifoldablePDict%5:Heap function%6:Heap
+        bifoldablePDict%5:Heap.bifoldr
+          function%6:Heap
           (\$int%7:Unboxed(Int)@(_) accumulated%8:Uniform -> accumulated%8:Uniform)
           initial%9:Uniform
           value%10:Uniform,
     foldl:
       \function%12:Heap initial%15:Uniform $leftDuplicate%17:Heap@(LeftDuplicate value%16:Uniform) ->
-        bifoldl bifoldablePDict%5:Heap function%12:Heap
+        bifoldablePDict%5:Heap.bifoldl
+          function%12:Heap
           (\accumulated%13:Uniform $int%14:Unboxed(Int)@(_) -> accumulated%13:Uniform)
           initial%15:Uniform
           value%16:Uniform,
     foldMap:
       \monoidMDict%18:Heap ->
         \function%19:Heap $leftDuplicate%22:Heap@(LeftDuplicate value%21:Uniform) ->
-          bifoldMap bifoldablePDict%5:Heap monoidMDict%18:Heap function%19:Heap
-            (\$int%20:Unboxed(Int)@(_) -> mempty monoidMDict%18:Heap)
+          bifoldablePDict%5:Heap.bifoldMap
+            monoidMDict%18:Heap
+            function%19:Heap
+            (\$int%20:Unboxed(Int)@(_) -> monoidMDict%18:Heap.mempty)
             value%21:Uniform
   }
 
@@ -43,12 +48,13 @@ source: tests-integration/src/fixtures.rs
         \function%24:Heap value%25:Heap ->
           case value%25:Heap of
             LeftDuplicate field0%26:Uniform ->
-              map ((applicativeMDict%27:Heap."Apply0"())."Functor0"())
+              ((applicativeMDict%27:Heap."Apply0"())."Functor0"()).map
                 (\field0Result%28:Uniform -> LeftDuplicate field0Result%28:Uniform)
-                (bitraverse bitraversablePDict%23:Heap applicativeMDict%27:Heap
+                (bitraversablePDict%23:Heap.bitraverse
+                  applicativeMDict%27:Heap
                   (\element%29:Uniform -> function%24:Heap element%29:Uniform)
                   (\unchanged%30:Unboxed(Int) ->
-                    pure applicativeMDict%27:Heap unchanged%30:Unboxed(Int))
+                    applicativeMDict%27:Heap.pure unchanged%30:Unboxed(Int))
                   field0%26:Uniform),
     sequence:
       \applicativeMDict%32:Heap ->

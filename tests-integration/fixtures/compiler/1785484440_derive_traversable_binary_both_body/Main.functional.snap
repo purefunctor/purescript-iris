@@ -7,23 +7,32 @@ source: tests-integration/src/fixtures.rs
   {
     map:
       \function%1:Heap $duplicate%3:Heap@(Duplicate value%2:Uniform) ->
-        Duplicate (bimap bifunctorPDict%0:Heap function%1:Heap function%1:Heap value%2:Uniform)
+        Duplicate (bifunctorPDict%0:Heap.bimap function%1:Heap function%1:Heap value%2:Uniform)
   }
 
 @export instance foldableDuplicateType = \bifoldablePDict%4:Heap ->
   {
     foldr:
       \function%5:Heap initial%6:Uniform $duplicate%8:Heap@(Duplicate value%7:Uniform) ->
-        bifoldr bifoldablePDict%4:Heap function%5:Heap function%5:Heap initial%6:Uniform
+        bifoldablePDict%4:Heap.bifoldr
+          function%5:Heap
+          function%5:Heap
+          initial%6:Uniform
           value%7:Uniform,
     foldl:
       \function%9:Heap initial%10:Uniform $duplicate%12:Heap@(Duplicate value%11:Uniform) ->
-        bifoldl bifoldablePDict%4:Heap function%9:Heap function%9:Heap initial%10:Uniform
+        bifoldablePDict%4:Heap.bifoldl
+          function%9:Heap
+          function%9:Heap
+          initial%10:Uniform
           value%11:Uniform,
     foldMap:
       \monoidMDict%13:Heap ->
         \function%14:Heap $duplicate%16:Heap@(Duplicate value%15:Uniform) ->
-          bifoldMap bifoldablePDict%4:Heap monoidMDict%13:Heap function%14:Heap function%14:Heap
+          bifoldablePDict%4:Heap.bifoldMap
+            monoidMDict%13:Heap
+            function%14:Heap
+            function%14:Heap
             value%15:Uniform
   }
 
@@ -36,9 +45,10 @@ source: tests-integration/src/fixtures.rs
         \function%18:Heap value%19:Heap ->
           case value%19:Heap of
             Duplicate field0%20:Uniform ->
-              map ((applicativeMDict%21:Heap."Apply0"())."Functor0"())
+              ((applicativeMDict%21:Heap."Apply0"())."Functor0"()).map
                 (\field0Result%22:Uniform -> Duplicate field0Result%22:Uniform)
-                (bitraverse bitraversablePDict%17:Heap applicativeMDict%21:Heap
+                (bitraversablePDict%17:Heap.bitraverse
+                  applicativeMDict%21:Heap
                   (\element%23:Uniform -> function%18:Heap element%23:Uniform)
                   (\element%24:Uniform -> function%18:Heap element%24:Uniform)
                   field0%20:Uniform),

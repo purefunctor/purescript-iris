@@ -12,7 +12,7 @@ export function extractBox(valueADict) {
   return { extract: ($box) => value(valueADict) };
 }
 export const valueInt = { value: 42 | 0 };
-export const extracted = extract(/* @__PURE__ */ extractBox(valueInt))({
+export const extracted = /* @__PURE__ */ extract(/* @__PURE__ */ extractBox(valueInt))({
   tag: "Box",
   _1: 7 | 0
 });

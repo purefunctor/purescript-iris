@@ -17,7 +17,7 @@ source: tests-integration/src/fixtures.rs
       \$int%6:Unboxed(Int)@(_) ->
         \otherIntDict%5:Heap ->
           \flag%3:Unboxed(Boolean) ->
-            if flag%3:Unboxed(Boolean) then value valueIntDict%4:Heap else other otherIntDict%5:Heap
+            if flag%3:Unboxed(Boolean) then valueIntDict%4:Heap.value else otherIntDict%5:Heap.other
 }
 
 @export handled = [42, 1]

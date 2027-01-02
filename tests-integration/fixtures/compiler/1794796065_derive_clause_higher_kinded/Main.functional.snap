@@ -46,9 +46,9 @@ source: tests-integration/src/fixtures.rs
       \function%19:Heap value%20:Heap ->
         case value%20:Heap of
           Nil ->
-            mempty monoidMDict%21:Heap
+            monoidMDict%21:Heap.mempty
           Cons field0%22:Uniform field1%23:Heap ->
-            append (monoidMDict%21:Heap."Semigroup0"()) (function%19:Heap field0%22:Uniform)
+            (monoidMDict%21:Heap."Semigroup0"()).append (function%19:Heap field0%22:Uniform)
               (foldMap foldableList monoidMDict%21:Heap
                 (\element%24:Uniform -> function%19:Heap element%24:Uniform)
                 field1%23:Heap)
@@ -64,10 +64,10 @@ source: tests-integration/src/fixtures.rs
           Apply0Dict%30:Heap = applicativeMDict%27:Heap."Apply0"()
         in case value%26:Heap of
           Nil ->
-            pure applicativeMDict%27:Heap Nil
+            applicativeMDict%27:Heap.pure Nil
           Cons field0%28:Uniform field1%29:Heap ->
-            apply Apply0Dict%30:Heap
-              (map (Apply0Dict%30:Heap."Functor0"())
+            Apply0Dict%30:Heap.apply
+              ((Apply0Dict%30:Heap."Functor0"()).map
                 (\field0Result%31:Uniform field1Result%32:Heap ->
                   Cons field0Result%31:Uniform field1Result%32:Heap)
                 (function%25:Heap field0%28:Uniform))
@@ -90,7 +90,7 @@ source: tests-integration/src/fixtures.rs
           Nil, Nil ->
             true
           Cons left0%40:Uniform left1%41:Heap, Cons right0%42:Uniform right1%43:Heap ->
-            if eq eqADict%37:Heap left0%40:Uniform right0%42:Uniform
+            if eqADict%37:Heap.eq left0%40:Uniform right0%42:Uniform
               then if eq (eqList eqADict%37:Heap) left1%41:Heap right1%43:Heap then true else false
               else false
           _, _ ->

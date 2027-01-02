@@ -8,27 +8,28 @@ source: tests-integration/src/fixtures.rs
     foldr:
       \function%2:Heap accumulator%3:Uniform value%4:Heap ->
         case value%4:Heap of
-          RightNested field0%5:Uniform ->
-            foldr foldablePIntDict%1:Heap
-              (\element%6:Uniform accumulator%7:Uniform ->
-                function%2:Heap element%6:Uniform accumulator%7:Uniform)
+          RightNested field0%24:Uniform ->
+            foldablePIntDict%1:Heap.foldr
+              (\element%25:Uniform accumulator%26:Uniform ->
+                function%2:Heap element%25:Uniform accumulator%26:Uniform)
               accumulator%3:Uniform
-              field0%5:Uniform,
+              field0%24:Uniform,
     foldl:
       \function%8:Heap accumulator%9:Uniform value%10:Heap ->
         case value%10:Heap of
-          RightNested field0%11:Uniform ->
-            foldl foldablePIntDict%1:Heap
-              (\accumulator%12:Uniform element%13:Uniform ->
-                function%8:Heap accumulator%12:Uniform element%13:Uniform)
+          RightNested field0%21:Uniform ->
+            foldablePIntDict%1:Heap.foldl
+              (\accumulator%22:Uniform element%23:Uniform ->
+                function%8:Heap accumulator%22:Uniform element%23:Uniform)
               accumulator%9:Uniform
-              field0%11:Uniform,
+              field0%21:Uniform,
     foldMap:
       \monoidMDict%17:Heap ->
         \function%14:Heap value%15:Heap ->
           case value%15:Heap of
-            RightNested field0%16:Uniform ->
-              foldMap foldablePIntDict%1:Heap monoidMDict%17:Heap
-                (\element%18:Uniform -> function%14:Heap element%18:Uniform)
-                field0%16:Uniform
+            RightNested field0%19:Uniform ->
+              foldablePIntDict%1:Heap.foldMap
+                monoidMDict%17:Heap
+                (\element%20:Uniform -> function%14:Heap element%20:Uniform)
+                field0%19:Uniform
   }

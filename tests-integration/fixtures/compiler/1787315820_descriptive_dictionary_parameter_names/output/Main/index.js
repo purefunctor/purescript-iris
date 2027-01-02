@@ -12,36 +12,36 @@ export function available(dictionary) {
   return dictionary.available;
 }
 export function genericEqual(equalValueDict) {
-  return (left) => (right) => equal(equalValueDict)(left)(right);
+  return (left) => (right) => equalValueDict.equal(left)(right);
 }
 export function arrayEqual(equalArrayValueDict) {
-  return (left) => (right) => equal(equalArrayValueDict)(left)(right);
+  return (left) => (right) => equalArrayValueDict.equal(left)(right);
 }
 export function wrapperEqual(equalWrapperValueDict) {
-  return (left) => (right) => equal(equalWrapperValueDict)(left)(right);
+  return (left) => (right) => equalWrapperValueDict.equal(left)(right);
 }
 export function concreteEqual(equalIntDict) {
-  return (left) => (right) => equal(equalIntDict)(left)(right);
+  return (left) => (right) => equalIntDict.equal(left)(right);
 }
 export function convertToInt(convertValueIntDict) {
-  return (value) => convert(convertValueIntDict)(value);
+  return (value) => convertValueIntDict.convert(value);
 }
 export function distinctEqual(equalLeftDict) {
   return (equalRightDict) => {
     return (left1) => (left2) => (right1) => (right2) => ({
-      left: equal(equalLeftDict)(left1)(left2),
-      right: equal(equalRightDict)(right1)(right2)
+      left: equalLeftDict.equal(left1)(left2),
+      right: equalRightDict.equal(right1)(right2)
     });
   };
 }
 export function duplicateEqual(equalValueDict) {
   return (equalValueDict$1) => {
-    return (left) => (right) => equal(equalValueDict$1)(left)(right);
+    return (left) => (right) => equalValueDict$1.equal(left)(right);
   };
 }
 export function parameterCollision(equalValueDict) {
-  return (equalValueDict$1) => (left) => (right) => equalValueDict$1 ? equal(equalValueDict)(left)(right) : false;
+  return (equalValueDict$1) => (left) => (right) => equalValueDict$1 ? equalValueDict.equal(left)(right) : false;
 }
 export function isAvailable(availableDict) {
-  return available(availableDict);
+  return availableDict.available;
 }

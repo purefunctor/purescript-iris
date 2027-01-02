@@ -32,7 +32,8 @@ source: tests-integration/src/fixtures.rs
       \function%11:Heap value%12:Heap ->
         case value%12:Heap of
           Record field0%13:Heap ->
-            append (monoidMDict%14:Heap."Semigroup0"()) (function%11:Heap field0%13:Heap.alpha)
+            (monoidMDict%14:Heap."Semigroup0"()).append
+              (function%11:Heap field0%13:Heap.alpha)
               (function%11:Heap field0%13:Heap.zeta)
 }
 
@@ -47,9 +48,10 @@ source: tests-integration/src/fixtures.rs
           Functor0Dict%21:Heap = Apply0Dict%20:Heap."Functor0"()
         in case value%16:Heap of
           Record field0%17:Heap ->
-            map Functor0Dict%21:Heap (\field0Result%19:Heap -> Record field0Result%19:Heap)
-              (apply Apply0Dict%20:Heap
-                (map Functor0Dict%21:Heap
+            Functor0Dict%21:Heap.map
+              (\field0Result%19:Heap -> Record field0Result%19:Heap)
+              (Apply0Dict%20:Heap.apply
+                (Functor0Dict%21:Heap.map
                   (\recordField0%22:Uniform recordField1%23:Uniform ->
                     field0%17:Heap {
                       alpha = recordField0%22:Uniform,

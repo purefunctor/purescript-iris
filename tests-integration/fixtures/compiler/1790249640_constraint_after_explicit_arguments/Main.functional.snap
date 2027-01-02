@@ -8,11 +8,11 @@ source: tests-integration/src/fixtures.rs
 
 @export after = \prefix%3:Heap ->
   \showADict%4:Heap ->
-    \value%5:Uniform -> string.append prefix%3:Heap (show showADict%4:Heap value%5:Uniform)
+    \value%5:Uniform -> string.append prefix%3:Heap (showADict%4:Heap.show value%5:Uniform)
 
 @export before = \showADict%7:Heap ->
   \prefix%6:Heap value%8:Uniform ->
-    string.append prefix%6:Heap (show showADict%7:Heap value%8:Uniform)
+    string.append prefix%6:Heap (showADict%7:Heap.show value%8:Uniform)
 
 @export direct = "value=42"
 
@@ -27,16 +27,16 @@ source: tests-integration/src/fixtures.rs
     \$a%10:Uniform ->
       case $boolean%9:Unboxed(Boolean) of
         true ->
-          string.append "true=" (show showADict%12:Heap $a%10:Uniform)
+          string.append "true=" (showADict%12:Heap.show $a%10:Uniform)
         false ->
-          string.append "false=" (show showADict%12:Heap $a%10:Uniform)
+          string.append "false=" (showADict%12:Heap.show $a%10:Uniform)
 
 @export interleaved = \showADict%17:Heap ->
   \value%18:Uniform ->
     \eqBDict%14:Heap ->
       \left%15:Uniform right%16:Uniform ->
-        if eq eqBDict%14:Heap left%15:Uniform right%16:Uniform
-          then show showADict%17:Heap value%18:Uniform
+        if eqBDict%14:Heap.eq left%15:Uniform right%16:Uniform
+          then showADict%17:Heap.show value%18:Uniform
           else "different"
 
 @export local = "local=13"

@@ -55,49 +55,62 @@ function program(hasBundleNameCountServicesDict) {
                         tag: "Run",
                         _1: () => {
                           const effArgument$3 = Iris_Effect_Environment_insertKey("Main.Name")("inner")(Iris_Effect_Environment.none);
-                          const effArgument$4 = (environment$2) => {
-                            return {
+                          return {
+                            tag: "Bind",
+                            _1: {
                               tag: "Run",
                               _1: () => {
                                 return {
                                   tag: "Pure",
-                                  _1: "hello " + environment$2["Main.Name"]
+                                  _1: "hello " + effArgument$3["Main.Name"]
                                 };
                               }
-                            };
-                          };
-                          return {
-                            tag: "Bind",
-                            _1: effArgument$4(effArgument$3),
+                            },
                             _2: (inner) => {
                               return {
                                 tag: "Run",
                                 _1: () => {
                                   const service0Dict = hasBundleNameCountServicesDict.service0;
-                                  const effArgument$5 = Iris_Effect_Eff.local(service0Dict)({})({ reflectSymbol: (arg) => "Main.Name" })((name) => name + "!")(greeting(service0Dict));
+                                  const environment$2 = Iris_Effect_Environment_insertKey("Main.Name")(service0Dict.getService(environment$1) + "!")(environment$1);
+                                  const $result = {
+                                    tag: "Run",
+                                    _1: () => {
+                                      return {
+                                        tag: "Pure",
+                                        _1: "hello " + service0Dict.getService(environment$2)
+                                      };
+                                    }
+                                  };
                                   return {
                                     tag: "Bind",
-                                    _1: effArgument$5(environment$1),
+                                    _1: $result,
                                     _2: (local) => {
                                       return {
                                         tag: "Run",
                                         _1: () => {
-                                          const effArgument$6 = hasBundleNameCountServicesDict.service1;
-                                          const count = effArgument$6.getService(environment$1);
-                                          const effArgument$7 = greeting(hasBundleNameCountServicesDict.service0);
+                                          const count = hasBundleNameCountServicesDict.service1.getService(environment$1);
+                                          const hasNameServicesDict = hasBundleNameCountServicesDict.service0;
                                           return {
                                             tag: "Bind",
-                                            _1: effArgument$7(environment$1),
+                                            _1: {
+                                              tag: "Run",
+                                              _1: () => {
+                                                return {
+                                                  tag: "Pure",
+                                                  _1: "hello " + hasNameServicesDict.getService(environment$1)
+                                                };
+                                              }
+                                            },
                                             _2: (mappedValue) => {
                                               return {
                                                 tag: "Run",
                                                 _1: () => {
                                                   const combined = mappedValue + (" & " + Data_Show_showIntImpl(count));
-                                                  const effArgument$8 = report(outer + (", " + (inner + (", " + (local + (", " + combined))))));
+                                                  const effArgument$4 = report(outer + (", " + (inner + (", " + (local + (", " + combined))))));
                                                   return {
                                                     tag: "Run",
                                                     _1: () => {
-                                                      const value$1 = effArgument$8();
+                                                      const value$1 = effArgument$4();
                                                       return {
                                                         tag: "Pure",
                                                         _1: value$1

@@ -1,5 +1,4 @@
 import * as $runtime from "../runtime.js";
-import * as Data_Semigroup from "../Data.Semigroup/index.js";
 export const Product = ($value0) => ($value1) => ($value2) => ($value3) => ({
   tag: "Product",
   _1: $value0,
@@ -37,7 +36,7 @@ export const foldableProduct = /* @__PURE__ */ (() => {
           const Semigroup0Dict = monoidMDict.Semigroup0();
           if (value$2.tag === "Product") {
             const { _2: field1$2 } = value$2;
-            return Data_Semigroup.append(Semigroup0Dict)($function$2(value$2._1))(Data_Semigroup.append(Semigroup0Dict)($function$2(value$2._3))($function$2(value$2._4)));
+            return Semigroup0Dict.append($function$2(value$2._1))(Semigroup0Dict.append($function$2(value$2._3))($function$2(value$2._4)));
           }
           throw $runtime.patternFailure();
         };

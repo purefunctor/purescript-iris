@@ -1,93 +1,91 @@
 ---
 source: tests-integration/src/fixtures.rs
 ---
- 1 | import * as Data_Show from "../Data.Show/index.js";
+ 1 | import { arrayMap as Data_Functor_arrayMap } from "../Data.Functor/foreign.js";
    | ^ 3:1 import Prelude
- 2 | import { arrayMap as Data_Functor_arrayMap } from "../Data.Functor/foreign.js";
-   | ^ 3:1 import Prelude
- 3 | function scale_(factor) {
+ 2 | function scale_(factor) {
    | ^ (scale') 6:1 scale' factor value = factor * value
    |                         ^ 6:1 scale' factor value = factor * value
- 4 |   return (value) => {
+ 3 |   return (value) => {
    |   ^ (scale') 6:1 scale' factor value = factor * value
    |                     ^ 6:1 scale' factor value = factor * value
- 5 |     return /* @__PURE__ */ Math.imul(factor, value);
+ 4 |     return /* @__PURE__ */ Math.imul(factor, value);
    |     ^ 6:23 factor * value
    |                                              ^ 6:32 value
    |                                                   ^ 6:23 factor * value
- 6 |   };
+ 5 |   };
    |   ^ 6:1 scale' factor value = factor * value
- 7 | }
+ 6 | }
    | ^ 6:1 scale' factor value = factor * value
- 8 | export function offsets(value) {
+ 7 | export function offsets(value) {
    | ^ 9:1 offsets value = shift value + shift (value + 1)
    |        ^ (offsets) 9:1 offsets value = shift value + shift (value + 1)
    |                                ^ 9:1 offsets value = shift value + shift (value + 1)
- 9 |   return value + (value + (21 | 0) | 0) | 0;
+ 8 |   return value + (value + (21 | 0) | 0) | 0;
    |   ^ 9:1 offsets value = shift value + shift (value + 1)
    |          ^ 9:23 value + shift (value + 1)
    |                   ^ 9:38 value + 1)
    |                            ^ 9:1 offsets value = shift value + shift (value + 1)
-10 | }
+ 9 | }
    | ^ 9:1 offsets value = shift value + shift (value + 1)
-11 | export function countdown(start) {
+10 | export function countdown(start) {
    | ^ 14:1 countdown start = go start 0
    |        ^ (countdown) 14:1 countdown start = go start 0
    |                                  ^ 14:1 countdown start = go start 0
-12 |   const go = ($int) => {
+11 |   const go = ($int) => {
    |   ^ 16:3 go 0 total = total
    |         ^ (go) 16:3 go 0 total = total
    |                        ^ 16:3 go 0 total = total
-13 |     return ($int$1) => {
+12 |     return ($int$1) => {
    |     ^ (go) 16:3 go 0 total = total
    |                        ^ 16:3 go 0 total = total
-14 |       let $argument0 = $int;
+13 |       let $argument0 = $int;
    |       ^ 16:3 go 0 total = total
-15 |       let $argument1 = $int$1;
+14 |       let $argument1 = $int$1;
    |       ^ 16:3 go 0 total = total
-16 |       while (true) {
+15 |       while (true) {
    |       ^ 16:3 go 0 total = total
-17 |         const $currentArgument0 = $argument0;
+16 |         const $currentArgument0 = $argument0;
    |         ^ 16:3 go 0 total = total
-18 |         const $currentArgument1 = $argument1;
+17 |         const $currentArgument1 = $argument1;
    |         ^ 16:3 go 0 total = total
-19 |         if ($currentArgument0 === (0 | 0)) {
+18 |         if ($currentArgument0 === (0 | 0)) {
    |         ^ 16:3 go 0 total = total
-20 |           return $currentArgument1;
+19 |           return $currentArgument1;
    |           ^ 16:16 total
-21 |         }
+20 |         }
    |         ^ 16:3 go 0 total = total
-22 |         $argument0 = $currentArgument0 - (1 | 0) | 0;
+21 |         $argument0 = $currentArgument0 - (1 | 0) | 0;
    |         ^ 17:20 go (count - 1) (total + count)
    |                      ^ 17:24 count - 1) (total + count)
    |                                           ^ 17:32 1) (total + count)
    |                                                    ^ 17:20 go (count - 1) (total + count)
-23 |         $argument1 = $currentArgument1 + $currentArgument0 | 0;
+22 |         $argument1 = $currentArgument1 + $currentArgument0 | 0;
    |         ^ 17:20 go (count - 1) (total + count)
    |                      ^ 17:36 total + count)
    |                                          ^ 17:44 count)
    |                                                              ^ 17:20 go (count - 1) (total + count)
-24 |         continue;
+23 |         continue;
    |         ^ 17:20 go (count - 1) (total + count)
-25 |       }
+24 |       }
    |       ^ 16:3 go 0 total = total
-26 |     };
+25 |     };
    |     ^ 16:3 go 0 total = total
-27 |   };
+26 |   };
    |   ^ 16:3 go 0 total = total
-28 |   return go(start)(0 | 0);
+27 |   return go(start)(0 | 0);
    |   ^ 14:19 go start 0
    |             ^ 14:22 start 0
    |                  ^ 14:19 go start 0
    |                    ^ 14:28 0
    |                         ^ 14:19 go start 0
-29 | }
+28 | }
    | ^ 14:1 countdown start = go start 0
-30 | export function increments(values) {
+29 | export function increments(values) {
    | ^ 20:1 increments values = map (\value -> value + 1) values
    |        ^ (increments) 20:1 increments values = map (\value -> value + 1) values
    |                                    ^ 20:1 increments values = map (\value -> value + 1) values
-31 |   return Data_Functor_arrayMap((value) => value + (1 | 0) | 0)(values);
+30 |   return Data_Functor_arrayMap((value) => value + (1 | 0) | 0)(values);
    |   ^ 20:21 map (\value -> value + 1) values
    |                                 ^ 20:26 \value -> value + 1) values
    |                                           ^ 20:36 value + 1) values
@@ -96,34 +94,34 @@ source: tests-integration/src/fixtures.rs
    |                                                              ^ 20:21 map (\value -> value + 1) values
    |                                                                ^ 20:47 values
    |                                                                      ^ 20:21 map (\value -> value + 1) values
-32 | }
+31 | }
    | ^ 20:1 increments values = map (\value -> value + 1) values
-33 | export function describe(showADict) {
+32 | export function describe(showADict) {
    | ^ 23:1 describe first second = show first <> " and " <> show second
    |        ^ (describe) 23:1 describe first second = show first <> " and " <> show second
    |                                     ^ 23:1 describe first second = show first <> " and " <> show second
-34 |   return (first) => (second) => Data_Show.show(showADict)(first) + (" and " + Data_Show.show(showADict)(second));
+33 |   return (first) => (second) => showADict.show(first) + (" and " + showADict.show(second));
    |   ^ (describe) 23:1 describe first second = show first <> " and " <> show second
    |                                 ^ 23:25 show first <> " and " <> show second
-   |                                                           ^ 23:30 first <> " and " <> show second
-   |                                                                ^ 23:25 show first <> " and " <> show second
-   |                                                                     ^ 23:39 " and " <> show second
-   |                                                                               ^ 23:50 show second
-   |                                                                                                         ^ 23:55 second
-   |                                                                                                               ^ 23:50 show second
-35 | }
+   |                                                ^ 23:30 first <> " and " <> show second
+   |                                                     ^ 23:25 show first <> " and " <> show second
+   |                                                          ^ 23:39 " and " <> show second
+   |                                                                    ^ 23:50 show second
+   |                                                                                   ^ 23:55 second
+   |                                                                                         ^ 23:50 show second
+34 | }
    | ^ 23:1 describe first second = show first <> " and " <> show second
-36 | export function exclaim(showADict) {
+35 | export function exclaim(showADict) {
    | ^ 26:1 exclaim = show >>> \text -> text <> "!"
    |        ^ (exclaim) 26:1 exclaim = show >>> \text -> text <> "!"
    |                                    ^ 26:1 exclaim = show >>> \text -> text <> "!"
-37 |   const composeInner = Data_Show.show(showADict);
+36 |   const composeInner = showADict.show;
    |   ^ 26:11 show >>> \text -> text <> "!"
-38 |   return (composeArgument) => composeInner(composeArgument) + "!";
+37 |   return (composeArgument) => composeInner(composeArgument) + "!";
    |   ^ (exclaim) 26:11 show >>> \text -> text <> "!"
    |                               ^ 26:11 show >>> \text -> text <> "!"
    |                                                               ^ 26:37 "!"
-39 | }
+38 | }
    | ^ 26:1 exclaim = show >>> \text -> text <> "!"
-40 | export { scale_ as "scale'" };
+39 | export { scale_ as "scale'" };
    | ^ 6:1 scale' factor value = factor * value

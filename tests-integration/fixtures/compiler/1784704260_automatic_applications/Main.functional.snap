@@ -3,7 +3,7 @@ source: tests-integration/src/fixtures.rs
 ---
 @export default = \dictionary%0:Heap -> dictionary%0:Heap.default
 
-@export useDefault = \defaultADict%1:Heap -> default defaultADict%1:Heap
+@export useDefault = \defaultADict%1:Heap -> defaultADict%1:Heap.default
 
 @export foreign interleaved
 

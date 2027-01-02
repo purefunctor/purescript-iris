@@ -1,9 +1,6 @@
 import * as $runtime from "../runtime.js";
-import * as Control_Apply from "../Control.Apply/index.js";
 import * as Data_Bitraversable from "../Data.Bitraversable/index.js";
 import * as Data_Eq from "../Data.Eq/index.js";
-import * as Data_Functor from "../Data.Functor/index.js";
-import * as Data_Semigroup from "../Data.Semigroup/index.js";
 export const Pair = ($value0) => ($value1) => ({
   tag: "Pair",
   _1: $value0,
@@ -14,8 +11,8 @@ export function eqPair(eqADict) {
     return { eq: (left) => {
       return (right) => {
         if (left.tag === "Pair" && right.tag === "Pair") {
-          if (Data_Eq.eq(eqADict)(left._1)(right._1)) {
-            return Data_Eq.eq(eqBDict)(left._2)(right._2);
+          if (eqADict.eq(left._1)(right._1)) {
+            return eqBDict.eq(left._2)(right._2);
           } else {
             return false;
           }
@@ -73,7 +70,7 @@ export const bifoldablePair = /* @__PURE__ */ (() => {
         return (secondFunction$2) => {
           return (value$2) => {
             if (value$2.tag === "Pair") {
-              return Data_Semigroup.append(monoidMDict.Semigroup0())(firstFunction$2(value$2._1))(secondFunction$2(value$2._2));
+              return monoidMDict.Semigroup0().append(firstFunction$2(value$2._1))(secondFunction$2(value$2._2));
             }
             throw $runtime.patternFailure();
           };
@@ -92,7 +89,7 @@ export const bitraversablePair = /* @__PURE__ */ (() => {
           return (value) => {
             const Apply0Dict = applicativeFDict.Apply0();
             if (value.tag === "Pair") {
-              return Control_Apply.apply(Apply0Dict)(Data_Functor.map(Apply0Dict.Functor0())((field0Result) => (field1Result) => ({
+              return Apply0Dict.apply(Apply0Dict.Functor0().map((field0Result) => (field1Result) => ({
                 tag: "Pair",
                 _1: field0Result,
                 _2: field1Result

@@ -47,14 +47,16 @@ source: tests-integration/src/fixtures.rs
     \applicativeFDict%27:Heap ->
       \firstFunction%23:Heap secondFunction%24:Heap value%25:Heap ->
         let
-          Functor0Dict%30:Heap = (applicativeFDict%27:Heap."Apply0"())."Functor0"()
+          Functor0Dict%74:Heap = (applicativeFDict%27:Heap."Apply0"())."Functor0"()
         in case value%25:Heap of
-          Left field0%26:Uniform ->
-            map Functor0Dict%30:Heap (\field0Result%28:Uniform -> Left field0Result%28:Uniform)
-              (firstFunction%23:Heap field0%26:Uniform)
-          Right field0%29:Uniform ->
-            map Functor0Dict%30:Heap (\field0Result%31:Uniform -> Right field0Result%31:Uniform)
-              (secondFunction%24:Heap field0%29:Uniform),
+          Left field0%75:Uniform ->
+            Functor0Dict%74:Heap.map
+              (\field0Result%77:Uniform -> Left field0Result%77:Uniform)
+              (firstFunction%23:Heap field0%75:Uniform)
+          Right field0%76:Uniform ->
+            Functor0Dict%74:Heap.map
+              (\field0Result%78:Uniform -> Right field0Result%78:Uniform)
+              (secondFunction%24:Heap field0%76:Uniform),
   bisequence:
     \applicativeFDict%33:Heap ->
       \value%32:Heap ->
@@ -92,7 +94,8 @@ source: tests-integration/src/fixtures.rs
       \firstFunction%53:Heap secondFunction%54:Heap value%55:Heap ->
         case value%55:Heap of
           Pair field0%56:Uniform field1%57:Uniform ->
-            append (monoidMDict%58:Heap."Semigroup0"()) (firstFunction%53:Heap field0%56:Uniform)
+            (monoidMDict%58:Heap."Semigroup0"()).append
+              (firstFunction%53:Heap field0%56:Uniform)
               (secondFunction%54:Heap field1%57:Uniform)
 }
 
@@ -106,8 +109,8 @@ source: tests-integration/src/fixtures.rs
           Apply0Dict%65:Heap = applicativeFDict%64:Heap."Apply0"()
         in case value%61:Heap of
           Pair field0%62:Uniform field1%63:Uniform ->
-            apply Apply0Dict%65:Heap
-              (map (Apply0Dict%65:Heap."Functor0"())
+            Apply0Dict%65:Heap.apply
+              ((Apply0Dict%65:Heap."Functor0"()).map
                 (\field0Result%66:Uniform field1Result%67:Uniform ->
                   Pair field0Result%66:Uniform field1Result%67:Uniform)
                 (firstFunction%59:Heap field0%62:Uniform))

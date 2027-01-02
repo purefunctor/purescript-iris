@@ -9,7 +9,7 @@ export function show(dictionary) {
 export function showBox(showADict) {
   return { show: ($box) => {
     if ($box.tag === "Box") {
-      return show(showADict)($box._1);
+      return showADict.show($box._1);
     } else {
       throw $runtime.patternFailure();
     }

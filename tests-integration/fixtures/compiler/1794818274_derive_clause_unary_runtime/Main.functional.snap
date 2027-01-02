@@ -46,9 +46,9 @@ source: tests-integration/src/fixtures.rs
       \function%19:Heap value%20:Heap ->
         case value%20:Heap of
           Nil ->
-            mempty monoidMDict%21:Heap
+            monoidMDict%21:Heap.mempty
           Cons field0%22:Uniform field1%23:Heap ->
-            append (monoidMDict%21:Heap."Semigroup0"()) (function%19:Heap field0%22:Uniform)
+            (monoidMDict%21:Heap."Semigroup0"()).append (function%19:Heap field0%22:Uniform)
               (foldMap foldableList monoidMDict%21:Heap
                 (\element%24:Uniform -> function%19:Heap element%24:Uniform)
                 field1%23:Heap)
@@ -64,10 +64,10 @@ source: tests-integration/src/fixtures.rs
           Apply0Dict%30:Heap = applicativeMDict%27:Heap."Apply0"()
         in case value%26:Heap of
           Nil ->
-            pure applicativeMDict%27:Heap Nil
+            applicativeMDict%27:Heap.pure Nil
           Cons field0%28:Uniform field1%29:Heap ->
-            apply Apply0Dict%30:Heap
-              (map (Apply0Dict%30:Heap."Functor0"())
+            Apply0Dict%30:Heap.apply
+              ((Apply0Dict%30:Heap."Functor0"()).map
                 (\field0Result%31:Uniform field1Result%32:Heap ->
                   Cons field0Result%31:Uniform field1Result%32:Heap)
                 (function%25:Heap field0%28:Uniform))
@@ -97,7 +97,7 @@ source: tests-integration/src/fixtures.rs
           Nil, Nil ->
             true
           Cons left0%42:Uniform left1%43:Heap, Cons right0%44:Uniform right1%45:Heap ->
-            if eq eqADict%39:Heap left0%42:Uniform right0%44:Uniform
+            if eqADict%39:Heap.eq left0%42:Uniform right0%44:Uniform
               then if eq (eqList eqADict%39:Heap) left1%43:Heap right1%45:Heap then true else false
               else false
           _, _ ->
@@ -117,7 +117,7 @@ source: tests-integration/src/fixtures.rs
           _, Nil ->
             GT
           Cons left0%49:Uniform left1%50:Heap, Cons right0%51:Uniform right1%52:Heap ->
-            case compare ordADict%46:Heap left0%49:Uniform right0%51:Uniform of
+            case ordADict%46:Heap.compare left0%49:Uniform right0%51:Uniform of
               EQ ->
                 case compare (ordList ordADict%46:Heap) left1%50:Heap right1%52:Heap of
                   EQ ->

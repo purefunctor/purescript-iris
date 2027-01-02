@@ -4,10 +4,10 @@ source: tests-integration/src/fixtures.rs
 @export open = \showADict%0:Heap ->
   \value%2:Uniform ->
     (let
-      show%13:Uniform = showArrayImpl (show showADict%0:Heap)
+      show%13:Uniform = showArrayImpl showADict%0:Heap.show
     in \other%14:Uniform ->
       string.append (show%13:Uniform other%14:Uniform) (show%13:Uniform other%14:Uniform))
       [value%2:Uniform]
 
 @export superclass = \ordADict%5:Heap ->
-  \left%7:Uniform right%8:Uniform -> eq (ordADict%5:Heap."Eq0"()) left%7:Uniform right%8:Uniform
+  \left%7:Uniform right%8:Uniform -> (ordADict%5:Heap."Eq0"()).eq left%7:Uniform right%8:Uniform

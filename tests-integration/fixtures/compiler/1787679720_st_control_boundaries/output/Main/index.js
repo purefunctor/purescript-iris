@@ -1,4 +1,3 @@
-import * as Control_Bind from "../Control.Bind/index.js";
 import { bind_ as Control_Monad_ST_Internal_bind_ } from "../Control.Monad.ST.Internal/foreign.js";
 import * as $foreign from "./foreign.js";
 export function branched(choose) {
@@ -22,7 +21,7 @@ export function patternLet(seed) {
   };
 }
 export function genericBind(bindMDict) {
-  return Control_Bind.bind(bindMDict);
+  return bindMDict.bind;
 }
 export function aliased(seed) {
   return Control_Monad_ST_Internal_bind_(constructST("alias-first")(seed))((value) => constructST("alias-second")(value));

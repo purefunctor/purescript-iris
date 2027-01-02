@@ -11,8 +11,9 @@ source: tests-integration/src/fixtures.rs
   {
     walk:
       \f%5:Uniform a%6:Uniform x%7:Uniform ->
-        walk walkFA'XsDict%4:Heap f%5:Uniform
-          (step stepFAXA'Dict%3:Heap f%5:Uniform a%6:Uniform x%7:Uniform)
+        walkFA'XsDict%4:Heap.walk
+          f%5:Uniform
+          (stepFAXA'Dict%3:Heap.step f%5:Uniform a%6:Uniform x%7:Uniform)
   }
 
-@export instance walkBase = \doneFAXDict%8:Heap -> { walk: done doneFAXDict%8:Heap }
+@export instance walkBase = \doneFAXDict%8:Heap -> { walk: doneFAXDict%8:Heap.done }

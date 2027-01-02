@@ -7,6 +7,6 @@ source: tests-integration/src/fixtures.rs
   \section33%1:Unboxed(Boolean) ->
     case section33%1:Unboxed(Boolean) of
       true ->
-        empty emptyCollectionDict%2:Heap
+        emptyCollectionDict%2:Heap.empty
       false ->
-        empty emptyCollectionDict%2:Heap
+        emptyCollectionDict%2:Heap.empty

@@ -4,14 +4,14 @@ export function chain(dictionary) {
   return dictionary.chain;
 }
 export function chainNext(chainPreviousDict) {
-  return { chain: observe(chain(chainPreviousDict)) };
+  return { chain: observe(chainPreviousDict.chain) };
 }
 export function pair(dictionary) {
   return dictionary.pair;
 }
 export function pairInstance(chainNumberDict) {
   return (chainNumberDict$1) => {
-    return { pair: ($proxy) => chain(chainNumberDict$1) };
+    return { pair: ($proxy) => chainNumberDict$1.chain };
   };
 }
 export const observe = $foreign["observe"];

@@ -1,4 +1,3 @@
-import * as Data_Semiring from "../Data.Semiring/index.js";
 import * as $foreign from "./foreign.js";
 export function fresh($int) {
   return { index: 3 | 0 };
@@ -7,7 +6,7 @@ export function twice(row) {
   return row.q + row.q | 0;
 }
 export function plus(semiringADict) {
-  return (a) => (b) => Data_Semiring.add(semiringADict)(a)(b);
+  return (a) => (b) => semiringADict.add(a)(b);
 }
 export function iterate(step) {
   return (config$1) => {

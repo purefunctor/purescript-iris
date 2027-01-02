@@ -2,7 +2,7 @@ import * as Data_Eq from "../Data.Eq/index.js";
 import * as Data_Ord from "../Data.Ord/index.js";
 export function eqAppType(eq1FDict) {
   return (eqADict) => {
-    return { eq: (left) => (right) => Data_Eq.eq1(eq1FDict)(eqADict)(left)(right) };
+    return { eq: (left) => (right) => eq1FDict.eq1(eqADict)(left)(right) };
   };
 }
 export function eq1AppType(eq1FDict) {
@@ -12,7 +12,7 @@ export function ordAppType(ord1FDict) {
   return (ordADict) => {
     return {
       Eq0: () => eqAppType(ord1FDict.Eq10())(ordADict.Eq0()),
-      compare: (left) => (right) => Data_Ord.compare1(ord1FDict)(ordADict)(left)(right)
+      compare: (left) => (right) => ord1FDict.compare1(ordADict)(left)(right)
     };
   };
 }

@@ -7,7 +7,7 @@ export function ready(dictionary) {
   return dictionary.ready;
 }
 export function ready1(prepareADict) {
-  return { ready: prepare(prepareADict)(5 | 0)(6 | 0) };
+  return { ready: prepareADict.prepare(5 | 0)(6 | 0) };
 }
 export const observe = $foreign["observe"];
 export const prepareInt = /* @__PURE__ */ (() => {

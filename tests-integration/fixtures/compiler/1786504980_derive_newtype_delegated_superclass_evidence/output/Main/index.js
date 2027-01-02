@@ -9,7 +9,7 @@ export function parentWrapper(gateDict) {
   return { parent: (value) => value };
 }
 export function parentFromChild(childValueDict) {
-  return parent(childValueDict.Parent0());
+  return childValueDict.Parent0().parent;
 }
 export const parentRepresentation = { parent: (value) => value };
 export const childRepresentation = {

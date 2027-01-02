@@ -3,8 +3,8 @@ source: tests-integration/src/fixtures.rs
 ---
 @export convert = \dictionary%0:Heap -> dictionary%0:Heap.convert
 
-@export useGiven = \convertIntXDict%1:Heap -> convert convertIntXDict%1:Heap 42
+@export useGiven = \convertIntXDict%1:Heap -> convertIntXDict%1:Heap.convert 42
 
 @export relate = \dictionary%2:Heap -> dictionary%2:Heap.relate
 
-@export useRelate = \relateIntStringYDict%3:Heap -> relate relateIntStringYDict%3:Heap 1 "hello"
+@export useRelate = \relateIntStringYDict%3:Heap -> relateIntStringYDict%3:Heap.relate 1 "hello"

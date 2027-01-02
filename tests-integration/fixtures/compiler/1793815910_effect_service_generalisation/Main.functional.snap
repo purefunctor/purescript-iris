@@ -4,16 +4,16 @@ source: tests-integration/src/fixtures.rs
 @export lookup = \hasServiceServicesDict%0:Heap -> hasServiceServicesDict%0:Heap.getService
 
 @export inferred = \hasConsoleServicesDict%1:Heap ->
-  \environment%2:Heap -> lookup hasConsoleServicesDict%1:Heap environment%2:Heap
+  \environment%2:Heap -> hasConsoleServicesDict%1:Heap.getService environment%2:Heap
 
 @export multiple = \hasBundleHttpConsoleServicesDict%4:Heap ->
   \environment%5:Heap ->
     {
-      console: lookup hasBundleHttpConsoleServicesDict%4:Heap.service1 environment%5:Heap,
-      http: lookup hasBundleHttpConsoleServicesDict%4:Heap.service0 environment%5:Heap
+      console: hasBundleHttpConsoleServicesDict%4:Heap.service1.getService environment%5:Heap,
+      http: hasBundleHttpConsoleServicesDict%4:Heap.service0.getService environment%5:Heap
     }
 
-@export delayed = \hasConsoleServicesDict%6:Heap -> lookup hasConsoleServicesDict%6:Heap
+@export delayed = \hasConsoleServicesDict%6:Heap -> hasConsoleServicesDict%6:Heap.getService
 
 @export inferredValue = (insertKey "Services.Console" 37 none)."Services.Console"
 

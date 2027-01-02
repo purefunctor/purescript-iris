@@ -1,11 +1,10 @@
 import * as Control_Apply from "../Control.Apply/index.js";
-import * as Data_Functor from "../Data.Functor/index.js";
 import * as Data_Unit from "../Data.Unit/index.js";
 export function andThen(applyFDict) {
   return (first) => (second) => Control_Apply.applySecond(applyFDict)(first)(second);
 }
 export function ignore(functorFDict) {
-  return Data_Functor.map(functorFDict)(($b) => Data_Unit.unit);
+  return functorFDict.map(($b) => Data_Unit.unit);
 }
 export function paired(make) {
   const first = make(1 | 0);

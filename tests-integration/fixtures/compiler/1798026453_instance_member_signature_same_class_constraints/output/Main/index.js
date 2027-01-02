@@ -7,5 +7,5 @@ export function pick(dictionary) {
 }
 export const numberInt = { number: ($int) => 1 | 0 };
 export const numberBoolean = { number: ($boolean) => 2 | 0 };
-export const pickerSwapped = { pick: (numberADict) => (numberBDict) => ($swapped) => (a) => (b) => [number(numberADict)(a), number(numberBDict)(b)] };
+export const pickerSwapped = { pick: (numberADict) => (numberBDict) => ($swapped) => (a) => (b) => [numberADict.number(a), numberBDict.number(b)] };
 export const swapped = [1 | 0, 2 | 0];

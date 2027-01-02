@@ -5,6 +5,6 @@ source: tests-integration/src/fixtures.rs
 
 @export instance namedTypeString = { name: "x" }
 
-@export select = \namedSelectedDict%1:Heap -> name namedSelectedDict%1:Heap
+@export select = \namedSelectedDict%1:Heap -> namedSelectedDict%1:Heap.name
 
 @export test = "x"

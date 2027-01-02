@@ -10,7 +10,7 @@ export function eqWrapType(eq1FDict) {
     return { eq: (left) => {
       return (right) => {
         if (left.tag === "Wrap" && right.tag === "Wrap") {
-          return Data_Eq.eq1(eq1FDict)(eqADict)(left._1)(right._1);
+          return eq1FDict.eq1(eqADict)(left._1)(right._1);
         }
         throw $runtime.patternFailure();
       };
@@ -27,7 +27,7 @@ export function ordWrapType(ord1FDict) {
       compare: (left) => {
         return (right) => {
           if (left.tag === "Wrap" && right.tag === "Wrap") {
-            return Data_Ord.compare1(ord1FDict)(ordADict)(left._1)(right._1);
+            return ord1FDict.compare1(ordADict)(left._1)(right._1);
           }
           throw $runtime.patternFailure();
         };

@@ -15,7 +15,7 @@ source: tests-integration/src/fixtures.rs
   effect.bind (constructST "pattern-action" seed%3:Heap)
     \value%10:Heap -> constructST "pattern-result" value%10:Heap
 
-@export genericBind = \bindMDict%6:Heap -> bind bindMDict%6:Heap
+@export genericBind = \bindMDict%6:Heap -> bindMDict%6:Heap.bind
 
 @export aliased = \seed%7:Heap ->
   bind_

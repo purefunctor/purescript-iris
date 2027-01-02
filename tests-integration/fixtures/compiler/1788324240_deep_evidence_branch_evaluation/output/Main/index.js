@@ -10,7 +10,7 @@ export function buildNext(addPreviousCurrentDict) {
   };
 }
 export function buildValue(buildNumberDict) {
-  return ($proxy) => built(buildNumberDict);
+  return ($proxy) => buildNumberDict.built;
 }
 export function evaluateIf(condition) {
   if (condition) {

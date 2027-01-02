@@ -1,8 +1,7 @@
-import * as Control_Bind from "../Control.Bind/index.js";
 import { bindE as Effect_bindE } from "../Effect/foreign.js";
 import * as $foreign from "./foreign.js";
 export function genericBind(bindMDict) {
-  return Control_Bind.bind(bindMDict);
+  return bindMDict.bind;
 }
 export function aliased(seed) {
   return Effect_bindE(constructEffect("alias-first")(seed))((value) => constructEffect("alias-second")(value));

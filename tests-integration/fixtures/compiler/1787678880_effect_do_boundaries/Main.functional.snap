@@ -5,7 +5,7 @@ source: tests-integration/src/fixtures.rs
 
 @export foreign mark
 
-@export genericBind = \bindMDict%0:Heap -> bind bindMDict%0:Heap
+@export genericBind = \bindMDict%0:Heap -> bindMDict%0:Heap.bind
 
 @export aliased = \seed%1:Heap ->
   bindE

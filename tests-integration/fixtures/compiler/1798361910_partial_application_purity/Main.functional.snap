@@ -28,7 +28,7 @@ in { a: f%1:Heap, b: f%1:Heap }
 @export strictFields = factory 19
 
 @export render = \showADict%4:Heap ->
-  \value%5:Uniform -> string.append "week: " (show showADict%4:Heap value%5:Uniform)
+  \value%5:Uniform -> string.append "week: " (showADict%4:Heap.show value%5:Uniform)
 
 @export describe = render
   (showRecord

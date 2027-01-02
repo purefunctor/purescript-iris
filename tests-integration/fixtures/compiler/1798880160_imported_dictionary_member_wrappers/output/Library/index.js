@@ -1,38 +1,31 @@
-import * as Control_Bind from "../Control.Bind/index.js";
-import * as Data_Eq from "../Data.Eq/index.js";
-import * as Data_Functor from "../Data.Functor/index.js";
-import * as Data_Monoid from "../Data.Monoid/index.js";
 import * as Data_Newtype from "../Data.Newtype/index.js";
-import * as Data_Ord from "../Data.Ord/index.js";
-import * as Data_Semigroup from "../Data.Semigroup/index.js";
-import * as Data_Show from "../Data.Show/index.js";
 import * as Data_Unit from "../Data.Unit/index.js";
 export function step(bindMDict) {
-  return (action) => (next) => Control_Bind.bind(bindMDict)(action)(next);
+  return (action) => (next) => bindMDict.bind(action)(next);
 }
 export function ignore(functorFDict) {
-  return (action) => Data_Functor.map(functorFDict)(($b) => Data_Unit.unit)(action);
+  return (action) => functorFDict.map(($b) => Data_Unit.unit)(action);
 }
 export function same(eqADict) {
-  return Data_Eq.eq(eqADict);
+  return eqADict.eq;
 }
 export function describe(showADict) {
-  return (value) => Data_Show.show(showADict)(value);
+  return (value) => showADict.show(value);
 }
 export function order(ordADict) {
-  return (left) => (right) => Data_Ord.compare(ordADict)(left)(right);
+  return (left) => (right) => ordADict.compare(left)(right);
 }
 export function compared(ordADict) {
-  return Data_Ord.compare(ordADict);
+  return ordADict.compare;
 }
 export function shown(showADict) {
-  return Data_Show.show(showADict);
+  return showADict.show;
 }
 export function joined(semigroupADict) {
-  return Data_Semigroup.append(semigroupADict);
+  return semigroupADict.append;
 }
 export function shownEta(showADict) {
-  return (value) => Data_Show.show(showADict)(value);
+  return (value) => showADict.show(value);
 }
 export function unEta(newtypeTADict) {
   return (t) => Data_Newtype.unwrap(newtypeTADict)(t);
@@ -53,11 +46,11 @@ export function useless(taggedADict) {
   };
 }
 export function shownAlways(showADict) {
-  return Data_Show.show(showADict);
+  return showADict.show;
 }
 export function joinedAlways(semigroupADict) {
-  return Data_Semigroup.append(semigroupADict);
+  return semigroupADict.append;
 }
 export function emptyAlways(monoidADict) {
-  return Data_Monoid.mempty(monoidADict);
+  return monoidADict.mempty;
 }

@@ -18,6 +18,6 @@ source: tests-integration/src/fixtures.rs
 
 @export instance childWrapper = childRepresentation
 
-@export parentFromChild = \childValueDict%6:Heap -> parent (childValueDict%6:Heap."Parent0"())
+@export parentFromChild = \childValueDict%6:Heap -> (childValueDict%6:Heap."Parent0"()).parent
 
 @export useDelegateSuperclass = parentFromChild childWrapper

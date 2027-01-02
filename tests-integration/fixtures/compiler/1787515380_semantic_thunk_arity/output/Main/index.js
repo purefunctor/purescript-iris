@@ -15,7 +15,7 @@ export function childArray(parentArrayADict) {
   };
 }
 export function useSuperclass(childADict) {
-  return (value) => parent(childADict.Parent0())(value);
+  return (value) => childADict.Parent0().parent(value);
 }
 export const ordinaryUnitCall = "Unit";
 export const parentInt = { parent: (value) => value };

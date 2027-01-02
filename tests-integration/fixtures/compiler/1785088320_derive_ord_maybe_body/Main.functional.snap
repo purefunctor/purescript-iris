@@ -13,7 +13,7 @@ source: tests-integration/src/fixtures.rs
           Nothing, Nothing ->
             true
           Just left0%14:Uniform, Just right0%15:Uniform ->
-            eq eqADict%0:Heap left0%14:Uniform right0%15:Uniform
+            eqADict%0:Heap.eq left0%14:Uniform right0%15:Uniform
           _, _ ->
             false
   }
@@ -31,5 +31,5 @@ source: tests-integration/src/fixtures.rs
           _, Nothing ->
             GT
           Just left0%11:Uniform, Just right0%12:Uniform ->
-            compare ordADict%5:Heap left0%11:Uniform right0%12:Uniform
+            ordADict%5:Heap.compare left0%11:Uniform right0%12:Uniform
   }

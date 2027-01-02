@@ -1975,7 +1975,8 @@ function Data.Array.lambda$3(v0: &Uniform, v1: &Uniform) -> Uniform
     v17: Heap = constant 45
     jump b7(v17)
   b7(v14: Heap):
-    v23: Boolean = call Data.Eq.notEq(v14)
+    v23: Boolean = call Data.Eq.notEq(v14) unwind [v14]
+    drop v14
     v18: Uniform = convert v23
     v19: Boolean = convert v18
     branch v19 b8 b9
@@ -2055,14 +2056,73 @@ function Data.Array.lambda$4(v0: &Heap) -> Uniform
     v1: Uniform = call Data.Array.lambda$5(v0)
     tail call Data.Tuple.snd(v1)
 
-function Data.Eq.notEq(v0: Heap) -> Boolean
+function Data.Eq.notEq(v0: &Heap) -> Boolean
   b0():
-    v6: Boolean = call Data.Ordering.lambda(v0)
+    v6: Boolean = call Data.Ordering.lambda$2(v0)
     v1: Uniform = convert v6
     v2: Boolean = convert v1
     v3: Boolean = false
     v4: Boolean = boolean.equal v2, v3
     return v4
+
+function Data.Ordering.lambda$2(v0: &Heap) -> Boolean
+  b0():
+    v1: Int = tag v0
+    v2: Int = 0
+    v3: Boolean = integer.equal v1, v2
+    branch v3 b2 b10
+  b1():
+    v10: Int = tag v0
+    v11: Int = 1
+    v12: Boolean = integer.equal v10, v11
+    branch v12 b5 b11
+  b2():
+    v4: Heap = constant 44
+    v5: Int = tag v4
+    v6: Int = 0
+    v7: Boolean = integer.equal v5, v6
+    branch v7 b3 b12
+  b3():
+    v8: Boolean = true
+    return v8
+  b4():
+    v19: Int = tag v0
+    v20: Int = 2
+    v21: Boolean = integer.equal v19, v20
+    branch v21 b8 b13
+  b5():
+    v13: Heap = constant 44
+    v14: Int = tag v13
+    v15: Int = 1
+    v16: Boolean = integer.equal v14, v15
+    branch v16 b6 b14
+  b6():
+    v17: Boolean = true
+    return v17
+  b7():
+    v28: Boolean = false
+    return v28
+  b8():
+    v22: Heap = constant 44
+    v23: Int = tag v22
+    v24: Int = 2
+    v25: Boolean = integer.equal v23, v24
+    branch v25 b9 b15
+  b9():
+    v26: Boolean = true
+    return v26
+  b10():
+    jump b1()
+  b11():
+    jump b4()
+  b12():
+    jump b1()
+  b13():
+    jump b7()
+  b14():
+    jump b4()
+  b15():
+    jump b7()
 
 function Data.Array.lambda$5(v0: &Heap) -> Uniform
   b0():
@@ -2167,25 +2227,28 @@ function Data.Show.lambda$2(v0: &Heap, v1: &Heap, v2: &Heap, v3: &Heap) -> Unifo
 
 function Data.Show.lambda$3(v0: &Heap, v1: &Heap, v2: &Heap, v3: &Heap) -> Uniform
   b0():
-    v4: Uniform = call Data.Symbol.reflectSymbol(v1)
+    v4: Uniform = v1.reflectSymbol
     v5: Heap = convert v4
     v6: Heap = constant 57
     v7: Uniform = convert v6
+    dup v5
     v8: Uniform = apply v5(v7)
     v9: Heap = convert v8
     v10: Uniform = foreign Record_Unsafe__unsafeGet(v9, v0) unwind [v9]
-    v11: Uniform = call Data.Show.showRecordFields(v2) unwind [v9, v10]
+    v11: Uniform = v2.showRecordFields
     v12: Heap = convert v11
     v13: Heap = constant 57
     v14: Uniform = convert v13
     v15: Uniform = convert v0
+    dup v12
     dup v15
     v16: Uniform = apply v12(v14, v15) unwind [v9, v10]
     v17: Heap = convert v16
     v18: Heap = constant 19
     v19: Heap = constant 58
-    v20: Uniform = call Data.Show.show(v3) unwind [v9, v10, v17]
+    v20: Uniform = v3.show
     v21: Heap = convert v20
+    dup v21
     v22: Uniform = apply v21(v10) unwind [v9, v17]
     v23: Heap = convert v22
     v24: Heap = constant 59
@@ -2203,24 +2266,6 @@ function Data.Show.lambda$3(v0: &Heap, v1: &Heap, v2: &Heap, v3: &Heap) -> Unifo
     drop v28
     v30: Uniform = convert v29
     return v30
-
-function Data.Symbol.reflectSymbol(v0: &Heap) -> Uniform
-  b0():
-    v1: Uniform = v0.reflectSymbol
-    dup v1
-    return v1
-
-function Data.Show.showRecordFields(v0: &Heap) -> Uniform
-  b0():
-    v1: Uniform = v0.showRecordFields
-    dup v1
-    return v1
-
-function Data.Show.show(v0: &Heap) -> Uniform
-  b0():
-    v1: Uniform = v0.show
-    dup v1
-    return v1
 
 
 -- stdout

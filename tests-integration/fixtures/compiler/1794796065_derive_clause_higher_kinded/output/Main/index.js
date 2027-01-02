@@ -1,11 +1,7 @@
 import * as $runtime from "../runtime.js";
-import * as Control_Applicative from "../Control.Applicative/index.js";
-import * as Control_Apply from "../Control.Apply/index.js";
 import * as Data_Eq from "../Data.Eq/index.js";
 import * as Data_Foldable from "../Data.Foldable/index.js";
 import * as Data_Functor from "../Data.Functor/index.js";
-import * as Data_Monoid from "../Data.Monoid/index.js";
-import * as Data_Semigroup from "../Data.Semigroup/index.js";
 import * as Data_Traversable from "../Data.Traversable/index.js";
 export const Nil = "Nil";
 export const Cons = ($value0) => ($value1) => ({
@@ -28,7 +24,7 @@ export function eqList(eqADict) {
         return true;
       }
       if (left.tag === "Cons" && right.tag === "Cons") {
-        if (Data_Eq.eq(eqADict)(left._1)(right._1)) {
+        if (eqADict.eq(left._1)(right._1)) {
           if (Data_Eq.eq(eqList(eqADict))(left._2)(right._2)) {
             return true;
           } else {
@@ -91,10 +87,10 @@ export const foldableList = /* @__PURE__ */ (() => {
       return ($function$2) => {
         return (value$2) => {
           if (value$2 === "Nil") {
-            return Data_Monoid.mempty(monoidMDict);
+            return monoidMDict.mempty;
           }
           if (value$2.tag === "Cons") {
-            return Data_Semigroup.append(monoidMDict.Semigroup0())($function$2(value$2._1))(Data_Foldable.foldMap(foldableList)(monoidMDict)((element$2) => $function$2(element$2))(value$2._2));
+            return monoidMDict.Semigroup0().append($function$2(value$2._1))(Data_Foldable.foldMap(foldableList)(monoidMDict)((element$2) => $function$2(element$2))(value$2._2));
           }
           throw $runtime.patternFailure();
         };
@@ -111,10 +107,10 @@ export const traversableList = /* @__PURE__ */ (() => {
         return (value) => {
           const Apply0Dict = applicativeMDict.Apply0();
           if (value === "Nil") {
-            return Control_Applicative.pure(applicativeMDict)("Nil");
+            return applicativeMDict.pure("Nil");
           }
           if (value.tag === "Cons") {
-            return Control_Apply.apply(Apply0Dict)(Data_Functor.map(Apply0Dict.Functor0())((field0Result) => (field1Result) => ({
+            return Apply0Dict.apply(Apply0Dict.Functor0().map((field0Result) => (field1Result) => ({
               tag: "Cons",
               _1: field0Result,
               _2: field1Result

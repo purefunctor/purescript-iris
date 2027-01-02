@@ -42,12 +42,12 @@ source: tests-integration/src/fixtures.rs
     bimap:
       \firstFunction%16:Heap secondFunction%17:Heap value%18:Heap ->
         case value%18:Heap of
-          WrapBoth field0%19:Uniform field1%20:Uniform ->
-            WrapBoth (map functorFDict%14:Heap
-              (\element%21:Uniform -> firstFunction%16:Heap element%21:Uniform)
-              field0%19:Uniform) (map functorGDict%15:Heap
-              (\element%22:Uniform -> secondFunction%17:Heap element%22:Uniform)
-              field1%20:Uniform)
+          WrapBoth field0%113:Uniform field1%114:Uniform ->
+            WrapBoth (functorFDict%14:Heap.map
+              (\element%115:Uniform -> firstFunction%16:Heap element%115:Uniform)
+              field0%113:Uniform) (functorGDict%15:Heap.map
+              (\element%116:Uniform -> secondFunction%17:Heap element%116:Uniform)
+              field1%114:Uniform)
   }
 
 @export constructor Tuple/2

@@ -5,7 +5,7 @@ export function eqArray(eqADict) {
   return { eq: ($array) => ($array$1) => false };
 }
 export function test3(eqADict) {
-  return (x) => (y) => eq(eqADict)(x)(y);
+  return (x) => (y) => eqADict.eq(x)(y);
 }
 export const eqInt = { eq: ($int) => ($int$1) => true };
 export const test = true;

@@ -466,8 +466,8 @@ function Data.Array.toUnfoldable(v0: Heap, v1: Boolean, v2: &Heap) -> Uniform
     v11: Uniform = convert v10
     v12: Heap = constant 17
     v13: Uniform = convert v12
-    v14: Uniform = convert v3
-    v15: Uniform = convert v0
+    v14: Uniform = convert v0
+    v15: Uniform = convert v3
     v16: Heap = closure Data.Array.lambda$closure/1 [v14, v15]
     v17: Int = 0
     v18: Uniform = convert v17
@@ -562,15 +562,15 @@ function Data.Tuple.snd$closure(v0: Heap, v1: Uniform) -> Uniform closure/1
 function Data.Array.lambda$closure(v0: Heap, v1: Uniform) -> Uniform closure/1
   b0():
     v2: Uniform = capture v0.0
-    v3: Int = convert v2
+    v3: Heap = convert v2
     v4: Uniform = capture v0.1
-    v5: Heap = convert v4
+    v5: Int = convert v4
     v6: Int = convert v1
     drop v1
-    v7: Boolean = integer.less_than v6, v3
+    v7: Boolean = integer.less_than v6, v5
     branch v7 b1 b2
   b1():
-    v8: Uniform = index v5[v6]
+    v8: Uniform = index v3[v6]
     v9: Int = 1
     v10: Int = integer.add v6, v9
     v11: Uniform = convert v10

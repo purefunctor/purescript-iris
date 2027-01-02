@@ -1,8 +1,4 @@
 import * as $runtime from "../runtime.js";
-import * as Data_Bifoldable from "../Data.Bifoldable/index.js";
-import * as Data_Bifunctor from "../Data.Bifunctor/index.js";
-import * as Data_Bitraversable from "../Data.Bitraversable/index.js";
-import * as Data_Functor from "../Data.Functor/index.js";
 import * as Data_Traversable from "../Data.Traversable/index.js";
 export const Duplicate = ($value0) => ({
   tag: "Duplicate",
@@ -14,7 +10,7 @@ export function functorDuplicateType(bifunctorPDict) {
       if ($duplicate.tag === "Duplicate") {
         return {
           tag: "Duplicate",
-          _1: Data_Bifunctor.bimap(bifunctorPDict)($function)($function)($duplicate._1)
+          _1: bifunctorPDict.bimap($function)($function)($duplicate._1)
         };
       } else {
         throw $runtime.patternFailure();
@@ -28,7 +24,7 @@ export function foldableDuplicateType(bifoldablePDict) {
       return (initial) => {
         return ($duplicate) => {
           if ($duplicate.tag === "Duplicate") {
-            return Data_Bifoldable.bifoldr(bifoldablePDict)($function)($function)(initial)($duplicate._1);
+            return bifoldablePDict.bifoldr($function)($function)(initial)($duplicate._1);
           } else {
             throw $runtime.patternFailure();
           }
@@ -39,7 +35,7 @@ export function foldableDuplicateType(bifoldablePDict) {
       return (initial$1) => {
         return ($duplicate$1) => {
           if ($duplicate$1.tag === "Duplicate") {
-            return Data_Bifoldable.bifoldl(bifoldablePDict)($function$1)($function$1)(initial$1)($duplicate$1._1);
+            return bifoldablePDict.bifoldl($function$1)($function$1)(initial$1)($duplicate$1._1);
           } else {
             throw $runtime.patternFailure();
           }
@@ -50,7 +46,7 @@ export function foldableDuplicateType(bifoldablePDict) {
       return ($function$2) => {
         return ($duplicate$2) => {
           if ($duplicate$2.tag === "Duplicate") {
-            return Data_Bifoldable.bifoldMap(bifoldablePDict)(monoidMDict)($function$2)($function$2)($duplicate$2._1);
+            return bifoldablePDict.bifoldMap(monoidMDict)($function$2)($function$2)($duplicate$2._1);
           } else {
             throw $runtime.patternFailure();
           }
@@ -67,10 +63,10 @@ export function traversableDuplicateType(bitraversablePDict) {
       return ($function) => {
         return (value) => {
           if (value.tag === "Duplicate") {
-            return Data_Functor.map(applicativeMDict.Apply0().Functor0())((field0Result) => ({
+            return applicativeMDict.Apply0().Functor0().map((field0Result) => ({
               tag: "Duplicate",
               _1: field0Result
-            }))(Data_Bitraversable.bitraverse(bitraversablePDict)(applicativeMDict)((element) => $function(element))((element$1) => $function(element$1))(value._1));
+            }))(bitraversablePDict.bitraverse(applicativeMDict)((element) => $function(element))((element$1) => $function(element$1))(value._1));
           }
           throw $runtime.patternFailure();
         };

@@ -11,9 +11,10 @@ foreign mark
 
 throughMonad = \monadMonadDict%0:Heap ->
   \action%1:Uniform ->
-    bind (monadMonadDict%0:Heap."Bind1"()) action%1:Uniform
+    (monadMonadDict%0:Heap."Bind1"()).bind
+      action%1:Uniform
       (\value%2:Unboxed(Int) ->
-        pure (monadMonadDict%0:Heap."Applicative0"()) (integer.multiply value%2:Unboxed(Int) 3))
+        (monadMonadDict%0:Heap."Applicative0"()).pure (integer.multiply value%2:Unboxed(Int) 3))
 
 program = \hasCounterServicesDict%3:Heap ->
   \input%6:Unboxed(Int) ->

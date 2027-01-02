@@ -1,6 +1,5 @@
 import * as $runtime from "../runtime.js";
 import * as Data_Function_Uncurried from "../Data.Function.Uncurried/index.js";
-import * as Data_Semiring from "../Data.Semiring/index.js";
 import * as Data_Unit from "../Data.Unit/index.js";
 export function initialize(force) {
   return (r) => {
@@ -26,7 +25,7 @@ export function unwrap(r) {
 }
 export function invoke(semiringIntDict) {
   return (handler) => {
-    const unused = Data_Semiring.add(semiringIntDict);
+    const unused = semiringIntDict.add;
     return handler.call(5 | 0)(2 | 0);
   };
 }

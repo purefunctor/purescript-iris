@@ -6,7 +6,7 @@ export function chain(dictionary) {
   return dictionary.chain;
 }
 export function chainZero(baseValueDict) {
-  return { chain: base(baseValueDict) };
+  return { chain: baseValueDict.base };
 }
 export function chainNext(addPreviousCurrentDict) {
   return (chainValuePreviousDict) => {
@@ -14,11 +14,11 @@ export function chainNext(addPreviousCurrentDict) {
   };
 }
 export function chainValue(chainValueNumberDict) {
-  return ($proxy) => ($proxy$1) => chain(chainValueNumberDict);
+  return ($proxy) => ($proxy$1) => chainValueNumberDict.chain;
 }
 export function useTwice(baseValueDict) {
   return (proxy) => {
-    const chain$1 = base(baseValueDict);
+    const chain$1 = baseValueDict.base;
     return [0 | 0, 0 | 0];
   };
 }

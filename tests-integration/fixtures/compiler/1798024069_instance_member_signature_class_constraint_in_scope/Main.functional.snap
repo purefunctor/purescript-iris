@@ -6,5 +6,5 @@ source: tests-integration/src/fixtures.rs
 @export handle = \dictionary%1:Heap -> dictionary%1:Heap.handle
 
 @export instance handlerInt = {
-  handle: \missingIntDict%2:Heap -> \$int%3:Unboxed(Int)@(_) -> missing missingIntDict%2:Heap
+  handle: \missingIntDict%2:Heap -> \$int%3:Unboxed(Int)@(_) -> missingIntDict%2:Heap.missing
 }

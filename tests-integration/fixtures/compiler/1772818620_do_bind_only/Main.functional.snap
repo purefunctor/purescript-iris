@@ -4,5 +4,6 @@ source: tests-integration/src/fixtures.rs
 @export test = effect.pure 1
 
 @export test' = \bindMDict%1:Heap applicativeMDict%2:Heap ->
-  bind bindMDict%1:Heap (pure applicativeMDict%2:Heap 1)
-    (\x%3:Unboxed(Int) -> pure applicativeMDict%2:Heap x%3:Unboxed(Int))
+  bindMDict%1:Heap.bind
+    (applicativeMDict%2:Heap.pure 1)
+    (\x%3:Unboxed(Int) -> applicativeMDict%2:Heap.pure x%3:Unboxed(Int))

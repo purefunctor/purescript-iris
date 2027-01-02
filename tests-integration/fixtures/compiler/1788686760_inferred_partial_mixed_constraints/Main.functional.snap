@@ -15,7 +15,7 @@ source: tests-integration/src/fixtures.rs
   \choice%6:Heap fallback%5:Uniform ->
     let
       Just value%4:Uniform = choice%6:Heap
-    in select selectADict%3:Heap value%4:Uniform fallback%5:Uniform
+    in selectADict%3:Heap.select value%4:Uniform fallback%5:Uniform
 
 @export foreign unsafePartial
 

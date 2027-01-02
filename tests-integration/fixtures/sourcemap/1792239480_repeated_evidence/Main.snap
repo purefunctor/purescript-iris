@@ -16,7 +16,7 @@ source: tests-integration/src/fixtures.rs
  5 |     return (second) => {
    |     ^ (showBoth) 6:1 showBoth first second =
    |                        ^ 6:1 showBoth first second =
- 6 |       const show = Data_Show_showArrayImpl(Data_Show.show(showADict));
+ 6 |       const show = Data_Show_showArrayImpl(showADict.show);
    |       ^ 6:1 showBoth first second =
    |                    ^ 7:3 show first <> show second
  7 |       return show(first) + show(second);

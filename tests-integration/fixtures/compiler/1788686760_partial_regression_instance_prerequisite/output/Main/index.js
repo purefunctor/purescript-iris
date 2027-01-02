@@ -14,7 +14,7 @@ export function selectWrapped(selectADict) {
         if ($wrapped$1.tag === "Wrapped") {
           return {
             tag: "Wrapped",
-            _1: select(selectADict)(first)($wrapped$1._1)
+            _1: selectADict.select(first)($wrapped$1._1)
           };
         } else {
           throw $runtime.patternFailure();

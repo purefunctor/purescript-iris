@@ -1,5 +1,4 @@
 import * as $runtime from "../runtime.js";
-import * as Data_Functor_Contravariant from "../Data.Functor.Contravariant/index.js";
 export const Nested = ($value0) => ({
   tag: "Nested",
   _1: $value0
@@ -10,7 +9,7 @@ export function contravariantNestedType(contravariantFDict) {
       if (value.tag === "Nested") {
         return {
           tag: "Nested",
-          _1: Data_Functor_Contravariant.cmap(contravariantFDict)((element) => $function(element))(value._1)
+          _1: contravariantFDict.cmap((element) => $function(element))(value._1)
         };
       }
       throw $runtime.patternFailure();

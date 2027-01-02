@@ -3,13 +3,13 @@ use std::sync::Arc;
 
 use functional::tree::{
     ArrayElement, BinaryOperator, Binding, DeclarationKind, EffectExpression, ExpressionId,
-    ExpressionKind, Field, Global, GlobalId, Guard, GuardedAlternative, InlineHint, Literal,
-    LocalId, Origin, Parameter, PatternId, RecordUpdate, Representation, Storage,
+    ExpressionKind, Field, FieldIdentity, Global, GlobalId, Guard, GuardedAlternative, InlineHint,
+    Literal, LocalId, Origin, Parameter, PatternId, RecordUpdate, Representation, Storage,
     SynthesizedEvidence, UnaryOperator,
 };
 
 use crate::normalize::apply::Spine;
-use crate::normalize::{Environment, Evaluator, Lambda, LocalBinding, Value, ValueId, file};
+use crate::normalize::{Environment, Evaluator, Lambda, LocalBinding, Value, ValueId, file, known};
 
 impl<Q> Evaluator<'_, '_, Q>
 where
@@ -114,7 +114,7 @@ where
             }
             ExpressionKind::Project { record, field } => {
                 let record = self.evaluate(environment, *record)?;
-                return self.project(record, field);
+                return self.project_member(record, field);
             }
             ExpressionKind::Record { fields } => {
                 let fields = fields.iter().map(|field| {
@@ -472,10 +472,18 @@ where
             return None;
         }
 
-        let function = self.evaluate(environment, head)?;
+        let curried = !uncurried && start > 0;
+        let (function, dictionary) = self.application_head(environment, head, curried)?;
+
+        let offset = start - usize::from(dictionary.is_some());
         let mut arguments = [function; CAPACITY];
-        let arguments = arguments.get_mut(start..)?;
-        for (&argument, slot) in spine.get(start..)?.iter().zip(arguments.iter_mut()) {
+        let arguments = arguments.get_mut(offset..)?;
+        let (leading, slots) = arguments.split_at_mut(start - offset);
+        if let (Some(dictionary), [slot]) = (dictionary, leading) {
+            *slot = dictionary;
+        }
+
+        for (&argument, slot) in spine.get(start..)?.iter().zip(slots.iter_mut()) {
             let value = self.evaluate(environment, argument)?;
             *slot = if environment.module.is_none()
                 && environment.bindings.is_empty()
@@ -494,6 +502,35 @@ where
         self.call_origin = enclosing;
 
         result
+    }
+
+    fn application_head(
+        &mut self,
+        environment: &Environment,
+        head: ExpressionId,
+        curried: bool,
+    ) -> Option<(ValueId, Option<ValueId>)> {
+        let storage = self.storage(environment.module.as_deref());
+        let ExpressionKind::Project { record, field } = &storage[head].kind else {
+            return Some((self.evaluate(environment, head)?, None));
+        };
+        let FieldIdentity::Member(file, term) = field.identity else {
+            return Some((self.evaluate(environment, head)?, None));
+        };
+
+        let field = Field::clone(field);
+        let dictionary = self.evaluate(environment, *record)?;
+        let instance = matches!(
+            &self.values[known(self.values, dictionary)],
+            Value::Global { global: Global { id: GlobalId::Instance(_), .. } }
+        );
+        if !curried || !instance {
+            return Some((self.project_member(dictionary, &field)?, None));
+        }
+
+        let global = Global { id: GlobalId::Term(file, term), item_name: field.name };
+        let accessor = self.values.alloc(Value::Global { global });
+        Some((accessor, Some(dictionary)))
     }
 
     fn update(

@@ -9,18 +9,18 @@ source: tests-integration/src/fixtures.rs
 
 @export chain = \dictionary%1:Heap -> dictionary%1:Heap.chain
 
-@export instance chainZero = \baseValueDict%2:Heap -> { chain: base baseValueDict%2:Heap }
+@export instance chainZero = \baseValueDict%2:Heap -> { chain: baseValueDict%2:Heap.base }
 
 @export instance chainNext = \addPreviousCurrentDict%3:Heap chainValuePreviousDict%4:Heap ->
   { chain: 0 }
 
 @export chainValue = \chainValueNumberDict%5:Heap ->
-  \$proxy%6:Heap@(_) $proxy%7:Heap@(_) -> chain chainValueNumberDict%5:Heap
+  \$proxy%6:Heap@(_) $proxy%7:Heap@(_) -> chainValueNumberDict%5:Heap.chain
 
 @export useTwice = \baseValueDict%8:Heap ->
   \proxy%11:Heap ->
     let
-      chain%15:Uniform = base baseValueDict%8:Heap
+      chain%15:Uniform = baseValueDict%8:Heap.base
     in [0, 0]
 
 @export result = [0, 0]

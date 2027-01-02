@@ -38,13 +38,16 @@ lowered = \hasOffsetServicesDict%4:Heap ->
 
 generic = \monadMonadDict%24:Heap ->
   \step%25:Heap suspend%28:Uniform finish%31:Heap ->
-    bind (monadMonadDict%24:Heap."Bind1"()) (step%25:Heap 4)
+    (monadMonadDict%24:Heap."Bind1"()).bind
+      (step%25:Heap 4)
       (\first%26:Unboxed(Int) ->
-        bind (monadMonadDict%24:Heap."Bind1"()) (step%25:Heap (integer.add first%26:Unboxed(Int) 1))
+        (monadMonadDict%24:Heap."Bind1"()).bind
+          (step%25:Heap (integer.add first%26:Unboxed(Int) 1))
           (\second%27:Unboxed(Int) ->
-            bind (monadMonadDict%24:Heap."Bind1"()) suspend%28:Uniform
+            (monadMonadDict%24:Heap."Bind1"()).bind
+              suspend%28:Uniform
               (\third%29:Unboxed(Int) ->
-                bind (monadMonadDict%24:Heap."Bind1"())
+                (monadMonadDict%24:Heap."Bind1"()).bind
                   (step%25:Heap (integer.add second%27:Unboxed(Int) third%29:Unboxed(Int)))
                   (\fourth%30:Unboxed(Int) -> finish%31:Heap fourth%30:Unboxed(Int)))))
 

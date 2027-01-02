@@ -15,7 +15,7 @@ function payload(dictionary) {
   return dictionary.payload;
 }
 function encode(payloadADict) {
-  const composeInner = payload(payloadADict);
+  const composeInner = payloadADict.payload;
   return (composeArgument) => ({
     tag: "Packet",
     _1: "single",

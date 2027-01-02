@@ -1,12 +1,10 @@
-import * as Control_Applicative from "../Control.Applicative/index.js";
-import * as Control_Bind from "../Control.Bind/index.js";
 import * as Data_Unit from "../Data.Unit/index.js";
 import * as Iris_Effect_Eff from "../Iris.Effect.Eff/index.js";
 import * as Iris_Effect_Environment from "../Iris.Effect.Environment/index.js";
 import { insertKey as Iris_Effect_Environment_insertKey } from "../Iris.Effect.Environment/foreign.js";
 import * as $foreign from "./foreign.js";
 function throughMonad(monadMonadDict) {
-  return (action) => Control_Bind.bind(monadMonadDict.Bind1())(action)((value) => Control_Applicative.pure(monadMonadDict.Applicative0())(/* @__PURE__ */ Math.imul(value, 3 | 0)));
+  return (action) => monadMonadDict.Bind1().bind(action)((value) => monadMonadDict.Applicative0().pure(/* @__PURE__ */ Math.imul(value, 3 | 0)));
 }
 function program(hasCounterServicesDict) {
   return (input) => {

@@ -6,7 +6,7 @@ source: tests-integration/src/fixtures.rs
 @export chainedFromMaybe = reexportedFromMaybe
 
 @export mapShow = \functorFDict%0:Heap showADict%1:Heap ->
-  map functorFDict%0:Heap (show showADict%1:Heap)
+  functorFDict%0:Heap.map showADict%1:Heap.show
 
 @export unwrapWithDefault = \value%2:Uniform -> value%2:Uniform
 

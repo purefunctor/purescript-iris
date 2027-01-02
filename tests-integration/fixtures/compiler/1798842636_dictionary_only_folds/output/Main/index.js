@@ -4,7 +4,7 @@ import * as Data_Monoid from "../Data.Monoid/index.js";
 import { arrayMap as Data_Functor_arrayMap } from "../Data.Functor/foreign.js";
 export function collapse(foldableFDict) {
   return (monoidADict) => {
-    return Data_Foldable.foldMap(foldableFDict)(monoidADict)(Control_Category.identity(Control_Category.categoryFn));
+    return foldableFDict.foldMap(monoidADict)(Control_Category.identity(Control_Category.categoryFn));
   };
 }
 export function applied(value) {

@@ -7,7 +7,7 @@ export function other(dictionary) {
 export function handle(dictionary) {
   return dictionary.handle;
 }
-export const handlerInt = { handle: (valueIntDict) => ($int) => (otherIntDict) => (flag) => flag ? value(valueIntDict) : other(otherIntDict) };
+export const handlerInt = { handle: (valueIntDict) => ($int) => (otherIntDict) => (flag) => flag ? valueIntDict.value : otherIntDict.other };
 const handlerIntDictHandle = /* @__PURE__ */ handle(handlerInt);
 export const valueInt = { value: 42 | 0 };
 export const otherInt = { other: 1 | 0 };

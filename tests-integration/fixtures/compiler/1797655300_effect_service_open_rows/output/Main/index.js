@@ -11,7 +11,7 @@ export function http(hasHttpServicesDict) {
 }
 export function segment(freshConsoleInputDict) {
   return (hasHttpInputDict) => {
-    return (environment) => http(hasHttpInputDict)(Iris_Effect_Environment_insertKey("Main.Console")(1 | 0)(environment));
+    return (environment) => hasHttpInputDict.getService(Iris_Effect_Environment_insertKey("Main.Console")(1 | 0)(environment));
   };
 }
 const $specialized_Iris_Effect_Environment_join1_0 = { join: (left) => (right) => Iris_Effect_Environment_insertKey("Main.Console")(left)(Iris_Effect_Environment_insertKey("Main.Http")(right)(Iris_Effect_Environment.none)) };

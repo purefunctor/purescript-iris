@@ -1,6 +1,4 @@
 import * as $runtime from "../runtime.js";
-import * as Data_Eq from "../Data.Eq/index.js";
-import * as Data_Ord from "../Data.Ord/index.js";
 export const Nothing = "Nothing";
 export const Just = ($value0) => ({
   tag: "Just",
@@ -13,7 +11,7 @@ export function eqMaybe(eqADict) {
         return true;
       }
       if (left.tag === "Just" && right.tag === "Just") {
-        return Data_Eq.eq(eqADict)(left._1)(right._1);
+        return eqADict.eq(left._1)(right._1);
       }
       return false;
     };
@@ -34,7 +32,7 @@ export function ordMaybe(ordADict) {
           return "GT";
         }
         if (left.tag === "Just" && right.tag === "Just") {
-          return Data_Ord.compare(ordADict)(left._1)(right._1);
+          return ordADict.compare(left._1)(right._1);
         }
         throw $runtime.patternFailure();
       };

@@ -1,4 +1,3 @@
-import * as Data_Show from "../Data.Show/index.js";
 export function increment(x) {
   return x + (1 | 0) | 0;
 }
@@ -6,7 +5,7 @@ export function double(x) {
   return /* @__PURE__ */ Math.imul(x, 2 | 0);
 }
 export function render(showADict) {
-  return (x) => (suffix) => Data_Show.show(showADict)(x) + suffix;
+  return (x) => (suffix) => showADict.show(x) + suffix;
 }
 export function combine(f) {
   return (c) => {

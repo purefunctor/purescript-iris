@@ -1,8 +1,5 @@
 import * as $runtime from "../runtime.js";
-import * as Control_Apply from "../Control.Apply/index.js";
 import * as Data_Bitraversable from "../Data.Bitraversable/index.js";
-import * as Data_Functor from "../Data.Functor/index.js";
-import * as Data_Semigroup from "../Data.Semigroup/index.js";
 export const Pair = ($value0) => ($value1) => ($value2) => ({
   tag: "Pair",
   _1: $value0,
@@ -60,7 +57,7 @@ export const bifoldablePair = /* @__PURE__ */ (() => {
           return (value$2) => {
             if (value$2.tag === "Pair") {
               const { _2: field1$2 } = value$2;
-              return Data_Semigroup.append(monoidMDict.Semigroup0())(firstFunction$2(value$2._1))(secondFunction$2(value$2._3));
+              return monoidMDict.Semigroup0().append(firstFunction$2(value$2._1))(secondFunction$2(value$2._3));
             }
             throw $runtime.patternFailure();
           };
@@ -80,7 +77,7 @@ export const bitraversablePair = /* @__PURE__ */ (() => {
             const Apply0Dict = applicativeFDict.Apply0();
             if (value.tag === "Pair") {
               const { _2: field1 } = value;
-              return Control_Apply.apply(Apply0Dict)(Data_Functor.map(Apply0Dict.Functor0())((field0Result) => (field2Result) => ({
+              return Apply0Dict.apply(Apply0Dict.Functor0().map((field0Result) => (field2Result) => ({
                 tag: "Pair",
                 _1: field0Result,
                 _2: field1,

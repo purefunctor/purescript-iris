@@ -31,16 +31,16 @@ source: tests-integration/src/fixtures.rs
 
 @export instance distance1 = \scaleADict%13:Heap ->
   {
-    micrometers: scale scaleADict%13:Heap 1,
-    millimeters: scale scaleADict%13:Heap 1000,
-    centimeters: scale scaleADict%13:Heap 10000,
-    meters: scale scaleADict%13:Heap 1000000,
-    kilometers: scale scaleADict%13:Heap 1000000000,
-    inches: scale scaleADict%13:Heap 25400,
-    feet: scale scaleADict%13:Heap 304800,
-    yards: scale scaleADict%13:Heap 914400,
-    miles: scale scaleADict%13:Heap 1609344000,
-    nauticalMiles: scale scaleADict%13:Heap 1852000000
+    micrometers: scaleADict%13:Heap.scale 1,
+    millimeters: scaleADict%13:Heap.scale 1000,
+    centimeters: scaleADict%13:Heap.scale 10000,
+    meters: scaleADict%13:Heap.scale 1000000,
+    kilometers: scaleADict%13:Heap.scale 1000000000,
+    inches: scaleADict%13:Heap.scale 25400,
+    feet: scaleADict%13:Heap.scale 304800,
+    yards: scaleADict%13:Heap.scale 914400,
+    miles: scaleADict%13:Heap.scale 1609344000,
+    nauticalMiles: scaleADict%13:Heap.scale 1852000000
   }
 
 @export distance = \n%14:Unboxed(Int) -> integer.multiply 304800 n%14:Unboxed(Int)

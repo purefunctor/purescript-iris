@@ -5,6 +5,6 @@ source: tests-integration/src/fixtures.rs
 
 @export instance namedString = { name: \value%1:Heap -> value%1:Heap }
 
-@export use = \namedADict%2:Heap -> \value%4:Uniform -> name namedADict%2:Heap value%4:Uniform
+@export use = \namedADict%2:Heap -> \value%4:Uniform -> namedADict%2:Heap.name value%4:Uniform
 
-@export useLet = \namedADict%5:Heap -> \value%7:Uniform -> name namedADict%5:Heap value%7:Uniform
+@export useLet = \namedADict%5:Heap -> \value%7:Uniform -> namedADict%5:Heap.name value%7:Uniform

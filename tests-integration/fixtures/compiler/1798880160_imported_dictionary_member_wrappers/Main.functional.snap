@@ -39,7 +39,7 @@ source: tests-integration/src/fixtures.rs
     in unwrap newtypeTIntDict%14:Heap t%26:Uniform
 
 @export tagged = \taggedADict%16:Heap ->
-  \x%17:Uniform -> tag taggedADict%16:Heap (useless taggedADict%16:Heap x%17:Uniform)
+  \x%17:Uniform -> taggedADict%16:Heap.tag (useless taggedADict%16:Heap x%17:Uniform)
 
 @export instance newtypeAgeInt = { "Coercible0": \() -> <trivial evidence> }
 
@@ -56,7 +56,7 @@ source: tests-integration/src/fixtures.rs
 
 @export directed = \showADict%20:Heap ->
   \x%21:Uniform xs%22:Heap ->
-    Tuple (showArrayImpl (show showADict%20:Heap) [x%21:Uniform]) (append semigroupArray xs%22:Heap
+    Tuple (showArrayImpl showADict%20:Heap.show [x%21:Uniform]) (append semigroupArray xs%22:Heap
       (emptyAlways monoidArray))
 
 showArrayIntDict = { show: showArrayImpl showIntImpl }

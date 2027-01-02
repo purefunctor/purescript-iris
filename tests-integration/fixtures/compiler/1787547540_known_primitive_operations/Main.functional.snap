@@ -17,7 +17,7 @@ source: tests-integration/src/fixtures.rs
 
 @export genericConj = \heytingAlgebraValueDict%5:Heap ->
   \left%6:Uniform right%7:Uniform ->
-    conj heytingAlgebraValueDict%5:Heap left%6:Uniform right%7:Uniform
+    heytingAlgebraValueDict%5:Heap.conj left%6:Uniform right%7:Uniform
 
 @export conjOrder = \left%8:Unboxed(Boolean) right%9:Unboxed(Boolean) ->
   boolean.and (observe "left" left%8:Unboxed(Boolean)) (observe "right" right%9:Unboxed(Boolean))

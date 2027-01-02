@@ -368,7 +368,7 @@ function Data.Functor.lambda$closure(v0: Heap, v1: Uniform) -> Uniform closure/1
 function Effect.Aff.plusParAff$init() -> Uniform initializer
   b0():
     v0: Uniform = global Effect.Aff.plusAff
-    v1: Uniform = call Control.Plus.empty$2(v0)
+    v1: Uniform = call Control.Plus.empty(v0)
     v2: Heap = constant 20
     v3: Uniform = convert v2
     v4: Heap = record { Alt0: v3, empty: v1 }
@@ -383,12 +383,14 @@ function Data.Foldable.oneOfMap(v0: &Uniform) -> Uniform
     dup v3
     v4: Uniform = apply v3()
     v5: Heap = convert v4
-    v6: Uniform = call Control.Alt.alt(v5) unwind [v5]
+    v6: Uniform = v5.alt
+    dup v6
     drop v5
     v7: Heap = convert v6
     v8: Heap = convert v0
-    v9: Uniform = call Control.Plus.empty(v8) unwind [v7]
+    v9: Uniform = v8.empty
     v10: Uniform = convert v7
+    dup v9
     v11: Heap = closure Data.Foldable.foldrArray$closure/1 [v10, v9]
     v12: Uniform = convert v11
     return v12
@@ -403,18 +405,6 @@ function Control.Parallel.lambda$closure(v0: Heap, v1: Uniform) -> Uniform closu
     drop v4
     drop v0
     return v5
-
-function Control.Alt.alt(v0: &Heap) -> Uniform
-  b0():
-    v1: Uniform = v0.alt
-    dup v1
-    return v1
-
-function Control.Plus.empty(v0: &Heap) -> Uniform
-  b0():
-    v1: Uniform = v0.empty
-    dup v1
-    return v1
 
 function Data.Foldable.foldrArray$closure(v0: Heap, v1: Uniform) -> Uniform closure/1
   b0():
@@ -451,7 +441,7 @@ function Effect.Aff.plusAff$init() -> Uniform initializer
     v6: Uniform = convert v5
     return v6
 
-function Control.Plus.empty$2(v0: &Uniform) -> Uniform
+function Control.Plus.empty(v0: &Uniform) -> Uniform
   b0():
     v1: Heap = convert v0
     v2: Uniform = v1.empty

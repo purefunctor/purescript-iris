@@ -42,7 +42,7 @@ source: tests-integration/src/fixtures.rs
 
 @export genericAppend = \semigroupValueDict%24:Heap ->
   \left%25:Uniform right%26:Uniform ->
-    append semigroupValueDict%24:Heap left%25:Uniform right%26:Uniform
+    semigroupValueDict%24:Heap.append left%25:Uniform right%26:Uniform
 
 @export integerBoundary = \f%27:Heap ->
   integer.add (f%27:Heap 1) (integer.add -2147483647 (f%27:Heap 2))

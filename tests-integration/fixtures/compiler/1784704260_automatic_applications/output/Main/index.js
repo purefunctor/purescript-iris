@@ -3,7 +3,7 @@ function $default(dictionary) {
   return dictionary.default;
 }
 export function useDefault(defaultADict) {
-  return $default(defaultADict);
+  return defaultADict.default;
 }
 export function useInterleaved(firstADict) {
   return (secondBDict) => {

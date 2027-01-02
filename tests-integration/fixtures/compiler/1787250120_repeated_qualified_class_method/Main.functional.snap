@@ -3,8 +3,8 @@ source: tests-integration/src/fixtures.rs
 ---
 @export compareTwice = \eqADict%0:Heap ->
   \left%1:Uniform right%2:Uniform ->
-    if eq eqADict%0:Heap left%1:Uniform right%2:Uniform
-      then eq eqADict%0:Heap right%2:Uniform left%1:Uniform
+    if eqADict%0:Heap.eq left%1:Uniform right%2:Uniform
+      then eqADict%0:Heap.eq right%2:Uniform left%1:Uniform
       else false
 
 @export compareIntsTwice = \left%3:Unboxed(Int) right%4:Unboxed(Int) ->
@@ -22,9 +22,9 @@ source: tests-integration/src/fixtures.rs
 @export compareGenericArraysTwice = \eqADict%9:Heap ->
   \left%10:Heap right%11:Heap ->
     let
-      eq%65:Uniform = eqArrayImpl (eq eqADict%9:Heap)
-    in if eq%65:Uniform left%10:Heap right%11:Heap
-      then eq%65:Uniform right%11:Heap left%10:Heap
+      eq%66:Uniform = eqArrayImpl eqADict%9:Heap.eq
+    in if eq%66:Uniform left%10:Heap right%11:Heap
+      then eq%66:Uniform right%11:Heap left%10:Heap
       else false
 
 @export compareNestedArraysTwice = \left%15:Heap right%16:Heap nestedLeft%13:Heap nestedRight%14:Heap ->
@@ -35,13 +35,13 @@ source: tests-integration/src/fixtures.rs
 @export distinctGivens = \eqADict%17:Heap eqBDict%21:Heap ->
   \leftA%18:Heap rightA%19:Heap leftB%22:Heap rightB%23:Heap ->
     let
-      eq%63:Uniform = eqArrayImpl (eq eqADict%17:Heap)
+      eq%64:Uniform = eqArrayImpl eqADict%17:Heap.eq
     in let
-      eq%64:Uniform = eqArrayImpl (eq eqBDict%21:Heap)
-    in if eq%63:Uniform leftA%18:Heap rightA%19:Heap
-      then eq%63:Uniform rightA%19:Heap leftA%18:Heap
-      else if eq%64:Uniform leftB%22:Heap rightB%23:Heap
-        then eq%64:Uniform rightB%23:Heap leftB%22:Heap
+      eq%65:Uniform = eqArrayImpl eqBDict%21:Heap.eq
+    in if eq%64:Uniform leftA%18:Heap rightA%19:Heap
+      then eq%64:Uniform rightA%19:Heap leftA%18:Heap
+      else if eq%65:Uniform leftB%22:Heap rightB%23:Heap
+        then eq%65:Uniform rightB%23:Heap leftB%22:Heap
         else false
 
 @export distinctSubgoals = \leftInt%25:Heap rightInt%26:Heap leftBoolean%27:Heap rightBoolean%28:Heap ->
@@ -66,17 +66,17 @@ source: tests-integration/src/fixtures.rs
 @export compareSuperclassArraysTwice = \orderedADict%33:Heap ->
   \left%34:Heap right%35:Heap ->
     let
-      eq%62:Uniform = eqArrayImpl (eq (orderedADict%33:Heap."Eq0"()))
-    in if eq%62:Uniform left%34:Heap right%35:Heap
-      then eq%62:Uniform right%35:Heap left%34:Heap
+      eq%63:Uniform = eqArrayImpl (orderedADict%33:Heap."Eq0"()).eq
+    in if eq%63:Uniform left%34:Heap right%35:Heap
+      then eq%63:Uniform right%35:Heap left%34:Heap
       else false
 
 @export compareSuperclassTwice = \orderedADict%37:Heap ->
   \left%38:Uniform right%39:Uniform ->
     let
-      Eq0Dict%40:Heap = orderedADict%37:Heap."Eq0"()
-    in if eq Eq0Dict%40:Heap left%38:Uniform right%39:Uniform
-      then eq Eq0Dict%40:Heap right%39:Uniform left%38:Uniform
+      Eq0Dict%61:Heap = orderedADict%37:Heap."Eq0"()
+    in if Eq0Dict%61:Heap.eq left%38:Uniform right%39:Uniform
+      then Eq0Dict%61:Heap.eq right%39:Uniform left%38:Uniform
       else false
 
 @export lambdaScope = \left%41:Heap right%42:Heap ->

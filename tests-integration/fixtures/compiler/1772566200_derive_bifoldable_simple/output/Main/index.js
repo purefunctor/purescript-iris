@@ -1,6 +1,4 @@
 import * as $runtime from "../runtime.js";
-import * as Data_Monoid from "../Data.Monoid/index.js";
-import * as Data_Semigroup from "../Data.Semigroup/index.js";
 export const Left = ($value0) => ({
   tag: "Left",
   _1: $value0
@@ -98,7 +96,7 @@ export const bifoldablePair = /* @__PURE__ */ (() => {
         return (secondFunction$2) => {
           return (value$2) => {
             if (value$2.tag === "Pair") {
-              return Data_Semigroup.append(monoidMDict.Semigroup0())(firstFunction$2(value$2._1))(secondFunction$2(value$2._2));
+              return monoidMDict.Semigroup0().append(firstFunction$2(value$2._1))(secondFunction$2(value$2._2));
             }
             throw $runtime.patternFailure();
           };
@@ -141,7 +139,7 @@ export const bifoldableConst2TypeType = /* @__PURE__ */ (() => {
           return (value$2) => {
             if (value$2.tag === "Const2") {
               const { _1: field0$2 } = value$2;
-              return Data_Monoid.mempty(monoidMDict);
+              return monoidMDict.mempty;
             }
             throw $runtime.patternFailure();
           };

@@ -1,4 +1,3 @@
-import * as Data_Eq from "../Data.Eq/index.js";
 import * as Data_Ord from "../Data.Ord/index.js";
 export function partiallyAppliedEqual(right) {
   return (1 | 0) === right;
@@ -7,7 +6,7 @@ export function partiallyAppliedLessThan(right) {
   return (1 | 0) < right;
 }
 export function genericEqual(eqValueDict) {
-  return (left) => (right) => Data_Eq.eq(eqValueDict)(left)(right);
+  return (left) => (right) => eqValueDict.eq(left)(right);
 }
 export function genericLessThan(ordValueDict) {
   return (left) => (right) => Data_Ord.lessThan(ordValueDict)(left)(right);

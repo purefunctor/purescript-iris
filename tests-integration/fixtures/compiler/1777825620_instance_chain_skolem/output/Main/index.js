@@ -9,9 +9,9 @@ export function walk(dictionary) {
 }
 export function walkArg(stepFAXA_Dict) {
   return (walkFA_XsDict) => {
-    return { walk: (f) => (a) => (x) => walk(walkFA_XsDict)(f)(step(stepFAXA_Dict)(f)(a)(x)) };
+    return { walk: (f) => (a) => (x) => walkFA_XsDict.walk(f)(stepFAXA_Dict.step(f)(a)(x)) };
   };
 }
 export function walkBase(doneFAXDict) {
-  return { walk: done(doneFAXDict) };
+  return { walk: doneFAXDict.done };
 }

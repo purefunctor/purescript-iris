@@ -465,17 +465,19 @@ function Data.Show.lambda$2(v0: &Heap, v1: &Heap, v2: &Heap, v3: &Heap, v4: &Hea
 
 function Data.Show.lambda$3(v0: &Heap, v1: &Heap, v2: &Heap) -> Uniform
   b0():
-    v3: Uniform = call Data.Symbol.reflectSymbol(v1)
+    v3: Uniform = v1.reflectSymbol
     v4: Heap = convert v3
     v5: Heap = constant 14
     v6: Uniform = convert v5
+    dup v4
     v7: Uniform = apply v4(v6)
     v8: Heap = convert v7
     v9: Uniform = foreign Record_Unsafe__unsafeGet(v8, v0) unwind [v8]
     v10: Heap = constant 11
     v11: Heap = constant 12
-    v12: Uniform = call Data.Show.show(v2) unwind [v8, v9]
+    v12: Uniform = v2.show
     v13: Heap = convert v12
+    dup v13
     v14: Uniform = apply v13(v9) unwind [v8]
     v15: Heap = convert v14
     v16: Heap = constant 11
@@ -490,18 +492,6 @@ function Data.Show.lambda$3(v0: &Heap, v1: &Heap, v2: &Heap) -> Uniform
     drop v19
     v21: Uniform = convert v20
     return v21
-
-function Data.Symbol.reflectSymbol(v0: &Heap) -> Uniform
-  b0():
-    v1: Uniform = v0.reflectSymbol
-    dup v1
-    return v1
-
-function Data.Show.show(v0: &Heap) -> Uniform
-  b0():
-    v1: Uniform = v0.show
-    dup v1
-    return v1
 
 function Data.Array.ST.popImpl$closure(v0: Heap, v1: Uniform, v2: Uniform, v3: Uniform) -> Uniform closure/3
   b0():

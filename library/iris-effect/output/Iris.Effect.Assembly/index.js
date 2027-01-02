@@ -1,7 +1,6 @@
 import * as $runtime from "../runtime.js";
 import * as Control_Apply from "../Control.Apply/index.js";
 import * as Data_Functor from "../Data.Functor/index.js";
-import * as Data_Symbol from "../Data.Symbol/index.js";
 import * as Data_Unit from "../Data.Unit/index.js";
 import * as Iris_Effect_Eff from "../Iris.Effect.Eff/index.js";
 import * as Iris_Effect_Environment from "../Iris.Effect.Environment/index.js";
@@ -54,7 +53,7 @@ export function resource(serviceKeyValueKeyDict) {
                 })((composeArgument) => {
                   const program = release(composeArgument);
                   return ($environment) => program(environment);
-                })((value) => $continue(Iris_Effect_Environment_insertKey(Data_Symbol.reflectSymbol(isSymbolKeyDict)("Proxy"))(value)(environment)));
+                })((value) => $continue(Iris_Effect_Environment_insertKey(isSymbolKeyDict.reflectSymbol("Proxy"))(value)(environment)));
               };
             };
           };
@@ -77,7 +76,7 @@ export function service(serviceKeyValueKeyDict) {
                     return {
                       tag: "Bind",
                       _1: make(environment),
-                      _2: (value) => $continue(Iris_Effect_Environment_insertKey(Data_Symbol.reflectSymbol(isSymbolKeyDict)("Proxy"))(value)(environment))(environment$1)
+                      _2: (value) => $continue(Iris_Effect_Environment_insertKey(isSymbolKeyDict.reflectSymbol("Proxy"))(value)(environment))(environment$1)
                     };
                   }
                 };
@@ -93,7 +92,7 @@ export function provide(serviceKeyValueKeyDict) {
   return (isSymbolKeyDict) => {
     return (singletonValueAddedDict) => {
       return (extendInputAddedOutputDict) => {
-        return (value) => (environment) => ($continue) => $continue(Iris_Effect_Environment_insertKey(Data_Symbol.reflectSymbol(isSymbolKeyDict)("Proxy"))(value)(environment));
+        return (value) => (environment) => ($continue) => $continue(Iris_Effect_Environment_insertKey(isSymbolKeyDict.reflectSymbol("Proxy"))(value)(environment));
       };
     };
   };
@@ -103,7 +102,7 @@ export function parallel(groupServicesInputErrorAddedDict) {
     return (services) => {
       return (environment) => {
         return ($continue) => {
-          const program = group(groupServicesInputErrorAddedDict)(services);
+          const program = groupServicesInputErrorAddedDict.group(services);
           return (environment$1) => {
             return {
               tag: "Run",
@@ -142,7 +141,7 @@ export function groupBoth(groupLeftInputErrorLeftAddedDict) {
     return (extendLeftAddedRightAddedAddedDict) => {
       return { group: ($both) => {
         if ($both.tag === "Both") {
-          return Control_Apply.apply(Iris_Effect_Eff.applyParEff)(functorParEffInputErrorDictMap(Iris_Effect_Environment_unionUnsafe)(group(groupLeftInputErrorLeftAddedDict)($both._1)))(group(groupRightInputErrorRightAddedDict)($both._2));
+          return Control_Apply.apply(Iris_Effect_Eff.applyParEff)(functorParEffInputErrorDictMap(Iris_Effect_Environment_unionUnsafe)(groupLeftInputErrorLeftAddedDict.group($both._1)))(groupRightInputErrorRightAddedDict.group($both._2));
         } else {
           throw $runtime.patternFailure();
         }

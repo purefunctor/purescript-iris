@@ -17,4 +17,4 @@ source: tests-integration/src/fixtures.rs
   { "Parent0": \() -> parentArrayADict%4:Heap, child: \value%5:Heap -> value%5:Heap }
 
 @export useSuperclass = \childADict%6:Heap ->
-  \value%7:Uniform -> parent (childADict%6:Heap."Parent0"()) value%7:Uniform
+  \value%7:Uniform -> (childADict%6:Heap."Parent0"()).parent value%7:Uniform

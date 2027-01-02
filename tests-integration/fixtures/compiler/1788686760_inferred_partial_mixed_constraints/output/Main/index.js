@@ -13,7 +13,7 @@ export function mixed(partialDict) {
     return (choice) => {
       return (fallback) => {
         if (choice.tag === "Just") {
-          return select(selectADict)(choice._1)(fallback);
+          return selectADict.select(choice._1)(fallback);
         } else {
           throw $runtime.patternFailure();
         }

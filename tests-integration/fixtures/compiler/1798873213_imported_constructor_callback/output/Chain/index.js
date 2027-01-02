@@ -1,7 +1,5 @@
 import * as $runtime from "../runtime.js";
-import * as Control_Applicative from "../Control.Applicative/index.js";
 import * as Control_Bind from "../Control.Bind/index.js";
-import * as Data_Functor from "../Data.Functor/index.js";
 export const End = "End";
 export const Link = ($value0) => ($value1) => ({
   tag: "Link",
@@ -12,10 +10,10 @@ export function children(applicativeFDict) {
   return (k) => {
     return (section39) => {
       if (section39 === "End") {
-        return Control_Applicative.pure(applicativeFDict)("End");
+        return applicativeFDict.pure("End");
       }
       if (section39.tag === "Link") {
-        return Data_Functor.map(applicativeFDict.Apply0().Functor0())(Link(section39._1))(k(section39._2));
+        return applicativeFDict.Apply0().Functor0().map(Link(section39._1))(k(section39._2));
       }
       throw $runtime.patternFailure();
     };

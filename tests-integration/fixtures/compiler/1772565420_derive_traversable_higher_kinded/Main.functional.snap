@@ -8,12 +8,13 @@ source: tests-integration/src/fixtures.rs
     map:
       \function%2:Heap value%3:Heap ->
         case value%3:Heap of
-          Compose field0%4:Uniform ->
-            Compose (map functorFDict%0:Heap
-              (\element%5:Uniform ->
-                map functorGDict%1:Heap (\element%6:Uniform -> function%2:Heap element%6:Uniform)
-                  element%5:Uniform)
-              field0%4:Uniform)
+          Compose field0%57:Uniform ->
+            Compose (functorFDict%0:Heap.map
+              (\element%58:Uniform ->
+                functorGDict%1:Heap.map
+                  (\element%59:Uniform -> function%2:Heap element%59:Uniform)
+                  element%58:Uniform)
+              field0%57:Uniform)
   }
 
 @export instance foldableComposeTypeType = \foldableFDict%7:Heap foldableGDict%8:Heap ->
@@ -21,40 +22,42 @@ source: tests-integration/src/fixtures.rs
     foldr:
       \function%9:Heap accumulator%10:Uniform value%11:Heap ->
         case value%11:Heap of
-          Compose field0%12:Uniform ->
-            foldr foldableFDict%7:Heap
-              (\element%13:Uniform accumulator%14:Uniform ->
-                foldr foldableGDict%8:Heap
-                  (\element%15:Uniform accumulator%16:Uniform ->
-                    function%9:Heap element%15:Uniform accumulator%16:Uniform)
-                  accumulator%14:Uniform
-                  element%13:Uniform)
+          Compose field0%52:Uniform ->
+            foldableFDict%7:Heap.foldr
+              (\element%53:Uniform accumulator%54:Uniform ->
+                foldableGDict%8:Heap.foldr
+                  (\element%55:Uniform accumulator%56:Uniform ->
+                    function%9:Heap element%55:Uniform accumulator%56:Uniform)
+                  accumulator%54:Uniform
+                  element%53:Uniform)
               accumulator%10:Uniform
-              field0%12:Uniform,
+              field0%52:Uniform,
     foldl:
       \function%17:Heap accumulator%18:Uniform value%19:Heap ->
         case value%19:Heap of
-          Compose field0%20:Uniform ->
-            foldl foldableFDict%7:Heap
-              (\accumulator%21:Uniform element%22:Uniform ->
-                foldl foldableGDict%8:Heap
-                  (\accumulator%23:Uniform element%24:Uniform ->
-                    function%17:Heap accumulator%23:Uniform element%24:Uniform)
-                  accumulator%21:Uniform
-                  element%22:Uniform)
+          Compose field0%47:Uniform ->
+            foldableFDict%7:Heap.foldl
+              (\accumulator%48:Uniform element%49:Uniform ->
+                foldableGDict%8:Heap.foldl
+                  (\accumulator%50:Uniform element%51:Uniform ->
+                    function%17:Heap accumulator%50:Uniform element%51:Uniform)
+                  accumulator%48:Uniform
+                  element%49:Uniform)
               accumulator%18:Uniform
-              field0%20:Uniform,
+              field0%47:Uniform,
     foldMap:
       \monoidMDict%28:Heap ->
         \function%25:Heap value%26:Heap ->
           case value%26:Heap of
-            Compose field0%27:Uniform ->
-              foldMap foldableFDict%7:Heap monoidMDict%28:Heap
-                (\element%29:Uniform ->
-                  foldMap foldableGDict%8:Heap monoidMDict%28:Heap
-                    (\element%30:Uniform -> function%25:Heap element%30:Uniform)
-                    element%29:Uniform)
-                field0%27:Uniform
+            Compose field0%44:Uniform ->
+              foldableFDict%7:Heap.foldMap
+                monoidMDict%28:Heap
+                (\element%45:Uniform ->
+                  foldableGDict%8:Heap.foldMap
+                    monoidMDict%28:Heap
+                    (\element%46:Uniform -> function%25:Heap element%46:Uniform)
+                    element%45:Uniform)
+                field0%44:Uniform
   }
 
 @export instance traversableComposeTypeType = \traversableFDict%31:Heap traversableGDict%32:Heap ->
@@ -74,11 +77,13 @@ source: tests-integration/src/fixtures.rs
         \function%33:Heap value%34:Heap ->
           case value%34:Heap of
             Compose field0%35:Uniform ->
-              map ((applicativeMDict%36:Heap."Apply0"())."Functor0"())
+              ((applicativeMDict%36:Heap."Apply0"())."Functor0"()).map
                 (\field0Result%37:Uniform -> Compose field0Result%37:Uniform)
-                (traverse traversableFDict%31:Heap applicativeMDict%36:Heap
+                (traversableFDict%31:Heap.traverse
+                  applicativeMDict%36:Heap
                   (\element%38:Uniform ->
-                    traverse traversableGDict%32:Heap applicativeMDict%36:Heap
+                    traversableGDict%32:Heap.traverse
+                      applicativeMDict%36:Heap
                       (\element%39:Uniform -> function%33:Heap element%39:Uniform)
                       element%38:Uniform)
                   field0%35:Uniform),

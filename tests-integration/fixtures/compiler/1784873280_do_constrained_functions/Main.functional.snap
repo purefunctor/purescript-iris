@@ -8,9 +8,11 @@ source: tests-integration/src/fixtures.rs
 @export discard = \dictionary%2:Heap -> dictionary%2:Heap.discard
 
 @export usingBind = \operationsEffectDict%3:Heap ->
-  bind operationsEffectDict%3:Heap (pure operationsEffectDict%3:Heap 1)
-    (\value%4:Unboxed(Int) -> pure operationsEffectDict%3:Heap value%4:Unboxed(Int))
+  operationsEffectDict%3:Heap.bind
+    (operationsEffectDict%3:Heap.pure 1)
+    (\value%4:Unboxed(Int) -> operationsEffectDict%3:Heap.pure value%4:Unboxed(Int))
 
 @export usingDiscard = \operationsEffectDict%5:Heap ->
-  discard operationsEffectDict%5:Heap (pure operationsEffectDict%5:Heap "ignored")
-    (\$string%6:Heap@(_) -> pure operationsEffectDict%5:Heap 1)
+  operationsEffectDict%5:Heap.discard
+    (operationsEffectDict%5:Heap.pure "ignored")
+    (\$string%6:Heap@(_) -> operationsEffectDict%5:Heap.pure 1)

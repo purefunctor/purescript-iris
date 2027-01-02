@@ -33,8 +33,8 @@ source: tests-integration/src/fixtures.rs
     \monoidMDict%16:Heap ->
       \function%13:Heap value%14:Heap ->
         case value%14:Heap of
-          Phantom field0%15:Unboxed(Int) ->
-            mempty monoidMDict%16:Heap
+          Phantom field0%51:Unboxed(Int) ->
+            monoidMDict%16:Heap.mempty
 }
 
 @export instance traversablePhantomType = {
@@ -44,14 +44,14 @@ source: tests-integration/src/fixtures.rs
     \applicativeMDict%20:Heap ->
       \function%17:Heap value%18:Heap ->
         case value%18:Heap of
-          Phantom field0%19:Unboxed(Int) ->
-            pure applicativeMDict%20:Heap (Phantom field0%19:Unboxed(Int)),
+          Phantom field0%50:Unboxed(Int) ->
+            applicativeMDict%20:Heap.pure (Phantom field0%50:Unboxed(Int)),
   sequence:
     \applicativeMDict%22:Heap ->
       \value%21:Heap ->
         case value%21:Heap of
           Phantom field0%49:Unboxed(Int) ->
-            pure applicativeMDict%22:Heap (Phantom field0%49:Unboxed(Int))
+            applicativeMDict%22:Heap.pure (Phantom field0%49:Unboxed(Int))
 }
 
 @export instance contravariantPhantomType = {

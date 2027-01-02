@@ -56,7 +56,7 @@ source: tests-integration/src/fixtures.rs
           Leaf field0%29:Uniform ->
             function%27:Heap field0%29:Uniform
           Branch field0%30:Heap field1%31:Heap ->
-            append (monoidMDict%32:Heap."Semigroup0"())
+            (monoidMDict%32:Heap."Semigroup0"()).append
               (foldMap foldableTree monoidMDict%32:Heap
                 (\element%33:Uniform -> function%27:Heap element%33:Uniform)
                 field0%30:Heap)
@@ -76,11 +76,12 @@ source: tests-integration/src/fixtures.rs
           Functor0Dict%43:Heap = Apply0Dict%42:Heap."Functor0"()
         in case value%36:Heap of
           Leaf field0%37:Uniform ->
-            map Functor0Dict%43:Heap (\field0Result%39:Uniform -> Leaf field0Result%39:Uniform)
+            Functor0Dict%43:Heap.map
+              (\field0Result%39:Uniform -> Leaf field0Result%39:Uniform)
               (function%35:Heap field0%37:Uniform)
           Branch field0%40:Heap field1%41:Heap ->
-            apply Apply0Dict%42:Heap
-              (map Functor0Dict%43:Heap
+            Apply0Dict%42:Heap.apply
+              (Functor0Dict%43:Heap.map
                 (\field0Result%44:Heap field1Result%45:Heap ->
                   Branch field0Result%44:Heap field1Result%45:Heap)
                 (traverse traversableTree applicativeMDict%38:Heap

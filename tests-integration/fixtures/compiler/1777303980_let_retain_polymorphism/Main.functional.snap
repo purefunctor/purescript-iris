@@ -7,6 +7,6 @@ source: tests-integration/src/fixtures.rs
 
 @export test = \semigroupADict%1:Heap semigroupBDict%5:Heap ->
   \a1%3:Uniform a2%4:Uniform b1%6:Uniform b2%7:Uniform ->
-    Tuple (append semigroupADict%1:Heap a1%3:Uniform a2%4:Uniform) (append semigroupBDict%5:Heap
+    Tuple (semigroupADict%1:Heap.append a1%3:Uniform a2%4:Uniform) (semigroupBDict%5:Heap.append
       b1%6:Uniform
       b2%7:Uniform)

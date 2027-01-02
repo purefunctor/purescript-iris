@@ -13,11 +13,11 @@ source: tests-integration/src/fixtures.rs
   {
     increase:
       let
-        composeInner%33:Heap = proof typeEqualsAIntDict%4:Heap (\a%34:Uniform -> a%34:Uniform)
+        composeInner%33:Heap = typeEqualsAIntDict%4:Heap.proof (\a%34:Uniform -> a%34:Uniform)
       in \composeArgument%35:Uniform -> increment (composeInner%33:Heap composeArgument%35:Uniform),
     decrease:
       let
-        composeInner%30:Heap = proof typeEqualsAIntDict%4:Heap (\a%31:Uniform -> a%31:Uniform)
+        composeInner%30:Heap = typeEqualsAIntDict%4:Heap.proof (\a%31:Uniform -> a%31:Uniform)
       in \composeArgument%32:Uniform -> decrement (composeInner%30:Heap composeArgument%32:Uniform)
   }
 
@@ -38,11 +38,9 @@ source: tests-integration/src/fixtures.rs
       (\xs%25:Heap n%26:Unboxed(Int) ->
         arrayMap
           (\x%27:Uniform ->
-            proof
-              typeEqualsAIntDict%12:Heap
+            typeEqualsAIntDict%12:Heap.proof
               (\a%28:Uniform -> a%28:Uniform)
-              (integer.add (integer.multiply (proof
-                typeEqualsAIntDict%12:Heap
+              (integer.add (integer.multiply (typeEqualsAIntDict%12:Heap.proof
                 (\a%29:Uniform -> a%29:Uniform)
                 x%27:Uniform) 3) n%26:Unboxed(Int)))
           xs%25:Heap)
@@ -53,11 +51,9 @@ source: tests-integration/src/fixtures.rs
   \xs%16:Heap ->
     arrayMap
       (\x%22:Uniform ->
-        proof
-          typeEqualsAIntDict%15:Heap
+        typeEqualsAIntDict%15:Heap.proof
           (\a%23:Uniform -> a%23:Uniform)
-          (integer.add (integer.multiply (proof
-            typeEqualsAIntDict%15:Heap
+          (integer.add (integer.multiply (typeEqualsAIntDict%15:Heap.proof
             (\a%24:Uniform -> a%24:Uniform)
             x%22:Uniform) 3) 3))
       xs%16:Heap

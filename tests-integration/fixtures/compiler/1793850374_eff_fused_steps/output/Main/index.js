@@ -1,4 +1,3 @@
-import * as Control_Bind from "../Control.Bind/index.js";
 import * as Data_Unit from "../Data.Unit/index.js";
 import * as Iris_Effect_Eff from "../Iris.Effect.Eff/index.js";
 import * as Iris_Effect_Environment from "../Iris.Effect.Environment/index.js";
@@ -38,7 +37,7 @@ function lowered(hasOffsetServicesDict) {
   };
 }
 function generic(monadMonadDict) {
-  return (step) => (suspend) => (finish) => Control_Bind.bind(monadMonadDict.Bind1())(step(4 | 0))((first) => Control_Bind.bind(monadMonadDict.Bind1())(step(first + (1 | 0) | 0))((second) => Control_Bind.bind(monadMonadDict.Bind1())(suspend)((third) => Control_Bind.bind(monadMonadDict.Bind1())(step(second + third | 0))((fourth) => finish(fourth)))));
+  return (step) => (suspend) => (finish) => monadMonadDict.Bind1().bind(step(4 | 0))((first) => monadMonadDict.Bind1().bind(step(first + (1 | 0) | 0))((second) => monadMonadDict.Bind1().bind(suspend)((third) => monadMonadDict.Bind1().bind(step(second + third | 0))((fourth) => finish(fourth)))));
 }
 const record = $foreign["record"];
 const later = $foreign["later"];

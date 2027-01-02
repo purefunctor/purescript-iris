@@ -17,7 +17,7 @@ labelled = \showValueDict%10:Heap hasLabelValueServicesDict%6:Heap hasLoggerServ
       let
         value%8:Uniform = hasLabelValueServicesDict%6:Heap.getService environment%11:Heap
       in uncurried.call effect.pure (logLine hasLoggerServicesDict%9:Heap
-        (show showValueDict%10:Heap value%8:Uniform)
+        (showValueDict%10:Heap.show value%8:Uniform)
         environment%11:Heap)())
 
 @export run = \write%12:Heap ->

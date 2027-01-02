@@ -1,6 +1,5 @@
 import * as $runtime from "../runtime.js";
 import * as Data_Monoid from "../Data.Monoid/index.js";
-import * as Data_Semigroup from "../Data.Semigroup/index.js";
 export function suspend(dictionary) {
   return dictionary.suspend;
 }
@@ -10,7 +9,7 @@ export function suspendAction(monoidWDict) {
       return more(($unit$1) => {
         const $scrutinee = step(s);
         if ($scrutinee.tag === "Tuple") {
-          return done($scrutinee._2, $scrutinee._1, Data_Semigroup.append(monoidWDict.Semigroup0())(Data_Monoid.mempty(monoidWDict))(Data_Monoid.mempty(monoidWDict)));
+          return done($scrutinee._2, $scrutinee._1, monoidWDict.Semigroup0().append(monoidWDict.mempty)(monoidWDict.mempty));
         }
         throw $runtime.patternFailure();
       });

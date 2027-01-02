@@ -33,16 +33,16 @@ export function nauticalMiles(dictionary) {
 }
 export function distance1(scaleADict) {
   return {
-    micrometers: scale(scaleADict)(1 | 0),
-    millimeters: scale(scaleADict)(1e3 | 0),
-    centimeters: scale(scaleADict)(1e4 | 0),
-    meters: scale(scaleADict)(1e6 | 0),
-    kilometers: scale(scaleADict)(1e9 | 0),
-    inches: scale(scaleADict)(25400 | 0),
-    feet: scale(scaleADict)(304800 | 0),
-    yards: scale(scaleADict)(914400 | 0),
-    miles: scale(scaleADict)(1609344e3 | 0),
-    nauticalMiles: scale(scaleADict)(1852e6 | 0)
+    micrometers: scaleADict.scale(1 | 0),
+    millimeters: scaleADict.scale(1e3 | 0),
+    centimeters: scaleADict.scale(1e4 | 0),
+    meters: scaleADict.scale(1e6 | 0),
+    kilometers: scaleADict.scale(1e9 | 0),
+    inches: scaleADict.scale(25400 | 0),
+    feet: scaleADict.scale(304800 | 0),
+    yards: scaleADict.scale(914400 | 0),
+    miles: scaleADict.scale(1609344e3 | 0),
+    nauticalMiles: scaleADict.scale(1852e6 | 0)
   };
 }
 export function distance(n) {

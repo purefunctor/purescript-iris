@@ -16,7 +16,7 @@ source: tests-integration/src/fixtures.rs
 @export instance handlerReordered = {
   handle:
     \parentIntDict%6:Heap childBDict%3:Heap ->
-      \$reordered%4:Heap@(_) $c%5:Uniform@(_) -> child childBDict%3:Heap
+      \$reordered%4:Heap@(_) $c%5:Uniform@(_) -> childBDict%3:Heap.child
 }
 
 @export constructor Superclass/0
@@ -24,7 +24,7 @@ source: tests-integration/src/fixtures.rs
 @export instance handlerSuperclass = {
   handle:
     \parentIntDict%10:Heap childBDict%7:Heap ->
-      \$superclass%8:Heap@(_) $c%9:Uniform@(_) -> parent (childBDict%7:Heap."Parent0"())
+      \$superclass%8:Heap@(_) $c%9:Uniform@(_) -> (childBDict%7:Heap."Parent0"()).parent
 }
 
 @export reordered = 6

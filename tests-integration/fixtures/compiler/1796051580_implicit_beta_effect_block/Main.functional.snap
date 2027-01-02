@@ -5,12 +5,12 @@ source: tests-integration/src/fixtures.rs
   \value%3:Uniform ->
     effect.bind (reference.new "")
       \log%0:Uniform -> effect.bind ((let
-        showBDict%10:Heap = showArray showADict%1:Heap
+        showBDict%10:Heap = { show: showArrayImpl showADict%1:Heap.show }
       in \entry%11:Uniform ->
         effect.bind (reference.read log%0:Uniform)
           \section68%9:Heap -> reference.write.unit
             log%0:Uniform
-            (string.append section68%9:Heap (show showBDict%10:Heap entry%11:Uniform)))
+            (string.append section68%9:Heap (showBDict%10:Heap.show entry%11:Uniform)))
         [value%3:Uniform])
         \$unit%4:Uniform -> effect.bind (effect.bind (reference.read log%0:Uniform)
           \section94%7:Heap -> reference.write.unit

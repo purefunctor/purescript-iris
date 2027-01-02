@@ -2,7 +2,7 @@ import * as $runtime from "../runtime.js";
 import * as Data_Eq from "../Data.Eq/index.js";
 import { eqArrayImpl as Data_Eq_eqArrayImpl } from "../Data.Eq/foreign.js";
 export function compareTwice(eqADict) {
-  return (left) => (right) => Data_Eq.eq(eqADict)(left)(right) ? Data_Eq.eq(eqADict)(right)(left) : false;
+  return (left) => (right) => eqADict.eq(left)(right) ? eqADict.eq(right)(left) : false;
 }
 export function compareIntsTwice(left) {
   return (right) => {
@@ -30,7 +30,7 @@ export function compareArraysOnce(left) {
 export function compareGenericArraysTwice(eqADict) {
   return (left) => {
     return (right) => {
-      const eq = Data_Eq_eqArrayImpl(Data_Eq.eq(eqADict));
+      const eq = Data_Eq_eqArrayImpl(eqADict.eq);
       if (eq(left)(right)) {
         return eq(right)(left);
       } else {
@@ -58,8 +58,8 @@ export function distinctGivens(eqADict) {
       return (rightA) => {
         return (leftB) => {
           return (rightB) => {
-            const eq = Data_Eq_eqArrayImpl(Data_Eq.eq(eqADict));
-            const eq$1 = Data_Eq_eqArrayImpl(Data_Eq.eq(eqBDict));
+            const eq = Data_Eq_eqArrayImpl(eqADict.eq);
+            const eq$1 = Data_Eq_eqArrayImpl(eqBDict.eq);
             if (eq(leftA)(rightA)) {
               return eq(rightA)(leftA);
             } else {
@@ -117,7 +117,7 @@ export function compareNestedArraysWhole(left) {
 export function compareSuperclassArraysTwice(orderedADict) {
   return (left) => {
     return (right) => {
-      const eq = Data_Eq_eqArrayImpl(Data_Eq.eq(orderedADict.Eq0()));
+      const eq = Data_Eq_eqArrayImpl(orderedADict.Eq0().eq);
       if (eq(left)(right)) {
         return eq(right)(left);
       } else {
@@ -130,8 +130,8 @@ export function compareSuperclassTwice(orderedADict) {
   return (left) => {
     return (right) => {
       const Eq0Dict = orderedADict.Eq0();
-      if (Data_Eq.eq(Eq0Dict)(left)(right)) {
-        return Data_Eq.eq(Eq0Dict)(right)(left);
+      if (Eq0Dict.eq(left)(right)) {
+        return Eq0Dict.eq(right)(left);
       } else {
         return false;
       }

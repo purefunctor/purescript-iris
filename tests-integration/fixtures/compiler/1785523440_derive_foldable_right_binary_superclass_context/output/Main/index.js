@@ -1,6 +1,4 @@
 import * as $runtime from "../runtime.js";
-import * as Data_Bifoldable from "../Data.Bifoldable/index.js";
-import * as Data_Monoid from "../Data.Monoid/index.js";
 export const RightNested = ($value0) => ({
   tag: "RightNested",
   _1: $value0
@@ -11,7 +9,7 @@ export function foldableRightNestedType(bitraversablePDict) {
       return (accumulator) => {
         return (value) => {
           if (value.tag === "RightNested") {
-            return Data_Bifoldable.bifoldr(bitraversablePDict.Bifoldable1())((ignored) => (accumulator$1) => accumulator$1)((element) => (accumulator$2) => $function(element)(accumulator$2))(accumulator)(value._1);
+            return bitraversablePDict.Bifoldable1().bifoldr((ignored) => (accumulator$1) => accumulator$1)((element) => (accumulator$2) => $function(element)(accumulator$2))(accumulator)(value._1);
           }
           throw $runtime.patternFailure();
         };
@@ -21,7 +19,7 @@ export function foldableRightNestedType(bitraversablePDict) {
       return (accumulator$3) => {
         return (value$1) => {
           if (value$1.tag === "RightNested") {
-            return Data_Bifoldable.bifoldl(bitraversablePDict.Bifoldable1())((accumulator$4) => (ignored$1) => accumulator$4)((accumulator$5) => (element$1) => $function$1(accumulator$5)(element$1))(accumulator$3)(value$1._1);
+            return bitraversablePDict.Bifoldable1().bifoldl((accumulator$4) => (ignored$1) => accumulator$4)((accumulator$5) => (element$1) => $function$1(accumulator$5)(element$1))(accumulator$3)(value$1._1);
           }
           throw $runtime.patternFailure();
         };
@@ -31,7 +29,7 @@ export function foldableRightNestedType(bitraversablePDict) {
       return ($function$2) => {
         return (value$2) => {
           if (value$2.tag === "RightNested") {
-            return Data_Bifoldable.bifoldMap(bitraversablePDict.Bifoldable1())(monoidMDict)((ignored$2) => Data_Monoid.mempty(monoidMDict))((element$2) => $function$2(element$2))(value$2._1);
+            return bitraversablePDict.Bifoldable1().bifoldMap(monoidMDict)((ignored$2) => monoidMDict.mempty)((element$2) => $function$2(element$2))(value$2._1);
           }
           throw $runtime.patternFailure();
         };

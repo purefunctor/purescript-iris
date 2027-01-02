@@ -10,7 +10,7 @@ export function factory(n) {
   };
 }
 export function render(showADict) {
-  return (value) => "week: " + Data_Show.show(showADict)(value);
+  return (value) => "week: " + showADict.show(value);
 }
 function $build0(arg, arg$1, arg$2) {
   return Data_Show.showRecordFieldsCons({ reflectSymbol: ($argument) => arg })(arg$1)(arg$2);

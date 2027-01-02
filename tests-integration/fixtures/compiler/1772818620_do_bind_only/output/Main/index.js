@@ -1,8 +1,6 @@
-import * as Control_Applicative from "../Control.Applicative/index.js";
-import * as Control_Bind from "../Control.Bind/index.js";
 function test_(bindMDict) {
   return (applicativeMDict) => {
-    return Control_Bind.bind(bindMDict)(Control_Applicative.pure(applicativeMDict)(1 | 0))((x) => Control_Applicative.pure(applicativeMDict)(x));
+    return bindMDict.bind(applicativeMDict.pure(1 | 0))((x) => applicativeMDict.pure(x));
   };
 }
 export const test = (() => {

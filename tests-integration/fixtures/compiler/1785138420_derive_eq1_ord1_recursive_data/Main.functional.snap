@@ -13,7 +13,7 @@ source: tests-integration/src/fixtures.rs
           Nil, Nil ->
             true
           Cons left0%3:Uniform left1%4:Heap, Cons right0%5:Uniform right1%6:Heap ->
-            if eq eqADict%0:Heap left0%3:Uniform right0%5:Uniform
+            if eqADict%0:Heap.eq left0%3:Uniform right0%5:Uniform
               then if eq (eqList eqADict%0:Heap) left1%4:Heap right1%6:Heap then true else false
               else false
           _, _ ->
@@ -35,7 +35,7 @@ source: tests-integration/src/fixtures.rs
           _, Nil ->
             GT
           Cons left0%11:Uniform left1%12:Heap, Cons right0%13:Uniform right1%14:Heap ->
-            case compare ordADict%8:Heap left0%11:Uniform right0%13:Uniform of
+            case ordADict%8:Heap.compare left0%11:Uniform right0%13:Uniform of
               EQ ->
                 case compare (ordList ordADict%8:Heap) left1%12:Heap right1%14:Heap of
                   EQ ->
@@ -63,10 +63,10 @@ source: tests-integration/src/fixtures.rs
           eqTreeDict%27:Heap = eqTree eqADict%18:Heap
         in case left%19:Heap, right%20:Heap of
           Leaf left0%52:Uniform, Leaf right0%53:Uniform ->
-            eq eqADict%18:Heap left0%52:Uniform right0%53:Uniform
+            eqADict%18:Heap.eq left0%52:Uniform right0%53:Uniform
           Branch left0%54:Heap left1%55:Heap, Branch right0%56:Heap right1%57:Heap ->
-            if eq eqTreeDict%27:Heap left0%54:Heap right0%56:Heap
-              then eq eqTreeDict%27:Heap left1%55:Heap right1%57:Heap
+            if eqTreeDict%27:Heap.eq left0%54:Heap right0%56:Heap
+              then eqTreeDict%27:Heap.eq left1%55:Heap right1%57:Heap
               else false
           _, _ ->
             false
@@ -83,15 +83,15 @@ source: tests-integration/src/fixtures.rs
           ordTreeDict%39:Heap = ordTree ordADict%29:Heap
         in case left%30:Heap, right%31:Heap of
           Leaf left0%43:Uniform, Leaf right0%44:Uniform ->
-            compare ordADict%29:Heap left0%43:Uniform right0%44:Uniform
+            ordADict%29:Heap.compare left0%43:Uniform right0%44:Uniform
           Leaf _, _ ->
             LT
           _, Leaf _ ->
             GT
           Branch left0%46:Heap left1%47:Heap, Branch right0%48:Heap right1%49:Heap ->
-            case compare ordTreeDict%39:Heap left0%46:Heap right0%48:Heap of
+            case ordTreeDict%39:Heap.compare left0%46:Heap right0%48:Heap of
               EQ ->
-                compare ordTreeDict%39:Heap left1%47:Heap right1%49:Heap
+                ordTreeDict%39:Heap.compare left1%47:Heap right1%49:Heap
               ordering%51:Heap ->
                 ordering%51:Heap
   }

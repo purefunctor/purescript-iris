@@ -12,7 +12,7 @@ source: tests-integration/src/fixtures.rs
 
 @export foreign crash
 
-@export buildValue = \buildNumberDict%3:Heap -> \$proxy%4:Heap@(_) -> built buildNumberDict%3:Heap
+@export buildValue = \buildNumberDict%3:Heap -> \$proxy%4:Heap@(_) -> buildNumberDict%3:Heap.built
 
 @export evaluateIf = \condition%5:Unboxed(Boolean) ->
   if condition%5:Unboxed(Boolean)

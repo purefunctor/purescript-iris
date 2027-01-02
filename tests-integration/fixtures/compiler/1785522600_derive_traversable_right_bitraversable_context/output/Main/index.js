@@ -1,10 +1,4 @@
 import * as $runtime from "../runtime.js";
-import * as Control_Applicative from "../Control.Applicative/index.js";
-import * as Data_Bifoldable from "../Data.Bifoldable/index.js";
-import * as Data_Bifunctor from "../Data.Bifunctor/index.js";
-import * as Data_Bitraversable from "../Data.Bitraversable/index.js";
-import * as Data_Functor from "../Data.Functor/index.js";
-import * as Data_Monoid from "../Data.Monoid/index.js";
 import * as Data_Traversable from "../Data.Traversable/index.js";
 export const RightNested = ($value0) => ({
   tag: "RightNested",
@@ -16,7 +10,7 @@ export function functorRightNestedType(bifunctorPDict) {
       if ($rightNested.tag === "RightNested") {
         return {
           tag: "RightNested",
-          _1: Data_Bifunctor.bimap(bifunctorPDict)((fixed) => fixed)($function)($rightNested._1)
+          _1: bifunctorPDict.bimap((fixed) => fixed)($function)($rightNested._1)
         };
       } else {
         throw $runtime.patternFailure();
@@ -30,7 +24,7 @@ export function foldableRightNestedType(bifoldablePDict) {
       return (initial) => {
         return ($rightNested) => {
           if ($rightNested.tag === "RightNested") {
-            return Data_Bifoldable.bifoldr(bifoldablePDict)(($int) => (accumulated) => accumulated)($function)(initial)($rightNested._1);
+            return bifoldablePDict.bifoldr(($int) => (accumulated) => accumulated)($function)(initial)($rightNested._1);
           } else {
             throw $runtime.patternFailure();
           }
@@ -41,7 +35,7 @@ export function foldableRightNestedType(bifoldablePDict) {
       return (initial$1) => {
         return ($rightNested$1) => {
           if ($rightNested$1.tag === "RightNested") {
-            return Data_Bifoldable.bifoldl(bifoldablePDict)((accumulated$1) => ($int$1) => accumulated$1)($function$1)(initial$1)($rightNested$1._1);
+            return bifoldablePDict.bifoldl((accumulated$1) => ($int$1) => accumulated$1)($function$1)(initial$1)($rightNested$1._1);
           } else {
             throw $runtime.patternFailure();
           }
@@ -52,7 +46,7 @@ export function foldableRightNestedType(bifoldablePDict) {
       return ($function$2) => {
         return ($rightNested$2) => {
           if ($rightNested$2.tag === "RightNested") {
-            return Data_Bifoldable.bifoldMap(bifoldablePDict)(monoidMDict)(($int$2) => Data_Monoid.mempty(monoidMDict))($function$2)($rightNested$2._1);
+            return bifoldablePDict.bifoldMap(monoidMDict)(($int$2) => monoidMDict.mempty)($function$2)($rightNested$2._1);
           } else {
             throw $runtime.patternFailure();
           }
@@ -69,10 +63,10 @@ export function traversableRightNestedType(bitraversablePDict) {
       return ($function) => {
         return (value) => {
           if (value.tag === "RightNested") {
-            return Data_Functor.map(applicativeMDict.Apply0().Functor0())((field0Result) => ({
+            return applicativeMDict.Apply0().Functor0().map((field0Result) => ({
               tag: "RightNested",
               _1: field0Result
-            }))(Data_Bitraversable.bitraverse(bitraversablePDict)(applicativeMDict)((unchanged) => Control_Applicative.pure(applicativeMDict)(unchanged))((element) => $function(element))(value._1));
+            }))(bitraversablePDict.bitraverse(applicativeMDict)((unchanged) => applicativeMDict.pure(unchanged))((element) => $function(element))(value._1));
           }
           throw $runtime.patternFailure();
         };

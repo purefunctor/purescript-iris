@@ -1,7 +1,8 @@
 use std::sync::Arc;
 
 use functional::tree::{
-    BinaryOperator, ExpressionKind, Global, Origin, Parameter, PatternKind, Representation, Storage,
+    BinaryOperator, ExpressionKind, Field, FieldIdentity, Global, GlobalId, Origin, Parameter,
+    PatternKind, Representation, Storage,
 };
 
 use crate::normalize::{
@@ -516,6 +517,10 @@ where
                 Some(self.reduce(call))
             }
             Value::Closure { .. } => {
+                if self.irreducible_accessor(value, &global, arguments) {
+                    return None;
+                }
+
                 let result = self.reduce_call(value, spine)?;
 
                 if !uncurried
@@ -534,5 +539,31 @@ where
             Value::Method { .. } | Value::Call { .. } => self.reduce_call(value, spine),
             _ => None,
         }
+    }
+
+    fn irreducible_accessor(
+        &mut self,
+        closure: ValueId,
+        global: &Global,
+        arguments: &[ValueId],
+    ) -> bool {
+        let Value::Closure { environment, body, offset: 0, .. } = &self.values[closure] else {
+            return false;
+        };
+        let storage = self.storage(environment.module.as_deref());
+        let ExpressionKind::Project { field, .. } = &storage[*body].kind else { return false };
+        let FieldIdentity::Member(file, term) = field.identity else { return false };
+        let [dictionary, ..] = arguments else { return false };
+        if global.id != GlobalId::Term(file, term) {
+            return false;
+        }
+
+        let field = Field::clone(field);
+        let Some(member) = self.project(*dictionary, &field) else {
+            return matches!(self.values[*dictionary], Value::Global { .. });
+        };
+
+        let Value::Call { function, .. } = &self.values[member] else { return false };
+        matches!(&self.values[*function], Value::Global { global: accessor } if accessor.id == global.id)
     }
 }

@@ -40,8 +40,9 @@ source: tests-integration/src/fixtures.rs
           Functor0Dict%20:Heap = (applicativeMDict%18:Heap."Apply0"())."Functor0"()
         in case value%16:Heap of
           CovariantRecord field0%17:Heap ->
-            map Functor0Dict%20:Heap (\field0Result%19:Heap -> CovariantRecord field0Result%19:Heap)
-              (map Functor0Dict%20:Heap
+            Functor0Dict%20:Heap.map
+              (\field0Result%19:Heap -> CovariantRecord field0Result%19:Heap)
+              (Functor0Dict%20:Heap.map
                 (\recordField0%21:Uniform -> field0%17:Heap { value = recordField0%21:Uniform })
                 (function%15:Heap field0%17:Heap.value)),
   sequence:

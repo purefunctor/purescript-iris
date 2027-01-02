@@ -3,4 +3,4 @@ source: tests-integration/src/fixtures.rs
 ---
 @export name = \dictionary%0:Heap -> dictionary%0:Heap.name
 
-@export use = \namedBodyDict%1:Heap -> \$body%3:Uniform@(_) -> name namedBodyDict%1:Heap
+@export use = \namedBodyDict%1:Heap -> \$body%3:Uniform@(_) -> namedBodyDict%1:Heap.name

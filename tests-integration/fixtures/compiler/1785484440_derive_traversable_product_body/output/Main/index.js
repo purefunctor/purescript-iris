@@ -1,7 +1,4 @@
 import * as $runtime from "../runtime.js";
-import * as Control_Apply from "../Control.Apply/index.js";
-import * as Data_Functor from "../Data.Functor/index.js";
-import * as Data_Semigroup from "../Data.Semigroup/index.js";
 import * as Data_Traversable from "../Data.Traversable/index.js";
 export const Product = ($value0) => ($value1) => ($value2) => ({
   tag: "Product",
@@ -53,7 +50,7 @@ export const foldableProduct = /* @__PURE__ */ (() => {
         return (value$2) => {
           if (value$2.tag === "Product") {
             const { _2: field1$2 } = value$2;
-            return Data_Semigroup.append(monoidMDict.Semigroup0())($function$2(value$2._1))($function$2(value$2._3));
+            return monoidMDict.Semigroup0().append($function$2(value$2._1))($function$2(value$2._3));
           }
           throw $runtime.patternFailure();
         };
@@ -71,7 +68,7 @@ export const traversableProduct = /* @__PURE__ */ (() => {
           const Apply0Dict = applicativeMDict.Apply0();
           if (value.tag === "Product") {
             const { _2: field1 } = value;
-            return Control_Apply.apply(Apply0Dict)(Data_Functor.map(Apply0Dict.Functor0())((field0Result) => (field2Result) => ({
+            return Apply0Dict.apply(Apply0Dict.Functor0().map((field0Result) => (field2Result) => ({
               tag: "Product",
               _1: field0Result,
               _2: field1,

@@ -10,35 +10,35 @@ source: tests-integration/src/fixtures.rs
 @export constructor Wrapper/1
 
 @export genericEqual = \equalValueDict%3:Heap ->
-  \left%4:Uniform right%5:Uniform -> equal equalValueDict%3:Heap left%4:Uniform right%5:Uniform
+  \left%4:Uniform right%5:Uniform -> equalValueDict%3:Heap.equal left%4:Uniform right%5:Uniform
 
 @export arrayEqual = \equalArrayValueDict%6:Heap ->
-  \left%7:Heap right%8:Heap -> equal equalArrayValueDict%6:Heap left%7:Heap right%8:Heap
+  \left%7:Heap right%8:Heap -> equalArrayValueDict%6:Heap.equal left%7:Heap right%8:Heap
 
 @export wrapperEqual = \equalWrapperValueDict%9:Heap ->
-  \left%10:Heap right%11:Heap -> equal equalWrapperValueDict%9:Heap left%10:Heap right%11:Heap
+  \left%10:Heap right%11:Heap -> equalWrapperValueDict%9:Heap.equal left%10:Heap right%11:Heap
 
 @export concreteEqual = \equalIntDict%12:Heap ->
   \left%13:Unboxed(Int) right%14:Unboxed(Int) ->
-    equal equalIntDict%12:Heap left%13:Unboxed(Int) right%14:Unboxed(Int)
+    equalIntDict%12:Heap.equal left%13:Unboxed(Int) right%14:Unboxed(Int)
 
 @export convertToInt = \convertValueIntDict%15:Heap ->
-  \value%16:Uniform -> convert convertValueIntDict%15:Heap value%16:Uniform
+  \value%16:Uniform -> convertValueIntDict%15:Heap.convert value%16:Uniform
 
 @export distinctEqual = \equalLeftDict%17:Heap equalRightDict%20:Heap ->
   \left1%18:Uniform left2%19:Uniform right1%21:Uniform right2%22:Uniform ->
     {
-      left: equal equalLeftDict%17:Heap left1%18:Uniform left2%19:Uniform,
-      right: equal equalRightDict%20:Heap right1%21:Uniform right2%22:Uniform
+      left: equalLeftDict%17:Heap.equal left1%18:Uniform left2%19:Uniform,
+      right: equalRightDict%20:Heap.equal right1%21:Uniform right2%22:Uniform
     }
 
 @export duplicateEqual = \equalValueDict%26:Heap equalValueDict%23:Heap ->
-  \left%24:Uniform right%25:Uniform -> equal equalValueDict%23:Heap left%24:Uniform right%25:Uniform
+  \left%24:Uniform right%25:Uniform -> equalValueDict%23:Heap.equal left%24:Uniform right%25:Uniform
 
 @export parameterCollision = \equalValueDict%28:Heap ->
   \equalValueDict%27:Unboxed(Boolean) left%29:Uniform right%30:Uniform ->
     if equalValueDict%27:Unboxed(Boolean)
-      then equal equalValueDict%28:Heap left%29:Uniform right%30:Uniform
+      then equalValueDict%28:Heap.equal left%29:Uniform right%30:Uniform
       else false
 
-@export isAvailable = \availableDict%31:Heap -> available availableDict%31:Heap
+@export isAvailable = \availableDict%31:Heap -> availableDict%31:Heap.available

@@ -17,5 +17,5 @@ export const handlerAdded = { handle: (valueIntDict) => (otherIntDict) => ($adde
 export const handlerReordered = { handle: (valueIntDict) => (otherIntDict) => ($reordered) => value(valueIntDict) };
 export const handlerOmitted = { handle: (valueIntDict) => (otherIntDict) => ($omitted) => 7 | 0 };
 export const added = handle(handlerAdded)(valueInt)(otherInt)("Added");
-export const reordered = handle(handlerReordered)(valueInt)(otherInt)("Reordered");
+export const reordered = /* @__PURE__ */ handle(handlerReordered)(valueInt)(otherInt)("Reordered");
 export const omitted = /* @__PURE__ */ handle(handlerOmitted)(valueInt)(otherInt)("Omitted");

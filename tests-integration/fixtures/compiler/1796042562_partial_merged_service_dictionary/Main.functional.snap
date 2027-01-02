@@ -4,11 +4,11 @@ source: tests-integration/src/fixtures.rs
 @export readBoth = \hasLoggerServicesDict%0:Heap hasClockServicesDict%2:Heap ->
   \$a%5:Uniform@(_) ->
     let
-      env%1:Heap = insertKey "Main.Logger" 31 (insertKey "Main.Clock" 7 none)
+      env%11:Heap = insertKey "Main.Logger" 31 (insertKey "Main.Clock" 7 none)
     in case hasLoggerServicesDict%0:Heap.getService
-      env%1:Heap, hasClockServicesDict%2:Heap.getService env%1:Heap of
-      logger%3:Unboxed(Int), clock%4:Unboxed(Int) ->
-        integer.subtract logger%3:Unboxed(Int) clock%4:Unboxed(Int)
+      env%11:Heap, hasClockServicesDict%2:Heap.getService env%11:Heap of
+      logger%12:Unboxed(Int), clock%13:Unboxed(Int) ->
+        integer.subtract logger%12:Unboxed(Int) clock%13:Unboxed(Int)
 
 @export partial = let
   readClock%7:Uniform = readBoth

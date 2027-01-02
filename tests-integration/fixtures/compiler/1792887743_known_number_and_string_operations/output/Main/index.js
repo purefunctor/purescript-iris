@@ -1,5 +1,4 @@
 import * as $runtime from "../runtime.js";
-import * as Data_Semigroup from "../Data.Semigroup/index.js";
 import * as $foreign from "./foreign.js";
 export function numberAdd(left) {
   return (right) => {
@@ -67,7 +66,7 @@ export function arrayAppend(left) {
   };
 }
 export function genericAppend(semigroupValueDict) {
-  return (left) => (right) => Data_Semigroup.append(semigroupValueDict)(left)(right);
+  return (left) => (right) => semigroupValueDict.append(left)(right);
 }
 export function integerBoundary(f) {
   return f(1 | 0) + ((-2147483647 | 0) + f(2 | 0) | 0) | 0;

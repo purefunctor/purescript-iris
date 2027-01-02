@@ -5,10 +5,10 @@ export function compare(dictionary) {
   return dictionary.compare;
 }
 export function test1(eqADict) {
-  return (x) => eq(eqADict)(x)(x) ? eq(eqADict)(x)(x) : false;
+  return (x) => eqADict.eq(x)(x) ? eqADict.eq(x)(x) : false;
 }
 export function test2(ordADict) {
   return (eqADict) => {
-    return (x) => eq(eqADict)(x)(x) ? compare(ordADict)(x)(x) : compare(ordADict)(x)(x);
+    return (x) => eqADict.eq(x)(x) ? ordADict.compare(x)(x) : ordADict.compare(x)(x);
   };
 }

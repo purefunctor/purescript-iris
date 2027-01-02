@@ -23,10 +23,12 @@ source: tests-integration/src/fixtures.rs
     \monoidMDict%20:Heap ->
       \function%14:Heap value%15:Heap ->
         let
-          Semigroup0Dict%21:Heap = monoidMDict%20:Heap."Semigroup0"()
+          Semigroup0Dict%22:Heap = monoidMDict%20:Heap."Semigroup0"()
         in case value%15:Heap of
-          Product field0%16:Uniform field1%17:Unboxed(Int) field2%18:Uniform field3%19:Uniform ->
-            append Semigroup0Dict%21:Heap (function%14:Heap field0%16:Uniform)
-              (append Semigroup0Dict%21:Heap (function%14:Heap field2%18:Uniform)
-                (function%14:Heap field3%19:Uniform))
+          Product field0%23:Uniform field1%24:Unboxed(Int) field2%25:Uniform field3%26:Uniform ->
+            Semigroup0Dict%22:Heap.append
+              (function%14:Heap field0%23:Uniform)
+              (Semigroup0Dict%22:Heap.append
+                (function%14:Heap field2%25:Uniform)
+                (function%14:Heap field3%26:Uniform))
 }

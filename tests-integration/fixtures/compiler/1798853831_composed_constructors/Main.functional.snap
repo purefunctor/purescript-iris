@@ -9,8 +9,9 @@ payload = \dictionary%0:Heap -> dictionary%0:Heap.payload
 
 encode = \payloadADict%1:Heap ->
   let
-    composeInner%2:Heap = payload payloadADict%1:Heap
-  in \composeArgument%3:Uniform -> Packet "single" (composeInner%2:Heap composeArgument%3:Uniform)
+    composeInner%27:Heap = payloadADict%1:Heap.payload
+  in \composeArgument%28:Uniform ->
+    Packet "single" (composeInner%27:Heap composeArgument%28:Uniform)
 
 @export single = \read%4:Heap -> Packet "single" [read%4:Heap 4]
 

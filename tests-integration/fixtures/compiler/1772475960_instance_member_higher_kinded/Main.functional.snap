@@ -4,4 +4,4 @@ source: tests-integration/src/fixtures.rs
 @export map = \dictionary%0:Heap -> dictionary%0:Heap.map
 
 @export instance functorWrapType = \functorWDict%1:Heap ->
-  { map: \f%2:Heap x%3:Uniform -> map functorWDict%1:Heap f%2:Heap x%3:Uniform }
+  { map: \f%2:Heap x%3:Uniform -> functorWDict%1:Heap.map f%2:Heap x%3:Uniform }

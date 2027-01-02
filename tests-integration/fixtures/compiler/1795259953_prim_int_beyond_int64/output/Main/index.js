@@ -1,4 +1,3 @@
-import * as Data_Symbol from "../Data.Symbol/index.js";
 export function addBeyondInt64(addSumDict) {
   return "Proxy";
 }
@@ -22,7 +21,7 @@ export function compareBelowInt64(compareLTDict) {
 }
 export function digits(toStringNStringDict) {
   return (isSymbolStringDict) => {
-    return Data_Symbol.reflectSymbol(isSymbolStringDict)("Proxy");
+    return isSymbolStringDict.reflectSymbol("Proxy");
   };
 }
 export const reflectedBeyondInt64 = "99999999999999999999";

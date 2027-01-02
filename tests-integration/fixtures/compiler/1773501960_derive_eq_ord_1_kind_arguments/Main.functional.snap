@@ -7,7 +7,7 @@ source: tests-integration/src/fixtures.rs
   {
     eq:
       \left%2:Uniform right%3:Uniform ->
-        eq1 eq1FDict%0:Heap eqADict%1:Heap left%2:Uniform right%3:Uniform
+        eq1FDict%0:Heap.eq1 eqADict%1:Heap left%2:Uniform right%3:Uniform
   }
 
 @export instance eq1AppType = \eq1FDict%6:Heap ->
@@ -18,7 +18,7 @@ source: tests-integration/src/fixtures.rs
     "Eq0": \() -> eqAppType (ord1FDict%8:Heap."Eq10"()) (ordADict%9:Heap."Eq0"()),
     compare:
       \left%10:Uniform right%11:Uniform ->
-        compare1 ord1FDict%8:Heap ordADict%9:Heap left%10:Uniform right%11:Uniform
+        ord1FDict%8:Heap.compare1 ordADict%9:Heap left%10:Uniform right%11:Uniform
   }
 
 @export instance ord1AppType = \ord1FDict%15:Heap ->

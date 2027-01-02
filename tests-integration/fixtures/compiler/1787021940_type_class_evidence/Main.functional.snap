@@ -14,7 +14,7 @@ source: tests-integration/src/fixtures.rs
 @export instance orderedInt = { "Equal0": \() -> equalInt1, lessThan: lessThanInt }
 
 @export genericEqual = \equalADict%2:Heap ->
-  \left%3:Uniform right%4:Uniform -> equal equalADict%2:Heap left%3:Uniform right%4:Uniform
+  \left%3:Uniform right%4:Uniform -> equalADict%2:Heap.equal left%3:Uniform right%4:Uniform
 
 @export concreteEqual = equalInt 1 2
 
@@ -22,4 +22,4 @@ source: tests-integration/src/fixtures.rs
 
 @export superclassEqual = \orderedADict%5:Heap ->
   \left%6:Uniform right%7:Uniform ->
-    equal (orderedADict%5:Heap."Equal0"()) left%6:Uniform right%7:Uniform
+    (orderedADict%5:Heap."Equal0"()).equal left%6:Uniform right%7:Uniform

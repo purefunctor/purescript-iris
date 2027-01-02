@@ -4,7 +4,7 @@ export function format(dictionary) {
   return dictionary.format;
 }
 export function showTagged(formatADict) {
-  return { show: format(formatADict)(7 | 0) };
+  return { show: formatADict.format(7 | 0) };
 }
 export const observe = $foreign["observe"];
 export const formatInt = /* @__PURE__ */ (() => {

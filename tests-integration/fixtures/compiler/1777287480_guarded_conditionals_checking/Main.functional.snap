@@ -10,7 +10,7 @@ source: tests-integration/src/fixtures.rs
 @export test = \buildFDict%7:Heap ->
   \section62%3:Unboxed(Boolean) section63%4:Unboxed(Boolean) ->
     if section62%3:Unboxed(Boolean)
-      then singleton buildFDict%7:Heap true
+      then buildFDict%7:Heap.singleton true
       else if section63%4:Unboxed(Boolean)
-        then produce buildFDict%7:Heap identity true
-        else produce buildFDict%7:Heap identity false
+        then buildFDict%7:Heap.produce identity true
+        else buildFDict%7:Heap.produce identity false

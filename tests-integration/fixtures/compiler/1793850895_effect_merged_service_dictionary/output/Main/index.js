@@ -1,5 +1,4 @@
 import * as $runtime from "../runtime.js";
-import * as Data_Show from "../Data.Show/index.js";
 import * as Data_Unit from "../Data.Unit/index.js";
 import * as Iris_Effect_Eff from "../Iris.Effect.Eff/index.js";
 import * as Iris_Effect_Environment from "../Iris.Effect.Environment/index.js";
@@ -29,7 +28,7 @@ function labelled(showValueDict) {
           tag: "Run",
           _1: () => {
             const value = hasLabelValueServicesDict.getService(environment);
-            return Logging.logLine(hasLoggerServicesDict)(Data_Show.show(showValueDict)(value))(environment);
+            return Logging.logLine(hasLoggerServicesDict)(showValueDict.show(value))(environment);
           }
         };
       };

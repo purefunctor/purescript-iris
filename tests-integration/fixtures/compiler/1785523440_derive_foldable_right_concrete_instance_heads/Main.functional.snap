@@ -21,7 +21,8 @@ source: tests-integration/src/fixtures.rs
       \firstFunction%12:Heap secondFunction%13:Heap value%14:Heap ->
         case value%14:Heap of
           Product field0%15:Uniform field1%16:Uniform ->
-            append (monoidMDict%17:Heap."Semigroup0"()) (firstFunction%12:Heap field0%15:Uniform)
+            (monoidMDict%17:Heap."Semigroup0"()).append
+              (firstFunction%12:Heap field0%15:Uniform)
               (secondFunction%13:Heap field1%16:Uniform)
 }
 

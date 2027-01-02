@@ -54,7 +54,7 @@ export function unwrapped(newtypeTIntDict) {
   };
 }
 export function tagged(taggedADict) {
-  return (x) => Library.tag(taggedADict)(Library.useless(taggedADict)(x));
+  return (x) => taggedADict.tag(Library.useless(taggedADict)(x));
 }
 export function concrete(n) {
   return {
@@ -66,7 +66,7 @@ export function concrete(n) {
 export function directed(showADict) {
   return (x) => (xs) => ({
     tag: "Tuple",
-    _1: Data_Show_showArrayImpl(Data_Show.show(showADict))([x]),
+    _1: Data_Show_showArrayImpl(showADict.show)([x]),
     _2: Data_Semigroup.append(Data_Semigroup.semigroupArray)(xs)(Library.emptyAlways(Data_Monoid.monoidArray))
   });
 }

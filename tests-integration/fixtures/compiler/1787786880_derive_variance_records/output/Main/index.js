@@ -1,5 +1,4 @@
 import * as $runtime from "../runtime.js";
-import * as Data_Functor from "../Data.Functor/index.js";
 import * as Data_Traversable from "../Data.Traversable/index.js";
 export const CovariantRecord = ($value0) => ({
   tag: "CovariantRecord",
@@ -78,10 +77,10 @@ export const traversableCovariantRecord = /* @__PURE__ */ (() => {
           const Functor0Dict = applicativeMDict.Apply0().Functor0();
           if (value.tag === "CovariantRecord") {
             const { _1: field0 } = value;
-            return Data_Functor.map(Functor0Dict)((field0Result) => ({
+            return Functor0Dict.map((field0Result) => ({
               tag: "CovariantRecord",
               _1: field0Result
-            }))(Data_Functor.map(Functor0Dict)((recordField0) => {
+            }))(Functor0Dict.map((recordField0) => {
               return {
                 ...field0,
                 value: recordField0

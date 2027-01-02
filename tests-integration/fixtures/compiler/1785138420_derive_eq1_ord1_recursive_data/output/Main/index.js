@@ -23,7 +23,7 @@ export function eqList(eqADict) {
         return true;
       }
       if (left.tag === "Cons" && right.tag === "Cons") {
-        if (Data_Eq.eq(eqADict)(left._1)(right._1)) {
+        if (eqADict.eq(left._1)(right._1)) {
           if (Data_Eq.eq(eqList(eqADict))(left._2)(right._2)) {
             return true;
           } else {
@@ -52,7 +52,7 @@ export function ordList(ordADict) {
           return "GT";
         }
         if (left.tag === "Cons" && right.tag === "Cons") {
-          const $scrutinee = Data_Ord.compare(ordADict)(left._1)(right._1);
+          const $scrutinee = ordADict.compare(left._1)(right._1);
           if ($scrutinee === "EQ") {
             const $scrutinee$1 = Data_Ord.compare(ordList(ordADict))(left._2)(right._2);
             if ($scrutinee$1 === "EQ") {
@@ -74,11 +74,11 @@ export function eqTree(eqADict) {
     return (right) => {
       const eqTreeDict = eqTree(eqADict);
       if (left.tag === "Leaf" && right.tag === "Leaf") {
-        return Data_Eq.eq(eqADict)(left._1)(right._1);
+        return eqADict.eq(left._1)(right._1);
       }
       if (left.tag === "Branch" && right.tag === "Branch") {
-        if (Data_Eq.eq(eqTreeDict)(left._1)(right._1)) {
-          return Data_Eq.eq(eqTreeDict)(left._2)(right._2);
+        if (eqTreeDict.eq(left._1)(right._1)) {
+          return eqTreeDict.eq(left._2)(right._2);
         } else {
           return false;
         }
@@ -94,7 +94,7 @@ export function ordTree(ordADict) {
       return (right) => {
         const ordTreeDict = ordTree(ordADict);
         if (left.tag === "Leaf" && right.tag === "Leaf") {
-          return Data_Ord.compare(ordADict)(left._1)(right._1);
+          return ordADict.compare(left._1)(right._1);
         }
         if (left.tag === "Leaf") {
           return "LT";
@@ -103,9 +103,9 @@ export function ordTree(ordADict) {
           return "GT";
         }
         if (left.tag === "Branch" && right.tag === "Branch") {
-          const $scrutinee = Data_Ord.compare(ordTreeDict)(left._1)(right._1);
+          const $scrutinee = ordTreeDict.compare(left._1)(right._1);
           if ($scrutinee === "EQ") {
-            return Data_Ord.compare(ordTreeDict)(left._2)(right._2);
+            return ordTreeDict.compare(left._2)(right._2);
           }
           const ordering = $scrutinee;
           return ordering;

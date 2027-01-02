@@ -12,4 +12,4 @@ source: tests-integration/src/fixtures.rs
 @export test2 = false
 
 @export test3 = \eqADict%6:Heap ->
-  \x%7:Uniform y%8:Uniform -> eq eqADict%6:Heap x%7:Uniform y%8:Uniform
+  \x%7:Uniform y%8:Uniform -> eqADict%6:Heap.eq x%7:Uniform y%8:Uniform

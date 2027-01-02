@@ -1,7 +1,5 @@
 import * as $runtime from "../runtime.js";
-import * as Control_Applicative from "../Control.Applicative/index.js";
 import * as Data_Eq from "../Data.Eq/index.js";
-import * as Data_Monoid from "../Data.Monoid/index.js";
 import * as Data_Ord from "../Data.Ord/index.js";
 export const Phantom = ($value0) => ({
   tag: "Phantom",
@@ -77,7 +75,7 @@ export const foldablePhantomType = /* @__PURE__ */ (() => {
         return (value$2) => {
           if (value$2.tag === "Phantom") {
             const { _1: field0$2 } = value$2;
-            return Data_Monoid.mempty(monoidMDict);
+            return monoidMDict.mempty;
           }
           throw $runtime.patternFailure();
         };
@@ -93,7 +91,7 @@ export const traversablePhantomType = /* @__PURE__ */ (() => {
       return ($function) => {
         return (value) => {
           if (value.tag === "Phantom") {
-            return Control_Applicative.pure(applicativeMDict)({
+            return applicativeMDict.pure({
               tag: "Phantom",
               _1: value._1
             });
@@ -105,7 +103,7 @@ export const traversablePhantomType = /* @__PURE__ */ (() => {
     sequence: (applicativeMDict$1) => {
       return (value$1) => {
         if (value$1.tag === "Phantom") {
-          return Control_Applicative.pure(applicativeMDict$1)({
+          return applicativeMDict$1.pure({
             tag: "Phantom",
             _1: value$1._1
           });

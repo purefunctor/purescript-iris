@@ -243,16 +243,21 @@ fn member_selection(
     storage: &Storage,
     expression: ExpressionId,
 ) -> Option<(FieldIdentity, ExpressionId)> {
-    let ExpressionKind::Application { function, arguments, synthetic: true } =
-        &storage[expression].kind
-    else {
-        return None;
-    };
-    let ExpressionKind::Global { global } = &storage[*function].kind else { return None };
-    let GlobalId::Term(file, term) = global.id else { return None };
-    let &[dictionary] = arguments.as_ref() else { return None };
+    match &storage[expression].kind {
+        ExpressionKind::Project { record, field }
+            if matches!(field.identity, FieldIdentity::Member(..)) =>
+        {
+            Some((field.identity.clone(), *record))
+        }
+        ExpressionKind::Application { function, arguments, synthetic: true } => {
+            let ExpressionKind::Global { global } = &storage[*function].kind else { return None };
+            let GlobalId::Term(file, term) = global.id else { return None };
+            let &[dictionary] = arguments.as_ref() else { return None };
 
-    Some((FieldIdentity::Member(file, term), dictionary))
+            Some((FieldIdentity::Member(file, term), dictionary))
+        }
+        _ => None,
+    }
 }
 
 fn inert_evidence<Q>(
@@ -453,6 +458,9 @@ where
                 let prefix = self.function(module, *function)?;
                 Ok(prefix.saturating_sub(arguments.len()))
             }
+            ExpressionKind::Project { .. } => {
+                Ok(self.selection(module, expression, None)?.unwrap_or(0))
+            }
             ExpressionKind::Abstraction { parameters, body, .. } => {
                 for (index, &parameter) in parameters.iter().enumerate() {
                     if !pattern_can_inline(&module.storage, parameter) {
@@ -565,6 +573,14 @@ where
                 };
 
                 Ok(prefix.checked_sub(arguments.len()))
+            }
+            ExpressionKind::Project { record, .. } => {
+                if !self.operand(module, *record, locals, supplied)? {
+                    return Ok(None);
+                }
+
+                let prefix = self.selection(module, expression, supplied)?;
+                Ok(Some(prefix.unwrap_or(0)))
             }
             _ => Ok(None),
         }

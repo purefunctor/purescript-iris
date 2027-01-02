@@ -19,10 +19,10 @@ export function inferred(condition) {
   }
 }
 export function constrained(predicateValueDict) {
-  return (value) => predicate(predicateValueDict)(value) ? 1 | 0 : 2 | 0;
+  return (value) => predicateValueDict.predicate(value) ? 1 | 0 : 2 | 0;
 }
 export function constrainedBranches(defaultValueDict) {
-  return (condition) => condition ? defaultValue(defaultValueDict) : defaultValue(defaultValueDict);
+  return (condition) => condition ? defaultValueDict.defaultValue : defaultValueDict.defaultValue;
 }
 export function higherRank(condition) {
   if (condition) {

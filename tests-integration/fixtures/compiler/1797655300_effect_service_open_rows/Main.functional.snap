@@ -9,7 +9,7 @@ source: tests-integration/src/fixtures.rs
 
 @export segment = \freshConsoleInputDict%5:Heap hasHttpInputDict%3:Heap ->
   \environment%4:Heap ->
-    http hasHttpInputDict%3:Heap (insertKey "Main.Console" 1 environment%4:Heap)
+    hasHttpInputDict%3:Heap.getService (insertKey "Main.Console" 1 environment%4:Heap)
 
 @export closed = let
   environment%12:Heap = insertKey "Main.Http" 2 none

@@ -50,7 +50,8 @@ source: tests-integration/src/fixtures.rs
       \firstFunction%30:Heap secondFunction%31:Heap value%32:Heap ->
         case value%32:Heap of
           Pair field0%33:Uniform field1%34:Uniform ->
-            append (monoidMDict%35:Heap."Semigroup0"()) (firstFunction%30:Heap field0%33:Uniform)
+            (monoidMDict%35:Heap."Semigroup0"()).append
+              (firstFunction%30:Heap field0%33:Uniform)
               (secondFunction%31:Heap field1%34:Uniform)
 }
 
@@ -71,6 +72,6 @@ source: tests-integration/src/fixtures.rs
     \monoidMDict%50:Heap ->
       \firstFunction%46:Heap secondFunction%47:Heap value%48:Heap ->
         case value%48:Heap of
-          Const2 field0%49:Uniform ->
-            mempty monoidMDict%50:Heap
+          Const2 field0%51:Uniform ->
+            monoidMDict%50:Heap.mempty
 }

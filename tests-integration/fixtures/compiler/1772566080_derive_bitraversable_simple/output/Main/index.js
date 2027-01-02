@@ -1,8 +1,5 @@
 import * as $runtime from "../runtime.js";
-import * as Control_Apply from "../Control.Apply/index.js";
 import * as Data_Bitraversable from "../Data.Bitraversable/index.js";
-import * as Data_Functor from "../Data.Functor/index.js";
-import * as Data_Semigroup from "../Data.Semigroup/index.js";
 export const Left = ($value0) => ({
   tag: "Left",
   _1: $value0
@@ -96,13 +93,13 @@ export const bitraversableEither = /* @__PURE__ */ (() => {
           return (value) => {
             const Functor0Dict = applicativeFDict.Apply0().Functor0();
             if (value.tag === "Left") {
-              return Data_Functor.map(Functor0Dict)((field0Result) => ({
+              return Functor0Dict.map((field0Result) => ({
                 tag: "Left",
                 _1: field0Result
               }))(firstFunction(value._1));
             }
             if (value.tag === "Right") {
-              return Data_Functor.map(Functor0Dict)((field0Result$1) => ({
+              return Functor0Dict.map((field0Result$1) => ({
                 tag: "Right",
                 _1: field0Result$1
               }))(secondFunction(value._1));
@@ -162,7 +159,7 @@ export const bifoldablePair = /* @__PURE__ */ (() => {
         return (secondFunction$2) => {
           return (value$2) => {
             if (value$2.tag === "Pair") {
-              return Data_Semigroup.append(monoidMDict.Semigroup0())(firstFunction$2(value$2._1))(secondFunction$2(value$2._2));
+              return monoidMDict.Semigroup0().append(firstFunction$2(value$2._1))(secondFunction$2(value$2._2));
             }
             throw $runtime.patternFailure();
           };
@@ -181,7 +178,7 @@ export const bitraversablePair = /* @__PURE__ */ (() => {
           return (value) => {
             const Apply0Dict = applicativeFDict.Apply0();
             if (value.tag === "Pair") {
-              return Control_Apply.apply(Apply0Dict)(Data_Functor.map(Apply0Dict.Functor0())((field0Result) => (field1Result) => ({
+              return Apply0Dict.apply(Apply0Dict.Functor0().map((field0Result) => (field1Result) => ({
                 tag: "Pair",
                 _1: field0Result,
                 _2: field1Result

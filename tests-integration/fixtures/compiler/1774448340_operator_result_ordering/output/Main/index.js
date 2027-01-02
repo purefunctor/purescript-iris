@@ -11,7 +11,7 @@ export function dimap(dictionary) {
 }
 export function lens(pack) {
   return (unpack) => {
-    return (profunctorPDict) => (pab) => dimap(profunctorPDict)(unpack)(pack)(pab);
+    return (profunctorPDict) => (pab) => profunctorPDict.dimap(unpack)(pack)(pab);
   };
 }
 export function wrapped(profunctorPDict) {

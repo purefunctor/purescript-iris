@@ -493,8 +493,9 @@ function Data.Maybe.lambda$closure$2(v0: Heap, v1: Uniform) -> Uniform closure/1
     v8: Uniform = field v4.0
     unpack v4/1 keep [0]
     v9: Heap = constant 12
-    v10: Uniform = call Data.Show.show(v3) unwind [v0, v8]
+    v10: Uniform = v3.show
     v11: Heap = convert v10
+    dup v11
     v12: Uniform = apply v11(v8) unwind [v0]
     v13: Heap = convert v12
     v14: Heap = constant 13
@@ -512,12 +513,6 @@ function Data.Maybe.lambda$closure$2(v0: Heap, v1: Uniform) -> Uniform closure/1
     v22: Uniform = convert v21
     drop v0
     return v22
-
-function Data.Show.show(v0: &Heap) -> Uniform
-  b0():
-    v1: Uniform = v0.show
-    dup v1
-    return v1
 
 function Data.Either.Left$closure(v0: Heap, v1: Uniform) -> Uniform closure/1
   b0():

@@ -15,7 +15,7 @@ source: tests-integration/src/fixtures.rs
   pick:
     \numberADict%4:Heap numberBDict%6:Heap ->
       \$swapped%8:Heap@(_) a%5:Uniform b%7:Uniform ->
-        [number numberADict%4:Heap a%5:Uniform, number numberBDict%6:Heap b%7:Uniform]
+        [numberADict%4:Heap.number a%5:Uniform, numberBDict%6:Heap.number b%7:Uniform]
 }
 
 @export swapped = [1, 2]

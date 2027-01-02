@@ -42,10 +42,10 @@ source: tests-integration/src/fixtures.rs
     map:
       \function%10:Heap value%11:Heap ->
         case value%11:Heap of
-          Wrap field0%12:Uniform ->
-            Wrap (map functorFDict%9:Heap
-              (\element%13:Uniform -> function%10:Heap element%13:Uniform)
-              field0%12:Uniform)
+          Wrap field0%44:Uniform ->
+            Wrap (functorFDict%9:Heap.map
+              (\element%45:Uniform -> function%10:Heap element%45:Uniform)
+              field0%44:Uniform)
   }
 
 @export constructor Compose/1
@@ -55,13 +55,13 @@ source: tests-integration/src/fixtures.rs
     map:
       \function%16:Heap value%17:Heap ->
         case value%17:Heap of
-          Compose field0%18:Uniform ->
-            Compose (map functorFDict%14:Heap
-              (\element%19:Uniform ->
-                map functorGDict%15:Heap
-                  (\element%20:Uniform -> function%16:Heap element%20:Uniform)
-                  element%19:Uniform)
-              field0%18:Uniform)
+          Compose field0%41:Uniform ->
+            Compose (functorFDict%14:Heap.map
+              (\element%42:Uniform ->
+                functorGDict%15:Heap.map
+                  (\element%43:Uniform -> function%16:Heap element%43:Uniform)
+                  element%42:Uniform)
+              field0%41:Uniform)
   }
 
 @export constructor Reader/1

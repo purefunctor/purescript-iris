@@ -3,4 +3,4 @@ source: tests-integration/src/fixtures.rs
 ---
 @export eq = \dictionary%0:Heap -> dictionary%0:Heap.eq
 
-@export test = \eqADict%1:Heap -> \a%2:Uniform -> eq eqADict%1:Heap a%2:Uniform a%2:Uniform
+@export test = \eqADict%1:Heap -> \a%2:Uniform -> eqADict%1:Heap.eq a%2:Uniform a%2:Uniform

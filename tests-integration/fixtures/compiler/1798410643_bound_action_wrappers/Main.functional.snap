@@ -5,7 +5,7 @@ source: tests-integration/src/fixtures.rs
   \first%1:Uniform second%2:Uniform ->
     applySecond applyFDict%0:Heap first%1:Uniform second%2:Uniform
 
-@export ignore = \functorFDict%3:Heap -> map functorFDict%3:Heap (\$b%36:Uniform -> unit)
+@export ignore = \functorFDict%3:Heap -> functorFDict%3:Heap.map (\$b%36:Uniform -> unit)
 
 @export paired = \make%6:Heap ->
   let

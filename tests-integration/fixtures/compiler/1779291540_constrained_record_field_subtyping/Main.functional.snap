@@ -9,7 +9,9 @@ source: tests-integration/src/fixtures.rs
   {
     recordDef:
       \interface%3:Heap token%4:Uniform row%5:Heap ->
-        recordDefRowList recordDefRowListTokenRowRowListDict%2:Heap interface%3:Heap token%4:Uniform
+        recordDefRowListTokenRowRowListDict%2:Heap.recordDefRowList
+          interface%3:Heap
+          token%4:Uniform
           row%5:Heap
           Proxy
   }

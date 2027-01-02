@@ -181,6 +181,18 @@ where
         self.values.alloc(Value::Project { record, field: Field::clone(field) })
     }
 
+    fn accessor_call(&mut self, record: ValueId, member: GlobalId, field: &Field) -> ValueId {
+        let global = Global { id: member, item_name: field.name.clone() };
+        let function = self.values.alloc(Value::Global { global });
+        self.values.alloc(Value::Call {
+            function,
+            arguments: vec![record],
+            uncurried: false,
+            synthetic: false,
+            origin: self.call_origin,
+        })
+    }
+
     fn captured_field(&self, record: ValueId, field: &Field) -> Option<ValueId> {
         self.scratch.tick()?;
         if !matches!(field.identity, FieldIdentity::Label(_)) {
@@ -198,15 +210,22 @@ where
         field_value(fields, field)
     }
 
+    pub fn project_member(&mut self, record: ValueId, field: &Field) -> Option<ValueId> {
+        let projected = self.project(record, field);
+        match (projected, &field.identity) {
+            (None, &FieldIdentity::Member(file, term))
+                if matches!(self.values[record], Value::Global { .. }) =>
+            {
+                Some(self.accessor_call(record, GlobalId::Term(file, term), field))
+            }
+            (projected, _) => projected,
+        }
+    }
+
     pub fn project(&mut self, record: ValueId, field: &Field) -> Option<ValueId> {
         self.scratch.tick()?;
 
         let through = match &self.values[record] {
-            Value::Local { .. }
-                if self.recursive_worker && matches!(field.identity, FieldIdentity::Member(..)) =>
-            {
-                return Some(self.projection(record, field));
-            }
             Value::Saved { inner, .. } => Some(self.project(*inner, field)?),
             Value::Let { binding, body } => {
                 let binding = binding.clone();
@@ -226,13 +245,20 @@ where
                     )
                 {
                     let operator = if *member == KnownTerm::DataEqEq {
-                        let &(_, operand) = EQ_INSTANCES.iter().find(|(i, _)| i == known)?;
-                        BinaryOperator::Comparison { operand, comparison: Comparison::Equal }
+                        let operand = EQ_INSTANCES.iter().find(|(i, _)| i == known);
+                        operand.map(|&(_, operand)| BinaryOperator::Comparison {
+                            operand,
+                            comparison: Comparison::Equal,
+                        })
                     } else {
-                        let &(_, _, operator) = BINARY_INSTANCE_MEMBERS
-                            .iter()
-                            .find(|(m, i, _)| m == member && i == known)?;
-                        operator
+                        let mut operators = BINARY_INSTANCE_MEMBERS.iter();
+                        let operator = operators.find(|(m, i, _)| m == member && i == known);
+                        operator.map(|&(_, _, operator)| operator)
+                    };
+
+                    let Some(operator) = operator else {
+                        let member = GlobalId::Term(file, term);
+                        return Some(self.accessor_call(record, member, field));
                     };
 
                     let minimum = self.primitive_arity(&global.clone(), &field.name)?;
@@ -297,8 +323,14 @@ where
             return Some(if opaque { self.projection(record, field) } else { projected });
         }
 
-        if !matches!(field.identity, FieldIdentity::Label(_)) {
-            return None;
+        let visible = matches!(
+            self.values[record],
+            Value::Global { .. } | Value::Record { .. } | Value::Evidence { .. }
+        );
+        match field.identity {
+            FieldIdentity::Member(..) if visible => return None,
+            FieldIdentity::Superclass(_) => return None,
+            _ => (),
         }
 
         if (!self.scratch.aggregates.is_empty() || !self.scratch.records.is_empty())

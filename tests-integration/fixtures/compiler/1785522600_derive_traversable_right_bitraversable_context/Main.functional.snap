@@ -7,7 +7,8 @@ source: tests-integration/src/fixtures.rs
   {
     map:
       \function%2:Heap $rightNested%4:Heap@(RightNested value%3:Uniform) ->
-        RightNested (bimap bifunctorPDict%0:Heap (\fixed%1:Unboxed(Int) -> fixed%1:Unboxed(Int))
+        RightNested (bifunctorPDict%0:Heap.bimap
+          (\fixed%1:Unboxed(Int) -> fixed%1:Unboxed(Int))
           function%2:Heap
           value%3:Uniform)
   }
@@ -16,14 +17,14 @@ source: tests-integration/src/fixtures.rs
   {
     foldr:
       \function%8:Heap initial%9:Uniform $rightNested%11:Heap@(RightNested value%10:Uniform) ->
-        bifoldr bifoldablePDict%5:Heap
+        bifoldablePDict%5:Heap.bifoldr
           (\$int%6:Unboxed(Int)@(_) accumulated%7:Uniform -> accumulated%7:Uniform)
           function%8:Heap
           initial%9:Uniform
           value%10:Uniform,
     foldl:
       \function%14:Heap initial%15:Uniform $rightNested%17:Heap@(RightNested value%16:Uniform) ->
-        bifoldl bifoldablePDict%5:Heap
+        bifoldablePDict%5:Heap.bifoldl
           (\accumulated%12:Uniform $int%13:Unboxed(Int)@(_) -> accumulated%12:Uniform)
           function%14:Heap
           initial%15:Uniform
@@ -31,8 +32,9 @@ source: tests-integration/src/fixtures.rs
     foldMap:
       \monoidMDict%18:Heap ->
         \function%20:Heap $rightNested%22:Heap@(RightNested value%21:Uniform) ->
-          bifoldMap bifoldablePDict%5:Heap monoidMDict%18:Heap
-            (\$int%19:Unboxed(Int)@(_) -> mempty monoidMDict%18:Heap)
+          bifoldablePDict%5:Heap.bifoldMap
+            monoidMDict%18:Heap
+            (\$int%19:Unboxed(Int)@(_) -> monoidMDict%18:Heap.mempty)
             function%20:Heap
             value%21:Uniform
   }
@@ -46,11 +48,12 @@ source: tests-integration/src/fixtures.rs
         \function%24:Heap value%25:Heap ->
           case value%25:Heap of
             RightNested field0%26:Uniform ->
-              map ((applicativeMDict%27:Heap."Apply0"())."Functor0"())
+              ((applicativeMDict%27:Heap."Apply0"())."Functor0"()).map
                 (\field0Result%28:Uniform -> RightNested field0Result%28:Uniform)
-                (bitraverse bitraversablePDict%23:Heap applicativeMDict%27:Heap
+                (bitraversablePDict%23:Heap.bitraverse
+                  applicativeMDict%27:Heap
                   (\unchanged%29:Unboxed(Int) ->
-                    pure applicativeMDict%27:Heap unchanged%29:Unboxed(Int))
+                    applicativeMDict%27:Heap.pure unchanged%29:Unboxed(Int))
                   (\element%30:Uniform -> function%24:Heap element%30:Uniform)
                   field0%26:Uniform),
     sequence:

@@ -1,7 +1,4 @@
 import * as $runtime from "../runtime.js";
-import * as Control_Applicative from "../Control.Applicative/index.js";
-import * as Data_Functor from "../Data.Functor/index.js";
-import * as Data_Monoid from "../Data.Monoid/index.js";
 import * as Data_Traversable from "../Data.Traversable/index.js";
 export const Identity = ($value0) => ({
   tag: "Identity",
@@ -71,7 +68,7 @@ export const traversableIdentity = /* @__PURE__ */ (() => {
       return ($function) => {
         return (value) => {
           if (value.tag === "Identity") {
-            return Data_Functor.map(applicativeMDict.Apply0().Functor0())((field0Result) => ({
+            return applicativeMDict.Apply0().Functor0().map((field0Result) => ({
               tag: "Identity",
               _1: field0Result
             }))($function(value._1));
@@ -131,7 +128,7 @@ export const foldableMaybe = /* @__PURE__ */ (() => {
       return ($function$2) => {
         return (value$2) => {
           if (value$2 === "Nothing") {
-            return Data_Monoid.mempty(monoidMDict);
+            return monoidMDict.mempty;
           }
           if (value$2.tag === "Just") {
             return $function$2(value$2._1);
@@ -150,10 +147,10 @@ export const traversableMaybe = /* @__PURE__ */ (() => {
       return ($function) => {
         return (value) => {
           if (value === "Nothing") {
-            return Control_Applicative.pure(applicativeMDict)("Nothing");
+            return applicativeMDict.pure("Nothing");
           }
           if (value.tag === "Just") {
-            return Data_Functor.map(applicativeMDict.Apply0().Functor0())((field0Result) => ({
+            return applicativeMDict.Apply0().Functor0().map((field0Result) => ({
               tag: "Just",
               _1: field0Result
             }))($function(value._1));
@@ -207,7 +204,7 @@ export const foldableConstType = /* @__PURE__ */ (() => {
         return (value$2) => {
           if (value$2.tag === "Const") {
             const { _1: field0$2 } = value$2;
-            return Data_Monoid.mempty(monoidMDict);
+            return monoidMDict.mempty;
           }
           throw $runtime.patternFailure();
         };
@@ -223,7 +220,7 @@ export const traversableConstType = /* @__PURE__ */ (() => {
       return ($function) => {
         return (value) => {
           if (value.tag === "Const") {
-            return Control_Applicative.pure(applicativeMDict)({
+            return applicativeMDict.pure({
               tag: "Const",
               _1: value._1
             });
@@ -235,7 +232,7 @@ export const traversableConstType = /* @__PURE__ */ (() => {
     sequence: (applicativeMDict$1) => {
       return (value$1) => {
         if (value$1.tag === "Const") {
-          return Control_Applicative.pure(applicativeMDict$1)({
+          return applicativeMDict$1.pure({
             tag: "Const",
             _1: value$1._1
           });

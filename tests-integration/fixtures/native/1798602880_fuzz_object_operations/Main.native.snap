@@ -583,7 +583,8 @@ function Data.Tuple.showTuple(v0: &Heap, v1: &Heap, v2: &Heap) -> Uniform
 
 function Data.Show.showArray(v0: &Heap) -> Uniform
   b0():
-    v1: Uniform = call Data.Show.show(v0)
+    v1: Uniform = v0.show
+    dup v1
     v2: Heap = closure Data.Show.showArrayImpl$closure/1 [v1]
     v3: Uniform = convert v2
     v4: Heap = record { show: v3 }
@@ -673,25 +674,28 @@ function Data.Show.lambda(v0: &Heap, v1: &Heap, v2: &Heap, v3: &Heap) -> Uniform
 
 function Data.Show.lambda$2(v0: &Heap, v1: &Heap, v2: &Heap, v3: &Heap) -> Uniform
   b0():
-    v4: Uniform = call Data.Symbol.reflectSymbol(v1)
+    v4: Uniform = v1.reflectSymbol
     v5: Heap = convert v4
     v6: Heap = constant 14
     v7: Uniform = convert v6
+    dup v5
     v8: Uniform = apply v5(v7)
     v9: Heap = convert v8
     v10: Uniform = foreign Record_Unsafe__unsafeGet(v9, v0) unwind [v9]
-    v11: Uniform = call Data.Show.showRecordFields(v2) unwind [v9, v10]
+    v11: Uniform = v2.showRecordFields
     v12: Heap = convert v11
     v13: Heap = constant 14
     v14: Uniform = convert v13
     v15: Uniform = convert v0
+    dup v12
     dup v15
     v16: Uniform = apply v12(v14, v15) unwind [v9, v10]
     v17: Heap = convert v16
     v18: Heap = constant 6
     v19: Heap = constant 15
-    v20: Uniform = call Data.Show.show(v3) unwind [v9, v10, v17]
+    v20: Uniform = v3.show
     v21: Heap = convert v20
+    dup v21
     v22: Uniform = apply v21(v10) unwind [v9, v17]
     v23: Heap = convert v22
     v24: Heap = constant 16
@@ -709,18 +713,6 @@ function Data.Show.lambda$2(v0: &Heap, v1: &Heap, v2: &Heap, v3: &Heap) -> Unifo
     drop v28
     v30: Uniform = convert v29
     return v30
-
-function Data.Symbol.reflectSymbol(v0: &Heap) -> Uniform
-  b0():
-    v1: Uniform = v0.reflectSymbol
-    dup v1
-    return v1
-
-function Data.Show.showRecordFields(v0: &Heap) -> Uniform
-  b0():
-    v1: Uniform = v0.showRecordFields
-    dup v1
-    return v1
 
 function Data.Enum.toCharCode$closure(v0: Heap, v1: Uniform) -> Uniform closure/1
   b0():

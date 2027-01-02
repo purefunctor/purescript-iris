@@ -38,7 +38,7 @@ source: tests-integration/src/fixtures.rs
       \function%15:Heap value%16:Heap ->
         case value%16:Heap of
           Identity field0%17:Uniform ->
-            map ((applicativeMDict%18:Heap."Apply0"())."Functor0"())
+            ((applicativeMDict%18:Heap."Apply0"())."Functor0"()).map
               (\field0Result%19:Uniform -> Identity field0Result%19:Uniform)
               (function%15:Heap field0%17:Uniform),
   sequence:
@@ -83,9 +83,9 @@ source: tests-integration/src/fixtures.rs
       \function%34:Heap value%35:Heap ->
         case value%35:Heap of
           Nothing ->
-            mempty monoidMDict%36:Heap
-          Just field0%37:Uniform ->
-            function%34:Heap field0%37:Uniform
+            monoidMDict%36:Heap.mempty
+          Just field0%72:Uniform ->
+            function%34:Heap field0%72:Uniform
 }
 
 @export instance traversableMaybe = {
@@ -96,9 +96,9 @@ source: tests-integration/src/fixtures.rs
       \function%38:Heap value%39:Heap ->
         case value%39:Heap of
           Nothing ->
-            pure applicativeMDict%40:Heap Nothing
+            applicativeMDict%40:Heap.pure Nothing
           Just field0%41:Uniform ->
-            map ((applicativeMDict%40:Heap."Apply0"())."Functor0"())
+            ((applicativeMDict%40:Heap."Apply0"())."Functor0"()).map
               (\field0Result%42:Uniform -> Just field0Result%42:Uniform)
               (function%38:Heap field0%41:Uniform),
   sequence:
@@ -134,8 +134,8 @@ source: tests-integration/src/fixtures.rs
     \monoidMDict%60:Heap ->
       \function%57:Heap value%58:Heap ->
         case value%58:Heap of
-          Const field0%59:Uniform ->
-            mempty monoidMDict%60:Heap
+          Const field0%70:Uniform ->
+            monoidMDict%60:Heap.mempty
 }
 
 @export instance traversableConstType = {
@@ -145,12 +145,12 @@ source: tests-integration/src/fixtures.rs
     \applicativeMDict%64:Heap ->
       \function%61:Heap value%62:Heap ->
         case value%62:Heap of
-          Const field0%63:Uniform ->
-            pure applicativeMDict%64:Heap (Const field0%63:Uniform),
+          Const field0%69:Uniform ->
+            applicativeMDict%64:Heap.pure (Const field0%69:Uniform),
   sequence:
     \applicativeMDict%66:Heap ->
       \value%65:Heap ->
         case value%65:Heap of
           Const field0%68:Uniform ->
-            pure applicativeMDict%66:Heap (Const field0%68:Uniform)
+            applicativeMDict%66:Heap.pure (Const field0%68:Uniform)
 }

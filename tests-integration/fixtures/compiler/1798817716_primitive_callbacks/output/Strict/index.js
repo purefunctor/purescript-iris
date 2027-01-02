@@ -1,4 +1,3 @@
-import * as Data_HeytingAlgebra from "../Data.HeytingAlgebra/index.js";
 import * as Data_Unit from "../Data.Unit/index.js";
 import * as Opaque from "../Opaque/index.js";
 export function whenLess(x) {
@@ -35,10 +34,10 @@ export function whenBoth(x) {
   };
 }
 export function whenGeneric(heytingAlgebraADict) {
-  return (test) => (x) => (f) => (k) => test(Data_HeytingAlgebra.conj(heytingAlgebraADict)(x)(f(Data_Unit.unit))) ? k(Data_Unit.unit) : 7 | 0;
+  return (test) => (x) => (f) => (k) => test(heytingAlgebraADict.conj(x)(f(Data_Unit.unit))) ? k(Data_Unit.unit) : 7 | 0;
 }
 export function ordered(heytingAlgebraADict) {
-  return (f) => Data_HeytingAlgebra.conj(heytingAlgebraADict)(f(1 | 0))(f(2 | 0));
+  return (f) => heytingAlgebraADict.conj(f(1 | 0))(f(2 | 0));
 }
 export function run(op) {
   return (x) => {

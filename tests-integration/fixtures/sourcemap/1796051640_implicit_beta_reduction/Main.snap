@@ -1,38 +1,36 @@
 ---
 source: tests-integration/src/fixtures.rs
 ---
- 1 | import * as Data_Show from "../Data.Show/index.js";
-   | ^ 3:1 import Prelude
- 2 | import { showArrayImpl as Data_Show_showArrayImpl } from "../Data.Show/foreign.js";
-   | ^ 3:1 import Prelude
- 3 | export function open(showADict) {
-   | ^ 14:1 open value =
-   |        ^ (open) 14:1 open value =
-   |                                 ^ 14:1 open value =
- 4 |   return (value) => {
-   |   ^ 14:1 open value =
-   |           ^ (open) 14:1 open value =
-   |                     ^ 14:1 open value =
- 5 |     const show = Data_Show_showArrayImpl(Data_Show.show(showADict));
-   |     ^ 19:5 twice [ value ]
- 6 |     const $result = (other) => show(other) + show(other);
-   |     ^ 19:5 twice [ value ]
-   |                                ^ 17:19 show other <> show other
-   |                                     ^ 17:24 other <> show other
-   |                                          ^ 17:19 show other <> show other
-   |                                              ^ 17:33 show other
-   |                                                   ^ 17:38 other
-   |                                                        ^ 17:33 show other
- 7 |     return $result([value]);
-   |     ^ 19:5 twice [ value ]
-   |                    ^ 19:11 [ value ]
-   |                     ^ 19:13 value ]
-   |                          ^ 19:11 [ value ]
-   |                           ^ 19:5 twice [ value ]
- 8 |   };
-   |   ^ 14:1 open value =
- 9 | }
-   | ^ 14:1 open value =
-10 | export const once = "1";
-   | ^ 6:1 once =
-   |                     ^ 11:5 render 1
+1 | import { showArrayImpl as Data_Show_showArrayImpl } from "../Data.Show/foreign.js";
+  | ^ 3:1 import Prelude
+2 | export function open(showADict) {
+  | ^ 14:1 open value =
+  |        ^ (open) 14:1 open value =
+  |                                 ^ 14:1 open value =
+3 |   return (value) => {
+  |   ^ 14:1 open value =
+  |           ^ (open) 14:1 open value =
+  |                     ^ 14:1 open value =
+4 |     const show = Data_Show_showArrayImpl(showADict.show);
+  |     ^ 19:5 twice [ value ]
+5 |     const $result = (other) => show(other) + show(other);
+  |     ^ 19:5 twice [ value ]
+  |                                ^ 17:19 show other <> show other
+  |                                     ^ 17:24 other <> show other
+  |                                          ^ 17:19 show other <> show other
+  |                                              ^ 17:33 show other
+  |                                                   ^ 17:38 other
+  |                                                        ^ 17:33 show other
+6 |     return $result([value]);
+  |     ^ 19:5 twice [ value ]
+  |                    ^ 19:11 [ value ]
+  |                     ^ 19:13 value ]
+  |                          ^ 19:11 [ value ]
+  |                           ^ 19:5 twice [ value ]
+7 |   };
+  |   ^ 14:1 open value =
+8 | }
+  | ^ 14:1 open value =
+9 | export const once = "1";
+  | ^ 6:1 once =
+  |                     ^ 11:5 render 1

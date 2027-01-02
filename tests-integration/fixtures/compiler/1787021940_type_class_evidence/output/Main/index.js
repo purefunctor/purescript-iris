@@ -6,10 +6,10 @@ export function lessThan(dictionary) {
   return dictionary.lessThan;
 }
 export function genericEqual(equalADict) {
-  return (left) => (right) => equal(equalADict)(left)(right);
+  return (left) => (right) => equalADict.equal(left)(right);
 }
 export function superclassEqual(orderedADict) {
-  return (left) => (right) => equal(orderedADict.Equal0())(left)(right);
+  return (left) => (right) => orderedADict.Equal0().equal(left)(right);
 }
 export const equalInt = $foreign["equalInt"];
 export const lessThanInt = $foreign["lessThanInt"];

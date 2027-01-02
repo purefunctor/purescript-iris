@@ -1,10 +1,8 @@
-import * as Data_Functor from "../Data.Functor/index.js";
 import * as Data_Maybe from "../Data.Maybe/index.js";
-import * as Data_Show from "../Data.Show/index.js";
 import * as Helper from "../Helper/index.js";
 export function mapShow(functorFDict) {
   return (showADict) => {
-    return Data_Functor.map(functorFDict)(Data_Show.show(showADict));
+    return functorFDict.map(showADict.show);
   };
 }
 export function unwrapWithDefault(value) {

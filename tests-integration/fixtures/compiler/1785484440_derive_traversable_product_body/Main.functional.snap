@@ -30,7 +30,8 @@ source: tests-integration/src/fixtures.rs
       \function%17:Heap value%18:Heap ->
         case value%18:Heap of
           Product field0%19:Uniform field1%20:Unboxed(Int) field2%21:Uniform ->
-            append (monoidMDict%22:Heap."Semigroup0"()) (function%17:Heap field0%19:Uniform)
+            (monoidMDict%22:Heap."Semigroup0"()).append
+              (function%17:Heap field0%19:Uniform)
               (function%17:Heap field2%21:Uniform)
 }
 
@@ -44,8 +45,8 @@ source: tests-integration/src/fixtures.rs
           Apply0Dict%29:Heap = applicativeMDict%28:Heap."Apply0"()
         in case value%24:Heap of
           Product field0%25:Uniform field1%26:Unboxed(Int) field2%27:Uniform ->
-            apply Apply0Dict%29:Heap
-              (map (Apply0Dict%29:Heap."Functor0"())
+            Apply0Dict%29:Heap.apply
+              ((Apply0Dict%29:Heap."Functor0"()).map
                 (\field0Result%30:Uniform field2Result%31:Uniform ->
                   Product field0Result%30:Uniform field1%26:Unboxed(Int) field2Result%31:Uniform)
                 (function%23:Heap field0%25:Uniform))

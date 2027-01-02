@@ -6,7 +6,7 @@ source: tests-integration/src/fixtures.rs
 @export testGiven = \givenADict%1:Heap ->
   \a%2:Uniform ->
     let
-      b%4:Uniform = consume givenADict%1:Heap a%2:Uniform
+      b%5:Uniform = givenADict%1:Heap.consume a%2:Uniform
     in let
-      c%3:Uniform = consume givenADict%1:Heap a%2:Uniform
-    in consume givenADict%1:Heap a%2:Uniform
+      c%6:Uniform = givenADict%1:Heap.consume a%2:Uniform
+    in givenADict%1:Heap.consume a%2:Uniform

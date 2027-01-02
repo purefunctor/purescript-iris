@@ -12,9 +12,9 @@ export function handle(dictionary) {
 }
 export const valueInt = { value: 42 | 0 };
 export const otherInt = { other: 1 | 0 };
-export const handlerAdded = { handle: (valueIntDict) => (otherIntDict) => ($added) => value(valueIntDict) };
+export const handlerAdded = { handle: (valueIntDict) => (otherIntDict) => ($added) => valueIntDict.value };
 export const valueBoolean = { value: true };
-export const handlerReordered = { handle: (valueIntDict) => (otherIntDict) => ($reordered) => value(valueIntDict) };
+export const handlerReordered = { handle: (valueIntDict) => (otherIntDict) => ($reordered) => valueIntDict.value };
 export const handlerOmitted = { handle: (valueIntDict) => (otherIntDict) => ($omitted) => 7 | 0 };
 export const added = 42 | 0;
 export const reordered = 42 | 0;

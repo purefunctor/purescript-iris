@@ -8,8 +8,8 @@ export function discard(dictionary) {
   return dictionary.discard;
 }
 export function usingBind(operationsEffectDict) {
-  return bind(operationsEffectDict)(pure(operationsEffectDict)(1 | 0))((value) => pure(operationsEffectDict)(value));
+  return operationsEffectDict.bind(operationsEffectDict.pure(1 | 0))((value) => operationsEffectDict.pure(value));
 }
 export function usingDiscard(operationsEffectDict) {
-  return discard(operationsEffectDict)(pure(operationsEffectDict)("ignored"))(($string) => pure(operationsEffectDict)(1 | 0));
+  return operationsEffectDict.discard(operationsEffectDict.pure("ignored"))(($string) => operationsEffectDict.pure(1 | 0));
 }

@@ -13,13 +13,13 @@ source: tests-integration/src/fixtures.rs
 
 @export constrained = \predicateValueDict%4:Heap ->
   \value%5:Uniform ->
-    if predicate predicateValueDict%4:Heap value%5:Uniform then 1 else 2
+    if predicateValueDict%4:Heap.predicate value%5:Uniform then 1 else 2
 
 @export constrainedBranches = \defaultValueDict%7:Heap ->
   \condition%6:Unboxed(Boolean) ->
     if condition%6:Unboxed(Boolean)
-      then defaultValue defaultValueDict%7:Heap
-      else defaultValue defaultValueDict%7:Heap
+      then defaultValueDict%7:Heap.defaultValue
+      else defaultValueDict%7:Heap.defaultValue
 
 @export higherRank = \condition%8:Unboxed(Boolean) ->
   if condition%8:Unboxed(Boolean) then identity else identity

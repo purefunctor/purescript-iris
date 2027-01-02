@@ -16,7 +16,7 @@ source: tests-integration/src/fixtures.rs
 @export compareBelowInt64 = \compareLTDict%6:Heap -> Proxy
 
 @export digits = \toStringNStringDict%8:Heap isSymbolStringDict%7:Heap ->
-  reflectSymbol isSymbolStringDict%7:Heap Proxy
+  isSymbolStringDict%7:Heap.reflectSymbol Proxy
 
 @export reflectedBeyondInt64 = "99999999999999999999"
 

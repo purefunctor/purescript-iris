@@ -1,8 +1,6 @@
 import * as $runtime from "../runtime.js";
-import * as Control_Apply from "../Control.Apply/index.js";
 import * as Data_Foldable from "../Data.Foldable/index.js";
 import * as Data_Functor from "../Data.Functor/index.js";
-import * as Data_Semigroup from "../Data.Semigroup/index.js";
 import * as Data_Traversable from "../Data.Traversable/index.js";
 export const Leaf = ($value0) => ({
   tag: "Leaf",
@@ -68,7 +66,7 @@ export const foldableTree = /* @__PURE__ */ (() => {
             return $function$2(value$2._1);
           }
           if (value$2.tag === "Branch") {
-            return Data_Semigroup.append(monoidMDict.Semigroup0())(Data_Foldable.foldMap(foldableTree)(monoidMDict)((element$4) => $function$2(element$4))(value$2._1))(Data_Foldable.foldMap(foldableTree)(monoidMDict)((element$5) => $function$2(element$5))(value$2._2));
+            return monoidMDict.Semigroup0().append(Data_Foldable.foldMap(foldableTree)(monoidMDict)((element$4) => $function$2(element$4))(value$2._1))(Data_Foldable.foldMap(foldableTree)(monoidMDict)((element$5) => $function$2(element$5))(value$2._2));
           }
           throw $runtime.patternFailure();
         };
@@ -86,13 +84,13 @@ export const traversableTree = /* @__PURE__ */ (() => {
           const Apply0Dict = applicativeMDict.Apply0();
           const Functor0Dict = Apply0Dict.Functor0();
           if (value.tag === "Leaf") {
-            return Data_Functor.map(Functor0Dict)((field0Result) => ({
+            return Functor0Dict.map((field0Result) => ({
               tag: "Leaf",
               _1: field0Result
             }))($function(value._1));
           }
           if (value.tag === "Branch") {
-            return Control_Apply.apply(Apply0Dict)(Data_Functor.map(Functor0Dict)((field0Result$1) => (field1Result) => ({
+            return Apply0Dict.apply(Functor0Dict.map((field0Result$1) => (field1Result) => ({
               tag: "Branch",
               _1: field0Result$1,
               _2: field1Result

@@ -9,7 +9,7 @@ source: tests-integration/src/fixtures.rs
   {
     adjust:
       let
-        composeInner%6:Heap = proof typeEqualsAIntDict%2:Heap (\a%7:Uniform -> a%7:Uniform)
+        composeInner%6:Heap = typeEqualsAIntDict%2:Heap.proof (\a%7:Uniform -> a%7:Uniform)
       in \composeArgument%8:Uniform -> increment (composeInner%6:Heap composeArgument%8:Uniform)
   }
 

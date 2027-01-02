@@ -15,14 +15,11 @@ source: tests-integration/src/fixtures.rs
 @export overridden = \x%7:Unboxed(Int) -> integer.add x%7:Unboxed(Int) x%7:Unboxed(Int)
 
 @export partial = \x%8:Unboxed(Int) ->
-  \y%93:Uniform ->
-    integer.add (integer.multiply x%8:Unboxed(Int) x%8:Unboxed(Int)) (integer.multiply y%93:Uniform y%93:Uniform)
+  \y%95:Uniform ->
+    integer.add (integer.multiply x%8:Unboxed(Int) x%8:Unboxed(Int)) (integer.multiply y%95:Uniform y%95:Uniform)
 
 @export staged = \combineADict%11:Heap ->
-  \x%12:Uniform y%10:Uniform ->
-    let
-      f%9:Heap = combine combineADict%11:Heap x%12:Uniform
-    in f%9:Heap y%10:Uniform
+  \x%12:Uniform y%10:Uniform -> combineADict%11:Heap.combine x%12:Uniform y%10:Uniform
 
 @export throughPartial = \x%13:Unboxed(Int) y%14:Unboxed(Int) ->
   integer.add (integer.multiply x%13:Unboxed(Int) x%13:Unboxed(Int)) (integer.multiply y%14:Unboxed(Int) y%14:Unboxed(Int))
@@ -35,7 +32,7 @@ source: tests-integration/src/fixtures.rs
 
 @export withEmpty = \monoidADict%19:Heap ->
   \x%20:Uniform ->
-    append (monoidADict%19:Heap."Semigroup0"()) x%20:Uniform (mempty monoidADict%19:Heap)
+    (monoidADict%19:Heap."Semigroup0"()).append x%20:Uniform monoidADict%19:Heap.mempty
 
 @export emptyMember = \x%21:Unboxed(Int) -> integer.add x%21:Unboxed(Int) 0
 

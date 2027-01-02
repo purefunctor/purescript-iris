@@ -1,7 +1,5 @@
 import * as Control_Category from "../Control.Category/index.js";
 import * as Data_Functor from "../Data.Functor/index.js";
-import * as Data_Monoid from "../Data.Monoid/index.js";
-import * as Data_Semigroup from "../Data.Semigroup/index.js";
 import * as Data_Semiring from "../Data.Semiring/index.js";
 import * as Library from "../Library/index.js";
 export function direct(x) {
@@ -29,12 +27,7 @@ export function partial(x) {
   return (y) => /* @__PURE__ */ Math.imul(x, x) + /* @__PURE__ */ Math.imul(y, y) | 0;
 }
 export function staged(combineADict) {
-  return (x) => {
-    return (y) => {
-      const f = Library.combine(combineADict)(x);
-      return f(y);
-    };
-  };
+  return (x) => (y) => combineADict.combine(x)(y);
 }
 export function throughPartial(x) {
   return (y) => {
@@ -52,7 +45,7 @@ export function kept(x) {
   };
 }
 export function withEmpty(monoidADict) {
-  return (x) => Data_Semigroup.append(monoidADict.Semigroup0())(x)(Data_Monoid.mempty(monoidADict));
+  return (x) => monoidADict.Semigroup0().append(x)(monoidADict.mempty);
 }
 export function emptyMember(x) {
   return x + (0 | 0) | 0;

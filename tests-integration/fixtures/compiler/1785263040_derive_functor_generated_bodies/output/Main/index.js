@@ -1,5 +1,4 @@
 import * as $runtime from "../runtime.js";
-import * as Data_Functor from "../Data.Functor/index.js";
 export const Identity = ($value0) => ({
   tag: "Identity",
   _1: $value0
@@ -47,7 +46,7 @@ export function functorWrapType(functorFDict) {
       if (value.tag === "Wrap") {
         return {
           tag: "Wrap",
-          _1: Data_Functor.map(functorFDict)((element) => $function(element))(value._1)
+          _1: functorFDict.map((element) => $function(element))(value._1)
         };
       }
       throw $runtime.patternFailure();
@@ -61,7 +60,7 @@ export function functorComposeTypeType(functorFDict) {
         if (value.tag === "Compose") {
           return {
             tag: "Compose",
-            _1: Data_Functor.map(functorFDict)((element) => Data_Functor.map(functorGDict)((element$1) => $function(element$1))(element))(value._1)
+            _1: functorFDict.map((element) => functorGDict.map((element$1) => $function(element$1))(element))(value._1)
           };
         }
         throw $runtime.patternFailure();

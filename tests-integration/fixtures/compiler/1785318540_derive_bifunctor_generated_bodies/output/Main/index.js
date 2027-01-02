@@ -1,6 +1,5 @@
 import * as $runtime from "../runtime.js";
 import * as Data_Bifunctor from "../Data.Bifunctor/index.js";
-import * as Data_Functor from "../Data.Functor/index.js";
 export const Left = ($value0) => ({
   tag: "Left",
   _1: $value0
@@ -78,8 +77,8 @@ export function bifunctorWrapBothTypeType(functorFDict) {
           if (value.tag === "WrapBoth") {
             return {
               tag: "WrapBoth",
-              _1: Data_Functor.map(functorFDict)((element) => firstFunction(element))(value._1),
-              _2: Data_Functor.map(functorGDict)((element$1) => secondFunction(element$1))(value._2)
+              _1: functorFDict.map((element) => firstFunction(element))(value._1),
+              _2: functorGDict.map((element$1) => secondFunction(element$1))(value._2)
             };
           }
           throw $runtime.patternFailure();

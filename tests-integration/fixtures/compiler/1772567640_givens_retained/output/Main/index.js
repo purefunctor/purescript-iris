@@ -3,8 +3,8 @@ export function consume(dictionary) {
 }
 export function testGiven(givenADict) {
   return (a) => {
-    const b = consume(givenADict)(a);
-    const c = consume(givenADict)(a);
-    return consume(givenADict)(a);
+    const b = givenADict.consume(a);
+    const c = givenADict.consume(a);
+    return givenADict.consume(a);
   };
 }
