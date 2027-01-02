@@ -1,0 +1,32 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+@export constructor Leaf/1
+
+@export constructor Fork/2
+
+@export instance functorTreeF = {
+  map:
+    \function%0:Heap value%1:Heap ->
+      case value%1:Heap of
+        Leaf field0%2:Unboxed(Int) ->
+          Leaf field0%2:Unboxed(Int)
+        Fork field0%3:Uniform field1%4:Uniform ->
+          Fork (function%0:Heap field0%3:Uniform) (function%0:Heap field1%4:Uniform)
+}
+
+@export fold = \functorFDict%7:Heap ->
+  \reduce%6:Heap ->
+    let
+      rec go%5:Heap = \layer%8:Uniform ->
+        reduce%6:Heap (functorFDict%7:Heap.map go%5:Heap layer%8:Uniform)
+    in go%5:Heap
+
+@export difference = \$treeF%9:Heap ->
+  case $treeF%9:Heap of
+    Leaf n%10:Unboxed(Int) ->
+      n%10:Unboxed(Int)
+    Fork left%11:Unboxed(Int) right%12:Unboxed(Int) ->
+      integer.subtract left%11:Unboxed(Int) right%12:Unboxed(Int)
+
+@export evaluate = fold functorTreeF difference

@@ -1,0 +1,27 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Terms
+Fix ::
+  forall (@f :: Prim.Type -> Prim.Type).
+    (f :: Prim.Type -> Prim.Type) (Main.Fix (f :: Prim.Type -> Prim.Type)) ->
+    Main.Fix (f :: Prim.Type -> Prim.Type)
+Leaf :: forall @a. Prim.Int -> Main.TreeF a
+Fork :: forall @a. a -> a -> Main.TreeF a
+fold ::
+  forall (f :: Prim.Type -> Prim.Type) a.
+    Data.Functor.Functor (f :: Prim.Type -> Prim.Type) =>
+    ((f :: Prim.Type -> Prim.Type) a -> a) -> Main.Fix (f :: Prim.Type -> Prim.Type) -> a
+difference :: Main.TreeF Prim.Int -> Prim.Int
+evaluate :: Main.Fix Main.TreeF -> Prim.Int
+
+Types
+Fix :: (Prim.Type -> Prim.Type) -> Prim.Type
+TreeF :: Prim.Type -> Prim.Type
+
+Derived
+derive Data.Functor.Functor Main.TreeF
+
+Roles
+Fix = [Nominal]
+TreeF = [Representational]
