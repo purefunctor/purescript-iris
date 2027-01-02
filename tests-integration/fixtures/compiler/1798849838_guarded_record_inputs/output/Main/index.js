@@ -32,6 +32,22 @@ export function whole(n) {
     };
   };
 }
+export function otherInput(n) {
+  return (active) => {
+    return (row) => {
+      const $scrutinee = { n };
+      if ($scrutinee.n === (0 | 0)) {
+        if (active) {
+          if (active) {
+            return 1 | 0;
+          }
+        }
+      }
+      const value = n;
+      return row.run(value);
+    };
+  };
+}
 export function computed(n) {
   return (test) => {
     return (row) => {

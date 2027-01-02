@@ -12,6 +12,11 @@ whole n active row = case { n }, active of
   { n: 0 }, _ | active, active -> 1
   record, _ -> (\run -> run record.n) row.run
 
+otherInput :: Int -> Boolean -> Handler -> Int
+otherInput n active row = case { n }, n of
+  { n: 0 }, _ | active, active -> 1
+  _, value -> (\run -> run value) row.run
+
 computed :: Int -> (Int -> Boolean) -> Handler -> Int
 computed n test row = case { n }, test n of
   { n: 0 }, flag | flag, flag -> 1

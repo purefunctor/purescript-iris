@@ -7,8 +7,8 @@ source: tests-integration/src/fixtures.rs
       | active%0:Unboxed(Boolean), active%0:Unboxed(Boolean) -> 1
     _, { n: value%2:Unboxed(Int) } ->
       let
-        run%18:Heap = row%4:Heap.run
-      in run%18:Heap value%2:Unboxed(Int)
+        run%24:Heap = row%4:Heap.run
+      in run%24:Heap value%2:Unboxed(Int)
 
 @export whole = \n%5:Unboxed(Int) active%6:Unboxed(Boolean) row%9:Heap ->
   case { n: n%5:Unboxed(Int) }, active%6:Unboxed(Boolean) of
@@ -16,12 +16,19 @@ source: tests-integration/src/fixtures.rs
       | active%6:Unboxed(Boolean), active%6:Unboxed(Boolean) -> 1
     record%7:Heap, _ ->
       let
-        run%17:Heap = row%9:Heap.run
-      in run%17:Heap record%7:Heap.n
+        run%23:Heap = row%9:Heap.run
+      in run%23:Heap record%7:Heap.n
 
-@export computed = \n%10:Unboxed(Int) test%11:Heap row%15:Heap ->
-  case { n: n%10:Unboxed(Int) }, test%11:Heap n%10:Unboxed(Int) of
-    { n: 0 }, flag%12:Unboxed(Boolean) ->
-      | flag%12:Unboxed(Boolean), flag%12:Unboxed(Boolean) -> 1
-    { n: value%13:Unboxed(Int) }, _ ->
-      row%15:Heap.run value%13:Unboxed(Int)
+@export otherInput = \n%10:Unboxed(Int) active%11:Unboxed(Boolean) row%14:Heap ->
+  case { n: n%10:Unboxed(Int) }, n%10:Unboxed(Int) of
+    { n: 0 }, _ ->
+      | active%11:Unboxed(Boolean), active%11:Unboxed(Boolean) -> 1
+    _, value%12:Unboxed(Int) ->
+      row%14:Heap.run value%12:Unboxed(Int)
+
+@export computed = \n%15:Unboxed(Int) test%16:Heap row%20:Heap ->
+  case { n: n%15:Unboxed(Int) }, test%16:Heap n%15:Unboxed(Int) of
+    { n: 0 }, flag%17:Unboxed(Boolean) ->
+      | flag%17:Unboxed(Boolean), flag%17:Unboxed(Boolean) -> 1
+    { n: value%18:Unboxed(Int) }, _ ->
+      row%20:Heap.run value%18:Unboxed(Int)

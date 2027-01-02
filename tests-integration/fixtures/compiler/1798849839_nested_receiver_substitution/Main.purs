@@ -10,6 +10,23 @@ selected row =
         (if b then b else false))
       (if a then a else false)) true
 
+conditional :: Handler -> Int
+conditional row =
+  (\a -> (\b -> (if b then row.run else row.other) 7)
+    (if (if a then true else false) then a else false)) true
+
+guarded :: Handler -> Int
+guarded row =
+  (\a -> (\b -> (\run -> run 7) (if b then row.run else row.other))
+    (case a, row of
+      flag@true, _ | flag -> true
+      _, _ -> false)) true
+
+alias :: Handler -> Int
+alias row =
+  (\a -> (\b -> (\run -> run 7) (if b then row.run else row.other))
+    (let flag = a in case flag of value -> value)) true
+
 operand :: Handler -> Int
 operand row =
   { value: (\a -> (\b -> (if b then row.run else row.other) 7)

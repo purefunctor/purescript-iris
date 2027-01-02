@@ -15,6 +15,13 @@ whole = \n -> \active -> \row ->
       | active, active -> 1
     record, _ -> (\run -> run record.n) row.run
 
+otherInput :: Prim.Int -> Prim.Boolean -> Main.Handler -> Prim.Int
+otherInput = \n -> \active -> \row ->
+  case { n }, n of
+    { n: 0 }, _
+      | active, active -> 1
+    _, value -> (\run -> run value) row.run
+
 computed :: Prim.Int -> (Prim.Int -> Prim.Boolean) -> Main.Handler -> Prim.Int
 computed = \n -> \test -> \row ->
   case { n }, test n of

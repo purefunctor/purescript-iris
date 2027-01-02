@@ -3,6 +3,9 @@ source: tests-integration/src/fixtures.rs
 ---
 Terms
 selected :: Main.Handler -> Prim.Int
+conditional :: Main.Handler -> Prim.Int
+guarded :: Main.Handler -> Prim.Int
+alias :: Main.Handler -> Prim.Int
 operand :: Main.Handler -> Prim.Int
 
 Types

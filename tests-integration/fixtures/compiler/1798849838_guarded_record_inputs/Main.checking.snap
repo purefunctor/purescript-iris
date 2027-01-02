@@ -4,6 +4,7 @@ source: tests-integration/src/fixtures.rs
 Terms
 fields :: Prim.Int -> Prim.Boolean -> Main.Handler -> Prim.Int
 whole :: Prim.Int -> Prim.Boolean -> Main.Handler -> Prim.Int
+otherInput :: Prim.Int -> Prim.Boolean -> Main.Handler -> Prim.Int
 computed :: Prim.Int -> (Prim.Int -> Prim.Boolean) -> Main.Handler -> Prim.Int
 
 Types
