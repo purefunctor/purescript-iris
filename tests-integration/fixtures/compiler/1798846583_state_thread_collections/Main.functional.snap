@@ -64,3 +64,7 @@ source: tests-integration/src/fixtures.rs
         \frozen%32:Uniform -> effect.bind (poke "n" n%33:Unboxed(Int) object%30:Uniform)
           \$sTObject%34:Uniform -> effect.pure { live: live%31:Uniform, frozen: frozen%32:Uniform }(
   )
+
+@export deferred = \read%35:Heap ->
+  effect.bind (effect.uncurried.call thawImpl((read%35:Heap 1)))
+    \target%36:Uniform -> effect.uncurried.call freezeImpl(target%36:Uniform)

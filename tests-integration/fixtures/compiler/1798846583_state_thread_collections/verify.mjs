@@ -1,5 +1,5 @@
 import { deepStrictEqual, notStrictEqual, strictEqual, throws } from "node:assert/strict";
-import { append, build, copy, empty, reuse, snapshots, views } from "./output/Main/index.js";
+import { append, build, copy, deferred, empty, reuse, snapshots, views } from "./output/Main/index.js";
 
 notStrictEqual(empty(), empty());
 deepStrictEqual(build(x => x * 2), { first: 6, last: 2 });
@@ -19,3 +19,17 @@ throws(() => append(x => {
   return x;
 })(values), /stop/);
 deepStrictEqual(values, [3]);
+
+const reads = [];
+const action = deferred(n => {
+  reads.push(n);
+  return values;
+});
+deepStrictEqual(reads, [1]);
+const first = action();
+values.push(7);
+const second = action();
+deepStrictEqual(reads, [1]);
+deepStrictEqual(first, [3]);
+deepStrictEqual(second, [3, 7]);
+notStrictEqual(second, values);

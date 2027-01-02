@@ -62,3 +62,8 @@ views n = ST.run do
   frozen <- Object.freezeST object
   _ <- Mutable.poke "n" n object
   pure { live, frozen }
+
+deferred :: forall h. (Int -> Array Int) -> ST.ST h (Array Int)
+deferred read = do
+  target <- Array.thaw (read 1)
+  Array.freeze target
