@@ -103,10 +103,10 @@ pub fn negated_comparison(operand: PrimitiveType, comparison: Comparison) -> Opt
 }
 
 #[derive(Clone, Copy)]
-enum ModifyResult {
+pub enum ModifyResult {
     State,
-    Record,
-    Unit,
+    Record(ExpressionId),
+    Unit(ExpressionId),
 }
 
 impl<'c, Q> Context<'c, Q>
@@ -1093,27 +1093,38 @@ where
             (
                 KnownTerm::EffectRefModify | KnownTerm::ControlMonadSTInternalModify,
                 [function, reference],
-            ) => return self.reference_modification(*function, *reference, ModifyResult::State),
+            ) => {
+                let result = ModifyResult::State;
+                return self.reference_modification(*function, *reference, result).map(Some);
+            }
             (
                 KnownTerm::EffectRefModifyPrime | KnownTerm::ControlMonadSTInternalModifyPrime,
                 [function, reference],
-            ) => return self.reference_modification(*function, *reference, ModifyResult::Record),
+            ) => {
+                let Some(unit) = self.unit_value()? else { return Ok(None) };
+                let result = ModifyResult::Record(unit);
+                return self.reference_modification(*function, *reference, result).map(Some);
+            }
             (
                 KnownTerm::EffectRefModifyUnderscore
                 | KnownTerm::ControlMonadSTInternalModifyUnderscore,
                 [function, reference],
-            ) => return self.reference_modification(*function, *reference, ModifyResult::Unit),
+            ) => {
+                let Some(unit) = self.unit_value()? else { return Ok(None) };
+                let result = ModifyResult::Unit(unit);
+                return self.reference_modification(*function, *reference, result).map(Some);
+            }
             _ => return Ok(None),
         };
         Ok(Some(self.expression(ExpressionKind::Effect { effect })))
     }
 
-    fn reference_modification(
+    pub fn reference_modification(
         &mut self,
         function: ExpressionId,
         reference: ExpressionId,
         result: ModifyResult,
-    ) -> ConversionResult<Option<ExpressionId>> {
+    ) -> ConversionResult<ExpressionId> {
         let mut bindings = Vec::new();
         let (parameter, value) = match self.effect_continuation(function)? {
             Some(continuation) => continuation,
@@ -1148,15 +1159,13 @@ where
                     EffectExpression::ReferenceWrite { reference: written_reference, value };
                 self.expression(ExpressionKind::Effect { effect })
             }
-            ModifyResult::Unit => {
-                let Some(unit) = self.unit_value()? else { return Ok(None) };
+            ModifyResult::Unit(unit) => {
                 let statement =
                     EffectStatement::ReferenceWrite { reference: written_reference, value };
                 let effect = EffectExpression::Statement { statement, unit };
                 self.expression(ExpressionKind::Effect { effect })
             }
-            ModifyResult::Record => {
-                let Some(unit) = self.unit_value()? else { return Ok(None) };
+            ModifyResult::Record(unit) => {
                 self.record_modification(written_reference, value, unit)?
             }
         };
@@ -1166,13 +1175,14 @@ where
         let modification = self.expression(ExpressionKind::Effect { effect });
 
         if bindings.is_empty() {
-            return Ok(Some(modification));
+            return Ok(modification);
         }
-        Ok(Some(self.expression(ExpressionKind::Let {
+
+        Ok(self.expression(ExpressionKind::Let {
             recursive: false,
             bindings: bindings.into(),
             body: modification,
-        })))
+        }))
     }
 
     fn record_modification(

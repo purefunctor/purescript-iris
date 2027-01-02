@@ -15,7 +15,7 @@ source: tests-integration/src/fixtures.rs
 
 @export addToField = \step%5:Unboxed(Int) state%6:Heap ->
   let
-    modifyFunction%7:Heap = \right%30:Uniform -> integer.add step%5:Unboxed(Int) right%30:Uniform
+    modifyFunction%7:Heap = \right%29:Uniform -> integer.add step%5:Unboxed(Int) right%29:Uniform
     modifyReference%9:Uniform = state%6:Heap.counter
   in effect.bind (reference.read modifyReference%9:Uniform)
     \value%8:Uniform -> reference.write
@@ -40,12 +40,10 @@ source: tests-integration/src/fixtures.rs
 
 @export remaining = \counter%18:Uniform ->
   \composeArgument%27:Uniform ->
-    modifyImpl
-      (\s%28:Uniform ->
-        let
-          s'%29:Uniform = integer.subtract composeArgument%27:Uniform s%28:Uniform
-        in { state: s'%29:Uniform, value: s'%29:Uniform })
-      counter%18:Uniform
+    effect.bind (reference.read counter%18:Uniform)
+      \right%28:Uniform -> reference.write
+        counter%18:Uniform
+        (integer.subtract composeArgument%27:Uniform right%28:Uniform)
 
 @export useCallback = \counter%22:Uniform ->
   let

@@ -224,6 +224,11 @@ enum Value {
         arguments: Vec<ValueId>,
         origin: Option<Origin>,
     },
+    Modify {
+        function: ValueId,
+        reference: ValueId,
+        origin: Option<Origin>,
+    },
     Getter {
         field: Field,
     },

@@ -537,6 +537,14 @@ where
             (KnownTerm::DataFunctionUncurriedRunFn(n), [f, rest @ ..]) if n == rest.len() => {
                 self.apply(*f, Spine::uncurried(rest))
             }
+            (
+                KnownTerm::EffectRefModify | KnownTerm::ControlMonadSTInternalModify,
+                &[function, reference],
+            ) if matches!(self.values[reference], Value::Local { .. }) => {
+                self.permit_fold(global, 2)?;
+                let origin = self.call_origin;
+                Some(self.values.alloc(Value::Modify { function, reference, origin }))
+            }
             (runner, [function, rest @ ..]) if runner.effect_runner() == Some(rest.len()) => {
                 Some(self.values.alloc(Value::EffectCall {
                     function: *function,
