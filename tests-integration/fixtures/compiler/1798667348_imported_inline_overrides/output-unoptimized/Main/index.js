@@ -21,6 +21,13 @@ export function full(x) {
     return Math_Tools.render(Data_Show.showInt)(x)(suffix);
   };
 }
+export function rows(xs) {
+  return [
+    Math_Tools.render(showArrayIntDict)(xs),
+    Math_Tools.render(showArrayIntDict)([1 | 0]),
+    Math_Tools.render(showArrayIntDict)([2 | 0])
+  ];
+}
 export function shared(f) {
   return (c) => {
     return (d) => {
@@ -28,4 +35,5 @@ export function shared(f) {
     };
   };
 }
+const showArrayIntDict = /* @__PURE__ */ Data_Show.showArray(Data_Show.showInt);
 export const control = Control.step;

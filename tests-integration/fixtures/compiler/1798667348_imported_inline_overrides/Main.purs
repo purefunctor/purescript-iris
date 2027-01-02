@@ -29,5 +29,8 @@ third x = Tools.render (control x)
 full :: Int -> String -> String
 full x suffix = Tools.render x suffix
 
+rows :: Array Int -> Array (String -> String)
+rows xs = [ Tools.render xs, Tools.render [ 1 ], Tools.render [ 2 ] ]
+
 shared :: (Int -> Int) -> Boolean -> Boolean -> Int
 shared f c d = Tools.combine f c d

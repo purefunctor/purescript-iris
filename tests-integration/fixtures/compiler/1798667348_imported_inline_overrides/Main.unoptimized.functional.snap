@@ -15,5 +15,10 @@ source: tests-integration/src/fixtures.rs
 
 @export full = \x%5:Unboxed(Int) suffix%6:Heap -> render showInt x%5:Unboxed(Int) suffix%6:Heap
 
-@export shared = \f%7:Heap c%8:Unboxed(Boolean) d%9:Unboxed(Boolean) ->
-  combine f%7:Heap c%8:Unboxed(Boolean) d%9:Unboxed(Boolean)
+@export rows = \xs%7:Heap ->
+  [render showArrayIntDict xs%7:Heap, render showArrayIntDict [1], render showArrayIntDict [2]]
+
+@export shared = \f%8:Heap c%9:Unboxed(Boolean) d%10:Unboxed(Boolean) ->
+  combine f%8:Heap c%9:Unboxed(Boolean) d%10:Unboxed(Boolean)
+
+showArrayIntDict = showArray showInt

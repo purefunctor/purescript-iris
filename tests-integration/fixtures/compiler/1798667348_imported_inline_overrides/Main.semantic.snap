@@ -22,5 +22,10 @@ third = \x -> render {showInt} (control x)
 full :: Prim.Int -> Prim.String -> Prim.String
 full = \x -> \suffix -> render {showInt} x suffix
 
+rows :: Prim.Array Prim.Int -> Prim.Array (Prim.String -> Prim.String)
+rows = \xs ->
+  [render {showArray {showInt}} xs, render {showArray {showInt}} [1], render {showArray {showInt}}
+    [2]]
+
 shared :: (Prim.Int -> Prim.Int) -> Prim.Boolean -> Prim.Boolean -> Prim.Int
 shared = \f -> \c -> \d -> combine f c d
