@@ -21,3 +21,7 @@ source: tests-integration/src/fixtures.rs
 @export test7 = 2147483647
 
 @export test8 = 42
+
+@export viaLet = -2147483648
+
+@export viaWhere = -2147483648

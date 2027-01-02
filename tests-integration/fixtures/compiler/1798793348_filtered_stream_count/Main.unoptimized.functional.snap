@@ -1,0 +1,80 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+constructor Stream/1
+
+select = \keep%7:Heap $stream%8:Heap@(Stream step%4:Heap) ->
+  Stream (\start%0:Unboxed(Int) done%1:Heap yield%2:Heap ->
+    let
+      rec seek%3:Heap = \i%5:Unboxed(Int) ->
+        step%4:Heap i%5:Unboxed(Int) done%1:Heap
+          (\next%6:Unboxed(Int) ->
+            if keep%7:Heap next%6:Unboxed(Int)
+              then yield%2:Heap next%6:Unboxed(Int)
+              else seek%3:Heap next%6:Unboxed(Int))
+    in seek%3:Heap start%0:Unboxed(Int))
+
+count = \$stream%15:Heap@(Stream step%10:Heap) ->
+  let
+    rec loop%9:Heap = \i%11:Unboxed(Int) n%13:Unboxed(Int) ->
+      step%10:Heap i%11:Unboxed(Int) (\$unit%12:Uniform@(_) -> n%13:Unboxed(Int))
+        (\next%14:Unboxed(Int) ->
+          loop%9:Heap next%14:Unboxed(Int) (integer.add n%13:Unboxed(Int) 1))
+  in loop%9:Heap 0 0
+
+@export countWhere = \keep%16:Heap limit%19:Unboxed(Int) ->
+  let
+    step%17:Heap = \i%18:Unboxed(Int) done%20:Heap yield%21:Heap ->
+      if integer.equal i%18:Unboxed(Int) limit%19:Unboxed(Int)
+        then done%20:Heap unit
+        else yield%21:Heap (integer.add i%18:Unboxed(Int) 1)
+  in count (select keep%16:Heap (Stream step%17:Heap))
+
+first = \$stream%24:Heap@(Stream step%22:Heap) ->
+  step%22:Heap 0 (\$unit%23:Uniform@(_) -> -1) (identity categoryFn)
+
+opaque = \x%25:Unboxed(Int) -> integer.add x%25:Unboxed(Int) 1
+
+table = [opaque 2, 3]
+
+@export countTable = \keep%26:Heap ->
+  let
+    step%27:Heap = \i%28:Unboxed(Int) done%29:Heap yield%30:Heap ->
+      if integer.equal i%28:Unboxed(Int) (integer.multiply (array.length table) 50000)
+        then done%29:Heap unit
+        else yield%30:Heap (integer.add i%28:Unboxed(Int) 1)
+  in count (select keep%26:Heap (Stream step%27:Heap))
+
+@export search = \read%32:Heap ->
+  let
+    step%33:Heap = \i%34:Unboxed(Int) done%35:Heap yield%36:Heap ->
+      if integer.equal i%34:Unboxed(Int) (integer.multiply (array.length table) 50000)
+        then done%35:Heap unit
+        else yield%36:Heap (integer.add i%34:Unboxed(Int) 1)
+  in first
+    (select (\i%31:Unboxed(Int) -> integer.greater_than (read%32:Heap i%31:Unboxed(Int)) 1)
+      (Stream step%33:Heap))
+
+config = { seed: Tuple 1 2, limit: 100000 }
+
+@export skip = \read%38:Heap ->
+  let
+    step%39:Heap = \i%40:Unboxed(Int) done%41:Heap yield%42:Heap ->
+      if fst (Tuple (integer.equal i%40:Unboxed(Int) config.limit) i%40:Unboxed(Int))
+        then done%41:Heap unit
+        else yield%42:Heap (integer.add i%40:Unboxed(Int) 1)
+  in first
+    (select (\i%37:Unboxed(Int) -> integer.greater_than (read%38:Heap i%37:Unboxed(Int)) 1)
+      (Stream step%39:Heap))
+
+@export countWith = \predicate%44:Heap limit%50:Unboxed(Int) ->
+  count
+    (select
+      (let
+        keep%43:Heap = | Just f%45:Heap <- predicate%44:Heap -> f%45:Heap
+        | otherwise -> \$int%46:Unboxed(Int)@(_) -> true
+      in keep%43:Heap)
+      (Stream (\i%47:Unboxed(Int) done%48:Heap yield%49:Heap ->
+        if integer.greater_than_or_equal i%47:Unboxed(Int) limit%50:Unboxed(Int)
+          then done%48:Heap unit
+          else yield%49:Heap (integer.add i%47:Unboxed(Int) 1))))

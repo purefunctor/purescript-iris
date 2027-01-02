@@ -1,0 +1,28 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+@export test = \monadRecMDict%2:Heap ->
+  \a%1:Uniform ->
+    let
+      go%0:Heap = \x%3:Uniform ->
+        pure ((monadRecMDict%2:Heap."Monad0"())."Applicative0"()) x%3:Uniform
+    in go%0:Heap a%1:Uniform
+
+@export test2 = \monadRecMDict%6:Heap ->
+  \ma%5:Uniform ->
+    let
+      go%4:Heap = \x%7:Uniform ->
+        let
+          Monad0Dict%8:Heap = monadRecMDict%6:Heap."Monad0"()
+        in bind (Monad0Dict%8:Heap."Bind1"()) x%7:Uniform
+          (pure (Monad0Dict%8:Heap."Applicative0"()))
+    in go%4:Heap ma%5:Uniform
+
+@export test3 = \monadRecMDict%11:Heap ->
+  \mi%10:Uniform ->
+    let
+      go%9:Heap = \x%13:Uniform ->
+        map ((((monadRecMDict%11:Heap."Monad0"())."Applicative0"())."Apply0"())."Functor0"())
+          (\y%12:Unboxed(Int) -> y%12:Unboxed(Int))
+          x%13:Uniform
+    in go%9:Heap mi%10:Uniform

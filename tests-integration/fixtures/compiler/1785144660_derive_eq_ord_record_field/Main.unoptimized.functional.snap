@@ -1,0 +1,37 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+@export constructor Box/1
+
+@export instance eqBox = {
+  eq:
+    \left%0:Heap right%1:Heap ->
+      case left%0:Heap, right%1:Heap of
+        Box left0%2:Heap, Box right0%3:Heap ->
+          if eq
+            (eqRec
+              <trivial evidence>
+              (eqRowCons eqRowNil <trivial evidence> (symbol "value") eqInt))
+            left0%2:Heap
+            right0%3:Heap
+            then true
+            else false
+}
+
+@export instance ordBox = {
+  "Eq0": \() -> eqBox,
+  compare:
+    \left%4:Heap right%5:Heap ->
+      case left%4:Heap, right%5:Heap of
+        Box left0%6:Heap, Box right0%7:Heap ->
+          case compare
+            (ordRecord
+              <trivial evidence>
+              (ordRecordCons ordRecordNil <trivial evidence> (symbol "value") ordInt))
+            left0%6:Heap
+            right0%7:Heap of
+            EQ ->
+              EQ
+            ordering%8:Heap ->
+              ordering%8:Heap
+}

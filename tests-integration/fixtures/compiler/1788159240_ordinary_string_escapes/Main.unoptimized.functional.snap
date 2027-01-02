@@ -1,0 +1,8 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+@export json = "[\"ann\"]"
+
+@export escaped = "tab:\t carriage-return:\r newline:\n quotes:\"' backslash:\\ unicode:☃ null:\x000000"
+
+@export gap = "hello world"

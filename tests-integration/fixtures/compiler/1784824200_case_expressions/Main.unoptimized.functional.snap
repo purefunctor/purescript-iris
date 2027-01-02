@@ -1,0 +1,43 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+@export constructor Empty/0
+
+@export constructor One/1
+
+@export constructor Pair/2
+
+@export checked = \choice%0:Heap ->
+  case choice%0:Heap of
+    Empty ->
+      0
+    One value%1:Unboxed(Int) ->
+      value%1:Unboxed(Int)
+    Pair left%2:Unboxed(Int) _ ->
+      left%2:Unboxed(Int)
+
+@export inferred = \choice%3:Heap ->
+  case choice%3:Heap of
+    Empty ->
+      0
+    One value%4:Unboxed(Int) ->
+      value%4:Unboxed(Int)
+    Pair left%5:Unboxed(Int) _ ->
+      left%5:Unboxed(Int)
+
+@export multiple = \first%6:Heap second%7:Heap ->
+  case first%6:Heap, second%7:Heap of
+    One left%8:Unboxed(Int), One _ ->
+      left%8:Unboxed(Int)
+    Pair left%9:Unboxed(Int) _, _ ->
+      left%9:Unboxed(Int)
+    _, One right%10:Unboxed(Int) ->
+      right%10:Unboxed(Int)
+    _, _ ->
+      0
+
+@export partial = \partialDict%13:Heap ->
+  \choice%11:Heap ->
+    case choice%11:Heap of
+      One value%12:Uniform ->
+        value%12:Uniform

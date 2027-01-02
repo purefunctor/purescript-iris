@@ -1,0 +1,14 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+@export constructor Unit/0
+
+@export foreign pure
+
+@export foreign discard
+
+@export foreign use1
+
+@export foreign use2
+
+@export test = discard use1 (\$unit%0:Heap@(_) -> discard use2 (\$unit%1:Heap@(_) -> pure Unit))

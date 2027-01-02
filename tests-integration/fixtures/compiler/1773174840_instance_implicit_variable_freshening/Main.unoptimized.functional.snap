@@ -1,0 +1,8 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+@export constructor Proxy/0
+
+@export top = \dictionary%0:Heap -> dictionary%0:Heap.top
+
+@export instance topProxy = { top: Proxy }

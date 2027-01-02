@@ -1,0 +1,119 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+@export constructor Identity/1
+
+@export instance functorIdentity = {
+  map:
+    \function%0:Heap value%1:Heap ->
+      case value%1:Heap of
+        Identity field0%2:Uniform ->
+          Identity (function%0:Heap field0%2:Uniform)
+}
+
+@export constructor Const/1
+
+@export instance functorConstType = {
+  map:
+    \function%3:Heap value%4:Heap ->
+      case value%4:Heap of
+        Const field0%5:Uniform ->
+          Const field0%5:Uniform
+}
+
+@export constructor Nothing/0
+
+@export constructor Just/1
+
+@export instance functorMaybe = {
+  map:
+    \function%6:Heap value%7:Heap ->
+      case value%7:Heap of
+        Nothing ->
+          Nothing
+        Just field0%8:Uniform ->
+          Just (function%6:Heap field0%8:Uniform)
+}
+
+@export constructor Wrap/1
+
+@export instance functorWrapType = \functorFDict%9:Heap ->
+  {
+    map:
+      \function%10:Heap value%11:Heap ->
+        case value%11:Heap of
+          Wrap field0%12:Uniform ->
+            Wrap (map functorFDict%9:Heap
+              (\element%13:Uniform -> function%10:Heap element%13:Uniform)
+              field0%12:Uniform)
+  }
+
+@export constructor Compose/1
+
+@export instance functorComposeTypeType = \functorFDict%14:Heap functorGDict%15:Heap ->
+  {
+    map:
+      \function%16:Heap value%17:Heap ->
+        case value%17:Heap of
+          Compose field0%18:Uniform ->
+            Compose (map functorFDict%14:Heap
+              (\element%19:Uniform ->
+                map functorGDict%15:Heap
+                  (\element%20:Uniform -> function%16:Heap element%20:Uniform)
+                  element%19:Uniform)
+              field0%18:Uniform)
+  }
+
+@export constructor Reader/1
+
+@export instance functorReader = {
+  map:
+    \function%21:Heap value%22:Heap ->
+      case value%22:Heap of
+        Reader field0%23:Heap ->
+          Reader (\argument%24:Uniform -> function%21:Heap (field0%23:Heap argument%24:Uniform))
+}
+
+@export constructor NestedReader/1
+
+@export instance functorNestedReader = {
+  map:
+    \function%25:Heap value%26:Heap ->
+      case value%26:Heap of
+        NestedReader field0%27:Heap ->
+          NestedReader (\argument%28:Uniform ->
+            \argument1%29:Uniform ->
+              function%25:Heap (field0%27:Heap argument%28:Uniform argument1%29:Uniform))
+}
+
+@export constructor Cont/1
+
+@export instance functorCont = {
+  map:
+    \function%30:Heap value%31:Heap ->
+      case value%31:Heap of
+        Cont field0%32:Heap ->
+          Cont (\argument%33:Heap ->
+            field0%32:Heap
+              (\argument1%34:Uniform -> argument%33:Heap (function%30:Heap argument1%34:Uniform)))
+}
+
+@export constructor Record/1
+
+@export instance functorRecord = {
+  map:
+    \function%35:Heap value%36:Heap ->
+      case value%36:Heap of
+        Record field0%37:Heap ->
+          Record (field0%37:Heap { changed = function%35:Heap field0%37:Heap.changed })
+}
+
+@export constructor OpenRecord/1
+
+@export instance functorOpenRecord = {
+  map:
+    \function%38:Heap value%39:Heap ->
+      case value%39:Heap of
+        OpenRecord field0%40:Heap ->
+          OpenRecord (field0%40:Heap { changed = function%38:Heap field0%40:Heap.changed })
+}

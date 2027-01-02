@@ -1,0 +1,15 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+@export foreign delay
+
+@export test = let
+  sleep%2:Heap = delay
+in let
+  implementation%1:Heap = let
+    timeout%3:Unboxed(Int) = 42
+  in effect.bind (sleep%2:Heap timeout%3:Unboxed(Int))
+    \$unit%4:Uniform -> delay timeout%3:Unboxed(Int)
+in let
+  alias%0:Heap = implementation%1:Heap
+in alias%0:Heap

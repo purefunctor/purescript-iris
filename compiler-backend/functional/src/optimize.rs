@@ -5,13 +5,14 @@ use std::convert::Infallible;
 use std::iter;
 use std::sync::Arc;
 
+use files::FileId;
 use rustc_hash::FxHashSet;
 use smol_str::{SmolStr, format_smolstr};
 
 use crate::tree::{
-    Binding, EffExpression, EffectExpression, EffectLoop, EffectStatement, Expression,
-    ExpressionId, ExpressionKind, GlobalId, Guard, Literal, LocalId, PatternKind, RecordUpdate,
-    Storage, UnaryOperator,
+    Binding, Declaration, DeclarationKind, EffExpression, EffectExpression, EffectLoop,
+    EffectStatement, Expression, ExpressionId, ExpressionKind, GlobalId, Guard, InstanceIdentity,
+    Literal, LocalId, PatternKind, RecordUpdate, Storage, UnaryOperator,
 };
 
 pub fn inline_simple_bindings(
@@ -477,7 +478,7 @@ fn fold_negation(storage: &mut Storage, expression: ExpressionId) -> bool {
     true
 }
 
-fn folded_negation(
+pub fn folded_negation(
     storage: &Storage,
     operator: UnaryOperator,
     value: ExpressionId,
@@ -983,6 +984,25 @@ fn try_for_each_update_child<Error>(
         }
     }
     Ok(())
+}
+
+pub fn imported(id: GlobalId, current: FileId) -> Option<FileId> {
+    let file = match id {
+        GlobalId::Term(file, _)
+        | GlobalId::Instance(
+            InstanceIdentity::Declared(file, _) | InstanceIdentity::Derived(file, _),
+        ) => file,
+        GlobalId::Generated(..) => return None,
+    };
+
+    (file != current).then_some(file)
+}
+
+pub fn value_roots(declarations: &[Declaration]) -> impl Iterator<Item = ExpressionId> {
+    declarations.iter().filter_map(|declaration| match declaration.kind {
+        DeclarationKind::Value(root) => Some(root),
+        _ => None,
+    })
 }
 
 #[cfg(test)]

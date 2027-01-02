@@ -1,0 +1,24 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+@export step = \x%0:Unboxed(Int) -> double (increment x%0:Unboxed(Int))
+
+@export control = step
+
+@export aliased = \x%1:Unboxed(Int) -> again (twice x%1:Unboxed(Int))
+
+@export partial = \x%2:Unboxed(Int) -> render showInt x%2:Unboxed(Int)
+
+@export other = \x%3:Unboxed(Int) -> render showInt (step x%3:Unboxed(Int))
+
+@export third = \x%4:Unboxed(Int) -> render showInt (control x%4:Unboxed(Int))
+
+@export full = \x%5:Unboxed(Int) suffix%6:Heap -> render showInt x%5:Unboxed(Int) suffix%6:Heap
+
+@export rows = \xs%7:Heap ->
+  [render showArrayIntDict xs%7:Heap, render showArrayIntDict [1], render showArrayIntDict [2]]
+
+@export shared = \f%8:Heap c%9:Unboxed(Boolean) d%10:Unboxed(Boolean) ->
+  combine f%8:Heap c%9:Unboxed(Boolean) d%10:Unboxed(Boolean)
+
+showArrayIntDict = showArray showInt

@@ -1,0 +1,6 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+@export nestedBind = \$unit%2:Uniform@(_) ->
+  effect.bind (effect.bind (effect.pure unit) \$unit%0:Uniform -> effect.pure 42)
+    \value%1:Unboxed(Int) -> effect.pure value%1:Unboxed(Int)

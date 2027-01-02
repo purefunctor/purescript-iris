@@ -1,0 +1,17 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+@export disj = \dictionary%0:Heap -> dictionary%0:Heap.disj
+
+@export instance heytingAlgebraBoolean = {
+  disj: \left%1:Unboxed(Boolean) $boolean%2:Unboxed(Boolean)@(_) -> left%1:Unboxed(Boolean)
+}
+
+@export instance heytingAlgebraFunction = \heytingAlgebraBDict%3:Heap ->
+  {
+    disj:
+      \left%4:Heap right%6:Heap value%5:Uniform ->
+        disj heytingAlgebraBDict%3:Heap (left%4:Heap value%5:Uniform) (right%6:Heap value%5:Uniform)
+  }
+
+@export test = disj (heytingAlgebraFunction heytingAlgebraBoolean)

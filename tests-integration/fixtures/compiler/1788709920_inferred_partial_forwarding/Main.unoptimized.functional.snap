@@ -1,0 +1,14 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+@export forwarded = \partialDict%2:Heap ->
+  \first%1:Heap second%3:Heap ->
+    let
+      extract%0:Heap = \wrapped%4:Heap -> unwrap partialDict%2:Heap wrapped%4:Heap
+    in { first: extract%0:Heap first%1:Heap, second: unwrap partialDict%2:Heap second%3:Heap }
+
+@export signed = \partialDict%5:Heap -> forwarded partialDict%5:Heap
+
+@export foreign unsafePartial
+
+@export discharged = unsafePartial (\partialDict%6:Heap -> forwarded partialDict%6:Heap)

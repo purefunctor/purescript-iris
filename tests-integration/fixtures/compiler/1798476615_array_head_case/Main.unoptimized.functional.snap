@@ -1,0 +1,11 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+@export firstOrEmpty = \values%0:Heap ->
+  let
+    array%2:Heap = values%0:Heap
+  in if integer.greater_than_or_equal 0 (array.length array%2:Heap)
+    then ""
+    else let
+      x%1:Heap = array%2:Heap[0]
+    in x%1:Heap

@@ -1,0 +1,126 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+@export direct = \x%0:Unboxed(Int) y%1:Unboxed(Int) ->
+  combine combineInt x%0:Unboxed(Int) y%1:Unboxed(Int)
+
+@export applied = \x%2:Unboxed(Int) y%3:Unboxed(Int) ->
+  combineBoxIntDictCombine x%2:Unboxed(Int) y%3:Unboxed(Int)
+
+@export derived = \x%4:Unboxed(Int) y%5:Unboxed(Int) ->
+  combine combineWrapped x%4:Unboxed(Int) y%5:Unboxed(Int)
+
+@export shared = \x%6:Unboxed(Int) -> duplicate combineBoxIntDict x%6:Unboxed(Int)
+
+@export overridden = \x%7:Unboxed(Int) -> duplicate combineWrapped x%7:Unboxed(Int)
+
+@export partial = \x%8:Unboxed(Int) -> combineBoxIntDictCombine x%8:Unboxed(Int)
+
+@export staged = \combineADict%11:Heap ->
+  \x%12:Uniform y%10:Uniform ->
+    let
+      f%9:Heap = combine combineADict%11:Heap x%12:Uniform
+    in f%9:Heap y%10:Uniform
+
+@export throughPartial = \x%13:Unboxed(Int) y%14:Unboxed(Int) ->
+  staged combineBoxIntDict x%13:Unboxed(Int) y%14:Unboxed(Int)
+
+@export forwarded = \x%15:Unboxed(Int) y%16:Unboxed(Int) ->
+  combine combineCount x%15:Unboxed(Int) y%16:Unboxed(Int)
+
+@export kept = \x%17:Unboxed(Int) y%18:Unboxed(Int) ->
+  staged combineKeep x%17:Unboxed(Int) y%18:Unboxed(Int)
+
+@export withEmpty = \monoidADict%19:Heap ->
+  \x%20:Uniform ->
+    append (monoidADict%19:Heap."Semigroup0"()) x%20:Uniform (mempty monoidADict%19:Heap)
+
+@export emptyMember = \x%21:Unboxed(Int) -> withEmpty monoidCount x%21:Unboxed(Int)
+
+@export callback = \x%22:Unboxed(Int) r%23:Heap ->
+  invokeCountDictInvoke x%22:Unboxed(Int) r%23:Heap.f
+
+@export selected = \x%24:Unboxed(Int) r%25:Heap ->
+  invokeCountDictInvoke x%24:Unboxed(Int) ((\section333%26:Heap -> section333%26:Heap.f) r%25:Heap)
+
+@export select = \dictionary%27:Heap -> dictionary%27:Heap.select
+
+@export instance selectHandler = { select: \r%28:Heap -> r%28:Heap.f }
+
+@export fromMember = \x%29:Unboxed(Int) r%30:Heap ->
+  invokeCountDictInvoke x%29:Unboxed(Int) (select selectHandler r%30:Heap)
+
+@export method = \r%31:Heap -> r%31:Heap.has "a"
+
+@export immediate = \r%33:Heap -> (\h%32:Heap -> h%32:Heap "a") r%33:Heap.has
+
+@export composed = \r%34:Heap f%35:Heap x%38:Heap ->
+  (let
+    composeOuter%36:Heap = r%34:Heap.has
+  in \composeArgument%37:Uniform -> composeOuter%36:Heap (f%35:Heap composeArgument%37:Uniform))
+    x%38:Heap
+
+@export nested = \r%41:Heap -> (\x%39:Heap -> (\h%40:Heap -> h%40:Heap x%39:Heap) r%41:Heap.has) "a"
+
+@export chosen = \r%43:Heap s%42:Heap -> (if false then s%42:Heap.has else r%43:Heap.has) "a"
+
+@export unwrapped = \store%46:Heap key%45:Heap ->
+  let
+    has%44:Heap = case store%46:Heap of
+      s%47:Heap ->
+        s%47:Heap.has
+  in has%44:Heap key%45:Heap
+
+@export matched = \store%49:Heap key%50:Heap ->
+  (let
+    s%48:Heap = store%49:Heap
+  in s%48:Heap.has)
+    key%50:Heap
+
+@export flipped = \r%51:Heap -> flip r%51:Heap.f 1 2
+
+@export uncurried = \r%52:Heap -> uncurry r%52:Heap.f (Tuple 1 2)
+
+@export run = \f%53:Heap s%54:Unboxed(Int) -> f%53:Heap s%54:Unboxed(Int)
+
+@export chain = \m%57:Heap k%56:Heap ->
+  \s%55:Unboxed(Int) -> run (k%56:Heap (run m%57:Heap s%55:Unboxed(Int))) s%55:Unboxed(Int)
+
+@export instance functorReader = {
+  map: \f%59:Heap g%60:Heap -> \s%58:Unboxed(Int) -> f%59:Heap (g%60:Heap s%58:Unboxed(Int))
+}
+
+@export next = \dictionary%61:Heap -> dictionary%61:Heap.next
+
+@export instance chainReader = {
+  next:
+    \g%64:Heap k%63:Heap ->
+      \s%62:Unboxed(Int) ->
+        case k%63:Heap (g%64:Heap s%62:Unboxed(Int)) of
+          h%65:Heap ->
+            h%65:Heap s%62:Unboxed(Int)
+}
+
+@export repeated = \r%66:Heap n%70:Unboxed(Int) ->
+  run
+    (next chainReader (functorReaderDictMap r%66:Heap.f (\s%67:Unboxed(Int) -> s%67:Unboxed(Int)))
+      (\a%68:Unboxed(Int) ->
+        functorReaderDictMap r%66:Heap.f (\$int%69:Unboxed(Int)@(_) -> a%68:Unboxed(Int))))
+    n%70:Unboxed(Int)
+
+@export throughEither = \r%71:Heap t%73:Heap b%72:Unboxed(Boolean) ->
+  either (const false)
+    (let
+      composeOuter%74:Heap = r%71:Heap.has
+      composeInner%75:Heap = if b%72:Unboxed(Boolean) then t%73:Heap else identity categoryFn
+    in \composeArgument%76:Uniform ->
+      composeOuter%74:Heap (composeInner%75:Heap composeArgument%76:Uniform))
+    (Right 3)
+
+combineBoxIntDict = combineBox semiringInt
+
+invokeCountDictInvoke = invoke invokeCount
+
+functorReaderDictMap = map functorReader
+
+combineBoxIntDictCombine = combine combineBoxIntDict

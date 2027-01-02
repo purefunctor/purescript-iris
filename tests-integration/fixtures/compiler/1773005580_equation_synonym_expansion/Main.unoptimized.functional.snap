@@ -1,0 +1,6 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+@export foreign unsafeCoerce
+
+@export test = \a%0:Heap -> unsafeCoerce a%0:Heap

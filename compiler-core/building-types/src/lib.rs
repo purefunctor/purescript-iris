@@ -31,7 +31,9 @@ pub enum QueryKey {
     Documented(FileId),
     FunctionalCore,
     Functional(FileId),
+    Optimized(FileId),
     JavaScript(FileId),
+    UnoptimizedJavaScript(FileId),
     SourceMap(FileId),
 }
 

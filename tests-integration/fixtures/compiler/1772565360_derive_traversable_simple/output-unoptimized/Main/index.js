@@ -1,0 +1,237 @@
+import * as $runtime from "../runtime.js";
+import * as Control_Applicative from "../Control.Applicative/index.js";
+import * as Data_Functor from "../Data.Functor/index.js";
+import * as Data_Monoid from "../Data.Monoid/index.js";
+import * as Data_Traversable from "../Data.Traversable/index.js";
+export const Identity = ($value0) => ({
+  tag: "Identity",
+  _1: $value0
+});
+export const Nothing = "Nothing";
+export const Just = ($value0) => ({
+  tag: "Just",
+  _1: $value0
+});
+export const Const = ($value0) => ({
+  tag: "Const",
+  _1: $value0
+});
+export const functorIdentity = /* @__PURE__ */ (() => {
+  return { map: ($function) => {
+    return (value) => {
+      if (value.tag === "Identity") {
+        return {
+          tag: "Identity",
+          _1: $function(value._1)
+        };
+      }
+      throw $runtime.patternFailure();
+    };
+  } };
+})();
+export const foldableIdentity = /* @__PURE__ */ (() => {
+  return {
+    foldr: ($function) => {
+      return (accumulator) => {
+        return (value) => {
+          if (value.tag === "Identity") {
+            return $function(value._1)(accumulator);
+          }
+          throw $runtime.patternFailure();
+        };
+      };
+    },
+    foldl: ($function$1) => {
+      return (accumulator$1) => {
+        return (value$1) => {
+          if (value$1.tag === "Identity") {
+            return $function$1(accumulator$1)(value$1._1);
+          }
+          throw $runtime.patternFailure();
+        };
+      };
+    },
+    foldMap: (monoidMDict) => {
+      return ($function$2) => {
+        return (value$2) => {
+          if (value$2.tag === "Identity") {
+            return $function$2(value$2._1);
+          }
+          throw $runtime.patternFailure();
+        };
+      };
+    }
+  };
+})();
+export const traversableIdentity = /* @__PURE__ */ (() => {
+  return {
+    Functor0: () => functorIdentity,
+    Foldable1: () => foldableIdentity,
+    traverse: (applicativeMDict) => {
+      return ($function) => {
+        return (value) => {
+          if (value.tag === "Identity") {
+            return Data_Functor.map(applicativeMDict.Apply0().Functor0())((field0Result) => ({
+              tag: "Identity",
+              _1: field0Result
+            }))($function(value._1));
+          }
+          throw $runtime.patternFailure();
+        };
+      };
+    },
+    sequence: (applicativeMDict$1) => (value$1) => Data_Traversable.traverse(traversableIdentity)(applicativeMDict$1)((effect0) => effect0)(value$1)
+  };
+})();
+export const functorMaybe = /* @__PURE__ */ (() => {
+  return { map: ($function) => {
+    return (value) => {
+      if (value === "Nothing") {
+        return "Nothing";
+      }
+      if (value.tag === "Just") {
+        return {
+          tag: "Just",
+          _1: $function(value._1)
+        };
+      }
+      throw $runtime.patternFailure();
+    };
+  } };
+})();
+export const foldableMaybe = /* @__PURE__ */ (() => {
+  return {
+    foldr: ($function) => {
+      return (accumulator) => {
+        return (value) => {
+          if (value === "Nothing") {
+            return accumulator;
+          }
+          if (value.tag === "Just") {
+            return $function(value._1)(accumulator);
+          }
+          throw $runtime.patternFailure();
+        };
+      };
+    },
+    foldl: ($function$1) => {
+      return (accumulator$1) => {
+        return (value$1) => {
+          if (value$1 === "Nothing") {
+            return accumulator$1;
+          }
+          if (value$1.tag === "Just") {
+            return $function$1(accumulator$1)(value$1._1);
+          }
+          throw $runtime.patternFailure();
+        };
+      };
+    },
+    foldMap: (monoidMDict) => {
+      return ($function$2) => {
+        return (value$2) => {
+          if (value$2 === "Nothing") {
+            return Data_Monoid.mempty(monoidMDict);
+          }
+          if (value$2.tag === "Just") {
+            return $function$2(value$2._1);
+          }
+          throw $runtime.patternFailure();
+        };
+      };
+    }
+  };
+})();
+export const traversableMaybe = /* @__PURE__ */ (() => {
+  return {
+    Functor0: () => functorMaybe,
+    Foldable1: () => foldableMaybe,
+    traverse: (applicativeMDict) => {
+      return ($function) => {
+        return (value) => {
+          if (value === "Nothing") {
+            return Control_Applicative.pure(applicativeMDict)("Nothing");
+          }
+          if (value.tag === "Just") {
+            return Data_Functor.map(applicativeMDict.Apply0().Functor0())((field0Result) => ({
+              tag: "Just",
+              _1: field0Result
+            }))($function(value._1));
+          }
+          throw $runtime.patternFailure();
+        };
+      };
+    },
+    sequence: (applicativeMDict$1) => (value$1) => Data_Traversable.traverse(traversableMaybe)(applicativeMDict$1)((effect0) => effect0)(value$1)
+  };
+})();
+export const functorConstType = /* @__PURE__ */ (() => {
+  return { map: ($function) => {
+    return (value) => {
+      if (value.tag === "Const") {
+        return {
+          tag: "Const",
+          _1: value._1
+        };
+      }
+      throw $runtime.patternFailure();
+    };
+  } };
+})();
+export const foldableConstType = /* @__PURE__ */ (() => {
+  return {
+    foldr: ($function) => {
+      return (accumulator) => {
+        return (value) => {
+          if (value.tag === "Const") {
+            const { _1: field0 } = value;
+            return accumulator;
+          }
+          throw $runtime.patternFailure();
+        };
+      };
+    },
+    foldl: ($function$1) => {
+      return (accumulator$1) => {
+        return (value$1) => {
+          if (value$1.tag === "Const") {
+            const { _1: field0$1 } = value$1;
+            return accumulator$1;
+          }
+          throw $runtime.patternFailure();
+        };
+      };
+    },
+    foldMap: (monoidMDict) => {
+      return ($function$2) => {
+        return (value$2) => {
+          if (value$2.tag === "Const") {
+            const { _1: field0$2 } = value$2;
+            return Data_Monoid.mempty(monoidMDict);
+          }
+          throw $runtime.patternFailure();
+        };
+      };
+    }
+  };
+})();
+export const traversableConstType = /* @__PURE__ */ (() => {
+  return {
+    Functor0: () => functorConstType,
+    Foldable1: () => foldableConstType,
+    traverse: (applicativeMDict) => {
+      return ($function) => {
+        return (value) => {
+          if (value.tag === "Const") {
+            return Control_Applicative.pure(applicativeMDict)({
+              tag: "Const",
+              _1: value._1
+            });
+          }
+          throw $runtime.patternFailure();
+        };
+      };
+    },
+    sequence: (applicativeMDict$1) => (value$1) => Data_Traversable.traverse(traversableConstType)(applicativeMDict$1)((effect0) => effect0)(value$1)
+  };
+})();

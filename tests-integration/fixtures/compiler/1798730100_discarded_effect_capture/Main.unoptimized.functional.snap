@@ -1,0 +1,8 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+@export capture = \f%4:Heap n%3:Unboxed(Int) ->
+  let
+    x%1:Unboxed(Int) = map functorFn f%4:Heap f%4:Heap n%3:Unboxed(Int)
+  in effect.bind (effect.pure (\$argument0%0:Uniform@(_) -> x%1:Unboxed(Int)))
+    \$function%2:Heap -> effect.pure n%3:Unboxed(Int)

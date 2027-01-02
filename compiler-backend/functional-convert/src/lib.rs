@@ -1,36 +1,37 @@
 //! Conversion from the checked semantic tree into the owned functional tree.
 
 mod application;
-mod arity;
+mod builder;
 mod declaration;
 mod eff;
 mod eff_operands;
 mod error;
 mod evidence;
 mod expression;
-mod inline;
 mod known;
-mod normalize;
 mod representation;
 mod stylex;
 
 use std::cell::RefCell;
 use std::sync::Arc;
 
+pub use application::{
+    BINARY_FUNCTIONS, BINARY_INSTANCE_MEMBERS, EQ_INSTANCES, ORD_FUNCTIONS, ORD_INSTANCES,
+    negated_comparison,
+};
+pub use builder::Builder;
 pub use error::{ModuleError, ModuleResult, UnsupportedState};
-pub use known::FunctionalCore;
+pub use known::{FunctionalCore, KnownInstance, KnownTerm};
 
 use building_types::{QueryError, QueryResult};
 use checking::evidence::{EvidenceBinderId, InstanceCandidateOrigin};
 use checking::tree as checking_tree;
 use files::FileId;
-use foreign_types::ForeignBinding;
-use functional::optimize::inline_simple_bindings;
+use functional::optimize::{ExpressionReachability, imported, inline_simple_bindings, value_roots};
 use functional::tree::{
-    Declaration, DeclarationKind, Expression, ExpressionId, ExpressionKind, Field, FieldIdentity,
-    GeneratedGlobalId, Global, GlobalId, IndirectModuleExports, InstanceIdentity, LocalId, Module,
-    ModuleDependency, ModuleSurface, Origin, Parameter, Pattern, PatternId, PatternKind,
-    RecursiveGroupId, Representation, Storage, SuperclassIdentity,
+    Declaration, ExpressionId, ExpressionKind, Field, FieldIdentity, Global, GlobalId,
+    IndirectModuleExports, InstanceIdentity, Literal, Module, ModuleDependency, ModuleSurface,
+    Origin, Parameter, RecursiveGroupId, Representation, Storage, SuperclassIdentity,
 };
 use indexing::{
     ImportId, ImportKind, IndexedTermItemKind, IndexedTypeItemKind, OrderedTermItemId, TermItemId,
@@ -43,16 +44,10 @@ use thiserror::Error;
 use crate::declaration::{derive_declaration, instance_declaration, term_declaration};
 use crate::evidence::{EvidenceHoisting, EvidenceKeys, EvidenceScope};
 
-pub trait ExternalQueries: checking::ExternalQueries<FunctionalCore = Arc<FunctionalCore>> {
-    fn functional(&self, file_id: FileId) -> QueryResult<ModuleResult<Arc<Module>>>;
-
-    fn foreign_binding(&self, file_id: FileId, name: &str) -> QueryResult<ForeignBinding>;
-}
-
-type ConversionResult<T> = Result<T, ConversionError>;
+pub type ConversionResult<T> = Result<T, ConversionError>;
 
 #[derive(Debug, Error)]
-enum ConversionError {
+pub enum ConversionError {
     #[error(transparent)]
     Query(#[from] QueryError),
     #[error(transparent)]
@@ -73,29 +68,34 @@ struct Dependency {
     indexed: Option<Arc<indexing::IndexedModule>>,
 }
 
-pub fn convert_module<Q>(queries: &Q, file_id: FileId) -> QueryResult<ModuleResult<Module>>
-where
-    Q: ExternalQueries,
-{
-    if checking::has_frontend_errors(queries, file_id)? {
-        return Ok(Err(ModuleError::SourceErrors { file_id }));
-    }
+#[derive(Debug, PartialEq, Eq)]
+pub struct Functional {
+    pub module: Arc<Module>,
+    pub dictionaries: FxHashMap<GlobalId, ExpressionId>,
+    pub imports: FxHashMap<FileId, ImportId>,
+    pub next_local: u32,
+    pub next_generated_global: u32,
+}
 
-    match convert_module_inner(queries, file_id) {
-        Ok(module) => Ok(Ok(module)),
+pub fn module_result<T>(converted: ConversionResult<T>) -> QueryResult<ModuleResult<T>> {
+    match converted {
+        Ok(value) => Ok(Ok(value)),
         Err(ConversionError::Query(error)) => Err(error),
         Err(ConversionError::Module(error)) => Ok(Err(error)),
     }
 }
 
-fn convert_module_inner<Q>(queries: &Q, file_id: FileId) -> ConversionResult<Module>
+pub fn convert_module<Q>(queries: &Q, file_id: FileId) -> QueryResult<ModuleResult<Functional>>
 where
-    Q: ExternalQueries,
+    Q: checking::ExternalQueries<FunctionalCore = Arc<FunctionalCore>>,
 {
-    let functional_core = queries.functional_core()?;
+    if checking::has_frontend_errors(queries, file_id)? {
+        return Ok(Err(ModuleError::SourceErrors { file_id }));
+    }
+
     let checked = queries.checked(file_id)?;
-    let context = Context::new(queries, file_id, functional_core, &checked)?;
-    convert(context)
+    let context = Context::new(queries, file_id, queries.functional_core()?, &checked);
+    module_result(context.and_then(convert))
 }
 
 struct Context<'c, Q> {
@@ -117,16 +117,13 @@ struct Context<'c, Q> {
     referenced_stylex_modules: FxHashSet<FileId>,
 
     parameters: FxHashMap<BindingSource, Parameter>,
-    next_local: u32,
-    next_generated_global: u32,
     evidence_keys: EvidenceKeys,
     evidence_scopes: Vec<EvidenceScope>,
     evidence_hoisting: EvidenceHoisting,
     instance_names: RefCell<checking_tree::pretty::InstanceNames>,
 
     expression_steps: Vec<(Option<Origin>, expression::Step<'c>)>,
-    origin: Option<Origin>,
-    storage: Storage,
+    builder: Builder,
 }
 
 impl<'c, Q> Context<'c, Q>
@@ -146,32 +143,9 @@ where
         )?;
         let indexed = queries.indexed(file_id)?;
         let lowered = queries.lowered(file_id)?;
-        let grouped = queries.grouped(file_id)?;
         let checked_core = queries.checked_core()?;
 
-        let mut recursive_groups = FxHashMap::default();
-        for (position, group) in grouped.term_scc.iter().enumerate() {
-            if !group.is_recursive() {
-                continue;
-            }
-            let group_id = RecursiveGroupId(position as u32);
-            for &term_id in group.as_slice() {
-                recursive_groups.insert(term_id, group_id);
-            }
-        }
-
-        let mut record_pun_names = FxHashMap::default();
-        for (_, binder) in lowered.tree.iter_binder() {
-            let lowering::BinderKind::Record { record } = binder else { continue };
-            for field in record.iter() {
-                let lowering::BinderRecordItem::RecordPun { id, name: Some(name) } = field else {
-                    continue;
-                };
-                record_pun_names.insert(*id, SmolStr::clone(name));
-            }
-        }
-
-        Ok(Context {
+        let mut context = Context {
             queries,
             file_id,
             module_name,
@@ -180,31 +154,56 @@ where
             checked_core,
             functional_core,
             checked,
-            recursive_groups,
-            record_pun_names,
+            recursive_groups: FxHashMap::default(),
+            record_pun_names: FxHashMap::default(),
             dependencies: FxHashMap::default(),
             runtime_references: FxHashSet::default(),
             indexed_dependencies: RefCell::default(),
             referenced_stylex_modules: FxHashSet::default(),
 
             parameters: FxHashMap::default(),
-            next_local: 0,
-            next_generated_global: 0,
             evidence_keys: EvidenceKeys::default(),
             evidence_scopes: Vec::new(),
             evidence_hoisting: EvidenceHoisting::default(),
             instance_names: RefCell::new(checking_tree::pretty::InstanceNames::default()),
 
             expression_steps: Vec::new(),
-            origin: None,
-            storage: Storage::default(),
-        })
+            builder: Builder {
+                file_id,
+                next_local: 0,
+                next_generated_global: 0,
+                origin: None,
+                storage: Storage::default(),
+            },
+        };
+
+        let grouped = queries.grouped(file_id)?;
+        for (position, group) in grouped.term_scc.iter().enumerate() {
+            if !group.is_recursive() {
+                continue;
+            }
+            let group_id = RecursiveGroupId(position as u32);
+            for &term_id in group.as_slice() {
+                context.recursive_groups.insert(term_id, group_id);
+            }
+        }
+
+        for (_, binder) in context.lowered.tree.iter_binder() {
+            let lowering::BinderKind::Record { record } = binder else { continue };
+            for field in record.iter() {
+                if let lowering::BinderRecordItem::RecordPun { id, name: Some(name) } = field {
+                    context.record_pun_names.insert(*id, SmolStr::clone(name));
+                }
+            }
+        }
+
+        Ok(context)
     }
 }
 
-fn convert<Q>(mut context: Context<'_, Q>) -> ConversionResult<Module>
+fn convert<Q>(mut context: Context<'_, Q>) -> ConversionResult<Functional>
 where
-    Q: ExternalQueries,
+    Q: checking::ExternalQueries,
 {
     let exported = context.queries.exported(context.file_id)?;
     let RuntimeExports { local, surface } = runtime_exports(&mut context, &exported)?;
@@ -228,37 +227,39 @@ where
 
     validate_runtime_exports(&context, &declarations, &surface)?;
 
-    let source = context.queries.content(context.file_id)?;
-    let directives = inline::directives(&source, &context.module_name, &declarations);
-    let closures = inline::inline_imports(&mut context, &mut declarations, &directives)?;
+    let mut reachability = ExpressionReachability::default();
+    let mut signed_literals = Vec::new();
+    for root in value_roots(&declarations) {
+        let mut needs_sign = false;
+        reachability.visit(&context.builder.storage, [root], |kind| match kind {
+            ExpressionKind::Global { global } | ExpressionKind::Constructor { global }
+                if imported(global.id, context.file_id).is_some() =>
+            {
+                context.runtime_references.insert(global.id);
+            }
+            ExpressionKind::Literal { literal: Literal::Integer(value) } => {
+                needs_sign |= *value == -i64::from(i32::MIN);
+            }
+            _ => {}
+        });
+        if needs_sign {
+            signed_literals.push(root);
+        }
+    }
+
+    if !signed_literals.is_empty() {
+        let recursive =
+            context.recursive_groups.keys().map(|&id| GlobalId::Term(context.file_id, id));
+        inline_simple_bindings(&mut context.builder.storage, signed_literals, &recursive.collect());
+    }
+
+    let dictionaries = context.hoist_closed_evidence(&mut declarations)?;
     context.lower_eff_programs(&declarations)?;
 
-    let recursive_globals = declarations
-        .iter()
-        .filter_map(|declaration| declaration.recursive_group.map(|_| declaration.global.id));
-    let recursive_globals = recursive_globals.collect::<FxHashSet<_>>();
-    let roots = declarations.iter().filter_map(|declaration| match declaration.kind {
-        DeclarationKind::Value(expression) => Some(expression),
-        DeclarationKind::Constructor { .. } | DeclarationKind::Foreign { .. } => None,
-    });
-    inline_simple_bindings(&mut context.storage, roots, &recursive_globals);
-
-    // StyleX consumes the emitted expressions, including literals substituted for local bindings.
     let stylex_theme_imports = context.validate_stylex_uses(&declarations)?;
     let runtime_imports = context.runtime_references.difference(&stylex_theme_imports);
-    let runtime_imports = runtime_imports.filter_map(|&id| inline::imported(id, context.file_id));
+    let runtime_imports = runtime_imports.filter_map(|&id| imported(id, context.file_id));
     let runtime_imports = runtime_imports.collect::<FxHashSet<_>>();
-
-    let foreign_references =
-        normalize::declarations(&mut context, &declarations, &directives, &closures)?;
-    let inline = inline::closed_workers(&mut context, &mut declarations, &directives.exports)?;
-    arity::optimize(
-        &mut context.storage,
-        &mut declarations,
-        &directives.local,
-        &foreign_references,
-        &closures,
-    );
 
     let resolved = context.queries.resolved(context.file_id)?;
     let import_statements = import_statements(&context, &resolved)?;
@@ -285,16 +286,22 @@ where
         dependencies: dependencies.into(),
         surface,
         declarations: declarations.into(),
-        inline,
-        directives: directives.exports,
-        method_directives: directives.methods,
-        foreign_references,
+        inline: FxHashMap::default(),
+        directives: FxHashMap::default(),
+        method_directives: Vec::new(),
+        foreign_references: FxHashSet::default(),
         stylex_theme_imports,
         stylex_import,
-        storage: context.storage,
+        storage: context.builder.storage,
     };
 
-    Ok(inline::summarize_exports(module, &context.functional_core))
+    Ok(Functional {
+        module: Arc::new(module),
+        dictionaries,
+        imports: import_statements,
+        next_local: context.builder.next_local,
+        next_generated_global: context.builder.next_generated_global,
+    })
 }
 
 fn import_statements(
@@ -590,86 +597,9 @@ where
         }
 
         let (name, representation) = describe(self)?;
-        let parameter = self.fresh_parameter(name, representation)?;
+        let parameter = self.builder.fresh_parameter(name, representation)?;
         self.parameters.insert(source, parameter.clone());
         Ok(parameter)
-    }
-
-    fn fresh_parameter(
-        &mut self,
-        name: SmolStr,
-        representation: Representation,
-    ) -> ConversionResult<Parameter> {
-        let id = LocalId(self.next_local);
-        self.next_local = self
-            .next_local
-            .checked_add(1)
-            .ok_or_else(|| self.unsupported(UnsupportedState::LocalIdentityOverflow))?;
-        Ok(Parameter { id, name, representation })
-    }
-
-    fn fresh_generated_global(&mut self, item_name: SmolStr) -> ConversionResult<Global> {
-        let id = GeneratedGlobalId(self.next_generated_global);
-        self.next_generated_global = self
-            .next_generated_global
-            .checked_add(1)
-            .ok_or_else(|| self.unsupported(UnsupportedState::GeneratedGlobalIdentityOverflow))?;
-        Ok(Global { id: GlobalId::Generated(self.file_id, id), item_name })
-    }
-
-    fn fresh_specialization(
-        &mut self,
-        prefix: &str,
-        file: FileId,
-        name: &str,
-    ) -> ConversionResult<Global> {
-        let module = self.source_module_name(file)?.replace('.', "_");
-        let index = self.next_generated_global;
-        self.fresh_generated_global(format_smolstr!("${prefix}_{module}_{name}_{index}"))
-    }
-
-    fn parameter_abstraction(
-        &mut self,
-        parameters: impl IntoIterator<Item = Parameter>,
-        body: ExpressionId,
-    ) -> ExpressionId {
-        let patterns =
-            parameters.into_iter().map(|parameter| self.pattern(PatternKind::Variable(parameter)));
-        let patterns = patterns.collect_vec();
-        self.abstraction(patterns, body)
-    }
-
-    fn evidence_abstraction(
-        &mut self,
-        parameters: impl IntoIterator<Item = Parameter>,
-        body: ExpressionId,
-    ) -> ExpressionId {
-        let patterns =
-            parameters.into_iter().map(|parameter| self.pattern(PatternKind::Variable(parameter)));
-        let patterns = patterns.collect_vec();
-        self.abstraction_with_implicit(patterns, body, true)
-    }
-
-    fn abstraction(&mut self, parameters: Vec<PatternId>, body: ExpressionId) -> ExpressionId {
-        self.abstraction_with_implicit(parameters, body, false)
-    }
-
-    fn abstraction_with_implicit(
-        &mut self,
-        parameters: Vec<PatternId>,
-        body: ExpressionId,
-        implicit: bool,
-    ) -> ExpressionId {
-        if parameters.is_empty() {
-            body
-        } else {
-            let parameters = parameters.into();
-            self.expression(ExpressionKind::Abstraction { parameters, body, implicit })
-        }
-    }
-
-    fn expression(&mut self, kind: ExpressionKind) -> ExpressionId {
-        self.storage.allocate_expression(Expression { kind, origin: self.origin })
     }
 
     fn with_origin<T>(
@@ -680,18 +610,10 @@ where
         let Some(origin) = origin else {
             return convert(self);
         };
-        let enclosing = self.origin.replace(origin);
+        let enclosing = self.builder.origin.replace(origin);
         let converted = convert(self);
-        self.origin = enclosing;
+        self.builder.origin = enclosing;
         converted
-    }
-
-    fn pattern(&mut self, kind: PatternKind) -> PatternId {
-        self.storage.allocate_pattern(Pattern { kind, origin: self.origin })
-    }
-
-    fn label_field(&self, label: SmolStr) -> Field {
-        Field { identity: FieldIdentity::Label(SmolStr::clone(&label)), name: label }
     }
 
     fn member_field(&self, (file_id, term_id): (FileId, TermItemId)) -> QueryResult<Field> {
@@ -907,7 +829,7 @@ where
         if file_id == self.file_id || self.dependencies.contains_key(&file_id) {
             return Ok(());
         }
-        if self.module_is_virtual(file_id) {
+        if self.functional_core.module_is_virtual(file_id) {
             self.referenced_stylex_modules.insert(file_id);
             return Ok(());
         }

@@ -16,7 +16,7 @@ toolchain versions are set in `flake.nix`.
 Amp orbs use `.agents/setup` to build the development shell and export it to every
 shell in the orb. The TLA+ model checks in `.agents/scripts/tlc.sh` use the separate
 `verification` shell, which provides Java. The `nbe` shell adds Lean to the
-development tools. Run `nix develop .#nbe --command bash compiler-backend/functional-convert/verification/check.sh`
+development tools. Run `nix develop .#nbe --command bash compiler-backend/functional-optimize/verification/check.sh`
 to check the normalization proofs and compare the generated programs with Iris.
 
 Before pushing a branch, run `just format` and `just licenses`, then squash any
@@ -57,23 +57,32 @@ Compiler fixtures live in `tests-integration/fixtures/compiler/` and enter throu
 | `Main.checking.snap` | Checked types, kinds, and declaration metadata, without diagnostics |
 | `Main.diagnostics.snap` | Parser, checking, foreign, and backend diagnostics for all fixture-owned modules, with stable fixture-relative paths |
 | `Main.semantic.snap` | Checked semantic trees, including recovery |
-| `Main.functional.snap` | A successful functional tree or an explicit rejection |
+| `Main.unoptimized.functional.snap` | The functional tree after conversion, or an explicit rejection |
+| `Main.functional.snap` | The optimized functional tree, or an explicit rejection |
 
 Each fixture runs all these reports; diagnostics do not skip later stages, which
 also exercise compiler recovery.
 
-Compiler fixtures compile their reachable dependency closure with the current
-Iris. Only reachable fixture-owned generated JavaScript and adjacent FFI
-are kept in `output/`; registry output and `runtime.js` are not goldens.
+Compiler fixtures compile their reachable dependencies with and without functional
+optimization. `output/` holds optimized JavaScript and `output-unoptimized/` holds
+the baseline. Both keep only fixture-owned modules and adjacent FFI. Registry
+output and `runtime.js` are not goldens.
 
 An optional `verify.mjs` is staged beside a fresh temporary `output/` containing
 the complete generated program. Use imports such as `./output/Main/index.js` and
 Node built-ins. The runner supplies ESM configuration; fixtures do not need a
 `package.json`. Node runs the script directly and as minified ESM bundles built
-by Rolldown and esbuild. All three runs must pass and print the same output
-before `just t compiler` writes new goldens. Native fixtures also compare their
-output with all three runs, preserving JavaScript identifiers in the bundles
-because runtime error messages can include them.
+by Rolldown and esbuild. All six runs must pass and print the same output
+before `just t compiler` writes new goldens. Unoptimized scripts run in a Node
+worker with a larger stack for deeply recursive inputs. They receive
+`--unoptimized` so tests can distinguish optimization-specific checks such as
+closure sharing from behavior that both modes must preserve.
+
+Native fixtures compare each executable with the three JavaScript runs for its
+mode and compare stdout across modes. The bundles preserve JavaScript identifiers
+because runtime error messages can include them. `Main.native.snap` and
+`Main.unoptimized.native.snap` record each program, stdout and allocation statistics
+or the expected rejection.
 
 Use real package modules rather than local library stand-ins. Tests that must
 deliberately replace a compiler-known module can declare the module and its reason

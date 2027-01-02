@@ -1,0 +1,30 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+@export instance showLabel = {
+  show: \n%0:Unboxed(Int) -> string.append "#" (showIntDictShow n%0:Unboxed(Int))
+}
+
+@export rendered = [showIntDictShow 42,
+  showNumberDictShow 42.0,
+  showNumberDictShow 1.25,
+  show showChar 'π',
+  showStringDictShow "hi",
+  showStringDictShow "\x0000013",
+  show (showArray showString) ["one", "two"],
+  show (showArray showLabel) [7, 8],
+  opaque]
+
+@export dynamic = \read%1:Heap -> show (showArray showInt) [read%1:Heap 3, 2, read%1:Heap 5]
+
+@export discard = \read%2:Heap ->
+  showIntDictShow
+    (let
+      _ = read%2:Heap 9
+    in 4)
+
+showIntDictShow = show showInt
+
+showNumberDictShow = show showNumber
+
+showStringDictShow = show showString

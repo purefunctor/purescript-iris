@@ -1,0 +1,17 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+@export closed = let
+  pair%0:Uniform = \showADict%1:Heap showBDict%3:Heap ->
+    \a%2:Uniform b%4:Uniform ->
+      string.append (show showADict%1:Heap a%2:Uniform) (show showBDict%3:Heap b%4:Uniform)
+in pair%0:Uniform showInt (showArray showBoolean) 1 [true]
+
+@export open = \showADict%5:Heap ->
+  \value%7:Uniform ->
+    let
+      pair%6:Uniform = \showBDict%8:Heap showCDict%10:Heap ->
+        \b%9:Uniform c%11:Uniform ->
+          string.append (show showBDict%8:Heap b%9:Uniform) (string.append (show showCDict%10:Heap
+            c%11:Uniform) (show showBDict%8:Heap b%9:Uniform))
+    in pair%6:Uniform (showArray showADict%5:Heap) showBoolean [value%7:Uniform] true

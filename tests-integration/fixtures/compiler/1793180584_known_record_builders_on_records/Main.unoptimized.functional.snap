@@ -1,0 +1,31 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+@export withZ = \value%0:Unboxed(Int) point%1:Heap ->
+  build (insert <trivial evidence> <trivial evidence> (symbol "z") Proxy value%0:Unboxed(Int))
+    point%1:Heap
+
+@export shifted = \point%4:Heap ->
+  build
+    (composeFlipped semigroupoidBuilder
+      (modify <trivial evidence> <trivial evidence> (symbol "x") Proxy
+        (\section91%2:Unboxed(Int) -> integer.add section91%2:Unboxed(Int) 1))
+      (modify <trivial evidence> <trivial evidence> (symbol "y") Proxy
+        (\section109%3:Unboxed(Int) -> integer.multiply section109%3:Unboxed(Int) 2)))
+    point%4:Heap
+
+@export insertedThenModified = \point%6:Heap ->
+  build
+    (composeFlipped semigroupoidBuilder
+      (insert <trivial evidence> <trivial evidence> (symbol "z") Proxy 5)
+      (modify <trivial evidence> <trivial evidence> (symbol "z") Proxy
+        (\section160%5:Unboxed(Int) -> integer.add section160%5:Unboxed(Int) 1)))
+    point%6:Heap
+
+@export mergedOnto = \point%7:Heap ->
+  build (merge <trivial evidence> <trivial evidence> { y: 20, z: 30 }) point%7:Heap
+
+@export withoutY = \point%8:Heap ->
+  build (delete (symbol "y") <trivial evidence> <trivial evidence> Proxy) point%8:Heap
+
+@export unknownBuilder = \builder%9:Heap point%10:Heap -> build builder%9:Heap point%10:Heap

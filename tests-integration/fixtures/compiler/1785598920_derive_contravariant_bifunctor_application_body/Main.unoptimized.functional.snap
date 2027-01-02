@@ -1,0 +1,26 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+@export constructor Pair/2
+
+@export instance bifunctorPair = {
+  bimap:
+    \firstFunction%0:Heap secondFunction%1:Heap value%2:Heap ->
+      case value%2:Heap of
+        Pair field0%3:Uniform field1%4:Uniform ->
+          Pair (firstFunction%0:Heap field0%3:Uniform) (secondFunction%1:Heap field1%4:Uniform)
+}
+
+@export constructor Nested/1
+
+@export instance contravariantNested = {
+  cmap:
+    \function%5:Heap value%6:Heap ->
+      case value%6:Heap of
+        Nested field0%7:Heap ->
+          Nested (bimap bifunctorPair
+            (\element%8:Heap ->
+              \argument%9:Uniform -> element%8:Heap (function%5:Heap argument%9:Uniform))
+            (\unchanged%10:Heap -> unchanged%10:Heap)
+            field0%7:Heap)
+}

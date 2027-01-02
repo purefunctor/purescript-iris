@@ -1,0 +1,28 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+@export constructor Empty/0
+
+@export constructor One/1
+
+@export constructor Pair/2
+
+@export guarded = \condition%2:Unboxed(Boolean) choice%0:Heap ->
+  case choice%0:Heap of
+    One nested%1:Heap ->
+      | condition%2:Unboxed(Boolean), One value%3:Unboxed(Int) <- nested%1:Heap ->
+        value%3:Unboxed(Int)
+    Pair left%4:Heap right%5:Heap ->
+      | One value%6:Unboxed(Int) <- left%4:Heap -> value%6:Unboxed(Int)
+      | One value%7:Unboxed(Int) <- right%5:Heap -> value%7:Unboxed(Int)
+    _ ->
+      0
+
+@export withWhere = \choice%8:Heap ->
+  case choice%8:Heap of
+    One value%9:Unboxed(Int) ->
+      let
+        local%10:Unboxed(Int) = value%9:Unboxed(Int)
+      in local%10:Unboxed(Int)
+    _ ->
+      0

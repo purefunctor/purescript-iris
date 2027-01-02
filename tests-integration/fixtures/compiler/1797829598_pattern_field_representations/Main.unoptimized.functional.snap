@@ -1,0 +1,9 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+@export select = \$record%0:Heap ->
+  case $record%0:Heap of
+    { letters: [letter%1:Unboxed(Char)], token: token%2:Uniform } ->
+      { token: token%2:Uniform, letter: letter%1:Unboxed(Char) }
+    { token: token%3:Uniform } ->
+      { token: token%3:Uniform, letter: 'x' }

@@ -796,7 +796,7 @@ function Data.Array.lambda$closure(v0: Heap, v1: Uniform, v2: Uniform) -> Unifor
     drop v0
     return v8
 
-function Main.lambda$closure$2(v0: Heap, v1: Uniform) -> Uniform closure/1
+function closure(v0: Heap, v1: Uniform) -> Uniform closure/1
   b0():
     drop v1
     v2: Heap = constant 60
@@ -900,7 +900,7 @@ function Data.Maybe.lambda$2(v0: &Heap) -> Uniform
     v16: Uniform = convert v15
     return v16
 
-function Main.lambda$closure$3(v0: Heap, v1: Uniform) -> Uniform closure/1
+function Main.lambda$closure$2(v0: Heap, v1: Uniform) -> Uniform closure/1
   b0():
     v2: Int = convert v1
     drop v1
@@ -910,7 +910,7 @@ function Main.lambda$closure$3(v0: Heap, v1: Uniform) -> Uniform closure/1
     drop v0
     return v5
 
-function Main.lambda$closure$4(v0: Heap, v1: Uniform) -> Uniform closure/1
+function Main.lambda$closure$3(v0: Heap, v1: Uniform) -> Uniform closure/1
   b0():
     v2: Int = convert v1
     drop v1
@@ -920,7 +920,7 @@ function Main.lambda$closure$4(v0: Heap, v1: Uniform) -> Uniform closure/1
     drop v0
     return v5
 
-function Main.lambda$closure$5(v0: Heap, v1: Uniform) -> Uniform closure/1
+function Main.lambda$closure$4(v0: Heap, v1: Uniform) -> Uniform closure/1
   b0():
     v2: Int = convert v1
     drop v1
@@ -959,7 +959,7 @@ function Data.Maybe.maybe$closure(v0: Heap, v1: Uniform) -> Uniform closure/1
     drop v0
     return v13
 
-function Main.lambda$closure$6(v0: Heap, v1: Uniform) -> Uniform closure/1
+function Main.lambda$closure$5(v0: Heap, v1: Uniform) -> Uniform closure/1
   b0():
     v2: Int = convert v1
     drop v1
@@ -1011,7 +1011,7 @@ function Data.Maybe.lambda$3(v0: &Heap) -> Uniform
     v17: Uniform = convert v16
     return v17
 
-function Main.lambda$closure$7(v0: Heap, v1: Uniform) -> Uniform closure/1
+function Main.lambda$closure$6(v0: Heap, v1: Uniform) -> Uniform closure/1
   b0():
     v2: Int = convert v1
     drop v1
@@ -1023,7 +1023,7 @@ function Main.lambda$closure$7(v0: Heap, v1: Uniform) -> Uniform closure/1
     drop v0
     return v7
 
-function Main.lambda$closure$8(v0: Heap, v1: Uniform) -> Uniform closure/1
+function Main.lambda$closure$7(v0: Heap, v1: Uniform) -> Uniform closure/1
   b0():
     v2: Int = convert v1
     drop v1
@@ -1033,7 +1033,7 @@ function Main.lambda$closure$8(v0: Heap, v1: Uniform) -> Uniform closure/1
     drop v0
     return v5
 
-function closure(v0: Heap, v1: Uniform, v2: Uniform) -> Uniform closure/2
+function closure$2(v0: Heap, v1: Uniform, v2: Uniform) -> Uniform closure/2
   b0():
     v3: Int = convert v1
     drop v1
@@ -1121,7 +1121,7 @@ function Data.Array.lambda$closure$2(v0: Heap, v1: Uniform) -> Uniform closure/1
     drop v0
     return v17
 
-function Main.lambda$closure$9(v0: Heap, v1: Uniform) -> Uniform closure/1
+function Main.lambda$closure$8(v0: Heap, v1: Uniform) -> Uniform closure/1
   b0():
     v2: Heap = convert v1
     v3: Int = tag v2
@@ -1190,7 +1190,7 @@ function Data.Ord.comparing$closure$2(v0: Heap, v1: Uniform, v2: Uniform) -> Uni
     drop v0
     return v13
 
-function closure$2(v0: Heap, v1: Uniform, v2: Uniform) -> Uniform closure/2
+function closure$3(v0: Heap, v1: Uniform, v2: Uniform) -> Uniform closure/2
   b0():
     v3: Int = convert v1
     drop v1
@@ -1245,7 +1245,7 @@ function Data.Tuple.lambda$closure(v0: Heap, v1: Uniform) -> Uniform closure/1
     drop v0
     return v20
 
-function Main.lambda$closure$10(v0: Heap, v1: Uniform) -> Uniform closure/1
+function Main.lambda$closure$9(v0: Heap, v1: Uniform) -> Uniform closure/1
   b0():
     v2: Int = convert v1
     drop v1
@@ -1275,7 +1275,7 @@ function Data.Show.lambda(v0: Boolean) -> Uniform
     v8: Uniform = convert v7
     return v8
 
-function Main.lambda$closure$11(v0: Heap, v1: Uniform) -> Uniform closure/1
+function Main.lambda$closure$10(v0: Heap, v1: Uniform) -> Uniform closure/1
   b0():
     v2: Int = convert v1
     drop v1
@@ -1478,7 +1478,7 @@ function Data.Maybe.maybe(v0: Int, v1: &Heap) -> Uniform
     dup v9
     return v9
 
-function Main.lambda$closure$12(v0: Heap, v1: Uniform) -> Uniform closure/1
+function Main.lambda$closure$11(v0: Heap, v1: Uniform) -> Uniform closure/1
   b0():
     v2: Heap = convert v1
     v3: Heap = convert v1
@@ -1633,7 +1633,7 @@ function Data.Array.singleton(v0: Uniform) -> Uniform
     v2: Uniform = convert v1
     return v2
 
-function closure$3(v0: Heap, v1: Uniform, v2: Uniform) -> Uniform closure/2
+function closure$4(v0: Heap, v1: Uniform, v2: Uniform) -> Uniform closure/2
   b0():
     v3: Int = convert v1
     drop v1

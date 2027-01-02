@@ -1,0 +1,35 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+@export constructor Predicate/1
+
+@export instance contravariantPredicate = {
+  cmap:
+    \function%0:Heap value%1:Heap ->
+      case value%1:Heap of
+        Predicate field0%2:Heap ->
+          Predicate (\argument%3:Uniform -> field0%2:Heap (function%0:Heap argument%3:Uniform))
+}
+
+@export constructor Comparison/1
+
+@export instance contravariantComparison = {
+  cmap:
+    \function%4:Heap value%5:Heap ->
+      case value%5:Heap of
+        Comparison field0%6:Heap ->
+          Comparison (\argument%7:Uniform ->
+            \argument1%8:Uniform ->
+              field0%6:Heap (function%4:Heap argument%7:Uniform)
+                (function%4:Heap argument1%8:Uniform))
+}
+
+@export constructor Op/1
+
+@export instance contravariantOp = {
+  cmap:
+    \function%9:Heap value%10:Heap ->
+      case value%10:Heap of
+        Op field0%11:Heap ->
+          Op (\argument%12:Uniform -> field0%11:Heap (function%9:Heap argument%12:Uniform))
+}

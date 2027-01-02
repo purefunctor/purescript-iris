@@ -5,8 +5,8 @@ export const styles = $stylex.create({
     width: size.width,
     height: size.height
   }),
-  faded: (opacity) => ({ opacity: {
-    default: opacity,
+  faded: (value) => ({ opacity: {
+    default: value,
     [$stylex.when.ancestor(":hover")]: 1
   } })
 });

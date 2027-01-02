@@ -75,7 +75,7 @@ pub enum InlineHint {
     Explicit(usize),
 }
 
-#[derive(Debug, Default, PartialEq, Eq)]
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct ModuleSurface {
     pub indirect: Arc<[IndirectModuleExports]>,
 }
@@ -86,7 +86,7 @@ pub struct IndirectModuleExports {
     pub globals: Arc<[Global]>,
 }
 
-#[derive(Debug, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ModuleDependency {
     pub file_id: FileId,
     pub module_name: SmolStr,
@@ -94,7 +94,7 @@ pub struct ModuleDependency {
     pub runtime: bool,
 }
 
-#[derive(Debug, Default, PartialEq, Eq)]
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct Storage {
     expressions: Arena<Expression>,
     patterns: Arena<Pattern>,
@@ -166,7 +166,7 @@ impl Index<PatternId> for Storage {
     }
 }
 
-#[derive(Debug, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Declaration {
     pub global: Global,
     pub exported: bool,
@@ -175,7 +175,7 @@ pub struct Declaration {
     pub origin: Option<Origin>,
 }
 
-#[derive(Debug, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub enum DeclarationKind {
     Value(ExpressionId),
     Constructor { arity: usize, tag: u32 },
@@ -536,13 +536,13 @@ pub enum Guard {
     Pattern { expression: ExpressionId, pattern: PatternId },
 }
 
-#[derive(Debug, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Pattern {
     pub kind: PatternKind,
     pub origin: Option<Origin>,
 }
 
-#[derive(Debug, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub enum PatternKind {
     Variable(Parameter),
     Named { parameter: Parameter, pattern: PatternId },

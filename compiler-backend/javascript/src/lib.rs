@@ -25,7 +25,14 @@ pub use source_map::{Position, SourceMap, SourceMapping, source_map};
 use building_types::QueryResult;
 use files::{FileId, ForeignFileId};
 
-pub trait ExternalQueries: functional_convert::ExternalQueries {
+pub trait ExternalQueries {
+    fn functional(
+        &self,
+        file_id: FileId,
+    ) -> QueryResult<functional_convert::ModuleResult<Arc<functional::tree::Module>>>;
+
+    fn foreign_pure_prefix(&self, file_id: FileId, name: &str) -> QueryResult<usize>;
+
     fn foreign_file(&self, file_id: FileId) -> QueryResult<Option<ForeignFileId>>;
 
     fn foreign_forwarders(
@@ -34,6 +41,6 @@ pub trait ExternalQueries: functional_convert::ExternalQueries {
     ) -> QueryResult<Vec<(functional::tree::GlobalId, usize)>>;
 }
 
-pub trait ModuleQueries: ExternalQueries {
+pub trait ModuleQueries {
     fn javascript(&self, file_id: FileId) -> QueryResult<ModuleResult<Arc<Module>>>;
 }

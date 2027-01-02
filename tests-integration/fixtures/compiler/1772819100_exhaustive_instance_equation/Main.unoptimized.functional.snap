@@ -1,0 +1,6 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+@export c = \dictionary%0:Heap -> dictionary%0:Heap.c
+
+@export instance cBool = { c: \$boolean%1:Unboxed(Boolean)@(true) -> 1 }

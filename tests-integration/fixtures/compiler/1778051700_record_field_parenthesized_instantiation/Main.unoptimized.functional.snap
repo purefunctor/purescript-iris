@@ -1,0 +1,10 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+@export const = \a%0:Uniform $b%1:Uniform@(_) -> a%0:Uniform
+
+@export choose = \$int%3:Unboxed(Int)@(_) a%2:Uniform $b%4:Uniform@(_) -> a%2:Uniform
+
+@export normal = { parenthesised: const }
+
+@export prenex = { variable: choose, application: choose 0 }

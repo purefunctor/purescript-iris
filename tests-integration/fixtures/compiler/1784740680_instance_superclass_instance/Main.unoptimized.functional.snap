@@ -1,0 +1,6 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+@export instance parentInt = {  }
+
+@export instance childInt = { "Parent0": \() -> parentInt }

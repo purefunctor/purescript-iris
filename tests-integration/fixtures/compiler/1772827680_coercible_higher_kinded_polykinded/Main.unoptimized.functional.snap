@@ -1,0 +1,10 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+@export constructor Just/1
+
+@export constructor Nothing/0
+
+@export coerceContainer = coerce <trivial evidence>
+
+@export coerceContainerReverse = coerce <trivial evidence>

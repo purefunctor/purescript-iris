@@ -1,0 +1,71 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+@export empty = \$unit%0:Uniform@(_) -> runST new
+
+@export build = \f%2:Heap ->
+  runST
+    (effect.bind new
+      \object%1:Uniform -> effect.bind (poke "first" (f%2:Heap 3) object%1:Uniform)
+        \$sTObject%3:Uniform -> poke "last" (f%2:Heap 1) object%1:Uniform)
+
+@export reuse = \n%11:Unboxed(Int) ->
+  run
+    (let
+      allocate%4:Heap = effect.bind new
+        \array%10:Uniform -> effect.bind (push n%11:Unboxed(Int) array%10:Uniform)
+          \$int%12:Unboxed(Int) -> effect.pure array%10:Uniform
+    in effect.bind allocate%4:Heap
+      \a%5:Uniform -> effect.bind allocate%4:Heap
+        \b%6:Uniform -> effect.bind (push 9 a%5:Uniform)
+          \$int%7:Unboxed(Int) -> effect.bind (unsafeFreeze a%5:Uniform)
+            \left%8:Heap -> effect.bind (unsafeFreeze b%6:Uniform)
+              \right%9:Heap -> effect.pure { left: left%8:Heap, right: right%9:Heap })
+
+@export append = \f%15:Heap input%13:Heap ->
+  run
+    (effect.bind (unsafeThaw input%13:Heap)
+      \array%14:Uniform -> effect.bind (push (f%15:Heap 3) array%14:Uniform)
+        \size%16:Unboxed(Int) -> effect.bind (push (f%15:Heap size%16:Unboxed(Int))
+          array%14:Uniform)
+          \$int%17:Unboxed(Int) -> effect.pure array%14:Uniform)
+
+@export copy = \input%18:Heap ->
+  run
+    (effect.bind (thaw input%18:Heap)
+      \array%19:Uniform -> effect.bind (push 19 array%19:Uniform)
+        \$int%20:Unboxed(Int) -> effect.pure array%19:Uniform)
+
+@export snapshots = \input%21:Heap ->
+  uncurried.call effect.bind (thaw input%21:Heap)
+    \source%22:Uniform -> effect.bind (clone source%22:Uniform)
+      \target%23:Uniform -> effect.bind (push 7 source%22:Uniform)
+        \$int%24:Unboxed(Int) -> effect.bind (freeze source%22:Uniform)
+          \frozen%25:Heap -> effect.bind (push 11 source%22:Uniform)
+            \$int%26:Unboxed(Int) -> effect.bind (push 13 target%23:Uniform)
+              \$int%27:Unboxed(Int) -> effect.bind (length source%22:Uniform)
+                \size%28:Unboxed(Int) -> effect.bind (unsafeFreeze target%23:Uniform)
+                  \cloned%29:Heap -> effect.pure {
+                    frozen: frozen%25:Heap,
+                    cloned: cloned%29:Heap,
+                    size: size%28:Unboxed(Int)
+                  }()
+
+@export views = \n%33:Unboxed(Int) ->
+  uncurried.call effect.bind new
+    \object%30:Uniform -> effect.bind (unsafeFreeze object%30:Uniform)
+      \live%31:Uniform -> effect.bind (freezeST object%30:Uniform)
+        \frozen%32:Uniform -> effect.bind (poke "n" n%33:Unboxed(Int) object%30:Uniform)
+          \$sTObject%34:Uniform -> effect.pure { live: live%31:Uniform, frozen: frozen%32:Uniform }(
+  )
+
+@export deferred = \read%35:Heap ->
+  effect.bind (thaw (read%35:Heap 1)) \target%36:Uniform -> freeze target%36:Uniform
+
+@export prepend = \n%37:Unboxed(Int) ->
+  uncurried.call effect.bind (unsafeThaw [n%37:Unboxed(Int)])
+    \array%38:Uniform -> effect.bind (unshift 12 array%38:Uniform)
+      \$int%39:Unboxed(Int) -> effect.bind (effect.bind (unsafeFreeze array%38:Uniform)
+        \mapValue%40:Uniform -> effect.pure (array.length mapValue%40:Uniform))
+        \size%41:Unboxed(Int) -> effect.bind (push size%41:Unboxed(Int) array%38:Uniform)
+          \$int%42:Unboxed(Int) -> unsafeFreeze array%38:Uniform()

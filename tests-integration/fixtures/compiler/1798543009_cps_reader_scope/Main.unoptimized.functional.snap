@@ -1,0 +1,22 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+@export link = \path%1:Heap ->
+  bindReaderTStringIdentityDictBind (ask monadAskReaderT)
+    (\root%0:Heap ->
+      applicativeReaderTStringIdentityDictPure (string.append root%0:Heap path%1:Heap))
+
+@export links = \root%2:Heap ->
+  runReader root%2:Heap
+    (bindReaderTStringIdentityDictBind
+      (local monadReaderReaderT (\section74%3:Heap -> string.append section74%3:Heap "/billing")
+        (link "/invoice"))
+      (\invoice%4:Heap ->
+        bindReaderTStringIdentityDictBind (link "/home")
+          (\home%5:Heap ->
+            applicativeReaderTStringIdentityDictPure
+              { invoice: invoice%4:Heap, home: home%5:Heap })))
+
+bindReaderTStringIdentityDictBind = bind bindReaderT
+
+applicativeReaderTStringIdentityDictPure = pure applicativeReaderT

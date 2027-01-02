@@ -1,0 +1,8 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+@export constructor Proxy/0
+
+@export dependent = \dictionary%0:Heap -> dictionary%0:Heap.dependent
+
+@export instance dependent1 = { dependent: Proxy }

@@ -1,0 +1,18 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+@export open = \showADict%0:Heap ->
+  \value%2:Uniform ->
+    let
+      twice%1:Uniform = \showBDict%3:Heap ->
+        \other%4:Uniform ->
+          string.append (show showBDict%3:Heap other%4:Uniform) (show showBDict%3:Heap
+            other%4:Uniform)
+    in twice%1:Uniform (showArray showADict%0:Heap) [value%2:Uniform]
+
+@export superclass = \ordADict%5:Heap ->
+  \left%7:Uniform right%8:Uniform ->
+    let
+      same%6:Uniform = \eqBDict%9:Heap ->
+        \x%10:Uniform y%11:Uniform -> eq eqBDict%9:Heap x%10:Uniform y%11:Uniform
+    in same%6:Uniform (ordADict%5:Heap."Eq0"()) left%7:Uniform right%8:Uniform

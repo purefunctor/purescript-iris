@@ -1,0 +1,15 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+@export pick = \xs%0:Heap i%1:Unboxed(Int) ->
+  case head xs%0:Heap, index xs%0:Heap i%1:Unboxed(Int), last xs%0:Heap of
+    Just 1, Just x%2:Unboxed(Int), Just y%3:Unboxed(Int) ->
+      | integer.greater_than x%2:Unboxed(Int) y%3:Unboxed(Int) -> x%2:Unboxed(Int)
+    Just a%4:Unboxed(Int), Just x%5:Unboxed(Int), Just y%6:Unboxed(Int) ->
+      integer.subtract (integer.add a%4:Unboxed(Int) x%5:Unboxed(Int)) y%6:Unboxed(Int)
+    Just a%7:Unboxed(Int), Nothing, Just y%8:Unboxed(Int) ->
+      integer.subtract a%7:Unboxed(Int) y%8:Unboxed(Int)
+    Nothing, Nothing, Nothing ->
+      0
+    _, _, _ ->
+      42

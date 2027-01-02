@@ -1,0 +1,8 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+@export foreign force
+
+@export constructor Tuple/2
+
+@export constructor Node/3

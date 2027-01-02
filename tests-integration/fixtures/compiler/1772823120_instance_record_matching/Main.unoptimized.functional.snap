@@ -1,0 +1,14 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+@export make = \dictionary%0:Heap -> dictionary%0:Heap.make
+
+@export instance makeRecordRecord = { make: \x%1:Heap -> x%1:Heap }
+
+@export testMake = make makeRecordRecord
+
+@export convert = \dictionary%2:Heap -> dictionary%2:Heap.convert
+
+@export instance convertRecordRecordRow = { convert: \x%3:Heap -> { converted: x%3:Heap } }
+
+@export testConvert = convert convertRecordRecordRow

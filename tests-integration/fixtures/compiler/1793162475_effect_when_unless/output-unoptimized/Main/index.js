@@ -1,0 +1,40 @@
+import "../Control.Monad.ST.Internal/index.js";
+import "../Data.Functor/index.js";
+import * as Data_Unit from "../Data.Unit/index.js";
+import * as $foreign from "./foreign.js";
+export function statementWhen(flag) {
+  return () => {
+    let ref = 0 | 0;
+    if (flag) {
+      ref = 5 | 0;
+    }
+    const $condition = !flag;
+    if ($condition) {
+      const section87 = ref;
+      const $value = section87 + (1 | 0) | 0;
+      ref = $value;
+    }
+    return ref;
+  };
+}
+export function finalWhen(flag) {
+  const $action = record("before");
+  return () => {
+    $action();
+    const $action$1 = record("inside");
+    if (flag) {
+      $action$1();
+    }
+    return Data_Unit.unit;
+  };
+}
+export function stateUnless(count) {
+  let ref = count;
+  const $condition = !(count > (0 | 0));
+  if ($condition) {
+    ref = 0 | 0;
+  }
+  return ref;
+}
+export const record = $foreign["record"];
+export const takeLog = $foreign["takeLog"];

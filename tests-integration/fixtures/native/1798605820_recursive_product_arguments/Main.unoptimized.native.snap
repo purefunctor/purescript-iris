@@ -1,0 +1,96 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+function iris.entry() -> Uniform entry
+  b0():
+    tail call Main.main()
+
+function Main.main() -> Uniform
+  b0():
+    v0: Int = 10000
+    v1: Int = 7
+    v13: Int = call Main.loop(v0, v1)
+    v2: Uniform = convert v13
+    v3: Int = convert v2
+    v4: Heap = foreign Data_Show__showIntImpl(v3)
+    v5: Uniform = foreign Effect_Console__log(v4) unwind [v4]
+    drop v4
+    drop v5
+    v6: Int = 3
+    v7: Uniform = call Main.start(v6)
+    v8: Heap = convert v7
+    v14: Int = call Main.loop$2(v8) unwind [v8]
+    drop v8
+    v9: Uniform = convert v14
+    v10: Int = convert v9
+    v11: Heap = foreign Data_Show__showIntImpl(v10)
+    v12: Uniform = foreign Effect_Console__log(v11) unwind [v11]
+    drop v11
+    return v12
+
+function Main.loop(v0: Int, v1: Int) -> Int
+  b0():
+    v2: Int = 0
+    v3: Boolean = integer.equal v0, v2
+    branch v3 b2 b1
+  b1():
+    v5: Int = 1
+    v6: Int = integer.subtract v0, v5
+    v7: Int = integer.add v1, v0
+    tail call Main.loop(v6, v7)
+  b2():
+    return v1
+
+function Main.start(v0: Int) -> Uniform
+  b0():
+    v1: Uniform = convert v0
+    v2: Int = 7
+    v3: Uniform = convert v2
+    v4: Heap = construct 0 [v1, v3]
+    v5: Uniform = convert v4
+    return v5
+
+function Main.loop$2(v0: &Heap) -> Int
+  b0():
+    v1: Int = tag v0
+    v2: Int = 0
+    v3: Boolean = integer.equal v1, v2
+    branch v3 b2 b6
+  b1():
+    v11: Int = tag v0
+    v12: Int = 0
+    v13: Boolean = integer.equal v11, v12
+    branch v13 b5 b4
+  b2():
+    v4: Uniform = field v0.0
+    v5: Int = convert v4
+    v6: Int = 0
+    v7: Boolean = integer.equal v5, v6
+    branch v7 b3 b7
+  b3():
+    v8: Uniform = field v0.1
+    v9: Int = convert v8
+    return v9
+  b4():
+    fail "pattern match failure"
+  b5():
+    v14: Uniform = field v0.0
+    v15: Int = convert v14
+    v16: Uniform = field v0.1
+    v17: Int = convert v16
+    v18: Int = 1
+    v19: Int = integer.subtract v15, v18
+    v20: Int = integer.add v17, v15
+    tail call Main.loop(v19, v20)
+  b6():
+    jump b1()
+  b7():
+    jump b1()
+
+
+-- stdout
+50005007
+13
+
+-- statistics
+allocations=3 reuses=0 peak_bytes=32 immortal_bytes=0 live_bytes=0 live_objects=0

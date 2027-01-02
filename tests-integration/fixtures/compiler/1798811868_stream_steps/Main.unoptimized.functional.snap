@@ -1,0 +1,45 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+constructor Stream/1
+
+count = \$stream%6:Heap@(Stream step%1:Heap) ->
+  let
+    rec loop%0:Heap = \i%2:Unboxed(Int) n%4:Unboxed(Int) ->
+      step%1:Heap i%2:Unboxed(Int) (\$unit%3:Uniform@(_) -> n%4:Unboxed(Int))
+        (\next%5:Unboxed(Int) -> loop%0:Heap next%5:Unboxed(Int) (integer.add n%4:Unboxed(Int) 1))
+  in loop%0:Heap 0 0
+
+@export plain = \limit%10:Unboxed(Int) ->
+  count
+    (Stream (\i%7:Unboxed(Int) done%8:Heap yield%9:Heap ->
+      if integer.greater_than_or_equal i%7:Unboxed(Int) limit%10:Unboxed(Int)
+        then done%8:Heap unit
+        else yield%9:Heap (integer.add i%7:Unboxed(Int) 1)))
+
+@export guarded = \stop%15:Heap limit%13:Unboxed(Int) ->
+  let
+    step%11:Heap = \i%12:Unboxed(Int) done%14:Heap yield%16:Heap ->
+      | integer.greater_than_or_equal i%12:Unboxed(Int) limit%13:Unboxed(Int) -> done%14:Heap unit
+      | stop%15:Heap i%12:Unboxed(Int) -> done%14:Heap unit
+      | otherwise -> yield%16:Heap (integer.add i%12:Unboxed(Int) 1)
+  in count (Stream step%11:Heap)
+
+@export destructured = \advance%23:Heap limit%24:Unboxed(Int) ->
+  let
+    step%17:Heap = \i%18:Unboxed(Int) done%20:Heap yield%21:Heap ->
+      let
+        Tuple next%22:Unboxed(Int) end%19:Unboxed(Int) = Tuple (advance%23:Heap
+          i%18:Unboxed(Int)) limit%24:Unboxed(Int)
+      in if integer.greater_than_or_equal i%18:Unboxed(Int) end%19:Unboxed(Int)
+        then done%20:Heap unit
+        else yield%21:Heap next%22:Unboxed(Int)
+  in count (Stream step%17:Heap)
+
+@export consecutive = \keep%28:Heap limit%27:Unboxed(Int) ->
+  let
+    step%25:Heap = \i%26:Unboxed(Int) done%30:Heap yield%29:Heap ->
+      | integer.less_than i%26:Unboxed(Int) limit%27:Unboxed(Int), keep%28:Heap i%26:Unboxed(Int) ->
+        yield%29:Heap (integer.add i%26:Unboxed(Int) 1)
+      | otherwise -> done%30:Heap unit
+  in count (Stream step%25:Heap)

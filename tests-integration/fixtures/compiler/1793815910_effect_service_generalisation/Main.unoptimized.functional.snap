@@ -1,0 +1,54 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+@export lookup = \hasServiceServicesDict%0:Heap -> hasServiceServicesDict%0:Heap.getService
+
+@export inferred = \hasConsoleServicesDict%1:Heap ->
+  \environment%2:Heap ->
+    case lookup hasConsoleServicesDict%1:Heap environment%2:Heap of
+      value%3:Unboxed(Int) ->
+        value%3:Unboxed(Int)
+
+@export multiple = \hasBundleHttpConsoleServicesDict%4:Heap ->
+  \environment%5:Heap ->
+    {
+      console: lookup hasBundleHttpConsoleServicesDict%4:Heap.service1 environment%5:Heap,
+      http: lookup hasBundleHttpConsoleServicesDict%4:Heap.service0 environment%5:Heap
+    }
+
+@export delayed = \hasConsoleServicesDict%6:Heap -> lookup hasConsoleServicesDict%6:Heap
+
+@export inferredValue = inferred
+  { getService: \environment%7:Heap -> environment%7:Heap."Services.Console" }
+  (singleton <trivial evidence> (symbol "Services.Console") <trivial evidence> 37)
+
+@export multipleValue = multiple
+  {
+    service0: { getService: \environment%8:Heap -> environment%8:Heap."Services.Http" },
+    service1: { getService: \environment%9:Heap -> environment%9:Heap."Services.Console" }
+  }
+  (join
+    (join1
+      <trivial evidence>
+      (symbol "Services.Console")
+      <trivial evidence>
+      <trivial evidence>
+      (symbol "Services.Http")
+      <trivial evidence>
+      <trivial evidence>)
+    19
+    23)
+
+@export delayedValue = delayed
+  { getService: \environment%10:Heap -> environment%10:Heap."Services.Console" }
+  (join
+    (join1
+      <trivial evidence>
+      (symbol "Services.Http")
+      <trivial evidence>
+      <trivial evidence>
+      (symbol "Services.Console")
+      <trivial evidence>
+      <trivial evidence>)
+    4
+    61)

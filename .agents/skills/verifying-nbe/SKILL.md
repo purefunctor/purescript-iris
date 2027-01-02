@@ -1,6 +1,6 @@
 ---
 name: verifying-nbe
-description: Checks Iris normalization by evaluation against Lean models and generated PureScript programs. Use when changing closure instantiation, quotation, pattern decisions, primitive sections, literal folding or strict binding placement in compiler-backend/functional-convert/src/normalize.
+description: Checks Iris normalization by evaluation against Lean models and generated PureScript programs. Use when changing closure instantiation, quotation, pattern decisions, primitive sections, literal folding or strict binding placement in compiler-backend/functional-optimize/src/normalize.
 ---
 
 # Verifying NbE
@@ -13,7 +13,7 @@ Run from the repository root. The `nbe` shell adds the Lean version pinned by `f
 
 ```sh
 unset IRIS
-nix develop .#nbe --command bash compiler-backend/functional-convert/verification/check.sh
+nix develop .#nbe --command bash compiler-backend/functional-optimize/verification/check.sh
 just t compiler 1798670462 1798794083 1798524768 1798667348 1798817716 1798819835 1798817500 1798823865 1798825504 1792887683 1792887743 1793117315 1793117316 1798811868 1798793863 1798842636
 just t sourcemap 1792293300
 just t native 1798603300
@@ -23,7 +23,7 @@ The script checks the theorems with warnings as errors, prints their axioms, bui
 
 ## What the proofs cover
 
-The models in `compiler-backend/functional-convert/verification` were checked against `0f93a3db22abeb97029daa03be242da1725f8098`. Paths below are relative to `compiler-backend/functional-convert/src/normalize`.
+The models in `compiler-backend/functional-optimize/verification` were checked against `0f93a3db22abeb97029daa03be242da1725f8098`. Paths below are relative to `compiler-backend/functional-optimize/src/normalize`.
 
 - `Kernel.lean`: `normalize_sound` proves equal denotations for open, typed terms with Booleans, products, functions, branches and lets. Compare `evaluate` and `reify` with `evaluate.rs::expression`, `apply.rs::instantiate` and `quote.rs::quote`. `Probe.lean` renders source terms and uses the normalized terms for expected results.
 - `Strict.lean`: `normalize_strict` transfers Boolean equality to a strict evaluator that can fail. Following *Fast and Loose Reasoning is Morally Correct*, each callback must return related results on related inputs. Without that premise, `unused_differs` shows why dropping an unused argument can hide failure. The script compiles this term and checks both a total and a throwing callback.

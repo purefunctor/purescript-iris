@@ -1,6 +1,6 @@
 use building_types::QueryResult;
 use files::FileId;
-use functional::optimize::{call, local_uses};
+use functional::optimize::{call, folded_negation, local_uses};
 use functional::tree::{
     ArrayElement, BinaryOperator, Binding, CaseAlternative, Comparison, EffectExpression,
     EffectLoop, EffectStatement, ExpressionId, ExpressionKind, Global, GlobalId, InstanceIdentity,
@@ -147,7 +147,7 @@ where
         }
         let mut synthetic = synthetic || self.application_is_synthetic(function);
         let (known_function, known_arguments) = self.application_spine(function, &arguments);
-        if let ExpressionKind::Constructor { global } = &self.storage[known_function].kind {
+        if let ExpressionKind::Constructor { global } = &self.builder.storage[known_function].kind {
             let global = global.clone();
             let GlobalId::Term(file_id, term_id) = global.id else {
                 unreachable!("invariant violated: constructor has a non-term global identity")
@@ -175,7 +175,7 @@ where
             return Ok(expression);
         }
 
-        Ok(self.expression(ExpressionKind::Application {
+        Ok(self.builder.expression(ExpressionKind::Application {
             function,
             arguments: arguments.into(),
             synthetic,
@@ -197,13 +197,13 @@ where
         {
             let parameters = parameters.into();
             let abstraction = ExpressionKind::UncurriedAbstraction { parameters, body };
-            return Ok(Some(self.expression(abstraction)));
+            return Ok(Some(self.builder.expression(abstraction)));
         }
         if let KnownTerm::DataFunctionUncurriedRunFn(arity) = known
             && let Some((function, arguments)) = known_arguments.split_first()
             && arguments.len() == arity
         {
-            return Ok(Some(self.expression(ExpressionKind::UncurriedApplication {
+            return Ok(Some(self.builder.expression(ExpressionKind::UncurriedApplication {
                 function: *function,
                 arguments: arguments.into(),
                 synthetic,
@@ -215,14 +215,14 @@ where
             && let [function] = known_arguments
             && let Some((parameters, action)) = self.uncurried_parameters(*function, arity)
         {
-            let body = self.expression(ExpressionKind::UncurriedApplication {
+            let body = self.builder.expression(ExpressionKind::UncurriedApplication {
                 function: action,
                 arguments: [].into(),
                 synthetic: false,
             });
             let parameters = parameters.into();
             let abstraction = ExpressionKind::UncurriedAbstraction { parameters, body };
-            return Ok(Some(self.expression(abstraction)));
+            return Ok(Some(self.builder.expression(abstraction)));
         }
         if let KnownTerm::EffectUncurriedRunEffectFn(arity)
         | KnownTerm::ControlMonadSTUncurriedRunSTFn(arity) = known
@@ -234,7 +234,7 @@ where
                 function: *function,
                 arguments: arguments.into(),
             };
-            return Ok(Some(self.expression(ExpressionKind::Effect { effect })));
+            return Ok(Some(self.builder.expression(ExpressionKind::Effect { effect })));
         }
         if known == KnownTerm::DataFunctionApply
             && let [function, argument] = known_arguments
@@ -270,7 +270,7 @@ where
         if let Some(effect) =
             self.known_effect_application(known_function, known, known_arguments)?
         {
-            return Ok(Some(self.expression(ExpressionKind::Effect { effect })));
+            return Ok(Some(self.builder.expression(ExpressionKind::Effect { effect })));
         }
         if let Some([argument]) = self.known_instance_member_arguments(
             known,
@@ -289,7 +289,7 @@ where
             known,
             KnownTerm::EffectUnsafePerformEffect | KnownTerm::ControlMonadSTInternalRun
         ) && let [action] = known_arguments
-            && let ExpressionKind::Effect { effect } = &self.storage[*action].kind
+            && let ExpressionKind::Effect { effect } = &self.builder.storage[*action].kind
         {
             if let EffectExpression::Pure(value) = effect {
                 return Ok(Some(*value));
@@ -301,14 +301,15 @@ where
                     arguments: [].into(),
                     synthetic,
                 };
-                return Ok(Some(self.expression(run)));
+                return Ok(Some(self.builder.expression(run)));
             }
         }
         if known == KnownTerm::PartialUnsafeUnsafePartial
             && let [function, arguments @ ..] = known_arguments
-            && let ExpressionKind::Abstraction { implicit: true, .. } = self.storage[*function].kind
+            && let ExpressionKind::Abstraction { implicit: true, .. } =
+                self.builder.storage[*function].kind
         {
-            let evidence = self.expression(ExpressionKind::TrivialEvidence);
+            let evidence = self.builder.expression(ExpressionKind::TrivialEvidence);
             let discharged = self.synthetic_application(*function, [evidence])?;
 
             let application = self.application_with_synthetic(
@@ -325,7 +326,7 @@ where
             return Ok(Some(*argument));
         }
         if let Some(kind) = self.known_operator_application(known, known_arguments)? {
-            return Ok(Some(self.expression(kind)));
+            return Ok(Some(self.builder.expression(kind)));
         }
         Ok(None)
     }
@@ -337,8 +338,8 @@ where
     ) -> ExpressionId {
         let global = global.clone();
         let arguments = arguments.into_iter().collect();
-        let constructor = self.expression(ExpressionKind::Constructor { global });
-        self.expression(ExpressionKind::Construct { constructor, arguments })
+        let constructor = self.builder.expression(ExpressionKind::Constructor { global });
+        self.builder.expression(ExpressionKind::Construct { constructor, arguments })
     }
 
     fn known_composition_application(
@@ -400,18 +401,15 @@ where
         if known == KnownTerm::DataRingNegate
             && let [dictionary, value] = arguments
         {
-            if self.known_instance(*dictionary) == Some(KnownInstance::RingInt) {
-                return Ok(Some(ExpressionKind::Unary {
-                    operator: UnaryOperator::IntegerNegate,
-                    value: *value,
-                }));
+            let operator = match self.known_instance(*dictionary) {
+                Some(KnownInstance::RingInt) => UnaryOperator::IntegerNegate,
+                Some(KnownInstance::RingNumber) => UnaryOperator::NumberNegate,
+                _ => return Ok(None),
+            };
+            if let Some(literal) = folded_negation(&self.builder.storage, operator, *value) {
+                return Ok(Some(ExpressionKind::Literal { literal }));
             }
-            if self.known_instance(*dictionary) == Some(KnownInstance::RingNumber) {
-                return Ok(Some(ExpressionKind::Unary {
-                    operator: UnaryOperator::NumberNegate,
-                    value: *value,
-                }));
-            }
+            return Ok(Some(ExpressionKind::Unary { operator, value: *value }));
         }
         for &(member, instance, operator) in BINARY_INSTANCE_MEMBERS {
             if let Some([left, right]) =
@@ -448,7 +446,7 @@ where
         if known == KnownTerm::DataStringCodePointsToCodePointArray
             && let [string] = arguments
             && let ExpressionKind::Literal { literal: Literal::String(string) } =
-                &self.storage[*string].kind
+                &self.builder.storage[*string].kind
         {
             let code_points = char::decode_utf16(string.as_utf16().iter().copied());
             let code_points = code_points.map(|code_point| match code_point {
@@ -458,7 +456,7 @@ where
             let code_points = code_points.collect_vec();
             let elements = code_points.into_iter().map(|code_point| {
                 let literal = Literal::Integer(i64::from(code_point));
-                self.expression(ExpressionKind::Literal { literal })
+                self.builder.expression(ExpressionKind::Literal { literal })
             });
             return Ok(Some(ExpressionKind::Array { elements: elements.collect() }));
         }
@@ -471,7 +469,7 @@ where
             && let [label, record] = arguments
             && let Some(label) = self.literal_label(*label)
         {
-            let field = self.label_field(label);
+            let field = self.builder.label_field(label);
             return Ok(Some(ExpressionKind::Project { record: *record, field }));
         }
         if known == KnownTerm::DataEqEq
@@ -512,7 +510,7 @@ where
             return ExpressionKind::Binary { operator, left, right };
         };
         let operator = BinaryOperator::Comparison { operand, comparison: negated };
-        let value = self.expression(ExpressionKind::Binary { operator, left, right });
+        let value = self.builder.expression(ExpressionKind::Binary { operator, left, right });
         ExpressionKind::Unary { operator: UnaryOperator::BooleanNot, value }
     }
 
@@ -543,16 +541,20 @@ where
         let mut fallback = None;
         for alternative in alternatives {
             let [pattern] = alternative.patterns.as_ref() else { return Ok(None) };
-            if matches!(self.storage[alternative.expression].kind, ExpressionKind::Guarded { .. }) {
+            if matches!(
+                self.builder.storage[alternative.expression].kind,
+                ExpressionKind::Guarded { .. }
+            ) {
                 return Ok(None);
             }
-            match &self.storage[*pattern].kind {
+            match &self.builder.storage[*pattern].kind {
                 PatternKind::Wildcard => {
                     fallback = Some(alternative.expression);
                     break;
                 }
                 PatternKind::Variable(parameter)
-                    if local_uses(&self.storage, alternative.expression, parameter.id) == 0 =>
+                    if local_uses(&self.builder.storage, alternative.expression, parameter.id)
+                        == 0 =>
                 {
                     fallback = Some(alternative.expression);
                     break;
@@ -598,17 +600,19 @@ where
         };
         for (operand, name) in operands.iter_mut().zip(["compareLeft", "compareRight"]) {
             if !self.expression_is_stable(*operand) {
-                *operand = self.let_bound_local(*operand, name, representation, &mut bindings)?;
+                *operand =
+                    self.builder.let_bound_local(*operand, name, representation, &mut bindings)?;
             }
         }
 
         let mut expression = fallback;
         for (comparison, branch) in branches.into_iter().rev() {
-            let [left, right] = operands
-                .map(|operand| self.expression(ExpressionKind::clone(&self.storage[operand].kind)));
+            let [left, right] = operands.map(|operand| {
+                self.builder.expression(ExpressionKind::clone(&self.builder.storage[operand].kind))
+            });
             let condition = self.primitive_comparison(operand, comparison, left, right);
-            let condition = self.expression(condition);
-            expression = self.expression(ExpressionKind::IfThenElse {
+            let condition = self.builder.expression(condition);
+            expression = self.builder.expression(ExpressionKind::IfThenElse {
                 condition,
                 then: branch,
                 else_: expression,
@@ -618,7 +622,7 @@ where
         if bindings.is_empty() {
             return Ok(Some(expression));
         }
-        Ok(Some(self.expression(ExpressionKind::Let {
+        Ok(Some(self.builder.expression(ExpressionKind::Let {
             recursive: false,
             bindings: bindings.into(),
             body: expression,
@@ -642,7 +646,8 @@ where
             let [pattern] = arm.patterns.as_ref() else {
                 return Ok(None);
             };
-            let PatternKind::Constructor { global, arguments } = &self.storage[*pattern].kind
+            let PatternKind::Constructor { global, arguments } =
+                &self.builder.storage[*pattern].kind
             else {
                 return Ok(None);
             };
@@ -650,14 +655,15 @@ where
                 return Ok(None);
             };
 
-            if matches!(self.storage[arm.expression].kind, ExpressionKind::Guarded { .. }) {
+            if matches!(self.builder.storage[arm.expression].kind, ExpressionKind::Guarded { .. }) {
                 return Ok(None);
             }
 
             let constructor = self.functional_core.known_terms.get(&(file, term));
             match (constructor, arguments.as_ref()) {
                 (Some(KnownTerm::DataMaybeJust), [value]) => {
-                    let PatternKind::Variable(parameter) = &self.storage[*value].kind else {
+                    let PatternKind::Variable(parameter) = &self.builder.storage[*value].kind
+                    else {
                         return Ok(None);
                     };
                     just = Some((Parameter::clone(parameter), arm.expression));
@@ -673,21 +679,23 @@ where
             return Ok(None);
         };
 
-        if let ExpressionKind::Global { global } = &self.storage[function].kind {
+        if let ExpressionKind::Global { global } = &self.builder.storage[function].kind {
             self.runtime_references.insert(global.id);
         }
 
         let mut bindings = Vec::new();
-        let array = self.let_bound_local(array, "array", Representation::Heap, &mut bindings)?;
-        let zero = self.expression(ExpressionKind::Literal { literal: Literal::Integer(0) });
-        let length = self.expression(ExpressionKind::Unary {
+        let array =
+            self.builder.let_bound_local(array, "array", Representation::Heap, &mut bindings)?;
+        let zero =
+            self.builder.expression(ExpressionKind::Literal { literal: Literal::Integer(0) });
+        let length = self.builder.expression(ExpressionKind::Unary {
             operator: UnaryOperator::ArrayLength,
             value: array,
         });
 
         let (index, condition) = if let Some(index) = index {
             let repr = Representation::Unboxed(UnboxedPrimitive::Int);
-            let index = self.let_bound_local(index, "index", repr, &mut bindings)?;
+            let index = self.builder.let_bound_local(index, "index", repr, &mut bindings)?;
             let lower = self.primitive_comparison(
                 PrimitiveType::Integer,
                 Comparison::LessThan,
@@ -700,9 +708,9 @@ where
                 index,
                 length,
             );
-            let left = self.expression(lower);
-            let right = self.expression(upper);
-            let condition = self.expression(ExpressionKind::Binary {
+            let left = self.builder.expression(lower);
+            let right = self.builder.expression(upper);
+            let condition = self.builder.expression(ExpressionKind::Binary {
                 operator: BinaryOperator::BooleanOr,
                 left,
                 right,
@@ -715,20 +723,24 @@ where
                 zero,
                 length,
             );
-            (zero, self.expression(test))
+            (zero, self.builder.expression(test))
         };
 
-        let expression = self.expression(ExpressionKind::Index { value: array, index });
-        let binding =
-            Binding { parameter, expression, source_order: 0, origin: self.storage[body].origin };
-        let else_ = self.expression(ExpressionKind::Let {
+        let expression = self.builder.expression(ExpressionKind::Index { value: array, index });
+        let binding = Binding {
+            parameter,
+            expression,
+            source_order: 0,
+            origin: self.builder.storage[body].origin,
+        };
+        let else_ = self.builder.expression(ExpressionKind::Let {
             recursive: false,
             bindings: [binding].into(),
             body,
         });
-        let body = self.expression(ExpressionKind::IfThenElse { condition, then, else_ });
+        let body = self.builder.expression(ExpressionKind::IfThenElse { condition, then, else_ });
 
-        Ok(Some(self.expression(ExpressionKind::Let {
+        Ok(Some(self.builder.expression(ExpressionKind::Let {
             recursive: false,
             bindings: bindings.into(),
             body,
@@ -737,7 +749,7 @@ where
 
     fn literal_label(&self, expression: ExpressionId) -> Option<SmolStr> {
         let ExpressionKind::Literal { literal: Literal::String(label) } =
-            &self.storage[expression].kind
+            &self.builder.storage[expression].kind
         else {
             return None;
         };
@@ -747,7 +759,7 @@ where
     fn array_concatenation(&self, left: ExpressionId, right: ExpressionId) -> ExpressionKind {
         let mut elements = Vec::new();
         for operand in [left, right] {
-            match &self.storage[operand].kind {
+            match &self.builder.storage[operand].kind {
                 ExpressionKind::Array { elements: values } => {
                     elements.extend(values.iter().copied().map(ArrayElement::Value));
                 }
@@ -804,14 +816,15 @@ where
                     };
 
                     let parameter =
-                        self.fresh_parameter("mapValue".into(), Representation::Uniform)?;
-                    let origin = self.storage[*function].origin;
+                        self.builder.fresh_parameter("mapValue".into(), Representation::Uniform)?;
+                    let origin = self.builder.storage[*function].origin;
                     let body = self.with_origin(origin, |context| {
                         let local = ExpressionKind::Local { parameter: parameter.clone() };
-                        let value = context.expression(local);
-                        let value = context.expression(ExpressionKind::Unary { operator, value });
+                        let value = context.builder.expression(local);
+                        let value =
+                            context.builder.expression(ExpressionKind::Unary { operator, value });
                         let effect = EffectExpression::Pure(value);
-                        context.expression(ExpressionKind::Effect { effect })
+                        context.builder.expression(ExpressionKind::Effect { effect })
                     });
 
                     return Ok(Some(EffectExpression::Bind { action, parameter, body }));
@@ -831,12 +844,12 @@ where
             && let Some(unit) = self.unit_value()?
         {
             for id in [function, dictionary] {
-                if let ExpressionKind::Global { global } = &self.storage[id].kind {
+                if let ExpressionKind::Global { global } = &self.builder.storage[id].kind {
                     self.runtime_references.insert(global.id);
                 }
             }
 
-            return self.void_effect(action, unit).map(Some);
+            return self.builder.void_effect(action, unit).map(Some);
         }
 
         if let Some((action, continuation)) =
@@ -886,9 +899,9 @@ where
             && known == KnownTerm::DataFoldableTraverseUnderscore
             && !self.expression_is_stable(function)
             && !self.expression_is_stable(array)
-            && !matches!(self.storage[function].kind, ExpressionKind::Abstraction { .. })
+            && !matches!(self.builder.storage[function].kind, ExpressionKind::Abstraction { .. })
         {
-            Some(self.let_bound_local(
+            Some(self.builder.let_bound_local(
                 function,
                 "traverseFunction",
                 Representation::Heap,
@@ -899,26 +912,15 @@ where
         };
         let statement = EffectStatement::Loop(EffectLoop::Traverse { array, function });
         let Some(effect) = self.unit_statement(statement)? else { return Ok(None) };
-        let traversal = self.expression(ExpressionKind::Effect { effect });
+        let traversal = self.builder.expression(ExpressionKind::Effect { effect });
         if bindings.is_empty() {
             return Ok(Some(traversal));
         }
-        Ok(Some(self.expression(ExpressionKind::Let {
+        Ok(Some(self.builder.expression(ExpressionKind::Let {
             recursive: false,
             bindings: bindings.into(),
             body: traversal,
         })))
-    }
-
-    pub fn void_effect(
-        &mut self,
-        action: ExpressionId,
-        unit: ExpressionId,
-    ) -> ConversionResult<EffectExpression> {
-        let parameter = self.fresh_parameter("ignored".into(), Representation::Uniform)?;
-        let effect = EffectExpression::Pure(unit);
-        let body = self.expression(ExpressionKind::Effect { effect });
-        Ok(EffectExpression::Bind { action, parameter, body })
     }
 
     pub(super) fn unit_statement(
@@ -963,7 +965,7 @@ where
             {
                 let condition = if negated {
                     let operator = UnaryOperator::BooleanNot;
-                    self.expression(ExpressionKind::Unary { operator, value: condition })
+                    self.builder.expression(ExpressionKind::Unary { operator, value: condition })
                 } else {
                     condition
                 };
@@ -1020,7 +1022,7 @@ where
             }
             _ => return Ok(None),
         };
-        Ok(Some(self.expression(ExpressionKind::Effect { effect })))
+        Ok(Some(self.builder.expression(ExpressionKind::Effect { effect })))
     }
 
     pub fn reference_modification(
@@ -1033,21 +1035,23 @@ where
         let (parameter, value) = match self.effect_continuation(function)? {
             Some(continuation) => continuation,
             None => {
-                let function = self.let_bound_local(
+                let function = self.builder.let_bound_local(
                     function,
                     "modifyFunction",
                     Representation::Heap,
                     &mut bindings,
                 )?;
-                let parameter = self.fresh_parameter("value".into(), Representation::Uniform)?;
-                let value = self.expression(ExpressionKind::Local { parameter: parameter.clone() });
+                let parameter =
+                    self.builder.fresh_parameter("value".into(), Representation::Uniform)?;
+                let value =
+                    self.builder.expression(ExpressionKind::Local { parameter: parameter.clone() });
                 (parameter, self.application(function, [value])?)
             }
         };
         let reference = if self.expression_is_stable(reference) {
             reference
         } else {
-            self.let_bound_local(
+            self.builder.let_bound_local(
                 reference,
                 "modifyReference",
                 Representation::Uniform,
@@ -1056,33 +1060,33 @@ where
         };
 
         let written_reference =
-            self.expression(ExpressionKind::clone(&self.storage[reference].kind));
+            self.builder.expression(ExpressionKind::clone(&self.builder.storage[reference].kind));
         let body = match result {
             ModifyResult::State => {
                 let effect =
                     EffectExpression::ReferenceWrite { reference: written_reference, value };
-                self.expression(ExpressionKind::Effect { effect })
+                self.builder.expression(ExpressionKind::Effect { effect })
             }
             ModifyResult::Unit(unit) => {
                 let statement =
                     EffectStatement::ReferenceWrite { reference: written_reference, value };
                 let effect = EffectExpression::Statement { statement, unit };
-                self.expression(ExpressionKind::Effect { effect })
+                self.builder.expression(ExpressionKind::Effect { effect })
             }
             ModifyResult::Record(unit) => {
                 self.record_modification(written_reference, value, unit)?
             }
         };
         let effect = EffectExpression::ReferenceRead(reference);
-        let action = self.expression(ExpressionKind::Effect { effect });
+        let action = self.builder.expression(ExpressionKind::Effect { effect });
         let effect = EffectExpression::Bind { action, parameter, body };
-        let modification = self.expression(ExpressionKind::Effect { effect });
+        let modification = self.builder.expression(ExpressionKind::Effect { effect });
 
         if bindings.is_empty() {
             return Ok(modification);
         }
 
-        Ok(self.expression(ExpressionKind::Let {
+        Ok(self.builder.expression(ExpressionKind::Let {
             recursive: false,
             bindings: bindings.into(),
             body: modification,
@@ -1096,82 +1100,46 @@ where
         unit: ExpressionId,
     ) -> ConversionResult<ExpressionId> {
         let mut bindings = Vec::new();
-        let modified =
-            self.let_bound_local(modified, "modified", Representation::Heap, &mut bindings)?;
-        let field = self.label_field("state".into());
-        let state = self.expression(ExpressionKind::Project { record: modified, field });
+        let modified = self.builder.let_bound_local(
+            modified,
+            "modified",
+            Representation::Heap,
+            &mut bindings,
+        )?;
+        let field = self.builder.label_field("state".into());
+        let state = self.builder.expression(ExpressionKind::Project { record: modified, field });
         let statement = EffectStatement::ReferenceWrite { reference, value: state };
         let effect = EffectExpression::Statement { statement, unit };
-        let action = self.expression(ExpressionKind::Effect { effect });
-        let modified = self.expression(ExpressionKind::clone(&self.storage[modified].kind));
-        let field = self.label_field("value".into());
-        let value = self.expression(ExpressionKind::Project { record: modified, field });
+        let action = self.builder.expression(ExpressionKind::Effect { effect });
+        let modified =
+            self.builder.expression(ExpressionKind::clone(&self.builder.storage[modified].kind));
+        let field = self.builder.label_field("value".into());
+        let value = self.builder.expression(ExpressionKind::Project { record: modified, field });
         let effect = EffectExpression::Pure(value);
-        let body = self.expression(ExpressionKind::Effect { effect });
-        let parameter = self.fresh_parameter("unit".into(), Representation::Uniform)?;
+        let body = self.builder.expression(ExpressionKind::Effect { effect });
+        let parameter = self.builder.fresh_parameter("unit".into(), Representation::Uniform)?;
         let effect = EffectExpression::Bind { action, parameter, body };
-        let body = self.expression(ExpressionKind::Effect { effect });
-        Ok(self.expression(ExpressionKind::Let {
+        let body = self.builder.expression(ExpressionKind::Effect { effect });
+        Ok(self.builder.expression(ExpressionKind::Let {
             recursive: false,
             bindings: bindings.into(),
             body,
         }))
     }
 
-    pub fn let_bound_local(
-        &mut self,
-        expression: ExpressionId,
-        name: &str,
-        representation: Representation,
-        bindings: &mut Vec<Binding>,
-    ) -> ConversionResult<ExpressionId> {
-        let parameter = self.fresh_parameter(name.into(), representation)?;
-        let local = self.expression(ExpressionKind::Local { parameter: parameter.clone() });
-        let source_order = bindings.len();
-        bindings.push(Binding { parameter, expression, source_order, origin: None });
-        Ok(local)
-    }
-
-    pub fn effect_lambda(&self, continuation: ExpressionId) -> Option<(Parameter, ExpressionId)> {
-        if let ExpressionKind::Abstraction { parameters, body, .. } =
-            &self.storage[continuation].kind
-            && let [pattern] = parameters.as_ref()
-        {
-            let parameter = match &self.storage[*pattern].kind {
-                PatternKind::Variable(parameter) => Some(Parameter::clone(parameter)),
-                PatternKind::Named { parameter, pattern }
-                    if matches!(self.storage[*pattern].kind, PatternKind::Wildcard) =>
-                {
-                    Some(Parameter::clone(parameter))
-                }
-                PatternKind::Named { .. }
-                | PatternKind::Wildcard
-                | PatternKind::Literal(_)
-                | PatternKind::Array(_)
-                | PatternKind::Record(_)
-                | PatternKind::Constructor { .. } => None,
-            };
-            if let Some(parameter) = parameter {
-                return Some((parameter, *body));
-            }
-        }
-
-        None
-    }
-
     pub fn effect_continuation(
         &mut self,
         continuation: ExpressionId,
     ) -> ConversionResult<Option<(Parameter, ExpressionId)>> {
-        if let Some(lambda) = self.effect_lambda(continuation) {
+        if let Some(lambda) = self.builder.effect_lambda(continuation) {
             return Ok(Some(lambda));
         }
 
         if !matches!(
-            self.storage[continuation].kind,
+            self.builder.storage[continuation].kind,
             ExpressionKind::Global { .. } | ExpressionKind::Local { .. }
         ) {
-            let Some((function, arguments, _)) = call(&self.storage, continuation) else {
+            let Some((function, arguments, _)) = call(&self.builder.storage, continuation) else {
                 return Ok(None);
             };
 
@@ -1181,19 +1149,20 @@ where
                     | (Some(KnownTerm::ForeignObjectSTPoke), [_, _])
             );
             let literal = |&id: &ExpressionId| {
-                matches!(self.storage[id].kind, ExpressionKind::Literal { .. })
+                matches!(self.builder.storage[id].kind, ExpressionKind::Literal { .. })
             };
             if !update || !arguments.iter().all(literal) {
                 return Ok(None);
             }
         }
 
-        let parameter = self.fresh_parameter("bindValue".into(), Representation::Uniform)?;
+        let parameter =
+            self.builder.fresh_parameter("bindValue".into(), Representation::Uniform)?;
         let local = ExpressionKind::Local { parameter: Parameter::clone(&parameter) };
 
-        let origin = self.storage[continuation].origin;
+        let origin = self.builder.storage[continuation].origin;
         let body = self.with_origin(origin, |context| {
-            let value = context.expression(local);
+            let value = context.builder.expression(local);
             context.application(continuation, [value])
         })?;
 
@@ -1208,7 +1177,7 @@ where
         let mut parameters = Vec::with_capacity(arity);
         while parameters.len() < arity {
             let ExpressionKind::Abstraction { parameters: abstraction, body, implicit } =
-                self.storage[expression].kind.clone()
+                self.builder.storage[expression].kind.clone()
             else {
                 return None;
             };
@@ -1216,8 +1185,11 @@ where
             let remaining = arity - parameters.len();
             let split = abstraction.len().min(remaining);
             parameters.extend_from_slice(&abstraction[..split]);
-            expression =
-                self.abstraction_with_implicit(abstraction[split..].to_vec(), body, implicit);
+            expression = self.builder.abstraction_with_implicit(
+                abstraction[split..].to_vec(),
+                body,
+                implicit,
+            );
         }
         Some((parameters, expression))
     }
@@ -1229,7 +1201,7 @@ where
     ) -> (ExpressionId, Vec<ExpressionId>) {
         let mut groups = vec![arguments];
         while let ExpressionKind::Application { function: inner, arguments, .. } =
-            &self.storage[function].kind
+            &self.builder.storage[function].kind
         {
             function = *inner;
             groups.push(arguments);
@@ -1240,7 +1212,7 @@ where
 
     fn application_is_synthetic(&self, expression: ExpressionId) -> bool {
         matches!(
-            self.storage[expression].kind,
+            self.builder.storage[expression].kind,
             ExpressionKind::Application { synthetic: true, .. }
                 | ExpressionKind::UncurriedApplication { synthetic: true, .. }
         )
@@ -1253,19 +1225,22 @@ where
         synthetic: bool,
         result_type: Option<checking::TypeId>,
     ) -> ConversionResult<ExpressionId> {
-        let lambda = matches!(self.storage[function].kind, ExpressionKind::Abstraction { .. });
+        let lambda =
+            matches!(self.builder.storage[function].kind, ExpressionKind::Abstraction { .. });
         if lambda || self.expression_is_stable(argument) || self.expression_is_stable(function) {
             return self.application_with_synthetic(function, [argument], synthetic, result_type);
         }
 
         let argument_parameter =
-            self.fresh_parameter("applyArgument".into(), Representation::Uniform)?;
+            self.builder.fresh_parameter("applyArgument".into(), Representation::Uniform)?;
         let function_parameter =
-            self.fresh_parameter("applyFunction".into(), Representation::Heap)?;
-        let argument_local =
-            self.expression(ExpressionKind::Local { parameter: argument_parameter.clone() });
-        let function_local =
-            self.expression(ExpressionKind::Local { parameter: function_parameter.clone() });
+            self.builder.fresh_parameter("applyFunction".into(), Representation::Heap)?;
+        let argument_local = self
+            .builder
+            .expression(ExpressionKind::Local { parameter: argument_parameter.clone() });
+        let function_local = self
+            .builder
+            .expression(ExpressionKind::Local { parameter: function_parameter.clone() });
         let body = self.application_with_synthetic(
             function_local,
             [argument_local],
@@ -1286,7 +1261,7 @@ where
                 origin: None,
             },
         ];
-        Ok(self.expression(ExpressionKind::Let {
+        Ok(self.builder.expression(ExpressionKind::Let {
             recursive: false,
             bindings: bindings.into(),
             body,
@@ -1315,10 +1290,10 @@ where
             }
 
             let literal = |&id: &ExpressionId| {
-                matches!(self.storage[id].kind, ExpressionKind::Literal { .. })
+                matches!(self.builder.storage[id].kind, ExpressionKind::Literal { .. })
             };
-            if let Some((head, prefix, _)) = call(&self.storage, *function)
-                && let ExpressionKind::Constructor { global } = &self.storage[head].kind
+            if let Some((head, prefix, _)) = call(&self.builder.storage, *function)
+                && let ExpressionKind::Constructor { global } = &self.builder.storage[head].kind
                 && let GlobalId::Term(file, term) = global.id
                 && prefix.iter().all(literal)
                 && prefix.len() + 1 == self.constructor_arity(file, term)?
@@ -1326,9 +1301,10 @@ where
                 continue;
             }
 
-            let parameter = self.fresh_parameter(name.into(), Representation::Heap)?;
+            let parameter = self.builder.fresh_parameter(name.into(), Representation::Heap)?;
             let expression = *function;
-            *function = self.expression(ExpressionKind::Local { parameter: parameter.clone() });
+            *function =
+                self.builder.expression(ExpressionKind::Local { parameter: parameter.clone() });
             bindings.push(Binding {
                 parameter,
                 expression,
@@ -1341,21 +1317,22 @@ where
             (argument, None)
         } else {
             let parameter =
-                self.fresh_parameter("composeArgument".into(), Representation::Uniform)?;
-            let argument = self.expression(ExpressionKind::Local { parameter: parameter.clone() });
+                self.builder.fresh_parameter("composeArgument".into(), Representation::Uniform)?;
+            let argument =
+                self.builder.expression(ExpressionKind::Local { parameter: parameter.clone() });
             (argument, Some(parameter))
         };
         let body = self.application_with_synthetic(inner, [argument], synthetic, None)?;
         let body = self.application_with_synthetic(outer, [body], synthetic, None)?;
         let body = if let Some(parameter) = parameter {
-            self.parameter_abstraction([parameter], body)
+            self.builder.parameter_abstraction([parameter], body)
         } else {
             body
         };
         if bindings.is_empty() {
             Ok(body)
         } else {
-            Ok(self.expression(ExpressionKind::Let {
+            Ok(self.builder.expression(ExpressionKind::Let {
                 recursive: false,
                 bindings: bindings.into(),
                 body,
@@ -1364,7 +1341,7 @@ where
     }
 
     pub(super) fn expression_is_stable(&self, expression: ExpressionId) -> bool {
-        match &self.storage[expression].kind {
+        match &self.builder.storage[expression].kind {
             ExpressionKind::Literal { .. }
             | ExpressionKind::Constructor { .. }
             | ExpressionKind::Global { .. }
@@ -1379,7 +1356,7 @@ where
             return Ok(None);
         };
         let global = self.term_global(file_id, term_id)?;
-        Ok(Some(self.expression(ExpressionKind::Global { global })))
+        Ok(Some(self.builder.expression(ExpressionKind::Global { global })))
     }
 
     pub(super) fn known_instance_member_arguments<'a>(
@@ -1398,7 +1375,7 @@ where
 
     fn class_member_parent(&self, expression: ExpressionId) -> QueryResult<(FileId, TypeItemId)> {
         let ExpressionKind::Global { global: Global { id: GlobalId::Term(file_id, term_id), .. } } =
-            self.storage[expression].kind
+            self.builder.storage[expression].kind
         else {
             unreachable!("invariant violated: known class member is not a term global")
         };
@@ -1423,7 +1400,7 @@ where
         expression: ExpressionId,
         expected_class: Option<(FileId, TypeItemId)>,
     ) -> bool {
-        let ExpressionKind::Global { global } = &self.storage[expression].kind else {
+        let ExpressionKind::Global { global } = &self.builder.storage[expression].kind else {
             return false;
         };
         let GlobalId::Instance(InstanceIdentity::Declared(instance_file, instance_id)) = global.id

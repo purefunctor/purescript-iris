@@ -1,0 +1,705 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+initialize Main.main
+
+function iris.entry() -> Uniform entry
+  b0():
+    v0: Uniform = global Main.main
+    v1: Heap = convert v0
+    tail apply v1()
+
+function Main.main$init() -> Uniform initializer
+  b0():
+    v0: Int = 1
+    v1: Uniform = convert v0
+    v2: Heap = array [v1]
+    v3: Int = 2
+    v4: Uniform = convert v3
+    v5: Heap = array [v4]
+    v6: Int = 3
+    v7: Uniform = convert v6
+    v8: Heap = array [v7]
+    v9: Int = 4
+    v10: Uniform = convert v9
+    v11: Heap = array [v10]
+    v12: Int = 5
+    v13: Uniform = convert v12
+    v14: Heap = array [v13]
+    v15: Int = 6
+    v16: Uniform = convert v15
+    v17: Heap = array [v16]
+    v18: Int = 7
+    v19: Uniform = convert v18
+    v20: Heap = array [v19]
+    v21: Int = 8
+    v22: Uniform = convert v21
+    v23: Heap = array [v22]
+    v24: Int = 9
+    v25: Uniform = convert v24
+    v26: Heap = array [v25]
+    v27: Int = 10
+    v28: Uniform = convert v27
+    v29: Heap = array [v28]
+    v30: Heap = constant 0
+    v31: Uniform = convert v30
+    v32: Uniform = convert v2
+    v33: Uniform = convert v5
+    v34: Heap = closure Effect.Uncurried.mkEffectFn8$closure/8 [v31, v32, v33]
+    v35: Uniform = convert v34
+    v36: Uniform = convert v8
+    v37: Uniform = convert v11
+    v38: Heap = closure Effect.Uncurried.mkEffectFn6$closure/6 [v35, v36, v37]
+    v39: Uniform = convert v38
+    v40: Uniform = convert v14
+    v41: Uniform = convert v17
+    v42: Heap = closure Effect.Uncurried.mkEffectFn4$closure/4 [v39, v40, v41]
+    v43: Uniform = convert v42
+    v44: Uniform = convert v20
+    v45: Uniform = convert v23
+    v46: Heap = closure Effect.Uncurried.mkEffectFn2$closure/2 [v43, v44, v45]
+    v47: Heap = constant 1
+    v48: Uniform = convert v46
+    v49: Uniform = convert v26
+    v50: Uniform = convert v29
+    v51: Uniform = convert v47
+    v52: Heap = closure closure/0 [v48, v49, v50, v51]
+    v53: Uniform = convert v52
+    return v53
+
+function Effect.Uncurried.mkEffectFn10$closure(v0: Heap, v1: Uniform, v2: Uniform, v3: Uniform, v4: Uniform, v5: Uniform, v6: Uniform, v7: Uniform, v8: Uniform, v9: Uniform, v10: Uniform) -> Uniform closure/10
+  b0():
+    v11: Heap = constant 2
+    v12: Uniform = foreign Effect_Uncurried__mkEffectFn10(v11, owned v1, owned v2, owned v3, owned v4, owned v5, owned v6, owned v7, owned v8, owned v9, owned v10) unwind [v0]
+    drop v0
+    return v12
+
+function Effect.Uncurried.mkEffectFn8$closure(v0: Heap, v1: Uniform, v2: Uniform, v3: Uniform, v4: Uniform, v5: Uniform, v6: Uniform, v7: Uniform, v8: Uniform) -> Uniform closure/8
+  b0():
+    v9: Uniform = capture v0.0
+    v10: Heap = convert v9
+    v11: Uniform = capture v0.1
+    v12: Heap = convert v11
+    v13: Uniform = capture v0.2
+    v14: Heap = convert v13
+    v15: Uniform = convert v10
+    v16: Uniform = convert v12
+    v17: Uniform = convert v14
+    dup v15
+    dup v16
+    dup v17
+    v18: Heap = closure Effect.Uncurried.runEffectFn9$closure/8 [v15, v16, v17]
+    v19: Uniform = foreign Effect_Uncurried__mkEffectFn8(v18, owned v1, owned v2, owned v3, owned v4, owned v5, owned v6, owned v7, owned v8) unwind [v0, v18]
+    drop v18
+    drop v0
+    return v19
+
+function Effect.Uncurried.mkEffectFn6$closure(v0: Heap, v1: Uniform, v2: Uniform, v3: Uniform, v4: Uniform, v5: Uniform, v6: Uniform) -> Uniform closure/6
+  b0():
+    v7: Uniform = capture v0.0
+    v8: Heap = convert v7
+    v9: Uniform = capture v0.1
+    v10: Heap = convert v9
+    v11: Uniform = capture v0.2
+    v12: Heap = convert v11
+    v13: Uniform = convert v8
+    v14: Uniform = convert v10
+    v15: Uniform = convert v12
+    dup v13
+    dup v14
+    dup v15
+    v16: Heap = closure Effect.Uncurried.runEffectFn7$closure/6 [v13, v14, v15]
+    v17: Uniform = foreign Effect_Uncurried__mkEffectFn6(v16, owned v1, owned v2, owned v3, owned v4, owned v5, owned v6) unwind [v0, v16]
+    drop v16
+    drop v0
+    return v17
+
+function Effect.Uncurried.mkEffectFn4$closure(v0: Heap, v1: Uniform, v2: Uniform, v3: Uniform, v4: Uniform) -> Uniform closure/4
+  b0():
+    v5: Uniform = capture v0.0
+    v6: Heap = convert v5
+    v7: Uniform = capture v0.1
+    v8: Heap = convert v7
+    v9: Uniform = capture v0.2
+    v10: Heap = convert v9
+    v11: Uniform = convert v6
+    v12: Uniform = convert v8
+    v13: Uniform = convert v10
+    dup v11
+    dup v12
+    dup v13
+    v14: Heap = closure Effect.Uncurried.runEffectFn5$closure/4 [v11, v12, v13]
+    v15: Uniform = foreign Effect_Uncurried__mkEffectFn4(v14, owned v1, owned v2, owned v3, owned v4) unwind [v0, v14]
+    drop v14
+    drop v0
+    return v15
+
+function Effect.Uncurried.mkEffectFn2$closure(v0: Heap, v1: Uniform, v2: Uniform) -> Uniform closure/2
+  b0():
+    v3: Uniform = capture v0.0
+    v4: Heap = convert v3
+    v5: Uniform = capture v0.1
+    v6: Heap = convert v5
+    v7: Uniform = capture v0.2
+    v8: Heap = convert v7
+    v9: Uniform = convert v4
+    v10: Uniform = convert v6
+    v11: Uniform = convert v8
+    dup v9
+    dup v10
+    dup v11
+    v12: Heap = closure Effect.Uncurried.runEffectFn3$closure/2 [v9, v10, v11]
+    v13: Uniform = foreign Effect_Uncurried__mkEffectFn2(v12, owned v1, owned v2) unwind [v0, v12]
+    drop v12
+    drop v0
+    return v13
+
+function Data.Show.showIntImpl$closure(v0: Heap, v1: Uniform) -> Uniform closure/1
+  b0():
+    v2: Int = convert v1
+    drop v1
+    v3: Heap = foreign Data_Show__showIntImpl(v2) unwind [v0]
+    v4: Uniform = convert v3
+    drop v0
+    return v4
+
+function closure(v0: Heap) -> Uniform closure/0
+  b0():
+    v1: Uniform = capture v0.0
+    v2: Heap = convert v1
+    v3: Uniform = capture v0.1
+    v4: Heap = convert v3
+    v5: Uniform = capture v0.2
+    v6: Heap = convert v5
+    v7: Uniform = capture v0.3
+    v8: Heap = convert v7
+    v9: Uniform = convert v2
+    v10: Uniform = convert v4
+    dup v9
+    dup v10
+    v11: Heap = closure Effect.Uncurried.mkEffectFn1$closure/1 [v9, v10]
+    v12: Uniform = convert v11
+    v13: Uniform = convert v6
+    dup v13
+    v14: Uniform = foreign Effect_Uncurried__runEffectFn1(v12, owned v13) unwind [v0, v12]
+    drop v12
+    v15: Heap = convert v14
+    v16: Heap = foreign Data_Show__showArrayImpl(v8, v15) unwind [v0, v15]
+    drop v15
+    v17: Uniform = foreign Effect_Console__log(v16) unwind [v0, v16]
+    drop v16
+    drop v0
+    return v17
+
+function Effect.Uncurried.mkEffectFn1$closure(v0: Heap, v1: Uniform) -> Uniform closure/1
+  b0():
+    v2: Uniform = capture v0.0
+    v3: Heap = convert v2
+    v4: Uniform = capture v0.1
+    v5: Heap = convert v4
+    v6: Uniform = convert v3
+    v7: Uniform = convert v5
+    dup v6
+    dup v7
+    v8: Heap = closure Effect.Uncurried.runEffectFn2$closure/1 [v6, v7]
+    v9: Uniform = foreign Effect_Uncurried__mkEffectFn1(v8, owned v1) unwind [v0, v8]
+    drop v8
+    drop v0
+    return v9
+
+function Effect.Uncurried.runEffectFn2$closure(v0: Heap, v1: Uniform) -> Uniform closure/1
+  b0():
+    v2: Uniform = capture v0.0
+    v3: Heap = convert v2
+    v4: Uniform = capture v0.1
+    v5: Heap = convert v4
+    v6: Uniform = convert v3
+    v7: Uniform = convert v5
+    dup v6
+    dup v7
+    v8: Heap = closure Effect.Uncurried.runEffectFn2$closure$2/0 [v6, v7, v1]
+    v9: Uniform = convert v8
+    drop v0
+    return v9
+
+function Effect.Uncurried.runEffectFn2$closure$2(v0: Heap) -> Uniform closure/0
+  b0():
+    v1: Uniform = capture v0.0
+    v2: Heap = convert v1
+    v3: Uniform = capture v0.1
+    v4: Heap = convert v3
+    v5: Uniform = capture v0.2
+    v6: Uniform = convert v2
+    v7: Uniform = convert v4
+    dup v7
+    dup v5
+    v8: Uniform = foreign Effect_Uncurried__runEffectFn2(v6, owned v7, owned v5) unwind [v0]
+    drop v0
+    return v8
+
+function Effect.Uncurried.runEffectFn3$closure(v0: Heap, v1: Uniform, v2: Uniform) -> Uniform closure/2
+  b0():
+    v3: Uniform = capture v0.0
+    v4: Heap = convert v3
+    v5: Uniform = capture v0.1
+    v6: Heap = convert v5
+    v7: Uniform = capture v0.2
+    v8: Heap = convert v7
+    v9: Uniform = convert v4
+    v10: Uniform = convert v6
+    v11: Uniform = convert v8
+    dup v9
+    dup v10
+    dup v11
+    v12: Heap = closure Effect.Uncurried.runEffectFn3$closure$2/0 [v9, v10, v11, v1, v2]
+    v13: Uniform = convert v12
+    drop v0
+    return v13
+
+function Effect.Uncurried.runEffectFn3$closure$2(v0: Heap) -> Uniform closure/0
+  b0():
+    v1: Uniform = capture v0.0
+    v2: Heap = convert v1
+    v3: Uniform = capture v0.1
+    v4: Heap = convert v3
+    v5: Uniform = capture v0.2
+    v6: Heap = convert v5
+    v7: Uniform = capture v0.3
+    v8: Uniform = capture v0.4
+    v9: Uniform = convert v2
+    v10: Uniform = convert v4
+    dup v9
+    dup v10
+    v11: Heap = closure Effect.Uncurried.mkEffectFn3$closure/3 [v9, v10]
+    v12: Uniform = convert v11
+    v13: Uniform = convert v6
+    dup v13
+    dup v7
+    dup v8
+    v14: Uniform = foreign Effect_Uncurried__runEffectFn3(v12, owned v13, owned v7, owned v8) unwind [v0, v12]
+    drop v12
+    drop v0
+    return v14
+
+function Effect.Uncurried.mkEffectFn3$closure(v0: Heap, v1: Uniform, v2: Uniform, v3: Uniform) -> Uniform closure/3
+  b0():
+    v4: Uniform = capture v0.0
+    v5: Heap = convert v4
+    v6: Uniform = capture v0.1
+    v7: Heap = convert v6
+    v8: Uniform = convert v5
+    v9: Uniform = convert v7
+    dup v8
+    dup v9
+    v10: Heap = closure Effect.Uncurried.runEffectFn4$closure/3 [v8, v9]
+    v11: Uniform = foreign Effect_Uncurried__mkEffectFn3(v10, owned v1, owned v2, owned v3) unwind [v0, v10]
+    drop v10
+    drop v0
+    return v11
+
+function Effect.Uncurried.runEffectFn4$closure(v0: Heap, v1: Uniform, v2: Uniform, v3: Uniform) -> Uniform closure/3
+  b0():
+    v4: Uniform = capture v0.0
+    v5: Heap = convert v4
+    v6: Uniform = capture v0.1
+    v7: Heap = convert v6
+    v8: Uniform = convert v5
+    v9: Uniform = convert v7
+    dup v8
+    dup v9
+    v10: Heap = closure Effect.Uncurried.runEffectFn4$closure$2/0 [v8, v9, v1, v2, v3]
+    v11: Uniform = convert v10
+    drop v0
+    return v11
+
+function Effect.Uncurried.runEffectFn4$closure$2(v0: Heap) -> Uniform closure/0
+  b0():
+    v1: Uniform = capture v0.0
+    v2: Heap = convert v1
+    v3: Uniform = capture v0.1
+    v4: Heap = convert v3
+    v5: Uniform = capture v0.2
+    v6: Uniform = capture v0.3
+    v7: Uniform = capture v0.4
+    v8: Uniform = convert v2
+    v9: Uniform = convert v4
+    dup v9
+    dup v5
+    dup v6
+    dup v7
+    v10: Uniform = foreign Effect_Uncurried__runEffectFn4(v8, owned v9, owned v5, owned v6, owned v7) unwind [v0]
+    drop v0
+    return v10
+
+function Effect.Uncurried.runEffectFn5$closure(v0: Heap, v1: Uniform, v2: Uniform, v3: Uniform, v4: Uniform) -> Uniform closure/4
+  b0():
+    v5: Uniform = capture v0.0
+    v6: Heap = convert v5
+    v7: Uniform = capture v0.1
+    v8: Heap = convert v7
+    v9: Uniform = capture v0.2
+    v10: Heap = convert v9
+    v11: Uniform = convert v6
+    v12: Uniform = convert v8
+    v13: Uniform = convert v10
+    dup v11
+    dup v12
+    dup v13
+    v14: Heap = closure Effect.Uncurried.runEffectFn5$closure$2/0 [v11, v12, v13, v1, v2, v3, v4]
+    v15: Uniform = convert v14
+    drop v0
+    return v15
+
+function Effect.Uncurried.runEffectFn5$closure$2(v0: Heap) -> Uniform closure/0
+  b0():
+    v1: Uniform = capture v0.0
+    v2: Heap = convert v1
+    v3: Uniform = capture v0.1
+    v4: Heap = convert v3
+    v5: Uniform = capture v0.2
+    v6: Heap = convert v5
+    v7: Uniform = capture v0.3
+    v8: Uniform = capture v0.4
+    v9: Uniform = capture v0.5
+    v10: Uniform = capture v0.6
+    v11: Uniform = convert v2
+    v12: Uniform = convert v4
+    dup v11
+    dup v12
+    v13: Heap = closure Effect.Uncurried.mkEffectFn5$closure/5 [v11, v12]
+    v14: Uniform = convert v13
+    v15: Uniform = convert v6
+    dup v15
+    dup v7
+    dup v8
+    dup v9
+    dup v10
+    v16: Uniform = foreign Effect_Uncurried__runEffectFn5(v14, owned v15, owned v7, owned v8, owned v9, owned v10) unwind [v0, v14]
+    drop v14
+    drop v0
+    return v16
+
+function Effect.Uncurried.mkEffectFn5$closure(v0: Heap, v1: Uniform, v2: Uniform, v3: Uniform, v4: Uniform, v5: Uniform) -> Uniform closure/5
+  b0():
+    v6: Uniform = capture v0.0
+    v7: Heap = convert v6
+    v8: Uniform = capture v0.1
+    v9: Heap = convert v8
+    v10: Uniform = convert v7
+    v11: Uniform = convert v9
+    dup v10
+    dup v11
+    v12: Heap = closure Effect.Uncurried.runEffectFn6$closure/5 [v10, v11]
+    v13: Uniform = foreign Effect_Uncurried__mkEffectFn5(v12, owned v1, owned v2, owned v3, owned v4, owned v5) unwind [v0, v12]
+    drop v12
+    drop v0
+    return v13
+
+function Effect.Uncurried.runEffectFn6$closure(v0: Heap, v1: Uniform, v2: Uniform, v3: Uniform, v4: Uniform, v5: Uniform) -> Uniform closure/5
+  b0():
+    v6: Uniform = capture v0.0
+    v7: Heap = convert v6
+    v8: Uniform = capture v0.1
+    v9: Heap = convert v8
+    v10: Uniform = convert v7
+    v11: Uniform = convert v9
+    dup v10
+    dup v11
+    v12: Heap = closure Effect.Uncurried.runEffectFn6$closure$2/0 [v10, v11, v1, v2, v3, v4, v5]
+    v13: Uniform = convert v12
+    drop v0
+    return v13
+
+function Effect.Uncurried.runEffectFn6$closure$2(v0: Heap) -> Uniform closure/0
+  b0():
+    v1: Uniform = capture v0.0
+    v2: Heap = convert v1
+    v3: Uniform = capture v0.1
+    v4: Heap = convert v3
+    v5: Uniform = capture v0.2
+    v6: Uniform = capture v0.3
+    v7: Uniform = capture v0.4
+    v8: Uniform = capture v0.5
+    v9: Uniform = capture v0.6
+    v10: Uniform = convert v2
+    v11: Uniform = convert v4
+    dup v11
+    dup v5
+    dup v6
+    dup v7
+    dup v8
+    dup v9
+    v12: Uniform = foreign Effect_Uncurried__runEffectFn6(v10, owned v11, owned v5, owned v6, owned v7, owned v8, owned v9) unwind [v0]
+    drop v0
+    return v12
+
+function Effect.Uncurried.runEffectFn7$closure(v0: Heap, v1: Uniform, v2: Uniform, v3: Uniform, v4: Uniform, v5: Uniform, v6: Uniform) -> Uniform closure/6
+  b0():
+    v7: Uniform = capture v0.0
+    v8: Heap = convert v7
+    v9: Uniform = capture v0.1
+    v10: Heap = convert v9
+    v11: Uniform = capture v0.2
+    v12: Heap = convert v11
+    v13: Uniform = convert v8
+    v14: Uniform = convert v10
+    v15: Uniform = convert v12
+    dup v13
+    dup v14
+    dup v15
+    v16: Heap = closure Effect.Uncurried.runEffectFn7$closure$2/0 [v13, v14, v15, v1, v2, v3, v4, v5, v6]
+    v17: Uniform = convert v16
+    drop v0
+    return v17
+
+function Effect.Uncurried.runEffectFn7$closure$2(v0: Heap) -> Uniform closure/0
+  b0():
+    v1: Uniform = capture v0.0
+    v2: Heap = convert v1
+    v3: Uniform = capture v0.1
+    v4: Heap = convert v3
+    v5: Uniform = capture v0.2
+    v6: Heap = convert v5
+    v7: Uniform = capture v0.3
+    v8: Uniform = capture v0.4
+    v9: Uniform = capture v0.5
+    v10: Uniform = capture v0.6
+    v11: Uniform = capture v0.7
+    v12: Uniform = capture v0.8
+    v13: Uniform = convert v2
+    v14: Uniform = convert v4
+    dup v13
+    dup v14
+    v15: Heap = closure Effect.Uncurried.mkEffectFn7$closure/7 [v13, v14]
+    v16: Uniform = convert v15
+    v17: Uniform = convert v6
+    dup v17
+    dup v7
+    dup v8
+    dup v9
+    dup v10
+    dup v11
+    dup v12
+    v18: Uniform = foreign Effect_Uncurried__runEffectFn7(v16, owned v17, owned v7, owned v8, owned v9, owned v10, owned v11, owned v12) unwind [v0, v16]
+    drop v16
+    drop v0
+    return v18
+
+function Effect.Uncurried.mkEffectFn7$closure(v0: Heap, v1: Uniform, v2: Uniform, v3: Uniform, v4: Uniform, v5: Uniform, v6: Uniform, v7: Uniform) -> Uniform closure/7
+  b0():
+    v8: Uniform = capture v0.0
+    v9: Heap = convert v8
+    v10: Uniform = capture v0.1
+    v11: Heap = convert v10
+    v12: Uniform = convert v9
+    v13: Uniform = convert v11
+    dup v12
+    dup v13
+    v14: Heap = closure Effect.Uncurried.runEffectFn8$closure/7 [v12, v13]
+    v15: Uniform = foreign Effect_Uncurried__mkEffectFn7(v14, owned v1, owned v2, owned v3, owned v4, owned v5, owned v6, owned v7) unwind [v0, v14]
+    drop v14
+    drop v0
+    return v15
+
+function Effect.Uncurried.runEffectFn8$closure(v0: Heap, v1: Uniform, v2: Uniform, v3: Uniform, v4: Uniform, v5: Uniform, v6: Uniform, v7: Uniform) -> Uniform closure/7
+  b0():
+    v8: Uniform = capture v0.0
+    v9: Heap = convert v8
+    v10: Uniform = capture v0.1
+    v11: Heap = convert v10
+    v12: Uniform = convert v9
+    v13: Uniform = convert v11
+    dup v12
+    dup v13
+    v14: Heap = closure Effect.Uncurried.runEffectFn8$closure$2/0 [v12, v13, v1, v2, v3, v4, v5, v6, v7]
+    v15: Uniform = convert v14
+    drop v0
+    return v15
+
+function Effect.Uncurried.runEffectFn8$closure$2(v0: Heap) -> Uniform closure/0
+  b0():
+    v1: Uniform = capture v0.0
+    v2: Heap = convert v1
+    v3: Uniform = capture v0.1
+    v4: Heap = convert v3
+    v5: Uniform = capture v0.2
+    v6: Uniform = capture v0.3
+    v7: Uniform = capture v0.4
+    v8: Uniform = capture v0.5
+    v9: Uniform = capture v0.6
+    v10: Uniform = capture v0.7
+    v11: Uniform = capture v0.8
+    v12: Uniform = convert v2
+    v13: Uniform = convert v4
+    dup v13
+    dup v5
+    dup v6
+    dup v7
+    dup v8
+    dup v9
+    dup v10
+    dup v11
+    v14: Uniform = foreign Effect_Uncurried__runEffectFn8(v12, owned v13, owned v5, owned v6, owned v7, owned v8, owned v9, owned v10, owned v11) unwind [v0]
+    drop v0
+    return v14
+
+function Effect.Uncurried.runEffectFn9$closure(v0: Heap, v1: Uniform, v2: Uniform, v3: Uniform, v4: Uniform, v5: Uniform, v6: Uniform, v7: Uniform, v8: Uniform) -> Uniform closure/8
+  b0():
+    v9: Uniform = capture v0.0
+    v10: Heap = convert v9
+    v11: Uniform = capture v0.1
+    v12: Heap = convert v11
+    v13: Uniform = capture v0.2
+    v14: Heap = convert v13
+    v15: Uniform = convert v10
+    v16: Uniform = convert v12
+    v17: Uniform = convert v14
+    dup v15
+    dup v16
+    dup v17
+    v18: Heap = closure Effect.Uncurried.runEffectFn9$closure$2/0 [v15, v16, v17, v1, v2, v3, v4, v5, v6, v7, v8]
+    v19: Uniform = convert v18
+    drop v0
+    return v19
+
+function Effect.Uncurried.runEffectFn9$closure$2(v0: Heap) -> Uniform closure/0
+  b0():
+    v1: Uniform = capture v0.0
+    v2: Heap = convert v1
+    v3: Uniform = capture v0.1
+    v4: Heap = convert v3
+    v5: Uniform = capture v0.2
+    v6: Heap = convert v5
+    v7: Uniform = capture v0.3
+    v8: Uniform = capture v0.4
+    v9: Uniform = capture v0.5
+    v10: Uniform = capture v0.6
+    v11: Uniform = capture v0.7
+    v12: Uniform = capture v0.8
+    v13: Uniform = capture v0.9
+    v14: Uniform = capture v0.10
+    v15: Uniform = convert v2
+    v16: Uniform = convert v4
+    dup v15
+    dup v16
+    v17: Heap = closure Effect.Uncurried.mkEffectFn9$closure/9 [v15, v16]
+    v18: Uniform = convert v17
+    v19: Uniform = convert v6
+    dup v19
+    dup v7
+    dup v8
+    dup v9
+    dup v10
+    dup v11
+    dup v12
+    dup v13
+    dup v14
+    v20: Uniform = foreign Effect_Uncurried__runEffectFn9(v18, owned v19, owned v7, owned v8, owned v9, owned v10, owned v11, owned v12, owned v13, owned v14) unwind [v0, v18]
+    drop v18
+    drop v0
+    return v20
+
+function Effect.Uncurried.mkEffectFn9$closure(v0: Heap, v1: Uniform, v2: Uniform, v3: Uniform, v4: Uniform, v5: Uniform, v6: Uniform, v7: Uniform, v8: Uniform, v9: Uniform) -> Uniform closure/9
+  b0():
+    v10: Uniform = capture v0.0
+    v11: Heap = convert v10
+    v12: Uniform = capture v0.1
+    v13: Heap = convert v12
+    v14: Uniform = convert v11
+    v15: Uniform = convert v13
+    dup v14
+    dup v15
+    v16: Heap = closure Effect.Uncurried.runEffectFn10$closure/9 [v14, v15]
+    v17: Uniform = foreign Effect_Uncurried__mkEffectFn9(v16, owned v1, owned v2, owned v3, owned v4, owned v5, owned v6, owned v7, owned v8, owned v9) unwind [v0, v16]
+    drop v16
+    drop v0
+    return v17
+
+function Effect.Uncurried.runEffectFn10$closure(v0: Heap, v1: Uniform, v2: Uniform, v3: Uniform, v4: Uniform, v5: Uniform, v6: Uniform, v7: Uniform, v8: Uniform, v9: Uniform) -> Uniform closure/9
+  b0():
+    v10: Uniform = capture v0.0
+    v11: Heap = convert v10
+    v12: Uniform = capture v0.1
+    v13: Heap = convert v12
+    v14: Uniform = convert v11
+    v15: Uniform = convert v13
+    dup v14
+    dup v15
+    v16: Heap = closure Effect.Uncurried.runEffectFn10$closure$2/0 [v14, v15, v1, v2, v3, v4, v5, v6, v7, v8, v9]
+    v17: Uniform = convert v16
+    drop v0
+    return v17
+
+function Effect.Uncurried.runEffectFn10$closure$2(v0: Heap) -> Uniform closure/0
+  b0():
+    v1: Uniform = capture v0.0
+    v2: Heap = convert v1
+    v3: Uniform = capture v0.1
+    v4: Heap = convert v3
+    v5: Uniform = capture v0.2
+    v6: Uniform = capture v0.3
+    v7: Uniform = capture v0.4
+    v8: Uniform = capture v0.5
+    v9: Uniform = capture v0.6
+    v10: Uniform = capture v0.7
+    v11: Uniform = capture v0.8
+    v12: Uniform = capture v0.9
+    v13: Uniform = capture v0.10
+    v14: Uniform = convert v2
+    v15: Uniform = convert v4
+    dup v15
+    dup v5
+    dup v6
+    dup v7
+    dup v8
+    dup v9
+    dup v10
+    dup v11
+    dup v12
+    dup v13
+    v16: Uniform = foreign Effect_Uncurried__runEffectFn10(v14, owned v15, owned v5, owned v6, owned v7, owned v8, owned v9, owned v10, owned v11, owned v12, owned v13) unwind [v0]
+    drop v0
+    return v16
+
+function Main.collect$closure(v0: Heap, v1: Uniform, v2: Uniform, v3: Uniform, v4: Uniform, v5: Uniform, v6: Uniform, v7: Uniform, v8: Uniform, v9: Uniform, v10: Uniform) -> Uniform closure/10
+  b0():
+    v11: Heap = closure Main.collect$closure$2/0 [v1, v2, v3, v4, v5, v6, v7, v8, v9, v10]
+    v12: Uniform = convert v11
+    drop v0
+    return v12
+
+function Main.collect$closure$2(v0: Heap) -> Uniform closure/0
+  b0():
+    v1: Uniform = capture v0.0
+    v2: Uniform = capture v0.1
+    v3: Uniform = capture v0.2
+    v4: Uniform = capture v0.3
+    v5: Uniform = capture v0.4
+    v6: Uniform = capture v0.5
+    v7: Uniform = capture v0.6
+    v8: Uniform = capture v0.7
+    v9: Uniform = capture v0.8
+    v10: Uniform = capture v0.9
+    dup v1
+    dup v2
+    dup v3
+    dup v4
+    dup v5
+    dup v6
+    dup v7
+    dup v8
+    dup v9
+    dup v10
+    v11: Heap = array [v1, v2, v3, v4, v5, v6, v7, v8, v9, v10]
+    v12: Heap = foreign Data_Array__concat(v11) unwind [v0, v11]
+    drop v11
+    v13: Uniform = convert v12
+    drop v0
+    return v13
+
+
+-- stdout
+[1,2,3,4,5,6,7,8,9,10]
+
+-- statistics
+allocations=142 reuses=0 peak_bytes=1448 immortal_bytes=448 live_bytes=0 live_objects=0

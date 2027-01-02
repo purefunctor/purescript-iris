@@ -1,0 +1,22 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+@export record = \showADict%1:Heap ->
+  \value%3:Uniform ->
+    effect.bind (reference.new "")
+      \log%0:Uniform -> let
+        write%2:Uniform = \showBDict%10:Heap ->
+          \entry%11:Uniform ->
+            effect.bind (reference.read log%0:Uniform)
+              \section68%9:Heap -> reference.write.unit
+                log%0:Uniform
+                (string.append section68%9:Heap (show showBDict%10:Heap entry%11:Uniform))
+      in let
+        announce%5:Uniform = \showIntDict%8:Heap ->
+          effect.bind (reference.read log%0:Uniform)
+            \section94%7:Heap -> reference.write.unit
+              log%0:Uniform
+              (string.append section94%7:Heap (show showIntDict%8:Heap 1))
+      in effect.bind (write%2:Uniform (showArray showADict%1:Heap) [value%3:Uniform])
+        \$unit%4:Uniform -> effect.bind (announce%5:Uniform showInt)
+          \$unit%6:Uniform -> reference.read log%0:Uniform

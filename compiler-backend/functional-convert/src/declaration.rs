@@ -91,12 +91,12 @@ fn foreign_declaration(
         _ => return Ok(DeclarationKind::Foreign { signature }),
     };
 
-    let x = context.fresh_parameter("x".into(), int.representation())?;
-    let y = context.fresh_parameter("y".into(), int.representation())?;
-    let left = context.expression(ExpressionKind::Local { parameter: x.clone() });
-    let right = context.expression(ExpressionKind::Local { parameter: y.clone() });
-    let body = context.expression(ExpressionKind::Binary { operator, left, right });
-    Ok(DeclarationKind::Value(context.parameter_abstraction([x, y], body)))
+    let x = context.builder.fresh_parameter("x".into(), int.representation())?;
+    let y = context.builder.fresh_parameter("y".into(), int.representation())?;
+    let left = context.builder.expression(ExpressionKind::Local { parameter: x.clone() });
+    let right = context.builder.expression(ExpressionKind::Local { parameter: y.clone() });
+    let body = context.builder.expression(ExpressionKind::Binary { operator, left, right });
+    Ok(DeclarationKind::Value(context.builder.parameter_abstraction([x, y], body)))
 }
 
 fn constructor_tag(
@@ -135,11 +135,12 @@ fn class_member_selector(
     context: &mut Context<'_, impl checking::ExternalQueries>,
     term_id: TermItemId,
 ) -> ConversionResult<ExpressionId> {
-    let dictionary = context.fresh_parameter("dictionary".into(), Representation::Heap)?;
-    let record = context.expression(ExpressionKind::Local { parameter: dictionary.clone() });
+    let dictionary = context.builder.fresh_parameter("dictionary".into(), Representation::Heap)?;
+    let record =
+        context.builder.expression(ExpressionKind::Local { parameter: dictionary.clone() });
     let field = context.member_field((context.file_id, term_id))?;
-    let body = context.expression(ExpressionKind::Project { record, field });
-    Ok(context.evidence_abstraction([dictionary], body))
+    let body = context.builder.expression(ExpressionKind::Project { record, field });
+    Ok(context.builder.evidence_abstraction([dictionary], body))
 }
 
 pub(super) fn instance_declaration(
@@ -211,7 +212,7 @@ fn instance_dictionary(
             for superclass in instance.superclasses.iter() {
                 let expression =
                     evidence_variable(context, superclass.evidence, superclass.constraint)?;
-                let expression = context.expression(ExpressionKind::Abstraction {
+                let expression = context.builder.expression(ExpressionKind::Abstraction {
                     parameters: Arc::from([]),
                     body: expression,
                     implicit: false,
@@ -224,10 +225,10 @@ fn instance_dictionary(
                 let field = context.member_field(member.resolution)?;
                 fields.push(RecordField { field, expression });
             }
-            Ok(context.expression(ExpressionKind::Record { fields: fields.into() }))
+            Ok(context.builder.expression(ExpressionKind::Record { fields: fields.into() }))
         }
     })?;
-    Ok(context.evidence_abstraction(parameters, body))
+    Ok(context.builder.evidence_abstraction(parameters, body))
 }
 
 fn member_declaration(
@@ -281,7 +282,7 @@ fn single_equation(
     let body = context
         .evidence_scope(|context| guarded_expression(context, &equation.guarded_expression))?;
     let patterns = function_patterns(context, &equation.binders)?;
-    Ok(context.abstraction(patterns, body))
+    Ok(context.builder.abstraction(patterns, body))
 }
 
 fn multiple_equations(
@@ -302,10 +303,11 @@ fn multiple_equations(
             None => fallback,
         };
         let representation = context.optional_representation(type_id)?;
-        let parameter = context.fresh_parameter(name, representation)?;
-        let pattern = context.pattern(PatternKind::Variable(parameter.clone()));
+        let parameter = context.builder.fresh_parameter(name, representation)?;
+        let pattern = context.builder.pattern(PatternKind::Variable(parameter.clone()));
         let kind = ExpressionKind::Local { parameter: parameter.clone() };
-        let scrutinee = context.storage.allocate_expression(Expression { kind, origin: None });
+        let scrutinee =
+            context.builder.storage.allocate_expression(Expression { kind, origin: None });
         parameter_patterns.push(pattern);
         scrutinees.push(scrutinee);
     }
@@ -315,12 +317,12 @@ fn multiple_equations(
         for equation in equations {
             alternatives.push(equation_alternative(context, equation, arity, &scrutinees)?);
         }
-        Ok(context.expression(ExpressionKind::Case {
+        Ok(context.builder.expression(ExpressionKind::Case {
             scrutinees: scrutinees.into(),
             alternatives: alternatives.into(),
         }))
     })?;
-    Ok(context.abstraction(parameter_patterns, body))
+    Ok(context.builder.abstraction(parameter_patterns, body))
 }
 
 fn equation_alternative(
@@ -334,7 +336,7 @@ fn equation_alternative(
         let mut patterns = patterns(context, &equation.binders)?;
         let supplied = patterns.len();
         while patterns.len() < arity {
-            patterns.push(context.pattern(PatternKind::Wildcard));
+            patterns.push(context.builder.pattern(PatternKind::Wildcard));
         }
         let expression = guarded_expression(context, &equation.guarded_expression)?;
         let remaining_arguments = scrutinees.iter().skip(supplied).copied();
@@ -369,11 +371,11 @@ fn declaration_abstraction(
             match abstraction {
                 checking_tree::DeclarationAbstraction::Evidence { binder, .. } => {
                     let parameter = context.evidence_parameter(*binder)?;
-                    parameters.push(context.pattern(PatternKind::Variable(parameter)));
+                    parameters.push(context.builder.pattern(PatternKind::Variable(parameter)));
                 }
                 checking_tree::DeclarationAbstraction::Argument => {
                     let ExpressionKind::Abstraction { parameters: arguments, body: inner, .. } =
-                        &context.storage[body].kind
+                        &context.builder.storage[body].kind
                     else {
                         unreachable!("invariant violated: declaration argument has no lambda")
                     };
@@ -381,7 +383,7 @@ fn declaration_abstraction(
                         .split_first()
                         .expect("invariant violated: declaration argument has an empty lambda");
                     parameters.push(*argument);
-                    body = context.abstraction(remaining.to_vec(), *inner);
+                    body = context.builder.abstraction(remaining.to_vec(), *inner);
                 }
                 checking_tree::DeclarationAbstraction::Type { .. } => unreachable!(),
             }
@@ -389,7 +391,7 @@ fn declaration_abstraction(
         parameter_groups.push((parameters, evidence));
     }
     for (parameters, evidence) in parameter_groups.into_iter().rev() {
-        body = context.abstraction_with_implicit(parameters, body, evidence);
+        body = context.builder.abstraction_with_implicit(parameters, body, evidence);
     }
     Ok(body)
 }
@@ -402,7 +404,7 @@ pub(super) fn function_patterns(
     for (position, &binder) in binders.iter().enumerate() {
         let mut pattern = convert_pattern(context, binder)?;
         let named = matches!(
-            context.storage[pattern].kind,
+            context.builder.storage[pattern].kind,
             PatternKind::Variable(_) | PatternKind::Named { .. }
         );
         if !named {
@@ -410,11 +412,11 @@ pub(super) fn function_patterns(
             let type_id = context.checked.tree[binder].type_id;
             let name = context.type_parameter_name(type_id, fallback)?;
             let representation = context.representation(type_id)?;
-            let parameter = context.fresh_parameter(name, representation)?;
-            pattern = context.pattern(PatternKind::Named { parameter, pattern });
+            let parameter = context.builder.fresh_parameter(name, representation)?;
+            pattern = context.builder.pattern(PatternKind::Named { parameter, pattern });
         }
         if let Some(statement) = context.checked.tree.lookup_binder_statement(binder) {
-            context.storage.set_pattern_origin(pattern, Origin::DoStatement(statement));
+            context.builder.storage.set_pattern_origin(pattern, Origin::DoStatement(statement));
         }
         converted.push(pattern);
     }
@@ -434,7 +436,7 @@ pub(super) fn guarded_expression(
     let alternatives =
         guarded.alternatives.iter().map(|alternative| guarded_alternative(context, alternative));
     let alternatives = alternatives.collect::<ConversionResult<Vec<_>>>()?;
-    Ok(context.expression(ExpressionKind::Guarded { alternatives: alternatives.into() }))
+    Ok(context.builder.expression(ExpressionKind::Guarded { alternatives: alternatives.into() }))
 }
 
 fn guarded_alternative(
@@ -450,7 +452,7 @@ fn guarded_alternative(
             checking_tree::PatternGuard::Pattern { source, binder, expression } => {
                 let expression = convert_expression(context, *expression)?;
                 let pattern = convert_pattern(context, *binder)?;
-                context.storage.set_pattern_origin(pattern, Origin::PatternGuard(*source));
+                context.builder.storage.set_pattern_origin(pattern, Origin::PatternGuard(*source));
                 Guard::Pattern { expression, pattern }
             }
         };
@@ -481,7 +483,7 @@ pub(super) fn let_bindings(
                 let pattern = convert_pattern(context, *binder)?;
                 let origin = Some(Origin::LetPattern(*source));
                 body = context.with_origin(origin, |context| {
-                    context.expression(ExpressionKind::LetPattern { pattern, value, body })
+                    context.builder.expression(ExpressionKind::LetPattern { pattern, value, body })
                 });
             }
             checking_tree::LetBindingChunk::PatternError { source, .. } => {
@@ -508,7 +510,7 @@ pub(super) fn let_bindings(
                         let origin = origin.map(|equation| equation_origin(equation.source));
                         converted.push(Binding { parameter, expression, source_order, origin });
                     }
-                    body = context.expression(ExpressionKind::Let {
+                    body = context.builder.expression(ExpressionKind::Let {
                         recursive: group.is_recursive(),
                         bindings: converted.into(),
                         body,

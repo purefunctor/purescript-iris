@@ -1,0 +1,15 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+@export distance = \project%0:Heap -> on (sub ringInt) project%0:Heap
+
+@export select = \f%1:Heap g%2:Heap -> apply applyFn f%1:Heap g%2:Heap
+
+@export inherited = integer.add (distance
+  (\section79%3:Unboxed(Int) -> integer.add section79%3:Unboxed(Int) 2)
+  11
+  4) (select
+  (\x%4:Unboxed(Int) y%5:Unboxed(Int) ->
+    integer.subtract (integer.multiply x%4:Unboxed(Int) 2) y%5:Unboxed(Int))
+  (\section109%6:Unboxed(Int) -> integer.add section109%6:Unboxed(Int) 3)
+  8)

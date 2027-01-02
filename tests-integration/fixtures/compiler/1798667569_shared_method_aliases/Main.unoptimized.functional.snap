@@ -1,0 +1,24 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+@export increment = \n%0:Unboxed(Int) -> integer.add n%0:Unboxed(Int) 1
+
+@export adjust = \dictionary%1:Heap -> dictionary%1:Heap.adjust
+
+@export instance adjustInt = \typeEqualsAIntDict%2:Heap ->
+  {
+    adjust:
+      let
+        composeInner%3:Heap = to typeEqualsAIntDict%2:Heap
+      in \composeArgument%4:Uniform -> increment (composeInner%3:Heap composeArgument%4:Uniform)
+  }
+
+@export first = adjustIntDictAdjust
+
+@export second = adjustIntDictAdjust
+
+@export twice = \n%5:Unboxed(Int) -> first (second n%5:Unboxed(Int))
+
+adjustIntDict = adjustInt refl
+
+adjustIntDictAdjust = adjust adjustIntDict

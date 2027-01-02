@@ -1,0 +1,39 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+@export animation = stylex.keyframes { from: { opacity: 0.0 }, to: { opacity: 1.0 } }
+
+@export styles = stylex.create {
+  button:
+    {
+      color: "red",
+      padding: 8,
+      marginInline: -20,
+      opacity: -0.5,
+      animationName: animation,
+      ":hover": { color: "blue" }
+    },
+  label: { fontWeight: 600 }
+}
+
+@export secondary = stylex.create { root: { backgroundColor: "navy" } }
+
+@export buttonProps = stylex.props styles.button
+
+@export styleProps = { button: stylex.props styles.button, label: stylex.props styles.label }
+
+@export appliedStyleProps = { button: stylex.props styles.button, label: stylex.props styles.label }
+
+@export flippedStyleProps = { button: stylex.props styles.button, label: stylex.props styles.label }
+
+@export buttonPropsArray = \highlighted%0:Unboxed(Boolean) ->
+  stylex.props [styles.button, stylex.conditional highlighted%0:Unboxed(Boolean) secondary.root]
+
+@export selectedProps = \included%1:Unboxed(Boolean) alternate%2:Unboxed(Boolean) ->
+  stylex.props (stylex.conditional included%1:Unboxed(Boolean) (if alternate%2:Unboxed(Boolean)
+    then styles.button
+    else styles.label))
+
+@export buttonClassName = buttonProps.className
+
+@export labelClassName = styleProps.label.className

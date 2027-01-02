@@ -10,4 +10,7 @@ assert.equal(same(week)(week), true);
 assert.equal(order(week)(next), "LT");
 assert.equal(order(next)(week), "GT");
 assert.equal(describe(week), "{ fri: 5, mon: 1, sat: 6, sun: 7, thu: 4, tue: 2, wed: 3 }");
-assert.equal(shared.describe, describe);
+assert.equal(shared.describe(next), describe(next));
+if (!process.argv.includes("--unoptimized")) {
+  assert.equal(shared.describe, describe);
+}

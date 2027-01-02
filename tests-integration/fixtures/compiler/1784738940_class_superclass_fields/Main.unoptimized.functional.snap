@@ -1,0 +1,14 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+@export constructor LT/0
+
+@export constructor EQ/0
+
+@export constructor GT/0
+
+@export eq = \dictionary%0:Heap -> dictionary%0:Heap.eq
+
+@export compare = \dictionary%1:Heap -> dictionary%1:Heap.compare
+
+@export parentDict = \dictionary%2:Heap -> dictionary%2:Heap.parentDict

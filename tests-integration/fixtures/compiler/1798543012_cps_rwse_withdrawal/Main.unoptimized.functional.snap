@@ -1,0 +1,40 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+@export withdraw = \amount%5:Unboxed(Int) ->
+  bindRWSETIntStringIntDictBind (ask (monadAskRWSET monoidString))
+    (\minimum%0:Unboxed(Int) ->
+      bindRWSETIntStringIntDictBind (get monadStateIntRWSETIntStringDict)
+        (\balance%1:Unboxed(Int) ->
+          let
+            remaining%2:Unboxed(Int) = integer.subtract balance%1:Unboxed(Int) amount%5:Unboxed(Int)
+          in discardUnitDictDiscard bindRWSETIntStringIntDict
+            (if integer.less_than remaining%2:Unboxed(Int) minimum%0:Unboxed(Int)
+              then throwError (monadThrowRWSET monoidString) "below reserve"
+              else monadTellStringRWSETIntStringDictTell "approved;")
+            (\$unit%3:Uniform@(_) ->
+              discardUnitDictDiscard bindRWSETIntStringIntDict
+                (put monadStateIntRWSETIntStringDict remaining%2:Unboxed(Int))
+                (\$unit%4:Uniform@(_) -> monadTellStringRWSETIntStringDictTell "debited"))))
+
+@export run = \minimum%6:Unboxed(Int) initial%7:Unboxed(Int) amount%8:Unboxed(Int) ->
+  case runRWSE monoidString minimum%6:Unboxed(Int) initial%7:Unboxed(Int)
+    (withdraw amount%8:Unboxed(Int)) of
+    Tuple balance%9:Unboxed(Int) (Tuple result%10:Heap log%11:Heap) ->
+      {
+        balance: balance%9:Unboxed(Int),
+        status: either (identity categoryFn) (const "ok") result%10:Heap,
+        log: log%11:Heap
+      }
+
+bindRWSETIntStringIntDict = bindRWSET monoidString
+
+monadStateIntRWSETIntStringDict = monadStateRWSET monoidString
+
+discardUnitDictDiscard = discard discardUnit
+
+monadTellStringRWSETIntStringDict = monadTellRWSET monoidString
+
+bindRWSETIntStringIntDictBind = bind bindRWSETIntStringIntDict
+
+monadTellStringRWSETIntStringDictTell = tell monadTellStringRWSETIntStringDict

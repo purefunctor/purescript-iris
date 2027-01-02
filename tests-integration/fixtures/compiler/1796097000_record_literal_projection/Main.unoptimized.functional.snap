@@ -1,0 +1,23 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+@export simple = \x%0:Unboxed(Int) ->
+  {
+    negated: integer.negate x%0:Unboxed(Int),
+    value: x%0:Unboxed(Int),
+    scaled: \y%1:Unboxed(Int) -> integer.multiply y%1:Unboxed(Int) x%0:Unboxed(Int),
+    listed: [integer.add x%0:Unboxed(Int) 1]
+  }.value
+
+@export nested = \x%2:Unboxed(Int) ->
+  { outer: { inner: x%2:Unboxed(Int), other: 1 }, flag: true }.outer.inner
+
+@export projectedCall = \x%3:Unboxed(Int) ->
+  { rendered: show showInt x%3:Unboxed(Int), raw: x%3:Unboxed(Int) }.rendered
+
+@export discardedOperators = \x%4:Unboxed(Int) y%5:Unboxed(Int) ->
+  {
+    quotient: integer.divide x%4:Unboxed(Int) y%5:Unboxed(Int),
+    remainder: integer.modulo x%4:Unboxed(Int) y%5:Unboxed(Int),
+    value: x%4:Unboxed(Int)
+  }.value

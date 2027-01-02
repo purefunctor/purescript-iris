@@ -1,0 +1,5 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+-- error
+iris.toml: `consumes` for `Main.scale` lists argument 1, which is an unboxed Int and has no reference count to consume

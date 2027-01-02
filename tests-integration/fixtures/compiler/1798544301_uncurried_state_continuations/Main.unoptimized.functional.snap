@@ -1,0 +1,29 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+@export state = \action%2:Uniform ->
+  uncurried \done%0:Uniform, s%1:Unboxed(Int) ->
+    action%2:Uniform (runFn2 done%0:Uniform) s%1:Unboxed(Int)
+
+@export resume = \action%3:Uniform done%4:Heap s%5:Unboxed(Int) ->
+  uncurried.call action%3:Uniform((mkFn2 done%4:Heap), s%5:Unboxed(Int))
+
+@export step = \first%8:Uniform next%11:Heap ->
+  state
+    (\done%6:Heap s%7:Unboxed(Int) ->
+      resume first%8:Uniform
+        (\s1%9:Unboxed(Int) a%10:Uniform ->
+          resume (next%11:Heap a%10:Uniform) done%6:Heap s1%9:Unboxed(Int))
+        s%7:Unboxed(Int))
+
+@export advance = step read
+  (\before%12:Unboxed(Int) ->
+    step (write (integer.add before%12:Unboxed(Int) 1))
+      (\$unit%13:Uniform@(_) ->
+        step read (\after%14:Unboxed(Int) -> write (integer.add after%14:Unboxed(Int) 2))))
+
+@export read = state
+  (\done%15:Heap s%16:Unboxed(Int) -> done%15:Heap s%16:Unboxed(Int) s%16:Unboxed(Int))
+
+@export write = \n%19:Unboxed(Int) ->
+  state (\done%17:Heap $int%18:Unboxed(Int)@(_) -> done%17:Heap n%19:Unboxed(Int) unit)

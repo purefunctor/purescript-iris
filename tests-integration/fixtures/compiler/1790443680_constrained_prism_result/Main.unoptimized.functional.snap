@@ -1,0 +1,39 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+@export test = \choicePDict%0:Heap -> prism Just (maybe (Left Nothing) Right) choicePDict%0:Heap
+
+@export test' = \choicePDict%1:Heap -> prism Just (maybe (Left Nothing) Right) choicePDict%1:Heap
+
+@export test2 = \choicePDict%2:Heap ->
+  prism (const Nothing) (maybe (Right unit) (const (Left Nothing))) choicePDict%2:Heap
+
+@export results = [eqEitherArrayMaybeIntDictEq
+    (matching (below traversableArray (test choiceMarket) choiceMarket) [Just 3, Just 8])
+    (Right [3, 8]),
+  eqEitherArrayMaybeIntDictEq
+    (matching (below traversableArray (test' choiceMarket) choiceMarket) [Just 3, Just 8])
+    (Right [3, 8]),
+  eqEitherArrayMaybeIntDictEq
+    (matching (below traversableArray (_Just choiceMarket) choiceMarket) [Just 3, Just 8])
+    (Right [3, 8]),
+  eqEitherArrayMaybeIntDictEq
+    (matching (below traversableArray (test choiceMarket) choiceMarket) [Just 3, Nothing])
+    (Left [Just 3, Nothing]),
+  eqEitherMaybeIntUnitDictEq (matching (test2 choiceMarket) Nothing) (Right unit),
+  eqEitherMaybeIntUnitDictEq (matching (test2 choiceMarket) (Just 8)) (Left Nothing),
+  eqEitherMaybeIntUnitDictEq (matching (_Nothing choiceMarket) Nothing) (Right unit)]
+
+eqMaybeEqIntDict = eqMaybe eqInt
+
+eqArrayEqIntDict = eqArray eqInt
+
+eqArrayEqMaybeEqIntDict = eqArray eqMaybeEqIntDict
+
+eqEitherMaybeIntUnitDict = eqEither eqMaybeEqIntDict eqUnit
+
+eqEitherArrayMaybeIntDict = eqEither eqArrayEqMaybeEqIntDict eqArrayEqIntDict
+
+eqEitherMaybeIntUnitDictEq = eq eqEitherMaybeIntUnitDict
+
+eqEitherArrayMaybeIntDictEq = eq eqEitherArrayMaybeIntDict

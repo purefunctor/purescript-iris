@@ -1,0 +1,15 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+@export literalUnion = \value%0:Unboxed(Int) ->
+  unsafeUnion { x: value%0:Unboxed(Int), y: 2 } { y: 20, z: 30 }
+
+@export literalUnionFn = \value%1:Unboxed(Int) ->
+  uncurried.call unsafeUnionFn({ x: 1, y: value%1:Unboxed(Int) }, { y: 20, z: 30 })
+
+@export unionWithLiteral = \right%2:Heap -> unsafeUnion { x: 1, y: 2 } right%2:Heap
+
+@export overlap = \f%3:Heap -> unsafeUnion { x: f%3:Heap 1, y: 2 } { x: f%3:Heap 2, z: f%3:Heap 3 }
+
+@export overlapFn = \f%4:Heap ->
+  uncurried.call unsafeUnionFn({ x: f%4:Heap 1, y: 2 }, { x: f%4:Heap 2, z: f%4:Heap 3 })

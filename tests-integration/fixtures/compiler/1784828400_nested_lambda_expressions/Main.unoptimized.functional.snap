@@ -1,0 +1,15 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+@export constructor Nothing/0
+
+@export constructor Just/1
+
+@export nested = \first%0:Uniform -> \second%1:Uniform -> first%0:Uniform
+
+@export caseBody = \maybe%2:Heap ->
+  case maybe%2:Heap of
+    Nothing ->
+      0
+    Just value%3:Unboxed(Int) ->
+      value%3:Unboxed(Int)

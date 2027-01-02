@@ -1,0 +1,40 @@
+import * as $runtime from "../runtime.js";
+import * as Data_Bifoldable from "../Data.Bifoldable/index.js";
+export const Duplicate = ($value0) => ({
+  tag: "Duplicate",
+  _1: $value0
+});
+export function foldableDuplicateType(bifoldablePDict) {
+  return {
+    foldr: ($function) => {
+      return (accumulator) => {
+        return (value) => {
+          if (value.tag === "Duplicate") {
+            return Data_Bifoldable.bifoldr(bifoldablePDict)((element) => (accumulator$1) => $function(element)(accumulator$1))((element$1) => (accumulator$2) => $function(element$1)(accumulator$2))(accumulator)(value._1);
+          }
+          throw $runtime.patternFailure();
+        };
+      };
+    },
+    foldl: ($function$1) => {
+      return (accumulator$3) => {
+        return (value$1) => {
+          if (value$1.tag === "Duplicate") {
+            return Data_Bifoldable.bifoldl(bifoldablePDict)((accumulator$4) => (element$2) => $function$1(accumulator$4)(element$2))((accumulator$5) => (element$3) => $function$1(accumulator$5)(element$3))(accumulator$3)(value$1._1);
+          }
+          throw $runtime.patternFailure();
+        };
+      };
+    },
+    foldMap: (monoidMDict) => {
+      return ($function$2) => {
+        return (value$2) => {
+          if (value$2.tag === "Duplicate") {
+            return Data_Bifoldable.bifoldMap(bifoldablePDict)(monoidMDict)((element$4) => $function$2(element$4))((element$5) => $function$2(element$5))(value$2._1);
+          }
+          throw $runtime.patternFailure();
+        };
+      };
+    }
+  };
+}

@@ -1,0 +1,16 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+@export foreign traced
+
+@export tracedValue = \value%1:Unboxed(Int) ->
+  traced "after argument"
+    ((\partialDict%0:Heap -> traced "inside" value%1:Unboxed(Int)) <trivial evidence>)
+
+@export tracedCrash = \value%3:Unboxed(Int) ->
+  integer.add ((\partialDict%2:Heap -> crashWith partialDict%2:Heap (traced "message" "crashed"))
+    <trivial evidence>) (traced "unreached" value%3:Unboxed(Int))
+
+@export tracedFunction = (\partialDict%4:Heap ->
+  traced "function" (\value%5:Unboxed(Int) -> traced "body" value%5:Unboxed(Int)))
+  <trivial evidence>

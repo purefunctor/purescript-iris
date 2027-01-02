@@ -1,0 +1,30 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+@export checked = \x%0:Unboxed(Int) -> checked x%0:Unboxed(Int)
+
+@export directAlias = \x%1:Unboxed(Int) -> inspectAlias x%1:Unboxed(Int)
+
+@export repeated = \x%2:Unboxed(Int) -> checked (checked x%2:Unboxed(Int))
+
+@export viaAlias = \x%3:Unboxed(Int) -> viaAlias x%3:Unboxed(Int)
+
+@export viaPartial = \x%4:Unboxed(Int) -> viaPartial x%4:Unboxed(Int)
+
+@export callback = \x%5:Unboxed(Int) -> invoke inspect x%5:Unboxed(Int)
+
+@export nested = \x%6:Unboxed(Int) -> inspect (invoke inspect x%6:Unboxed(Int))
+
+@export uncurried = \x%8:Unboxed(Int) ->
+  invoke2 difference
+    (let
+      n%7:Unboxed(Int) = inspect x%8:Unboxed(Int)
+    in integer.add n%7:Unboxed(Int) n%7:Unboxed(Int))
+    3
+
+@export run = \f%9:Heap x%10:Unboxed(Int) -> f%9:Heap x%10:Unboxed(Int)
+
+@export composed = \x%12:Unboxed(Int) ->
+  run (composeWith (\n%11:Unboxed(Int) -> integer.add n%11:Unboxed(Int) 1)) x%12:Unboxed(Int)
+
+@export addLimit = \x%13:Unboxed(Int) -> addLimit x%13:Unboxed(Int)

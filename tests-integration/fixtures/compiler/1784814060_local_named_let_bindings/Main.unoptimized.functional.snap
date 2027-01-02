@@ -1,0 +1,26 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+@export constructor Identity/1
+
+@export letBinding = \value%1:Uniform ->
+  let
+    local%0:Uniform = value%1:Uniform
+  in local%0:Uniform
+
+@export whereBinding = \value%3:Uniform ->
+  let
+    local%2:Uniform = value%3:Uniform
+  in local%2:Uniform
+
+@export siblingPolymorphicBindings = \value%5:Uniform ->
+  let
+    first%4:Uniform = \inner%8:Uniform -> inner%8:Uniform
+  in let
+    second%6:Uniform = \inner%7:Uniform -> inner%7:Uniform
+  in { first: first%4:Uniform value%5:Uniform, second: second%6:Uniform value%5:Uniform }
+
+@export unIdentity = \value%10:Heap ->
+  let
+    Identity inner%9:Uniform = value%10:Heap
+  in inner%9:Uniform

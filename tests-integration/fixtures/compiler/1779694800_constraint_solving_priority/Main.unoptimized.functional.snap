@@ -1,0 +1,28 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+@export foreign unsafeCoerce
+
+@export constructor M/1
+
+@export bind = \$m%2:Heap@(M a%1:Uniform) f%0:Heap -> f%0:Heap a%1:Uniform
+
+@export ask = \dictionary%3:Heap -> dictionary%3:Heap.ask
+
+@export instance askM = { ask: unsafeCoerce (M {  }) }
+
+@export consume = \rowToListRowListDict%5:Heap -> \$record%4:Heap@(_) -> {  }
+
+@export produce = \dictionary%6:Heap -> dictionary%6:Heap.produce
+
+@export instance produce1 = \rowToListInputInputListDict%7:Heap ->
+  { produce: \$record%9:Heap@(_) input%8:Heap -> input%8:Heap }
+
+@export test = \rowToListOutputOutputListDict%11:Heap produceContextInputOutputDict%13:Heap ->
+  \input%14:Heap ->
+    bind (ask askM)
+      (\context%10:Heap ->
+        let
+          output%12:Heap = produce produceContextInputOutputDict%13:Heap context%10:Heap
+            input%14:Heap
+        in M (consume rowToListOutputOutputListDict%11:Heap output%12:Heap))

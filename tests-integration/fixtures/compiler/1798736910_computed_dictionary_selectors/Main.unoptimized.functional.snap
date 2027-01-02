@@ -1,0 +1,113 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+@export describe = show
+  (showRecord
+    <trivial evidence>
+    <trivial evidence>
+    (showRecordFieldsCons
+      (symbol "fri")
+      (showRecordFieldsCons
+        (symbol "mon")
+        (showRecordFieldsCons
+          (symbol "sat")
+          (showRecordFieldsCons
+            (symbol "sun")
+            (showRecordFieldsCons
+              (symbol "thu")
+              (showRecordFieldsCons
+                (symbol "tue")
+                (showRecordFieldsConsNil (symbol "wed") showInt)
+                showInt)
+              showInt)
+            showInt)
+          showInt)
+        showInt)
+      showInt))
+
+@export same = eq
+  (eqRec
+    <trivial evidence>
+    (eqRowCons
+      (eqRowCons
+        (eqRowCons
+          (eqRowCons
+            (eqRowCons
+              (eqRowCons
+                (eqRowCons eqRowNil <trivial evidence> (symbol "wed") eqInt)
+                <trivial evidence>
+                (symbol "tue")
+                eqInt)
+              <trivial evidence>
+              (symbol "thu")
+              eqInt)
+            <trivial evidence>
+            (symbol "sun")
+            eqInt)
+          <trivial evidence>
+          (symbol "sat")
+          eqInt)
+        <trivial evidence>
+        (symbol "mon")
+        eqInt)
+      <trivial evidence>
+      (symbol "fri")
+      eqInt))
+
+@export order = compare
+  (ordRecord
+    <trivial evidence>
+    (ordRecordCons
+      (ordRecordCons
+        (ordRecordCons
+          (ordRecordCons
+            (ordRecordCons
+              (ordRecordCons
+                (ordRecordCons ordRecordNil <trivial evidence> (symbol "wed") ordInt)
+                <trivial evidence>
+                (symbol "tue")
+                ordInt)
+              <trivial evidence>
+              (symbol "thu")
+              ordInt)
+            <trivial evidence>
+            (symbol "sun")
+            ordInt)
+          <trivial evidence>
+          (symbol "sat")
+          ordInt)
+        <trivial evidence>
+        (symbol "mon")
+        ordInt)
+      <trivial evidence>
+      (symbol "fri")
+      ordInt))
+
+@export shared = {
+  describe:
+    show
+      (showRecord
+        <trivial evidence>
+        <trivial evidence>
+        (showRecordFieldsCons
+          (symbol "fri")
+          (showRecordFieldsCons
+            (symbol "mon")
+            (showRecordFieldsCons
+              (symbol "sat")
+              (showRecordFieldsCons
+                (symbol "sun")
+                (showRecordFieldsCons
+                  (symbol "thu")
+                  (showRecordFieldsCons
+                    (symbol "tue")
+                    (showRecordFieldsConsNil (symbol "wed") showInt)
+                    showInt)
+                  showInt)
+                showInt)
+              showInt)
+            showInt)
+          showInt))
+}
+
+@export strict = show (showTagged formatInt)

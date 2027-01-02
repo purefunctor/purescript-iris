@@ -1,0 +1,4 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+@export test = \$record%1:Heap@({ a: a%0:Unboxed(Int) }) -> a%0:Unboxed(Int)

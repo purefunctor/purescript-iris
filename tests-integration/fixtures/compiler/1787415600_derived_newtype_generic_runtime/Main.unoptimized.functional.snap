@@ -1,0 +1,61 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+@export instance newtypeIdentifierInt = { "Coercible0": \() -> <trivial evidence> }
+
+@export wrapped = 42
+
+@export unwrapped = unwrap newtypeIdentifierInt wrapped
+
+@export constructor Empty/0
+
+@export constructor Single/1
+
+@export constructor Pair/2
+
+@export instance genericChoiceSumConstructorNoArgumentsSumConstructorArgumentIntConstructorProductArgumentIntArgumentInt = {
+  to:
+    \representation%0:Heap ->
+      case representation%0:Heap of
+        Inl NoArguments ->
+          Empty
+        Inr (Inl field0%1:Unboxed(Int)) ->
+          Single field0%1:Unboxed(Int)
+        Inr (Inr (Product field0%2:Unboxed(Int) field1%3:Unboxed(Int))) ->
+          Pair field0%2:Unboxed(Int) field1%3:Unboxed(Int),
+  from:
+    \value%4:Heap ->
+      case value%4:Heap of
+        Empty ->
+          Inl NoArguments
+        Single field0%5:Unboxed(Int) ->
+          Inr (Inl field0%5:Unboxed(Int))
+        Pair field0%6:Unboxed(Int) field1%7:Unboxed(Int) ->
+          Inr (Inr (Product field0%6:Unboxed(Int) field1%7:Unboxed(Int)))
+}
+
+@export roundTrip = \value%8:Heap ->
+  to
+    genericChoiceSumConstructorNoArgumentsSumConstructorArgumentIntConstructorProductArgumentIntArgumentInt
+    (from
+      genericChoiceSumConstructorNoArgumentsSumConstructorArgumentIntConstructorProductArgumentIntArgumentInt
+      value%8:Heap)
+
+@export emptyRoundTrip = roundTrip Empty
+
+@export singleRoundTrip = roundTrip (Single 6)
+
+@export pairRoundTrip = roundTrip (Pair 7 8)
+
+@export instance genericVoidNoConstructors = {
+  to:
+    \value%9:Uniform ->
+      case value%9:Uniform of
+        _ ->
+          to genericVoidNoConstructors value%9:Uniform,
+  from:
+    \value%10:Heap ->
+      case value%10:Heap of
+        _ ->
+          from genericVoidNoConstructors value%10:Heap
+}

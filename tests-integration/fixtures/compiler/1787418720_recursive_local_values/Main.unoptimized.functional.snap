@@ -1,0 +1,49 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+@export foreign same
+
+@export foreign observe
+
+@export foreign readTrace
+
+@export applicationRecursive = \token%1:Unboxed(Boolean) ->
+  let
+    rec second%2:Heap = observe "second"
+      (\condition%3:Unboxed(Boolean) ->
+        if condition%3:Unboxed(Boolean) then first%0:Heap false else 2)
+    rec first%0:Heap = observe "first"
+      (\condition%4:Unboxed(Boolean) ->
+        if condition%4:Unboxed(Boolean) then second%2:Heap false else 1)
+  in { result: first%0:Heap true, trace: readTrace token%1:Unboxed(Boolean) }
+
+@export recordRecursive = let
+  rec second%6:Heap = \condition%7:Unboxed(Boolean) ->
+    if condition%7:Unboxed(Boolean) then first%5:Heap.value false else 20
+  rec first%5:Heap = { value: second%6:Heap }
+in same first%5:Heap.value second%6:Heap
+
+@export caseRecursive = \condition%9:Unboxed(Boolean) ->
+  let
+    rec go%8:Heap = case condition%9:Unboxed(Boolean) of
+      true ->
+        \current%10:Unboxed(Boolean) ->
+          if current%10:Unboxed(Boolean) then go%8:Heap false else 30
+      false ->
+        \$boolean%11:Unboxed(Boolean)@(_) -> 31
+  in go%8:Heap true
+
+@export letRecursive = \condition%13:Unboxed(Boolean) ->
+  let
+    rec go%12:Heap = let
+      wrapped%14:Heap = \current%15:Unboxed(Boolean) ->
+        if current%15:Unboxed(Boolean) then go%12:Heap false else 40
+    in wrapped%14:Heap
+  in go%12:Heap condition%13:Unboxed(Boolean)
+
+@export strictCycle = \$boolean%17:Unboxed(Boolean)@(_) ->
+  let
+    rec value%16:Unboxed(Int) = wrap value%16:Unboxed(Int)
+  in value%16:Unboxed(Int)
+
+@export wrap = \value%18:Uniform -> value%18:Uniform

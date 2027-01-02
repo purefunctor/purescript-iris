@@ -17,7 +17,7 @@ program = \hasBundleNameCountServicesDict%12:Heap ->
         in \environment%9:Heap ->
           Run (uncurried \ ->
             uncurried.call effect.bind effArgument%8:Uniform
-              \value%58:Uniform -> effect.pure (Pure value%58:Uniform)()))(report%10:Heap, "start")
+              \value%57:Uniform -> effect.pure (Pure value%57:Uniform)()))(report%10:Heap, "start")
     in \environment%46:Heap ->
       Run (uncurried \ ->
         uncurried.call effect.pure (Bind (effArgument%45:Uniform
@@ -86,4 +86,4 @@ program = \hasBundleNameCountServicesDict%12:Heap ->
   in effect.bind (report%47:Heap "built")
     \$unit%48:Uniform -> effect.bind action%49:Heap \$unit%50:Uniform -> action%49:Heap
 
-$symbol = \name%57:Heap -> { reflectSymbol: \_ -> name%57:Heap }
+$symbol = \name%58:Heap -> { reflectSymbol: \_ -> name%58:Heap }

@@ -1,0 +1,84 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+ 1 | import * as $runtime from "../runtime.js";
+   | ^ unmapped
+ 2 | export const Box = ($value0) => ({
+   | ^ 5:12 Box Int
+ 3 |   tag: "Box",
+   |   ^ 5:12 Box Int
+ 4 |   _1: $value0
+   |   ^ 5:12 Box Int
+ 5 | });
+   | ^ 5:12 Box Int
+ 6 | export function unbox(box) {
+   | ^ 8:1 unbox box = helper box
+   |        ^ (unbox) 8:1 unbox box = helper box
+   |                            ^ 8:1 unbox box = helper box
+ 7 |   const helper = ($box) => {
+   |   ^ 10:3 helper (Box value) = value + 1
+   |         ^ (helper) 10:3 helper (Box value) = value + 1
+   |                            ^ 10:3 helper (Box value) = value + 1
+ 8 |     if ($box.tag === "Box") {
+   |     ^ 10:3 helper (Box value) = value + 1
+ 9 |       return $box._1 + (1 | 0) | 0;
+   |       ^ 10:24 value + 1
+   |                         ^ 10:32 1
+   |                                  ^ 10:24 value + 1
+10 |     } else {
+   |     ^ 10:3 helper (Box value) = value + 1
+11 |       throw $runtime.patternFailure();
+   |       ^ 10:3 helper (Box value) = value + 1
+12 |     }
+   |     ^ 10:3 helper (Box value) = value + 1
+13 |   };
+   |   ^ 10:3 helper (Box value) = value + 1
+14 |   return helper(box);
+   |   ^ 8:13 helper box
+   |                 ^ 8:20 box
+   |                    ^ 8:13 helper box
+15 | }
+   | ^ 8:1 unbox box = helper box
+16 | export function size($array) {
+   | ^ 13:1 size _ = 0
+   |        ^ (size) 13:1 size _ = 0
+   |                              ^ 13:1 size _ = 0
+17 |   return 0 | 0;
+   |   ^ 13:10 0
+18 | }
+   | ^ 13:1 size _ = 0
+19 | export function count(values) {
+   | ^ 16:1 count values =
+   |        ^ (count) 16:1 count values =
+   |                               ^ 16:1 count values =
+20 |   const measure = size;
+   |   ^ 18:5 measure = size
+   |                   ^ 18:15 size
+21 |   return measure(values);
+   |   ^ 20:5 measure values
+   |                  ^ 20:13 values
+   |                        ^ 20:5 measure values
+22 | }
+   | ^ 16:1 count values =
+23 | export const distance = /* @__PURE__ */ (() => {
+   | ^ 27:1 distance = Meters >>> Distance
+   |              ^ (distance) 27:1 distance = Meters >>> Distance
+   |                                                ^ 27:1 distance = Meters >>> Distance
+24 |   const composeInner = (value) => {
+   |   ^ 27:12 Meters >>> Distance
+25 |     return value;
+   |     ^ 27:12 Meters >>> Distance
+26 |   };
+   |   ^ 27:12 Meters >>> Distance
+27 |   const composeOuter = (value$1) => {
+   |   ^ 27:23 Distance
+28 |     return value$1;
+   |     ^ 27:23 Distance
+29 |   };
+   |   ^ 27:23 Distance
+30 |   return (composeArgument) => composeOuter(composeInner(composeArgument));
+   |   ^ (distance) 27:12 Meters >>> Distance
+   |                               ^ 27:12 Meters >>> Distance
+31 | })();
+   | ^ 27:1 distance = Meters >>> Distance
+   |   ^ (distance) 27:1 distance = Meters >>> Distance

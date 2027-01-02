@@ -1,0 +1,7 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+@export twice = \next%1:Heap years%2:Unboxed(Int) ->
+  let
+    result%0:Unboxed(Int) = next%1:Heap years%2:Unboxed(Int)
+  in [result%0:Unboxed(Int), result%0:Unboxed(Int)]

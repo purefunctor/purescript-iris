@@ -252,6 +252,7 @@ dependencies = [
  "foreign-types",
  "functional",
  "functional-convert",
+ "functional-optimize",
  "indexing",
  "interner",
  "javascript",
@@ -1104,16 +1105,32 @@ dependencies = [
  "building-types",
  "checking",
  "files",
- "foreign-types",
  "functional",
  "indexing",
  "itertools 0.15.0",
- "la-arena",
  "lowering",
  "resolving",
  "rustc-hash",
  "smol_str",
  "thiserror",
+]
+
+[[package]]
+name = "functional-optimize"
+version = "0.1.0"
+dependencies = [
+ "building-types",
+ "checking",
+ "files",
+ "foreign-types",
+ "functional",
+ "functional-convert",
+ "indexing",
+ "itertools 0.15.0",
+ "la-arena",
+ "lowering",
+ "rustc-hash",
+ "smol_str",
 ]
 
 [[package]]

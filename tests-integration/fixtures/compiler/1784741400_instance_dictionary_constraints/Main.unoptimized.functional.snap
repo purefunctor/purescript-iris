@@ -1,0 +1,11 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+@export example = \dictionary%0:Heap -> dictionary%0:Heap.example
+
+@export implementation = \secondBDict%3:Heap -> \$a%1:Uniform@(_) $b%2:Uniform@(_) -> boolean
+
+@export foreign boolean
+
+@export instance exampleAB = \firstADict%4:Heap secondBDict%5:Heap ->
+  { example: implementation secondBDict%5:Heap }

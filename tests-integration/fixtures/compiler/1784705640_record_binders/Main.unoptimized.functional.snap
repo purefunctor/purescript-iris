@@ -1,0 +1,4 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+@export project = \$record%1:Heap@({ first: first%0:Uniform, second: _ }) -> first%0:Uniform

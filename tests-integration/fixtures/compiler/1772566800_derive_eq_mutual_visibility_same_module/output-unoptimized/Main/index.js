@@ -1,0 +1,44 @@
+import * as $runtime from "../runtime.js";
+import * as Data_Eq from "../Data.Eq/index.js";
+export const Hours = "Hours";
+export const Minutes = "Minutes";
+export const Seconds = "Seconds";
+export const Duration = ($value0) => ($value1) => ({
+  tag: "Duration",
+  _1: $value0,
+  _2: $value1
+});
+export const eqDurationComponent = /* @__PURE__ */ (() => {
+  return { eq: (left) => {
+    return (right) => {
+      if (left === "Hours" && right === "Hours") {
+        return true;
+      }
+      if (left === "Minutes" && right === "Minutes") {
+        return true;
+      }
+      if (left === "Seconds" && right === "Seconds") {
+        return true;
+      }
+      return false;
+    };
+  } };
+})();
+export const eqDuration = /* @__PURE__ */ (() => {
+  return { eq: (left) => {
+    return (right) => {
+      if (left.tag === "Duration" && right.tag === "Duration") {
+        if (Data_Eq.eq(eqDurationComponent)(left._1)(right._1)) {
+          if (left._2 === right._2) {
+            return true;
+          } else {
+            return false;
+          }
+        } else {
+          return false;
+        }
+      }
+      throw $runtime.patternFailure();
+    };
+  } };
+})();

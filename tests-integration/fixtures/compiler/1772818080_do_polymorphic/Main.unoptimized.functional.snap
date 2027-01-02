@@ -1,0 +1,16 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+@export constructor Tuple/2
+
+@export foreign bind
+
+@export foreign discard
+
+@export foreign pure
+
+@export test = bind (pure 1)
+  (\x%0:Unboxed(Int) -> bind (pure "hello") (\y%1:Heap -> pure (Tuple x%0:Unboxed(Int) y%1:Heap)))
+
+@export test' = bind (pure 1)
+  (\x%2:Unboxed(Int) -> bind (pure "hello") (\y%3:Heap -> pure (Tuple x%2:Unboxed(Int) y%3:Heap)))

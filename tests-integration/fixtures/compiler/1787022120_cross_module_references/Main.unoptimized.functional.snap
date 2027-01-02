@@ -1,0 +1,8 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+@export unbox = \$box%1:Heap@(Box value%0:Unboxed(Int)) -> value%0:Unboxed(Int)
+
+@export fromLibrary = unbox box
+
+@export directReference = libraryValue

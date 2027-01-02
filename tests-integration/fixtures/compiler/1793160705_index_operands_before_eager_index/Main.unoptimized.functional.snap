@@ -1,0 +1,13 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+@export foreign traced
+
+@export indexBeforeCase = \values%1:Heap position%2:Unboxed(Int) ->
+  (\partialDict%0:Heap ->
+    (traced "array" values%1:Heap)[case traced "scrutinee" position%2:Unboxed(Int) of
+      0 ->
+        traced "first" 0
+      _ ->
+        traced "last" 2])
+    <trivial evidence>

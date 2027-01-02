@@ -1,0 +1,11 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+@export foreign constrained
+
+@export foreign pure
+
+@export foreign bind
+
+@export selected = \selectIntDict%0:Heap ->
+  bind (constrained selectIntDict%0:Heap) (\value%1:Unboxed(Int) -> pure value%1:Unboxed(Int))

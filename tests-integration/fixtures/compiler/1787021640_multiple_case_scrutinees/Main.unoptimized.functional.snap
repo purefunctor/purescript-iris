@@ -1,0 +1,11 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+@export choose = \first%0:Unboxed(Boolean) second%1:Unboxed(Boolean) ->
+  case first%0:Unboxed(Boolean), second%1:Unboxed(Boolean) of
+    true, true ->
+      2
+    true, false ->
+      1
+    false, _ ->
+      0

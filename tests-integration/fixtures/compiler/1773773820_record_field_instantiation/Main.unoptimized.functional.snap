@@ -1,0 +1,13 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+@export constructor Just/1
+
+@export constructor Nothing/0
+
+@export constructor = \state%0:Heap -> state%0:Heap { example = Nothing }
+
+@export variable = \state%1:Heap ->
+  let
+    nothing%2:Uniform = Nothing
+  in state%1:Heap { example = nothing%2:Uniform }

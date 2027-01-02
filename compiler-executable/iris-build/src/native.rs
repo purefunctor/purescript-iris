@@ -81,8 +81,8 @@ fn functional_modules(
             continue;
         }
 
-        let module = match engine.functional(file_id)? {
-            Ok(module) => module,
+        let module = match engine.optimized(file_id)? {
+            Ok(optimized) => optimized.module,
             Err(error) => {
                 let module = module_name(compilation, file_id)?;
                 let reason = match error {

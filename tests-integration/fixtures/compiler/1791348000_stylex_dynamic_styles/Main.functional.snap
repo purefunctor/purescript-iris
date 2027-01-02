@@ -3,12 +3,12 @@ source: tests-integration/src/fixtures.rs
 ---
 @export styles = stylex.create {
   base: { color: "red" },
-  sized: \size%0:Heap -> { width: size%0:Heap.width, height: size%0:Heap.height },
+  sized: \size%1:Heap -> { width: size%1:Heap.width, height: size%1:Heap.height },
   faded:
-    \opacity%1:Unboxed(Number) ->
+    \value%2:Unboxed(Number) ->
       {
         opacity:
-          stylex.conditionalValue opacity%1:Unboxed(Number) [stylex.when.ancestor(":hover", 1.0)]
+          stylex.conditionalValue value%2:Unboxed(Number) [stylex.when.ancestor(":hover", 1.0)]
       }
 }
 

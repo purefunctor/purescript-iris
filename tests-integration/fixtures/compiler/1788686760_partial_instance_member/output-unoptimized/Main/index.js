@@ -1,0 +1,23 @@
+import * as $runtime from "../runtime.js";
+import * as $foreign from "./foreign.js";
+export const Just = ($value0) => ({
+  tag: "Just",
+  _1: $value0
+});
+export const Nothing = "Nothing";
+export function unwrap(dictionary) {
+  return dictionary.unwrap;
+}
+export const unsafePartial = $foreign["unsafePartial"];
+export const unwrapMaybe = /* @__PURE__ */ (() => {
+  return { unwrap: (partialDict) => {
+    return (choice) => {
+      if (choice.tag === "Just") {
+        return choice._1;
+      } else {
+        throw $runtime.patternFailure();
+      }
+    };
+  } };
+})();
+export const discharged = unsafePartial((partialDict) => unwrap(unwrapMaybe)(partialDict));

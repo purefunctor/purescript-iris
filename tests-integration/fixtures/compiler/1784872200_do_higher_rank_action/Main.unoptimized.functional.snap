@@ -1,0 +1,10 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+@export foreign polymorphic
+
+@export foreign bind
+
+@export test = bind polymorphic (\value%0:Uniform -> 42)
+
+@export test' = bind polymorphic (\value%1:Uniform -> 42)

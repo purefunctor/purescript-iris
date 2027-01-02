@@ -1,0 +1,4 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+@export apply = \nat%0:Uniform fa%1:Uniform -> nat%0:Uniform fa%1:Uniform

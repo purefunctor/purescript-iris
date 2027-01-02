@@ -1,0 +1,74 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+@export constructor Box/1
+
+@export liftApplicative = \applicativeFunctorDict%0:Heap ->
+  \function%1:Heap value%2:Uniform ->
+    apply (applicativeFunctorDict%0:Heap."Apply0"())
+      (pure applicativeFunctorDict%0:Heap function%1:Heap)
+      value%2:Uniform
+
+@export applyMonad = \monadMonadDict%3:Heap ->
+  \functions%4:Uniform values%6:Uniform ->
+    bind (monadMonadDict%3:Heap."Bind1"()) functions%4:Uniform
+      (\function%5:Heap ->
+        bind (monadMonadDict%3:Heap."Bind1"()) values%6:Uniform
+          (\value%7:Uniform ->
+            pure (monadMonadDict%3:Heap."Applicative0"()) (function%5:Heap value%7:Uniform)))
+
+@export instance functorBox = { map: liftApplicative applicativeBox }
+
+@export instance applyBox = { "Functor0": \() -> functorBox, apply: applyMonad monadBox }
+
+@export instance applicativeBox = { "Apply0": \() -> applyBox, pure: Box }
+
+@export instance bindBox = {
+  "Apply0": \() -> applyBox,
+  bind:
+    \$box%10:Heap@(Box value%9:Uniform) continuation%8:Heap -> continuation%8:Heap value%9:Uniform
+}
+
+@export instance monadBox = { "Applicative0": \() -> applicativeBox, "Bind1": \() -> bindBox }
+
+@export result = case map functorBox (\value%11:Unboxed(Int) -> value%11:Unboxed(Int)) (Box 42) of
+  Box value%12:Unboxed(Int) ->
+    value%12:Unboxed(Int)
+
+@export seed = \dictionary%13:Heap -> dictionary%13:Heap.seed
+
+@export step = \dictionary%14:Heap -> dictionary%14:Heap.step
+
+@export instance seedBox = { seed: step stepBox (Box result) }
+
+@export instance stepBox = {
+  "Seed0": \() -> seedBox,
+  step:
+    \$box%15:Heap ->
+      case $box%15:Heap of
+        Box 0 ->
+          seed seedBox
+        Box _ ->
+          Box 7
+}
+
+@export check = \dictionary%16:Heap -> dictionary%16:Heap.check
+
+@export initialized = use result
+
+@export use = \n%17:Unboxed(Int) ->
+  case n%17:Unboxed(Int) of
+    0 ->
+      1
+    _ ->
+      check testInt n%17:Unboxed(Int)
+
+@export instance testInt = {
+  check:
+    \$int%18:Unboxed(Int) ->
+      case $int%18:Unboxed(Int) of
+        0 ->
+          initialized
+        _ ->
+          19
+}

@@ -1,0 +1,14 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+@export gap = "21px"
+
+sizes = { gap: gap }
+
+@export spacing = stylex.defineConsts { gap: sizes.gap }
+
+@export variables = stylex.defineVars { accent: "blue" }
+
+gapStyles = stylex.create { root: { margin: gap, color: variables.accent } }
+
+@export gapProps = stylex.props gapStyles.root

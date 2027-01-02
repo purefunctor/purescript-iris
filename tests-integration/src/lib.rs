@@ -207,6 +207,7 @@ impl Registry {
                 scope.spawn(move || {
                     for &id in ids {
                         let _ = engine.javascript(id);
+                        let _ = engine.unoptimized_javascript(id);
                     }
                 })
             });

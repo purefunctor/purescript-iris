@@ -1,0 +1,6 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+@export instance testTypeOuterResultA = {  }
+
+@export instance testTypeOuterTypeInnerResultB = {  }

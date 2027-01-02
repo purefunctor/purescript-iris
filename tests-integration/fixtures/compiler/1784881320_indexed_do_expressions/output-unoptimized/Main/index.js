@@ -1,0 +1,13 @@
+import * as $foreign from "./foreign.js";
+export const bind = $foreign["bind"];
+export const discard = $foreign["discard"];
+export const stepZero = $foreign["stepZero"];
+export const stepOne = $foreign["stepOne"];
+export const stepTwo = $foreign["stepTwo"];
+export const stepThree = $foreign["stepThree"];
+export const stepFour = $foreign["stepFour"];
+export const onZero = {};
+export const onTwo = {};
+export const onDefault = {};
+export const indexedBind = bind(onZero)(stepZero)((zero) => bind(onDefault)(stepOne)((one) => bind(onTwo)(stepTwo)((two) => bind(onDefault)(stepThree)((three) => stepFour))));
+export const indexedDiscard = discard(onDefault)(stepFour)(($number) => stepTwo);

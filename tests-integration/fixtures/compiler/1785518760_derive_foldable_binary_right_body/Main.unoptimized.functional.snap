@@ -1,0 +1,34 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+@export constructor RightNested/1
+
+@export instance foldableRightNestedType = \foldablePIntDict%0:Heap ->
+  {
+    foldr:
+      \function%1:Heap accumulator%2:Uniform value%3:Heap ->
+        case value%3:Heap of
+          RightNested field0%4:Uniform ->
+            foldr foldablePIntDict%0:Heap
+              (\element%5:Uniform accumulator%6:Uniform ->
+                function%1:Heap element%5:Uniform accumulator%6:Uniform)
+              accumulator%2:Uniform
+              field0%4:Uniform,
+    foldl:
+      \function%7:Heap accumulator%8:Uniform value%9:Heap ->
+        case value%9:Heap of
+          RightNested field0%10:Uniform ->
+            foldl foldablePIntDict%0:Heap
+              (\accumulator%11:Uniform element%12:Uniform ->
+                function%7:Heap accumulator%11:Uniform element%12:Uniform)
+              accumulator%8:Uniform
+              field0%10:Uniform,
+    foldMap:
+      \monoidMDict%16:Heap ->
+        \function%13:Heap value%14:Heap ->
+          case value%14:Heap of
+            RightNested field0%15:Uniform ->
+              foldMap foldablePIntDict%0:Heap monoidMDict%16:Heap
+                (\element%17:Uniform -> function%13:Heap element%17:Uniform)
+                field0%15:Uniform
+  }

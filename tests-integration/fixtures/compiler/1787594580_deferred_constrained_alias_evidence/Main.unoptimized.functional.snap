@@ -1,0 +1,12 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+@export name = \dictionary%0:Heap -> dictionary%0:Heap.name
+
+@export instance namedTypeString = { name: "x" }
+
+@export select = \namedSelectedDict%1:Heap -> name namedSelectedDict%1:Heap
+
+@export test = let
+  alias%2:Uniform = select
+in alias%2:Uniform namedTypeString

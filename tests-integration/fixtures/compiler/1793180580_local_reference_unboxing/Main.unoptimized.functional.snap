@@ -1,0 +1,37 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+@export readBeforeWrite = \value%0:Unboxed(Int) ->
+  effect.bind (reference.new value%0:Unboxed(Int))
+    \reference%1:Uniform -> effect.bind (reference.read reference%1:Uniform)
+      \before%2:Unboxed(Int) -> effect.bind (reference.write.unit
+        reference%1:Uniform
+        (integer.add value%0:Unboxed(Int) 4))
+        \$unit%3:Uniform -> effect.bind (reference.read reference%1:Uniform)
+          \after%4:Unboxed(Int) -> effect.pure (integer.add (integer.multiply before%2:Unboxed(Int) 10) after%4:Unboxed(Int))
+
+@export sumTwo = \left%5:Unboxed(Int) right%7:Unboxed(Int) ->
+  effect.bind (reference.new left%5:Unboxed(Int))
+    \first%6:Uniform -> effect.bind (reference.new right%7:Unboxed(Int))
+      \second%8:Uniform -> effect.bind (effect.bind (reference.read first%6:Uniform)
+        \section120%9:Unboxed(Int) -> reference.write
+          first%6:Uniform
+          (integer.add section120%9:Unboxed(Int) 1))
+        \$int%10:Unboxed(Int) -> effect.bind (reference.read first%6:Uniform)
+          \a%11:Unboxed(Int) -> effect.bind (reference.read second%8:Uniform)
+            \b%12:Unboxed(Int) -> effect.pure (integer.add a%11:Unboxed(Int) b%12:Unboxed(Int))
+
+@export escapes = \value%13:Unboxed(Int) ->
+  effect.bind (reference.new value%13:Unboxed(Int))
+    \reference%14:Uniform -> effect.bind (reference.write.unit
+      reference%14:Uniform
+      (integer.multiply value%13:Unboxed(Int) 2))
+      \$unit%15:Uniform -> effect.pure reference%14:Uniform
+
+@export passedToFunction = \value%16:Unboxed(Int) ->
+  effect.bind (reference.new value%16:Unboxed(Int))
+    \reference%17:Uniform -> effect.bind (effect.bind (reference.read reference%17:Uniform)
+      \section218%18:Unboxed(Int) -> reference.write.unit
+        reference%17:Uniform
+        (integer.add section218%18:Unboxed(Int) 1))
+      \$unit%19:Uniform -> reference.read reference%17:Uniform

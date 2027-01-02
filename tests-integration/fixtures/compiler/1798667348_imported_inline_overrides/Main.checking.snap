@@ -9,6 +9,7 @@ partial :: Prim.Int -> Prim.String -> Prim.String
 other :: Prim.Int -> Prim.String -> Prim.String
 third :: Prim.Int -> Prim.String -> Prim.String
 full :: Prim.Int -> Prim.String -> Prim.String
+rows :: Prim.Array Prim.Int -> Prim.Array (Prim.String -> Prim.String)
 shared :: (Prim.Int -> Prim.Int) -> Prim.Boolean -> Prim.Boolean -> Prim.Int
 
 Types

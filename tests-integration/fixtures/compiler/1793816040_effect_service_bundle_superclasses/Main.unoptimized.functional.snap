@@ -1,0 +1,32 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+@export instance both = \hasBundleFirstSecondServicesDict%0:Heap ->
+  { "Has0": \() -> hasBundleFirstSecondServicesDict%0:Heap }
+
+@export reading = \bothServicesDict%1:Heap ->
+  \services%2:Heap ->
+    let
+      Has0Dict%3:Heap = bothServicesDict%1:Heap."Has0"()
+    in case Has0Dict%3:Heap.service0.getService services%2:Heap, Has0Dict%3:Heap.service1.getService
+      services%2:Heap of
+      first%4:Unboxed(Int), second%5:Unboxed(Int) ->
+        integer.add (integer.multiply first%4:Unboxed(Int) 100) second%5:Unboxed(Int)
+
+@export readingValue = reading
+  (both
+    {
+      service0: { getService: \environment%6:Heap -> environment%6:Heap."Main.First" },
+      service1: { getService: \environment%7:Heap -> environment%7:Heap."Main.Second" }
+    })
+  (join
+    (join1
+      <trivial evidence>
+      (symbol "Main.First")
+      <trivial evidence>
+      <trivial evidence>
+      (symbol "Main.Second")
+      <trivial evidence>
+      <trivial evidence>)
+    3
+    7)

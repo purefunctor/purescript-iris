@@ -1,0 +1,15 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+@export codes = [toCharCode (bottom boundedChar),
+  fromEnum boundedEnumChar 'é',
+  toCharCode '\u{e000}',
+  toCharCode (top boundedChar)]
+
+@export dynamic = \read%0:Heap -> toCharCode (read%0:Heap 3)
+
+@export discard = \read%1:Heap ->
+  toCharCode
+    (let
+      _ = read%1:Heap 4
+    in 'a')

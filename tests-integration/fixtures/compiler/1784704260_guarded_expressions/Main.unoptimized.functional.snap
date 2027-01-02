@@ -1,0 +1,10 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+@export constructor Just/1
+
+@export constructor Nothing/0
+
+@export recover = \fallback%2:Uniform input%0:Heap ->
+  | Just value%1:Uniform <- input%0:Heap -> value%1:Uniform
+  | true -> fallback%2:Uniform

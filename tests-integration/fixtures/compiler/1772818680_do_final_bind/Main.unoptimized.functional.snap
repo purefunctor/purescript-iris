@@ -1,0 +1,6 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+@export test = effect.pure 1
+
+@export test' = \applicativeFDict%0:Heap -> pure applicativeFDict%0:Heap 1

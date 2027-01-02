@@ -32,14 +32,14 @@ where
             self.functional_core.iris_effect.get_service.0,
             self.functional_core.iris_effect.get_service.1,
         );
-        if let ExpressionKind::Record { fields } = &self.storage[dictionary].kind
+        if let ExpressionKind::Record { fields } = &self.builder.storage[dictionary].kind
             && let [field] = fields.as_ref()
             && field.field.identity == get_service
         {
             return Ok(field.expression);
         }
         let field = self.member_field(self.functional_core.iris_effect.get_service)?;
-        Ok(self.expression(ExpressionKind::Project { record: dictionary, field }))
+        Ok(self.builder.expression(ExpressionKind::Project { record: dictionary, field }))
     }
 
     pub(super) fn construction_operands(
@@ -51,7 +51,7 @@ where
         let mut bindings = Vec::new();
         for operand in &mut operands {
             while let ExpressionKind::Let { recursive: false, bindings: nested, body } =
-                self.storage[*operand].kind.clone()
+                self.builder.storage[*operand].kind.clone()
             {
                 for mut binding in nested.iter().cloned() {
                     binding.source_order = bindings.len();
@@ -59,15 +59,16 @@ where
                 }
                 *operand = body;
             }
-            let kind = &self.storage[*operand].kind;
+            let kind = &self.builder.storage[*operand].kind;
             if self.expression_is_stable(*operand)
                 || matches!(kind, ExpressionKind::Abstraction { .. })
                 || retained(kind)
             {
                 continue;
             }
-            let parameter = self.fresh_parameter("effArgument".into(), Representation::Uniform)?;
-            let origin = self.storage[*operand].origin;
+            let parameter =
+                self.builder.fresh_parameter("effArgument".into(), Representation::Uniform)?;
+            let origin = self.builder.storage[*operand].origin;
             bindings.push(Binding {
                 parameter: parameter.clone(),
                 expression: *operand,
@@ -75,7 +76,7 @@ where
                 origin,
             });
             *operand = self.with_origin(origin, |context| {
-                context.expression(ExpressionKind::Local { parameter })
+                context.builder.expression(ExpressionKind::Local { parameter })
             });
         }
         Ok((operands, bindings))
@@ -88,8 +89,9 @@ where
         if let Some(continuation) = self.effect_continuation(continuation)? {
             return Ok(continuation);
         }
-        let parameter = self.fresh_parameter("bindValue".into(), Representation::Uniform)?;
-        let value = self.expression(ExpressionKind::Local { parameter: parameter.clone() });
+        let parameter =
+            self.builder.fresh_parameter("bindValue".into(), Representation::Uniform)?;
+        let value = self.builder.expression(ExpressionKind::Local { parameter: parameter.clone() });
         let body = self.application(continuation, [value])?;
         Ok((parameter, body))
     }
@@ -100,16 +102,16 @@ where
         argument: ExpressionId,
     ) -> ConversionResult<ExpressionId> {
         if let ExpressionKind::Let { recursive: false, bindings, body } =
-            self.storage[function].kind.clone()
+            self.builder.storage[function].kind.clone()
         {
             let body = self.apply_eff_operand(body, argument)?;
             return Ok(self.eff_bindings(bindings.to_vec(), body));
         }
-        if matches!(self.storage[function].kind, ExpressionKind::Abstraction { .. })
+        if matches!(self.builder.storage[function].kind, ExpressionKind::Abstraction { .. })
             && let Some((parameter, body)) = self.effect_continuation(function)?
         {
             if self.expression_is_stable(argument)
-                && local_uses(&self.storage, body, parameter.id) == 0
+                && local_uses(&self.builder.storage, body, parameter.id) == 0
             {
                 return Ok(body);
             }
@@ -128,7 +130,7 @@ where
         if bindings.is_empty() {
             body
         } else {
-            self.expression(ExpressionKind::Let {
+            self.builder.expression(ExpressionKind::Let {
                 recursive: false,
                 bindings: bindings.into(),
                 body,

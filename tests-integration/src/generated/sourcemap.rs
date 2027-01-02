@@ -5,13 +5,20 @@ use files::FileId;
 use javascript::Position;
 use line_index::{LineIndex, WideEncoding, WideLineCol};
 
-use crate::fixtures::FixtureResult;
+use crate::fixtures::{FixtureResult, Mode};
 
-pub fn report(engine: &QueryEngine, id: FileId) -> FixtureResult<String> {
-    let module = engine.javascript(id)??;
-    let source_map = engine.source_map(id)??;
+pub fn report(engine: &QueryEngine, id: FileId, mode: Mode) -> FixtureResult<String> {
+    let module = mode.javascript(engine, id)??;
     let content = engine.content(id)?;
     let line_index = engine.line_index(id)?;
+    let source_map = match mode {
+        Mode::Optimized => engine.source_map(id)??,
+        Mode::Unoptimized => {
+            let (parsed, _) = engine.parsed(id)?;
+            let stabilized = engine.stabilized(id)?;
+            javascript::source_map(&module, &parsed.syntax_node(), &stabilized, &line_index)
+        }
+    };
     let generated = module.files().index_source();
     let width = generated.lines().count().to_string().len();
     let mut mappings = source_map.mappings().iter().peekable();

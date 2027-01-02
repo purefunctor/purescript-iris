@@ -39,6 +39,8 @@ use documenting::DocumentedModule;
 use files::{FileId, ForeignFileCandidates, ForeignFileId};
 use foreign_javascript::{ForeignModule, ForeignValidation};
 use foreign_types::ForeignBinding;
+use functional_convert::{Functional, ModuleResult};
+use functional_optimize::Optimized;
 use graph::SnapshotGraph;
 use indexing::IndexedModule;
 use line_index::LineIndex;
@@ -289,11 +291,11 @@ struct DerivedStorage {
     checked: Shards<FileId, DerivedState<Arc<CheckedModule>>>,
     documented: Shards<FileId, DerivedState<Arc<DocumentedModule>>>,
     functional_core: Slot<DerivedState<Arc<functional_convert::FunctionalCore>>>,
-    functional: Shards<
-        FileId,
-        DerivedState<functional_convert::ModuleResult<Arc<functional::tree::Module>>>,
-    >,
+    functional: Shards<FileId, DerivedState<ModuleResult<Arc<Functional>>>>,
+    optimized: Shards<FileId, DerivedState<ModuleResult<Optimized>>>,
     javascript: Shards<FileId, DerivedState<javascript::ModuleResult<Arc<javascript::Module>>>>,
+    unoptimized_javascript:
+        Shards<FileId, DerivedState<javascript::ModuleResult<Arc<javascript::Module>>>>,
     source_map: Shards<FileId, DerivedState<javascript::ModuleResult<javascript::SourceMap>>>,
 }
 
@@ -317,7 +319,9 @@ impl DerivedStorage {
             documented: self.documented.fork(DerivedState::fork),
             functional_core: Slot { inner: RwLock::new(self.functional_core.inner.read().fork()) },
             functional: self.functional.fork(DerivedState::fork),
+            optimized: self.optimized.fork(DerivedState::fork),
             javascript: self.javascript.fork(DerivedState::fork),
+            unoptimized_javascript: self.unoptimized_javascript.fork(DerivedState::fork),
             source_map: self.source_map.fork(DerivedState::fork),
         }
     }
@@ -346,7 +350,9 @@ impl Drop for DerivedStorage {
                 documented,
                 functional_core,
                 functional,
+                optimized,
                 javascript,
+                unoptimized_javascript,
                 source_map,
             } = self;
             line_index.drop_in(scope);
@@ -366,7 +372,9 @@ impl Drop for DerivedStorage {
             documented.drop_in(scope);
             functional_core.drop_in(scope);
             functional.drop_in(scope);
+            optimized.drop_in(scope);
             javascript.drop_in(scope);
+            unoptimized_javascript.drop_in(scope);
             source_map.drop_in(scope);
         });
     }
@@ -396,7 +404,9 @@ fn query_references_file(query: QueryKey, file_id: FileId) -> bool {
         | QueryKey::Checked(id)
         | QueryKey::Documented(id)
         | QueryKey::Functional(id)
+        | QueryKey::Optimized(id)
         | QueryKey::JavaScript(id)
+        | QueryKey::UnoptimizedJavaScript(id)
         | QueryKey::SourceMap(id) => id == file_id,
         QueryKey::ForeignContent(_)
         | QueryKey::ForeignModule(_)
@@ -893,7 +903,9 @@ impl QueryEngine {
                 QueryKey::Documented(k) => derived_changed!(documented, k),
                 QueryKey::FunctionalCore => derived_changed!(functional_core),
                 QueryKey::Functional(k) => derived_changed!(functional, k),
+                QueryKey::Optimized(k) => derived_changed!(optimized, k),
                 QueryKey::JavaScript(k) => derived_changed!(javascript, k),
+                QueryKey::UnoptimizedJavaScript(k) => derived_changed!(unoptimized_javascript, k),
                 QueryKey::SourceMap(k) => derived_changed!(source_map, k),
             }
         }
@@ -1261,7 +1273,9 @@ impl QueryEngine {
             checked,
             documented,
             functional,
+            optimized,
             javascript,
+            unoptimized_javascript,
             source_map,
         );
 
@@ -1575,10 +1589,7 @@ impl QueryEngine {
         )
     }
 
-    pub fn functional(
-        &self,
-        id: FileId,
-    ) -> QueryResult<functional_convert::ModuleResult<Arc<functional::tree::Module>>> {
+    pub fn functional(&self, id: FileId) -> QueryResult<ModuleResult<Arc<Functional>>> {
         self.query(
             QueryKey::Functional(id),
             id,
@@ -1590,6 +1601,22 @@ impl QueryEngine {
         )
     }
 
+    pub fn optimized(&self, id: FileId) -> QueryResult<ModuleResult<Optimized>> {
+        self.query(
+            QueryKey::Optimized(id),
+            id,
+            |derived| &derived.optimized,
+            |this| match this.functional(id)? {
+                Ok(functional) => functional_optimize::optimize_module(this, &functional),
+                Err(error) => Ok(Err(error)),
+            },
+        )
+    }
+
+    pub fn unoptimized(&self, id: FileId) -> QueryResult<ModuleResult<Optimized>> {
+        Ok(self.functional(id)?.map(|functional| Optimized::from(functional.as_ref())))
+    }
+
     pub fn javascript(
         &self,
         id: FileId,
@@ -1599,7 +1626,24 @@ impl QueryEngine {
             id,
             |derived| &derived.javascript,
             |this| {
-                let converted = javascript::convert_module(this, id)?;
+                let queries = JavaScriptQueries { engine: this, input: QueryEngine::optimized };
+                let converted = javascript::convert_module(&queries, id)?;
+                Ok(converted.map(Arc::new))
+            },
+        )
+    }
+
+    pub fn unoptimized_javascript(
+        &self,
+        id: FileId,
+    ) -> QueryResult<javascript::ModuleResult<Arc<javascript::Module>>> {
+        self.query(
+            QueryKey::UnoptimizedJavaScript(id),
+            id,
+            |derived| &derived.unoptimized_javascript,
+            |this| {
+                let queries = JavaScriptQueries { engine: this, input: QueryEngine::unoptimized };
+                let converted = javascript::convert_module(&queries, id)?;
                 Ok(converted.map(Arc::new))
             },
         )
@@ -1747,12 +1791,9 @@ impl QueryProxy for QueryEngine {
     }
 }
 
-impl functional_convert::ExternalQueries for QueryEngine {
-    fn functional(
-        &self,
-        file_id: FileId,
-    ) -> QueryResult<functional_convert::ModuleResult<Arc<functional::tree::Module>>> {
-        QueryEngine::functional(self, file_id)
+impl functional_optimize::ExternalQueries for QueryEngine {
+    fn optimized(&self, file_id: FileId) -> QueryResult<ModuleResult<Optimized>> {
+        QueryEngine::optimized(self, file_id)
     }
 
     fn foreign_binding(&self, file_id: FileId, name: &str) -> QueryResult<ForeignBinding> {
@@ -1763,22 +1804,40 @@ impl functional_convert::ExternalQueries for QueryEngine {
     }
 }
 
-impl javascript::ExternalQueries for QueryEngine {
+struct JavaScriptQueries<'a> {
+    engine: &'a QueryEngine,
+    input: fn(&QueryEngine, FileId) -> QueryResult<ModuleResult<Optimized>>,
+}
+
+impl javascript::ExternalQueries for JavaScriptQueries<'_> {
+    fn functional(
+        &self,
+        file_id: FileId,
+    ) -> QueryResult<ModuleResult<Arc<functional::tree::Module>>> {
+        Ok((self.input)(self.engine, file_id)?.map(|input| input.module))
+    }
+
+    fn foreign_pure_prefix(&self, file_id: FileId, name: &str) -> QueryResult<usize> {
+        let binding =
+            functional_optimize::ExternalQueries::foreign_binding(self.engine, file_id, name)?;
+        Ok(binding.pure_prefix)
+    }
+
     fn foreign_file(&self, file_id: FileId) -> QueryResult<Option<ForeignFileId>> {
-        Ok(QueryEngine::foreign_file(self, file_id))
+        Ok(self.engine.foreign_file(file_id))
     }
 
     fn foreign_forwarders(
         &self,
         file_id: FileId,
     ) -> QueryResult<Vec<(functional::tree::GlobalId, usize)>> {
-        let Some(id) = self.foreign_file(file_id) else { return Ok(Vec::new()) };
-        let Some(module) = self.foreign_module(id)? else { return Ok(Vec::new()) };
+        let Some(id) = self.engine.foreign_file(file_id) else { return Ok(Vec::new()) };
+        let Some(module) = self.engine.foreign_module(id)? else { return Ok(Vec::new()) };
         if module.bindings.values().all(|binding| binding.forwarding_arity.is_none()) {
             return Ok(Vec::new());
         }
 
-        let indexed = self.indexed(file_id)?;
+        let indexed = self.engine.indexed(file_id)?;
         let forwarders = indexed.items.iter_terms().filter_map(|(term, item)| {
             if !matches!(item.kind, indexing::IndexedTermItemKind::Foreign { .. }) {
                 return None;
@@ -2469,12 +2528,18 @@ mod tests {
         let mut files = Files::default();
         prim::configure(&mut engine, &mut files);
 
-        let main = files.insert("Main.purs", "module Main where\n\nlife = 42");
+        let main = files.insert("Main.purs", "module Main where\n\nlife = (\\x -> x) 42");
         engine.set_content(main, files.content(main));
         engine.insert_module_file("Main", main);
 
         let functional_initial = engine.functional(main).unwrap().unwrap();
+        let baseline = engine.unoptimized(main).unwrap().unwrap();
+        assert!(Arc::ptr_eq(&functional_initial.module, &baseline.module));
+        let baseline_js = engine.unoptimized_javascript(main).unwrap().unwrap();
+        let optimized = engine.optimized(main).unwrap().unwrap();
         let javascript_initial = engine.javascript(main).unwrap().unwrap();
+        assert_ne!(baseline_js.files().index_source(), javascript_initial.files().index_source());
+
         let functional_repeated = engine.functional(main).unwrap().unwrap();
         let javascript_repeated = engine.javascript(main).unwrap().unwrap();
         assert!(Arc::ptr_eq(&functional_initial, &functional_repeated));
@@ -2499,7 +2564,7 @@ mod tests {
             };
             let dependencies = dependencies.iter().copied().collect::<FxHashSet<_>>();
             let expected =
-                FxHashSet::from_iter([QueryKey::Functional(main), QueryKey::Foreign(main)]);
+                FxHashSet::from_iter([QueryKey::Optimized(main), QueryKey::Foreign(main)]);
             assert_eq!(dependencies, expected);
         }
 
@@ -2511,15 +2576,62 @@ mod tests {
         let javascript_after_unrelated = engine.javascript(main).unwrap().unwrap();
         assert!(Arc::ptr_eq(&functional_initial, &functional_after_unrelated));
         assert!(Arc::ptr_eq(&javascript_initial, &javascript_after_unrelated));
+        let repeated = engine.optimized(main).unwrap().unwrap();
+        assert!(Arc::ptr_eq(&optimized.module, &repeated.module));
+        let repeated_js = engine.unoptimized_javascript(main).unwrap().unwrap();
+        assert!(Arc::ptr_eq(&baseline_js, &repeated_js));
 
         engine.set_content(main, "module Main where\n\nlife = 43");
 
         let functional_changed = engine.functional(main).unwrap().unwrap();
         let javascript_changed = engine.javascript(main).unwrap().unwrap();
+        assert_ne!(optimized, engine.optimized(main).unwrap().unwrap());
+        assert_ne!(baseline_js, engine.unoptimized_javascript(main).unwrap().unwrap());
         assert!(!Arc::ptr_eq(&functional_initial, &functional_changed));
         assert!(!Arc::ptr_eq(&javascript_initial, &javascript_changed));
         assert_ne!(functional_initial, functional_changed);
         assert_ne!(javascript_initial, javascript_changed);
+    }
+
+    #[test]
+    fn test_backend_queries_invalidate_inlined_dependency() {
+        let mut engine = QueryEngine::default();
+        let mut files = Files::default();
+        prim::configure(&mut engine, &mut files);
+
+        let library_source = |value| {
+            format!(
+                "-- @inline export answer always\nmodule Library where\n\nanswer :: Int -> Int\nanswer _ = {value}"
+            )
+        };
+        let library = files.insert("Library.purs", library_source(42));
+        engine.set_content(library, files.content(library));
+        engine.insert_module_file("Library", library);
+        let main = files
+            .insert("Main.purs", "module Main where\n\nimport Library (answer)\n\nlife = answer 0");
+        engine.set_content(main, files.content(main));
+        engine.insert_module_file("Main", main);
+
+        let functional = engine.functional(main).unwrap().unwrap();
+        let baseline = engine.unoptimized_javascript(main).unwrap().unwrap();
+        let optimized = engine.optimized(main).unwrap().unwrap();
+        let javascript = engine.javascript(main).unwrap().unwrap();
+        assert!(baseline.files().index_source().contains("Library.answer("));
+        assert!(javascript.files().index_source().contains("life = 42"));
+
+        engine.set_content(library, library_source(43));
+
+        let reused = engine.query(
+            QueryKey::Functional(main),
+            main,
+            |derived| &derived.functional,
+            |_| panic!("unexpected recomputation of Main"),
+        );
+        assert!(Arc::ptr_eq(&functional, &reused.unwrap().unwrap()));
+        let updated = engine.javascript(main).unwrap().unwrap();
+        assert!(updated.files().index_source().contains("life = 43"));
+        assert_ne!(optimized, engine.optimized(main).unwrap().unwrap());
+        assert!(Arc::ptr_eq(&baseline, &engine.unoptimized_javascript(main).unwrap().unwrap()));
     }
 
     #[test]

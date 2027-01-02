@@ -1,0 +1,100 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+initialize Main.main
+
+function iris.entry() -> Uniform entry
+  b0():
+    v0: Uniform = global Main.main
+    v1: Heap = convert v0
+    tail apply v1()
+
+function Main.main$init() -> Uniform initializer
+  b0():
+    v0: Int = 1
+    v1: Uniform = convert v0
+    v2: Heap = construct 0 [v1]
+    v3: Int = 2
+    v4: Uniform = convert v3
+    v5: Heap = construct 0 [v4]
+    v6: Int = 3
+    v7: Uniform = convert v6
+    v8: Heap = construct 0 [v7]
+    v9: Uniform = convert v2
+    v10: Uniform = convert v5
+    v11: Uniform = convert v8
+    v12: Heap = construct 2 [v9, v10, v11]
+    v13: Uniform = call Main.rematch(v12)
+    v14: Heap = convert v13
+    v15: Int = tag v14
+    v16: Int = 0
+    v17: Boolean = integer.equal v15, v16
+    branch v17 b2 b1
+  b1():
+    drop v14
+    v24: Heap = constant 0
+    v25: Uniform = convert v24
+    return v25
+  b2():
+    v18: Uniform = field v14.0
+    unpack v14/1 keep [0]
+    v19: Int = convert v18
+    drop v18
+    v20: Heap = foreign Data_Show__showIntImpl(v19)
+    v21: Uniform = convert v20
+    v22: Heap = closure Effect.Console.log$closure/0 [v21]
+    v23: Uniform = convert v22
+    return v23
+
+function Main.rematch(v0: Heap) -> Uniform
+  b0():
+    v1: Int = tag v0
+    v2: Int = 2
+    v3: Boolean = integer.equal v1, v2
+    branch v3 b2 b1
+  b1():
+    v16: Uniform = convert v0
+    return v16
+  b2():
+    v4: Uniform = field v0.2
+    v5: Heap = convert v4
+    v6: Int = tag v0
+    v7: Int = 1
+    v8: Boolean = integer.equal v6, v7
+    branch v8 b4 b3
+  b3():
+    unpack v0/3 keep [2]
+    v15: Uniform = convert v5
+    return v15
+  b4():
+    v9: Uniform = field v0.0
+    dup v5
+    unpack v0/2 keep [0] reuse v17
+    v10: Heap = convert v9
+    v11: Uniform = convert v10
+    v12: Uniform = convert v5
+    v13: Heap = construct 1 [v11, v12] reusing v17
+    v14: Uniform = convert v13
+    return v14
+
+function Effect.Console.log$closure(v0: Heap) -> Uniform closure/0
+  b0():
+    v1: Uniform = capture v0.0
+    v2: Heap = convert v1
+    v3: Uniform = foreign Effect_Console__log(v2) unwind [v0]
+    drop v0
+    return v3
+
+function Effect.Console.log$closure$2(v0: Heap) -> Uniform closure/0
+  b0():
+    v1: Heap = constant 1
+    v2: Uniform = foreign Effect_Console__log(v1) unwind [v0]
+    drop v0
+    return v2
+
+
+-- stdout
+3
+
+-- statistics
+allocations=6 reuses=0 peak_bytes=80 immortal_bytes=48 live_bytes=0 live_objects=0

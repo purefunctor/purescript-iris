@@ -1,0 +1,39 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+ 1 | import * as Data_Show from "../Data.Show/index.js";
+   | ^ 3:1 import Prelude
+ 2 | export function describe(count) {
+   | ^ 6:1 describe count =
+   |        ^ (describe) 6:1 describe count =
+   |                                 ^ 6:1 describe count =
+ 3 |   const label = (value) => {
+   |   ^ 14:3 label value = "count " <> show value
+   |         ^ (label) 14:3 label value = "count " <> show value
+   |                            ^ 14:3 label value = "count " <> show value
+ 4 |     return "count " + Data_Show.show(Data_Show.showInt)(value);
+   |     ^ 14:17 "count " <> show value
+   |                       ^ 14:29 show value
+   |                                                         ^ 14:34 value
+   |                                                              ^ 14:29 show value
+ 5 |   };
+   |   ^ 14:3 label value = "count " <> show value
+ 6 |   const doubled = /* @__PURE__ */ Math.imul(count, 2 | 0);
+   |   ^ 8:5 doubled = count * 2
+   |                   ^ 8:15 count * 2
+   |                                                    ^ 8:23 2
+   |                                                         ^ 8:15 count * 2
+ 7 |   if (doubled === (0 | 0)) {
+   |   ^ 11:7 0 -> "none"
+   |       ^ 10:10 doubled of
+   |                    ^ 11:7 0 -> "none"
+ 8 |     return "none";
+   |     ^ 11:12 "none"
+ 9 |   }
+   |   ^ 11:7 0 -> "none"
+10 |   return label(doubled);
+   |   ^ 12:12 label doubled
+   |                ^ 12:18 doubled
+   |                       ^ 12:12 label doubled
+11 | }
+   | ^ 6:1 describe count =

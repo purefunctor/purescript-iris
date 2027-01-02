@@ -1,0 +1,13 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+@export constructor Just/1
+
+@export constructor Nothing/0
+
+@export fromMaybe = \$a%0:Uniform $maybe%1:Heap ->
+  case $a%0:Uniform, $maybe%1:Heap of
+    fallback%2:Uniform, whole%3:Heap@(Just value%4:Uniform) ->
+      value%4:Uniform
+    fallback%5:Uniform, Nothing ->
+      fallback%5:Uniform

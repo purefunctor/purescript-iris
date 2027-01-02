@@ -4,9 +4,11 @@ import Iris.StyleX as StyleX
 import Iris.StyleX.When as When
 
 styles = StyleX.create
-  { base: { color: "red" }
+  { base: let color = "red" in { color }
   , sized: \(size :: { width :: Int, height :: String }) -> { width: size.width, height: size.height }
-  , faded: \opacity -> { opacity: StyleX.conditionalValue opacity [ When.ancestor ":hover" 1.0 ] }
+  , faded: \value ->
+      let opacity = value
+      in { opacity: StyleX.conditionalValue opacity [ When.ancestor ":hover" 1.0 ] }
   }
 
 sizedProps :: StyleX.DynamicProps

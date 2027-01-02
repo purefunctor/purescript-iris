@@ -1,0 +1,35 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+@export deriveAppended = \appendAppendedDict%0:Heap -> Proxy
+
+@export deriveLeft = \appendLeftDict%1:Heap -> Proxy
+
+@export deriveRight = \appendRightDict%2:Heap -> Proxy
+
+@export compareLT = \compareOrdDict%3:Heap -> Proxy
+
+@export compareEQ = \compareOrdDict%4:Heap -> Proxy
+
+@export compareGT = \compareOrdDict%5:Heap -> Proxy
+
+@export deriveCons = \consSymbolDict%6:Heap -> Proxy
+
+@export deriveHeadTail = \consHeadTailDict%7:Heap -> Proxy
+
+@export symbolValue = reflectSymbol (symbol "hello") Proxy
+
+@export symbolValue' = reflectSymbol (symbol "") Proxy
+
+@export forceSolve = {
+  deriveAppended: deriveAppended <trivial evidence>,
+  deriveLeft: deriveLeft <trivial evidence>,
+  deriveRight: deriveRight <trivial evidence>,
+  compareLT: compareLT <trivial evidence>,
+  compareEQ: compareEQ <trivial evidence>,
+  compareGT: compareGT <trivial evidence>,
+  deriveCons: deriveCons <trivial evidence>,
+  deriveHeadTail: deriveHeadTail <trivial evidence>,
+  symbolValue: symbolValue,
+  symbolValue': symbolValue'
+}

@@ -1,0 +1,18 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+@export integer = 42
+
+@export number = 1.5
+
+@export character = 'a'
+
+@export string = "iris"
+
+@export boolean = true
+
+@export array = [1, 2, 3]
+
+@export record = { integer: 42, nested: { value: "nested" } }
+
+@export projection = record.nested.value

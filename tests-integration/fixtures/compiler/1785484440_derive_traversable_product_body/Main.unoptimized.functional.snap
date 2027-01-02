@@ -1,0 +1,59 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+@export constructor Product/3
+
+@export instance functorProduct = {
+  map:
+    \function%0:Heap value%1:Heap ->
+      case value%1:Heap of
+        Product field0%2:Uniform field1%3:Unboxed(Int) field2%4:Uniform ->
+          Product (function%0:Heap field0%2:Uniform) field1%3:Unboxed(Int) (function%0:Heap
+            field2%4:Uniform)
+}
+
+@export instance foldableProduct = {
+  foldr:
+    \function%5:Heap accumulator%6:Uniform value%7:Heap ->
+      case value%7:Heap of
+        Product field0%8:Uniform field1%9:Unboxed(Int) field2%10:Uniform ->
+          function%5:Heap field0%8:Uniform
+            (function%5:Heap field2%10:Uniform accumulator%6:Uniform),
+  foldl:
+    \function%11:Heap accumulator%12:Uniform value%13:Heap ->
+      case value%13:Heap of
+        Product field0%14:Uniform field1%15:Unboxed(Int) field2%16:Uniform ->
+          function%11:Heap (function%11:Heap accumulator%12:Uniform field0%14:Uniform)
+            field2%16:Uniform,
+  foldMap:
+    \monoidMDict%22:Heap ->
+      \function%17:Heap value%18:Heap ->
+        case value%18:Heap of
+          Product field0%19:Uniform field1%20:Unboxed(Int) field2%21:Uniform ->
+            append (monoidMDict%22:Heap."Semigroup0"()) (function%17:Heap field0%19:Uniform)
+              (function%17:Heap field2%21:Uniform)
+}
+
+@export instance traversableProduct = {
+  "Functor0": \() -> functorProduct,
+  "Foldable1": \() -> foldableProduct,
+  traverse:
+    \applicativeMDict%28:Heap ->
+      \function%23:Heap value%24:Heap ->
+        let
+          Apply0Dict%29:Heap = applicativeMDict%28:Heap."Apply0"()
+        in case value%24:Heap of
+          Product field0%25:Uniform field1%26:Unboxed(Int) field2%27:Uniform ->
+            apply Apply0Dict%29:Heap
+              (map (Apply0Dict%29:Heap."Functor0"())
+                (\field0Result%30:Uniform field2Result%31:Uniform ->
+                  Product field0Result%30:Uniform field1%26:Unboxed(Int) field2Result%31:Uniform)
+                (function%23:Heap field0%25:Uniform))
+              (function%23:Heap field2%27:Uniform),
+  sequence:
+    \applicativeMDict%33:Heap ->
+      \value%32:Heap ->
+        traverse traversableProduct applicativeMDict%33:Heap
+          (\effect0%34:Uniform -> effect0%34:Uniform)
+          value%32:Heap
+}

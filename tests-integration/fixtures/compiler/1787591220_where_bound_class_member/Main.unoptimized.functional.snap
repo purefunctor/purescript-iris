@@ -1,0 +1,18 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+@export name = \dictionary%0:Heap -> dictionary%0:Heap.name
+
+@export instance namedString = { name: \value%1:Heap -> value%1:Heap }
+
+@export use = \namedADict%2:Heap ->
+  \value%4:Uniform ->
+    let
+      alias%3:Uniform = name
+    in alias%3:Uniform namedADict%2:Heap value%4:Uniform
+
+@export useLet = \namedADict%5:Heap ->
+  \value%7:Uniform ->
+    let
+      alias%6:Uniform = name
+    in alias%6:Uniform namedADict%5:Heap value%7:Uniform

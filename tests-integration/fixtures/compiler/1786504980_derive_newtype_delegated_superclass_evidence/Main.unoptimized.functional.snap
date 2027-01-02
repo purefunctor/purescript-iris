@@ -1,0 +1,23 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+@export parent = \dictionary%0:Heap -> dictionary%0:Heap.parent
+
+@export child = \dictionary%1:Heap -> dictionary%1:Heap.child
+
+@export constructor Representation/0
+
+@export instance parentRepresentation = { parent: \value%2:Heap -> value%2:Heap }
+
+@export instance childRepresentation = {
+  "Parent0": \() -> parentRepresentation,
+  child: \value%3:Heap -> value%3:Heap
+}
+
+@export instance parentWrapper = \gateDict%4:Heap -> { parent: \value%5:Heap -> value%5:Heap }
+
+@export instance childWrapper = childRepresentation
+
+@export parentFromChild = \childValueDict%6:Heap -> parent (childValueDict%6:Heap."Parent0"())
+
+@export useDelegateSuperclass = parentFromChild childWrapper

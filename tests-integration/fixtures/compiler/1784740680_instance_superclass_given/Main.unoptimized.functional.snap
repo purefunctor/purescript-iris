@@ -1,0 +1,4 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+@export instance child = \parentValueDict%0:Heap -> { "Parent0": \() -> parentValueDict%0:Heap }

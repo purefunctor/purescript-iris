@@ -1,0 +1,4 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+@export eqLike = \dictionary%0:Heap -> dictionary%0:Heap.eqLike

@@ -11,3 +11,5 @@ export const test5 = -2147483648 | 0;
 export const test6 = -2147483647 | 0;
 export const test7 = 2147483647 | 0;
 export const test8 = 42 | 0;
+export const viaLet = -2147483648 | 0;
+export const viaWhere = -2147483648 | 0;

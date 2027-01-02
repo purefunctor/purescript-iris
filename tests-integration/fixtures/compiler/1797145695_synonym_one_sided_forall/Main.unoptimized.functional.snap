@@ -1,0 +1,16 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+@export constructor Box/1
+
+@export unbox = \$box%1:Heap@(Box x%0:Uniform) -> x%0:Uniform
+
+@export boxed = Box 0
+
+@export result = unbox boxed
+
+@export box = \x%2:Uniform -> Box x%2:Uniform
+
+@export consume = \$box%4:Heap@(Box x%3:Unboxed(Int)) -> x%3:Unboxed(Int)
+
+@export argument = \x%5:Unboxed(Int) -> consume (box x%5:Unboxed(Int))

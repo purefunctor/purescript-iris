@@ -1,0 +1,15 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+@export constructor Just/1
+
+@export constructor Nothing/0
+
+@export local = \partialDict%4:Heap ->
+  \choice%1:Heap ->
+    let
+      unwrap%0:Heap = \wrapped%3:Heap ->
+        let
+          Just value%2:Unboxed(Int) = wrapped%3:Heap
+        in value%2:Unboxed(Int)
+    in unwrap%0:Heap choice%1:Heap

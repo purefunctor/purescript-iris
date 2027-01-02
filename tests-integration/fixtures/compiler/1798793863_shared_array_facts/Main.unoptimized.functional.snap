@@ -1,0 +1,49 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+@export sample = \read%5:Heap ->
+  let
+    values%0:Heap = [read%5:Heap 7, 12, read%5:Heap 3]
+  in let
+    score%1:Unboxed(Int) = let
+      array%3:Heap = values%0:Heap
+      index%4:Unboxed(Int) = integer.subtract (array.length values%0:Heap) 2
+    in if boolean.or (integer.less_than index%4:Unboxed(Int) 0) (integer.greater_than_or_equal index%4:Unboxed(Int) (array.length array%3:Heap))
+      then 0
+      else let
+        n%2:Unboxed(Int) = array%3:Heap[index%4:Unboxed(Int)]
+      in integer.add n%2:Unboxed(Int) (array.length values%0:Heap)
+  in { values: values%0:Heap, score: score%1:Unboxed(Int) }
+
+@export choose = \read%7:Heap ->
+  let
+    values%6:Heap = [read%7:Heap 2, read%7:Heap 4]
+  in if integer.equal (array.length values%6:Heap) 2 then values%6:Heap else []
+
+@export lookupShared = \read%9:Heap ->
+  let
+    values%8:Heap = [read%9:Heap 8, 11, read%9:Heap 19]
+  in [index values%8:Heap -1, index values%8:Heap 1, index values%8:Heap 2, index values%8:Heap 3]
+
+@export miss = \read%11:Heap ->
+  let
+    values%10:Heap = [read%11:Heap 4, read%11:Heap 7]
+  in index values%10:Heap 2
+
+@export inner = [3, 5, 7]
+
+@export outer = [[1], inner]
+
+@export selected = index outer 1
+
+@export size = map functorMaybe length (index outer 1)
+
+@export lookupCallback = \row%14:Heap ->
+  (\run%12:Heap -> maybe 0 (\f%13:Heap -> f%13:Heap 7) (index [run%12:Heap] 0)) row%14:Heap.run
+
+@export sharedCallback = \other%19:Heap row%15:Heap ->
+  (\run%16:Heap ->
+    let
+      callbacks%18:Heap = [other%19:Heap, run%16:Heap]
+    in maybe 0 (\f%17:Heap -> f%17:Heap 9) (index callbacks%18:Heap 1))
+    row%15:Heap.run

@@ -1,0 +1,64 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+@export foreign observe
+
+@export foreign readTrace
+
+@export numberAdd = \left%0:Unboxed(Number) right%1:Unboxed(Number) ->
+  number.add left%0:Unboxed(Number) right%1:Unboxed(Number)
+
+@export numberSubtract = \left%2:Unboxed(Number) right%3:Unboxed(Number) ->
+  number.subtract left%2:Unboxed(Number) right%3:Unboxed(Number)
+
+@export numberMultiply = \left%4:Unboxed(Number) right%5:Unboxed(Number) ->
+  number.multiply left%4:Unboxed(Number) right%5:Unboxed(Number)
+
+@export numberDivide = \left%6:Unboxed(Number) right%7:Unboxed(Number) ->
+  number.divide left%6:Unboxed(Number) right%7:Unboxed(Number)
+
+@export numberSubtractGrouped = \first%8:Unboxed(Number) second%9:Unboxed(Number) third%10:Unboxed(Number) ->
+  number.subtract first%8:Unboxed(Number) (number.subtract second%9:Unboxed(Number) third%10:Unboxed(Number))
+
+@export numberAddGrouped = \first%11:Unboxed(Number) second%12:Unboxed(Number) third%13:Unboxed(Number) ->
+  number.add first%11:Unboxed(Number) (number.add second%12:Unboxed(Number) third%13:Unboxed(Number))
+
+@export stringAppend = \left%14:Heap right%15:Heap -> string.append left%14:Heap right%15:Heap
+
+@export stringAppendGrouped = \first%16:Heap second%17:Heap third%18:Heap ->
+  string.append first%16:Heap (string.append second%17:Heap third%18:Heap)
+
+@export numberAddOrder = \$boolean%19:Unboxed(Boolean)@(_) ->
+  number.add (observe "left" 20.0) (observe "right" 22.0)
+
+@export partiallyAppliedDivide = div euclideanRingNumber 1.0
+
+@export partiallyAppliedAppend = append semigroupString "prefix"
+
+@export integerDivide = \left%20:Unboxed(Int) right%21:Unboxed(Int) ->
+  integer.divide left%20:Unboxed(Int) right%21:Unboxed(Int)
+
+@export arrayAppend = \left%22:Heap right%23:Heap -> [...left%22:Heap, ...right%23:Heap]
+
+@export genericAppend = \semigroupValueDict%24:Heap ->
+  \left%25:Uniform right%26:Uniform ->
+    append semigroupValueDict%24:Heap left%25:Uniform right%26:Uniform
+
+@export integerBoundary = \f%27:Heap ->
+  integer.add (integer.add (f%27:Heap 1) 2147483647) (integer.add 2 (f%27:Heap 2))
+
+@export separatedSum = \f%28:Heap ->
+  integer.add 2147483647 (integer.add (f%28:Heap 7) (integer.add (f%28:Heap 3) 2))
+
+@export separatedProduct = \f%29:Heap ->
+  integer.multiply (integer.multiply (integer.multiply 2147483647 (f%29:Heap 7)) (f%29:Heap
+    3)) 2147483647
+
+@export numberBoundary = \x%30:Unboxed(Number) ->
+  number.add (number.add x%30:Unboxed(Number) 1.0) 1.0
+
+@export stringBoundary = \x%31:Heap y%32:Heap ->
+  string.append (string.append x%31:Heap "a") (string.append "b" y%32:Heap)
+
+@export stringFailure = \x%33:Heap f%34:Heap ->
+  string.append (string.append x%33:Heap "a") (string.append "b" (f%34:Heap 1))

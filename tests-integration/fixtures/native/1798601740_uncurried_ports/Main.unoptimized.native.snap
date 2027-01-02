@@ -1,0 +1,620 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+initialize Main.combiners, Main.appliers, Main.loggers, Main.adders, Main.accumulated
+
+function iris.entry() -> Uniform entry
+  b0():
+    tail call Main.main()
+
+function Main.main() -> Uniform
+  b0():
+    v0: Uniform = global Main.combiners
+    v1: Heap = convert v0
+    v2: Int = array.length v1
+    v3: Int = 0
+    v4: Uniform = unit
+    v5: Uniform = ref.new v4
+    v6: Heap = convert v5
+    v7: Int = 1
+    v8: Int = integer.subtract v2, v7
+    jump b1(v3)
+  b1(v9: Int):
+    v10: Boolean = integer.less_than v9, v2
+    branch v10 b2 b3
+  b2():
+    v11: Int = integer.subtract v8, v9
+    v12: Uniform = index v1[v11]
+    v13: Uniform = call Main.lambda(v12) unwind [v6]
+    v14: Uniform = ref.read v6
+    v15: Heap = construct 0 [v13, v14]
+    v16: Uniform = convert v15
+    write v6 := v16
+    v17: Int = 1
+    v18: Int = integer.add v9, v17
+    jump b1(v18)
+  b3():
+    v19: Int = 0
+    jump b4(v19)
+  b4(v20: Int):
+    v21: Boolean = integer.less_than v20, v2
+    branch v21 b5 b6
+  b5():
+    v22: Uniform = ref.read v6
+    v23: Heap = convert v22
+    v24: Uniform = field v23.0
+    v25: Uniform = field v23.1
+    unpack v23/2 keep [0, 1]
+    write v6 := v25
+    v26: Heap = convert v24
+    v27: Uniform = apply v26() unwind [v6]
+    drop v27
+    v28: Int = 1
+    v29: Int = integer.add v20, v28
+    jump b4(v29)
+  b6():
+    drop v6
+    v30: Uniform = global Main.appliers
+    v31: Heap = convert v30
+    v32: Int = array.length v31
+    v33: Int = 0
+    v34: Uniform = unit
+    v35: Uniform = ref.new v34
+    v36: Heap = convert v35
+    v37: Int = 1
+    v38: Int = integer.subtract v32, v37
+    jump b7(v33)
+  b7(v39: Int):
+    v40: Boolean = integer.less_than v39, v32
+    branch v40 b8 b9
+  b8():
+    v41: Int = integer.subtract v38, v39
+    v42: Uniform = index v31[v41]
+    dup v42
+    v43: Heap = closure Main.lambda$closure/0 [v42]
+    v44: Uniform = convert v43
+    v45: Uniform = ref.read v36
+    v46: Heap = construct 0 [v44, v45]
+    v47: Uniform = convert v46
+    write v36 := v47
+    v48: Int = 1
+    v49: Int = integer.add v39, v48
+    jump b7(v49)
+  b9():
+    v50: Int = 0
+    jump b10(v50)
+  b10(v51: Int):
+    v52: Boolean = integer.less_than v51, v32
+    branch v52 b11 b12
+  b11():
+    v53: Uniform = ref.read v36
+    v54: Heap = convert v53
+    v55: Uniform = field v54.0
+    v56: Uniform = field v54.1
+    unpack v54/2 keep [0, 1]
+    write v36 := v56
+    v57: Heap = convert v55
+    v58: Uniform = apply v57() unwind [v36]
+    drop v58
+    v59: Int = 1
+    v60: Int = integer.add v51, v59
+    jump b10(v60)
+  b12():
+    drop v36
+    v61: Heap = constant 0
+    v62: Heap = constant 1
+    v63: Heap = constant 2
+    v64: Uniform = call Main.joiner(v61, v62, v63)
+    v65: Heap = convert v64
+    v66: Uniform = foreign Effect_Console__log(v65) unwind [v65]
+    drop v65
+    drop v66
+    v67: Uniform = global Main.loggers
+    v68: Heap = convert v67
+    v69: Int = array.length v68
+    v70: Int = 0
+    v71: Uniform = unit
+    v72: Uniform = ref.new v71
+    v73: Heap = convert v72
+    v74: Int = 1
+    v75: Int = integer.subtract v69, v74
+    jump b13(v70)
+  b13(v76: Int):
+    v77: Boolean = integer.less_than v76, v69
+    branch v77 b14 b15
+  b14():
+    v78: Int = integer.subtract v75, v76
+    v79: Uniform = index v68[v78]
+    dup v79
+    v80: Heap = closure Main.lambda$closure$2/0 [v79]
+    v81: Uniform = convert v80
+    v82: Uniform = ref.read v73
+    v83: Heap = construct 0 [v81, v82]
+    v84: Uniform = convert v83
+    write v73 := v84
+    v85: Int = 1
+    v86: Int = integer.add v76, v85
+    jump b13(v86)
+  b15():
+    v87: Int = 0
+    jump b16(v87)
+  b16(v88: Int):
+    v89: Boolean = integer.less_than v88, v69
+    branch v89 b17 b18
+  b17():
+    v90: Uniform = ref.read v73
+    v91: Heap = convert v90
+    v92: Uniform = field v91.0
+    v93: Uniform = field v91.1
+    unpack v91/2 keep [0, 1]
+    write v73 := v93
+    v94: Heap = convert v92
+    v95: Uniform = apply v94() unwind [v73]
+    drop v95
+    v96: Int = 1
+    v97: Int = integer.add v88, v96
+    jump b16(v97)
+  b18():
+    drop v73
+    v98: Uniform = global Main.accumulated
+    v99: Int = convert v98
+    v100: Heap = foreign Data_Show__showIntImpl(v99)
+    v101: Uniform = foreign Effect_Console__log(v100) unwind [v100]
+    drop v100
+    return v101
+
+function Main.combiners$init() -> Uniform initializer
+  b0():
+    v0: Heap = constant 13
+    v1: Uniform = convert v0
+    v2: Heap = constant 14
+    v3: Uniform = convert v2
+    v4: Heap = constant 15
+    v5: Uniform = convert v4
+    v6: Heap = array [v1, v3, v5]
+    v7: Heap = constant 16
+    v8: Heap = foreign Data_Functor__arrayMap(v7, v6) unwind [v6]
+    drop v6
+    v9: Uniform = convert v8
+    return v9
+
+function Main.lambda(v0: &Uniform) -> Uniform
+  b0():
+    v1: Heap = convert v0
+    v2: Int = 6
+    v3: Uniform = convert v2
+    v4: Int = 7
+    v5: Uniform = convert v4
+    dup v1
+    v6: Uniform = apply v1(v3, v5)
+    v7: Int = convert v6
+    drop v6
+    v8: Heap = foreign Data_Show__showIntImpl(v7)
+    v9: Uniform = convert v8
+    v10: Heap = closure Effect.Console.log$closure/0 [v9]
+    v11: Uniform = convert v10
+    return v11
+
+function Main.appliers$init() -> Uniform initializer
+  b0():
+    v0: Int = 10
+    v1: Uniform = convert v0
+    v2: Int = 20
+    v3: Uniform = convert v2
+    v4: Heap = array [v1, v3]
+    v5: Heap = constant 12
+    v6: Heap = foreign Data_Functor__arrayMap(v5, v4) unwind [v4]
+    drop v4
+    v7: Uniform = convert v6
+    return v7
+
+function Main.lambda$closure(v0: Heap) -> Uniform closure/0
+  b0():
+    v1: Uniform = capture v0.0
+    v2: Uniform = global Main.combiners
+    v3: Heap = convert v2
+    v4: Int = array.length v3
+    v5: Int = 0
+    v6: Uniform = unit
+    v7: Uniform = ref.new v6
+    v8: Heap = convert v7
+    v9: Int = 1
+    v10: Int = integer.subtract v4, v9
+    jump b1(v5)
+  b1(v11: Int):
+    v12: Boolean = integer.less_than v11, v4
+    branch v12 b2 b3
+  b2():
+    v13: Int = integer.subtract v10, v11
+    v14: Uniform = index v3[v13]
+    dup v14
+    v15: Uniform = call Main.lambda$2(v14, v1) unwind [v0, v8]
+    v16: Uniform = ref.read v8
+    v17: Heap = construct 0 [v15, v16]
+    v18: Uniform = convert v17
+    write v8 := v18
+    v19: Int = 1
+    v20: Int = integer.add v11, v19
+    jump b1(v20)
+  b3():
+    v21: Int = 0
+    jump b4(v21)
+  b4(v22: Int):
+    v23: Boolean = integer.less_than v22, v4
+    branch v23 b5 b6
+  b5():
+    v24: Uniform = ref.read v8
+    v25: Heap = convert v24
+    v26: Uniform = field v25.0
+    v27: Uniform = field v25.1
+    unpack v25/2 keep [0, 1]
+    write v8 := v27
+    v28: Heap = convert v26
+    v29: Uniform = apply v28() unwind [v0, v8]
+    drop v29
+    v30: Int = 1
+    v31: Int = integer.add v22, v30
+    jump b4(v31)
+  b6():
+    drop v8
+    v32: Uniform = unit
+    drop v0
+    return v32
+
+function Main.joiner(v0: &Heap, v1: &Heap, v2: &Heap) -> Uniform
+  b0():
+    v3: Heap = constant 11
+    v4: Heap = constant 11
+    v5: Heap = string.append v4, v2
+    v6: Heap = string.append v1, v5
+    drop v5
+    v7: Heap = string.append v3, v6
+    drop v6
+    v8: Heap = string.append v0, v7
+    drop v7
+    v9: Uniform = convert v8
+    return v9
+
+function Main.loggers$init() -> Uniform initializer
+  b0():
+    v0: Heap = constant 6
+    v1: Uniform = convert v0
+    v2: Heap = constant 7
+    v3: Uniform = convert v2
+    v4: Heap = array [v1, v3]
+    v5: Heap = constant 8
+    v6: Heap = foreign Data_Functor__arrayMap(v5, v4) unwind [v4]
+    drop v4
+    v7: Uniform = convert v6
+    return v7
+
+function Main.lambda$closure$2(v0: Heap) -> Uniform closure/0
+  b0():
+    v1: Uniform = capture v0.0
+    v2: Heap = convert v1
+    v3: Heap = constant 5
+    v4: Uniform = convert v3
+    v5: Int = 21
+    v6: Uniform = convert v5
+    dup v2
+    drop v0
+    tail apply v2(v4, v6)
+
+function Main.accumulated$init() -> Uniform initializer
+  b0():
+    v0: Int = 1
+    v1: Uniform = convert v0
+    v2: Uniform = ref.new v1
+    v3: Uniform = global Main.adders
+    v4: Heap = convert v3
+    v5: Int = array.length v4
+    v6: Int = 0
+    v7: Uniform = unit
+    v8: Uniform = ref.new v7
+    v9: Heap = convert v8
+    v10: Int = 1
+    v11: Int = integer.subtract v5, v10
+    jump b1(v6)
+  b1(v12: Int):
+    v13: Boolean = integer.less_than v12, v5
+    branch v13 b2 b3
+  b2():
+    v14: Int = integer.subtract v11, v12
+    v15: Uniform = index v4[v14]
+    dup v2
+    dup v15
+    v16: Heap = closure Main.lambda$closure$3/0 [v2, v15]
+    v17: Uniform = convert v16
+    v18: Uniform = ref.read v9
+    v19: Heap = construct 0 [v17, v18]
+    v20: Uniform = convert v19
+    write v9 := v20
+    v21: Int = 1
+    v22: Int = integer.add v12, v21
+    jump b1(v22)
+  b3():
+    v23: Int = 0
+    jump b4(v23)
+  b4(v24: Int):
+    v25: Boolean = integer.less_than v24, v5
+    branch v25 b5 b6
+  b5():
+    v26: Uniform = ref.read v9
+    v27: Heap = convert v26
+    v28: Uniform = field v27.0
+    v29: Uniform = field v27.1
+    unpack v27/2 keep [0, 1]
+    write v9 := v29
+    v30: Heap = convert v28
+    v31: Uniform = apply v30() unwind [v2, v9]
+    drop v31
+    v32: Int = 1
+    v33: Int = integer.add v24, v32
+    jump b4(v33)
+  b6():
+    drop v9
+    v34: Heap = convert v2
+    v35: Uniform = ref.read v34
+    drop v34
+    return v35
+
+function Main.adders$init() -> Uniform initializer
+  b0():
+    v0: Heap = constant 3
+    v1: Uniform = convert v0
+    v2: Heap = array [v1]
+    v3: Heap = constant 4
+    v4: Heap = foreign Data_Functor__arrayMap(v3, v2) unwind [v2]
+    drop v2
+    v5: Uniform = convert v4
+    return v5
+
+function Main.lambda$closure$3(v0: Heap) -> Uniform closure/0
+  b0():
+    v1: Uniform = capture v0.0
+    v2: Uniform = capture v0.1
+    v3: Int = 5
+    v4: Uniform = convert v3
+    v5: Int = 6
+    v6: Uniform = convert v5
+    v7: Int = 7
+    v8: Uniform = convert v7
+    v9: Heap = array [v4, v6, v8]
+    v10: Int = array.length v9
+    v11: Int = 0
+    v12: Uniform = unit
+    v13: Uniform = ref.new v12
+    v14: Heap = convert v13
+    v15: Int = 1
+    v16: Int = integer.subtract v10, v15
+    jump b1(v11)
+  b1(v17: Int):
+    v18: Boolean = integer.less_than v17, v10
+    branch v18 b2 b3
+  b2():
+    v19: Int = integer.subtract v16, v17
+    v20: Uniform = index v9[v19]
+    dup v1
+    dup v2
+    dup v20
+    v21: Heap = closure Main.lambda$closure$4/0 [v1, v2, v20]
+    v22: Uniform = convert v21
+    v23: Uniform = ref.read v14
+    v24: Heap = construct 0 [v22, v23]
+    v25: Uniform = convert v24
+    write v14 := v25
+    v26: Int = 1
+    v27: Int = integer.add v17, v26
+    jump b1(v27)
+  b3():
+    drop v9
+    v28: Int = 0
+    jump b4(v28)
+  b4(v29: Int):
+    v30: Boolean = integer.less_than v29, v10
+    branch v30 b5 b6
+  b5():
+    v31: Uniform = ref.read v14
+    v32: Heap = convert v31
+    v33: Uniform = field v32.0
+    v34: Uniform = field v32.1
+    unpack v32/2 keep [0, 1]
+    write v14 := v34
+    v35: Heap = convert v33
+    v36: Uniform = apply v35() unwind [v0, v14]
+    drop v36
+    v37: Int = 1
+    v38: Int = integer.add v29, v37
+    jump b4(v38)
+  b6():
+    drop v14
+    v39: Uniform = unit
+    drop v0
+    return v39
+
+function Main.lambda$closure$4(v0: Heap) -> Uniform closure/0
+  b0():
+    v1: Uniform = capture v0.0
+    v2: Uniform = capture v0.1
+    v3: Uniform = capture v0.2
+    v4: Heap = convert v2
+    dup v4
+    dup v1
+    dup v3
+    drop v0
+    tail apply v4(v1, v3)
+
+function Main.lambda$closure$5(v0: Heap, v1: Uniform, v2: Uniform) -> Uniform closure/2
+  b0():
+    v3: Heap = closure Main.lambda$closure$6/0 [v1, v2]
+    v4: Uniform = convert v3
+    drop v0
+    return v4
+
+function Control.Monad.ST.Uncurried.mkSTFn2$closure(v0: Heap, v1: Uniform, v2: Uniform, v3: Uniform) -> Uniform closure/3
+  b0():
+    v4: Heap = convert v1
+    v5: Uniform = foreign Control_Monad_ST_Uncurried__mkSTFn2(v4, owned v2, owned v3) unwind [v0, v4]
+    drop v4
+    drop v0
+    return v5
+
+function Main.lambda$closure$6(v0: Heap) -> Uniform closure/0
+  b0():
+    v1: Uniform = capture v0.0
+    v2: Uniform = capture v0.1
+    v3: Heap = convert v1
+    v4: Uniform = ref.read v3
+    v5: Int = convert v4
+    drop v4
+    v6: Heap = convert v1
+    v7: Int = convert v2
+    v8: Int = integer.add v5, v7
+    v9: Uniform = convert v8
+    write v6 := v9
+    v10: Uniform = unit
+    drop v0
+    return v10
+
+function Main.lambda$closure$7(v0: Heap, v1: Uniform, v2: Uniform) -> Uniform closure/2
+  b0():
+    v3: Heap = convert v1
+    v4: Int = convert v2
+    drop v2
+    v5: Heap = constant 10
+    v6: Heap = foreign Data_Show__showIntImpl(v4) unwind [v0, v3]
+    v7: Heap = string.append v5, v6
+    drop v6
+    v8: Heap = string.append v3, v7
+    drop v3
+    drop v7
+    v9: Uniform = convert v8
+    v10: Heap = closure Effect.Console.log$closure/0 [v9]
+    v11: Uniform = convert v10
+    drop v0
+    return v11
+
+function Main.lambda$closure$8(v0: Heap, v1: Uniform, v2: Uniform) -> Uniform closure/2
+  b0():
+    v3: Heap = convert v1
+    v4: Int = convert v2
+    drop v2
+    v5: Heap = constant 9
+    v6: Int = 2
+    v7: Int = integer.multiply v4, v6
+    v8: Heap = foreign Data_Show__showIntImpl(v7) unwind [v0, v3]
+    v9: Heap = string.append v5, v8
+    drop v8
+    v10: Heap = string.append v3, v9
+    drop v3
+    drop v9
+    v11: Uniform = convert v10
+    v12: Heap = closure Effect.Console.log$closure/0 [v11]
+    v13: Uniform = convert v12
+    drop v0
+    return v13
+
+function Effect.Uncurried.mkEffectFn2$closure(v0: Heap, v1: Uniform, v2: Uniform, v3: Uniform) -> Uniform closure/3
+  b0():
+    v4: Heap = convert v1
+    v5: Uniform = foreign Effect_Uncurried__mkEffectFn2(v4, owned v2, owned v3) unwind [v0, v4]
+    drop v4
+    drop v0
+    return v5
+
+function Effect.Console.log$closure(v0: Heap) -> Uniform closure/0
+  b0():
+    v1: Uniform = capture v0.0
+    v2: Heap = convert v1
+    v3: Uniform = foreign Effect_Console__log(v2) unwind [v0]
+    drop v0
+    return v3
+
+function Main.lambda$2(v0: Uniform, v1: &Uniform) -> Uniform
+  b0():
+    v2: Heap = convert v1
+    dup v2
+    v3: Uniform = apply v2(v0)
+    v4: Int = convert v3
+    drop v3
+    v5: Heap = foreign Data_Show__showIntImpl(v4)
+    v6: Uniform = convert v5
+    v7: Heap = closure Effect.Console.log$closure/0 [v6]
+    v8: Uniform = convert v7
+    return v8
+
+function Main.lambda$closure$9(v0: Heap, v1: Uniform) -> Uniform closure/1
+  b0():
+    v2: Heap = closure Main.lambda$closure$10/1 [v1]
+    v3: Uniform = convert v2
+    drop v0
+    return v3
+
+function Main.lambda$closure$10(v0: Heap, v1: Uniform) -> Uniform closure/1
+  b0():
+    v2: Uniform = capture v0.0
+    v3: Heap = convert v1
+    v4: Int = 3
+    v5: Uniform = convert v4
+    dup v2
+    drop v0
+    tail apply v3(v2, v5)
+
+function closure(v0: Heap, v1: Uniform, v2: Uniform) -> Uniform closure/2
+  b0():
+    v3: Int = convert v1
+    drop v1
+    v4: Int = convert v2
+    drop v2
+    v5: Int = integer.add v3, v4
+    v6: Uniform = convert v5
+    drop v0
+    return v6
+
+function closure$2(v0: Heap, v1: Uniform, v2: Uniform) -> Uniform closure/2
+  b0():
+    v3: Int = convert v1
+    drop v1
+    v4: Int = convert v2
+    drop v2
+    v5: Int = integer.multiply v3, v4
+    v6: Uniform = convert v5
+    drop v0
+    return v6
+
+function Main.lambda$closure$11(v0: Heap, v1: Uniform, v2: Uniform) -> Uniform closure/2
+  b0():
+    v3: Int = convert v1
+    drop v1
+    v4: Int = convert v2
+    drop v2
+    v5: Int = 2
+    v6: Int = integer.multiply v4, v5
+    v7: Int = integer.subtract v3, v6
+    v8: Uniform = convert v7
+    drop v0
+    return v8
+
+function closure$3(v0: Heap, v1: Uniform) -> Uniform closure/1
+  b0():
+    drop v0
+    return v1
+
+
+-- stdout
+13
+42
+-8
+13
+30
+4
+23
+60
+14
+a-b-c
+value 21
+value twice 42
+19
+
+-- statistics
+allocations=86 reuses=0 peak_bytes=320 immortal_bytes=272 live_bytes=0 live_objects=0

@@ -1,0 +1,18 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+1 | export function offset(value) {
+  | ^ 6:1 offset value =
+  |        ^ (offset) 6:1 offset value =
+  |                               ^ 6:1 offset value =
+2 |   const doubled = /* @__PURE__ */ Math.imul(value, 2 | 0);
+  |   ^ 8:5 doubled = value * 2
+  |                   ^ 8:15 value * 2
+  |                                                    ^ 8:23 2
+  |                                                         ^ 8:15 value * 2
+3 |   return (1 | 0) + doubled | 0;
+  |   ^ 10:5 1 + doubled
+  |                    ^ 10:9 doubled
+  |                              ^ 10:5 1 + doubled
+4 | }
+  | ^ 6:1 offset value =

@@ -26,3 +26,11 @@ test7 = 2147483647
 
 test8 :: Int
 test8 = let negate value = value in -42
+
+viaLet :: Int
+viaLet = let magnitude = 2147483648 in -magnitude
+
+viaWhere :: Int
+viaWhere = -magnitude
+  where
+  magnitude = 2147483648

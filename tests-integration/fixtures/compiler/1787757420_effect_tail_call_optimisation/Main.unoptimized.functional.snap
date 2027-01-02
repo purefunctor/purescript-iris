@@ -1,0 +1,38 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+@export foreign equalInt
+
+@export foreign decrementInt
+
+@export foreign constructTick
+
+@export recursive[3] effectTail = \value%0:Unboxed(Int) ->
+  if equalInt value%0:Unboxed(Int) 0
+    then effect.pure value%0:Unboxed(Int)
+    else effect.bind (constructTick value%0:Unboxed(Int))
+      \$unit%1:Uniform -> effectTail (decrementInt value%0:Unboxed(Int))
+
+@export recursive[4] effectMutualEven = \value%2:Unboxed(Int) ->
+  if equalInt value%2:Unboxed(Int) 0
+    then effect.pure true
+    else effect.bind (constructTick value%2:Unboxed(Int))
+      \$unit%3:Uniform -> effectMutualOdd (decrementInt value%2:Unboxed(Int))
+
+@export recursive[4] effectMutualOdd = \value%4:Unboxed(Int) ->
+  if equalInt value%4:Unboxed(Int) 0
+    then effect.pure false
+    else effect.bind (constructTick value%4:Unboxed(Int))
+      \$unit%5:Uniform -> effectMutualEven (decrementInt value%4:Unboxed(Int))
+
+@export recursive[5] effectMixedShort = \value%6:Unboxed(Int) ->
+  if equalInt value%6:Unboxed(Int) 0
+    then effect.pure value%6:Unboxed(Int)
+    else effect.bind (constructTick value%6:Unboxed(Int))
+      \$unit%7:Uniform -> effectMixedLong (decrementInt value%6:Unboxed(Int)) 0
+
+@export recursive[5] effectMixedLong = \value%8:Unboxed(Int) accumulator%9:Unboxed(Int) ->
+  if equalInt value%8:Unboxed(Int) 0
+    then effect.pure accumulator%9:Unboxed(Int)
+    else effect.bind (constructTick value%8:Unboxed(Int))
+      \$unit%10:Uniform -> effectMixedShort (decrementInt value%8:Unboxed(Int))

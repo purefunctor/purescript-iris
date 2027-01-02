@@ -1,0 +1,18 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+modify = \transform%0:Heap $tuple%3:Heap@(Tuple value%1:Unboxed(Int) setter%2:Heap) ->
+  Tuple (transform%0:Heap value%1:Unboxed(Int)) setter%2:Heap
+
+@export update = \read%7:Heap transform%6:Heap write%9:Heap n%8:Unboxed(Int) ->
+  let
+    Tuple value%5:Unboxed(Int) setter%4:Heap = modify transform%6:Heap
+      (Tuple (read%7:Heap n%8:Unboxed(Int)) write%9:Heap)
+  in setter%4:Heap value%5:Unboxed(Int)
+
+@export discard = \read%13:Heap transform%12:Heap n%11:Unboxed(Int) ->
+  let
+    Tuple _ setter%10:Heap = modify transform%12:Heap
+      (Tuple (read%13:Heap n%11:Unboxed(Int)) (\section152%14:Unboxed(Int) ->
+        integer.add section152%14:Unboxed(Int) 7))
+  in setter%10:Heap n%11:Unboxed(Int)

@@ -1,0 +1,16 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+@export constructor Tuple/2
+
+@export foreign map
+
+@export foreign apply
+
+@export foreign pure
+
+@export test = apply (map (\x%0:Unboxed(Int) y%1:Heap -> Tuple x%0:Unboxed(Int) y%1:Heap) (pure 1))
+  (pure "hello")
+
+@export test' = apply (map (\x%2:Unboxed(Int) y%3:Heap -> Tuple x%2:Unboxed(Int) y%3:Heap) (pure 1))
+  (pure "hello")

@@ -1,0 +1,10 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+@export instance firstTypeInt = {  }
+
+@export instance secondTypeBoolean = {  }
+
+@export foreign interleaved
+
+@export test = interleaved firstTypeInt secondTypeBoolean 1 true

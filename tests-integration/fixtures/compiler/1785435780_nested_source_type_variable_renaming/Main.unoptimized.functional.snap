@@ -1,0 +1,14 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+@export constructor Proxy/0
+
+@export grouped = \dictionary%0:Heap -> dictionary%0:Heap.grouped
+
+@export instance grouped1 = {
+  grouped:
+    \value%2:Heap $proxy%5:Heap@(_) ->
+      let
+        local%1:Uniform = \localValue%3:Heap $proxy%4:Heap@(_) -> localValue%3:Heap
+      in local%1:Uniform value%2:Heap Proxy
+}

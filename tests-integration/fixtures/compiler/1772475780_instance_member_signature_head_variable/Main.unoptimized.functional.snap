@@ -1,0 +1,9 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+@export show = \dictionary%0:Heap -> dictionary%0:Heap.show
+
+@export constructor Box/1
+
+@export instance showBox = \showADict%1:Heap ->
+  { show: \$box%3:Heap@(Box x%2:Uniform) -> show showADict%1:Heap x%2:Uniform }

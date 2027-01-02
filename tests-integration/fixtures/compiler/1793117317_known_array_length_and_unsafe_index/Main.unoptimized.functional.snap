@@ -1,0 +1,35 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+@export arrayLength = \values%0:Heap -> array.length values%0:Heap
+
+@export firstValue = \values%2:Heap -> (\partialDict%1:Heap -> values%2:Heap[0]) <trivial evidence>
+
+@export lastValue = \values%4:Heap ->
+  (\partialDict%3:Heap -> values%4:Heap[integer.subtract (array.length values%4:Heap) 1])
+    <trivial evidence>
+
+@export indexWith = \partialDict%5:Heap ->
+  \values%6:Heap -> unsafeIndex partialDict%5:Heap values%6:Heap
+
+@export readTwice = \values%7:Heap i%8:Unboxed(Int) ->
+  let
+    array%10:Heap = values%7:Heap
+    index%11:Unboxed(Int) = i%8:Unboxed(Int)
+  in if boolean.or (integer.less_than index%11:Unboxed(Int) 0) (integer.greater_than_or_equal index%11:Unboxed(Int) (array.length array%10:Heap))
+    then "missing"
+    else let
+      x%9:Heap = array%10:Heap[index%11:Unboxed(Int)]
+    in string.append x%9:Heap x%9:Heap
+
+@export callAt = \values%13:Heap i%14:Unboxed(Int) ->
+  (\partialDict%12:Heap -> values%13:Heap[i%14:Unboxed(Int)]) <trivial evidence> 7
+
+@export callPair = \values%16:Heap i%17:Unboxed(Int) ->
+  uncurried.call (\partialDict%15:Heap -> values%16:Heap[i%17:Unboxed(Int)]) <trivial evidence>(3,
+    7)
+
+@export callKey = \values%18:Uniform key%19:Heap argument%20:Heap ->
+  unsafeIndex values%18:Uniform key%19:Heap (argument%20:Heap 3)
+
+@export lookupKey = \values%21:Uniform -> unsafeIndex values%21:Uniform

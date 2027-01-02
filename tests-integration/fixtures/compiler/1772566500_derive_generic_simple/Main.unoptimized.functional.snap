@@ -1,0 +1,117 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+@export constructor MyUnit/0
+
+@export constructor Identity/1
+
+@export constructor Left/1
+
+@export constructor Right/1
+
+@export constructor Tuple/2
+
+@export instance genericVoidNoConstructors = {
+  to:
+    \value%0:Uniform ->
+      case value%0:Uniform of
+        _ ->
+          to genericVoidNoConstructors value%0:Uniform,
+  from:
+    \value%1:Heap ->
+      case value%1:Heap of
+        _ ->
+          from genericVoidNoConstructors value%1:Heap
+}
+
+@export instance genericMyUnitConstructorNoArguments = {
+  to:
+    \representation%2:Heap ->
+      case representation%2:Heap of
+        NoArguments ->
+          MyUnit,
+  from:
+    \value%3:Heap ->
+      case value%3:Heap of
+        MyUnit ->
+          NoArguments
+}
+
+@export instance genericIdentityConstructorArgument = {
+  to:
+    \representation%4:Uniform ->
+      case representation%4:Uniform of
+        field0%5:Uniform ->
+          Identity field0%5:Uniform,
+  from:
+    \value%6:Heap ->
+      case value%6:Heap of
+        Identity field0%7:Uniform ->
+          field0%7:Uniform
+}
+
+@export instance genericEitherSumConstructorArgumentConstructorArgument = {
+  to:
+    \representation%8:Heap ->
+      case representation%8:Heap of
+        Inl field0%9:Uniform ->
+          Left field0%9:Uniform
+        Inr field0%10:Uniform ->
+          Right field0%10:Uniform,
+  from:
+    \value%11:Heap ->
+      case value%11:Heap of
+        Left field0%12:Uniform ->
+          Inl field0%12:Uniform
+        Right field0%13:Uniform ->
+          Inr field0%13:Uniform
+}
+
+@export instance genericTupleConstructorProductArgumentArgument = {
+  to:
+    \representation%14:Heap ->
+      case representation%14:Heap of
+        Product field0%15:Uniform field1%16:Uniform ->
+          Tuple field0%15:Uniform field1%16:Uniform,
+  from:
+    \value%17:Heap ->
+      case value%17:Heap of
+        Tuple field0%18:Uniform field1%19:Uniform ->
+          Product field0%18:Uniform field1%19:Uniform
+}
+
+@export instance genericWrapperConstructorArgument = {
+  to:
+    \representation%20:Uniform ->
+      case representation%20:Uniform of
+        field0%21:Uniform ->
+          field0%21:Uniform,
+  from:
+    \value%22:Uniform ->
+      case value%22:Uniform of
+        field0%23:Uniform ->
+          field0%23:Uniform
+}
+
+@export constructor Proxy/0
+
+@export getVoid = \genericVoidRepDict%24:Heap -> Proxy
+
+@export getMyUnit = \genericMyUnitRepDict%25:Heap -> Proxy
+
+@export getIdentity = \genericIdentityARepDict%26:Heap -> Proxy
+
+@export getEither = \genericEitherABRepDict%27:Heap -> Proxy
+
+@export getTuple = \genericTupleABRepDict%28:Heap -> Proxy
+
+@export getWrapper = \genericWrapperARepDict%29:Heap -> Proxy
+
+@export forceSolve = {
+  getVoid: getVoid genericVoidNoConstructors,
+  getMyUnit: getMyUnit genericMyUnitConstructorNoArguments,
+  getIdentity: getIdentity genericIdentityConstructorArgument,
+  getEither: getEither genericEitherSumConstructorArgumentConstructorArgument,
+  getTuple: getTuple genericTupleConstructorProductArgumentArgument,
+  getWrapper: getWrapper genericWrapperConstructorArgument
+}

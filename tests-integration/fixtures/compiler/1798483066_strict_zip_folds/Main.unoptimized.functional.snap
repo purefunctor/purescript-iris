@@ -1,0 +1,11 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+@export every = \f%0:Heap xs%1:Heap ys%2:Heap ->
+  all (identity categoryFn) (zipWith f%0:Heap xs%1:Heap ys%2:Heap)
+
+@export some = \f%4:Heap xs%5:Heap ys%6:Heap ->
+  any (\x%3:Unboxed(Boolean) -> x%3:Unboxed(Boolean)) (zipWith f%4:Heap xs%5:Heap ys%6:Heap)
+
+@export custom = \p%7:Heap f%8:Heap xs%9:Heap ys%10:Heap ->
+  all p%7:Heap (zipWith f%8:Heap xs%9:Heap ys%10:Heap)

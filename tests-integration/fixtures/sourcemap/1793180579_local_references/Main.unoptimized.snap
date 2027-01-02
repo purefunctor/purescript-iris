@@ -1,0 +1,30 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+1 | export function doubled(value) {
+  | ^ 9:1 doubled value = do
+  |        ^ (doubled) 9:1 doubled value = do
+  |                                ^ 9:1 doubled value = do
+2 |   return () => {
+  |   ^ (doubled) 10:3 counter <- Ref.new value
+  |                ^ 10:3 counter <- Ref.new value
+3 |     let counter = value;
+  |     ^ 10:3 counter <- Ref.new value
+  |                   ^ 10:22 value
+4 |     const section45 = counter;
+  |     ^ 11:8 Ref.modify (_ * 2) counter
+  |                       ^ 11:27 counter
+5 |     const $value = /* @__PURE__ */ Math.imul(section45, 2 | 0);
+  |     ^ 11:20 _ * 2) counter
+  |                                                         ^ 11:24 2) counter
+  |                                                              ^ 11:20 _ * 2) counter
+6 |     counter = $value;
+  |     ^ 11:8 Ref.modify (_ * 2) counter
+  |               ^ 11:20 _ * 2) counter
+7 |     return counter;
+  |     ^ 12:3 Ref.read counter
+  |            ^ 12:12 counter
+8 |   };
+  |   ^ 10:3 counter <- Ref.new value
+9 | }
+  | ^ 9:1 doubled value = do

@@ -1,0 +1,84 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+foreign record
+
+foreign later
+
+foreign complete
+
+pause = async
+  (\callback%0:Heap ->
+    effect.bind (later
+      (\composeArgument%1:Uniform -> callback%0:Heap (Right composeArgument%1:Uniform)))
+      \$unit%2:Uniform -> effect.pure (\environment%3:Heap -> Pure unit))
+
+lowered = \hasOffsetServicesDict%4:Heap ->
+  \environment%23:Heap ->
+    Run (uncurried \ ->
+      let
+        environment%5:Heap = environment%23:Heap
+      in let
+        offset%6:Unboxed(Int) = hasOffsetServicesDict%4:Heap.getService environment%5:Heap
+      in let
+        effArgument%7:Uniform = record (integer.add offset%6:Unboxed(Int) 1)
+      in let
+        environment%22:Heap = environment%23:Heap
+      in uncurried.call effect.bind effArgument%7:Uniform
+        \first%9:Unboxed(Int) -> let
+          effArgument%10:Uniform = record (integer.add first%9:Unboxed(Int) 1)
+        in let
+          environment%21:Heap = environment%22:Heap
+        in effect.bind effArgument%10:Uniform
+          \second%12:Unboxed(Int) -> let
+            environment%20:Heap = environment%21:Heap
+          in effect.pure (Bind (pause environment%20:Heap) (\third%13:Unboxed(Int) ->
+            Run (uncurried \ ->
+              let
+                effArgument%14:Uniform = record
+                  (integer.add second%12:Unboxed(Int) third%13:Unboxed(Int))
+              in uncurried.call effect.bind effArgument%14:Uniform
+                \fourth%16:Unboxed(Int) -> let
+                  effArgument%17:Uniform = complete fourth%16:Unboxed(Int)
+                in effect.bind effArgument%17:Uniform
+                  \value%42:Uniform -> effect.pure (Pure value%42:Uniform)())))())
+
+generic = \monadMonadDict%24:Heap ->
+  \step%25:Heap suspend%28:Uniform finish%31:Heap ->
+    bind (monadMonadDict%24:Heap."Bind1"()) (step%25:Heap 4)
+      (\first%26:Unboxed(Int) ->
+        bind (monadMonadDict%24:Heap."Bind1"()) (step%25:Heap (integer.add first%26:Unboxed(Int) 1))
+          (\second%27:Unboxed(Int) ->
+            bind (monadMonadDict%24:Heap."Bind1"()) suspend%28:Uniform
+              (\third%29:Unboxed(Int) ->
+                bind (monadMonadDict%24:Heap."Bind1"())
+                  (step%25:Heap (integer.add second%27:Unboxed(Int) third%29:Unboxed(Int)))
+                  (\fourth%30:Unboxed(Int) -> finish%31:Heap fourth%30:Unboxed(Int)))))
+
+@export runLowered = run
+  (let
+    effArgument%33:Uniform = singleton <trivial evidence> (symbol "Main.Offset") <trivial evidence>
+      3
+    effArgument%34:Uniform = lowered
+      { getService: \environment%32:Heap -> environment%32:Heap."Main.Offset" }
+  in \environment%35:Heap ->
+    Run (uncurried \ ->
+      uncurried.call effect.pure (effArgument%34:Uniform effArgument%33:Uniform)()))
+
+@export runGeneric = run
+  (generic monadEff
+    (\composeArgument%36:Uniform ->
+      let
+        effArgument%37:Uniform = record composeArgument%36:Uniform
+      in \environment%38:Heap ->
+        Run (uncurried \ ->
+          uncurried.call effect.bind effArgument%37:Uniform
+            \value%43:Uniform -> effect.pure (Pure value%43:Uniform)()))
+    pause
+    (\composeArgument%39:Uniform ->
+      let
+        effArgument%40:Uniform = complete composeArgument%39:Uniform
+      in \environment%41:Heap ->
+        Run (uncurried \ ->
+          uncurried.call effect.bind effArgument%40:Uniform
+            \value%44:Uniform -> effect.pure (Pure value%44:Uniform)())))
