@@ -1,0 +1,38 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+newtype Lazy :: Prim.Type -> Prim.Type
+newtype Lazy @a
+  | Lazy :: (Data.Unit.Unit -> a) -> Main.Lazy a
+
+force :: forall a. Main.Lazy a -> a
+force = \(Lazy f) -> f unit
+
+dictionary functorLazy :: Data.Functor.Functor Main.Lazy where
+  map :: forall a b. (a -> b) -> Main.Lazy a -> Main.Lazy b
+  map = liftM1 {monadLazy}
+
+dictionary applyLazy :: Control.Apply.Apply Main.Lazy where
+  superclass functorDict = functorLazy
+  apply :: forall a b. Main.Lazy (a -> b) -> Main.Lazy a -> Main.Lazy b
+  apply = ap {monadLazy}
+
+dictionary applicativeLazy :: Control.Applicative.Applicative Main.Lazy where
+  superclass applyDict = applyLazy
+  pure :: forall a. a -> Main.Lazy a
+  pure = \a -> Lazy \_ -> a
+
+dictionary bindLazy :: Control.Bind.Bind Main.Lazy where
+  superclass applyDict = applyLazy
+  bind :: forall a b. Main.Lazy a -> (a -> Main.Lazy b) -> Main.Lazy b
+  bind = \(Lazy a) -> \k -> k (a unit)
+
+dictionary monadLazy :: Control.Monad.Monad Main.Lazy where
+  superclass applicativeDict = applicativeLazy
+  superclass bindDict = bindLazy
+
+incremented :: Main.Lazy Prim.Int -> Main.Lazy Prim.Int
+incremented = map {functorLazy} \v110 -> add {semiringInt} v110 1
+
+combined :: Main.Lazy Prim.Int -> Main.Lazy Prim.Int -> Main.Lazy Prim.Int
+combined = \x -> \y -> apply {applyLazy} (map {functorLazy} (add {semiringInt}) x) y

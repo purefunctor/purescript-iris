@@ -1,0 +1,26 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+@export force = \f%0:Heap -> f%0:Heap unit
+
+@export instance functorLazy = { map: liftM1 monadLazy }
+
+@export instance applyLazy = { "Functor0": \() -> functorLazy, apply: ap monadLazy }
+
+@export instance applicativeLazy = {
+  "Apply0": \() -> applyLazy,
+  pure: \a%2:Uniform -> \$unit%1:Uniform@(_) -> a%2:Uniform
+}
+
+@export instance bindLazy = {
+  "Apply0": \() -> applyLazy,
+  bind: \a%4:Heap k%3:Heap -> k%3:Heap (a%4:Heap unit)
+}
+
+@export instance monadLazy = { "Applicative0": \() -> applicativeLazy, "Bind1": \() -> bindLazy }
+
+@export incremented = map functorLazy
+  (\section110%5:Unboxed(Int) -> integer.add section110%5:Unboxed(Int) 1)
+
+@export combined = \x%6:Heap y%7:Heap ->
+  apply applyLazy (map functorLazy (add semiringInt) x%6:Heap) y%7:Heap

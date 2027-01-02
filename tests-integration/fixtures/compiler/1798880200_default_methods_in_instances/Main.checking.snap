@@ -1,0 +1,21 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Terms
+Lazy :: forall @a. (Data.Unit.Unit -> a) -> Main.Lazy a
+force :: forall a. Main.Lazy a -> a
+incremented :: Main.Lazy Prim.Int -> Main.Lazy Prim.Int
+combined :: Main.Lazy Prim.Int -> Main.Lazy Prim.Int -> Main.Lazy Prim.Int
+
+Types
+Lazy :: Prim.Type -> Prim.Type
+
+Instances
+instance Data.Functor.Functor Main.Lazy
+instance Control.Apply.Apply Main.Lazy
+instance Control.Applicative.Applicative Main.Lazy
+instance Control.Bind.Bind Main.Lazy
+instance Control.Monad.Monad Main.Lazy
+
+Roles
+Lazy = [Representational]
