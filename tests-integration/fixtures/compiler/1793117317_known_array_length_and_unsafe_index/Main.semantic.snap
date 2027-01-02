@@ -19,3 +19,16 @@ readTwice = \values -> \i ->
   case index values i of
     (Just x) -> append {semigroupString} x x
     Nothing -> "missing"
+
+callAt :: Prim.Array (Prim.Int -> Prim.Int) -> Prim.Int -> Prim.Int
+callAt = \values -> \i -> unsafePartial (\{partialDict} -> unsafeIndex {partialDict} values i) 7
+
+callPair :: Prim.Array (Data.Function.Uncurried.Fn2 Prim.Int Prim.Int Prim.Int) -> Prim.Int -> Prim.Int
+callPair = \values -> \i ->
+  runFn2 (unsafePartial \{partialDict} -> unsafeIndex {partialDict} values i) 3 7
+
+callKey :: Foreign.Object.Object (Prim.Int -> Prim.Int) -> Prim.String -> (Prim.Int -> Prim.Int) -> Prim.Int
+callKey = \values -> \key -> \argument -> unsafeIndex values key (argument 3)
+
+lookupKey :: Foreign.Object.Object Prim.Int -> Prim.String -> Prim.Int
+lookupKey = \values -> unsafeIndex values

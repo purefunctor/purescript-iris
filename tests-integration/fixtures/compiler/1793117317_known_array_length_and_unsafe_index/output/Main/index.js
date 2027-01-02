@@ -1,4 +1,5 @@
 import "../Data.Array/index.js";
+import * as Foreign_Object_Unsafe from "../Foreign.Object.Unsafe/index.js";
 import * as Data_Function_Uncurried from "../Data.Function.Uncurried/index.js";
 import { unsafeIndexImpl as Data_Array_unsafeIndexImpl } from "../Data.Array/foreign.js";
 export function arrayLength(values) {
@@ -22,4 +23,24 @@ export function readTwice(values) {
       return x + x;
     }
   };
+}
+export function callAt(values) {
+  return (i) => {
+    return values[i](7 | 0);
+  };
+}
+export function callPair(values) {
+  return (i) => {
+    return values[i](3 | 0, 7 | 0);
+  };
+}
+export function callKey(values) {
+  return (key) => {
+    return (argument) => {
+      return Foreign_Object_Unsafe.unsafeIndex(values)(key)(argument(3 | 0));
+    };
+  };
+}
+export function lookupKey(values) {
+  return Foreign_Object_Unsafe.unsafeIndex(values);
 }
