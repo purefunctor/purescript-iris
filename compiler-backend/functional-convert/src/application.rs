@@ -1263,8 +1263,11 @@ where
         let parameter = self.fresh_parameter("bindValue".into(), Representation::Uniform)?;
         let local = ExpressionKind::Local { parameter: Parameter::clone(&parameter) };
 
-        let value = self.expression(local);
-        let body = self.application(continuation, [value])?;
+        let origin = self.storage[continuation].origin;
+        let body = self.with_origin(origin, |context| {
+            let value = context.expression(local);
+            context.application(continuation, [value])
+        })?;
 
         Ok(Some((parameter, body)))
     }
