@@ -1,0 +1,17 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+alias :: forall a. a -> a
+alias = unsafeCoerce
+
+total :: Prim.Int
+total = alias (\x -> add {semiringInt} x 3) 17
+
+partial :: (Prim.Int -> Prim.Int) -> Prim.Int -> Prim.Int
+partial = \g -> alias (\x y -> sub {ringInt} x y) (g 3)
+
+get :: Prim.String -> { run :: Prim.Int -> Prim.Int -> Prim.Int } -> Prim.Int -> Prim.Int -> Prim.Int
+get = unsafeGet
+
+invoke :: (Prim.Int -> Prim.Int) -> { run :: Prim.Int -> Prim.Int -> Prim.Int } -> Prim.Int
+invoke = \g -> \r -> get "run" r (g 1) (g 2)

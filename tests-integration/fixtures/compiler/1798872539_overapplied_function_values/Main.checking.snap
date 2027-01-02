@@ -1,0 +1,12 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Terms
+alias :: forall a. a -> a
+total :: Prim.Int
+partial :: (Prim.Int -> Prim.Int) -> Prim.Int -> Prim.Int
+get ::
+  Prim.String -> { run :: Prim.Int -> Prim.Int -> Prim.Int } -> Prim.Int -> Prim.Int -> Prim.Int
+invoke :: (Prim.Int -> Prim.Int) -> { run :: Prim.Int -> Prim.Int -> Prim.Int } -> Prim.Int
+
+Types
