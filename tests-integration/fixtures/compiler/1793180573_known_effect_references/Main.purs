@@ -29,3 +29,9 @@ countTwice value = do
   next <- Ref.modify (_ * 10) counter
   current <- Ref.read counter
   pure (next + current)
+
+remaining :: Ref Int -> Int -> Effect Int
+remaining counter = flip Ref.modify counter <<< (-)
+
+useCallback :: Ref Int -> { step :: Int -> Int } -> Effect Int
+useCallback counter = flip Ref.modify counter <<< _.step

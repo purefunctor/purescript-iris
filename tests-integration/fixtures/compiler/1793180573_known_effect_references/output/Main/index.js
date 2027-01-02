@@ -1,5 +1,9 @@
+import * as Data_Function from "../Data.Function/index.js";
+import "../Data.Ring/index.js";
 import "../Data.Semiring/index.js";
 import * as Data_Unit from "../Data.Unit/index.js";
+import * as Effect_Ref from "../Effect.Ref/index.js";
+import { modifyImpl as Effect_Ref_modifyImpl } from "../Effect.Ref/foreign.js";
 export function newCounter(value) {
   return () => {
     return { value };
@@ -51,4 +55,19 @@ export function countTwice(value) {
     const current = counter;
     return next + current | 0;
   };
+}
+export function remaining(counter) {
+  return (composeArgument) => {
+    return Effect_Ref_modifyImpl((s) => {
+      const s_ = composeArgument - s | 0;
+      return {
+        state: s_,
+        value: s_
+      };
+    })(counter);
+  };
+}
+export function useCallback(counter) {
+  const composeOuter = Data_Function.flip(Effect_Ref.modify)(counter);
+  return (composeArgument) => composeOuter(composeArgument.step);
 }

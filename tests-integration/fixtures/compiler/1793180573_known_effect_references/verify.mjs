@@ -1,4 +1,4 @@
-import { strictEqual } from "node:assert/strict";
+import { strictEqual, throws } from "node:assert/strict";
 import * as Effect_Ref from "./output/Effect.Ref/index.js";
 import * as Main from "./output/Main/index.js";
 
@@ -26,6 +26,20 @@ Effect_Ref.write(41)(libraryCounter)();
 strictEqual(incrementCounter(), 42);
 strictEqual(incrementCounter(), 43);
 strictEqual(Effect_Ref.read(libraryCounter)(), 43);
+
+const remaining = Main.remaining(libraryCounter)(13);
+Effect_Ref.write(7)(libraryCounter)();
+strictEqual(remaining(), 6);
+strictEqual(remaining(), 7);
+
+const failed = Main.useCallback(libraryCounter)({
+  step() {
+    strictEqual(this, undefined);
+    throw new Error("stop");
+  }
+});
+throws(failed, /stop/);
+strictEqual(Effect_Ref.read(libraryCounter)(), 7);
 
 const state = { counter: Effect_Ref.new(1)() };
 const addToField = Main.addToField(5)(state);
