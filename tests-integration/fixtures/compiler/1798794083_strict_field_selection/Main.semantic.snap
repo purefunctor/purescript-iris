@@ -1,6 +1,11 @@
 ---
 source: tests-integration/src/fixtures.rs
 ---
+data Result :: Prim.Type
+data Result
+  | Found :: Prim.Int -> Main.Result
+  | Missing :: Main.Result
+
 view :: { value :: Prim.Int } -> Prim.Int
 view = \input -> fst (Tuple input.value \value -> input { value = value })
 
@@ -80,3 +85,23 @@ direct = \row ->
     (Tuple target _) = Tuple row row.bias
   in
     target.run 7
+
+choose :: (Prim.Int -> Prim.Int) -> Main.Result
+choose = \read ->
+  let
+    source :: { result :: Main.Result }
+    source = { result: Found (read 3) }
+    checked :: { audit :: Prim.Int, source :: { result :: Main.Result } }
+    checked = { source, audit: read 5 }
+  in
+    case checked.source.result of
+      result@(Found _) -> result
+      Missing -> Found (read 7)
+
+share :: (Prim.Int -> Prim.Int) -> { first :: Main.Result, second :: Main.Result }
+share = \read ->
+  let
+    result :: Main.Result
+    result = Found (read 9)
+  in
+    { first: result, second: result }

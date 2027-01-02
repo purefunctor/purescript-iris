@@ -1,5 +1,8 @@
 import { deepStrictEqual, strictEqual, throws } from "node:assert/strict";
-import { aliased, capture, combine, detached, direct, discarded, first, invoke, partial, relayed, select, view } from "./output/Main/index.js";
+import {
+  Found, aliased, capture, choose, combine, detached, direct, discarded, first, invoke, partial,
+  relayed, select, share, view
+} from "./output/Main/index.js";
 
 const seen = [];
 const read = i => {
@@ -47,3 +50,13 @@ strictEqual(relayed(row), -7);
 strictEqual(aliased(row), -7);
 strictEqual(direct(row), 7);
 deepStrictEqual(seen, [1, 2, 2, 1, 2]);
+
+seen.length = 0;
+deepStrictEqual(choose(read), Found(3));
+const shared = share(read);
+strictEqual(shared.first, shared.second);
+deepStrictEqual(seen, [3, 5, 9]);
+throws(() => choose(i => {
+  if (i === 5) throw new Error("audit");
+  return i;
+}), /audit/);
