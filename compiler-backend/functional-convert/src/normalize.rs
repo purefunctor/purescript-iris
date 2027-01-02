@@ -337,6 +337,7 @@ struct Progress {
 struct Observations {
     forced: bool,
     builder_seen: bool,
+    depth_limited: bool,
     formed_loop: bool,
     folded_projection: bool,
     expanded_match: bool,
@@ -625,6 +626,7 @@ where
     fn enter(&mut self) -> Option<()> {
         self.scratch.tick()?;
         if self.depth >= 48 {
+            self.candidate.observed.depth_limited = true;
             return None;
         }
 

@@ -139,7 +139,10 @@ pub fn select(mut run: impl FnMut(Strategy, Expansion) -> Candidate) -> Candidat
 
     if best.observed.builder_seen {
         let builder = run(Strategy::Builder, Expansion { matches, ..full });
-        if builder.normal.is_some() && builder.progress.built_record {
+        if builder.normal.is_some()
+            && builder.progress.built_record
+            && !builder.observed.depth_limited
+        {
             return builder;
         }
     }
@@ -346,7 +349,7 @@ where
         let limit = match self.strategy {
             Strategy::Ordinary => COST_LIMIT,
             Strategy::Worker => QUOTE_LIMIT,
-            Strategy::Builder => COST_LIMIT.max(score.structure + 1),
+            Strategy::Builder => COST_LIMIT.max(score.structure + score.text.min(QUOTE_LIMIT) + 1),
         };
         let original = cost(storage, id, limit);
         let size = score.structure + score.text.saturating_sub(original.text);
