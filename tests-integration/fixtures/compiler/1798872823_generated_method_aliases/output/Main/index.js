@@ -21,7 +21,6 @@ function larger(a) {
 export function twice(x) {
   return pickIntDictPick(x > (1 | 0) ? x : 1 | 0)((2 | 0) > x ? 2 | 0 : x);
 }
-const pickBooleanDictPick = first;
 const pickIntDictPick = larger;
 export const pickBoolean = { pick: first };
 export const pickInt = { pick: larger };

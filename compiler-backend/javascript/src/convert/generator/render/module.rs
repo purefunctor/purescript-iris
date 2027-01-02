@@ -19,6 +19,7 @@ use crate::convert::generator::render::declaration::{
     render_constructors, render_foreign_declarations, render_lazy_initializers,
     render_source_functions, render_value_declarations,
 };
+use crate::convert::generator::render::inline::is_abstraction;
 use crate::convert::generator::render::references::GlobalTraversal;
 use crate::convert::generator::render::structure::{
     ReachableExpressions, collect_module_references, has_local_lazy_initializers,
@@ -469,6 +470,7 @@ fn sorted_value_declarations<'m>(
         .collect::<FxHashMap<_, _>>();
     let mut dependencies = vec![Vec::new(); values.len()];
     let mut lexical_dependencies = vec![Vec::new(); values.len()];
+    let mut referenced_helpers = FxHashSet::default();
     let mut traversal = GlobalTraversal::default();
     let entries = izip!(&values, &mut dependencies, &mut lexical_dependencies);
     for (declaration, strict, lexical) in entries {
@@ -490,6 +492,9 @@ fn sorted_value_declarations<'m>(
         traversal.visit(module, expression, true, |global| {
             if let Some(&dependency) = positions.get(&global.id) {
                 lexical.push(dependency);
+                if matches!(global.id, GlobalId::Generated(..)) {
+                    referenced_helpers.insert(global.id);
+                }
             }
         });
         lexical.sort_unstable();
@@ -521,11 +526,24 @@ fn sorted_value_declarations<'m>(
         });
     }
 
-    let declarations = components.into_iter().flatten().map(|position| {
+    let declarations = components.into_iter().flatten().filter_map(|position| {
         let Some((&value, &cyclic)) = values.get(position).zip(cyclic.get(position)) else {
             unreachable!("invariant violated: component must refer to a value")
         };
-        (value, cyclic)
+        let id = value.global.id;
+        if matches!(id, GlobalId::Generated(..))
+            && !value.exported
+            && !referenced_helpers.contains(&id)
+            && let DeclarationKind::Value(root) = value.kind
+            && let ExpressionKind::Global { global } = &module.storage[root].kind
+            && let Some(&target) = positions.get(&global.id)
+            && let Some(function) = values.get(target)
+            && let DeclarationKind::Value(body) = function.kind
+            && is_abstraction(&module.storage[body].kind)
+        {
+            return None;
+        }
+        Some((value, cyclic))
     });
     declarations.collect_vec()
 }

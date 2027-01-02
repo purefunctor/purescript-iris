@@ -18,6 +18,5 @@ export function choose(x) {
   }
 }
 export const second = Partial__crashWith("second");
-const stepBooleanDictStep = toggle;
 export const first = Partial__crashWith("first");
 export const stepBoolean = { step: toggle };
