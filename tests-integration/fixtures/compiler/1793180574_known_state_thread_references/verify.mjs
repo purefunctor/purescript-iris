@@ -42,6 +42,10 @@ STRef.write(5)(libraryCounter)();
 strictEqual(remaining(), 12);
 strictEqual(remaining(), 5);
 
+const reverseSign = Main.reverseSign(libraryCounter)(42);
+strictEqual(reverseSign(), -5);
+strictEqual(reverseSign(), 5);
+
 const calls = [];
 const captured = Main.capture(i => { calls.push(i); return i * 3; });
 deepStrictEqual(calls, [1, 2]);

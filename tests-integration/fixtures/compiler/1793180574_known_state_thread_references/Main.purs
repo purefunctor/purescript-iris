@@ -67,3 +67,6 @@ capture observe = ST.run do
 
 remaining :: forall r. STRef r Int -> Int -> ST r Int
 remaining counter = flip STRef.modify counter <<< (-)
+
+reverseSign :: forall r. STRef r Int -> Int -> ST r Int
+reverseSign counter = flip STRef.modify counter <<< const negate

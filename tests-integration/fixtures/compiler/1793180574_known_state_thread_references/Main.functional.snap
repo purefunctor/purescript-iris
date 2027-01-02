@@ -56,7 +56,7 @@ source: tests-integration/src/fixtures.rs
 @export pair = \left%26:Heap right%27:Heap ->
   effect.apply
     (effect.map
-      (\left%47:Uniform right%48:Uniform -> integer.add left%47:Uniform right%48:Uniform)
+      (\left%51:Uniform right%52:Uniform -> integer.add left%51:Uniform right%52:Uniform)
       (advance left%26:Heap))
     (advance right%27:Heap)
 
@@ -81,8 +81,15 @@ source: tests-integration/src/fixtures.rs
   )
 
 @export remaining = \counter%41:Uniform ->
-  \composeArgument%45:Uniform ->
+  \composeArgument%49:Uniform ->
     effect.bind (reference.read counter%41:Uniform)
-      \right%46:Uniform -> reference.write
+      \right%50:Uniform -> reference.write
         counter%41:Uniform
-        (integer.subtract composeArgument%45:Uniform right%46:Uniform)
+        (integer.subtract composeArgument%49:Uniform right%50:Uniform)
+
+@export reverseSign = \counter%45:Uniform ->
+  let
+    composeOuter%46:Heap = flip modify counter%45:Uniform
+    composeInner%47:Heap = const (negate ringInt)
+  in \composeArgument%48:Uniform ->
+    composeOuter%46:Heap (composeInner%47:Heap composeArgument%48:Uniform)

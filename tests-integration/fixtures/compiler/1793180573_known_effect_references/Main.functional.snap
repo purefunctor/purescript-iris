@@ -9,13 +9,13 @@ source: tests-integration/src/fixtures.rs
 
 @export incrementCounter = \counter%4:Uniform ->
   effect.bind (reference.read counter%4:Uniform)
-    \section98%3:Unboxed(Int) -> reference.write
+    \section103%3:Unboxed(Int) -> reference.write
       counter%4:Uniform
-      (integer.add section98%3:Unboxed(Int) 1)
+      (integer.add section103%3:Unboxed(Int) 1)
 
 @export addToField = \step%5:Unboxed(Int) state%6:Heap ->
   let
-    modifyFunction%7:Heap = \right%29:Uniform -> integer.add step%5:Unboxed(Int) right%29:Uniform
+    modifyFunction%7:Heap = \right%39:Uniform -> integer.add step%5:Unboxed(Int) right%39:Uniform
     modifyReference%9:Uniform = state%6:Heap.counter
   in effect.bind (reference.read modifyReference%9:Uniform)
     \value%8:Uniform -> reference.write
@@ -25,27 +25,42 @@ source: tests-integration/src/fixtures.rs
 @export countTwice = \value%10:Unboxed(Int) ->
   effect.bind (reference.new value%10:Unboxed(Int))
     \counter%11:Uniform -> effect.bind (effect.bind (reference.read counter%11:Uniform)
-      \section163%12:Unboxed(Int) -> reference.write
+      \section168%12:Unboxed(Int) -> reference.write
         counter%11:Uniform
-        (integer.multiply section163%12:Unboxed(Int) 2))
+        (integer.multiply section168%12:Unboxed(Int) 2))
       \$int%13:Unboxed(Int) -> effect.bind (reference.write.unit
         counter%11:Uniform
         (integer.add value%10:Unboxed(Int) 1))
         \$unit%14:Uniform -> effect.bind (effect.bind (reference.read counter%11:Uniform)
-          \section190%15:Unboxed(Int) -> reference.write
+          \section195%15:Unboxed(Int) -> reference.write
             counter%11:Uniform
-            (integer.multiply section190%15:Unboxed(Int) 10))
+            (integer.multiply section195%15:Unboxed(Int) 10))
           \next%16:Unboxed(Int) -> effect.bind (reference.read counter%11:Uniform)
             \current%17:Unboxed(Int) -> effect.pure (integer.add next%16:Unboxed(Int) current%17:Unboxed(Int))
 
 @export remaining = \counter%18:Uniform ->
-  \composeArgument%27:Uniform ->
+  \composeArgument%37:Uniform ->
     effect.bind (reference.read counter%18:Uniform)
-      \right%28:Uniform -> reference.write
+      \right%38:Uniform -> reference.write
         counter%18:Uniform
-        (integer.subtract composeArgument%27:Uniform right%28:Uniform)
+        (integer.subtract composeArgument%37:Uniform right%38:Uniform)
 
 @export useCallback = \counter%22:Uniform ->
   let
     composeOuter%24:Heap = flip modify counter%22:Uniform
   in \composeArgument%26:Uniform -> composeOuter%24:Heap composeArgument%26:Uniform.step
+
+@export step = \value%27:Unboxed(Int) -> integer.add (integer.multiply value%27:Unboxed(Int) 3) 1
+
+@export advance = \counter%29:Uniform items%28:Heap ->
+  effect.traverse
+    items%28:Heap
+    (let
+      composeOuter%33:Heap = void functorEffect
+      composeInner%34:Heap = let
+        composeOuter%30:Heap = flip modify counter%29:Uniform
+        composeInner%31:Heap = \$b%36:Uniform -> step
+      in \composeArgument%32:Uniform ->
+        composeOuter%30:Heap (composeInner%31:Heap composeArgument%32:Uniform)
+    in \composeArgument%35:Uniform ->
+      composeOuter%33:Heap (composeInner%34:Heap composeArgument%35:Uniform))

@@ -50,6 +50,11 @@ remaining ::
     Control.Monad.ST.Internal.STRef (r :: Control.Monad.ST.Internal.Region) Prim.Int ->
     Prim.Int ->
     Control.Monad.ST.Internal.ST (r :: Control.Monad.ST.Internal.Region) Prim.Int
+reverseSign ::
+  forall (r :: Control.Monad.ST.Internal.Region).
+    Control.Monad.ST.Internal.STRef (r :: Control.Monad.ST.Internal.Region) Prim.Int ->
+    Prim.Int ->
+    Control.Monad.ST.Internal.ST (r :: Control.Monad.ST.Internal.Region) Prim.Int
 
 Types
 Cursor :: Control.Monad.ST.Internal.Region -> Prim.Type

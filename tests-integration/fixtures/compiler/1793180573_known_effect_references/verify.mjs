@@ -41,6 +41,14 @@ const failed = Main.useCallback(libraryCounter)({
 throws(failed, /stop/);
 strictEqual(Effect_Ref.read(libraryCounter)(), 7);
 
+const advance = Main.advance(libraryCounter)([5, 9]);
+strictEqual(Effect_Ref.read(libraryCounter)(), 7);
+Effect_Ref.write(2)(libraryCounter)();
+advance();
+strictEqual(Effect_Ref.read(libraryCounter)(), 22);
+advance();
+strictEqual(Effect_Ref.read(libraryCounter)(), 202);
+
 const state = { counter: Effect_Ref.new(1)() };
 const addToField = Main.addToField(5)(state);
 strictEqual(Effect_Ref.read(state.counter)(), 1);
