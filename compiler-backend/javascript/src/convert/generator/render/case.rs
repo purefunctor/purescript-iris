@@ -1,19 +1,22 @@
+use functional::optimize::call;
 use functional::tree::{
     CaseAlternative, ExpressionId as FunctionalExpressionId, ExpressionKind, Guard,
-    GuardedAlternative,
+    GuardedAlternative, PatternKind,
 };
+use smol_str::SmolStr;
 
-use crate::convert::generator::render::syntax::combine_conditions;
+use crate::convert::generator::render::syntax::{combine_conditions, integer_coercion_expression};
 use crate::convert::generator::render::{
-    Destination, FunctionContext, FunctionRenderer, Generator, PatternPlan,
+    Destination, FunctionContext, FunctionRenderer, Generator, LocalBinding, PatternPlan,
 };
 use crate::error::ModuleResult;
-use crate::tree::{ExpressionId, Tree};
+use crate::tree::{BinaryOperator, ExpressionId, Tree, UnaryOperator};
 use crate::writer::Writer;
 
 enum CaseScrutinee {
     Reusable(FunctionalExpressionId),
     Rendered(ExpressionId),
+    Lookup { present: SmolStr, payload: SmolStr },
 }
 
 struct GuardSequence<'a, 'd> {
@@ -31,9 +34,16 @@ pub(super) fn render_case(
 ) -> ModuleResult<()> {
     let FunctionRenderer { generator, tree, writer, context } = renderer;
     let mut values = Vec::with_capacity(scrutinees.len());
-    for &scrutinee in scrutinees {
+    for (column, &scrutinee) in scrutinees.iter().enumerate() {
         if generator.functional_expression_is_reusable(scrutinee, context) {
             values.push(CaseScrutinee::Reusable(scrutinee));
+            continue;
+        }
+        if scrutinees.len() > 1
+            && let Some(lookup) =
+                generator.render_lookup(tree, writer, scrutinee, column, alternatives, context)
+        {
+            values.push(lookup);
             continue;
         }
         let value = generator.rendered_expression(tree, writer, scrutinee, context)?;
@@ -82,6 +92,87 @@ pub(super) fn render_case(
 }
 
 impl Generator<'_> {
+    fn render_lookup<'t>(
+        &self,
+        tree: &mut Tree<'t>,
+        writer: &mut Writer<'t>,
+        scrutinee: FunctionalExpressionId,
+        column: usize,
+        alternatives: &[CaseAlternative],
+        context: &mut FunctionContext,
+    ) -> Option<CaseScrutinee> {
+        let storage = &self.module.storage;
+        let (function, arguments, _) = call(storage, scrutinee)?;
+        let ("Data.Array", term) = self.imported_term(function)? else { return None };
+        let local = |id: FunctionalExpressionId| {
+            let ExpressionKind::Local { parameter } = &storage[id].kind else { return None };
+            let LocalBinding::Direct(name) = context.locals.get(&parameter.id)? else {
+                return None;
+            };
+            Some(name.clone())
+        };
+        let (array, index) = match (term, arguments.as_ref()) {
+            ("head" | "last", &[array]) => (local(array)?, None),
+            ("index", &[array, index]) => (local(array)?, Some(local(index)?)),
+            _ => return None,
+        };
+        let mut tests = 0;
+        for arm in alternatives {
+            match &storage[*arm.patterns.get(column)?].kind {
+                PatternKind::Wildcard => (),
+                PatternKind::Constructor { global, arguments }
+                    if matches!(
+                        (global.item_name.as_str(), arguments.as_ref()),
+                        ("Just", [_]) | ("Nothing", [])
+                    ) =>
+                {
+                    tests += 1
+                }
+                _ => return None,
+            }
+        }
+        let minimum_tests = if term == "last" { 4 } else { 3 };
+        if tests < minimum_tests {
+            return None;
+        }
+
+        let _origin = tree.enter_origin(storage[scrutinee].origin);
+        let array = tree.identifier(array);
+        let index = if let Some(index) = index {
+            tree.identifier(index)
+        } else if term == "last" {
+            let xs = tree.duplicate(&array);
+            let length = tree.member(xs, "length");
+            let one = tree.number("1");
+            let last = tree.binary(BinaryOperator::Subtract, length, one);
+            let last = integer_coercion_expression(tree, last);
+            self.materialize_value(tree, writer, last, "$last", context)
+        } else {
+            tree.number("0")
+        };
+        let xs = tree.duplicate(&array);
+        let length = tree.member(xs, "length");
+        let i = tree.duplicate(&index);
+        let upper = tree.binary(BinaryOperator::GreaterThanOrEqual, i, length);
+        let missing = if term == "head" {
+            upper
+        } else {
+            let i = tree.duplicate(&index);
+            let zero = tree.number("0");
+            let lower = tree.binary(BinaryOperator::LessThan, i, zero);
+            tree.binary(BinaryOperator::LogicalOr, lower, upper)
+        };
+        let condition = tree.unary(UnaryOperator::LogicalNot, missing);
+        let present = context.allocate("$has");
+        writer.constant(tree, &present, condition, false);
+        let hit = tree.identifier(&present);
+        let element = tree.index(array, index);
+        let value = tree.binary(BinaryOperator::LogicalAnd, hit, element);
+        let payload = context.allocate("$item");
+        writer.constant(tree, &payload, value, false);
+        Some(CaseScrutinee::Lookup { present, payload })
+    }
+
     fn render_case_alternatives<'t>(
         &self,
         tree: &mut Tree<'t>,
@@ -97,13 +188,27 @@ impl Generator<'_> {
             let mut plan = PatternPlan { body, ..Default::default() };
 
             for (pattern, scrutinee) in alternative.patterns.iter().zip(scrutinees) {
-                let value = match scrutinee {
+                let (pattern, value, name) = match scrutinee {
                     CaseScrutinee::Reusable(expression) => {
-                        self.inline_expression(tree, *expression, context)?
+                        (*pattern, self.inline_expression(tree, *expression, context)?, None)
                     }
-                    CaseScrutinee::Rendered(value) => tree.duplicate(value),
+                    CaseScrutinee::Rendered(value) => (*pattern, tree.duplicate(value), None),
+                    CaseScrutinee::Lookup { present, payload } => {
+                        let PatternKind::Constructor { arguments, .. } =
+                            &self.module.storage[*pattern].kind
+                        else {
+                            continue;
+                        };
+                        let hit = tree.identifier(present);
+                        let &[inner] = arguments.as_ref() else {
+                            plan.conditions.push(tree.unary(UnaryOperator::LogicalNot, hit));
+                            continue;
+                        };
+                        plan.conditions.push(hit);
+                        (inner, tree.identifier(payload), Some(payload.as_str()))
+                    }
                 };
-                self.extend_pattern_plan(tree, *pattern, value, None, context, &mut plan)?;
+                self.extend_pattern_plan(tree, pattern, value, name, context, &mut plan)?;
             }
             let condition = combine_conditions(tree, std::mem::take(&mut plan.conditions));
             if let Some(condition) = condition {
