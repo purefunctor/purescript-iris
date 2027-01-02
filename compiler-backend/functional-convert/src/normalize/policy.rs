@@ -10,7 +10,7 @@ use rustc_hash::FxHashSet;
 use crate::normalize::worker::tail_worker;
 use crate::normalize::{
     Candidate, Environment, Evaluator, Lambda, LocalBinding, Observations, PendingExpression,
-    Progress, Site, Strategy, Value, ValueId, file, result,
+    Progress, Site, Strategy, Value, ValueId, file, result, unnamed,
 };
 
 const MATCH_LIMIT: usize = 24;
@@ -560,7 +560,7 @@ fn applied_body(
         };
 
         let irrefutable = parameters.iter().take(arity).all(|&parameter| {
-            matches!(storage[parameter].kind, PatternKind::Variable(_) | PatternKind::Wildcard)
+            matches!(unnamed(storage, parameter), PatternKind::Variable(_) | PatternKind::Wildcard)
         });
         if !irrefutable {
             return None;

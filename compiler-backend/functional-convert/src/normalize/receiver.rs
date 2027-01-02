@@ -10,7 +10,7 @@ use smol_str::SmolStr;
 
 use crate::Context;
 use crate::normalize::{
-    Environment, Evaluator, Lambda, LocalBinding, Value, ValueId, file, result,
+    Environment, Evaluator, Lambda, LocalBinding, Value, ValueId, file, result, unnamed,
 };
 
 #[derive(PartialEq)]
@@ -25,14 +25,6 @@ pub fn is_record_projection(values: &Arena<Value>, value: ValueId) -> bool {
         &values[result(values, value)],
         Value::Project { field: Field { identity: FieldIdentity::Label(_), .. }, .. }
     )
-}
-
-fn unnamed(storage: &Storage, mut pattern: PatternId) -> &PatternKind {
-    while let PatternKind::Named { pattern: inner, .. } = storage[pattern].kind {
-        pattern = inner;
-    }
-
-    &storage[pattern].kind
 }
 
 fn destructures(storage: &Storage, pattern: PatternId) -> bool {

@@ -24,7 +24,8 @@ use functional::optimize::{
 use functional::tree::{
     BinaryOperator, Declaration, DeclarationKind, EffectExpression, ExpressionId, ExpressionKind,
     Field, FieldIdentity, Global, GlobalId, InlineHint, InstanceIdentity, Literal, LocalId, Module,
-    Origin, Parameter, PatternId, Representation, Storage, SynthesizedEvidence, UnaryOperator,
+    Origin, Parameter, PatternId, PatternKind, Representation, Storage, SynthesizedEvidence,
+    UnaryOperator,
 };
 use itertools::Either;
 use la_arena::{Arena, Idx};
@@ -40,6 +41,14 @@ use crate::normalize::policy::{Expansion, Specialization};
 use crate::{Context, ConversionResult};
 
 type ValueId = Idx<Value>;
+
+fn unnamed(storage: &Storage, mut pattern: PatternId) -> &PatternKind {
+    while let PatternKind::Named { pattern: inner, .. } = storage[pattern].kind {
+        pattern = inner;
+    }
+
+    &storage[pattern].kind
+}
 
 impl KnownTerm {
     fn unfold_as_method(self) -> bool {
@@ -347,6 +356,7 @@ struct Scratch {
     shared: FxHashMap<ValueId, usize>,
     uses: FxHashMap<LocalId, usize>,
     aggregates: FxHashMap<LocalId, ValueId>,
+    records: FxHashMap<GlobalId, ValueId>,
 }
 
 impl Scratch {
@@ -355,6 +365,7 @@ impl Scratch {
         self.shared.clear();
         self.uses.clear();
         self.aggregates.clear();
+        self.records.clear();
         self.fuel.set(4096);
     }
 
