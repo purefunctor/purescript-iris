@@ -37,7 +37,7 @@ export function callPair(values) {
 export function callKey(values) {
   return (key) => {
     return (argument) => {
-      return Foreign_Object_Unsafe.unsafeIndex(values)(key)(argument(3 | 0));
+      return values[key](argument(3 | 0));
     };
   };
 }

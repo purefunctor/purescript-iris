@@ -247,7 +247,9 @@ impl Generator<'_> {
         context: &mut FunctionContext,
     ) -> ModuleResult<RenderedExpression> {
         let _origin = tree.enter_origin(self.module.storage[expression].origin);
-        match &self.module.storage[expression].kind {
+        let index = self.indexed_call(expression);
+        let kind = index.as_ref().unwrap_or(&self.module.storage[expression].kind);
+        match kind {
             ExpressionKind::Eff(_) => {
                 unreachable!("invariant violated: Eff program was not lowered to steps")
             }
