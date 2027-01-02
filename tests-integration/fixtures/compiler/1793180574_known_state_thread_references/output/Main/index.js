@@ -1,7 +1,7 @@
 import * as $runtime from "../runtime.js";
-import "../Control.Monad.ST.Internal/index.js";
-import "../Data.Function/index.js";
-import "../Data.Ring/index.js";
+import * as Control_Monad_ST_Internal from "../Control.Monad.ST.Internal/index.js";
+import * as Data_Function from "../Data.Function/index.js";
+import * as Data_Ring from "../Data.Ring/index.js";
 import "../Data.Semiring/index.js";
 import "../Data.Unit/index.js";
 export const Cursor = ($value0) => ($value1) => ({
@@ -144,4 +144,9 @@ export function remaining(counter) {
       return counter.value = $value;
     };
   };
+}
+export function reverseSign(counter) {
+  const composeOuter = Data_Function.flip(Control_Monad_ST_Internal.modify)(counter);
+  const composeInner = Data_Function.const(Data_Ring.negate(Data_Ring.ringInt));
+  return (composeArgument) => composeOuter(composeInner(composeArgument));
 }

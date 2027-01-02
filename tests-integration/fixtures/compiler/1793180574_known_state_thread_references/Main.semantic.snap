@@ -66,3 +66,7 @@ capture = \observe ->
 remaining :: forall r.
   Control.Monad.ST.Internal.STRef r Prim.Int -> Prim.Int -> Control.Monad.ST.Internal.ST r Prim.Int
 remaining = \counter -> compose {semigroupoidFn} (flip modify counter) (sub {ringInt})
+
+reverseSign :: forall r.
+  Control.Monad.ST.Internal.STRef r Prim.Int -> Prim.Int -> Control.Monad.ST.Internal.ST r Prim.Int
+reverseSign = \counter -> compose {semigroupoidFn} (flip modify counter) (const (negate {ringInt}))
