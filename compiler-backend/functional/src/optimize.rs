@@ -477,7 +477,7 @@ fn fold_negation(storage: &mut Storage, expression: ExpressionId) -> bool {
     true
 }
 
-fn folded_negation(
+pub fn folded_negation(
     storage: &Storage,
     operator: UnaryOperator,
     value: ExpressionId,

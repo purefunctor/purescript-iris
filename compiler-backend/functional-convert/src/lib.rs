@@ -25,12 +25,12 @@ use checking::evidence::{EvidenceBinderId, InstanceCandidateOrigin};
 use checking::tree as checking_tree;
 use files::FileId;
 use foreign_types::ForeignBinding;
-use functional::optimize::inline_simple_bindings;
+use functional::optimize::{inline_simple_bindings, reachable_expressions};
 use functional::tree::{
-    Declaration, DeclarationKind, Expression, ExpressionId, ExpressionKind, Field, FieldIdentity,
-    GeneratedGlobalId, Global, GlobalId, IndirectModuleExports, InstanceIdentity, LocalId, Module,
-    ModuleDependency, ModuleSurface, Origin, Parameter, Pattern, PatternId, PatternKind,
-    RecursiveGroupId, Representation, Storage, SuperclassIdentity,
+    Declaration, Expression, ExpressionId, ExpressionKind, Field, FieldIdentity, GeneratedGlobalId,
+    Global, GlobalId, IndirectModuleExports, InstanceIdentity, LocalId, Module, ModuleDependency,
+    ModuleSurface, Origin, Parameter, Pattern, PatternId, PatternKind, RecursiveGroupId,
+    Representation, Storage, SuperclassIdentity,
 };
 use indexing::{
     ImportId, ImportKind, IndexedTermItemKind, IndexedTypeItemKind, OrderedTermItemId, TermItemId,
@@ -44,7 +44,7 @@ use crate::declaration::{derive_declaration, instance_declaration, term_declarat
 use crate::evidence::{EvidenceHoisting, EvidenceKeys, EvidenceScope};
 
 pub trait ExternalQueries: checking::ExternalQueries<FunctionalCore = Arc<FunctionalCore>> {
-    fn functional(&self, file_id: FileId) -> QueryResult<ModuleResult<Arc<Module>>>;
+    fn optimized(&self, file_id: FileId) -> QueryResult<ModuleResult<Optimized>>;
 
     fn foreign_binding(&self, file_id: FileId, name: &str) -> QueryResult<ForeignBinding>;
 }
@@ -73,7 +73,33 @@ struct Dependency {
     indexed: Option<Arc<indexing::IndexedModule>>,
 }
 
-pub fn convert_module<Q>(queries: &Q, file_id: FileId) -> QueryResult<ModuleResult<Module>>
+#[derive(Debug, PartialEq, Eq)]
+pub struct Functional {
+    pub module: Arc<Module>,
+    next_local: u32,
+    next_generated_global: u32,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Optimized {
+    pub module: Arc<Module>,
+}
+
+impl From<&Functional> for Optimized {
+    fn from(functional: &Functional) -> Optimized {
+        Optimized { module: Arc::clone(&functional.module) }
+    }
+}
+
+fn result<T>(converted: ConversionResult<T>) -> QueryResult<ModuleResult<T>> {
+    match converted {
+        Ok(value) => Ok(Ok(value)),
+        Err(ConversionError::Query(error)) => Err(error),
+        Err(ConversionError::Module(error)) => Ok(Err(error)),
+    }
+}
+
+pub fn convert_module<Q>(queries: &Q, file_id: FileId) -> QueryResult<ModuleResult<Functional>>
 where
     Q: ExternalQueries,
 {
@@ -81,21 +107,22 @@ where
         return Ok(Err(ModuleError::SourceErrors { file_id }));
     }
 
-    match convert_module_inner(queries, file_id) {
-        Ok(module) => Ok(Ok(module)),
-        Err(ConversionError::Query(error)) => Err(error),
-        Err(ConversionError::Module(error)) => Ok(Err(error)),
-    }
+    let checked = queries.checked(file_id)?;
+    let context = Context::new(queries, file_id, queries.functional_core()?, &checked);
+    result(context.and_then(convert))
 }
 
-fn convert_module_inner<Q>(queries: &Q, file_id: FileId) -> ConversionResult<Module>
+pub fn optimize_module<Q>(
+    queries: &Q,
+    functional: &Functional,
+) -> QueryResult<ModuleResult<Optimized>>
 where
     Q: ExternalQueries,
 {
-    let functional_core = queries.functional_core()?;
+    let file_id = functional.module.file_id;
     let checked = queries.checked(file_id)?;
-    let context = Context::new(queries, file_id, functional_core, &checked)?;
-    convert(context)
+    let context = Context::new(queries, file_id, queries.functional_core()?, &checked);
+    result(context.and_then(|context| optimize(context, functional)))
 }
 
 struct Context<'c, Q> {
@@ -146,30 +173,7 @@ where
         )?;
         let indexed = queries.indexed(file_id)?;
         let lowered = queries.lowered(file_id)?;
-        let grouped = queries.grouped(file_id)?;
         let checked_core = queries.checked_core()?;
-
-        let mut recursive_groups = FxHashMap::default();
-        for (position, group) in grouped.term_scc.iter().enumerate() {
-            if !group.is_recursive() {
-                continue;
-            }
-            let group_id = RecursiveGroupId(position as u32);
-            for &term_id in group.as_slice() {
-                recursive_groups.insert(term_id, group_id);
-            }
-        }
-
-        let mut record_pun_names = FxHashMap::default();
-        for (_, binder) in lowered.tree.iter_binder() {
-            let lowering::BinderKind::Record { record } = binder else { continue };
-            for field in record.iter() {
-                let lowering::BinderRecordItem::RecordPun { id, name: Some(name) } = field else {
-                    continue;
-                };
-                record_pun_names.insert(*id, SmolStr::clone(name));
-            }
-        }
 
         Ok(Context {
             queries,
@@ -180,8 +184,8 @@ where
             checked_core,
             functional_core,
             checked,
-            recursive_groups,
-            record_pun_names,
+            recursive_groups: FxHashMap::default(),
+            record_pun_names: FxHashMap::default(),
             dependencies: FxHashMap::default(),
             runtime_references: FxHashSet::default(),
             indexed_dependencies: RefCell::default(),
@@ -202,10 +206,30 @@ where
     }
 }
 
-fn convert<Q>(mut context: Context<'_, Q>) -> ConversionResult<Module>
+fn convert<Q>(mut context: Context<'_, Q>) -> ConversionResult<Functional>
 where
     Q: ExternalQueries,
 {
+    let grouped = context.queries.grouped(context.file_id)?;
+    for (position, group) in grouped.term_scc.iter().enumerate() {
+        if !group.is_recursive() {
+            continue;
+        }
+        let group_id = RecursiveGroupId(position as u32);
+        for &term_id in group.as_slice() {
+            context.recursive_groups.insert(term_id, group_id);
+        }
+    }
+
+    for (_, binder) in context.lowered.tree.iter_binder() {
+        let lowering::BinderKind::Record { record } = binder else { continue };
+        for field in record.iter() {
+            if let lowering::BinderRecordItem::RecordPun { id, name: Some(name) } = field {
+                context.record_pun_names.insert(*id, SmolStr::clone(name));
+            }
+        }
+    }
+
     let exported = context.queries.exported(context.file_id)?;
     let RuntimeExports { local, surface } = runtime_exports(&mut context, &exported)?;
     let ordered_terms = context.indexed.items.ordered_terms().iter().copied();
@@ -228,37 +252,24 @@ where
 
     validate_runtime_exports(&context, &declarations, &surface)?;
 
-    let source = context.queries.content(context.file_id)?;
-    let directives = inline::directives(&source, &context.module_name, &declarations);
-    let closures = inline::inline_imports(&mut context, &mut declarations, &directives)?;
+    let roots = inline::value_roots(&declarations);
+    let reachable = reachable_expressions(&context.storage, roots);
+    for id in reachable.iter() {
+        if let ExpressionKind::Global { global } | ExpressionKind::Constructor { global } =
+            &context.storage[id].kind
+            && inline::imported(global.id, context.file_id).is_some()
+        {
+            context.runtime_references.insert(global.id);
+        }
+    }
+
+    context.hoist_closed_evidence(&mut declarations)?;
     context.lower_eff_programs(&declarations)?;
 
-    let recursive_globals = declarations
-        .iter()
-        .filter_map(|declaration| declaration.recursive_group.map(|_| declaration.global.id));
-    let recursive_globals = recursive_globals.collect::<FxHashSet<_>>();
-    let roots = declarations.iter().filter_map(|declaration| match declaration.kind {
-        DeclarationKind::Value(expression) => Some(expression),
-        DeclarationKind::Constructor { .. } | DeclarationKind::Foreign { .. } => None,
-    });
-    inline_simple_bindings(&mut context.storage, roots, &recursive_globals);
-
-    // StyleX consumes the emitted expressions, including literals substituted for local bindings.
     let stylex_theme_imports = context.validate_stylex_uses(&declarations)?;
     let runtime_imports = context.runtime_references.difference(&stylex_theme_imports);
     let runtime_imports = runtime_imports.filter_map(|&id| inline::imported(id, context.file_id));
     let runtime_imports = runtime_imports.collect::<FxHashSet<_>>();
-
-    let foreign_references =
-        normalize::declarations(&mut context, &declarations, &directives, &closures)?;
-    let inline = inline::closed_workers(&mut context, &mut declarations, &directives.exports)?;
-    arity::optimize(
-        &mut context.storage,
-        &mut declarations,
-        &directives.local,
-        &foreign_references,
-        &closures,
-    );
 
     let resolved = context.queries.resolved(context.file_id)?;
     let import_statements = import_statements(&context, &resolved)?;
@@ -285,16 +296,93 @@ where
         dependencies: dependencies.into(),
         surface,
         declarations: declarations.into(),
-        inline,
-        directives: directives.exports,
-        method_directives: directives.methods,
-        foreign_references,
+        inline: FxHashMap::default(),
+        directives: FxHashMap::default(),
+        method_directives: Vec::new(),
+        foreign_references: FxHashSet::default(),
         stylex_theme_imports,
         stylex_import,
         storage: context.storage,
     };
 
-    Ok(inline::summarize_exports(module, &context.functional_core))
+    Ok(Functional {
+        module: Arc::new(module),
+        next_local: context.next_local,
+        next_generated_global: context.next_generated_global,
+    })
+}
+
+fn optimize<Q>(mut context: Context<'_, Q>, functional: &Functional) -> ConversionResult<Optimized>
+where
+    Q: ExternalQueries,
+{
+    let input = &functional.module;
+    context.next_local = functional.next_local;
+    context.next_generated_global = functional.next_generated_global;
+    context.storage = input.storage.clone();
+    let mut declarations = input.declarations.to_vec();
+
+    let source = context.queries.content(context.file_id)?;
+    let directives = inline::directives(&source, &context.module_name, &declarations);
+    let closures = inline::inline_imports(&mut context, &mut declarations, &directives)?;
+
+    let recursive_globals = declarations
+        .iter()
+        .filter_map(|declaration| declaration.recursive_group.map(|_| declaration.global.id));
+    let recursive_globals = recursive_globals.collect::<FxHashSet<_>>();
+    let roots = inline::value_roots(&declarations);
+    inline_simple_bindings(&mut context.storage, roots, &recursive_globals);
+
+    let foreign_references =
+        normalize::declarations(&mut context, &declarations, &directives, &closures)?;
+    let inline = inline::closed_workers(&mut context, &mut declarations, &directives.exports)?;
+    arity::optimize(
+        &mut context.storage,
+        &mut declarations,
+        &directives.local,
+        &foreign_references,
+        &closures,
+    );
+
+    for dependency in input.dependencies.iter() {
+        context.dependencies.remove(&dependency.file_id);
+    }
+    let dependencies = if context.dependencies.is_empty() {
+        Arc::clone(&input.dependencies)
+    } else {
+        let mut dependencies = input.dependencies.to_vec();
+        let resolved = context.queries.resolved(context.file_id)?;
+        let imports = import_statements(&context, &resolved)?;
+        for (file_id, dependency) in context.dependencies {
+            dependencies.push(ModuleDependency {
+                file_id,
+                module_name: dependency.module_name,
+                import: imports.get(&file_id).copied(),
+                runtime: false,
+            });
+        }
+        dependencies.sort_by(|left, right| {
+            left.module_name.cmp(&right.module_name).then_with(|| left.file_id.cmp(&right.file_id))
+        });
+        dependencies.into()
+    };
+
+    let module = Module {
+        file_id: input.file_id,
+        name: context.module_name,
+        dependencies,
+        surface: input.surface.clone(),
+        declarations: declarations.into(),
+        inline,
+        directives: directives.exports,
+        method_directives: directives.methods,
+        foreign_references,
+        stylex_theme_imports: input.stylex_theme_imports.clone(),
+        stylex_import: input.stylex_import,
+        storage: context.storage,
+    };
+    let module = inline::summarize_exports(module, &context.functional_core);
+    Ok(Optimized { module: Arc::new(module) })
 }
 
 fn import_statements(

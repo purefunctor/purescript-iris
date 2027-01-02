@@ -103,7 +103,7 @@ logTo = \reportEvent%53:Heap message%54:Heap ->
   in \environment%56:Heap ->
     Run (uncurried \ ->
       uncurried.call effect.bind effArgument%55:Uniform
-        \value%65:Uniform -> effect.pure (Pure value%65:Uniform)())
+        \value%64:Uniform -> effect.pure (Pure value%64:Uniform)())
 
 runReported = uncurried \reportEvent%59:Heap, start%58:Heap ->
   effect.bind (run (start%58:Heap (logTo reportEvent%59:Heap))
@@ -127,4 +127,4 @@ runReported = uncurried \reportEvent%59:Heap, start%58:Heap ->
 @export runTestProgram = \reportEvent%63:Heap ->
   uncurried.call runReported(reportEvent%63:Heap, testProgram)
 
-$symbol = \name%64:Heap -> { reflectSymbol: \_ -> name%64:Heap }
+$symbol = \name%65:Heap -> { reflectSymbol: \_ -> name%65:Heap }

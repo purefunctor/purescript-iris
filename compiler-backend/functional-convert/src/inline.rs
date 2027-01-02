@@ -16,7 +16,7 @@ use rustc_hash::{FxHashMap, FxHashSet};
 
 use crate::inline::factor::factor_evidence;
 use crate::known::KnownTerm;
-use crate::{Context, ConversionResult, FunctionalCore};
+use crate::{Context, ConversionResult, FunctionalCore, Optimized};
 
 #[derive(PartialEq, Eq, Hash)]
 enum Argument {
@@ -171,7 +171,7 @@ where
             {
                 continue;
             }
-            let Ok(module) = context.queries.functional(file)? else { continue };
+            let Ok(Optimized { module }) = context.queries.optimized(file)? else { continue };
             if !matches!(
                 module.inline.get(&global.id).map(|summary| &summary.body),
                 Some(InlineBody::Curried)
@@ -465,7 +465,7 @@ pub fn imported(id: GlobalId, current: FileId) -> Option<FileId> {
     (file != current).then_some(file)
 }
 
-fn value_roots(declarations: &[Declaration]) -> impl Iterator<Item = ExpressionId> {
+pub fn value_roots(declarations: &[Declaration]) -> impl Iterator<Item = ExpressionId> {
     declarations.iter().filter_map(|declaration| match declaration.kind {
         DeclarationKind::Value(root) => Some(root),
         _ => None,
@@ -490,13 +490,6 @@ where
     let reachable = reachable_expressions(&context.storage, value_roots(declarations));
     for id in reachable.iter() {
         let storage = &context.storage;
-        if let ExpressionKind::Global { global } | ExpressionKind::Constructor { global } =
-            &storage[id].kind
-            && imported(global.id, context.file_id).is_some()
-        {
-            context.runtime_references.insert(global.id);
-        }
-
         let Some((head, arguments, synthetic)) = call(storage, id) else { continue };
         if !synthetic && matches!(arguments, Cow::Owned(_)) {
             continue;
@@ -510,7 +503,7 @@ where
                 if context.module_is_virtual(file) {
                     continue;
                 }
-                entry.insert(context.queries.functional(file)?.ok())
+                entry.insert(context.queries.optimized(file)?.ok().map(|result| result.module))
             }
         };
 
@@ -628,7 +621,7 @@ where
 
                 let kind = ExpressionKind::Global { global: Global::clone(target) };
                 if let Some(literal) = literal {
-                    if let Ok(module) = context.queries.functional(file)?
+                    if let Ok(Optimized { module }) = context.queries.optimized(file)?
                         && matches!(
                             module.inline.get(&target.id).map(|summary| &summary.body),
                             Some(InlineBody::Curried)
@@ -654,8 +647,6 @@ where
 
         context.storage.replace_expression_kind(id, kind);
     }
-
-    context.hoist_closed_evidence(declarations)?;
 
     if !forwarders.is_empty() {
         for root in value_roots(declarations) {

@@ -70,8 +70,8 @@ impl<'a> Definitions<'a> {
             Entry::Occupied(entry) => entry.into_mut().as_ref(),
             Entry::Vacant(_) if context.module_is_virtual(id) => None,
             Entry::Vacant(entry) => {
-                let result = context.queries.functional(id).map_err(|e| self.error = Some(e));
-                let module = result.ok()?.ok();
+                let result = context.queries.optimized(id).map_err(|e| self.error = Some(e));
+                let module = result.ok()?.ok().map(|result| result.module);
                 if let Some(module) = &module {
                     self.indices.extend(indices(&module.declarations));
                 }

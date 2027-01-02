@@ -1,6 +1,6 @@
 use building_types::QueryResult;
 use files::FileId;
-use functional::optimize::{call, local_uses};
+use functional::optimize::{call, folded_negation, local_uses};
 use functional::tree::{
     ArrayElement, BinaryOperator, Binding, CaseAlternative, Comparison, EffectExpression,
     EffectLoop, EffectStatement, ExpressionId, ExpressionKind, Global, GlobalId, InstanceIdentity,
@@ -400,18 +400,15 @@ where
         if known == KnownTerm::DataRingNegate
             && let [dictionary, value] = arguments
         {
-            if self.known_instance(*dictionary) == Some(KnownInstance::RingInt) {
-                return Ok(Some(ExpressionKind::Unary {
-                    operator: UnaryOperator::IntegerNegate,
-                    value: *value,
-                }));
+            let operator = match self.known_instance(*dictionary) {
+                Some(KnownInstance::RingInt) => UnaryOperator::IntegerNegate,
+                Some(KnownInstance::RingNumber) => UnaryOperator::NumberNegate,
+                _ => return Ok(None),
+            };
+            if let Some(literal) = folded_negation(&self.storage, operator, *value) {
+                return Ok(Some(ExpressionKind::Literal { literal }));
             }
-            if self.known_instance(*dictionary) == Some(KnownInstance::RingNumber) {
-                return Ok(Some(ExpressionKind::Unary {
-                    operator: UnaryOperator::NumberNegate,
-                    value: *value,
-                }));
-            }
+            return Ok(Some(ExpressionKind::Unary { operator, value: *value }));
         }
         for &(member, instance, operator) in BINARY_INSTANCE_MEMBERS {
             if let Some([left, right]) =

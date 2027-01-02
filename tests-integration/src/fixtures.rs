@@ -291,8 +291,8 @@ pub fn compiler(path: &Path) -> FixtureResult {
 
     let checking_report = crate::generated::basic::report_checked(&loaded.engine, id);
     let semantic_report = crate::generated::semantic::report(&loaded.engine, id);
-    let functional_report = match loaded.engine.functional(id)? {
-        Ok(module) => functional::pretty::render(&module),
+    let functional_report = match loaded.engine.optimized(id)? {
+        Ok(optimized) => functional::pretty::render(&optimized.module),
         Err(_) => format!("Module {file} rejected; see {file}.diagnostics.snap"),
     };
     let mut diagnostic_files = loaded.fixture_files.iter().copied().collect_vec();
@@ -660,7 +660,8 @@ fn functional_modules(
             continue;
         }
         let module = engine
-            .functional(file_id)?
+            .optimized(file_id)?
+            .map(|optimized| optimized.module)
             .map_err(|error| FixtureFailure(format!("functional conversion failed: {error:?}")))?;
         pending.extend(module.dependencies.iter().rev().map(|dependency| dependency.file_id));
         modules.push(module);
