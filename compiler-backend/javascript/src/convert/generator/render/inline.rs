@@ -189,6 +189,7 @@ impl Generator<'_> {
 
             for &argument in &forwarded {
                 match &storage[argument].kind {
+                    kind if is_abstraction(kind) => (),
                     ExpressionKind::Literal { .. } | ExpressionKind::Constructor { .. } => (),
                     ExpressionKind::Construct { arguments, .. } if arguments.is_empty() => (),
                     ExpressionKind::Global { global }
@@ -304,10 +305,20 @@ impl Generator<'_> {
                 if let Some((target, forwarded, missing)) = self.forwarded_call(expression, context)
                 {
                     let target = self.inline_expression(tree, target, context)?;
-                    let values = forwarded
-                        .into_iter()
-                        .map(|argument| self.inline_expression(tree, argument, context));
-                    let mut values = values.collect::<ModuleResult<Vec<_>>>()?;
+                    let mut captures = Vec::new();
+                    let mut callbacks = Vec::new();
+                    let mut values = Vec::with_capacity(forwarded.len() + missing);
+                    for argument in forwarded {
+                        let value = self.inline_expression(tree, argument, context)?;
+                        if missing > 0 && is_abstraction(&self.module.storage[argument].kind) {
+                            let name = context.allocate("callback");
+                            values.push(tree.identifier(&name));
+                            captures.push(name);
+                            callbacks.push(value);
+                        } else {
+                            values.push(value);
+                        }
+                    }
                     let mut parameters = Vec::with_capacity(missing);
 
                     for _ in 0..missing {
@@ -319,6 +330,10 @@ impl Generator<'_> {
                     let mut body = tree.call(target, values);
                     for name in parameters.into_iter().rev() {
                         body = tree.arrow(None, vec![name], body);
+                    }
+                    if !captures.is_empty() {
+                        let closure = tree.arrow(None, captures, body);
+                        body = tree.pure_call(closure, callbacks);
                     }
 
                     return Ok(body);
