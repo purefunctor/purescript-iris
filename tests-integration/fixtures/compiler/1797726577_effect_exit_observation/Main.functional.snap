@@ -41,7 +41,9 @@ interrupt = \wait%14:Heap another%16:Unboxed(Boolean) report%4:Heap ->
                   environment%48:Heap) (\waiter%15:Uniform ->
                   Run (uncurried \ ->
                     let
-                      effArgument%24:Uniform = map functorEff (\$b%57:Uniform -> unit)
+                      effArgument%24:Uniform = map
+                        functorEff
+                        (\$b%57:Uniform -> unit)
                         (fork
                           (let
                             effArgument%22:Uniform = await child%13:Uniform

@@ -260,22 +260,21 @@ where
         Some((*callback, arity, uncurried))
     }
 
-    fn apply_adapter(&mut self, function: ValueId, spine: Spine<'_>) -> Option<ValueId> {
-        if !spine.uncurried
-            && let Value::Call { function: runner, arguments, uncurried: false, .. } =
+    fn extend_call(&mut self, function: ValueId, spine: Spine<'_>) -> Option<ValueId> {
+        let Some((callback, arity, uncurried)) = self.stable_adapter(function) else {
+            let Value::Call { function: head, arguments, uncurried: false, .. } =
                 &self.values[function]
-            && let Value::Global { global } = &self.values[*runner]
-            && let Some(arity) = self.known_term(global.id).and_then(KnownTerm::effect_runner)
-            && let [callback, prefix @ ..] = arguments.as_slice()
-            && prefix.len() + spine.arguments.len() == arity
-            && matches!(self.values[*callback], Value::Global { .. })
-            && self.stable(*callback)
-        {
-            let arguments = [arguments.as_slice(), spine.arguments].concat();
-            return self.apply(*runner, Spine::curried(&arguments));
-        }
+            else {
+                return None;
+            };
+            if spine.uncurried {
+                return None;
+            }
 
-        let (callback, arity, uncurried) = self.stable_adapter(function)?;
+            let arguments = [arguments.as_slice(), spine.arguments].concat();
+            return self.apply(*head, Spine { arguments: &arguments, ..spine });
+        };
+
         if spine.uncurried != uncurried || spine.arguments.len() != arity {
             return None;
         }
@@ -386,7 +385,7 @@ where
         }
 
         let (value, remaining) = match &self.values[function] {
-            Value::Call { .. } => return self.apply_adapter(function, spine),
+            Value::Call { .. } => return self.extend_call(function, spine),
             &Value::Method { hint, member } => return self.apply_method(member, hint, spine),
             &Value::Saved { original, inner } => return self.apply_saved(original, inner, spine),
             Value::Let { binding, body } | Value::Recursive { binding, body } => {
@@ -532,13 +531,7 @@ where
 
                 Some(self.methods(&global, arguments, result))
             }
-            Value::Method { .. } => self.reduce_call(value, spine),
-            Value::Call { function: head, arguments: prefix, uncurried: false, .. }
-                if !uncurried =>
-            {
-                let actual = [prefix.as_slice(), arguments].concat();
-                self.apply(*head, Spine { arguments: &actual, ..spine })
-            }
+            Value::Method { .. } | Value::Call { .. } => self.reduce_call(value, spine),
             _ => None,
         }
     }

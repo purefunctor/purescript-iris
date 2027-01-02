@@ -3,10 +3,10 @@ source: tests-integration/src/fixtures.rs
 ---
 @export invoke = \f%0:Heap input%1:Heap ->
   let
-    argument%77:Uniform = input%1:Heap 3
+    argument%76:Uniform = input%1:Heap 3
   in let
-    argument%78:Uniform = input%1:Heap 7
-  in f%0:Heap argument%77:Uniform argument%78:Uniform
+    argument%77:Uniform = input%1:Heap 7
+  in f%0:Heap argument%76:Uniform argument%77:Uniform
 
 @export partial = \f%2:Uniform input%3:Heap -> runFn2 (mkFn2 (runFn2 f%2:Uniform)) (input%3:Heap 4)
 
@@ -38,10 +38,10 @@ source: tests-integration/src/fixtures.rs
 
 @export applyAfterDiscard = \r%21:Heap ->
   let
-    callback%73:Heap = r%21:Heap.call
+    callback%72:Heap = r%21:Heap.call
   in let
-    unused%74:Heap = runFn2 (mkFn2 callback%73:Heap)
-  in callback%73:Heap 5 2
+    unused%73:Heap = runFn2 (mkFn2 callback%72:Heap)
+  in callback%72:Heap 5 2
 
 @export applyAfterCapture = \r%26:Heap ->
   (\callback%22:Heap ->
@@ -64,7 +64,7 @@ source: tests-integration/src/fixtures.rs
 
 @export applyProjected = \f%32:Heap r%34:Heap ->
   let
-    unused%71:Uniform = r%34:Heap.call
+    unused%70:Uniform = r%34:Heap.call
   in f%32:Heap (uncurried.call r%34:Heap.call(5, 2)) 7
 
 @export applyAdapted = \r%37:Heap -> uncurried.call r%37:Heap.call(5, 2)
@@ -74,7 +74,7 @@ source: tests-integration/src/fixtures.rs
 
 @export applyReturned = \f%42:Heap r%40:Heap ->
   let
-    unused%69:Unboxed(Int) = f%42:Heap 1 2
+    unused%68:Unboxed(Int) = f%42:Heap 1 2
   in uncurried.call r%40:Heap.call(5, 2)
 
 @export applyAlias = \f%46:Heap r%44:Heap ->

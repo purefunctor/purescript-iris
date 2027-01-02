@@ -259,7 +259,9 @@ throwingCanceler = async (\$function%92:Heap@(_) -> effect.pure (die "canceler")
 
 @export finallyServiceStartupDefect = \report%122:Heap ->
   effect.bind (let
-    release%119:Heap = map functorEff (\$b%151:Uniform -> unit)
+    release%119:Heap = map
+      functorEff
+      (\$b%151:Uniform -> unit)
       (\environment%125:Heap ->
         Run (uncurried \ ->
           uncurried.call effect.pure (Pure environment%125:Heap."Main.Startup")()))
