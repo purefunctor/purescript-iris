@@ -13,12 +13,17 @@ use crate::error::ModuleResult;
 use crate::tree::{BinaryOperator, ExpressionId, Tree, UnaryOperator};
 
 pub(super) enum CapturedLoop {
-    Range { start: ExpressionId, end: ExpressionId, body: CapturedFunction },
-    Each { array: ExpressionId, body: CapturedFunction },
+    Range { start: ExpressionId, end: ExpressionId, body: LoopBody },
+    Each { array: ExpressionId, body: LoopBody },
     Sequence { array: ExpressionId },
     Actions { actions: SmolStr, length: SmolStr },
     While { condition: CapturedEffectAction, body: CapturedEffectAction },
     Until { condition: CapturedEffectAction },
+}
+
+pub(super) enum LoopBody {
+    Function(CapturedFunction),
+    Constant(CapturedEffectAction),
 }
 
 pub(super) enum CapturedFunction {
@@ -34,12 +39,12 @@ pub(super) fn capture_loop(
         EffectLoop::Range { start, end, body } => {
             let start = capture_effect_value(renderer, *start, "$start")?;
             let end = capture_stable_value(renderer, *end, "$end")?;
-            let body = capture_function(renderer, *body, "$body")?;
+            let body = capture_loop_body(renderer, *body)?;
             CapturedLoop::Range { start, end, body }
         }
         EffectLoop::Each { array, body } => {
             let array = capture_stable_value(renderer, *array, "$array")?;
-            let body = capture_function(renderer, *body, "$body")?;
+            let body = capture_loop_body(renderer, *body)?;
             CapturedLoop::Each { array, body }
         }
         EffectLoop::Traverse { array, function: None } => {
@@ -143,6 +148,20 @@ fn capture_stable_value(
     Ok(renderer.tree.identifier(name))
 }
 
+fn capture_loop_body(
+    renderer: &mut FunctionRenderer<'_, '_, '_>,
+    expression: FunctionalExpressionId,
+) -> ModuleResult<LoopBody> {
+    let storage = &renderer.generator.module.storage;
+    if let ExpressionKind::Application { function, arguments, .. } = &storage[expression].kind
+        && let &[action] = arguments.as_ref()
+        && renderer.generator.imported_term(*function) == Some(("Data.Function", "const"))
+    {
+        return Ok(LoopBody::Constant(capture_effect_action(renderer, action, "$action")?));
+    }
+    Ok(LoopBody::Function(capture_function(renderer, expression, "$body")?))
+}
+
 fn capture_function(
     renderer: &mut FunctionRenderer<'_, '_, '_>,
     expression: FunctionalExpressionId,
@@ -182,11 +201,13 @@ pub(super) fn execute_loop(
     match effect_loop {
         CapturedLoop::Range { start, end, body } => {
             let index = match &body {
-                CapturedFunction::Abstraction { parameter: Some(parameter), .. } => {
-                    context.allocate(&parameter.name)
-                }
-                CapturedFunction::Abstraction { parameter: None, .. }
-                | CapturedFunction::Value(_) => context.allocate("$index"),
+                LoopBody::Function(CapturedFunction::Abstraction {
+                    parameter: Some(parameter),
+                    ..
+                }) => context.allocate(&parameter.name),
+                LoopBody::Function(CapturedFunction::Abstraction { parameter: None, .. })
+                | LoopBody::Function(CapturedFunction::Value(_))
+                | LoopBody::Constant(_) => context.allocate("$index"),
             };
             let start = tree.duplicate(&start);
             let end = tree.duplicate(&end);
@@ -254,12 +275,18 @@ pub(super) fn execute_loop(
 
 fn execute_loop_body(
     renderer: &mut FunctionRenderer<'_, '_, '_>,
-    body: CapturedFunction,
+    body: LoopBody,
     argument: ExpressionId,
 ) -> ModuleResult<()> {
     let FunctionRenderer { generator, tree, writer, context } = renderer;
     match body {
-        CapturedFunction::Abstraction { parameter, body } => {
+        LoopBody::Constant(action) => {
+            if tree.expression_identifier(&argument).is_none() {
+                writer.expression_statement(tree, argument);
+            }
+            execute_loop_action(renderer, Some(action))
+        }
+        LoopBody::Function(CapturedFunction::Abstraction { parameter, body }) => {
             if let Some(parameter) = parameter {
                 let name = match tree.expression_identifier(&argument) {
                     Some(name) => name.into(),
@@ -273,7 +300,7 @@ fn execute_loop_body(
             }
             generator.render_expression(tree, writer, body, Destination::EffectContinue, context)
         }
-        CapturedFunction::Value(function) => {
+        LoopBody::Function(CapturedFunction::Value(function)) => {
             let function = tree.duplicate(&function);
             let action = tree.call(function, vec![argument]);
             let value = tree.call(action, Vec::new());
