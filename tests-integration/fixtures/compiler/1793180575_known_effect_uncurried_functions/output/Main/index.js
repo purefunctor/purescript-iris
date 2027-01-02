@@ -45,9 +45,9 @@ export function addTo(reference) {
 export function inverted(reference) {
   return (amount) => {
     const $function = Data_Int_Bits.complement;
-    const $action = addTo(reference)(amount(3 | 0));
+    const $argument = amount(3 | 0);
     return () => {
-      return $function($action());
+      return $function(addToReference(reference, $argument));
     };
   };
 }
