@@ -458,7 +458,7 @@ impl Generator<'_> {
         context: &mut FunctionContext,
     ) -> ModuleResult<(RenderedExpression, bool)> {
         let mut target = self.rendered_expression(tree, writer, function, context)?;
-        if let Some(name) = self.detached_member(function) {
+        if let Some(name) = self.detached_callee(function) {
             self.materialize_rendered_expression(tree, writer, &mut target, name, context);
         }
 
@@ -474,7 +474,7 @@ impl Generator<'_> {
         Ok((target, method))
     }
 
-    pub fn detached_member(&self, function: FunctionalExpressionId) -> Option<&str> {
+    pub fn detached_callee(&self, function: FunctionalExpressionId) -> Option<&str> {
         match &self.module.storage[function].kind {
             ExpressionKind::Project { field, .. }
                 if matches!(field.identity, FieldIdentity::Member(..)) =>
@@ -776,7 +776,7 @@ impl Generator<'_> {
             }
             ExpressionKind::Application { function, arguments, .. }
             | ExpressionKind::UncurriedApplication { function, arguments, .. } => {
-                self.detached_member(*function).is_some()
+                self.detached_callee(*function).is_some()
                     || self.expression_rendering_is_eager(*function, context)
                     || arguments
                         .iter()
