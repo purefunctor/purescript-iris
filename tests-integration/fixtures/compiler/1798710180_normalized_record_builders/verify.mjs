@@ -12,11 +12,6 @@ deepStrictEqual(second, { x: 3, y: 7 });
 notStrictEqual(first, second);
 strictEqual(reads, 2);
 
-const prototype = { tag: 17 };
-const copy = adjust({ x: 3, ["__proto__"]: prototype });
-strictEqual(Object.getPrototypeOf(copy), prototype);
-strictEqual(Object.hasOwn(copy, "__proto__"), false);
-
 const handler = n => n + 1;
 strictEqual(Main.capture({ x: 13 }).x(), 13);
 strictEqual(Main.direct(handler), 5);

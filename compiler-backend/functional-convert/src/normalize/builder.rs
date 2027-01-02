@@ -51,12 +51,7 @@ where
 
     fn record_fields(&mut self, record: ValueId, lets: &mut Vec<LocalBinding>) -> Option<Fields> {
         let record = self.collect_lets(record, lets);
-        let fields = self.values[record].fields()?;
-        if position(fields, "__proto__").is_some() {
-            return None;
-        }
-
-        let mut fields = fields.to_vec();
+        let mut fields = self.values[record].fields()?.to_vec();
         self.strict_fields(&mut fields, self.call_origin, lets)?;
         Some(fields)
     }
@@ -67,7 +62,7 @@ where
         };
 
         let name = text.to_utf8().ok()?;
-        (name != "__proto__").then(|| self.context.label_field(name.into()))
+        Some(self.context.label_field(name.into()))
     }
 
     pub fn record_operation(&mut self, known: KnownTerm, arguments: &[ValueId]) -> Option<ValueId> {
@@ -173,11 +168,7 @@ where
             Value::Building { record } => (None, self.record_fields(*record, &mut lets)?),
             Value::Global { global } => {
                 let record = self.unfold(&global.clone(), 0)?;
-                let Value::Record { fields } = &self.values[record] else { return None };
-                if position(fields, "__proto__").is_some() {
-                    return None;
-                }
-
+                let Value::Record { .. } = &self.values[record] else { return None };
                 (Some(right), Vec::new())
             }
             _ => (None, self.record_fields(right, &mut lets)?),

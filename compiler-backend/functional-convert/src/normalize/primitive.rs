@@ -167,7 +167,7 @@ where
 
     fn captured_field(&self, record: ValueId, field: &Field) -> Option<ValueId> {
         self.scratch.tick()?;
-        if field.name == "__proto__" || !matches!(field.identity, FieldIdentity::Label(_)) {
+        if !matches!(field.identity, FieldIdentity::Label(_)) {
             return None;
         }
 

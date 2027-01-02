@@ -761,10 +761,6 @@ where
                 Value::Construct { constructor, arguments }
             }
             Value::Record { fields } if dictionary || self.expansion.facts => {
-                if fields.iter().any(|(field, _)| field.name == "__proto__") {
-                    return self.capture(value, name, representation, origin, lets);
-                }
-
                 let mut fields = fields.clone();
                 self.strict_fields(&mut fields, origin, lets)?;
                 Value::Record { fields }

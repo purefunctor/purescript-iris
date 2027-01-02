@@ -175,9 +175,6 @@ where
             (PatternKind::Record(patterns), Value::Record { fields }) => {
                 let mut fields = fields.clone();
                 for (field, item) in &mut fields {
-                    if field.name == "__proto__" {
-                        return None;
-                    }
                     let pattern = patterns.iter().find(|p| p.field.identity == field.identity);
                     let binder =
                         pattern.map_or(&PatternKind::Wildcard, |p| &storage[p.pattern].kind);
