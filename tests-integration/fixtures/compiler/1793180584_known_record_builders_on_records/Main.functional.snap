@@ -3,27 +3,29 @@ source: tests-integration/src/fixtures.rs
 ---
 @export withZ = \value%0:Unboxed(Int) point%1:Heap ->
   let
-    record%23:Heap = copyRecord point%1:Heap
-  in record%23:Heap { z := value%0:Unboxed(Int) }
+    record%25:Heap = copyRecord point%1:Heap
+  in record%25:Heap { z := value%0:Unboxed(Int) }
 
 @export shifted = \point%4:Heap ->
   let
-    record%18:Heap = copyRecord point%4:Heap
+    record%20:Heap = copyRecord point%4:Heap
   in let
-    record%20:Heap = record%18:Heap { x := integer.add record%18:Heap.x 1 }
-  in record%20:Heap { y := integer.multiply record%20:Heap.y 2 }
+    record%22:Heap = record%20:Heap { x := integer.add record%20:Heap.x 1 }
+  in record%22:Heap { y := integer.multiply record%22:Heap.y 2 }
 
 @export insertedThenModified = \point%6:Heap ->
   let
-    record%14:Heap = copyRecord point%6:Heap
+    record%16:Heap = copyRecord point%6:Heap
   in let
-    record%15:Heap = record%14:Heap { z := 5 }
-  in record%15:Heap { z := integer.add record%15:Heap.z 1 }
+    record%17:Heap = record%16:Heap { z := 5 }
+  in record%17:Heap { z := integer.add record%17:Heap.z 1 }
 
 @export mergedOnto = \point%7:Heap ->
   let
-    r2%13:Heap = copyRecord point%7:Heap
-  in uncurried.call unsafeUnionFn({ y: 20, z: 30 }, r2%13:Heap)
+    record%13:Heap = copyRecord point%7:Heap
+  in let
+    record%14:Heap = record%13:Heap { y := 20 }
+  in record%14:Heap { z := 30 }
 
 @export withoutY = \point%8:Heap ->
   let

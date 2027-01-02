@@ -151,19 +151,39 @@ where
                 set_field(&mut fields, field, value);
                 self.values.alloc(Value::Update { base: None, fields })
             }
-            None => {
-                let write = self.values.alloc(Value::Write { record, field, value });
-                self.capture(write, "record", Representation::Heap, origin, &mut lets)?
-            }
+            None => self.write_field(record, field, value, &mut lets)?,
         };
 
         let result = self.values.alloc(Value::Building { record: result });
         Some(self.wrap(lets, result))
     }
 
+    fn write_field(
+        &mut self,
+        record: ValueId,
+        field: Field,
+        value: ValueId,
+        lets: &mut Vec<LocalBinding>,
+    ) -> Option<ValueId> {
+        let write = self.values.alloc(Value::Write { record, field, value });
+        self.capture(write, "record", Representation::Heap, self.call_origin, lets)
+    }
+
     pub fn union_records(&mut self, left: ValueId, right: ValueId) -> Option<ValueId> {
         let mut lets = Vec::new();
         let overrides = self.record_fields(left, &mut lets)?;
+
+        if let Value::Building { mut record } = self.values[right]
+            && matches!(self.values[record], Value::Local { .. })
+        {
+            for (field, value) in overrides {
+                record = self.write_field(record, field, value, &mut lets)?;
+            }
+
+            let result = self.values.alloc(Value::Building { record });
+            return Some(self.wrap(lets, result));
+        }
+
         let (base, mut fields) = match &self.values[right] {
             Value::Building { record } => (None, self.record_fields(*record, &mut lets)?),
             Value::Global { global } => {

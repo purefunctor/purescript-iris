@@ -1,6 +1,5 @@
 import "../Control.Semigroupoid/index.js";
 import "../Record.Builder/index.js";
-import * as Record_Unsafe_Union from "../Record.Unsafe.Union/index.js";
 import { copyRecord as Record_Builder_copyRecord, unsafeDelete as Record_Builder_unsafeDelete } from "../Record.Builder/foreign.js";
 export function withZ(value) {
   return (point) => {
@@ -22,11 +21,10 @@ export function insertedThenModified(point) {
   return record;
 }
 export function mergedOnto(point) {
-  const r2 = Record_Builder_copyRecord(point);
-  return Record_Unsafe_Union.unsafeUnionFn({
-    y: 20 | 0,
-    z: 30 | 0
-  }, r2);
+  const record = Record_Builder_copyRecord(point);
+  record.y = 20 | 0;
+  record.z = 30 | 0;
+  return record;
 }
 export function withoutY(point) {
   const r2 = Record_Builder_copyRecord(point);
