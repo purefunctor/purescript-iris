@@ -3,13 +3,13 @@ source: tests-integration/src/fixtures.rs
 ---
 @export alias = unsafeCoerce
 
-@export total = unsafeCoerce (\x%0:Unboxed(Int) -> integer.add x%0:Unboxed(Int) 3) 17
+@export total = 20
 
 @export partial = \g%3:Heap ->
-  unsafeCoerce
-    (\x%1:Unboxed(Int) y%2:Unboxed(Int) -> integer.subtract x%1:Unboxed(Int) y%2:Unboxed(Int))
-    (g%3:Heap 3)
+  let
+    x%6:Unboxed(Int) = g%3:Heap 3
+  in \y%7:Unboxed(Int) -> integer.subtract x%6:Unboxed(Int) y%7:Unboxed(Int)
 
 @export get = unsafeGet
 
-@export invoke = \g%5:Heap r%4:Heap -> unsafeGet "run" r%4:Heap (g%5:Heap 1) (g%5:Heap 2)
+@export invoke = \g%5:Heap r%4:Heap -> r%4:Heap.run (g%5:Heap 1) (g%5:Heap 2)

@@ -364,8 +364,16 @@ where
         Some(result)
     }
 
+    pub fn apply_remaining(&mut self, value: ValueId, spine: Spine<'_>) -> Option<ValueId> {
+        if spine.arguments.is_empty() {
+            return Some(value);
+        }
+
+        self.apply(value, spine)
+    }
+
     fn reduce_call(&mut self, function: ValueId, spine: Spine<'_>) -> Option<ValueId> {
-        let Spine { arguments, uncurried, synthetic } = spine;
+        let Spine { arguments, uncurried, .. } = spine;
         let mut lets = Vec::new();
 
         if self.strategy == Strategy::Builder
@@ -468,12 +476,7 @@ where
             _ => return None,
         };
 
-        let result = if remaining.is_empty() {
-            value
-        } else {
-            self.apply(value, Spine { arguments: remaining, uncurried: false, synthetic })?
-        };
-
+        let result = self.apply_remaining(value, Spine { arguments: remaining, ..spine })?;
         let result = self.wrap(lets, result);
         Some(self.reduce(result))
     }
@@ -525,7 +528,7 @@ where
 
         let known = known.filter(|_| !uncurried);
         if let Some(known) = known {
-            if let Some(value) = self.foreign(&global, known, arguments) {
+            if let Some(value) = self.foreign(&global, known, spine) {
                 return Some(self.reduce(value));
             }
 

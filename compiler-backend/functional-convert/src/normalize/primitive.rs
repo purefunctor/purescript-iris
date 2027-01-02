@@ -387,8 +387,9 @@ where
         &mut self,
         global: &Global,
         known: KnownTerm,
-        arguments: &[ValueId],
+        spine: Spine<'_>,
     ) -> Option<ValueId> {
+        let arguments = spine.arguments;
         if let [a, b] = arguments
             && let Some((_, operator)) = BINARY_FUNCTIONS.iter().find(|(k, _)| *k == known)
         {
@@ -405,11 +406,7 @@ where
             }
 
             let section = self.primitive(operator, minimum);
-            if operands.is_empty() {
-                return Some(section);
-            }
-
-            return self.apply(section, Spine::curried(operands));
+            return self.apply_remaining(section, Spine { arguments: operands, ..spine });
         }
 
         if let [evidence, a, b] = arguments
@@ -505,11 +502,15 @@ where
                 let field = self.context.label_field(label.to_utf8().ok()?.into());
                 match rest {
                     [] => Some(self.values.alloc(Value::Getter { field })),
-                    [value] => self.project(*value, &field),
-                    _ => None,
+                    [record, arguments @ ..] => {
+                        let value = self.project(*record, &field)?;
+                        self.apply_remaining(value, Spine { arguments, ..spine })
+                    }
                 }
             }
-            (KnownTerm::UnsafeCoerceUnsafeCoerce, [value]) => Some(*value),
+            (KnownTerm::UnsafeCoerceUnsafeCoerce, [value, arguments @ ..]) => {
+                self.apply_remaining(*value, Spine { arguments, ..spine })
+            }
             (KnownTerm::DataArrayLength, [value]) => {
                 Some(self.unary(UnaryOperator::ArrayLength, *value))
             }
