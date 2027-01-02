@@ -113,7 +113,8 @@ export function section(n) {
           }
         }
         const value = section410;
-        return row.run(value);
+        const run = row.run;
+        return run(value);
       })(7 | 0);
     };
   };
@@ -130,7 +131,8 @@ export function discard(n) {
         }
       }
       const value = $scrutinee.n;
-      return row.run(value);
+      const run = row.run;
+      return run(value);
     };
   };
 }
@@ -162,7 +164,8 @@ export function wildcard(n) {
           }
         }
       }
-      return row.run(7 | 0);
+      const run = row.run;
+      return run(7 | 0);
     };
   };
 }
@@ -180,8 +183,7 @@ export function fallback(n) {
       {
         const record = $scrutinee;
         if (true) {
-          const run = row.run;
-          return run(7 | 0);
+          return row.run(7 | 0);
         }
       }
       return 1e3 | 0;

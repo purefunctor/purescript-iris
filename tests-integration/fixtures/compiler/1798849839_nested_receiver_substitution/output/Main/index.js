@@ -23,10 +23,8 @@ export function operand(row) {
   return callback(7 | 0);
 }
 export function literalGuard(row) {
-  const run = row.run;
-  return run(7 | 0);
+  return row.run(7 | 0);
 }
 export function literalInput(row) {
-  const run = row.run;
-  return run(7 | 0);
+  return row.run(7 | 0);
 }

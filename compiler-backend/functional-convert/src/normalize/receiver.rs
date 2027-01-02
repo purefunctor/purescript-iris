@@ -199,6 +199,35 @@ fn has_pattern(guards: &[Guard]) -> bool {
     guards.iter().any(|guard| matches!(guard, Guard::Pattern { .. }))
 }
 
+#[derive(PartialEq)]
+enum GuardStage {
+    Absent,
+    Erased,
+    Conditional,
+}
+
+fn guard_stage(storage: &Storage, expression: ExpressionId) -> GuardStage {
+    let ExpressionKind::Guarded { alternatives } = &storage[expression].kind else {
+        return GuardStage::Absent;
+    };
+
+    if let Some(arm) = alternatives.first()
+        && let [Guard::Boolean(test)] = arm.guards.as_ref()
+        && matches!(
+            storage[*test].kind,
+            ExpressionKind::Literal { literal: Literal::Boolean(true) }
+        )
+        && !matches!(
+            storage[arm.expression].kind,
+            ExpressionKind::Case { .. } | ExpressionKind::IfThenElse { .. }
+        )
+    {
+        return GuardStage::Erased;
+    }
+
+    GuardStage::Conditional
+}
+
 fn ends_in_continuation(storage: &Storage, expression: ExpressionId) -> bool {
     let ExpressionKind::Guarded { alternatives } = &storage[expression].kind else {
         return false;
@@ -296,28 +325,34 @@ fn trivial_inputs<Q>(context: &Context<'_, Q>, origin: Option<Origin>) -> bool {
     };
 
     trunk.iter().copied().all(|mut id| {
-        while let Some(
-            Source::Parenthesized { parenthesized: Some(inner) }
-            | Source::Typed { expression: Some(inner), .. }
-            | Source::RecordAccess { record: Some(inner), .. },
-        ) = tree.get_expression_kind(id)
-        {
-            id = *inner;
+        if matches!(tree.get_expression_kind(id), Some(Source::Section)) {
+            return true;
         }
 
-        matches!(
-            tree.get_expression_kind(id),
-            Some(
+        loop {
+            let Some(source) = tree.get_expression_kind(id) else { return false };
+            id = match source {
+                Source::Parenthesized { parenthesized: Some(inner) }
+                | Source::Typed { expression: Some(inner), .. }
+                | Source::RecordAccess { record: Some(inner), .. } => *inner,
+                Source::Do { statements, .. }
+                    if let &[statement] = statements.as_ref()
+                        && let Some(lowering::DoStatement::Discard { expression: Some(inner) }) =
+                            tree.get_do_statement(statement) =>
+                {
+                    *inner
+                }
                 Source::Variable { .. }
-                    | Source::Array { .. }
-                    | Source::Record { .. }
-                    | Source::Boolean { .. }
-                    | Source::Char { .. }
-                    | Source::String { .. }
-                    | Source::Integer { .. }
-                    | Source::Number { .. }
-            )
-        )
+                | Source::Array { .. }
+                | Source::Record { .. }
+                | Source::Boolean { .. }
+                | Source::Char { .. }
+                | Source::String { .. }
+                | Source::Integer { .. }
+                | Source::Number { .. } => return true,
+                _ => return false,
+            };
+        }
     })
 }
 
@@ -382,12 +417,14 @@ where
                     let first = index == 0 && transparent_inputs;
                     let guarded = ends_in_continuation(storage, arm.expression);
                     let fallback = guarded && index + 1 < alternatives.len();
-                    let binds_input = continuation
-                        && trivial
+                    let wildcard = arm
+                        .patterns
+                        .iter()
+                        .all(|&pattern| matches!(storage[pattern].kind, PatternKind::Wildcard));
+                    let binds_input = trivial
                         && !transparent_inputs
-                        && arm.patterns.iter().any(|&pattern| {
-                            !matches!(storage[pattern].kind, PatternKind::Wildcard)
-                        });
+                        && (!wildcard
+                            || guard_stage(storage, arm.expression) == GuardStage::Erased);
 
                     let test = boolean_test(storage, scrutinees, &arm.patterns);
                     let folded = test.map(|test| branch(test, first.then_some(id)));
@@ -458,7 +495,15 @@ where
                     if stages[argument] == InlineStage::Immediate
                         && let ExpressionKind::Abstraction { body, .. } = storage[function].kind
                     {
-                        positions.insert(body, ReturnPosition::BeforeFolding(Some(application)));
+                        let position = match positions.get(application) {
+                            Some(ReturnPosition::BeforeFolding(Some(parent)))
+                                if guard_stage(storage, *parent) == GuardStage::Conditional =>
+                            {
+                                ReturnPosition::Sole
+                            }
+                            _ => ReturnPosition::BeforeFolding(Some(application)),
+                        };
+                        positions.insert(body, position);
                     }
                     break;
                 }
@@ -561,7 +606,7 @@ fn immediate_tests(
 
                 let binds = arm.patterns.iter().any(|&pattern| binder(pattern).is_some());
                 let dependency = if let Some(test) = test
-                    && matches!(storage[arm.expression].kind, ExpressionKind::Guarded { .. })
+                    && guard_stage(storage, arm.expression) == GuardStage::Conditional
                 {
                     if binds
                         && !matches!(
@@ -684,9 +729,14 @@ fn direct_target(
                     if destructures(storage, pattern) {
                         return None;
                     }
-                    if let PatternKind::Literal(expected) = unnamed(storage, pattern)
-                        && (*expected != Literal::Boolean(true) || !literal_true(scrutinee))
-                    {
+                    let PatternKind::Literal(expected) = unnamed(storage, pattern) else {
+                        continue;
+                    };
+                    let test = match guard_stage(storage, first.expression) {
+                        GuardStage::Conditional => scrutinee,
+                        _ => literal_branch(scrutinee)?,
+                    };
+                    if *expected != Literal::Boolean(true) || !literal_true(test) {
                         return None;
                     }
                 }
