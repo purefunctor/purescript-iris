@@ -1,0 +1,10 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+fresh :: forall h. Control.Monad.ST.Internal.ST h (Foreign.Object.Object Prim.Int)
+fresh = bind {bindST} new \object -> freezeST object
+
+other :: forall h.
+  Foreign.Object.ST.STObject h Prim.Int ->
+  Control.Monad.ST.Internal.ST h (Foreign.Object.Object Prim.Int)
+other = \input -> bind {bindST} new \_ -> freezeST input

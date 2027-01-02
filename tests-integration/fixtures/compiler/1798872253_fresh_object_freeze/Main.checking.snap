@@ -1,0 +1,17 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Terms
+fresh ::
+  forall (h :: Control.Monad.ST.Internal.Region).
+    Control.Monad.ST.Internal.ST
+      (h :: Control.Monad.ST.Internal.Region)
+      (Foreign.Object.Object Prim.Int)
+other ::
+  forall (h :: Control.Monad.ST.Internal.Region).
+    Foreign.Object.ST.STObject (h :: Control.Monad.ST.Internal.Region) Prim.Int ->
+    Control.Monad.ST.Internal.ST
+      (h :: Control.Monad.ST.Internal.Region)
+      (Foreign.Object.Object Prim.Int)
+
+Types
