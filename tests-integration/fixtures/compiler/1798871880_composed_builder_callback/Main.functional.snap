@@ -1,0 +1,23 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+@export transform = \f%0:Heap g%1:Heap point%31:Heap ->
+  build
+    ((\f%32:Heap -> \r1%33:Heap -> unsafeModify "x" f%32:Heap r1%33:Heap)
+      (\composeArgument%30:Uniform ->
+        f%0:Heap
+          (g%1:Heap
+            (f%0:Heap
+              (g%1:Heap
+                (f%0:Heap
+                  (g%1:Heap
+                    (f%0:Heap
+                      (g%1:Heap
+                        (f%0:Heap
+                          (g%1:Heap
+                            (f%0:Heap
+                              (g%1:Heap
+                                (f%0:Heap
+                                  (g%1:Heap
+                                    (f%0:Heap (g%1:Heap composeArgument%30:Uniform)))))))))))))))))
+    point%31:Heap

@@ -1,0 +1,11 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Terms
+transform :: (Prim.Int -> Prim.Int) -> (Prim.Int -> Prim.Int) -> Main.Point -> Main.Point
+
+Types
+Point :: Prim.Type
+
+Synonyms
+type Point = { x :: Prim.Int, y :: Prim.Int }
