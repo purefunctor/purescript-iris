@@ -248,6 +248,20 @@ where
     }
 
     fn apply_adapter(&mut self, function: ValueId, spine: Spine<'_>) -> Option<ValueId> {
+        if !spine.uncurried
+            && let Value::Call { function: runner, arguments, uncurried: false, .. } =
+                &self.values[function]
+            && let Value::Global { global } = &self.values[*runner]
+            && let Some(arity) = self.known_term(global).and_then(KnownTerm::effect_runner)
+            && let [callback, prefix @ ..] = arguments.as_slice()
+            && prefix.len() + spine.arguments.len() == arity
+            && matches!(self.values[*callback], Value::Global { .. })
+            && self.stable(*callback)
+        {
+            let arguments = [arguments.as_slice(), spine.arguments].concat();
+            return self.apply(*runner, Spine::curried(&arguments));
+        }
+
         let (callback, arity, uncurried) = self.stable_adapter(function)?;
         if spine.uncurried != uncurried || spine.arguments.len() != arity {
             return None;

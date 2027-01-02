@@ -27,4 +27,6 @@ source: tests-integration/src/fixtures.rs
 @export addTo = \reference%13:Uniform -> runEffectFn2 addToReference reference%13:Uniform
 
 @export inverted = \reference%14:Uniform amount%15:Heap ->
-  effect.map complement (addTo reference%14:Uniform (amount%15:Heap 3))
+  effect.map
+    complement
+    (effect.uncurried.call addToReference(reference%14:Uniform, (amount%15:Heap 3)))

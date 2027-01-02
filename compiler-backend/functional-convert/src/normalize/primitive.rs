@@ -536,15 +536,13 @@ where
             (KnownTerm::DataFunctionUncurriedRunFn(n), [f, rest @ ..]) if n == rest.len() => {
                 self.apply(*f, Spine::uncurried(rest))
             }
-            (
-                KnownTerm::ControlMonadSTUncurriedRunSTFn(n)
-                | KnownTerm::EffectUncurriedRunEffectFn(n),
-                [f, rest @ ..],
-            ) if n > 0 && n == rest.len() => Some(self.values.alloc(Value::EffectCall {
-                function: *f,
-                arguments: rest.to_vec(),
-                origin: self.call_origin,
-            })),
+            (runner, [function, rest @ ..]) if runner.effect_runner() == Some(rest.len()) => {
+                Some(self.values.alloc(Value::EffectCall {
+                    function: *function,
+                    arguments: rest.to_vec(),
+                    origin: self.call_origin,
+                }))
+            }
             (KnownTerm::EffectUnsafePerformEffect, [action]) => match &self.values[*action] {
                 Value::Pure { value } => Some(*value),
                 Value::EffectCall { function: f, arguments, .. } => {

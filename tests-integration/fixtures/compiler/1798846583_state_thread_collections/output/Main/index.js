@@ -1,10 +1,10 @@
 import * as Control_Monad_ST_Internal from "../Control.Monad.ST.Internal/index.js";
 import * as Data_Array from "../Data.Array/index.js";
-import * as Data_Array_ST from "../Data.Array.ST/index.js";
+import "../Data.Array.ST/index.js";
 import "../Foreign.Object/index.js";
 import "../Foreign.Object.ST/index.js";
 import "../Foreign.Object.ST.Unsafe/index.js";
-import "../Data.Array.ST/foreign.js";
+import { unshiftAllImpl as Data_Array_ST_unshiftAllImpl } from "../Data.Array.ST/foreign.js";
 import { _copyST as Foreign_Object__copyST } from "../Foreign.Object/foreign.js";
 export function empty($unit) {
   return {};
@@ -87,8 +87,8 @@ export function deferred(read) {
 export function prepend(n) {
   const $array = [n];
   const array = $array;
-  const $action = Data_Array_ST.unshift(12 | 0)(array);
-  $action();
+  const $argument = [12 | 0];
+  Data_Array_ST_unshiftAllImpl($argument, array);
   const $function = Data_Array.length;
   let size;
   size = $function(array);

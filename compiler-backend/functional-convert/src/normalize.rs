@@ -53,6 +53,14 @@ impl KnownTerm {
             _ => None,
         }
     }
+
+    fn effect_runner(self) -> Option<usize> {
+        match self {
+            KnownTerm::ControlMonadSTUncurriedRunSTFn(arity @ 1..)
+            | KnownTerm::EffectUncurriedRunEffectFn(arity @ 1..) => Some(arity),
+            _ => None,
+        }
+    }
 }
 
 #[derive(Clone, Default)]
