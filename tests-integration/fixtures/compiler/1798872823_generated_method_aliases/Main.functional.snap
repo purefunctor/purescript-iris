@@ -1,0 +1,25 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+pick = \dictionary%0:Heap -> dictionary%0:Heap.pick
+
+@export instance pickBoolean = { pick: first }
+
+first = \a%1:Unboxed(Boolean) $boolean%2:Unboxed(Boolean)@(_) -> a%1:Unboxed(Boolean)
+
+@export choose = \b%3:Unboxed(Boolean) -> b%3:Unboxed(Boolean)
+
+@export instance pickInt = { pick: larger }
+
+larger = \a%4:Unboxed(Int) b%5:Unboxed(Int) ->
+  if integer.greater_than a%4:Unboxed(Int) b%5:Unboxed(Int)
+    then a%4:Unboxed(Int)
+    else b%5:Unboxed(Int)
+
+@export twice = \x%6:Unboxed(Int) ->
+  pickIntDictPick (if integer.greater_than x%6:Unboxed(Int) 1 then x%6:Unboxed(Int) else 1)
+    (if integer.greater_than 2 x%6:Unboxed(Int) then 2 else x%6:Unboxed(Int))
+
+pickBooleanDictPick = first
+
+pickIntDictPick = larger

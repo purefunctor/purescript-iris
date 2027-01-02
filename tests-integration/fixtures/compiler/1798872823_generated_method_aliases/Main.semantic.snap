@@ -1,0 +1,28 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+interface Pick :: Prim.Type -> Prim.Constraint
+interface Pick a where
+  pick :: a -> a -> a
+
+dictionary pickBoolean :: Main.Pick Prim.Boolean where
+  pick :: Prim.Boolean -> Prim.Boolean -> Prim.Boolean
+  pick = first
+
+first :: Prim.Boolean -> Prim.Boolean -> Prim.Boolean
+first = \a -> \_ -> a
+
+choose :: Prim.Boolean -> Prim.Boolean
+choose = \b ->
+  if b then pick {pickBoolean} true false else pick {pickBoolean} false true
+
+dictionary pickInt :: Main.Pick Prim.Int where
+  pick :: Prim.Int -> Prim.Int -> Prim.Int
+  pick = larger
+
+larger :: Prim.Int -> Prim.Int -> Prim.Int
+larger = \a -> \b ->
+  if greaterThan {ordInt} a b then a else b
+
+twice :: Prim.Int -> Prim.Int
+twice = \x -> pick {pickInt} (pick {pickInt} x 1) (pick {pickInt} 2 x)
