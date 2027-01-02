@@ -4,18 +4,19 @@ use std::borrow::Cow;
 use std::collections::hash_map::Entry;
 use std::sync::Arc;
 
-use files::FileId;
-use functional::optimize::{call, for_each_expression_child, local_uses, reachable_expressions};
+use functional::optimize::{
+    call, for_each_expression_child, imported, local_uses, reachable_expressions, value_roots,
+};
 use functional::tree::{
     Declaration, DeclarationKind, Expression, ExpressionId, ExpressionKind, Field, FieldIdentity,
-    Global, GlobalId, InlineBody, InlineHint, InlineSummary, InstanceIdentity, Literal,
-    MethodDirective, Module, PatternKind, SynthesizedEvidence,
+    Global, GlobalId, InlineBody, InlineHint, InlineSummary, Literal, MethodDirective, Module,
+    PatternKind, SynthesizedEvidence,
 };
+use functional_convert::KnownTerm;
 use itertools::Itertools;
 use rustc_hash::{FxHashMap, FxHashSet};
 
 use crate::inline::factor::factor_evidence;
-use crate::known::KnownTerm;
 use crate::{Context, ConversionResult, FunctionalCore, Optimized};
 
 #[derive(PartialEq, Eq, Hash)]
@@ -167,7 +168,7 @@ where
         let arguments = if file != context.file_id {
             let [argument] = arguments.as_ref() else { continue };
             if !matches!(storage[*argument].kind, ExpressionKind::Literal { .. })
-                || context.module_is_virtual(file)
+                || context.functional_core.module_is_virtual(file)
             {
                 continue;
             }
@@ -453,25 +454,6 @@ fn summarize(
     Some(InlineSummary { arity, body })
 }
 
-pub fn imported(id: GlobalId, current: FileId) -> Option<FileId> {
-    let file = match id {
-        GlobalId::Term(file, _)
-        | GlobalId::Instance(
-            InstanceIdentity::Declared(file, _) | InstanceIdentity::Derived(file, _),
-        ) => file,
-        GlobalId::Generated(..) => return None,
-    };
-
-    (file != current).then_some(file)
-}
-
-pub fn value_roots(declarations: &[Declaration]) -> impl Iterator<Item = ExpressionId> {
-    declarations.iter().filter_map(|declaration| match declaration.kind {
-        DeclarationKind::Value(root) => Some(root),
-        _ => None,
-    })
-}
-
 pub fn inline_imports<Q>(
     context: &mut Context<'_, Q>,
     declarations: &mut Vec<Declaration>,
@@ -501,7 +483,7 @@ where
         let module = match imports.entry(file) {
             Entry::Occupied(entry) => entry.into_mut(),
             Entry::Vacant(entry) => {
-                if context.module_is_virtual(file) {
+                if context.functional_core.module_is_virtual(file) {
                     continue;
                 }
                 entry.insert(context.queries.optimized(file)?.ok().map(|result| result.module))
@@ -569,7 +551,7 @@ where
                 if let [argument] = arguments.as_ref()
                     && let Some(key @ Argument::Instance(_)) = evidence(argument)
                     && matches!(
-                        context.indexed_module(*file)?.items[*term].kind,
+                        context.queries.indexed(*file)?.items[*term].kind,
                         indexing::IndexedTermItemKind::ClassMember { .. }
                     )
                 {
@@ -616,13 +598,13 @@ where
             }
             InlineBody::Constant(target, literal) => {
                 let Some(file) = imported(target.id, context.file_id) else { continue };
-                if context.module_is_virtual(file) {
+                if context.functional_core.module_is_virtual(file) {
                     continue;
                 }
 
                 let origin = storage[id].origin;
                 let wrapper = Global::clone(global);
-                context.register_dependency(file, None)?;
+                context.register_dependency(file);
 
                 let kind = ExpressionKind::Global { global: Global::clone(target) };
                 if let Some(literal) = literal {

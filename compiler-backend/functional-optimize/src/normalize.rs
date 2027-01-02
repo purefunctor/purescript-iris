@@ -24,13 +24,13 @@ use functional::tree::{
     Origin, Parameter, PatternId, PatternKind, Representation, Storage, SynthesizedEvidence,
     UnaryOperator,
 };
+use functional_convert::KnownTerm;
 use itertools::Either;
 use la_arena::{Arena, Idx};
 use rustc_hash::{FxHashMap, FxHashSet};
 use smol_str::SmolStr;
 
 use crate::inline::Directives;
-use crate::known::KnownTerm;
 use crate::normalize::branch::Match;
 use crate::normalize::definitions::Definitions;
 use crate::normalize::emit::emit;
@@ -45,38 +45,6 @@ fn unnamed(storage: &Storage, mut pattern: PatternId) -> &PatternKind {
     }
 
     &storage[pattern].kind
-}
-
-impl KnownTerm {
-    fn unfold_as_method(self) -> bool {
-        matches!(self, KnownTerm::ControlCategoryIdentity | KnownTerm::ControlBindDiscard)
-    }
-
-    fn is_builder_step(self) -> bool {
-        matches!(
-            self,
-            KnownTerm::RecordBuilderUnsafeInsert
-                | KnownTerm::RecordBuilderUnsafeModify
-                | KnownTerm::RecordBuilderUnsafeDelete
-                | KnownTerm::RecordBuilderUnsafeRename
-        )
-    }
-
-    fn function_adapter(self) -> Option<(usize, bool)> {
-        match self {
-            KnownTerm::DataFunctionUncurriedMkFn(arity @ 2..) => Some((arity, true)),
-            KnownTerm::DataFunctionUncurriedRunFn(arity @ 2..) => Some((arity, false)),
-            _ => None,
-        }
-    }
-
-    fn effect_runner(self) -> Option<usize> {
-        match self {
-            KnownTerm::ControlMonadSTUncurriedRunSTFn(arity @ 1..)
-            | KnownTerm::EffectUncurriedRunEffectFn(arity @ 1..) => Some(arity),
-            _ => None,
-        }
-    }
 }
 
 #[derive(Clone, Default)]

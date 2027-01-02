@@ -13,6 +13,7 @@ foreign-javascript = { version = "0.1.0", path = "../../compiler-backend/foreign
 foreign-types = { version = "0.1.0", path = "../../compiler-backend/foreign-types" }
 functional = { version = "0.1.0", path = "../../compiler-backend/functional" }
 functional-convert = { version = "0.1.0", path = "../../compiler-backend/functional-convert" }
+functional-optimize = { version = "0.1.0", path = "../../compiler-backend/functional-optimize" }
 indexing = { version = "0.1.0", path = "../../compiler-frontend/indexing" }
 interner = { version = "0.1.0", path = "../interner" }
 javascript = { version = "0.1.0", path = "../../compiler-backend/javascript" }

@@ -5,7 +5,7 @@ use std::sync::Arc;
 use building_types::QueryResult;
 use files::FileId;
 use functional::optimize::{
-    inline_simple_bindings, reachable_expressions, try_for_each_expression_child,
+    inline_simple_bindings, reachable_expressions, try_for_each_expression_child, value_roots,
 };
 use functional::stylex::{
     StyleXCallTarget, StyleXCondition, StyleXConditionalCase, StyleXExpression, StyleXIntrinsic,
@@ -25,6 +25,12 @@ use crate::{Context, ConversionError, ConversionResult, UnsupportedState, term_d
 pub(super) struct IrisStyleXCore {
     modules: StyleXModules,
     intrinsics: FxHashMap<(FileId, TermItemId), StyleXIntrinsic>,
+}
+
+impl crate::FunctionalCore {
+    pub fn module_is_virtual(&self, file_id: FileId) -> bool {
+        self.iris_stylex.modules.contains(file_id)
+    }
 }
 
 impl IrisStyleXCore {
@@ -332,13 +338,15 @@ where
         declarations: &[Declaration],
     ) -> ConversionResult<FxHashSet<GlobalId>> {
         // StyleX intrinsics and expressions only arise from references to the virtual modules.
-        if self.referenced_stylex_modules.is_empty() && !self.module_is_virtual(self.file_id) {
+        if self.referenced_stylex_modules.is_empty()
+            && !self.functional_core.module_is_virtual(self.file_id)
+        {
             return Ok(FxHashSet::default());
         }
 
         let recursive_globals =
             self.recursive_groups.keys().map(|&id| GlobalId::Term(self.file_id, id));
-        let roots = crate::inline::value_roots(declarations);
+        let roots = value_roots(declarations);
         inline_simple_bindings(&mut self.builder.storage, roots, &recursive_globals.collect());
 
         let mut bindings = StyleXStaticBindings::default();
@@ -348,7 +356,7 @@ where
                 bindings.globals.insert(declaration.global.id, expression);
             }
         }
-        let roots = crate::inline::value_roots(declarations);
+        let roots = value_roots(declarations);
         for expression in reachable_expressions(&self.builder.storage, roots).iter() {
             if let ExpressionKind::Let { recursive: false, bindings: locals, .. } =
                 &self.builder.storage[expression].kind
@@ -816,12 +824,8 @@ where
         // Following an ordinary alias here would authorize a hash with no matching definition.
         // Lower only this declaration, without querying or validating its functional module.
         let checked = self.queries.checked(file_id)?;
-        let mut context = Context::for_conversion(
-            self.queries,
-            file_id,
-            Arc::clone(&self.functional_core),
-            &checked,
-        )?;
+        let mut context =
+            Context::new(self.queries, file_id, Arc::clone(&self.functional_core), &checked)?;
         let Some(declaration) = term_declaration(&mut context, term_id, true)? else {
             return Ok(false);
         };
@@ -954,16 +958,12 @@ where
         })
     }
 
-    pub(super) fn module_is_virtual(&self, file_id: FileId) -> bool {
-        self.functional_core.iris_stylex.modules.contains(file_id)
-    }
-
     pub(super) fn validate_runtime_reference(
         &self,
         file_id: FileId,
         term_id: TermItemId,
     ) -> ConversionResult<()> {
-        if !self.module_is_virtual(file_id) {
+        if !self.functional_core.module_is_virtual(file_id) {
             return Ok(());
         }
         let module_name = self.source_module_name(file_id)?.to_string();

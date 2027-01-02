@@ -62,7 +62,7 @@ impl Match {
             Match::Ignore => PatternKind::Wildcard,
             Match::Literal(literal) => PatternKind::Literal(Literal::clone(literal)),
             Match::Constructor(global, patterns) => {
-                context.register_dependency(file(global.id), None)?;
+                context.register_dependency(file(global.id));
                 let arguments = patterns
                     .iter()
                     .map(|pattern| pattern.emit(context))

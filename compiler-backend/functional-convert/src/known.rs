@@ -14,10 +14,10 @@ use crate::stylex::IrisStyleXCore;
 pub struct FunctionalCore {
     pub(super) iris_effect: IrisEffectCore,
     pub(super) iris_stylex: IrisStyleXCore,
-    pub(super) known_terms: FxHashMap<(FileId, TermItemId), KnownTerm>,
-    pub(super) known_instances: FxHashMap<InstanceIdentity, KnownInstance>,
-    pub(super) known_thunk_instances: FxHashMap<(FileId, InstanceId), (FileId, TypeItemId)>,
-    pub(super) known_unit_term: Option<(FileId, TermItemId)>,
+    pub known_terms: FxHashMap<(FileId, TermItemId), KnownTerm>,
+    pub known_instances: FxHashMap<InstanceIdentity, KnownInstance>,
+    pub known_thunk_instances: FxHashMap<(FileId, InstanceId), (FileId, TypeItemId)>,
+    pub known_unit_term: Option<(FileId, TermItemId)>,
     pub(super) known_thunk_types: Vec<(FileId, TypeItemId)>,
     pub(super) known_uncurried_types: FxHashMap<(FileId, TypeItemId), KnownUncurriedType>,
     pub(super) known_step_constructors: Option<KnownStepConstructors>,
@@ -52,7 +52,7 @@ impl FunctionalCore {
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub(super) enum KnownTerm {
+pub enum KnownTerm {
     ControlApplicativePure,
     ControlApplicativeUnless,
     ControlApplicativeWhen,
@@ -404,7 +404,7 @@ impl IrisEffectCore {
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub(super) enum KnownInstance {
+pub enum KnownInstance {
     ApplicativeEff,
     ApplyEff,
     BindEff,
@@ -695,5 +695,37 @@ where
         };
         let GlobalId::Instance(identity) = global.id else { return None };
         self.functional_core.known_instances.get(&identity).copied()
+    }
+}
+
+impl KnownTerm {
+    pub fn unfold_as_method(self) -> bool {
+        matches!(self, KnownTerm::ControlCategoryIdentity | KnownTerm::ControlBindDiscard)
+    }
+
+    pub fn is_builder_step(self) -> bool {
+        matches!(
+            self,
+            KnownTerm::RecordBuilderUnsafeInsert
+                | KnownTerm::RecordBuilderUnsafeModify
+                | KnownTerm::RecordBuilderUnsafeDelete
+                | KnownTerm::RecordBuilderUnsafeRename
+        )
+    }
+
+    pub fn function_adapter(self) -> Option<(usize, bool)> {
+        match self {
+            KnownTerm::DataFunctionUncurriedMkFn(arity @ 2..) => Some((arity, true)),
+            KnownTerm::DataFunctionUncurriedRunFn(arity @ 2..) => Some((arity, false)),
+            _ => None,
+        }
+    }
+
+    pub fn effect_runner(self) -> Option<usize> {
+        match self {
+            KnownTerm::ControlMonadSTUncurriedRunSTFn(arity @ 1..)
+            | KnownTerm::EffectUncurriedRunEffectFn(arity @ 1..) => Some(arity),
+            _ => None,
+        }
     }
 }

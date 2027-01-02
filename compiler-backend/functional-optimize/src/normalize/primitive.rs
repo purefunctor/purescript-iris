@@ -6,13 +6,12 @@ use functional::tree::{
     FieldIdentity, Global, GlobalId, InstanceIdentity, Literal, Origin, PatternKind, PrimitiveType,
     Representation, SynthesizedEvidence, UnaryOperator,
 };
+use functional_convert::{
+    BINARY_FUNCTIONS, BINARY_INSTANCE_MEMBERS, EQ_INSTANCES, KnownInstance, ORD_FUNCTIONS,
+    ORD_INSTANCES, negated_comparison,
+};
 use la_arena::Arena;
 
-use crate::application::{
-    BINARY_FUNCTIONS, BINARY_INSTANCE_MEMBERS, EQ_INSTANCES, ORD_FUNCTIONS, ORD_INSTANCES,
-    negated_comparison,
-};
-use crate::known::KnownInstance;
 use crate::normalize::apply::Spine;
 use crate::normalize::{
     Environment, Evaluator, InlineHint, KnownTerm, Strategy, Value, ValueId, known,

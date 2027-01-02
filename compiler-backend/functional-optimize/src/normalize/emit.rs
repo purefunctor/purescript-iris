@@ -2,12 +2,11 @@ use std::sync::Arc;
 
 use functional::tree::{
     Binding, CaseAlternative, EffectExpression, ExpressionId, ExpressionKind, Field, Global,
-    Literal, Parameter, PatternKind, RecordField, RecordUpdate, Representation,
+    GlobalId, Literal, Parameter, PatternKind, RecordField, RecordUpdate, Representation,
     SynthesizedEvidence,
 };
 use la_arena::Arena;
 
-use crate::application::ModifyResult;
 use crate::normalize::{Context, ConversionResult, Lambda, Value, ValueId, file};
 
 pub fn emit<Q>(
@@ -54,7 +53,7 @@ where
     let kind = match &arena[value] {
         Value::Original { expression: id } => return Ok(*id),
         Value::Global { global } => {
-            context.register_dependency(file(global.id), None)?;
+            context.register_dependency(file(global.id));
             ExpressionKind::Global { global: Global::clone(global) }
         }
         Value::Local { parameter, .. } => {
@@ -119,7 +118,7 @@ where
             }
         }
         Value::Construct { constructor: global, arguments } => {
-            context.register_dependency(file(global.id), None)?;
+            context.register_dependency(file(global.id));
             let constructor = context
                 .builder
                 .expression(ExpressionKind::Constructor { global: Global::clone(global) });
@@ -203,7 +202,11 @@ where
                 Value::Local { .. } => emit_expression(context, arena, *action)?,
                 _ => emit(context, arena, *action)?,
             };
-            let unit = context.unit_value()?.expect("void requires a known unit term");
+            let (file, term) =
+                context.functional_core.known_unit_term.expect("void requires a known unit term");
+            context.register_dependency(file);
+            let global = Global { id: GlobalId::Term(file, term), item_name: "unit".into() };
+            let unit = context.builder.expression(ExpressionKind::Global { global });
 
             if context.builder.storage[action].origin != context.builder.origin
                 && !matches!(context.builder.storage[action].kind, ExpressionKind::Effect { .. })
@@ -240,9 +243,22 @@ where
             },
         },
         Value::Modify { function, reference, .. } => {
-            let function = emit(context, arena, *function)?;
+            let Value::Lambda { parameters, body, .. } = &arena[*function] else {
+                unreachable!("quoted modification requires a lambda")
+            };
+            let [parameter] = parameters.as_slice() else {
+                unreachable!("quoted modification requires one parameter")
+            };
+            let value = emit(context, arena, *body)?;
             let reference = emit(context, arena, *reference)?;
-            return context.reference_modification(function, reference, ModifyResult::State);
+            let written =
+                context.builder.expression(context.builder.storage[reference].kind.clone());
+            let effect = EffectExpression::ReferenceWrite { reference: written, value };
+            let body = context.builder.expression(ExpressionKind::Effect { effect });
+            let effect = EffectExpression::ReferenceRead(reference);
+            let action = context.builder.expression(ExpressionKind::Effect { effect });
+            let effect = EffectExpression::Bind { action, parameter: parameter.clone(), body };
+            ExpressionKind::Effect { effect }
         }
         Value::Closure { .. }
         | Value::Constructor { .. }

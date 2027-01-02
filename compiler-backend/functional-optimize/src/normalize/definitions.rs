@@ -68,7 +68,7 @@ impl<'a> Definitions<'a> {
     {
         match self.modules.entry(id) {
             Entry::Occupied(entry) => entry.into_mut().as_ref(),
-            Entry::Vacant(_) if context.module_is_virtual(id) => None,
+            Entry::Vacant(_) if context.functional_core.module_is_virtual(id) => None,
             Entry::Vacant(entry) => {
                 let result = context.queries.optimized(id).map_err(|e| self.error = Some(e));
                 let module = result.ok()?.ok().map(|result| result.module);

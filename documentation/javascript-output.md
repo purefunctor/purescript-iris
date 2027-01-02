@@ -180,8 +180,8 @@ When output is surprising, read the implementation.
 | Dictionary creation                          | [declaration.rs](../compiler-backend/functional-convert/src/declaration.rs)                     |
 | Evidence sharing                             | [evidence.rs](../compiler-backend/functional-convert/src/evidence.rs)                           |
 | Let inlining and literal folding             | [optimize.rs](../compiler-backend/functional/src/optimize.rs)                                   |
-| Cross-module inlining                        | [inline.rs](../compiler-backend/functional-convert/src/inline.rs)                               |
-| Normalization by evaluation                  | [normalize.rs](../compiler-backend/functional-convert/src/normalize.rs)                         |
+| Cross-module inlining                        | [inline.rs](../compiler-backend/functional-optimize/src/inline.rs)                               |
+| Normalization by evaluation                  | [normalize.rs](../compiler-backend/functional-optimize/src/normalize.rs)                         |
 | Call and primitive operation recognition     | [application.rs](../compiler-backend/functional-convert/src/application.rs)                     |
 | Initializers, patterns, effects, and exports | [render.rs](../compiler-backend/javascript/src/convert/generator/render.rs)                     |
 | Cycle selection                              | [render/structure.rs](../compiler-backend/javascript/src/convert/generator/render/structure.rs) |

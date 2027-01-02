@@ -39,7 +39,8 @@ use documenting::DocumentedModule;
 use files::{FileId, ForeignFileCandidates, ForeignFileId};
 use foreign_javascript::{ForeignModule, ForeignValidation};
 use foreign_types::ForeignBinding;
-use functional_convert::{Functional, ModuleResult, Optimized};
+use functional_convert::{Functional, ModuleResult};
+use functional_optimize::Optimized;
 use graph::SnapshotGraph;
 use indexing::IndexedModule;
 use line_index::LineIndex;
@@ -1606,7 +1607,7 @@ impl QueryEngine {
             id,
             |derived| &derived.optimized,
             |this| match this.functional(id)? {
-                Ok(functional) => functional_convert::optimize_module(this, &functional),
+                Ok(functional) => functional_optimize::optimize_module(this, &functional),
                 Err(error) => Ok(Err(error)),
             },
         )
@@ -1790,7 +1791,7 @@ impl QueryProxy for QueryEngine {
     }
 }
 
-impl functional_convert::ExternalQueries for QueryEngine {
+impl functional_optimize::ExternalQueries for QueryEngine {
     fn optimized(&self, file_id: FileId) -> QueryResult<ModuleResult<Optimized>> {
         QueryEngine::optimized(self, file_id)
     }
@@ -1818,7 +1819,7 @@ impl javascript::ExternalQueries for JavaScriptQueries<'_> {
 
     fn foreign_pure_prefix(&self, file_id: FileId, name: &str) -> QueryResult<usize> {
         let binding =
-            functional_convert::ExternalQueries::foreign_binding(self.engine, file_id, name)?;
+            functional_optimize::ExternalQueries::foreign_binding(self.engine, file_id, name)?;
         Ok(binding.pure_prefix)
     }
 
