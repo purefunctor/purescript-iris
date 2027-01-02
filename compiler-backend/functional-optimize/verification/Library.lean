@@ -4,6 +4,24 @@ namespace Nbe.Library
 
 open Kernel
 
+inductive Spine (Γ : Context) : Ty → Ty → Type where
+  | nil : Spine Γ a a
+  | arg : Term Γ a → Spine Γ b c → Spine Γ (.arrow a b) c
+
+def Spine.append : Spine Γ a b → Spine Γ b c → Spine Γ a c
+  | .nil, ys => ys
+  | .arg x xs, ys => .arg x (xs.append ys)
+
+def Spine.apply : Spine Γ a b → Term Γ a → Term Γ b
+  | .nil, f => f
+  | .arg x xs, f => xs.apply (.app f x)
+
+theorem apply_append (xs : Spine Γ a b) (ys : Spine Γ b c) (f : Term Γ a) :
+    (xs.append ys).apply f = ys.apply (xs.apply f) := by
+  induction xs with
+  | nil => rfl
+  | arg x xs ih => exact ih ys (.app f x)
+
 abbrev Definitions (Γ : Context) := Env Γ (fun a => Option (Term Γ a))
 
 def resolve (defs : Definitions Γ) {a : Ty} (i : Var Γ a) : Value Γ a :=

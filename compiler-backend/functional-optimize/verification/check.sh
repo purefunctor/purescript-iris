@@ -22,7 +22,7 @@ export LEAN_PATH="$work"
 check Kernel Kernel.normalize_sound
 check Strict Strict.normalize_strict Strict.unused_differs Strict.diverge_unrelated \
   Strict.apply_section Strict.partial_section Strict.short_iff
-check Library Library.resolve_sound Library.optimize_sound Library.optimize_strict
+check Library Library.apply_append Library.resolve_sound Library.optimize_sound Library.optimize_strict
 check Boundary Boundary.add_fold_sound Boundary.mul_fold_sound Boundary.move_literal \
   Boundary.search_budget Boundary.add_search_sound Boundary.mul_search_sound \
   Boundary.miss_spends_budget Boundary.append_fold_sound \
