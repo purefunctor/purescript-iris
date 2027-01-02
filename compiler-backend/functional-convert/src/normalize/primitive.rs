@@ -14,6 +14,7 @@ use crate::application::{
 };
 use crate::known::KnownInstance;
 use crate::normalize::apply::Spine;
+use crate::normalize::receiver::Receiver;
 use crate::normalize::{
     Environment, Evaluator, InlineHint, KnownTerm, Strategy, Value, ValueId, known,
 };
@@ -540,8 +541,14 @@ where
             (
                 KnownTerm::EffectRefModify | KnownTerm::ControlMonadSTInternalModify,
                 &[function, reference],
-            ) if matches!(self.values[reference], Value::Local { .. }) => {
+            ) if matches!(self.values[reference], Value::Local { .. }) && self.stable(function) => {
                 self.permit_fold(global, 2)?;
+                if let Value::Global { global } = &self.values[function]
+                    && self.changes_receiver(global.id, Receiver::Detached)
+                {
+                    return None;
+                }
+
                 let origin = self.call_origin;
                 Some(self.values.alloc(Value::Modify { function, reference, origin }))
             }

@@ -15,7 +15,7 @@ source: tests-integration/src/fixtures.rs
 
 @export addToField = \step%5:Unboxed(Int) state%6:Heap ->
   let
-    modifyFunction%7:Heap = \right%39:Uniform -> integer.add step%5:Unboxed(Int) right%39:Uniform
+    modifyFunction%7:Heap = \right%44:Uniform -> integer.add step%5:Unboxed(Int) right%44:Uniform
     modifyReference%9:Uniform = state%6:Heap.counter
   in effect.bind (reference.read modifyReference%9:Uniform)
     \value%8:Uniform -> reference.write
@@ -39,28 +39,27 @@ source: tests-integration/src/fixtures.rs
             \current%17:Unboxed(Int) -> effect.pure (integer.add next%16:Unboxed(Int) current%17:Unboxed(Int))
 
 @export remaining = \counter%18:Uniform ->
-  \composeArgument%37:Uniform ->
+  \composeArgument%42:Uniform ->
     effect.bind (reference.read counter%18:Uniform)
-      \right%38:Uniform -> reference.write
+      \value%43:Uniform -> reference.write
         counter%18:Uniform
-        (integer.subtract composeArgument%37:Uniform right%38:Uniform)
+        (integer.subtract composeArgument%42:Uniform value%43:Uniform)
 
 @export useCallback = \counter%22:Uniform ->
-  let
-    composeOuter%24:Heap = flip modify counter%22:Uniform
-  in \composeArgument%26:Uniform -> composeOuter%24:Heap composeArgument%26:Uniform.step
+  \composeArgument%39:Uniform ->
+    let
+      a%40:Uniform = composeArgument%39:Uniform.step
+    in effect.bind (reference.read counter%22:Uniform)
+      \value%41:Uniform -> reference.write counter%22:Uniform (a%40:Uniform value%41:Uniform)
 
 @export step = \value%27:Unboxed(Int) -> integer.add (integer.multiply value%27:Unboxed(Int) 3) 1
 
 @export advance = \counter%29:Uniform items%28:Heap ->
   effect.traverse
     items%28:Heap
-    (let
-      composeOuter%33:Heap = void functorEffect
-      composeInner%34:Heap = let
-        composeOuter%30:Heap = flip modify counter%29:Uniform
-        composeInner%31:Heap = \$b%36:Uniform -> step
-      in \composeArgument%32:Uniform ->
-        composeOuter%30:Heap (composeInner%31:Heap composeArgument%32:Uniform)
-    in \composeArgument%35:Uniform ->
-      composeOuter%33:Heap (composeInner%34:Heap composeArgument%35:Uniform))
+    (\composeArgument%36:Uniform ->
+      effect.bind (effect.bind (reference.read counter%29:Uniform)
+        \value%37:Uniform -> reference.write
+          counter%29:Uniform
+          (integer.add (integer.multiply value%37:Uniform 3) 1))
+        \ignored%38:Uniform -> effect.pure unit)
