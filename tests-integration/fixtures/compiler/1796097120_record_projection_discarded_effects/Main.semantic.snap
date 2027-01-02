@@ -10,6 +10,12 @@ computed = \x -> { kept: x, total: countdown 3 }.kept
 recursive :: Prim.Int -> Prim.Int
 recursive = \x -> { kept: x, step: countdown }.kept
 
+select :: Main.Source -> Prim.Int -> Prim.Int
+select = \source -> { run: source.run, other: source.other }.run
+
+invoke :: Main.Source -> Prim.Int
+invoke = \source -> { run: source.run, other: source.other }.run 4
+
 countdown :: Prim.Int -> Prim.Int
 countdown = \n ->
   if lessThanOrEq {ordInt} n 0 then 0 else countdown (sub {ringInt} n 1)

@@ -19,6 +19,12 @@ export function recursive(x) {
     step: countdown
   }.kept;
 }
+export function select(source) {
+  return source.run;
+}
+export function invoke(source) {
+  return source.run(4 | 0);
+}
 export function countdown(n) {
   let $argument0 = n;
   while (true) {

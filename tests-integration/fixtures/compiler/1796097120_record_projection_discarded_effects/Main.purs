@@ -13,6 +13,14 @@ computed x = { kept: x, total: countdown 3 }.kept
 recursive :: Int -> Int
 recursive x = { kept: x, step: countdown }.kept
 
+type Source = { run :: Int -> Int, other :: Int }
+
+select :: Source -> Int -> Int
+select source = { run: source.run, other: source.other }.run
+
+invoke :: Source -> Int
+invoke source = { run: source.run, other: source.other }.run 4
+
 countdown :: Int -> Int
 countdown n = if n <= 0 then 0 else countdown (n - 1)
 

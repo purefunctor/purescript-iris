@@ -8,12 +8,16 @@ source: tests-integration/src/fixtures.rs
 
 @export recursive = \x%2:Unboxed(Int) -> { kept: x%2:Unboxed(Int), step: countdown }.kept
 
-@export recursive[1] countdown = \n%3:Unboxed(Int) ->
-  if integer.less_than_or_equal n%3:Unboxed(Int) 0
-    then 0
-    else countdown (integer.subtract n%3:Unboxed(Int) 1)
+@export select = \source%3:Heap -> source%3:Heap.run
 
-@export strictCycle = \$boolean%5:Unboxed(Boolean)@(_) ->
+@export invoke = \source%4:Heap -> source%4:Heap.run 4
+
+@export recursive[1] countdown = \n%5:Unboxed(Int) ->
+  if integer.less_than_or_equal n%5:Unboxed(Int) 0
+    then 0
+    else countdown (integer.subtract n%5:Unboxed(Int) 1)
+
+@export strictCycle = \$boolean%7:Unboxed(Boolean)@(_) ->
   let
-    rec value%4:Unboxed(Int) = { first: value%4:Unboxed(Int), second: 1 }.second
-  in value%4:Unboxed(Int)
+    rec value%6:Unboxed(Int) = { first: value%6:Unboxed(Int), second: 1 }.second
+  in value%6:Unboxed(Int)
