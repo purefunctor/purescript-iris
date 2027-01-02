@@ -1,0 +1,12 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Terms
+range ::
+  forall (h :: Control.Monad.ST.Internal.Region).
+    Control.Monad.ST.Internal.STRef (h :: Control.Monad.ST.Internal.Region) Prim.Int ->
+    (Data.Unit.Unit -> Prim.Int) ->
+    Control.Monad.ST.Internal.ST (h :: Control.Monad.ST.Internal.Region) Data.Unit.Unit
+each :: Effect.Ref.Ref Prim.Int -> Prim.Array Prim.Int -> Effect.Effect Data.Unit.Unit
+
+Types

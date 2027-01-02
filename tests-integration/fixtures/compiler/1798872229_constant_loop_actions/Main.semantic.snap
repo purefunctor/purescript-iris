@@ -1,0 +1,12 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+range :: forall h.
+  Control.Monad.ST.Internal.STRef h Prim.Int ->
+  (Data.Unit.Unit -> Prim.Int) ->
+  Control.Monad.ST.Internal.ST h Data.Unit.Unit
+range = \ref -> \step ->
+  for 0 3 (const (void {functorST} (modify (add {semiringInt} (step unit)) ref)))
+
+each :: Effect.Ref.Ref Prim.Int -> Prim.Array Prim.Int -> Effect.Effect Data.Unit.Unit
+each = \ref -> \xs -> foreachE xs (const (modify_ (\v118 -> add {semiringInt} v118 1) ref))
