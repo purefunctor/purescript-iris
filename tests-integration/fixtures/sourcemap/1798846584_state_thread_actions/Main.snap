@@ -55,20 +55,20 @@ source: tests-integration/src/fixtures.rs
 17 |   let bindValue;
    |   ^ 23:3 Mutable.poke "first" n object
 18 |   object["first"] = n;
-   |   ^ 23:26 object
+   |   ^ 23:3 Mutable.poke "first" n object
    |          ^ 23:16 "first" n object
    |                     ^ 23:24 n object
 19 |   object["last"] = 3 | 0;
-   |   ^ 23:26 object
+   |   ^ 24:9 Mutable.poke "last" 3
    |          ^ 24:22 "last" 3
    |                    ^ 24:29 3
 20 |   bindValue = object;
-   |   ^ 23:3 Mutable.poke "first" n object
+   |   ^ 24:9 Mutable.poke "last" 3
    |               ^ 23:26 object
 21 |   delete bindValue["first"];
-   |   ^ 23:3 Mutable.poke "first" n object
+   |   ^ 25:9 Mutable.delete "first"
    |                    ^ 25:24 "first"
 22 |   return bindValue;
-   |   ^ 23:3 Mutable.poke "first" n object
+   |   ^ 25:9 Mutable.delete "first"
 23 | }
    | ^ 21:1 update n = Object.runST do

@@ -532,7 +532,10 @@ fn capture_object_update(
         object = tree.identifier(name);
     }
 
-    let receiver = tree.duplicate(&object);
+    let receiver = match tree.expression_identifier(&object) {
+        Some(name) => tree.identifier(SmolStr::new(name)),
+        None => tree.duplicate(&object),
+    };
     let target = tree.index(receiver, key);
     let mutation = match value {
         Some(value) => tree.assignment(target, value),
