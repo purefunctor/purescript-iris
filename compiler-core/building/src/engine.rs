@@ -2593,6 +2593,47 @@ mod tests {
     }
 
     #[test]
+    fn test_backend_queries_invalidate_inlined_dependency() {
+        let mut engine = QueryEngine::default();
+        let mut files = Files::default();
+        prim::configure(&mut engine, &mut files);
+
+        let library_source = |value| {
+            format!(
+                "-- @inline export answer always\nmodule Library where\n\nanswer :: Int -> Int\nanswer _ = {value}"
+            )
+        };
+        let library = files.insert("Library.purs", library_source(42));
+        engine.set_content(library, files.content(library));
+        engine.insert_module_file("Library", library);
+        let main = files
+            .insert("Main.purs", "module Main where\n\nimport Library (answer)\n\nlife = answer 0");
+        engine.set_content(main, files.content(main));
+        engine.insert_module_file("Main", main);
+
+        let functional = engine.functional(main).unwrap().unwrap();
+        let baseline = engine.unoptimized_javascript(main).unwrap().unwrap();
+        let optimized = engine.optimized(main).unwrap().unwrap();
+        let javascript = engine.javascript(main).unwrap().unwrap();
+        assert!(baseline.files().index_source().contains("Library.answer("));
+        assert!(javascript.files().index_source().contains("life = 42"));
+
+        engine.set_content(library, library_source(43));
+
+        let reused = engine.query(
+            QueryKey::Functional(main),
+            main,
+            |derived| &derived.functional,
+            |_| panic!("unexpected recomputation of Main"),
+        );
+        assert!(Arc::ptr_eq(&functional, &reused.unwrap().unwrap()));
+        let updated = engine.javascript(main).unwrap().unwrap();
+        assert!(updated.files().index_source().contains("life = 43"));
+        assert_ne!(optimized, engine.optimized(main).unwrap().unwrap());
+        assert!(Arc::ptr_eq(&baseline, &engine.unoptimized_javascript(main).unwrap().unwrap()));
+    }
+
+    #[test]
     fn test_backend_queries_invalidate_conversion_errors() {
         let mut engine = QueryEngine::default();
         let mut files = Files::default();
