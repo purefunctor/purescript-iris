@@ -1,6 +1,7 @@
 use std::ops::ControlFlow;
 use std::sync::Arc;
 
+use functional::optimize::call;
 use functional::tree::{
     BinaryOperator, CaseAlternative, Comparison, ExpressionId, ExpressionKind, FieldIdentity,
     Global, GlobalId, Literal, LocalId, Parameter, PatternId, PatternKind, Storage,
@@ -9,7 +10,6 @@ use itertools::{Itertools, izip};
 use la_arena::Arena;
 use smol_str::SmolStr;
 
-use crate::inline::call;
 use crate::normalize::apply::Spine;
 use crate::normalize::policy::Specialization;
 use crate::normalize::{

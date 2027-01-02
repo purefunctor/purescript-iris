@@ -1,5 +1,6 @@
 //! Simplification of functional trees before backend-specific code generation.
 
+use std::borrow::Cow;
 use std::convert::Infallible;
 use std::iter;
 use std::sync::Arc;
@@ -378,6 +379,32 @@ fn local_applications(
 
         for_each_expression_child(&storage[expression].kind, |child| pending.push(child));
     }
+}
+
+pub fn call(
+    storage: &Storage,
+    id: ExpressionId,
+) -> Option<(ExpressionId, Cow<'_, [ExpressionId]>, bool)> {
+    let ExpressionKind::Application { function, arguments, synthetic } = &storage[id].kind else {
+        return None;
+    };
+
+    let mut head = *function;
+    if !matches!(storage[head].kind, ExpressionKind::Application { .. }) {
+        return Some((head, Cow::Borrowed(arguments), *synthetic));
+    }
+
+    let mut spine = arguments.iter().rev().copied().collect::<Vec<_>>();
+    while let ExpressionKind::Application { function, arguments, .. } = &storage[head].kind {
+        if spine.len() + arguments.len() > 8 {
+            return None;
+        }
+        spine.extend(arguments.iter().rev().copied());
+        head = *function;
+    }
+
+    spine.reverse();
+    Some((head, Cow::Owned(spine), *synthetic))
 }
 
 pub fn call_target(kind: &ExpressionKind) -> Option<ExpressionId> {

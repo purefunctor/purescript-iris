@@ -6,12 +6,12 @@ use std::sync::Arc;
 
 use files::FileId;
 use functional::optimize::{
-    ExpressionVisitation, for_each_expression_child, local_uses, reachable_expressions,
+    ExpressionVisitation, call, for_each_expression_child, local_uses, reachable_expressions,
 };
 use functional::tree::{
     Declaration, DeclarationKind, Expression, ExpressionId, ExpressionKind, Field, FieldIdentity,
     Global, GlobalId, InlineBody, InlineHint, InlineSummary, InstanceIdentity, Literal,
-    MethodDirective, Module, PatternKind, Storage, SynthesizedEvidence,
+    MethodDirective, Module, PatternKind, SynthesizedEvidence,
 };
 use itertools::Itertools;
 use rustc_hash::{FxHashMap, FxHashSet};
@@ -472,32 +472,6 @@ fn value_roots(declarations: &[Declaration]) -> impl Iterator<Item = ExpressionI
         DeclarationKind::Value(root) => Some(root),
         _ => None,
     })
-}
-
-pub fn call(
-    storage: &Storage,
-    id: ExpressionId,
-) -> Option<(ExpressionId, Cow<'_, [ExpressionId]>, bool)> {
-    let ExpressionKind::Application { function, arguments, synthetic } = &storage[id].kind else {
-        return None;
-    };
-
-    let mut head = *function;
-    if !matches!(storage[head].kind, ExpressionKind::Application { .. }) {
-        return Some((head, Cow::Borrowed(arguments), *synthetic));
-    }
-
-    let mut spine = arguments.iter().rev().copied().collect_vec();
-    while let ExpressionKind::Application { function, arguments, .. } = &storage[head].kind {
-        if spine.len() + arguments.len() > 8 {
-            return None;
-        }
-        spine.extend(arguments.iter().rev().copied());
-        head = *function;
-    }
-
-    spine.reverse();
-    Some((head, Cow::Owned(spine), *synthetic))
 }
 
 pub fn inline_imports<Q>(

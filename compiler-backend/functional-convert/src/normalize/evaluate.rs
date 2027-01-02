@@ -1,7 +1,7 @@
 use std::ops::ControlFlow;
 use std::sync::Arc;
 
-use functional::optimize::for_each_expression_child;
+use functional::optimize::{call, for_each_expression_child};
 use functional::tree::{
     ArrayElement, BinaryOperator, Binding, EffectExpression, ExpressionId, ExpressionKind, Field,
     FieldIdentity, Global, GlobalId, Guard, GuardedAlternative, Literal, LocalId, Origin,
@@ -9,7 +9,6 @@ use functional::tree::{
     UnaryOperator,
 };
 
-use crate::inline::call;
 use crate::normalize::apply::Spine;
 use crate::normalize::receiver::{Receiver, is_record_projection};
 use crate::normalize::{

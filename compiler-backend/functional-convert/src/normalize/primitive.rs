@@ -1,5 +1,6 @@
 use std::sync::Arc;
 
+use functional::optimize::call;
 use functional::tree::{
     BinaryOperator, Comparison, DeclarationKind, ExpressionId, ExpressionKind, Field,
     FieldIdentity, Global, GlobalId, InstanceIdentity, Literal, Origin, PatternKind, PrimitiveType,
@@ -11,7 +12,6 @@ use crate::application::{
     BINARY_FUNCTIONS, BINARY_INSTANCE_MEMBERS, EQ_INSTANCES, ORD_FUNCTIONS, ORD_INSTANCES,
     negated_comparison,
 };
-use crate::inline::call;
 use crate::known::KnownInstance;
 use crate::normalize::apply::Spine;
 use crate::normalize::{
