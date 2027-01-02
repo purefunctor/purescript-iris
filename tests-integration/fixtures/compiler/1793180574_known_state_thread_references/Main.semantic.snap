@@ -62,3 +62,7 @@ capture = \observe ->
       bind {bindST} (read counter) \before ->
         bind {bindST} (write (observe 2) counter) \after ->
           pure {applicativeST} \n -> sub {ringInt} (add {semiringInt} n before) after)
+
+remaining :: forall r.
+  Control.Monad.ST.Internal.STRef r Prim.Int -> Prim.Int -> Control.Monad.ST.Internal.ST r Prim.Int
+remaining = \counter -> compose {semigroupoidFn} (flip modify counter) (sub {ringInt})

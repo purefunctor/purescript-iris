@@ -37,6 +37,11 @@ strictEqual(pair(), 124);
 strictEqual(Main.pair(left)(Main.Cursor(i => i)(counter))(), 100);
 strictEqual(Main.triple(left)(), 330);
 
+const remaining = Main.remaining(libraryCounter)(17);
+STRef.write(5)(libraryCounter)();
+strictEqual(remaining(), 12);
+strictEqual(remaining(), 5);
+
 const calls = [];
 const captured = Main.capture(i => { calls.push(i); return i * 3; });
 deepStrictEqual(calls, [1, 2]);

@@ -64,3 +64,6 @@ capture observe = ST.run do
   before <- STRef.read counter
   after <- STRef.write (observe 2) counter
   pure (\n -> n + before - after)
+
+remaining :: forall r. STRef r Int -> Int -> ST r Int
+remaining counter = flip STRef.modify counter <<< (-)

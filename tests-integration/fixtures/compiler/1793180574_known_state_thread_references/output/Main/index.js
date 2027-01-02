@@ -1,6 +1,10 @@
 import * as $runtime from "../runtime.js";
+import "../Control.Monad.ST.Internal/index.js";
+import "../Data.Function/index.js";
+import "../Data.Ring/index.js";
 import "../Data.Semiring/index.js";
 import "../Data.Unit/index.js";
+import { modifyImpl as Control_Monad_ST_Internal_modifyImpl } from "../Control.Monad.ST.Internal/foreign.js";
 export const Cursor = ($value0) => ($value1) => ({
   tag: "Cursor",
   _1: $value0,
@@ -132,4 +136,15 @@ export function capture(observe) {
   const $value$1 = observe(2 | 0);
   const after = counter = $value$1;
   return (n) => (n + before | 0) - after | 0;
+}
+export function remaining(counter) {
+  return (composeArgument) => {
+    return Control_Monad_ST_Internal_modifyImpl((s) => {
+      const s_ = composeArgument - s | 0;
+      return {
+        state: s_,
+        value: s_
+      };
+    })(counter);
+  };
 }

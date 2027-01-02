@@ -45,6 +45,11 @@ triple ::
     Main.Cursor (r :: Control.Monad.ST.Internal.Region) ->
     Control.Monad.ST.Internal.ST (r :: Control.Monad.ST.Internal.Region) Prim.Int
 capture :: (Prim.Int -> Prim.Int) -> Prim.Int -> Prim.Int
+remaining ::
+  forall (r :: Control.Monad.ST.Internal.Region).
+    Control.Monad.ST.Internal.STRef (r :: Control.Monad.ST.Internal.Region) Prim.Int ->
+    Prim.Int ->
+    Control.Monad.ST.Internal.ST (r :: Control.Monad.ST.Internal.Region) Prim.Int
 
 Types
 Cursor :: Control.Monad.ST.Internal.Region -> Prim.Type

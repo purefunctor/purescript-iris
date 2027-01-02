@@ -56,7 +56,7 @@ source: tests-integration/src/fixtures.rs
 @export pair = \left%26:Heap right%27:Heap ->
   effect.apply
     (effect.map
-      (\left%41:Uniform right%42:Uniform -> integer.add left%41:Uniform right%42:Uniform)
+      (\left%48:Uniform right%49:Uniform -> integer.add left%48:Uniform right%49:Uniform)
       (advance left%26:Heap))
     (advance right%27:Heap)
 
@@ -79,3 +79,12 @@ source: tests-integration/src/fixtures.rs
         \after%39:Unboxed(Int) -> effect.pure (\n%40:Unboxed(Int) ->
           integer.subtract (integer.add n%40:Unboxed(Int) before%38:Unboxed(Int)) after%39:Unboxed(Int))(
   )
+
+@export remaining = \counter%41:Uniform ->
+  \composeArgument%45:Uniform ->
+    modifyImpl
+      (\s%46:Uniform ->
+        let
+          s'%47:Uniform = integer.subtract composeArgument%45:Uniform s%46:Uniform
+        in { state: s'%47:Uniform, value: s'%47:Uniform })
+      counter%41:Uniform
