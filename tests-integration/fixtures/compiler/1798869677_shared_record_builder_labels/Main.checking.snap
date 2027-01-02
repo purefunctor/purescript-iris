@@ -1,0 +1,16 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Terms
+adjust ::
+  (Prim.Int -> Prim.Int) ->
+  (Prim.Int -> Prim.Int) ->
+  (Prim.Int -> Prim.Int) ->
+  Main.Color ->
+  Main.Color
+
+Types
+Color :: Prim.Type
+
+Synonyms
+type Color = { blue :: Prim.Int, green :: Prim.Int, red :: Prim.Int }

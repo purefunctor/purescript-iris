@@ -1,0 +1,31 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+@export adjust = \decode%0:Heap transform%1:Heap encode%2:Heap color%3:Heap ->
+  build
+    ($specialized_Control_Semigroupoid_composeFlipped_0
+      ($specialized_Record_Builder_modify_1 Proxy decode%0:Heap)
+      ($specialized_Control_Semigroupoid_composeFlipped_0
+        ($specialized_Record_Builder_modify_2 Proxy decode%0:Heap)
+        ($specialized_Control_Semigroupoid_composeFlipped_0
+          ($specialized_Record_Builder_modify_3 Proxy decode%0:Heap)
+          ($specialized_Control_Semigroupoid_composeFlipped_0
+            ($specialized_Record_Builder_modify_1 Proxy transform%1:Heap)
+            ($specialized_Control_Semigroupoid_composeFlipped_0
+              ($specialized_Record_Builder_modify_2 Proxy transform%1:Heap)
+              ($specialized_Control_Semigroupoid_composeFlipped_0
+                ($specialized_Record_Builder_modify_3 Proxy transform%1:Heap)
+                ($specialized_Control_Semigroupoid_composeFlipped_0
+                  ($specialized_Record_Builder_modify_1 Proxy encode%2:Heap)
+                  ($specialized_Control_Semigroupoid_composeFlipped_0
+                    ($specialized_Record_Builder_modify_2 Proxy encode%2:Heap)
+                    ($specialized_Record_Builder_modify_3 Proxy encode%2:Heap)))))))))
+    color%3:Heap
+
+$specialized_Control_Semigroupoid_composeFlipped_0 = composeFlipped semigroupoidBuilder
+
+$specialized_Record_Builder_modify_1 = modify <trivial evidence> <trivial evidence> (symbol "red")
+
+$specialized_Record_Builder_modify_2 = modify <trivial evidence> <trivial evidence> (symbol "green")
+
+$specialized_Record_Builder_modify_3 = modify <trivial evidence> <trivial evidence> (symbol "blue")

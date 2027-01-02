@@ -27,29 +27,3 @@ withoutY = \point -> build (delete {isSymbol("y")} {trivial} {trivial} Proxy) po
 
 unknownBuilder :: Record.Builder.Builder Main.Point Main.Point -> Main.Point -> Main.Point
 unknownBuilder = \builder -> \point -> build builder point
-
-adjust :: (Prim.Int -> Prim.Int) ->
-(Prim.Int -> Prim.Int) ->
-(Prim.Int -> Prim.Int) ->
-Main.Color ->
-Main.Color
-adjust = \decode -> \transform -> \encode -> \color ->
-  build
-    (composeFlipped {semigroupoidBuilder}
-      (modify {trivial} {trivial} {isSymbol("red")} Proxy decode)
-      (composeFlipped {semigroupoidBuilder}
-        (modify {trivial} {trivial} {isSymbol("green")} Proxy decode)
-        (composeFlipped {semigroupoidBuilder}
-          (modify {trivial} {trivial} {isSymbol("blue")} Proxy decode)
-          (composeFlipped {semigroupoidBuilder}
-            (modify {trivial} {trivial} {isSymbol("red")} Proxy transform)
-            (composeFlipped {semigroupoidBuilder}
-              (modify {trivial} {trivial} {isSymbol("green")} Proxy transform)
-              (composeFlipped {semigroupoidBuilder}
-                (modify {trivial} {trivial} {isSymbol("blue")} Proxy transform)
-                (composeFlipped {semigroupoidBuilder}
-                  (modify {trivial} {trivial} {isSymbol("red")} Proxy encode)
-                  (composeFlipped {semigroupoidBuilder}
-                    (modify {trivial} {trivial} {isSymbol("green")} Proxy encode)
-                    (modify {trivial} {trivial} {isSymbol("blue")} Proxy encode)))))))))
-    color

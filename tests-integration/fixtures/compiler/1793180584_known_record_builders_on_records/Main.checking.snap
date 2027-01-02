@@ -8,17 +8,9 @@ insertedThenModified :: Main.Point -> { x :: Prim.Int, y :: Prim.Int, z :: Prim.
 mergedOnto :: Main.Point -> { x :: Prim.Int, y :: Prim.Int, z :: Prim.Int }
 withoutY :: Main.Point -> { x :: Prim.Int }
 unknownBuilder :: Record.Builder.Builder Main.Point Main.Point -> Main.Point -> Main.Point
-adjust ::
-  (Prim.Int -> Prim.Int) ->
-  (Prim.Int -> Prim.Int) ->
-  (Prim.Int -> Prim.Int) ->
-  Main.Color ->
-  Main.Color
 
 Types
 Point :: Prim.Type
-Color :: Prim.Type
 
 Synonyms
 type Point = { x :: Prim.Int, y :: Prim.Int }
-type Color = { blue :: Prim.Int, green :: Prim.Int, red :: Prim.Int }
