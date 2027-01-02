@@ -29,6 +29,9 @@ many = composeFlipped {semigroupoidFn} (identity {categoryFn}) (Packet "many")
 delayed :: (Prim.Int -> Prim.String) -> (Prim.Int -> Prim.Array Prim.Int) -> Prim.Int -> Main.Packet
 delayed = \label -> \values -> compose {semigroupoidFn} (Packet (label 1)) values
 
+ordered :: (Prim.Int -> Prim.Int) -> Main.Packet
+ordered = \read -> (\n -> Packet "pair" [n, read 1]) (read 2)
+
 reversed :: (Prim.Int -> Prim.Int) -> Main.Packet
 reversed = \read -> (\n -> Packet "pair" [read 1, n]) (read 2)
 

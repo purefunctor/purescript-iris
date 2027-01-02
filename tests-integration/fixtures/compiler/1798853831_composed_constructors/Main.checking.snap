@@ -8,6 +8,7 @@ encode :: forall a. Main.Payload a => a -> Main.Packet
 single :: (Prim.Int -> Prim.Int) -> Main.Packet
 many :: Prim.Array Prim.Int -> Main.Packet
 delayed :: (Prim.Int -> Prim.String) -> (Prim.Int -> Prim.Array Prim.Int) -> Prim.Int -> Main.Packet
+ordered :: (Prim.Int -> Prim.Int) -> Main.Packet
 reversed :: (Prim.Int -> Prim.Int) -> Main.Packet
 shared :: (Prim.Int -> Prim.Int) -> Main.Packet
 Chain :: (Prim.Int -> Main.Chain) -> Prim.Int -> Main.Chain
