@@ -38,3 +38,29 @@ source: tests-integration/src/fixtures.rs
     (effect.bind (effect.uncurried.call thawImpl(input%18:Heap))
       \array%19:Uniform -> effect.bind (effect.uncurried.call pushImpl(19, array%19:Uniform))
         \$int%20:Unboxed(Int) -> effect.pure array%19:Uniform)
+
+@export snapshots = \input%21:Heap ->
+  uncurried.call effect.bind (effect.uncurried.call thawImpl(input%21:Heap))
+    \source%22:Uniform -> effect.bind (effect.uncurried.call cloneImpl(source%22:Uniform))
+      \target%23:Uniform -> effect.bind (effect.uncurried.call pushImpl(7, source%22:Uniform))
+        \$int%24:Unboxed(Int) -> effect.bind (effect.uncurried.call freezeImpl(source%22:Uniform))
+          \frozen%25:Heap -> effect.bind (effect.uncurried.call pushImpl(11, source%22:Uniform))
+            \$int%26:Unboxed(Int) -> effect.bind (effect.uncurried.call pushImpl(13,
+              target%23:Uniform))
+              \$int%27:Unboxed(Int) -> effect.bind (effect.uncurried.call lengthImpl(
+                source%22:Uniform))
+                \size%28:Unboxed(Int) -> effect.bind (effect.uncurried.call unsafeFreezeImpl(
+                  target%23:Uniform))
+                  \cloned%29:Heap -> effect.pure {
+                    frozen: frozen%25:Heap,
+                    cloned: cloned%29:Heap,
+                    size: size%28:Unboxed(Int)
+                  }()
+
+@export views = \n%33:Unboxed(Int) ->
+  uncurried.call effect.bind new
+    \object%30:Uniform -> effect.bind (unsafeFreeze object%30:Uniform)
+      \live%31:Uniform -> effect.bind (_copyST object%30:Uniform)
+        \frozen%32:Uniform -> effect.bind (poke "n" n%33:Unboxed(Int) object%30:Uniform)
+          \$sTObject%34:Uniform -> effect.pure { live: live%31:Uniform, frozen: frozen%32:Uniform }(
+  )

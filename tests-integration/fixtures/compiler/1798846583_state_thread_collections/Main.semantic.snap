@@ -35,3 +35,25 @@ copy = \input ->
   run
     (bind {bindST} (thaw input) \array ->
       bind {bindST} (push 19 array) \_ -> pure {applicativeST} array)
+
+snapshots :: Prim.Array Prim.Int ->
+{ cloned :: Prim.Array Prim.Int, frozen :: Prim.Array Prim.Int, size :: Prim.Int }
+snapshots = \input ->
+  run
+    (bind {bindST} (thaw input) \source ->
+      bind {bindST} (clone source) \target ->
+        bind {bindST} (push 7 source) \_ ->
+          bind {bindST} (freeze source) \frozen ->
+            bind {bindST} (push 11 source) \_ ->
+              bind {bindST} (push 13 target) \_ ->
+                bind {bindST} (length source) \size ->
+                  bind {bindST} (unsafeFreeze target) \cloned ->
+                    pure {applicativeST} { frozen, cloned, size })
+
+views :: Prim.Int -> { frozen :: Foreign.Object.Object Prim.Int, live :: Foreign.Object.Object Prim.Int }
+views = \n ->
+  run
+    (bind {bindST} new \object ->
+      bind {bindST} (unsafeFreeze object) \live ->
+        bind {bindST} (freezeST object) \frozen ->
+          bind {bindST} (poke "n" n object) \_ -> pure {applicativeST} { live, frozen })

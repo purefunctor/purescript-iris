@@ -7,5 +7,10 @@ build :: (Prim.Int -> Prim.Int) -> Foreign.Object.Object Prim.Int
 reuse :: Prim.Int -> { left :: Prim.Array Prim.Int, right :: Prim.Array Prim.Int }
 append :: (Prim.Int -> Prim.Int) -> Prim.Array Prim.Int -> Prim.Array Prim.Int
 copy :: Prim.Array Prim.Int -> Prim.Array Prim.Int
+snapshots ::
+  Prim.Array Prim.Int ->
+  { cloned :: Prim.Array Prim.Int, frozen :: Prim.Array Prim.Int, size :: Prim.Int }
+views ::
+  Prim.Int -> { frozen :: Foreign.Object.Object Prim.Int, live :: Foreign.Object.Object Prim.Int }
 
 Types

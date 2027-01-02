@@ -2,7 +2,9 @@ import * as Control_Monad_ST_Internal from "../Control.Monad.ST.Internal/index.j
 import "../Data.Array.ST/index.js";
 import "../Foreign.Object/index.js";
 import "../Foreign.Object.ST/index.js";
-import { thawImpl as Data_Array_ST_thawImpl } from "../Data.Array.ST/foreign.js";
+import * as Foreign_Object_ST_Unsafe from "../Foreign.Object.ST.Unsafe/index.js";
+import { cloneImpl as Data_Array_ST_cloneImpl, freezeImpl as Data_Array_ST_freezeImpl, lengthImpl as Data_Array_ST_lengthImpl, thawImpl as Data_Array_ST_thawImpl } from "../Data.Array.ST/foreign.js";
+import { _copyST as Foreign_Object__copyST } from "../Foreign.Object/foreign.js";
 export function empty($unit) {
   return {};
 }
@@ -47,4 +49,31 @@ export function copy(input) {
   const array = Data_Array_ST_thawImpl(input);
   array.push(19 | 0);
   return array;
+}
+export function snapshots(input) {
+  const source = Data_Array_ST_thawImpl(input);
+  const target = Data_Array_ST_cloneImpl(source);
+  source.push(7 | 0);
+  const frozen = Data_Array_ST_freezeImpl(source);
+  source.push(11 | 0);
+  target.push(13 | 0);
+  const size = Data_Array_ST_lengthImpl(source);
+  const cloned = target;
+  return {
+    frozen,
+    cloned,
+    size
+  };
+}
+export function views(n) {
+  const object = {};
+  const $action = Foreign_Object_ST_Unsafe.unsafeFreeze(object);
+  const live = $action();
+  const $action$1 = Foreign_Object__copyST(object);
+  const frozen = $action$1();
+  object["n"] = n;
+  return {
+    live,
+    frozen
+  };
 }
