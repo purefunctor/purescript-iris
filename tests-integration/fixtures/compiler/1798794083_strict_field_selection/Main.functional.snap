@@ -5,24 +5,24 @@ source: tests-integration/src/fixtures.rs
 
 @export first = \read%2:Heap ->
   let
-    a%39:Uniform = read%2:Heap 5
+    a%45:Uniform = read%2:Heap 5
   in let
-    field%40:Uniform = read%2:Heap 9
-  in a%39:Uniform
+    field%46:Uniform = read%2:Heap 9
+  in a%45:Uniform
 
 @export partial = \read%6:Heap ->
   let
-    a%36:Unboxed(Int) = read%6:Heap 1
+    a%42:Unboxed(Int) = read%6:Heap 1
   in let
-    field%37:Uniform = read%6:Heap 6
-  in \b%38:Unboxed(Int) -> integer.add a%36:Unboxed(Int) b%38:Unboxed(Int)
+    field%43:Uniform = read%6:Heap 6
+  in \b%44:Unboxed(Int) -> integer.add a%42:Unboxed(Int) b%44:Unboxed(Int)
 
 @export combine = \read%10:Heap ->
   let
-    left%34:Uniform = read%10:Heap 2
+    left%40:Uniform = read%10:Heap 2
   in let
-    right%35:Uniform = read%10:Heap 8
-  in integer.add (integer.subtract right%35:Uniform left%34:Uniform) right%35:Uniform
+    right%41:Uniform = read%10:Heap 8
+  in integer.add (integer.subtract right%41:Uniform left%40:Uniform) right%41:Uniform
 
 @export select = \read%12:Heap -> { value: read%12:Heap 7, config: { limit: 4 } }
 
@@ -50,17 +50,37 @@ source: tests-integration/src/fixtures.rs
 
 @export relayed = \row%23:Heap ->
   let
-    field%31:Uniform = row%23:Heap.bias
+    field%37:Uniform = row%23:Heap.bias
   in let
-    result%32:Uniform = row%23:Heap.run
-  in result%32:Uniform 7
+    result%38:Uniform = row%23:Heap.run
+  in result%38:Uniform 7
 
 @export aliased = \row%26:Heap ->
   let
-    result%30:Uniform = row%26:Heap.run
-  in result%30:Uniform 7
+    result%36:Uniform = row%26:Heap.run
+  in result%36:Uniform 7
 
 @export direct = \row%28:Heap ->
   let
-    field%29:Uniform = row%28:Heap.bias
+    field%35:Uniform = row%28:Heap.bias
   in row%28:Heap.run 7
+
+@export constructor Found/1
+
+@export constructor Missing/0
+
+@export choose = \read%31:Heap ->
+  let
+    source%32:Heap = { result: Found (read%31:Heap 3) }
+  in let
+    checked%29:Heap = { source: source%32:Heap, audit: read%31:Heap 5 }
+  in case checked%29:Heap.source.result of
+    result%30:Heap@(Found _) ->
+      result%30:Heap
+    Missing ->
+      Found (read%31:Heap 7)
+
+@export share = \read%34:Heap ->
+  let
+    result%33:Heap = Found (read%34:Heap 9)
+  in { first: result%33:Heap, second: result%33:Heap }

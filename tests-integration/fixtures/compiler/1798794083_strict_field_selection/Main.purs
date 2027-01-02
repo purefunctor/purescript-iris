@@ -50,3 +50,19 @@ aliased row = (let Tuple target _ = Tuple row 0 in let f = target.run in f) 7
 
 direct :: { run :: Int -> Int, bias :: Int } -> Int
 direct row = let Tuple target _ = Tuple row row.bias in target.run 7
+
+data Result = Found Int | Missing
+
+choose :: (Int -> Int) -> Result
+choose read =
+  let
+    source = { result: Found (read 3) }
+    checked = { source, audit: read 5 }
+  in case checked.source.result of
+    result@(Found _) -> result
+    Missing -> Found (read 7)
+
+share :: (Int -> Int) -> { first :: Result, second :: Result }
+share read =
+  let result = Found (read 9)
+  in { first: result, second: result }

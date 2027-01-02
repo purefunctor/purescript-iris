@@ -1,4 +1,10 @@
+import * as $runtime from "../runtime.js";
 import "../Data.Tuple/index.js";
+export const Found = ($value0) => ({
+  tag: "Found",
+  _1: $value0
+});
+export const Missing = "Missing";
 export function view(input) {
   return input.value;
 }
@@ -62,4 +68,36 @@ export function aliased(row) {
 export function direct(row) {
   const field = row.bias;
   return row.run(7 | 0);
+}
+export function choose(read) {
+  const source = { result: {
+    tag: "Found",
+    _1: read(3 | 0)
+  } };
+  const checked = {
+    source,
+    audit: read(5 | 0)
+  };
+  const $scrutinee = checked.source.result;
+  if ($scrutinee.tag === "Found") {
+    const result = $scrutinee;
+    return result;
+  }
+  if ($scrutinee === "Missing") {
+    return {
+      tag: "Found",
+      _1: read(7 | 0)
+    };
+  }
+  throw $runtime.patternFailure();
+}
+export function share(read) {
+  const result = {
+    tag: "Found",
+    _1: read(9 | 0)
+  };
+  return {
+    first: result,
+    second: result
+  };
 }
