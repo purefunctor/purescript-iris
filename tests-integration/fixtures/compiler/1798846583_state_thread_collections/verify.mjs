@@ -1,8 +1,9 @@
 import { deepStrictEqual, notStrictEqual, strictEqual, throws } from "node:assert/strict";
-import { append, build, copy, deferred, empty, reuse, snapshots, views } from "./output/Main/index.js";
+import { append, build, copy, deferred, empty, prepend, reuse, snapshots, views } from "./output/Main/index.js";
 
 notStrictEqual(empty(), empty());
 deepStrictEqual(build(x => x * 2), { first: 6, last: 2 });
+deepStrictEqual(prepend(42), [12, 42, 2]);
 deepStrictEqual(reuse(4), { left: [4, 9], right: [4] });
 deepStrictEqual(views(5), { live: { n: 5 }, frozen: {} });
 

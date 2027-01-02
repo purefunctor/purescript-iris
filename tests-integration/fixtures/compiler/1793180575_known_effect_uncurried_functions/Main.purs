@@ -2,6 +2,7 @@ module Main where
 
 import Prelude
 
+import Data.Int.Bits (complement)
 import Effect (Effect)
 import Effect.Ref (Ref)
 import Effect.Ref as Ref
@@ -28,3 +29,9 @@ logTwice :: EffectFn1 String Unit -> String -> Effect Unit
 logTwice log message = do
   runEffectFn1 log message
   runEffectFn1 log (message <> "!")
+
+addTo :: Ref Int -> Int -> Effect Int
+addTo reference = runEffectFn2 addToReference reference
+
+inverted :: Ref Int -> (Int -> Int) -> Effect Int
+inverted reference amount = complement <$> addTo reference (amount 3)

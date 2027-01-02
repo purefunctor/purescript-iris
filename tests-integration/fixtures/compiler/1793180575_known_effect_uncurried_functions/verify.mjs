@@ -46,3 +46,13 @@ const logTwice = Main.logTwice((message) => {
 deepStrictEqual(messages, []);
 logTwice();
 deepStrictEqual(messages, ["hello", "hello!"]);
+
+const inverted = Main.inverted(reference)(n => {
+  amounts.push(n);
+  return n;
+});
+deepStrictEqual(amounts, [1, 3]);
+strictEqual(Effect_Ref.read(reference)(), 24);
+strictEqual(inverted(), ~27);
+strictEqual(inverted(), ~30);
+deepStrictEqual(amounts, [1, 3]);

@@ -3,6 +3,7 @@ module Main where
 import Prelude
 
 import Control.Monad.ST as ST
+import Data.Array (length)
 import Data.Array.ST as Array
 import Foreign.Object as Object
 import Foreign.Object.ST as Mutable
@@ -67,3 +68,11 @@ deferred :: forall h. (Int -> Array Int) -> ST.ST h (Array Int)
 deferred read = do
   target <- Array.thaw (read 1)
   Array.freeze target
+
+prepend :: Int -> Array Int
+prepend n = ST.run do
+  array <- Array.unsafeThaw [ n ]
+  _ <- Array.unshift 12 array
+  size <- length <$> Array.unsafeFreeze array
+  _ <- Array.push size array
+  Array.unsafeFreeze array

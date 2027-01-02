@@ -60,3 +60,11 @@ views = \n ->
 
 deferred :: forall h. (Prim.Int -> Prim.Array Prim.Int) -> Control.Monad.ST.Internal.ST h (Prim.Array Prim.Int)
 deferred = \read -> bind {bindST} (thaw (read 1)) \target -> freeze target
+
+prepend :: Prim.Int -> Prim.Array Prim.Int
+prepend = \n ->
+  run
+    (bind {bindST} (unsafeThaw [n]) \array ->
+      bind {bindST} (unshift 12 array) \_ ->
+        bind {bindST} (map {functorST} length (unsafeFreeze array)) \size ->
+          bind {bindST} (push size array) \_ -> unsafeFreeze array)

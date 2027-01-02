@@ -3,9 +3,9 @@ source: tests-integration/src/fixtures.rs
 ---
 @export addToReference = uncurried \reference%0:Uniform, amount%1:Unboxed(Int) ->
   uncurried.call effect.bind (reference.read reference%0:Uniform)
-    \section56%2:Unboxed(Int) -> reference.write
+    \section61%2:Unboxed(Int) -> reference.write
       reference%0:Uniform
-      (integer.add section56%2:Unboxed(Int) amount%1:Unboxed(Int))()
+      (integer.add section61%2:Unboxed(Int) amount%1:Unboxed(Int))()
 
 @export add = runEffectFn2 addToReference
 
@@ -23,3 +23,8 @@ source: tests-integration/src/fixtures.rs
 @export logTwice = \log%10:Uniform message%11:Heap ->
   effect.bind (effect.uncurried.call log%10:Uniform(message%11:Heap))
     \$unit%12:Uniform -> effect.uncurried.call log%10:Uniform((string.append message%11:Heap "!"))
+
+@export addTo = \reference%13:Uniform -> runEffectFn2 addToReference reference%13:Uniform
+
+@export inverted = \reference%14:Uniform amount%15:Heap ->
+  effect.map complement (addTo reference%14:Uniform (amount%15:Heap 3))
