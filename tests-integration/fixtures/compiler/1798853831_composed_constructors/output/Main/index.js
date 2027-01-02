@@ -15,12 +15,26 @@ function payload(dictionary) {
   return dictionary.payload;
 }
 function encode(payloadADict) {
-  const composeOuter = Packet("single");
   const composeInner = payload(payloadADict);
-  return (composeArgument) => composeOuter(composeInner(composeArgument));
+  return (composeArgument) => ({
+    tag: "Packet",
+    _1: "single",
+    _2: composeInner(composeArgument)
+  });
 }
 export function single(read) {
-  return encode(payloadInt)(read(4 | 0));
+  return {
+    tag: "Packet",
+    _1: "single",
+    _2: [read(4 | 0)]
+  };
+}
+export function many(composeArgument) {
+  return {
+    tag: "Packet",
+    _1: "many",
+    _2: composeArgument
+  };
 }
 export function delayed(label) {
   return (values) => {
@@ -59,7 +73,3 @@ export function loop(n) {
 }
 const categoryFunctionDictIdentity = /* @__PURE__ */ Control_Category.identity(Control_Category.categoryFn);
 export const payloadInt = { payload: /* @__PURE__ */ Control_Applicative.pure(Control_Applicative.applicativeArray) };
-export const many = /* @__PURE__ */ (() => {
-  const composeOuter = /* @__PURE__ */ Packet("many");
-  return (composeArgument) => composeOuter(composeArgument);
-})();

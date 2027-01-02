@@ -1382,17 +1382,31 @@ where
             [(&mut outer, "composeOuter"), (&mut inner, "composeInner")]
         };
         for (function, name) in functions {
-            if stabilize_functions && !self.expression_is_stable(*function) {
-                let parameter = self.fresh_parameter(name.into(), Representation::Heap)?;
-                let expression = *function;
-                *function = self.expression(ExpressionKind::Local { parameter: parameter.clone() });
-                bindings.push(Binding {
-                    parameter,
-                    expression,
-                    source_order: bindings.len(),
-                    origin: None,
-                });
+            if !stabilize_functions || self.expression_is_stable(*function) {
+                continue;
             }
+
+            let literal = |&id: &ExpressionId| {
+                matches!(self.storage[id].kind, ExpressionKind::Literal { .. })
+            };
+            if let Some((head, prefix, _)) = call(&self.storage, *function)
+                && let ExpressionKind::Constructor { global } = &self.storage[head].kind
+                && let GlobalId::Term(file, term) = global.id
+                && prefix.iter().all(literal)
+                && prefix.len() + 1 == self.constructor_arity(file, term)?
+            {
+                continue;
+            }
+
+            let parameter = self.fresh_parameter(name.into(), Representation::Heap)?;
+            let expression = *function;
+            *function = self.expression(ExpressionKind::Local { parameter: parameter.clone() });
+            bindings.push(Binding {
+                parameter,
+                expression,
+                source_order: bindings.len(),
+                origin: None,
+            });
         }
 
         let (argument, parameter) = if let Some(argument) = argument {
