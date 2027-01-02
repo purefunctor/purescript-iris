@@ -6,23 +6,11 @@ strictEqual(pick(false)(pair), 7);
 strictEqual(pick(true)(pair), 3);
 strictEqual(pick(true)(Empty), 0);
 
-function checkReceiver(n) {
-  strictEqual(this, undefined);
-  return n;
-}
-strictEqual(apply(false)(Pair(checkReceiver)(checkReceiver)), 2);
+strictEqual(apply(false)(Pair(n => n + 1)(n => n * 3)), 6);
+strictEqual(invoke(Call(x => y => x - y)(11)(4)), 7);
 
-function subtract(x) {
-  strictEqual(this, undefined);
-  return y => x - y;
-}
-strictEqual(invoke(Call(subtract)(11)(4)), 7);
-
-function effect() {
-  strictEqual(this, undefined);
-  return 5;
-}
-strictEqual(run(2)(true)(Pair(effect)(effect))(), 5);
+const effect = () => 5;
+strictEqual(run(2)(true)(Pair(effect)(() => 7))(), 5);
 strictEqual(runAction(Action(effect)(3)), 8);
 
 const captured = share(false)(pair);

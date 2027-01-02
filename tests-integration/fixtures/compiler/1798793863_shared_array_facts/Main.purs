@@ -3,7 +3,7 @@ module Main where
 import Prelude
 
 import Data.Array (index, length)
-import Data.Maybe (Maybe(..))
+import Data.Maybe (Maybe(..), maybe)
 
 sample :: (Int -> Int) -> { values :: Array Int, score :: Int }
 sample read =
@@ -40,3 +40,11 @@ selected = index outer 1
 
 size :: Maybe Int
 size = map length (index outer 1)
+
+lookupCallback :: { run :: Int -> Int } -> Int
+lookupCallback row = (\run -> maybe 0 (\f -> f 7) (index [ run ] 0)) row.run
+
+sharedCallback :: (Int -> Int) -> { run :: Int -> Int } -> Int
+sharedCallback other row = row.run # \run ->
+  let callbacks = [ other, run ]
+  in maybe 0 (\f -> f 9) (index callbacks 1)

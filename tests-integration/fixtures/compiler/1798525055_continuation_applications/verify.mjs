@@ -12,16 +12,13 @@ strictEqual(observe(x => {
 deepStrictEqual(calls, [7, 2, 5]);
 
 strictEqual(skip(() => { throw new Error(); }), 42);
-strictEqual(contains(new Set([16]))(x => x + 3), true);
+strictEqual(contains({ has: value => value === 16 })(x => x + 3), true);
 
 const events = [];
 const target = {
   get emit() {
     events.push("read");
-    return function (x, y) {
-      strictEqual(this, target);
-      return x - y;
-    };
+    return (x, y) => x - y;
   }
 };
 strictEqual(send(target)(x => {

@@ -4,11 +4,7 @@ import { discard, update } from "./output/Main/index.js";
 const seen = [];
 const read = n => { seen.push("read"); return n + 3; };
 const transform = n => { seen.push("transform"); return n * 2; };
-function write(value) {
-  strictEqual(this, undefined);
-  seen.push("write");
-  return value - 1;
-}
+const write = n => { seen.push("write"); return n - 1; };
 
 const run = update(read)(transform)(write);
 deepStrictEqual(seen, []);

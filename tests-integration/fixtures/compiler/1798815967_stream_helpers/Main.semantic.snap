@@ -13,3 +13,44 @@ doubleStep :: { step :: Prim.Int -> Prim.Int } -> Prim.Int -> Prim.Int
 doubleStep = \input -> \limit ->
   count \i done yield ->
     if greaterThanOrEq {ordInt} i limit then done unit else yield (twice input.step i)
+
+shared :: (Prim.Int -> Prim.Boolean) -> Prim.Int -> Prim.Int
+shared = \test -> \limit ->
+  countWhile { test } \i done yield ->
+    if greaterThanOrEq {ordInt} i limit then done unit else yield (add {semiringInt} i 1)
+
+fresh :: (Prim.Int -> Prim.Boolean) -> Prim.Int -> Prim.Int
+fresh = \test -> \limit ->
+  count \i done yield ->
+    let
+      ops :: { limit :: Prim.Int, test :: Prim.Int -> Prim.Boolean }
+      ops = { test, limit }
+    in
+      if conj {heytingAlgebraBoolean} (lessThan {ordInt} i limit) (ops.test i) then
+        yield (add {semiringInt} i 1)
+      else
+        done unit
+
+guarded :: (Prim.Int -> Prim.Boolean) -> Prim.Int -> Prim.Int
+guarded = \test -> \limit ->
+  count \i done yield ->
+    case { test } of
+      ops
+        | lessThan {ordInt} i limit ->
+          if ops.test i then yield (add {semiringInt} i 1) else done unit
+      _ -> done unit
+
+fast :: Stream.Steps -> Prim.Int -> Prim.Int
+fast = \ops -> \limit ->
+  countWith true ops \i done yield ->
+    if greaterThanOrEq {ordInt} i limit then done unit else yield i
+
+slow :: Stream.Steps -> Prim.Int -> Prim.Int
+slow = \ops -> \limit ->
+  countWith false ops \i done yield ->
+    if greaterThanOrEq {ordInt} i limit then done unit else yield i
+
+matched :: Stream.Steps -> Prim.Int -> Prim.Int
+matched = \ops -> \limit ->
+  countCase true ops \i done yield ->
+    if greaterThanOrEq {ordInt} i limit then done unit else yield i

@@ -4,8 +4,7 @@ export function direct(x) {
   return Methods.inspect(x);
 }
 export function detached(x) {
-  const inspect = Methods.inspect;
-  return inspect(x);
+  return Methods.inspect(x);
 }
 export function increment(x) {
   return x + (1 | 0) | 0;
@@ -14,13 +13,12 @@ export function hidden(x) {
   return Methods.hiddenAlias(x);
 }
 export function external(x) {
-  return Methods.externalAlias(x);
+  return Other.inspect(x);
 }
 export function ordinary(x) {
-  return Methods.ordinaryAlias(x);
+  return Other.inspect(x);
 }
 export function caseArgument(x) {
-  const inspect = Methods.inspect;
   let $result;
   $case: {
     if (x === (0 | 0)) {
@@ -30,7 +28,7 @@ export function caseArgument(x) {
     $result = x + (2 | 0) | 0;
     break $case;
   }
-  return inspect($result);
+  return Methods.inspect($result);
 }
 export function step(n) {
   return /* @__PURE__ */ Math.imul(n, 3 | 0);
@@ -42,19 +40,16 @@ export function imported(n) {
   return n + (2 | 0) | 0;
 }
 export function foreignStep(n) {
-  return Methods.withOps({ step: Other.inspect })(n);
+  return Other.inspect(n) + (1 | 0) | 0;
 }
 export function selected(n) {
-  const inspect = Other.inspect;
-  return inspect(n);
+  return Other.inspect(n);
 }
 export function passed(n) {
-  const inspect = Other.inspect;
-  return inspect(n);
+  return Other.inspect(n);
 }
 export function passedImport(n) {
-  const inspect = Methods.inspect;
-  return inspect(n);
+  return Methods.inspect(n);
 }
 export function selectedFrom(record) {
   return (n) => {

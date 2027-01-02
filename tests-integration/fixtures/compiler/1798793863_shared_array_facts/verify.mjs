@@ -1,5 +1,7 @@
 import { deepStrictEqual, strictEqual, throws } from "node:assert/strict";
-import { choose, inner, lookupShared, miss, sample, selected, size } from "./output/Main/index.js";
+import {
+  choose, inner, lookupCallback, lookupShared, miss, sample, selected, sharedCallback, size
+} from "./output/Main/index.js";
 
 const seen = [];
 const read = i => {
@@ -26,3 +28,7 @@ throws(() => miss(i => {
 }), /before miss/);
 strictEqual(selected._1, inner);
 deepStrictEqual(size, { tag: "Just", _1: 3 });
+
+const row = { run: value => value + 1 };
+strictEqual(lookupCallback(row), 8);
+strictEqual(sharedCallback(read)(row), 10);

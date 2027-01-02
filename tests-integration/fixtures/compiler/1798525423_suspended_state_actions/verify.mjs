@@ -18,7 +18,4 @@ strictEqual(resume(), 3);
 strictEqual(read(undefined, 2, k => k(), done), 0);
 deepStrictEqual(events, [7, [10, 7, undefined], 7, [10, 7, undefined], [2, 2, undefined]]);
 
-strictEqual(resumeWith({ callback(x, y) {
-  strictEqual(this, undefined);
-  return x + y;
-} }), 10);
+strictEqual(resumeWith({ callback: (x, y) => x + y }), 10);

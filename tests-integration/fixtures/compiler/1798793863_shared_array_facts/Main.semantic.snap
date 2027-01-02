@@ -49,3 +49,15 @@ selected = index outer 1
 
 size :: Data.Maybe.Maybe Prim.Int
 size = map {functorMaybe} length (index outer 1)
+
+lookupCallback :: { run :: Prim.Int -> Prim.Int } -> Prim.Int
+lookupCallback = \row -> (\run -> maybe 0 (\f -> f 7) (index [run] 0)) row.run
+
+sharedCallback :: (Prim.Int -> Prim.Int) -> { run :: Prim.Int -> Prim.Int } -> Prim.Int
+sharedCallback = \other -> \row ->
+  applyFlipped row.run \run ->
+    let
+      callbacks :: Prim.Array (Prim.Int -> Prim.Int)
+      callbacks = [other, run]
+    in
+      maybe 0 (\f -> f 9) (index callbacks 1)
