@@ -1,5 +1,4 @@
 import "../Data.Functor/index.js";
-import * as Data_Int_Bits from "../Data.Int.Bits/index.js";
 import * as Data_Unit from "../Data.Unit/index.js";
 import "../Effect/index.js";
 import * as Effect_Uncurried from "../Effect.Uncurried/index.js";
@@ -44,10 +43,10 @@ export function addTo(reference) {
 }
 export function inverted(reference) {
   return (amount) => {
-    const $function = Data_Int_Bits.complement;
     const $argument = amount(3 | 0);
     return () => {
-      return $function(addToReference(reference, $argument));
+      const mapValue = addToReference(reference, $argument);
+      return ~mapValue;
     };
   };
 }
