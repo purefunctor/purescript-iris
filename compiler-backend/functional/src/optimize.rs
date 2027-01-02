@@ -537,7 +537,7 @@ fn should_inline_binding(
     is_abstraction(storage, binding.expression) || !binding_is_captured(storage, scope, parameter)
 }
 
-fn is_abstraction(storage: &Storage, expression: ExpressionId) -> bool {
+pub fn is_abstraction(storage: &Storage, expression: ExpressionId) -> bool {
     matches!(
         storage[expression].kind,
         ExpressionKind::Abstraction { .. } | ExpressionKind::UncurriedAbstraction { .. }

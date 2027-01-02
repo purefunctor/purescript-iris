@@ -257,7 +257,7 @@ where
         &mut declarations,
         &directives.local,
         &foreign_references,
-        closures,
+        &closures,
     );
 
     let resolved = context.queries.resolved(context.file_id)?;

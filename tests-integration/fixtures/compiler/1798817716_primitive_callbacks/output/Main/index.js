@@ -128,11 +128,6 @@ export function total(read) {
     read(3 | 0)
   ]);
 }
-function heytingAlgebraBooleanDictConj(left) {
-  return (right) => {
-    return left && right;
-  };
-}
 export const ascending = [
   true,
   false,

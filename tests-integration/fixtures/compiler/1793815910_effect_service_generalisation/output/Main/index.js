@@ -15,9 +15,6 @@ export function multiple(hasBundleHttpConsoleServicesDict) {
 export function delayed(hasConsoleServicesDict) {
   return lookup(hasConsoleServicesDict);
 }
-function $symbol(name) {
-  return { reflectSymbol: ($argument) => name };
-}
 export const inferredValue = Iris_Effect_Environment_insertKey("Services.Console")(37 | 0)(Iris_Effect_Environment.none)["Services.Console"];
 export const multipleValue = (() => {
   const environment = Iris_Effect_Environment_insertKey("Services.Console")(19 | 0)(Iris_Effect_Environment_insertKey("Services.Http")(23 | 0)(Iris_Effect_Environment.none));

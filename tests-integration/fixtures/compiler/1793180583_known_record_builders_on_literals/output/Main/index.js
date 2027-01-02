@@ -31,9 +31,6 @@ export function ordered(f) {
     y
   };
 }
-function $symbol(name) {
-  return { reflectSymbol: ($argument) => name };
-}
 export const composedBackwards = {
   x: 1 | 0,
   y: 40 | 0

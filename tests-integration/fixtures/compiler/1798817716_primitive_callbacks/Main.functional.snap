@@ -94,6 +94,3 @@ source: tests-integration/src/fixtures.rs
 @export multiply = foldlArray
   (\left%29:Uniform right%30:Uniform -> integer.multiply left%29:Uniform right%30:Uniform)
   1
-
-heytingAlgebraBooleanDictConj = \left%27:Uniform right%28:Uniform ->
-  boolean.and left%27:Uniform right%28:Uniform

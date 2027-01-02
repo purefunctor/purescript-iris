@@ -37,6 +37,3 @@ export function unknownBuilder(builder) {
     return builder(Record_Builder_copyRecord(point));
   };
 }
-function $symbol(name) {
-  return { reflectSymbol: ($argument) => name };
-}

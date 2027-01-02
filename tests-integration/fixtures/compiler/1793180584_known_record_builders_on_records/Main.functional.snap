@@ -31,5 +31,3 @@ source: tests-integration/src/fixtures.rs
   in unsafeDelete "y" r2%12:Heap
 
 @export unknownBuilder = \builder%9:Heap point%10:Heap -> builder%9:Heap (copyRecord point%10:Heap)
-
-$symbol = \name%11:Heap -> { reflectSymbol: \_ -> name%11:Heap }

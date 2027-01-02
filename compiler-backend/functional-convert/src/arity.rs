@@ -1,6 +1,6 @@
 use std::sync::Arc;
 
-use functional::optimize::{call, for_each_expression_child, local_uses};
+use functional::optimize::{call, for_each_expression_child, is_abstraction, local_uses};
 use functional::tree::{
     Declaration, DeclarationKind, ExpressionKind, Global, GlobalId, InlineHint, PatternKind,
     Storage,
@@ -12,32 +12,39 @@ pub fn optimize(
     declarations: &mut Vec<Declaration>,
     directives: &FxHashMap<GlobalId, InlineHint>,
     foreign_references: &FxHashSet<GlobalId>,
-    mut unused_closures: FxHashMap<GlobalId, usize>,
+    closures: &FxHashMap<GlobalId, usize>,
 ) {
     let mut functions = FxHashMap::default();
     let mut aliases = FxHashMap::default();
+    let mut helpers = FxHashMap::default();
     let mut pending = Vec::new();
 
     for declaration in declarations.iter() {
         let DeclarationKind::Value(root) = declaration.kind else { continue };
-        pending.push(root);
-
         let id = declaration.global.id;
         if declaration.exported
             || declaration.recursive_group.is_some()
             || matches!(directives.get(&id), Some(InlineHint::Explicit(_)))
         {
+            pending.push(root);
             continue;
         }
 
-        if matches!(id, GlobalId::Generated(..))
-            && let ExpressionKind::Global { global } = &storage[root].kind
-            && foreign_references.contains(&global.id)
-        {
-            aliases.insert(id, Global::clone(global));
-            continue;
+        if matches!(id, GlobalId::Generated(..)) {
+            if let ExpressionKind::Global { global } = &storage[root].kind
+                && foreign_references.contains(&global.id)
+            {
+                aliases.insert(id, Global::clone(global));
+                continue;
+            }
+
+            if closures.contains_key(&id) || is_abstraction(storage, root) {
+                helpers.insert(id, root);
+                continue;
+            }
         }
 
+        pending.push(root);
         if !matches!(id, GlobalId::Term(..)) {
             continue;
         }
@@ -61,7 +68,7 @@ pub fn optimize(
         }
     }
 
-    if functions.is_empty() && aliases.is_empty() && unused_closures.is_empty() {
+    if functions.is_empty() && aliases.is_empty() && helpers.is_empty() {
         return;
     }
 
@@ -101,14 +108,16 @@ pub fn optimize(
                 continue;
             }
             functions.remove(&global.id);
-            unused_closures.remove(&global.id);
+            if let Some(root) = helpers.remove(&global.id) {
+                pending.push(root);
+            }
         }
         for_each_expression_child(kind, |child| pending.push(child));
     }
 
     declarations.retain(|declaration| {
         let id = declaration.global.id;
-        if aliases.contains_key(&id) || unused_closures.contains_key(&id) {
+        if aliases.contains_key(&id) || helpers.contains_key(&id) {
             return false;
         }
 

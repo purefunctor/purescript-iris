@@ -175,7 +175,4 @@ export function run(report) {
     return Data_Unit.unit;
   };
 }
-function $symbol(name) {
-  return { reflectSymbol: ($argument) => name };
-}
 export const newtypeCatalogueEnvironmentServices = { Coercible0: () => ({}) };

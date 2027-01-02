@@ -16,7 +16,7 @@ use std::sync::Arc;
 
 use files::FileId;
 use functional::optimize::{
-    EffectPosition, ExpressionVisitation, for_each_evaluated_child, local_uses,
+    EffectPosition, ExpressionVisitation, for_each_evaluated_child, is_abstraction, local_uses,
 };
 use functional::tree::{
     BinaryOperator, Declaration, DeclarationKind, EffectExpression, ExpressionId, ExpressionKind,
@@ -455,20 +455,12 @@ where
     Q: crate::ExternalQueries,
 {
     let mut definitions = Definitions::new(declarations, directives, closure_uses);
-
-    let worker = |id: ExpressionId, storage: &Storage| {
-        matches!(
-            storage[id].kind,
-            ExpressionKind::Abstraction { .. } | ExpressionKind::UncurriedAbstraction { .. }
-        )
-    };
-
     let mut pending = Vec::new();
     let mut initializers = FxHashMap::default();
 
     for declaration in declarations {
         if let DeclarationKind::Value(root) = declaration.kind
-            && (declaration.recursive_group.is_none() || worker(root, &context.storage))
+            && (declaration.recursive_group.is_none() || is_abstraction(&context.storage, root))
         {
             let id = declaration.global.id;
             let generated =
@@ -485,7 +477,7 @@ where
 
             if let GlobalId::Term(_, term) = id
                 && matches!(directives.local.get(&id), Some(InlineHint::Explicit(n)) if *n < usize::MAX)
-                && !worker(root, &context.storage)
+                && !is_abstraction(&context.storage, root)
             {
                 initializers.insert(term, entry);
             } else {
@@ -516,7 +508,7 @@ where
         }
 
         if let ExpressionKind::Let { recursive: true, bindings, .. } = &context.storage[id].kind
-            && !bindings.iter().all(|binding| worker(binding.expression, &context.storage))
+            && !bindings.iter().all(|binding| is_abstraction(&context.storage, binding.expression))
         {
             continue;
         }
