@@ -9,7 +9,6 @@ export function other(input) {
 }
 export const fresh = (() => {
   return () => {
-    const object = {};
-    return Foreign_Object__copyST(object)();
+    return {};
   };
 })();

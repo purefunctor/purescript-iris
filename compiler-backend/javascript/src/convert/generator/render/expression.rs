@@ -90,6 +90,10 @@ impl Generator<'_> {
                 ExpressionKind::Effect {
                     effect: EffectExpression::Bind { action, parameter, body },
                 } if destination.is_effect() => {
+                    if let Some(value) = self.fresh_object_copy(tree, *action, parameter, *body) {
+                        self.render_destination(tree, writer, value, destination.value());
+                        return Ok(());
+                    }
                     self.render_effect_bind(tree, writer, *action, parameter, *body, context)?;
                     expression = *body;
                     continue;

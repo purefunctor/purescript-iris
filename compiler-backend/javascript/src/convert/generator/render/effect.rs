@@ -75,6 +75,29 @@ impl Generator<'_> {
         }
     }
 
+    pub(super) fn fresh_object_copy(
+        &self,
+        tree: &mut Tree,
+        action: FunctionalExpressionId,
+        parameter: &Parameter,
+        body: FunctionalExpressionId,
+    ) -> Option<ExpressionId> {
+        if self.imported_term(action)? != ("Foreign.Object.ST", "new") {
+            return None;
+        }
+        let storage = &self.module.storage;
+        let (function, arguments, _) = call(storage, body)?;
+        let &[object] = arguments.as_ref() else { return None };
+        let ExpressionKind::Local { parameter: source } = &storage[object].kind else {
+            return None;
+        };
+        if source.id != parameter.id || self.foreign_term(function, "Foreign.Object")? != "_copyST"
+        {
+            return None;
+        }
+        self.allocation(tree, action)
+    }
+
     fn run_collection(
         &self,
         function: FunctionalExpressionId,
@@ -312,6 +335,11 @@ fn capture_effect(
             Ok(CapturedEffect::Pure { value })
         }
         EffectExpression::Bind { action, parameter, body } => {
+            if let Some(expression) =
+                renderer.generator.fresh_object_copy(renderer.tree, *action, parameter, *body)
+            {
+                return Ok(CapturedEffect::Operation(CapturedOperation::Collection { expression }));
+            }
             let action = capture_effect_action(renderer, *action, "$action")?;
             Ok(CapturedEffect::Bind { action, parameter: parameter.clone(), body: *body })
         }
