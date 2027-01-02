@@ -259,25 +259,25 @@ export function bracketExit(acquire) {
             return release(resource)(exit)(environment);
           };
         };
-        const conditions = {
-          killed: releaseStep("Cancelled"),
-          failed: (composeArgument) => releaseStep({
-            tag: "Failed",
-            _1: composeArgument
-          }),
-          died: (composeArgument$1) => releaseStep({
-            tag: "Died",
-            _1: composeArgument$1
-          }),
-          completed: (composeArgument$2) => releaseStep({
-            tag: "Succeeded",
-            _1: composeArgument$2
-          })
-        };
+        const killed = releaseStep("Cancelled");
         return {
           tag: "Bracket",
           _1: acquire(environment),
-          _2: conditions,
+          _2: {
+            killed,
+            failed: (composeArgument) => releaseStep({
+              tag: "Failed",
+              _1: composeArgument
+            }),
+            died: (composeArgument$1) => releaseStep({
+              tag: "Died",
+              _1: composeArgument$1
+            }),
+            completed: (composeArgument$2) => releaseStep({
+              tag: "Succeeded",
+              _1: composeArgument$2
+            })
+          },
           _3: (composeArgument$3) => use(composeArgument$3)(environment)
         };
       };
