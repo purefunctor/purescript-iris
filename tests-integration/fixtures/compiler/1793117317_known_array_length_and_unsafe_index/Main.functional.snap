@@ -15,3 +15,13 @@ source: tests-integration/src/fixtures.rs
     else let
       x%9:Heap = values%7:Heap[i%8:Unboxed(Int)]
     in string.append x%9:Heap x%9:Heap
+
+@export callAt = \values%13:Heap i%14:Unboxed(Int) -> values%13:Heap[i%14:Unboxed(Int)] 7
+
+@export callPair = \values%16:Heap i%17:Unboxed(Int) ->
+  uncurried.call values%16:Heap[i%17:Unboxed(Int)](3, 7)
+
+@export callKey = \values%18:Uniform key%19:Heap argument%20:Heap ->
+  unsafeIndex values%18:Uniform key%19:Heap (argument%20:Heap 3)
+
+@export lookupKey = \values%21:Uniform -> unsafeIndex values%21:Uniform
