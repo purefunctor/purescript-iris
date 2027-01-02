@@ -1,7 +1,7 @@
 ---
 source: tests-integration/src/fixtures.rs
 ---
-@export count = integer.subtract config.nested.count opaque.nested.count
+@export count = integer.subtract 23 opaque.nested.count
 
 @export strict = shared.nested.count
 

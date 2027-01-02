@@ -383,6 +383,10 @@ where
         }
 
         if !self.stable(result) {
+            if self.expansion.facts && matches!(self.values[result], Value::Record { .. }) {
+                self.scratch.records.insert(global.id, result);
+            }
+
             return None;
         }
 

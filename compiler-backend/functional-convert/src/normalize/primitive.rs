@@ -173,6 +173,7 @@ where
 
         let known = match &self.values[record] {
             Value::Local { parameter, .. } => *self.scratch.aggregates.get(&parameter.id)?,
+            Value::Global { global } => *self.scratch.records.get(&global.id)?,
             Value::Project { record, field } => self.captured_field(*record, field)?,
             _ => return None,
         };
@@ -286,7 +287,7 @@ where
             return None;
         }
 
-        if !self.scratch.aggregates.is_empty()
+        if (!self.scratch.aggregates.is_empty() || !self.scratch.records.is_empty())
             && let Some(value) = self.captured_field(record, field)
             && matches!(self.values[value], Value::Literal { .. })
         {
