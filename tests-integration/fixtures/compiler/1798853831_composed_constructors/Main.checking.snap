@@ -1,0 +1,30 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Terms
+Packet :: Prim.String -> Prim.Array Prim.Int -> Main.Packet
+payload :: forall @a. Main.Payload a => a -> Prim.Array Prim.Int
+encode :: forall a. Main.Payload a => a -> Main.Packet
+single :: (Prim.Int -> Prim.Int) -> Main.Packet
+many :: Prim.Array Prim.Int -> Main.Packet
+delayed :: (Prim.Int -> Prim.String) -> (Prim.Int -> Prim.Array Prim.Int) -> Prim.Int -> Main.Packet
+reversed :: (Prim.Int -> Prim.Int) -> Main.Packet
+shared :: (Prim.Int -> Prim.Int) -> Main.Packet
+Chain :: (Prim.Int -> Main.Chain) -> Prim.Int -> Main.Chain
+loop :: Prim.Int -> Prim.Int
+
+Types
+Packet :: Prim.Type
+Payload :: Prim.Type -> Prim.Constraint
+Chain :: Prim.Type
+
+Classes
+class forall (a :: Prim.Type). Main.Payload a
+  payload :: forall @a. Main.Payload a => a -> Prim.Array Prim.Int
+
+Instances
+instance Main.Payload Prim.Int
+
+Roles
+Packet = []
+Chain = []
