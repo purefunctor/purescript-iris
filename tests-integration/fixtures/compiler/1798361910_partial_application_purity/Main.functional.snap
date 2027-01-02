@@ -1,7 +1,7 @@
 ---
 source: tests-integration/src/fixtures.rs
 ---
-@export partial = pair 3
+@export partial = \y%10:Unboxed(Int) -> [3, y%10:Unboxed(Int)]
 
 @export foreignPartial = collect 4 5
 
@@ -16,7 +16,7 @@ source: tests-integration/src/fixtures.rs
 in integer.add x%0:Unboxed(Int) x%0:Unboxed(Int)
 
 @export sharedPair = let
-  f%1:Heap = pair 17
+  f%1:Heap = \y%9:Unboxed(Int) -> [17, y%9:Unboxed(Int)]
 in { a: f%1:Heap, b: f%1:Heap }
 
 @export factory = \n%3:Unboxed(Int) ->

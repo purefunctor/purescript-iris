@@ -5,7 +5,7 @@ import "../Data.Show/index.js";
 import * as Data_Unit from "../Data.Unit/index.js";
 import "../Effect/index.js";
 import * as Effect_Exception from "../Effect.Exception/index.js";
-import * as Effect_Exception_Unsafe from "../Effect.Exception.Unsafe/index.js";
+import "../Effect.Exception.Unsafe/index.js";
 import * as Iris_Effect_Eff from "../Iris.Effect.Eff/index.js";
 import * as Control_Category from "../Control.Category/index.js";
 import * as Iris_Effect_Fiber from "../Iris.Effect.Fiber/index.js";
@@ -122,7 +122,7 @@ function outcome(report, label, program) {
   };
 }
 export function run(report) {
-  const $action = Iris_Effect_Eff.launch({ onUncaught: reportUncaught(report) })(((report$1) => {
+  const $action = Iris_Effect_Eff.launch({ onUncaught: (error) => report("uncaught " + error) })(((report$1) => {
     const say = (text) => {
       const effArgument = report$1(text);
       return (environment) => {
@@ -259,7 +259,9 @@ export function run(report) {
                                                                       return {
                                                                         tag: "Run",
                                                                         _1: () => {
-                                                                          const effArgument$12 = Iris_Effect_Eff.kill(killed);
+                                                                          const effArgument$12 = ($environment) => {
+                                                                            return Iris_Effect_Fiber.killStep(killed);
+                                                                          };
                                                                           return {
                                                                             tag: "Bind",
                                                                             _1: effArgument$12(environment$1),
@@ -377,14 +379,14 @@ export function run(report) {
   };
 }
 export function launchDefect(report) {
-  const $action = Iris_Effect_Eff.launch({ onUncaught: reportUncaught(report) })(die("root"));
+  const $action = Iris_Effect_Eff.launch({ onUncaught: (error) => report("uncaught " + error) })(die("root"));
   return () => {
     $action();
     return Data_Unit.unit;
   };
 }
 export function observeLaunchedDefect(report) {
-  const $action = Iris_Effect_Eff.launch({ onUncaught: reportUncaught(report) })(die("observed"));
+  const $action = Iris_Effect_Eff.launch({ onUncaught: (error) => report("uncaught " + error) })(die("observed"));
   return () => {
     const observedRoot = $action();
     const $action$1 = Iris_Effect_Eff.run(Iris_Effect_Eff.await(observedRoot))(ignoreExit);
@@ -393,10 +395,10 @@ export function observeLaunchedDefect(report) {
   };
 }
 export function killWithThrowingCanceler(report) {
-  const $action = Iris_Effect_Eff.launch({ onUncaught: reportUncaught(report) })(throwingCanceler);
+  const $action = Iris_Effect_Eff.launch({ onUncaught: (error) => report("uncaught " + error) })(throwingCanceler);
   return () => {
     const target = $action();
-    const $action$1 = Iris_Effect_Eff.run(Iris_Effect_Eff.kill(target))(ignoreExit);
+    const $action$1 = Iris_Effect_Eff.run(($environment) => Iris_Effect_Fiber.killStep(target))(ignoreExit);
     $action$1();
     return Data_Unit.unit;
   };
@@ -548,7 +550,7 @@ function resumeAfterCallback(report, label, callback) {
   };
 }
 export function callbackDefects(report) {
-  const $action = resumeAfterCallback(report, "construct", ($exit) => Effect_Exception_Unsafe.unsafeThrow("construct"));
+  const $action = resumeAfterCallback(report, "construct", ($exit) => Effect_Exception.throwException(Effect_Exception.error("construct"))());
   return () => {
     $action();
     return resumeAfterCallback(report, "execute", ($exit$1) => boom("execute"))();

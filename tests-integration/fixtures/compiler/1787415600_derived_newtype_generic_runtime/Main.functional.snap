@@ -5,7 +5,7 @@ source: tests-integration/src/fixtures.rs
 
 @export wrapped = 42
 
-@export unwrapped = wrapped
+@export unwrapped = 42
 
 @export constructor Empty/0
 

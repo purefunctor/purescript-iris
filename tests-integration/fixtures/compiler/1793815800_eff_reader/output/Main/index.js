@@ -58,7 +58,17 @@ function program(hasBundleNameCountServicesDict) {
                         tag: "Run",
                         _1: () => {
                           const effArgument$3 = Iris_Effect_Environment_insertKey("Main.Name")("inner")(Iris_Effect_Environment.none);
-                          const effArgument$4 = greeting({ getService: (environment$2) => environment$2["Main.Name"] });
+                          const effArgument$4 = (environment$2) => {
+                            return {
+                              tag: "Run",
+                              _1: () => {
+                                return {
+                                  tag: "Pure",
+                                  _1: "hello " + environment$2["Main.Name"]
+                                };
+                              }
+                            };
+                          };
                           return {
                             tag: "Bind",
                             _1: effArgument$4(effArgument$3),
@@ -67,7 +77,7 @@ function program(hasBundleNameCountServicesDict) {
                                 tag: "Run",
                                 _1: () => {
                                   const service0Dict = hasBundleNameCountServicesDict.service0;
-                                  const effArgument$5 = Iris_Effect_Eff.local(service0Dict)({})($symbol("Main.Name"))((name) => name + "!")(greeting(service0Dict));
+                                  const effArgument$5 = Iris_Effect_Eff.local(service0Dict)({})({ reflectSymbol: (arg) => "Main.Name" })((name) => name + "!")(greeting(service0Dict));
                                   return {
                                     tag: "Bind",
                                     _1: effArgument$5(environment$1),
@@ -148,7 +158,4 @@ export function run(report) {
     action();
     return action();
   };
-}
-function $symbol(name) {
-  return { reflectSymbol: ($argument) => name };
 }

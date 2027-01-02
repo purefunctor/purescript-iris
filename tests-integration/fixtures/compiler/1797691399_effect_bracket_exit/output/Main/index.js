@@ -5,6 +5,7 @@ import * as Data_Unit from "../Data.Unit/index.js";
 import "../Effect/index.js";
 import * as Effect_Exception from "../Effect.Exception/index.js";
 import * as Iris_Effect_Eff from "../Iris.Effect.Eff/index.js";
+import * as Iris_Effect_Fiber from "../Iris.Effect.Fiber/index.js";
 import { showIntImpl as Data_Show_showIntImpl } from "../Data.Show/foreign.js";
 function describe(section59) {
   if (section59.tag === "Succeeded") {
@@ -94,7 +95,7 @@ export function run(report) {
       _1: "body"
     }));
     $action$3();
-    const effArgument = Effect_Exception.throw("cleanup");
+    const effArgument = Effect_Exception.throwException(Effect_Exception.error("cleanup"));
     const $result = (environment$7) => {
       return {
         tag: "Run",
@@ -112,7 +113,7 @@ export function run(report) {
       _1: "body"
     }));
     $action$4();
-    const effArgument$1 = Effect_Exception.throw("cleanup");
+    const effArgument$1 = Effect_Exception.throwException(Effect_Exception.error("cleanup"));
     const $result$1 = (environment$9) => {
       return {
         tag: "Run",
@@ -126,7 +127,7 @@ export function run(report) {
       };
     };
     const $function$1 = check($result$1);
-    const effArgument$2 = Effect_Exception.throw("body");
+    const effArgument$2 = Effect_Exception.throwException(Effect_Exception.error("body"));
     const $result$2 = (environment$10) => {
       return {
         tag: "Run",
@@ -146,7 +147,7 @@ export function run(report) {
       _1: "rollback failed"
     }), pending))(result);
     const fiber = $action$6();
-    const $action$7 = Iris_Effect_Eff.run(Iris_Effect_Eff.kill(fiber))(($exit) => {
+    const $action$7 = Iris_Effect_Eff.run(($environment) => Iris_Effect_Fiber.killStep(fiber))(($exit) => {
       return () => {
         return Data_Unit.unit;
       };

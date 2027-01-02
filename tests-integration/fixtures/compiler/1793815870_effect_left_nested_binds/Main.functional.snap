@@ -23,12 +23,12 @@ mapped = foldlArray
 
 applied = foldlArray
   (\action%23:Heap $int%24:Unboxed(Int)@(_) ->
-    \environment%68:Heap ->
+    \environment%70:Heap ->
       Run (uncurried \ ->
         uncurried.call effect.pure (Bind (action%23:Heap
-          environment%68:Heap) (\mappedValue%69:Uniform ->
+          environment%70:Heap) (\mappedValue%71:Uniform ->
           Run (uncurried \ ->
-            uncurried.call effect.pure (Pure (integer.add mappedValue%69:Uniform 1))())))()))
+            uncurried.call effect.pure (Pure (integer.add mappedValue%71:Uniform 1))())))()))
   (\environment%32:Heap -> Pure 0)
   (uncurried.call rangeImpl(1, 100000))
 
@@ -86,10 +86,10 @@ applied = foldlArray
                                 environment%65:Heap) (\appliedTotal%53:Unboxed(Int) ->
                                 Run (uncurried \ ->
                                   let
-                                    effArgument%54:Uniform = report%34:Heap
+                                    effArgument%68:Uniform = report%34:Heap
                                       (string.append "applied " (showIntImpl
                                         appliedTotal%53:Unboxed(Int)))
-                                  in uncurried.call effect.bind effArgument%54:Uniform
-                                    \value%67:Uniform -> effect.pure (Pure value%67:Uniform)())))(
+                                  in uncurried.call effect.bind effArgument%68:Uniform
+                                    \value%69:Uniform -> effect.pure (Pure value%69:Uniform)())))(
                             ))))())))())))())))
     \ignored%66:Uniform -> effect.pure unit

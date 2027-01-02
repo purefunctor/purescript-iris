@@ -232,6 +232,16 @@ export const traversableConstType = /* @__PURE__ */ (() => {
         };
       };
     },
-    sequence: (applicativeMDict$1) => (value$1) => Data_Traversable.traverse(traversableConstType)(applicativeMDict$1)((effect0) => effect0)(value$1)
+    sequence: (applicativeMDict$1) => {
+      return (value$1) => {
+        if (value$1.tag === "Const") {
+          return Control_Applicative.pure(applicativeMDict$1)({
+            tag: "Const",
+            _1: value$1._1
+          });
+        }
+        throw $runtime.patternFailure();
+      };
+    }
   };
 })();

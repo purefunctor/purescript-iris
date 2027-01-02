@@ -42,7 +42,9 @@ function waiters(environment) {
                                   return {
                                     tag: "Run",
                                     _1: () => {
-                                      const effArgument$3 = Iris_Effect_Eff.kill(interrupted);
+                                      const effArgument$3 = ($environment) => {
+                                        return Iris_Effect_Fiber.killStep(interrupted);
+                                      };
                                       return {
                                         tag: "Bind",
                                         _1: effArgument$3(environment),

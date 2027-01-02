@@ -669,10 +669,10 @@ function Data.Array.lambda$2(v0: &Heap) -> Uniform
 
 function Data.Ord.comparing(v0: Uniform, v1: Uniform) -> Uniform
   b0():
-    v13: Int = call Data.Ring.negate(v0) unwind [v0, v1]
+    v13: Int = call Main.lambda(v0) unwind [v0, v1]
     drop v0
     v2: Uniform = convert v13
-    v14: Int = call Data.Ring.negate(v1) unwind [v1]
+    v14: Int = call Main.lambda(v1) unwind [v1]
     drop v1
     v3: Uniform = convert v14
     v4: Int = convert v2
@@ -764,7 +764,7 @@ function Data.Ordering.lambda(v0: &Heap) -> Boolean
   b15():
     jump b7()
 
-function Data.Ring.negate(v0: &Uniform) -> Int
+function Main.lambda(v0: &Uniform) -> Int
   b0():
     v1: Int = 0
     v2: Int = convert v0
@@ -773,8 +773,15 @@ function Data.Ring.negate(v0: &Uniform) -> Int
 
 function Data.Array.lambda$3(v0: &Heap) -> Uniform
   b0():
-    v1: Uniform = call Data.Array.last(v0)
-    tail call Data.Maybe.fromJust(v1)
+    v1: Int = array.length v0
+    v2: Int = 1
+    v3: Int = integer.subtract v1, v2
+    v4: Heap = constant 7
+    v5: Uniform = convert v4
+    v6: Heap = constant 8
+    v7: Uniform = convert v6
+    v8: Heap = foreign Data_Array__indexImpl(v5, v7, v0, v3)
+    tail call Data.Maybe.fromJust(v8)
 
 function Data.Tuple.snd(v0: Uniform) -> Uniform
   b0():
@@ -792,34 +799,19 @@ function Data.Tuple.snd(v0: Uniform) -> Uniform
     unpack v2/2 keep [1]
     return v6
 
-function Data.Array.last(v0: &Heap) -> Uniform
+function Data.Maybe.fromJust(v0: Heap) -> Uniform
   b0():
-    v1: Int = array.length v0
+    v1: Int = tag v0
     v2: Int = 1
-    v3: Int = integer.subtract v1, v2
-    v4: Heap = constant 7
-    v5: Uniform = convert v4
-    v6: Heap = constant 8
-    v7: Uniform = convert v6
-    v8: Heap = foreign Data_Array__indexImpl(v5, v7, v0, v3)
-    v9: Uniform = convert v8
-    return v9
-
-function Data.Maybe.fromJust(v0: Uniform) -> Uniform
-  b0():
-    v1: Heap = convert v0
-    v2: Heap = convert v0
-    v3: Int = tag v2
-    v4: Int = 1
-    v5: Boolean = integer.equal v3, v4
-    branch v5 b2 b1
+    v3: Boolean = integer.equal v1, v2
+    branch v3 b2 b1
   b1():
-    drop v2
+    drop v0
     fail "pattern match failure"
   b2():
-    v6: Uniform = field v2.0
-    unpack v2/1 keep [0]
-    return v6
+    v4: Uniform = field v0.0
+    unpack v0/1 keep [0]
+    return v4
 
 function Data.Tuple.snd$2(v0: &Heap) -> Uniform
   b0():
@@ -881,11 +873,11 @@ function Data.Ord.comparing$2(v0: Uniform, v1: Uniform) -> Uniform
   b0():
     v2: Int = convert v0
     drop v0
-    v15: Int = call Main.lambda(v2) unwind [v1]
+    v15: Int = call Main.lambda$2(v2) unwind [v1]
     v3: Uniform = convert v15
     v4: Int = convert v1
     drop v1
-    v16: Int = call Main.lambda(v4)
+    v16: Int = call Main.lambda$2(v4)
     v5: Uniform = convert v16
     v6: Int = convert v3
     v7: Int = convert v5
@@ -907,7 +899,7 @@ function Data.Ord.comparing$2(v0: Uniform, v1: Uniform) -> Uniform
     v14: Uniform = convert v10
     return v14
 
-function Main.lambda(v0: Int) -> Int
+function Main.lambda$2(v0: Int) -> Int
   b0():
     v1: Int = 3
     v2: Int = integer.modulo v0, v1

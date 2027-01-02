@@ -9,15 +9,15 @@ source: tests-integration/src/fixtures.rs
   {
     adjust:
       let
-        composeInner%3:Heap = to typeEqualsAIntDict%2:Heap
-      in \composeArgument%4:Uniform -> increment (composeInner%3:Heap composeArgument%4:Uniform)
+        composeInner%6:Heap = proof typeEqualsAIntDict%2:Heap (\a%7:Uniform -> a%7:Uniform)
+      in \composeArgument%8:Uniform -> increment (composeInner%6:Heap composeArgument%8:Uniform)
   }
 
 @export first = adjustIntDictAdjust
 
 @export second = adjustIntDictAdjust
 
-@export twice = \n%5:Unboxed(Int) -> adjustIntDictAdjust (increment n%5:Unboxed(Int))
+@export twice = \n%5:Unboxed(Int) -> first (second n%5:Unboxed(Int))
 
 adjustIntDict = adjustInt refl
 

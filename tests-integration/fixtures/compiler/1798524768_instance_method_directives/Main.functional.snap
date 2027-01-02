@@ -10,11 +10,13 @@ source: tests-integration/src/fixtures.rs
 @export derived = \x%4:Unboxed(Int) y%5:Unboxed(Int) ->
   integer.add (integer.multiply x%4:Unboxed(Int) x%4:Unboxed(Int)) (integer.multiply y%5:Unboxed(Int) y%5:Unboxed(Int))
 
-@export shared = \x%6:Unboxed(Int) -> duplicate combineBoxIntDict x%6:Unboxed(Int)
+@export shared = \x%6:Unboxed(Int) -> combineBoxIntDict.duplicate x%6:Unboxed(Int)
 
 @export overridden = \x%7:Unboxed(Int) -> integer.add x%7:Unboxed(Int) x%7:Unboxed(Int)
 
-@export partial = \x%8:Unboxed(Int) -> combineBoxIntDictCombine x%8:Unboxed(Int)
+@export partial = \x%8:Unboxed(Int) ->
+  \y%93:Uniform ->
+    integer.add (integer.multiply x%8:Unboxed(Int) x%8:Unboxed(Int)) (integer.multiply y%93:Uniform y%93:Uniform)
 
 @export staged = \combineADict%11:Heap ->
   \x%12:Uniform y%10:Uniform ->
@@ -96,8 +98,8 @@ source: tests-integration/src/fixtures.rs
 
 @export repeated = \r%66:Heap n%70:Unboxed(Int) ->
   let
-    a%83:Unboxed(Int) = r%66:Heap.f n%70:Unboxed(Int)
-  in r%66:Heap.f a%83:Unboxed(Int)
+    a%80:Unboxed(Int) = r%66:Heap.f n%70:Unboxed(Int)
+  in r%66:Heap.f a%80:Unboxed(Int)
 
 @export throughEither = \r%71:Heap t%73:Heap b%72:Unboxed(Boolean) ->
   r%71:Heap.has ((if b%72:Unboxed(Boolean) then t%73:Heap else identity categoryFn) 3)

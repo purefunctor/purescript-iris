@@ -4,6 +4,7 @@ import * as Data_Eq from "../Data.Eq/index.js";
 import "../Data.Lens.Iso/index.js";
 import "../Data.Profunctor/index.js";
 import * as Data_Show from "../Data.Show/index.js";
+import { showIntImpl as Data_Show_showIntImpl } from "../Data.Show/foreign.js";
 export function partial(composeArgument) {
   return /* @__PURE__ */ Math.imul(composeArgument + (8 | 0) | 0, 2 | 0);
 }
@@ -12,6 +13,9 @@ export function after(prefix) {
 }
 export function before(showADict) {
   return (prefix) => (value) => prefix + Data_Show.show(showADict)(value);
+}
+export function applied(value) {
+  return "partial=" + Data_Show_showIntImpl(value);
 }
 export function branches($boolean) {
   return (showADict) => {
@@ -32,7 +36,6 @@ export function interleaved(showADict) {
 const categoryFunctionDictIdentity = /* @__PURE__ */ Control_Category.identity(Control_Category.categoryFn);
 export const test = 42 | 0;
 export const direct = "value=42";
-export const applied = /* @__PURE__ */ after("partial=")(Data_Show.showInt);
 export const dictionaryFirst = "before=17";
 export const eta = after;
 export const local = "local=13";

@@ -3,7 +3,12 @@ source: tests-integration/src/fixtures.rs
 ---
 @export view = \input%0:Heap -> input%0:Heap.value
 
-@export first = \read%2:Heap -> fst (Tuple (read%2:Heap 5) (read%2:Heap 9))
+@export first = \read%2:Heap ->
+  let
+    a%42:Uniform = read%2:Heap 5
+  in let
+    field%43:Uniform = read%2:Heap 9
+  in a%42:Uniform
 
 @export partial = \read%6:Heap ->
   (\$tuple%4:Heap@(Tuple a%3:Unboxed(Int) _) b%5:Unboxed(Int) ->

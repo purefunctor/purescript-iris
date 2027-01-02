@@ -16,7 +16,7 @@ export function roundTrip(value) {
 }
 export const newtypeIdentifierInt = { Coercible0: () => ({}) };
 export const wrapped = 42 | 0;
-export const unwrapped = wrapped;
+export const unwrapped = 42 | 0;
 export const genericChoiceSumConstructorNoArgumentsSumConstructorArgumentIntConstructorProductArgumentIntArgumentInt = /* @__PURE__ */ (() => {
   return {
     to: (representation) => {

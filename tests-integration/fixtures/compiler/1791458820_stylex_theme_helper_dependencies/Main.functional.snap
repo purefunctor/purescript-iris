@@ -5,7 +5,7 @@ source: tests-integration/src/fixtures.rs
 
 sizes = { gap: gap }
 
-@export spacing = stylex.defineConsts { gap: gap }
+@export spacing = stylex.defineConsts { gap: "21px" }
 
 @export variables = stylex.defineVars { accent: "blue" }
 

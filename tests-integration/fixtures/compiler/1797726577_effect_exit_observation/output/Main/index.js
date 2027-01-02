@@ -6,6 +6,7 @@ import * as Effect from "../Effect/index.js";
 import * as Effect_Exception from "../Effect.Exception/index.js";
 import * as Iris_Effect_Deferred from "../Iris.Effect.Deferred/index.js";
 import * as Iris_Effect_Eff from "../Iris.Effect.Eff/index.js";
+import * as Iris_Effect_Fiber from "../Iris.Effect.Fiber/index.js";
 function describe(section72) {
   if (section72.tag === "Died") {
     return Effect_Exception.message(section72._1);
@@ -47,7 +48,7 @@ function interrupt(wait) {
                               return {
                                 tag: "Run",
                                 _1: () => {
-                                  const effArgument$2 = Control_Apply.applySecond(Effect.applyEffect)(report("throw"))(Effect_Exception.throw("boom"));
+                                  const effArgument$2 = Control_Apply.applySecond(Effect.applyEffect)(report("throw"))(Effect_Exception.throwException(Effect_Exception.error("boom")));
                                   const value = effArgument$2();
                                   return {
                                     tag: "Pure",
@@ -120,7 +121,9 @@ function interrupt(wait) {
                                                   return {
                                                     tag: "Run",
                                                     _1: () => {
-                                                      const effArgument$9 = Iris_Effect_Eff.kill(waiter);
+                                                      const effArgument$9 = ($environment) => {
+                                                        return Iris_Effect_Fiber.killStep(waiter);
+                                                      };
                                                       return {
                                                         tag: "Bind",
                                                         _1: effArgument$9(environment),

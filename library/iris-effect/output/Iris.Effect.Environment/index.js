@@ -57,7 +57,7 @@ export function join1(serviceKeyLeftLeftKeyDict) {
         return (isSymbolRightKeyDict) => {
           return (singletonRightRightAddedDict) => {
             return (extendRightAddedLeftAddedServicesDict) => {
-              return { join: (left) => (right) => insertKey(Data_Symbol.reflectSymbol(isSymbolLeftKeyDict)("Proxy"))(left)(singleton(serviceKeyRightRightKeyDict)(isSymbolRightKeyDict)(singletonRightRightAddedDict)(right)) };
+              return { join: (left) => (right) => insertKey(Data_Symbol.reflectSymbol(isSymbolLeftKeyDict)("Proxy"))(left)(insertKey(Data_Symbol.reflectSymbol(isSymbolRightKeyDict)("Proxy"))(right)(none)) };
             };
           };
         };

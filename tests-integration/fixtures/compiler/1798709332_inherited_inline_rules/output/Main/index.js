@@ -1,13 +1,13 @@
-import * as Control_Apply from "../Control.Apply/index.js";
-import * as Data_Function from "../Data.Function/index.js";
-import * as Data_Ring from "../Data.Ring/index.js";
+import "../Control.Apply/index.js";
+import "../Data.Function/index.js";
+import "../Data.Ring/index.js";
 import "../Inherited/index.js";
 export function distance(project) {
-  return Data_Function.on(Data_Ring.sub(Data_Ring.ringInt))(project);
+  return (x) => (y) => project(x) - project(y) | 0;
 }
 export function select(f) {
   return (g) => {
-    return Control_Apply.apply(Control_Apply.applyFn)(f)(g);
+    return (x) => f(x)(g(x));
   };
 }
 export const inherited = 12 | 0;

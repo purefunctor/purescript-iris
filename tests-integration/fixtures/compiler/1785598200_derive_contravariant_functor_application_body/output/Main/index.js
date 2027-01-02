@@ -1,5 +1,5 @@
 import * as $runtime from "../runtime.js";
-import * as Data_Functor from "../Data.Functor/index.js";
+import "../Data.Functor/index.js";
 export const Box = ($value0) => ({
   tag: "Box",
   _1: $value0
@@ -25,9 +25,22 @@ export const contravariantBoxedPredicate = /* @__PURE__ */ (() => {
   return { cmap: ($function) => {
     return (value) => {
       if (value.tag === "BoxedPredicate") {
+        const { _1: field0 } = value;
+        let $result;
+        $case: {
+          if (field0.tag === "Box") {
+            const { _1: field0$1 } = field0;
+            $result = {
+              tag: "Box",
+              _1: (argument) => field0$1($function(argument))
+            };
+            break $case;
+          }
+          throw $runtime.patternFailure();
+        }
         return {
           tag: "BoxedPredicate",
-          _1: Data_Functor.map(functorBox)((element) => (argument) => element($function(argument)))(value._1)
+          _1: $result
         };
       }
       throw $runtime.patternFailure();

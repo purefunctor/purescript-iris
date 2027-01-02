@@ -23,7 +23,8 @@ waiters = \environment%37:Heap ->
                   environment%37:Heap) (\last%4:Uniform ->
                   Run (uncurried \ ->
                     let
-                      effArgument%29:Uniform = kill interrupted%3:Uniform
+                      effArgument%29:Uniform = \$environment%65:Heap ->
+                        killStep interrupted%3:Uniform
                     in uncurried.call effect.pure (Bind (effArgument%29:Uniform
                       environment%37:Heap) (\$unit%5:Uniform ->
                       Run (uncurried \ ->

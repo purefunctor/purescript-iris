@@ -31,8 +31,10 @@ program = \hasBundleNameCountServicesDict%12:Heap ->
                 let
                   effArgument%15:Uniform = insertKey "Main.Name" "inner" none
                 in let
-                  effArgument%16:Uniform = greeting
-                    { getService: \environment%14:Heap -> environment%14:Heap."Main.Name" }
+                  effArgument%16:Uniform = \environment%66:Heap ->
+                    Run (uncurried \ ->
+                      uncurried.call effect.pure (Pure (string.append "hello " environment%66:Heap."Main.Name"))(
+                      ))
                 in uncurried.call effect.pure (Bind (effArgument%16:Uniform
                   effArgument%15:Uniform) (\inner%18:Heap ->
                   Run (uncurried \ ->
@@ -40,7 +42,7 @@ program = \hasBundleNameCountServicesDict%12:Heap ->
                       service0Dict%20:Heap = hasBundleNameCountServicesDict%12:Heap.service0
                     in let
                       effArgument%40:Uniform = local service0Dict%20:Heap <trivial evidence>
-                        ($symbol "Main.Name")
+                        { reflectSymbol: \arg%65:Uniform -> "Main.Name" }
                         (\name%19:Heap -> string.append name%19:Heap "!")
                         (greeting service0Dict%20:Heap)
                     in uncurried.call effect.pure (Bind (effArgument%40:Uniform
@@ -85,5 +87,3 @@ program = \hasBundleNameCountServicesDict%12:Heap ->
       \ignored%56:Uniform -> effect.pure unit
   in effect.bind (report%47:Heap "built")
     \$unit%48:Uniform -> effect.bind action%49:Heap \$unit%50:Uniform -> action%49:Heap
-
-$symbol = \name%58:Heap -> { reflectSymbol: \_ -> name%58:Heap }

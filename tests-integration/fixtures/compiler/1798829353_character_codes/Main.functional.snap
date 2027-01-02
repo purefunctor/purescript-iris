@@ -8,5 +8,5 @@ source: tests-integration/src/fixtures.rs
 @export discard = \read%1:Heap ->
   toCharCode
     (let
-      _ = read%1:Heap 4
+      value%2:Uniform = read%1:Heap 4
     in 'a')

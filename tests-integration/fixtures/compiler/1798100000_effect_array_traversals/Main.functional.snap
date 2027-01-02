@@ -44,7 +44,9 @@ source: tests-integration/src/fixtures.rs
   effect.traverse
     [1, 2, 3]
     (\element%15:Unboxed(Int) ->
-      effect.bind (effect.when (integer.equal element%15:Unboxed(Int) 2) (throw "two"))
+      effect.bind (effect.when
+        (integer.equal element%15:Unboxed(Int) 2)
+        (throwException (error "two")))
         \$unit%16:Uniform -> effect.bind (reference.read counter%18:Uniform)
           \section312%17:Unboxed(Int) -> reference.write.unit
             counter%18:Uniform

@@ -38,7 +38,7 @@ killed = uncurried \report%21:Heap, label%22:Heap, body%17:Heap ->
         environment%28:Heap) (\fiber%18:Uniform ->
         Run (uncurried \ ->
           let
-            effArgument%25:Uniform = kill fiber%18:Uniform
+            effArgument%25:Uniform = \$environment%63:Heap -> killStep fiber%18:Uniform
           in uncurried.call effect.pure (Bind (effArgument%25:Uniform
             environment%28:Heap) (\$unit%19:Uniform ->
             Run (uncurried \ ->

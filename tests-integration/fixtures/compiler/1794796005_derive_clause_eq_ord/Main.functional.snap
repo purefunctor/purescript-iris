@@ -53,4 +53,8 @@ source: tests-integration/src/fixtures.rs
 
 @export sameColour = true
 
-@export sameName = boolean.and true (lessThan ordName "Alice" "Bob")
+@export sameName = case compare ordString "Alice" "Bob" of
+  LT ->
+    true
+  _ ->
+    false

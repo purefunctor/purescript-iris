@@ -8,4 +8,4 @@ export function superclassEvidence(childValueDict) {
 export const useParent = $foreign["useParent"];
 export const useChild = $foreign["useChild"];
 export const parentInt = {};
-export const instanceEvidence = useChild(/* @__PURE__ */ childInt(parentInt))(1 | 0);
+export const instanceEvidence = useChild({ Parent0: () => parentInt })(1 | 0);

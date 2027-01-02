@@ -9,7 +9,8 @@ export const Node = ($value0) => ($value1) => ($value2) => ({
   _3: $value2
 });
 export function capture(n) {
-  return keep(observe(n));
+  const a = observe(n);
+  return ($b) => a;
 }
 export function keep(a) {
   return ($b) => {

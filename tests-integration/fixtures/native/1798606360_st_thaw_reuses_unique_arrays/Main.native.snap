@@ -363,8 +363,12 @@ function Main.throwing$closure(v0: Heap, v1: Uniform) -> Uniform closure/1
     v3: Heap = constant 1
     v4: Heap = foreign Data_Show__showArrayImpl(v3, v2) unwind [v0, v2]
     drop v2
+    v5: Uniform = foreign Effect_Exception__error(v4) unwind [v0, v4]
+    drop v4
+    v6: Uniform = foreign Effect_Exception__throwException(v5) unwind [v0, v5]
+    drop v5
     drop v0
-    tail call Effect.Exception.Unsafe.unsafeThrow(v4)
+    return v6
 
 function Effect.Exception.lambda$closure(v0: Heap, v1: Uniform) -> Uniform closure/1
   b0():
@@ -394,18 +398,6 @@ function closure(v0: Heap) -> Uniform closure/0
     dup v3
     drop v0
     return v3
-
-function Effect.Exception.Unsafe.unsafeThrow(v0: Heap) -> Uniform
-  b0():
-    v1: Uniform = foreign Effect_Exception__error(v0) unwind [v0]
-    drop v0
-    tail call Effect.Exception.Unsafe.unsafeThrowException(v1)
-
-function Effect.Exception.Unsafe.unsafeThrowException(v0: Uniform) -> Uniform
-  b0():
-    v1: Uniform = foreign Effect_Exception__throwException(v0) unwind [v0]
-    drop v0
-    return v1
 
 function Effect.Uncurried.runEffectFn2$closure(v0: Heap, v1: Uniform, v2: Uniform, v3: Uniform) -> Uniform closure/3
   b0():

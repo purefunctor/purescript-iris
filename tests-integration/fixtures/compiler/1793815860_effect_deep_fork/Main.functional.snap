@@ -43,9 +43,9 @@ recursive[1] countdown = \remaining%8:Unboxed(Int) ->
                   environment%30:Heap) (\counted%23:Unboxed(Int) ->
                   Run (uncurried \ ->
                     let
-                      effArgument%24:Uniform = report%19:Heap
+                      effArgument%35:Uniform = report%19:Heap
                         (string.append "binds " (showIntImpl counted%23:Unboxed(Int)))
-                    in uncurried.call effect.bind effArgument%24:Uniform
-                      \value%34:Uniform -> effect.pure (Pure value%34:Uniform)())))())))()))(
+                    in uncurried.call effect.bind effArgument%35:Uniform
+                      \value%36:Uniform -> effect.pure (Pure value%36:Uniform)())))())))()))(
       report%32:Heap)))
     \ignored%33:Uniform -> effect.pure unit

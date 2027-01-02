@@ -61,7 +61,8 @@ pending = \report%28:Heap ->
         \$unit%35:Uniform -> effect.bind (reference.read detachedReference%31:Uniform)
           \detached%36:Heap -> case detached%36:Heap of
             Just fiber%37:Uniform ->
-              effect.bind (run (kill fiber%37:Uniform) (reportExit report%32:Heap))
+              effect.bind (run (\$environment%88:Heap -> killStep fiber%37:Uniform)
+                (reportExit report%32:Heap))
                 \ignored%38:Uniform -> effect.pure unit
             Nothing ->
               report%32:Heap "missing detached fiber"
@@ -70,9 +71,9 @@ pending = \report%28:Heap ->
   effect.bind (let
     forking%41:Heap = async
       (\$function%43:Heap@(_) ->
-        effect.pure (map functorEff (\$b%86:Uniform -> unit)
+        effect.pure (map functorEff (\$b%87:Uniform -> unit)
           (fork (uncurried.call mark(report%42:Heap, "escaped")))))
-  in run (supervise (map functorEff (\$b%85:Uniform -> unit) (fork forking%41:Heap)))
+  in run (supervise (map functorEff (\$b%86:Uniform -> unit) (fork forking%41:Heap)))
     (reportExit report%42:Heap))
     \ignored%44:Uniform -> effect.pure unit
 
@@ -126,7 +127,8 @@ scopedScenario = uncurried \report%61:Heap, killParent%63:Unboxed(Boolean), body
       in effect.bind (run program%60:Heap (reportExit report%61:Heap))
         \parent%62:Uniform -> effect.bind (effect.when
           killParent%63:Unboxed(Boolean)
-          (effect.bind (run (kill parent%62:Uniform) (reportExit report%61:Heap))
+          (effect.bind (run (\$environment%85:Heap -> killStep parent%62:Uniform)
+            (reportExit report%61:Heap))
             \ignored%64:Uniform -> effect.pure unit))
           \$unit%65:Uniform -> effect.bind (uncurried.call registered("child",
             childRelease%58:Uniform))

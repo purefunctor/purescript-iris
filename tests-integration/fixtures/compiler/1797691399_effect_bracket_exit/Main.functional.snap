@@ -3,12 +3,12 @@ source: tests-integration/src/fixtures.rs
 ---
 describe = \section59%0:Heap ->
   case section59%0:Heap of
-    Succeeded value%52:Unboxed(Int) ->
-      string.append "succeeded " (showIntImpl value%52:Unboxed(Int))
-    Failed error%53:Heap ->
-      string.append "failed " error%53:Heap
-    Died defect%54:Uniform ->
-      string.append "died " (message defect%54:Uniform)
+    Succeeded value%53:Unboxed(Int) ->
+      string.append "succeeded " (showIntImpl value%53:Unboxed(Int))
+    Failed error%54:Heap ->
+      string.append "failed " error%54:Heap
+    Died defect%55:Uniform ->
+      string.append "died " (message defect%55:Uniform)
     Cancelled ->
       "cancelled"
 
@@ -46,7 +46,7 @@ transaction = uncurried \report%8:Heap, cleanup%13:Heap, body%7:Heap ->
         (\environment%25:Heap -> Throw "body"))
         \$unit%26:Uniform -> effect.bind (check%17:Heap
           (let
-            effArgument%27:Uniform = throw "cleanup"
+            effArgument%27:Uniform = throwException (error "cleanup")
           in \environment%28:Heap ->
             Run (uncurried \ ->
               uncurried.call effect.bind effArgument%27:Uniform
@@ -54,13 +54,13 @@ transaction = uncurried \report%8:Heap, cleanup%13:Heap, body%7:Heap ->
           (\environment%29:Heap -> Throw "body"))
           \$unit%30:Uniform -> effect.bind (check%17:Heap
             (let
-              effArgument%31:Uniform = throw "cleanup"
+              effArgument%31:Uniform = throwException (error "cleanup")
             in \environment%32:Heap ->
               Run (uncurried \ ->
                 uncurried.call effect.bind effArgument%31:Uniform
                   \value%50:Uniform -> effect.pure (Pure value%50:Uniform)()))
             (let
-              effArgument%33:Uniform = throw "body"
+              effArgument%33:Uniform = throwException (error "body")
             in \environment%34:Heap ->
               Run (uncurried \ ->
                 uncurried.call effect.bind effArgument%33:Uniform
@@ -70,6 +70,7 @@ transaction = uncurried \report%8:Heap, cleanup%13:Heap, body%7:Heap ->
                 (\environment%37:Heap -> Throw "rollback failed"),
                 pending%38:Heap))
               result%39:Heap)
-              \fiber%40:Uniform -> effect.bind (run (kill fiber%40:Uniform)
+              \fiber%40:Uniform -> effect.bind (run
+                (\$environment%52:Heap -> killStep fiber%40:Uniform)
                 (\$exit%41:Heap@(_) -> effect.pure unit))
                 \ignored%42:Uniform -> effect.pure unit

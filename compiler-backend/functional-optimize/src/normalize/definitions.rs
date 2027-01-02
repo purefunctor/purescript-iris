@@ -11,6 +11,7 @@ use rustc_hash::{FxHashMap, FxHashSet};
 
 use crate::Context;
 use crate::inline::Directives;
+use crate::normalize::policy::inline_application;
 use crate::normalize::{Environment, Evaluator, KnownTerm, Value, ValueId, file, protect};
 
 fn method_rules<'a>(
@@ -161,15 +162,16 @@ where
         match hint {
             Some(InlineHint::Explicit(minimum)) if arity < minimum => return None,
             Some(InlineHint::Explicit(_)) => self.progress.forced = true,
-            _ if arity > 0
-                && self.progress.forced
-                && let Some(module) = &environment.module
-                && !matches!(module.storage[root].kind, ExpressionKind::Global { .. }) =>
-            {
-                return None;
-            }
             Some(InlineHint::Preferred(minimum)) if arity >= minimum => {
                 self.progress.preferred = true
+            }
+            _ if arity > 0 => {
+                let storage = self.storage(environment.module.as_deref());
+                if inline_application(storage, root, arity) {
+                    self.progress.preferred = true;
+                } else if self.progress.forced && environment.module.is_some() {
+                    return None;
+                }
             }
             _ => (),
         }

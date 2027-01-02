@@ -86,615 +86,624 @@ function Main.main() -> Uniform
     v54: Int = foreign Data_String_CodeUnits__length(v53)
     v55: Heap = foreign Data_Show__showIntImpl(v54)
     v56: Heap = constant 7
-    v57: Heap = constant 4
-    v489: Int = call Data.String.CodePoints.length(v57) unwind [v55]
-    v58: Uniform = convert v489
-    v59: Int = convert v58
-    v60: Heap = foreign Data_Show__showIntImpl(v59) unwind [v55]
-    v61: Heap = string.append v56, v60
+    v57: Heap = constant 8
+    v58: Heap = constant 9
+    v59: Heap = constant 4
+    v60: Heap = foreign Data_String_CodePoints___toCodePointArray(v57, v58, v59) unwind [v55]
+    v61: Int = array.length v60
     drop v60
-    v62: Heap = string.append v55, v61
-    drop v55
-    drop v61
-    v63: Uniform = foreign Effect_Console__log(v62) unwind [v62]
+    v62: Heap = foreign Data_Show__showIntImpl(v61) unwind [v55]
+    v63: Heap = string.append v56, v62
     drop v62
+    v64: Heap = string.append v55, v63
+    drop v55
     drop v63
-    v64: Heap = constant 8
-    v65: Heap = constant 4
-    v66: Int = foreign Data_String_CodeUnits__countPrefix(v64, v65)
-    v67: Heap = foreign Data_Show__showIntImpl(v66)
-    v68: Uniform = foreign Effect_Console__log(v67) unwind [v67]
-    drop v67
-    drop v68
-    v69: Heap = constant 2
-    v70: Uniform = convert v69
-    v71: Heap = constant 3
+    v65: Uniform = foreign Effect_Console__log(v64) unwind [v64]
+    drop v64
+    drop v65
+    v66: Heap = constant 10
+    v67: Heap = constant 4
+    v68: Int = foreign Data_String_CodeUnits__countPrefix(v66, v67)
+    v69: Heap = foreign Data_Show__showIntImpl(v68)
+    v70: Uniform = foreign Effect_Console__log(v69) unwind [v69]
+    drop v69
+    drop v70
+    v71: Heap = constant 2
     v72: Uniform = convert v71
-    v73: Heap = constant 9
-    v74: Heap = constant 4
-    v75: Heap = foreign Data_String_CodeUnits___indexOf(v70, v72, v73, v74)
-    v76: Uniform = call Data.Maybe.lambda$2(v75) unwind [v75]
-    drop v75
-    v77: Heap = convert v76
-    v78: Heap = constant 2
-    v79: Uniform = convert v78
-    v80: Heap = constant 3
-    v81: Uniform = convert v80
-    v82: Heap = constant 10
-    v83: Heap = constant 4
-    v84: Heap = foreign Data_String_CodeUnits___indexOf(v79, v81, v82, v83) unwind [v77]
-    v85: Uniform = call Data.Maybe.lambda$2(v84) unwind [v77, v84]
-    drop v84
-    v86: Heap = convert v85
-    v87: Heap = constant 2
-    v88: Uniform = convert v87
-    v89: Heap = constant 3
-    v90: Uniform = convert v89
-    v91: Heap = constant 11
-    v92: Heap = constant 4
-    v93: Heap = foreign Data_String_CodeUnits___indexOf(v88, v90, v91, v92) unwind [v77, v86]
-    v94: Uniform = call Data.Maybe.lambda$2(v93) unwind [v77, v86, v93]
-    drop v93
-    v95: Heap = convert v94
-    v96: Heap = string.append v86, v95
-    drop v86
-    drop v95
-    v97: Heap = string.append v77, v96
+    v73: Heap = constant 3
+    v74: Uniform = convert v73
+    v75: Heap = constant 11
+    v76: Heap = constant 4
+    v77: Heap = foreign Data_String_CodeUnits___indexOf(v72, v74, v75, v76)
+    v78: Uniform = call Data.Maybe.lambda$2(v77) unwind [v77]
     drop v77
-    drop v96
-    v98: Uniform = foreign Effect_Console__log(v97) unwind [v97]
+    v79: Heap = convert v78
+    v80: Heap = constant 2
+    v81: Uniform = convert v80
+    v82: Heap = constant 3
+    v83: Uniform = convert v82
+    v84: Heap = constant 12
+    v85: Heap = constant 4
+    v86: Heap = foreign Data_String_CodeUnits___indexOf(v81, v83, v84, v85) unwind [v79]
+    v87: Uniform = call Data.Maybe.lambda$2(v86) unwind [v79, v86]
+    drop v86
+    v88: Heap = convert v87
+    v89: Heap = constant 2
+    v90: Uniform = convert v89
+    v91: Heap = constant 3
+    v92: Uniform = convert v91
+    v93: Heap = constant 13
+    v94: Heap = constant 4
+    v95: Heap = foreign Data_String_CodeUnits___indexOf(v90, v92, v93, v94) unwind [v79, v88]
+    v96: Uniform = call Data.Maybe.lambda$2(v95) unwind [v79, v88, v95]
+    drop v95
+    v97: Heap = convert v96
+    v98: Heap = string.append v88, v97
+    drop v88
     drop v97
+    v99: Heap = string.append v79, v98
+    drop v79
     drop v98
-    v99: Heap = constant 2
-    v100: Uniform = convert v99
-    v101: Heap = constant 3
+    v100: Uniform = foreign Effect_Console__log(v99) unwind [v99]
+    drop v99
+    drop v100
+    v101: Heap = constant 2
     v102: Uniform = convert v101
-    v103: Heap = constant 9
-    v104: Int = 5
-    v105: Heap = constant 4
-    v106: Heap = foreign Data_String_CodeUnits___indexOfStartingAt(v100, v102, v103, v104, v105)
-    v107: Uniform = call Data.Maybe.lambda$2(v106) unwind [v106]
-    drop v106
-    v108: Heap = convert v107
-    v109: Heap = constant 2
-    v110: Uniform = convert v109
-    v111: Heap = constant 3
-    v112: Uniform = convert v111
-    v113: Heap = constant 9
-    v114: Int = 99
-    v115: Heap = constant 4
-    v116: Heap = foreign Data_String_CodeUnits___indexOfStartingAt(v110, v112, v113, v114, v115) unwind [v108]
-    v117: Uniform = call Data.Maybe.lambda$2(v116) unwind [v108, v116]
-    drop v116
-    v118: Heap = convert v117
-    v119: Heap = constant 2
-    v120: Uniform = convert v119
-    v121: Heap = constant 3
-    v122: Uniform = convert v121
-    v123: Heap = constant 11
-    v124: Int = 3
-    v125: Heap = constant 4
-    v126: Heap = foreign Data_String_CodeUnits___indexOfStartingAt(v120, v122, v123, v124, v125) unwind [v108, v118]
-    v127: Uniform = call Data.Maybe.lambda$2(v126) unwind [v108, v118, v126]
-    drop v126
-    v128: Heap = convert v127
-    v129: Heap = string.append v118, v128
-    drop v118
-    drop v128
-    v130: Heap = string.append v108, v129
+    v103: Heap = constant 3
+    v104: Uniform = convert v103
+    v105: Heap = constant 11
+    v106: Int = 5
+    v107: Heap = constant 4
+    v108: Heap = foreign Data_String_CodeUnits___indexOfStartingAt(v102, v104, v105, v106, v107)
+    v109: Uniform = call Data.Maybe.lambda$2(v108) unwind [v108]
     drop v108
-    drop v129
-    v131: Uniform = foreign Effect_Console__log(v130) unwind [v130]
+    v110: Heap = convert v109
+    v111: Heap = constant 2
+    v112: Uniform = convert v111
+    v113: Heap = constant 3
+    v114: Uniform = convert v113
+    v115: Heap = constant 11
+    v116: Int = 99
+    v117: Heap = constant 4
+    v118: Heap = foreign Data_String_CodeUnits___indexOfStartingAt(v112, v114, v115, v116, v117) unwind [v110]
+    v119: Uniform = call Data.Maybe.lambda$2(v118) unwind [v110, v118]
+    drop v118
+    v120: Heap = convert v119
+    v121: Heap = constant 2
+    v122: Uniform = convert v121
+    v123: Heap = constant 3
+    v124: Uniform = convert v123
+    v125: Heap = constant 13
+    v126: Int = 3
+    v127: Heap = constant 4
+    v128: Heap = foreign Data_String_CodeUnits___indexOfStartingAt(v122, v124, v125, v126, v127) unwind [v110, v120]
+    v129: Uniform = call Data.Maybe.lambda$2(v128) unwind [v110, v120, v128]
+    drop v128
+    v130: Heap = convert v129
+    v131: Heap = string.append v120, v130
+    drop v120
     drop v130
+    v132: Heap = string.append v110, v131
+    drop v110
     drop v131
-    v132: Heap = constant 2
-    v133: Uniform = convert v132
-    v134: Heap = constant 3
+    v133: Uniform = foreign Effect_Console__log(v132) unwind [v132]
+    drop v132
+    drop v133
+    v134: Heap = constant 2
     v135: Uniform = convert v134
-    v136: Heap = constant 9
-    v137: Heap = constant 4
-    v138: Heap = foreign Data_String_CodeUnits___lastIndexOf(v133, v135, v136, v137)
-    v139: Uniform = call Data.Maybe.lambda$2(v138) unwind [v138]
-    drop v138
-    v140: Heap = convert v139
-    v141: Heap = constant 2
-    v142: Uniform = convert v141
-    v143: Heap = constant 3
-    v144: Uniform = convert v143
-    v145: Heap = constant 11
-    v146: Heap = constant 4
-    v147: Heap = foreign Data_String_CodeUnits___lastIndexOf(v142, v144, v145, v146) unwind [v140]
-    v148: Uniform = call Data.Maybe.lambda$2(v147) unwind [v140, v147]
-    drop v147
-    v149: Heap = convert v148
-    v150: Heap = string.append v140, v149
+    v136: Heap = constant 3
+    v137: Uniform = convert v136
+    v138: Heap = constant 11
+    v139: Heap = constant 4
+    v140: Heap = foreign Data_String_CodeUnits___lastIndexOf(v135, v137, v138, v139)
+    v141: Uniform = call Data.Maybe.lambda$2(v140) unwind [v140]
     drop v140
+    v142: Heap = convert v141
+    v143: Heap = constant 2
+    v144: Uniform = convert v143
+    v145: Heap = constant 3
+    v146: Uniform = convert v145
+    v147: Heap = constant 13
+    v148: Heap = constant 4
+    v149: Heap = foreign Data_String_CodeUnits___lastIndexOf(v144, v146, v147, v148) unwind [v142]
+    v150: Uniform = call Data.Maybe.lambda$2(v149) unwind [v142, v149]
     drop v149
-    v151: Uniform = foreign Effect_Console__log(v150) unwind [v150]
-    drop v150
+    v151: Heap = convert v150
+    v152: Heap = string.append v142, v151
+    drop v142
     drop v151
-    v152: Heap = constant 2
-    v153: Uniform = convert v152
-    v154: Heap = constant 3
+    v153: Uniform = foreign Effect_Console__log(v152) unwind [v152]
+    drop v152
+    drop v153
+    v154: Heap = constant 2
     v155: Uniform = convert v154
-    v156: Heap = constant 9
-    v157: Int = 6
-    v158: Heap = constant 4
-    v159: Heap = foreign Data_String_CodeUnits___lastIndexOfStartingAt(v153, v155, v156, v157, v158)
-    v160: Uniform = call Data.Maybe.lambda$2(v159) unwind [v159]
-    drop v159
-    v161: Heap = convert v160
-    v162: Heap = constant 2
-    v163: Uniform = convert v162
-    v164: Heap = constant 3
-    v165: Uniform = convert v164
-    v166: Heap = constant 9
-    v167: Int = -3
-    v168: Heap = constant 4
-    v169: Heap = foreign Data_String_CodeUnits___lastIndexOfStartingAt(v163, v165, v166, v167, v168) unwind [v161]
-    v170: Uniform = call Data.Maybe.lambda$2(v169) unwind [v161, v169]
-    drop v169
-    v171: Heap = convert v170
-    v172: Heap = constant 2
-    v173: Uniform = convert v172
-    v174: Heap = constant 3
-    v175: Uniform = convert v174
-    v176: Heap = constant 11
-    v177: Int = 99
-    v178: Heap = constant 4
-    v179: Heap = foreign Data_String_CodeUnits___lastIndexOfStartingAt(v173, v175, v176, v177, v178) unwind [v161, v171]
-    v180: Uniform = call Data.Maybe.lambda$2(v179) unwind [v161, v171, v179]
-    drop v179
-    v181: Heap = convert v180
-    v182: Heap = string.append v171, v181
-    drop v171
-    drop v181
-    v183: Heap = string.append v161, v182
+    v156: Heap = constant 3
+    v157: Uniform = convert v156
+    v158: Heap = constant 11
+    v159: Int = 6
+    v160: Heap = constant 4
+    v161: Heap = foreign Data_String_CodeUnits___lastIndexOfStartingAt(v155, v157, v158, v159, v160)
+    v162: Uniform = call Data.Maybe.lambda$2(v161) unwind [v161]
     drop v161
-    drop v182
-    v184: Uniform = foreign Effect_Console__log(v183) unwind [v183]
+    v163: Heap = convert v162
+    v164: Heap = constant 2
+    v165: Uniform = convert v164
+    v166: Heap = constant 3
+    v167: Uniform = convert v166
+    v168: Heap = constant 11
+    v169: Int = -3
+    v170: Heap = constant 4
+    v171: Heap = foreign Data_String_CodeUnits___lastIndexOfStartingAt(v165, v167, v168, v169, v170) unwind [v163]
+    v172: Uniform = call Data.Maybe.lambda$2(v171) unwind [v163, v171]
+    drop v171
+    v173: Heap = convert v172
+    v174: Heap = constant 2
+    v175: Uniform = convert v174
+    v176: Heap = constant 3
+    v177: Uniform = convert v176
+    v178: Heap = constant 13
+    v179: Int = 99
+    v180: Heap = constant 4
+    v181: Heap = foreign Data_String_CodeUnits___lastIndexOfStartingAt(v175, v177, v178, v179, v180) unwind [v163, v173]
+    v182: Uniform = call Data.Maybe.lambda$2(v181) unwind [v163, v173, v181]
+    drop v181
+    v183: Heap = convert v182
+    v184: Heap = string.append v173, v183
+    drop v173
     drop v183
+    v185: Heap = string.append v163, v184
+    drop v163
     drop v184
-    v185: Int = 5
-    v186: Heap = constant 4
-    v187: Heap = foreign Data_String_CodeUnits__take(v185, v186)
-    v188: Heap = constant 12
-    v189: Int = -1
-    v190: Heap = constant 4
-    v191: Heap = foreign Data_String_CodeUnits__take(v189, v190) unwind [v187]
-    v192: Heap = constant 12
-    v193: Int = 14
-    v194: Heap = constant 4
-    v195: Heap = foreign Data_String_CodeUnits__drop(v193, v194) unwind [v187, v191]
-    v196: Heap = constant 12
-    v197: Int = -2
-    v198: Heap = constant 13
-    v199: Heap = foreign Data_String_CodeUnits__drop(v197, v198) unwind [v187, v191, v195]
-    v200: Heap = string.append v196, v199
-    drop v199
-    v201: Heap = string.append v195, v200
-    drop v195
-    drop v200
-    v202: Heap = string.append v192, v201
+    v186: Uniform = foreign Effect_Console__log(v185) unwind [v185]
+    drop v185
+    drop v186
+    v187: Int = 5
+    v188: Heap = constant 4
+    v189: Heap = foreign Data_String_CodeUnits__take(v187, v188)
+    v190: Heap = constant 14
+    v191: Int = -1
+    v192: Heap = constant 4
+    v193: Heap = foreign Data_String_CodeUnits__take(v191, v192) unwind [v189]
+    v194: Heap = constant 14
+    v195: Int = 14
+    v196: Heap = constant 4
+    v197: Heap = foreign Data_String_CodeUnits__drop(v195, v196) unwind [v189, v193]
+    v198: Heap = constant 14
+    v199: Int = -2
+    v200: Heap = constant 15
+    v201: Heap = foreign Data_String_CodeUnits__drop(v199, v200) unwind [v189, v193, v197]
+    v202: Heap = string.append v198, v201
     drop v201
-    v203: Heap = string.append v191, v202
-    drop v191
+    v203: Heap = string.append v197, v202
+    drop v197
     drop v202
-    v204: Heap = string.append v188, v203
+    v204: Heap = string.append v194, v203
     drop v203
-    v205: Heap = string.append v187, v204
-    drop v187
+    v205: Heap = string.append v193, v204
+    drop v193
     drop v204
-    v206: Uniform = foreign Effect_Console__log(v205) unwind [v205]
+    v206: Heap = string.append v190, v205
     drop v205
+    v207: Heap = string.append v189, v206
+    drop v189
     drop v206
-    v207: Int = 2
-    v208: Int = 5
-    v209: Heap = constant 4
-    v210: Heap = foreign Data_String_CodeUnits__slice(v207, v208, v209)
-    v211: Heap = constant 12
-    v212: Int = -3
-    v213: Int = -1
-    v214: Heap = constant 4
-    v215: Heap = foreign Data_String_CodeUnits__slice(v212, v213, v214) unwind [v210]
-    v216: Heap = constant 12
-    v217: Int = 5
-    v218: Int = 2
-    v219: Heap = constant 4
-    v220: Heap = foreign Data_String_CodeUnits__slice(v217, v218, v219) unwind [v210, v215]
-    v221: Heap = string.append v216, v220
-    drop v220
-    v222: Heap = string.append v215, v221
-    drop v215
-    drop v221
-    v223: Heap = string.append v211, v222
+    v208: Uniform = foreign Effect_Console__log(v207) unwind [v207]
+    drop v207
+    drop v208
+    v209: Int = 2
+    v210: Int = 5
+    v211: Heap = constant 4
+    v212: Heap = foreign Data_String_CodeUnits__slice(v209, v210, v211)
+    v213: Heap = constant 14
+    v214: Int = -3
+    v215: Int = -1
+    v216: Heap = constant 4
+    v217: Heap = foreign Data_String_CodeUnits__slice(v214, v215, v216) unwind [v212]
+    v218: Heap = constant 14
+    v219: Int = 5
+    v220: Int = 2
+    v221: Heap = constant 4
+    v222: Heap = foreign Data_String_CodeUnits__slice(v219, v220, v221) unwind [v212, v217]
+    v223: Heap = string.append v218, v222
     drop v222
-    v224: Heap = string.append v210, v223
-    drop v210
+    v224: Heap = string.append v217, v223
+    drop v217
     drop v223
-    v225: Uniform = foreign Effect_Console__log(v224) unwind [v224]
+    v225: Heap = string.append v213, v224
     drop v224
+    v226: Heap = string.append v212, v225
+    drop v212
     drop v225
-    v226: Int = 3
-    v227: Heap = constant 14
-    v228: Heap = foreign Data_String_CodeUnits__splitAt(v226, v227)
-    v229: Uniform = v228.before
-    v230: Heap = convert v229
-    v231: Heap = constant 15
-    v232: Uniform = v228.after
-    dup v230
+    v227: Uniform = foreign Effect_Console__log(v226) unwind [v226]
+    drop v226
+    drop v227
+    v228: Int = 3
+    v229: Heap = constant 16
+    v230: Heap = foreign Data_String_CodeUnits__splitAt(v228, v229)
+    v231: Uniform = v230.before
+    v232: Heap = convert v231
+    v233: Heap = constant 17
+    v234: Uniform = v230.after
     dup v232
-    drop v228
-    v233: Heap = convert v232
-    v234: Heap = constant 7
-    v235: Int = -1
-    v236: Heap = constant 13
-    v237: Heap = foreign Data_String_CodeUnits__splitAt(v235, v236) unwind [v230, v233]
-    v238: Uniform = v237.after
-    dup v238
-    drop v237
-    v239: Heap = convert v238
-    v240: Int = 9
-    v241: Heap = constant 13
-    v242: Heap = foreign Data_String_CodeUnits__splitAt(v240, v241) unwind [v230, v233, v239]
-    v243: Uniform = v242.before
-    dup v243
-    drop v242
-    v244: Heap = convert v243
-    v245: Heap = string.append v239, v244
-    drop v239
-    drop v244
-    v246: Heap = string.append v234, v245
-    drop v245
-    v247: Heap = string.append v233, v246
-    drop v233
-    drop v246
-    v248: Heap = string.append v231, v247
-    drop v247
-    v249: Heap = string.append v230, v248
+    dup v234
     drop v230
+    v235: Heap = convert v234
+    v236: Heap = constant 7
+    v237: Int = -1
+    v238: Heap = constant 15
+    v239: Heap = foreign Data_String_CodeUnits__splitAt(v237, v238) unwind [v232, v235]
+    v240: Uniform = v239.after
+    dup v240
+    drop v239
+    v241: Heap = convert v240
+    v242: Int = 9
+    v243: Heap = constant 15
+    v244: Heap = foreign Data_String_CodeUnits__splitAt(v242, v243) unwind [v232, v235, v241]
+    v245: Uniform = v244.before
+    dup v245
+    drop v244
+    v246: Heap = convert v245
+    v247: Heap = string.append v241, v246
+    drop v241
+    drop v246
+    v248: Heap = string.append v236, v247
+    drop v247
+    v249: Heap = string.append v235, v248
+    drop v235
     drop v248
-    v250: Uniform = foreign Effect_Console__log(v249) unwind [v249]
+    v250: Heap = string.append v233, v249
     drop v249
+    v251: Heap = string.append v232, v250
+    drop v232
     drop v250
-    v251: Heap = constant 9
-    v252: Heap = constant 16
-    v253: Heap = constant 4
-    v254: Heap = foreign Data_String_Common__replace(v251, v252, v253)
-    v255: Uniform = foreign Effect_Console__log(v254) unwind [v254]
-    drop v254
-    drop v255
-    v256: Heap = constant 9
-    v257: Heap = constant 17
-    v258: Heap = constant 4
-    v259: Heap = foreign Data_String_Common__replaceAll(v256, v257, v258)
-    v260: Uniform = foreign Effect_Console__log(v259) unwind [v259]
-    drop v259
-    drop v260
-    v261: Heap = constant 11
-    v262: Heap = constant 18
+    v252: Uniform = foreign Effect_Console__log(v251) unwind [v251]
+    drop v251
+    drop v252
+    v253: Heap = constant 11
+    v254: Heap = constant 18
+    v255: Heap = constant 4
+    v256: Heap = foreign Data_String_Common__replace(v253, v254, v255)
+    v257: Uniform = foreign Effect_Console__log(v256) unwind [v256]
+    drop v256
+    drop v257
+    v258: Heap = constant 11
+    v259: Heap = constant 19
+    v260: Heap = constant 4
+    v261: Heap = foreign Data_String_Common__replaceAll(v258, v259, v260)
+    v262: Uniform = foreign Effect_Console__log(v261) unwind [v261]
+    drop v261
+    drop v262
     v263: Heap = constant 13
-    v264: Heap = foreign Data_String_Common__replace(v261, v262, v263)
-    v265: Heap = constant 7
-    v266: Heap = constant 11
-    v267: Heap = constant 19
+    v264: Heap = constant 20
+    v265: Heap = constant 15
+    v266: Heap = foreign Data_String_Common__replace(v263, v264, v265)
+    v267: Heap = constant 7
     v268: Heap = constant 13
-    v269: Heap = foreign Data_String_Common__replaceAll(v266, v267, v268) unwind [v264]
-    v270: Heap = string.append v265, v269
-    drop v269
-    v271: Heap = string.append v264, v270
-    drop v264
-    drop v270
-    v272: Uniform = foreign Effect_Console__log(v271) unwind [v271]
+    v269: Heap = constant 21
+    v270: Heap = constant 15
+    v271: Heap = foreign Data_String_Common__replaceAll(v268, v269, v270) unwind [v266]
+    v272: Heap = string.append v267, v271
     drop v271
+    v273: Heap = string.append v266, v272
+    drop v266
     drop v272
-    v273: Heap = constant 20
-    v274: Heap = constant 21
+    v274: Uniform = foreign Effect_Console__log(v273) unwind [v273]
+    drop v273
+    drop v274
     v275: Heap = constant 22
-    v276: Heap = foreign Data_String_Common__replace(v273, v274, v275)
-    v277: Uniform = foreign Effect_Console__log(v276) unwind [v276]
-    drop v276
-    drop v277
-    v278: Heap = constant 23
-    v279: Heap = constant 4
-    v280: Heap = foreign Data_String_Common__split(v278, v279)
-    v281: Heap = constant 24
-    v282: Heap = foreign Data_Show__showArrayImpl(v281, v280) unwind [v280]
-    drop v280
-    v283: Heap = constant 11
-    v284: Heap = constant 25
-    v285: Heap = foreign Data_String_Common__split(v283, v284) unwind [v282]
-    v286: Heap = constant 24
-    v287: Heap = foreign Data_Show__showArrayImpl(v286, v285) unwind [v282, v285]
-    drop v285
-    v288: Heap = constant 26
-    v289: Heap = constant 11
-    v290: Heap = foreign Data_String_Common__split(v288, v289) unwind [v282, v287]
-    v291: Heap = constant 24
-    v292: Heap = foreign Data_Show__showArrayImpl(v291, v290) unwind [v282, v287, v290]
-    drop v290
-    v293: Heap = constant 11
-    v294: Heap = constant 11
-    v295: Heap = foreign Data_String_Common__split(v293, v294) unwind [v282, v287, v292]
-    v296: Heap = constant 24
-    v297: Heap = foreign Data_Show__showArrayImpl(v296, v295) unwind [v282, v287, v292, v295]
-    drop v295
-    v298: Heap = string.append v292, v297
-    drop v292
-    drop v297
-    v299: Heap = string.append v287, v298
-    drop v287
-    drop v298
-    v300: Heap = string.append v282, v299
+    v276: Heap = constant 23
+    v277: Heap = constant 24
+    v278: Heap = foreign Data_String_Common__replace(v275, v276, v277)
+    v279: Uniform = foreign Effect_Console__log(v278) unwind [v278]
+    drop v278
+    drop v279
+    v280: Heap = constant 25
+    v281: Heap = constant 4
+    v282: Heap = foreign Data_String_Common__split(v280, v281)
+    v283: Heap = constant 26
+    v284: Heap = foreign Data_Show__showArrayImpl(v283, v282) unwind [v282]
     drop v282
+    v285: Heap = constant 13
+    v286: Heap = constant 27
+    v287: Heap = foreign Data_String_Common__split(v285, v286) unwind [v284]
+    v288: Heap = constant 26
+    v289: Heap = foreign Data_Show__showArrayImpl(v288, v287) unwind [v284, v287]
+    drop v287
+    v290: Heap = constant 28
+    v291: Heap = constant 13
+    v292: Heap = foreign Data_String_Common__split(v290, v291) unwind [v284, v289]
+    v293: Heap = constant 26
+    v294: Heap = foreign Data_Show__showArrayImpl(v293, v292) unwind [v284, v289, v292]
+    drop v292
+    v295: Heap = constant 13
+    v296: Heap = constant 13
+    v297: Heap = foreign Data_String_Common__split(v295, v296) unwind [v284, v289, v294]
+    v298: Heap = constant 26
+    v299: Heap = foreign Data_Show__showArrayImpl(v298, v297) unwind [v284, v289, v294, v297]
+    drop v297
+    v300: Heap = string.append v294, v299
+    drop v294
     drop v299
-    v301: Uniform = foreign Effect_Console__log(v300) unwind [v300]
+    v301: Heap = string.append v289, v300
+    drop v289
     drop v300
+    v302: Heap = string.append v284, v301
+    drop v284
     drop v301
-    v302: Heap = constant 27
-    v303: Heap = foreign Data_String_Common__toLower(v302)
-    v304: Heap = constant 7
-    v305: Heap = constant 28
-    v306: Heap = foreign Data_String_Common__toUpper(v305) unwind [v303]
-    v307: Heap = string.append v304, v306
-    drop v306
-    v308: Heap = string.append v303, v307
+    v303: Uniform = foreign Effect_Console__log(v302) unwind [v302]
+    drop v302
     drop v303
-    drop v307
-    v309: Uniform = foreign Effect_Console__log(v308) unwind [v308]
+    v304: Heap = constant 29
+    v305: Heap = foreign Data_String_Common__toLower(v304)
+    v306: Heap = constant 7
+    v307: Heap = constant 30
+    v308: Heap = foreign Data_String_Common__toUpper(v307) unwind [v305]
+    v309: Heap = string.append v306, v308
     drop v308
+    v310: Heap = string.append v305, v309
+    drop v305
     drop v309
-    v310: Heap = constant 29
-    v311: Heap = constant 30
-    v312: Heap = foreign Data_String_Common__trim(v311)
-    v313: Heap = constant 31
-    v314: Heap = string.append v312, v313
-    drop v312
-    v315: Heap = string.append v310, v314
+    v311: Uniform = foreign Effect_Console__log(v310) unwind [v310]
+    drop v310
+    drop v311
+    v312: Heap = constant 31
+    v313: Heap = constant 32
+    v314: Heap = foreign Data_String_Common__trim(v313)
+    v315: Heap = constant 33
+    v316: Heap = string.append v314, v315
     drop v314
-    v316: Uniform = foreign Effect_Console__log(v315) unwind [v315]
-    drop v315
+    v317: Heap = string.append v312, v316
     drop v316
-    v317: Heap = constant 32
-    v318: Uniform = convert v317
-    v319: Heap = constant 33
+    v318: Uniform = foreign Effect_Console__log(v317) unwind [v317]
+    drop v317
+    drop v318
+    v319: Heap = constant 34
     v320: Uniform = convert v319
-    v321: Heap = constant 34
+    v321: Heap = constant 35
     v322: Uniform = convert v321
-    v323: Heap = array [v318, v320, v322]
-    v324: Heap = constant 23
-    v325: Heap = foreign Data_String_Common__joinWith(v324, v323) unwind [v323]
-    drop v323
-    v326: Heap = array []
-    v327: Heap = constant 19
-    v328: Heap = foreign Data_String_Common__joinWith(v327, v326) unwind [v325, v326]
-    drop v326
-    v329: Heap = string.append v325, v328
+    v323: Heap = constant 36
+    v324: Uniform = convert v323
+    v325: Heap = array [v320, v322, v324]
+    v326: Heap = constant 25
+    v327: Heap = foreign Data_String_Common__joinWith(v326, v325) unwind [v325]
     drop v325
+    v328: Heap = array []
+    v329: Heap = constant 21
+    v330: Heap = foreign Data_String_Common__joinWith(v329, v328) unwind [v327, v328]
     drop v328
-    v330: Uniform = foreign Effect_Console__log(v329) unwind [v329]
-    drop v329
+    v331: Heap = string.append v327, v330
+    drop v327
     drop v330
-    v331: Heap = constant 35
-    v332: Heap = constant 36
+    v332: Uniform = foreign Effect_Console__log(v331) unwind [v331]
+    drop v331
+    drop v332
     v333: Heap = constant 37
     v334: Heap = constant 38
     v335: Heap = constant 39
-    v336: Heap = foreign Data_String_Common___localeCompare(v331, v332, v333, v334, v335)
-    v337: Uniform = call Data.Ordering.lambda(v336) unwind [v336]
-    drop v336
-    v338: Heap = convert v337
-    v339: Heap = constant 35
-    v340: Heap = constant 36
-    v341: Heap = constant 37
-    v342: Heap = constant 33
-    v343: Heap = constant 32
-    v344: Heap = foreign Data_String_Common___localeCompare(v339, v340, v341, v342, v343) unwind [v338]
-    v345: Uniform = call Data.Ordering.lambda(v344) unwind [v338, v344]
-    drop v344
-    v346: Heap = convert v345
-    v347: Heap = constant 35
-    v348: Heap = constant 36
-    v349: Heap = constant 37
-    v350: Heap = constant 40
-    v351: Heap = constant 40
-    v352: Heap = foreign Data_String_Common___localeCompare(v347, v348, v349, v350, v351) unwind [v338, v346]
-    v353: Uniform = call Data.Ordering.lambda(v352) unwind [v338, v346, v352]
-    drop v352
-    v354: Heap = convert v353
-    v355: Heap = string.append v346, v354
-    drop v346
-    drop v354
-    v356: Heap = string.append v338, v355
+    v336: Heap = constant 40
+    v337: Heap = constant 41
+    v338: Heap = foreign Data_String_Common___localeCompare(v333, v334, v335, v336, v337)
+    v339: Uniform = call Data.Ordering.lambda(v338) unwind [v338]
     drop v338
-    drop v355
-    v357: Uniform = foreign Effect_Console__log(v356) unwind [v356]
+    v340: Heap = convert v339
+    v341: Heap = constant 37
+    v342: Heap = constant 38
+    v343: Heap = constant 39
+    v344: Heap = constant 35
+    v345: Heap = constant 34
+    v346: Heap = foreign Data_String_Common___localeCompare(v341, v342, v343, v344, v345) unwind [v340]
+    v347: Uniform = call Data.Ordering.lambda(v346) unwind [v340, v346]
+    drop v346
+    v348: Heap = convert v347
+    v349: Heap = constant 37
+    v350: Heap = constant 38
+    v351: Heap = constant 39
+    v352: Heap = constant 42
+    v353: Heap = constant 42
+    v354: Heap = foreign Data_String_Common___localeCompare(v349, v350, v351, v352, v353) unwind [v340, v348]
+    v355: Uniform = call Data.Ordering.lambda(v354) unwind [v340, v348, v354]
+    drop v354
+    v356: Heap = convert v355
+    v357: Heap = string.append v348, v356
+    drop v348
     drop v356
+    v358: Heap = string.append v340, v357
+    drop v340
     drop v357
-    v358: Heap = constant 41
-    v359: Heap = constant 42
-    v360: Heap = constant 4
-    v361: Uniform = call Data.String.CodeUnits.stripPrefix(v359, v360)
-    v362: Heap = convert v361
-    v363: Uniform = call Data.Maybe.lambda$3(v362) unwind [v362]
-    drop v362
+    v359: Uniform = foreign Effect_Console__log(v358) unwind [v358]
+    drop v358
+    drop v359
+    v360: Heap = constant 43
+    v361: Heap = constant 44
+    v362: Heap = constant 4
+    v363: Uniform = call Data.String.CodeUnits.stripPrefix(v361, v362)
     v364: Heap = convert v363
-    v365: Heap = constant 43
-    v366: Heap = constant 4
-    v367: Uniform = call Data.String.CodeUnits.stripSuffix(v365, v366) unwind [v364]
-    v368: Heap = convert v367
-    v369: Uniform = call Data.Maybe.lambda$3(v368) unwind [v364, v368]
-    drop v368
-    v370: Heap = convert v369
-    v371: Heap = string.append v364, v370
+    v365: Uniform = call Data.Maybe.lambda$3(v364) unwind [v364]
     drop v364
+    v366: Heap = convert v365
+    v367: Heap = constant 45
+    v368: Heap = constant 4
+    v369: Uniform = call Data.String.CodeUnits.stripSuffix(v367, v368) unwind [v366]
+    v370: Heap = convert v369
+    v371: Uniform = call Data.Maybe.lambda$3(v370) unwind [v366, v370]
     drop v370
-    v372: Heap = string.append v358, v371
-    drop v371
-    v373: Uniform = foreign Effect_Console__log(v372) unwind [v372]
+    v372: Heap = convert v371
+    v373: Heap = string.append v366, v372
+    drop v366
     drop v372
+    v374: Heap = string.append v360, v373
     drop v373
-    v374: Heap = constant 4
-    v375: Heap = constant 44
-    v490: Boolean = call Data.String.CodeUnits.lambda(v374, v375)
-    v376: Uniform = convert v490
-    v377: Boolean = convert v376
-    v378: Uniform = call Data.Show.lambda(v377)
-    v379: Heap = convert v378
-    v380: Uniform = foreign Effect_Console__log(v379) unwind [v379]
-    drop v379
-    drop v380
-    v381: Int = 4
-    v382: Heap = constant 4
-    v383: Char = foreign Data_String_Unsafe__charAt(v381, v382)
-    v384: Heap = foreign Data_Show__showCharImpl(v383)
-    v385: Heap = constant 45
-    v386: Char = foreign Data_String_Unsafe__char(v385) unwind [v384]
-    v387: Heap = foreign Data_Show__showCharImpl(v386) unwind [v384]
-    v388: Heap = string.append v384, v387
-    drop v384
+    v375: Uniform = foreign Effect_Console__log(v374) unwind [v374]
+    drop v374
+    drop v375
+    v376: Heap = constant 2
+    v377: Uniform = convert v376
+    v378: Heap = constant 3
+    v379: Uniform = convert v378
+    v380: Heap = constant 46
+    v381: Heap = constant 4
+    v382: Heap = foreign Data_String_CodeUnits___indexOf(v377, v379, v380, v381)
+    v383: Boolean = false
+    v497: Boolean = call Data.Maybe.maybe(v383, v382) unwind [v382]
+    drop v382
+    v384: Uniform = convert v497
+    v385: Boolean = convert v384
+    v386: Uniform = call Data.Show.lambda(v385)
+    v387: Heap = convert v386
+    v388: Uniform = foreign Effect_Console__log(v387) unwind [v387]
     drop v387
-    v389: Uniform = foreign Effect_Console__log(v388) unwind [v388]
     drop v388
-    drop v389
-    v390: Heap = constant 46
-    v391: Heap = constant 47
-    v392: Heap = constant 4
-    v393: Heap = foreign Data_String_CodePoints___toCodePointArray(v390, v391, v392)
-    v394: Heap = constant 48
-    v395: Heap = foreign Data_Show__showArrayImpl(v394, v393) unwind [v393]
-    drop v393
-    v396: Uniform = foreign Effect_Console__log(v395) unwind [v395]
+    v389: Int = 4
+    v390: Heap = constant 4
+    v391: Char = foreign Data_String_Unsafe__charAt(v389, v390)
+    v392: Heap = foreign Data_Show__showCharImpl(v391)
+    v393: Heap = constant 47
+    v394: Char = foreign Data_String_Unsafe__char(v393) unwind [v392]
+    v395: Heap = foreign Data_Show__showCharImpl(v394) unwind [v392]
+    v396: Heap = string.append v392, v395
+    drop v392
     drop v395
+    v397: Uniform = foreign Effect_Console__log(v396) unwind [v396]
     drop v396
-    v397: Int = 97
-    v398: Uniform = convert v397
-    v399: Int = 128512
-    v400: Uniform = convert v399
-    v401: Int = 98
-    v402: Uniform = convert v401
-    v403: Heap = array [v398, v400, v402]
-    v404: Heap = constant 49
-    v405: Heap = foreign Data_String_CodePoints___fromCodePointArray(v404, v403) unwind [v403]
+    drop v397
+    v398: Heap = constant 8
+    v399: Heap = constant 9
+    v400: Heap = constant 4
+    v401: Heap = foreign Data_String_CodePoints___toCodePointArray(v398, v399, v400)
+    v402: Heap = constant 48
+    v403: Heap = foreign Data_Show__showArrayImpl(v402, v401) unwind [v401]
+    drop v401
+    v404: Uniform = foreign Effect_Console__log(v403) unwind [v403]
     drop v403
-    v406: Heap = constant 49
-    v407: Int = 90
-    v408: Heap = foreign Data_String_CodePoints___singleton(v406, v407) unwind [v405]
-    v409: Heap = string.append v405, v408
-    drop v405
-    drop v408
-    v410: Uniform = foreign Effect_Console__log(v409) unwind [v409]
-    drop v409
-    drop v410
-    v411: Int = 15
-    v412: Heap = constant 4
-    v413: Uniform = call Data.String.CodePoints.codePointAt(v411, v412)
-    v414: Heap = convert v413
-    v415: Uniform = call Data.Maybe.lambda$4(v414) unwind [v414]
-    drop v414
-    v416: Heap = convert v415
-    v417: Int = 14
-    v418: Heap = constant 4
-    v419: Uniform = call Data.String.CodePoints.codePointAt(v417, v418) unwind [v416]
-    v420: Heap = convert v419
-    v421: Uniform = call Data.Maybe.lambda$4(v420) unwind [v416, v420]
-    drop v420
-    v422: Heap = convert v421
-    v423: Int = 99
-    v424: Heap = constant 4
-    v425: Uniform = call Data.String.CodePoints.codePointAt(v423, v424) unwind [v416, v422]
-    v426: Heap = convert v425
-    v427: Uniform = call Data.Maybe.lambda$4(v426) unwind [v416, v422, v426]
-    drop v426
-    v428: Heap = convert v427
-    v429: Heap = string.append v422, v428
-    drop v422
-    drop v428
-    v430: Heap = string.append v416, v429
+    drop v404
+    v405: Int = 97
+    v406: Uniform = convert v405
+    v407: Int = 128512
+    v408: Uniform = convert v407
+    v409: Int = 98
+    v410: Uniform = convert v409
+    v411: Heap = array [v406, v408, v410]
+    v412: Heap = constant 49
+    v413: Heap = foreign Data_String_CodePoints___fromCodePointArray(v412, v411) unwind [v411]
+    drop v411
+    v414: Heap = constant 49
+    v415: Int = 90
+    v416: Heap = foreign Data_String_CodePoints___singleton(v414, v415) unwind [v413]
+    v417: Heap = string.append v413, v416
+    drop v413
     drop v416
-    drop v429
-    v431: Uniform = foreign Effect_Console__log(v430) unwind [v430]
+    v418: Uniform = foreign Effect_Console__log(v417) unwind [v417]
+    drop v417
+    drop v418
+    v419: Int = 15
+    v420: Heap = constant 4
+    v421: Uniform = call Data.String.CodePoints.codePointAt(v419, v420)
+    v422: Heap = convert v421
+    v423: Uniform = call Data.Maybe.lambda$4(v422) unwind [v422]
+    drop v422
+    v424: Heap = convert v423
+    v425: Int = 14
+    v426: Heap = constant 4
+    v427: Uniform = call Data.String.CodePoints.codePointAt(v425, v426) unwind [v424]
+    v428: Heap = convert v427
+    v429: Uniform = call Data.Maybe.lambda$4(v428) unwind [v424, v428]
+    drop v428
+    v430: Heap = convert v429
+    v431: Int = 99
+    v432: Heap = constant 4
+    v433: Uniform = call Data.String.CodePoints.codePointAt(v431, v432) unwind [v424, v430]
+    v434: Heap = convert v433
+    v435: Uniform = call Data.Maybe.lambda$4(v434) unwind [v424, v430, v434]
+    drop v434
+    v436: Heap = convert v435
+    v437: Heap = string.append v430, v436
     drop v430
-    drop v431
-    v432: Heap = constant 50
-    v433: Int = 16
-    v434: Heap = constant 4
-    v435: Heap = foreign Data_String_CodePoints___take(v432, v433, v434)
-    v436: Heap = constant 12
-    v437: Int = 16
-    v438: Heap = constant 4
-    v439: Uniform = call Data.String.CodePoints.drop(v437, v438) unwind [v435]
-    v440: Heap = convert v439
-    v441: Heap = string.append v436, v440
-    drop v440
-    v442: Heap = string.append v435, v441
-    drop v435
-    drop v441
-    v443: Uniform = foreign Effect_Console__log(v442) unwind [v442]
-    drop v442
+    drop v436
+    v438: Heap = string.append v424, v437
+    drop v424
+    drop v437
+    v439: Uniform = foreign Effect_Console__log(v438) unwind [v438]
+    drop v438
+    drop v439
+    v440: Heap = constant 50
+    v441: Int = 16
+    v442: Heap = constant 4
+    v443: Heap = foreign Data_String_CodePoints___take(v440, v441, v442)
+    v444: Heap = constant 14
+    v445: Int = 16
+    v446: Heap = constant 4
+    v447: Uniform = call Data.String.CodePoints.drop(v445, v446) unwind [v443]
+    v448: Heap = convert v447
+    v449: Heap = string.append v444, v448
+    drop v448
+    v450: Heap = string.append v443, v449
     drop v443
-    v444: Heap = constant 51
-    v445: Heap = constant 47
-    v446: Heap = constant 52
-    v447: Heap = constant 4
-    v448: Int = foreign Data_String_CodePoints___countPrefix(v444, v445, v446, v447)
-    v449: Heap = foreign Data_Show__showIntImpl(v448)
-    v450: Uniform = foreign Effect_Console__log(v449) unwind [v449]
     drop v449
+    v451: Uniform = foreign Effect_Console__log(v450) unwind [v450]
     drop v450
-    v451: Heap = constant 43
-    v452: Heap = constant 4
-    v453: Uniform = call Data.String.CodePoints.indexOf(v451, v452)
-    v454: Heap = convert v453
-    v455: Uniform = call Data.Maybe.lambda$2(v454) unwind [v454]
-    drop v454
-    v456: Heap = convert v455
-    v457: Heap = constant 53
-    v458: Uniform = call Data.String.CodePoints.uncons(v457) unwind [v456]
-    v459: Heap = convert v458
-    v460: Heap = constant 55
-    v461: Heap = constant 57
-    v462: Heap = constant 59
-    v463: Uniform = call Data.Maybe.lambda$5(v459, v460, v461, v462) unwind [v456, v459]
-    drop v459
+    drop v451
+    v452: Heap = constant 51
+    v453: Heap = constant 9
+    v454: Heap = constant 52
+    v455: Heap = constant 4
+    v456: Int = foreign Data_String_CodePoints___countPrefix(v452, v453, v454, v455)
+    v457: Heap = foreign Data_Show__showIntImpl(v456)
+    v458: Uniform = foreign Effect_Console__log(v457) unwind [v457]
+    drop v457
+    drop v458
+    v459: Heap = constant 45
+    v460: Heap = constant 4
+    v461: Uniform = call Data.String.CodePoints.indexOf(v459, v460)
+    v462: Heap = convert v461
+    v463: Uniform = call Data.Maybe.lambda$2(v462) unwind [v462]
+    drop v462
     v464: Heap = convert v463
-    v465: Heap = string.append v456, v464
-    drop v456
+    v465: Heap = constant 53
+    v466: Uniform = call Data.String.CodePoints.uncons(v465) unwind [v464]
+    v467: Heap = convert v466
+    v468: Heap = constant 55
+    v469: Heap = constant 57
+    v470: Heap = constant 59
+    v471: Uniform = call Data.Maybe.lambda$5(v467, v468, v469, v470) unwind [v464, v467]
+    drop v467
+    v472: Heap = convert v471
+    v473: Heap = string.append v464, v472
     drop v464
-    v466: Uniform = foreign Effect_Console__log(v465) unwind [v465]
-    drop v465
-    drop v466
-    v467: Heap = constant 2
-    v468: Uniform = convert v467
-    v469: Heap = constant 3
-    v470: Uniform = convert v469
-    v471: Int = 1
-    v472: Heap = constant 25
-    v473: Heap = foreign Data_String_CodeUnits___charAt(v468, v470, v471, v472)
-    v474: Uniform = convert v473
-    v475: Heap = array [v474]
-    v476: Heap = constant 60
-    v477: Heap = foreign Data_Functor__arrayMap(v476, v475) unwind [v475]
-    drop v475
-    v478: Heap = constant 61
-    v479: Heap = foreign Data_Show__showArrayImpl(v478, v477) unwind [v477]
-    drop v477
-    v480: Uniform = foreign Effect_Console__log(v479) unwind [v479]
-    drop v479
-    drop v480
-    v481: Heap = constant 62
-    v482: Heap = foreign Data_String_Common__toLower(v481)
-    v483: Heap = constant 7
-    v484: Heap = constant 63
-    v485: Heap = foreign Data_String_Common__toUpper(v484) unwind [v482]
-    v486: Heap = string.append v483, v485
+    drop v472
+    v474: Uniform = foreign Effect_Console__log(v473) unwind [v473]
+    drop v473
+    drop v474
+    v475: Heap = constant 2
+    v476: Uniform = convert v475
+    v477: Heap = constant 3
+    v478: Uniform = convert v477
+    v479: Int = 1
+    v480: Heap = constant 27
+    v481: Heap = foreign Data_String_CodeUnits___charAt(v476, v478, v479, v480)
+    v482: Uniform = convert v481
+    v483: Heap = array [v482]
+    v484: Heap = constant 60
+    v485: Heap = foreign Data_Functor__arrayMap(v484, v483) unwind [v483]
+    drop v483
+    v486: Heap = constant 61
+    v487: Heap = foreign Data_Show__showArrayImpl(v486, v485) unwind [v485]
     drop v485
-    v487: Heap = string.append v482, v486
-    drop v482
-    drop v486
     v488: Uniform = foreign Effect_Console__log(v487) unwind [v487]
     drop v487
-    return v488
+    drop v488
+    v489: Heap = constant 62
+    v490: Heap = foreign Data_String_Common__toLower(v489)
+    v491: Heap = constant 7
+    v492: Heap = constant 63
+    v493: Heap = foreign Data_String_Common__toUpper(v492) unwind [v490]
+    v494: Heap = string.append v491, v493
+    drop v493
+    v495: Heap = string.append v490, v494
+    drop v490
+    drop v494
+    v496: Uniform = foreign Effect_Console__log(v495) unwind [v495]
+    drop v495
+    return v496
 
 function Data.Show.showCharImpl$closure(v0: Heap, v1: Uniform) -> Uniform closure/1
   b0():
@@ -742,15 +751,34 @@ function Data.Maybe.lambda(v0: &Heap) -> Uniform
     v16: Uniform = convert v15
     return v16
 
-function Data.String.CodePoints.length(v0: Heap) -> Int
+function Data.String.CodePoints.toCodePointArrayFallback$closure(v0: Heap, v1: Uniform) -> Uniform closure/1
   b0():
-    v1: Heap = constant 46
-    v2: Heap = constant 47
-    v3: Heap = foreign Data_String_CodePoints___toCodePointArray(v1, v2, v0) unwind [v0]
+    v2: Heap = convert v1
+    v3: Heap = constant 80
+    v4: Uniform = convert v3
+    v5: Heap = constant 81
+    v6: Uniform = convert v5
+    v7: Heap = constant 82
+    v8: Uniform = convert v7
+    v9: Heap = constant 83
+    v10: Uniform = convert v9
+    v11: Heap = constant 84
+    v12: Uniform = convert v2
+    v13: Heap = foreign Data_Unfoldable__unfoldrArrayImpl(v4, v6, v8, v10, v11, v12) unwind [v0, v12]
+    drop v12
+    v14: Uniform = convert v13
     drop v0
-    v4: Int = array.length v3
+    return v14
+
+function Data.String.CodePoints._unsafeCodePointAt0$closure(v0: Heap, v1: Uniform) -> Uniform closure/1
+  b0():
+    v2: Heap = constant 75
+    v3: Heap = convert v1
+    v4: Int = foreign Data_String_CodePoints___unsafeCodePointAt0(v2, v3) unwind [v0, v3]
     drop v3
-    return v4
+    v5: Uniform = convert v4
+    drop v0
+    return v5
 
 function Main.lambda$closure(v0: Heap, v1: Uniform) -> Uniform closure/1
   b0():
@@ -813,7 +841,7 @@ function Data.Ordering.lambda(v0: &Heap) -> Uniform
     v8: Boolean = integer.equal v6, v7
     branch v8 b4 b3
   b2():
-    v4: Heap = constant 82
+    v4: Heap = constant 77
     v5: Uniform = convert v4
     return v5
   b3():
@@ -822,13 +850,13 @@ function Data.Ordering.lambda(v0: &Heap) -> Uniform
     v13: Boolean = integer.equal v11, v12
     branch v13 b6 b5
   b4():
-    v9: Heap = constant 83
+    v9: Heap = constant 78
     v10: Uniform = convert v9
     return v10
   b5():
     fail "pattern match failure"
   b6():
-    v14: Heap = constant 84
+    v14: Heap = constant 79
     v15: Uniform = convert v14
     return v15
 
@@ -914,15 +942,25 @@ function Data.String.CodeUnits.stripSuffix(v0: &Heap, v1: &Heap) -> Uniform
     v15: Uniform = convert v14
     return v15
 
-function Data.String.CodeUnits.lambda(v0: &Heap, v1: &Heap) -> Boolean
+function Data.Maybe.maybe(v0: Boolean, v1: &Heap) -> Boolean
   b0():
-    v2: Heap = constant 2
-    v3: Uniform = convert v2
-    v4: Heap = constant 3
-    v5: Uniform = convert v4
-    v6: Heap = foreign Data_String_CodeUnits___indexOf(v3, v5, v1, v0)
-    v7: Boolean = false
-    tail call Data.Maybe.maybe(v7, v6)
+    v2: Int = tag v1
+    v3: Int = 0
+    v4: Boolean = integer.equal v2, v3
+    branch v4 b2 b1
+  b1():
+    v6: Int = tag v1
+    v7: Int = 1
+    v8: Boolean = integer.equal v6, v7
+    branch v8 b4 b3
+  b2():
+    return v0
+  b3():
+    fail "pattern match failure"
+  b4():
+    v9: Uniform = field v1.0
+    v10: Boolean = true
+    return v10
 
 function Data.Show.lambda(v0: Boolean) -> Uniform
   b0():
@@ -934,7 +972,7 @@ function Data.Show.lambda(v0: Boolean) -> Uniform
     v6: Boolean = boolean.equal v0, v5
     branch v6 b4 b3
   b2():
-    v3: Heap = constant 41
+    v3: Heap = constant 43
     v4: Uniform = convert v3
     return v4
   b3():
@@ -943,35 +981,6 @@ function Data.Show.lambda(v0: Boolean) -> Uniform
     v7: Heap = constant 64
     v8: Uniform = convert v7
     return v8
-
-function Data.String.CodePoints.toCodePointArrayFallback$closure(v0: Heap, v1: Uniform) -> Uniform closure/1
-  b0():
-    v2: Heap = convert v1
-    v3: Heap = constant 77
-    v4: Uniform = convert v3
-    v5: Heap = constant 78
-    v6: Uniform = convert v5
-    v7: Heap = constant 79
-    v8: Uniform = convert v7
-    v9: Heap = constant 80
-    v10: Uniform = convert v9
-    v11: Heap = constant 81
-    v12: Uniform = convert v2
-    v13: Heap = foreign Data_Unfoldable__unfoldrArrayImpl(v4, v6, v8, v10, v11, v12) unwind [v0, v12]
-    drop v12
-    v14: Uniform = convert v13
-    drop v0
-    return v14
-
-function Data.String.CodePoints._unsafeCodePointAt0$closure(v0: Heap, v1: Uniform) -> Uniform closure/1
-  b0():
-    v2: Heap = constant 75
-    v3: Heap = convert v1
-    v4: Int = foreign Data_String_CodePoints___unsafeCodePointAt0(v2, v3) unwind [v0, v3]
-    drop v3
-    v5: Uniform = convert v4
-    drop v0
-    return v5
 
 function Data.String.CodePoints.lambda$closure(v0: Heap, v1: Uniform) -> Uniform closure/1
   b0():
@@ -1054,7 +1063,7 @@ function Data.String.CodePoints.codePointAt(v0: Int, v1: &Heap) -> Uniform
     v13: Boolean = integer.equal v0, v12
     branch v13 b8 b7
   b5():
-    v8: Heap = constant 11
+    v8: Heap = constant 13
     v9: Boolean = string.equal v1, v8
     branch v9 b6 b10
   b6():
@@ -1067,7 +1076,7 @@ function Data.String.CodePoints.codePointAt(v0: Int, v1: &Heap) -> Uniform
     v21: Uniform = convert v20
     v22: Heap = constant 3
     v23: Uniform = convert v22
-    v24: Heap = constant 47
+    v24: Heap = constant 9
     v25: Heap = foreign Data_String_CodePoints___codePointAt(v19, v21, v23, v24, v0, v1)
     v26: Uniform = convert v25
     return v26
@@ -1133,7 +1142,7 @@ function Data.String.CodePoints.takeFallback$closure(v0: Heap, v1: Uniform, v2: 
     jump b1()
   b3():
     drop v4
-    v7: Heap = constant 11
+    v7: Heap = constant 13
     v8: Uniform = convert v7
     drop v0
     return v8
@@ -1204,7 +1213,7 @@ function Data.String.CodePoints.indexOf(v0: &Heap, v1: &Heap) -> Uniform
     v4: Heap = constant 3
     v5: Uniform = convert v4
     v6: Heap = foreign Data_String_CodeUnits___indexOf(v3, v5, v0, v1)
-    tail call Data.Maybe.lambda$7(v1, v6)
+    tail call Data.Maybe.lambda$6(v1, v6)
 
 function Data.String.CodePoints.uncons(v0: &Heap) -> Uniform
   b0():
@@ -1227,16 +1236,15 @@ function Data.String.CodePoints.uncons(v0: &Heap) -> Uniform
     v21: Int = 1
     v22: Char = foreign Data_String_Unsafe__charAt(v21, v0)
     v23: Int = foreign Data_Enum__toCharCode(v22)
-    v46: Boolean = call Data.String.CodePoints.isLead(v20)
-    v24: Uniform = convert v46
-    v25: Boolean = convert v24
+    v24: Int = 55296
+    v25: Boolean = integer.less_than_or_equal v24, v20
     branch v25 b5 b6
   b4():
     v8: Int = 0
     v9: Char = foreign Data_String_Unsafe__charAt(v8, v0)
     v10: Int = foreign Data_Enum__toCharCode(v9)
     v11: Uniform = convert v10
-    v12: Heap = constant 11
+    v12: Heap = constant 13
     v13: Uniform = convert v12
     v14: Heap = record { head: v11, tail: v13 }
     v15: Uniform = convert v14
@@ -1244,9 +1252,8 @@ function Data.String.CodePoints.uncons(v0: &Heap) -> Uniform
     v17: Uniform = convert v16
     return v17
   b5():
-    v47: Boolean = call Data.String.CodePoints.isTrail(v23)
-    v26: Uniform = convert v47
-    v27: Boolean = convert v26
+    v26: Int = 56319
+    v27: Boolean = integer.less_than_or_equal v20, v26
     jump b7(v27)
   b6():
     v29: Boolean = false
@@ -1254,25 +1261,52 @@ function Data.String.CodePoints.uncons(v0: &Heap) -> Uniform
   b7(v28: Boolean):
     branch v28 b8 b9
   b8():
-    v30: Uniform = call Data.String.CodePoints.unsurrogate(v20, v23)
-    v31: Int = 2
-    v32: Heap = foreign Data_String_CodeUnits__drop(v31, v0) unwind [v30]
-    v33: Uniform = convert v32
-    v34: Heap = record { head: v30, tail: v33 }
-    v35: Uniform = convert v34
-    v36: Heap = construct 1 [v35]
-    v37: Uniform = convert v36
-    return v37
+    v30: Int = 56320
+    v31: Boolean = integer.less_than_or_equal v30, v23
+    branch v31 b10 b11
   b9():
-    v38: Int = 1
-    v39: Heap = foreign Data_String_CodeUnits__drop(v38, v0)
-    v40: Uniform = convert v20
-    v41: Uniform = convert v39
-    v42: Heap = record { head: v40, tail: v41 }
-    v43: Uniform = convert v42
-    v44: Heap = construct 1 [v43]
-    v45: Uniform = convert v44
-    return v45
+    v37: Boolean = false
+    jump b13(v37)
+  b10():
+    v32: Int = 57343
+    v33: Boolean = integer.less_than_or_equal v23, v32
+    jump b12(v33)
+  b11():
+    v35: Boolean = false
+    jump b12(v35)
+  b12(v34: Boolean):
+    jump b13(v34)
+  b13(v36: Boolean):
+    branch v36 b14 b15
+  b14():
+    v38: Int = 55296
+    v39: Int = integer.subtract v20, v38
+    v40: Int = 1024
+    v41: Int = integer.multiply v39, v40
+    v42: Int = 56320
+    v43: Int = integer.subtract v23, v42
+    v44: Int = integer.add v41, v43
+    v45: Int = 65536
+    v46: Int = integer.add v44, v45
+    v47: Int = 2
+    v48: Heap = foreign Data_String_CodeUnits__drop(v47, v0)
+    v49: Uniform = convert v46
+    v50: Uniform = convert v48
+    v51: Heap = record { head: v49, tail: v50 }
+    v52: Uniform = convert v51
+    v53: Heap = construct 1 [v52]
+    v54: Uniform = convert v53
+    return v54
+  b15():
+    v55: Int = 1
+    v56: Heap = foreign Data_String_CodeUnits__drop(v55, v0)
+    v57: Uniform = convert v20
+    v58: Uniform = convert v56
+    v59: Heap = record { head: v57, tail: v58 }
+    v60: Uniform = convert v59
+    v61: Heap = construct 1 [v60]
+    v62: Uniform = convert v61
+    return v62
 
 function closure(v0: Heap, v1: Uniform) -> Uniform closure/1
   b0():
@@ -1361,11 +1395,26 @@ function Data.Maybe.lambda$5(v0: &Heap, v1: &Heap, v2: &Heap, v3: &Heap) -> Unif
 function Main.lambda$closure$3(v0: Heap, v1: Uniform) -> Uniform closure/1
   b0():
     v2: Heap = convert v1
-    v3: Char = char 98
-    v4: Uniform = convert v3
-    v5: Heap = construct 1 [v4]
+    v3: Int = tag v2
+    v4: Int = 1
+    v5: Boolean = integer.equal v3, v4
+    branch v5 b2 b1
+  b1():
+    drop v2
+    v11: Boolean = false
+    v12: Uniform = convert v11
     drop v0
-    tail call Data.Maybe.lambda$6(v2, v5)
+    return v12
+  b2():
+    v6: Uniform = field v2.0
+    unpack v2/1 keep [0]
+    v7: Char = convert v6
+    drop v6
+    v8: Char = char 98
+    v9: Boolean = char.equal v7, v8
+    v10: Uniform = convert v9
+    drop v0
+    return v10
 
 function Data.Show.lambda$closure$2(v0: Heap, v1: Uniform) -> Uniform closure/1
   b0():
@@ -1379,7 +1428,7 @@ function Data.Show.lambda$closure$2(v0: Heap, v1: Uniform) -> Uniform closure/1
     v8: Boolean = boolean.equal v2, v7
     branch v8 b4 b3
   b2():
-    v5: Heap = constant 41
+    v5: Heap = constant 43
     v6: Uniform = convert v5
     drop v0
     return v6
@@ -1390,62 +1439,6 @@ function Data.Show.lambda$closure$2(v0: Heap, v1: Uniform) -> Uniform closure/1
     v10: Uniform = convert v9
     drop v0
     return v10
-
-function Data.Maybe.lambda$6(v0: Heap, v1: Heap) -> Uniform
-  b0():
-    v2: Int = tag v0
-    v3: Int = 0
-    v4: Boolean = integer.equal v2, v3
-    branch v4 b2 b7
-  b1():
-    v10: Int = tag v0
-    v11: Int = 1
-    v12: Boolean = integer.equal v10, v11
-    branch v12 b5 b8
-  b2():
-    v5: Int = tag v1
-    v6: Int = 0
-    v7: Boolean = integer.equal v5, v6
-    branch v7 b3 b9
-  b3():
-    drop v0
-    drop v1
-    v8: Boolean = true
-    v9: Uniform = convert v8
-    return v9
-  b4():
-    v22: Boolean = false
-    v23: Uniform = convert v22
-    return v23
-  b5():
-    v13: Uniform = field v0.0
-    unpack v0/1 keep [0]
-    v14: Int = tag v1
-    v15: Int = 1
-    v16: Boolean = integer.equal v14, v15
-    branch v16 b6 b10
-  b6():
-    v17: Uniform = field v1.0
-    unpack v1/1 keep [0]
-    v18: Char = convert v13
-    drop v13
-    v19: Char = convert v17
-    drop v17
-    v20: Boolean = char.equal v18, v19
-    v21: Uniform = convert v20
-    return v21
-  b7():
-    jump b1()
-  b8():
-    drop v0
-    drop v1
-    jump b4()
-  b9():
-    jump b1()
-  b10():
-    drop v1
-    drop v13
-    jump b4()
 
 function Data.Show.lambda$2(v0: &Heap, v1: &Heap, v2: &Heap, v3: &Heap) -> Uniform
   b0():
@@ -1483,7 +1476,7 @@ function Data.Show.lambda$3(v0: &Heap, v1: &Heap, v2: &Heap, v3: &Heap) -> Unifo
     v21: Heap = convert v20
     v22: Uniform = apply v21(v10) unwind [v9, v17]
     v23: Heap = convert v22
-    v24: Heap = constant 26
+    v24: Heap = constant 28
     v25: Heap = string.append v24, v17
     drop v17
     v26: Heap = string.append v23, v25
@@ -1517,51 +1510,7 @@ function Data.Show.show(v0: &Heap) -> Uniform
     dup v1
     return v1
 
-function Data.String.CodePoints.isLead(v0: Int) -> Boolean
-  b0():
-    v1: Int = 55296
-    v2: Boolean = integer.less_than_or_equal v1, v0
-    branch v2 b1 b2
-  b1():
-    v3: Int = 56319
-    v4: Boolean = integer.less_than_or_equal v0, v3
-    jump b3(v4)
-  b2():
-    v6: Boolean = false
-    jump b3(v6)
-  b3(v5: Boolean):
-    return v5
-
-function Data.String.CodePoints.isTrail(v0: Int) -> Boolean
-  b0():
-    v1: Int = 56320
-    v2: Boolean = integer.less_than_or_equal v1, v0
-    branch v2 b1 b2
-  b1():
-    v3: Int = 57343
-    v4: Boolean = integer.less_than_or_equal v0, v3
-    jump b3(v4)
-  b2():
-    v6: Boolean = false
-    jump b3(v6)
-  b3(v5: Boolean):
-    return v5
-
-function Data.String.CodePoints.unsurrogate(v0: Int, v1: Int) -> Uniform
-  b0():
-    v2: Int = 55296
-    v3: Int = integer.subtract v0, v2
-    v4: Int = 1024
-    v5: Int = integer.multiply v3, v4
-    v6: Int = 56320
-    v7: Int = integer.subtract v1, v6
-    v8: Int = integer.add v5, v7
-    v9: Int = 65536
-    v10: Int = integer.add v8, v9
-    v11: Uniform = convert v10
-    return v11
-
-function Data.Maybe.lambda$7(v0: &Heap, v1: Heap) -> Uniform
+function Data.Maybe.lambda$6(v0: &Heap, v1: Heap) -> Uniform
   b0():
     v2: Int = tag v1
     v3: Int = 1
@@ -1586,7 +1535,13 @@ function Data.Maybe.lambda$7(v0: &Heap, v1: Heap) -> Uniform
 function Data.String.CodePoints.lambda(v0: Int, v1: &Heap) -> Int
   b0():
     v2: Heap = foreign Data_String_CodeUnits__take(v0, v1)
-    tail call Data.String.CodePoints.length(v2)
+    v3: Heap = constant 8
+    v4: Heap = constant 9
+    v5: Heap = foreign Data_String_CodePoints___toCodePointArray(v3, v4, v2) unwind [v2]
+    drop v2
+    v6: Int = array.length v5
+    drop v5
+    return v6
 
 function Data.String.CodePoints.countTail(v0: Heap, v1: Heap, v2: Int) -> Uniform
   b0():
@@ -1643,7 +1598,7 @@ function Data.String.CodePoints.takeFallback(v0: Int, v1: &Heap) -> Uniform
   b2():
     jump b1()
   b3():
-    v4: Heap = constant 11
+    v4: Heap = constant 13
     v5: Uniform = convert v4
     return v5
   b4():
@@ -1695,41 +1650,67 @@ function Data.String.CodePoints.unsafeCodePointAt0Fallback$closure(v0: Heap, v1:
     v3: Int = 0
     v4: Char = foreign Data_String_Unsafe__charAt(v3, v2) unwind [v0, v2]
     v5: Int = foreign Data_Enum__toCharCode(v4) unwind [v0, v2]
-    v20: Boolean = call Data.String.CodePoints.isLead(v5) unwind [v0, v2]
-    v6: Uniform = convert v20
-    v7: Boolean = convert v6
+    v6: Int = 55296
+    v7: Boolean = integer.less_than_or_equal v6, v5
     branch v7 b1 b2
   b1():
-    v8: Int = foreign Data_String_CodeUnits__length(v2) unwind [v0, v2]
-    v9: Int = 1
-    v10: Boolean = integer.greater_than v8, v9
-    jump b3(v10)
+    v8: Int = 56319
+    v9: Boolean = integer.less_than_or_equal v5, v8
+    jump b3(v9)
   b2():
-    v12: Boolean = false
-    jump b3(v12)
-  b3(v11: Boolean):
-    branch v11 b4 b5
+    v11: Boolean = false
+    jump b3(v11)
+  b3(v10: Boolean):
+    branch v10 b4 b5
   b4():
+    v12: Int = foreign Data_String_CodeUnits__length(v2) unwind [v0, v2]
     v13: Int = 1
-    v14: Char = foreign Data_String_Unsafe__charAt(v13, v2) unwind [v0, v2]
-    drop v2
-    v15: Int = foreign Data_Enum__toCharCode(v14) unwind [v0]
-    v21: Boolean = call Data.String.CodePoints.isTrail(v15) unwind [v0]
-    v16: Uniform = convert v21
-    v17: Boolean = convert v16
-    branch v17 b6 b7
+    v14: Boolean = integer.greater_than v12, v13
+    jump b6(v14)
   b5():
-    drop v2
-    v19: Uniform = convert v5
-    drop v0
-    return v19
-  b6():
-    drop v0
-    tail call Data.String.CodePoints.unsurrogate(v5, v15)
+    v16: Boolean = false
+    jump b6(v16)
+  b6(v15: Boolean):
+    branch v15 b7 b8
   b7():
-    v18: Uniform = convert v5
+    v17: Int = 1
+    v18: Char = foreign Data_String_Unsafe__charAt(v17, v2) unwind [v0, v2]
+    drop v2
+    v19: Int = foreign Data_Enum__toCharCode(v18) unwind [v0]
+    v20: Int = 56320
+    v21: Boolean = integer.less_than_or_equal v20, v19
+    branch v21 b9 b10
+  b8():
+    drop v2
+    v37: Uniform = convert v5
     drop v0
-    return v18
+    return v37
+  b9():
+    v22: Int = 57343
+    v23: Boolean = integer.less_than_or_equal v19, v22
+    jump b11(v23)
+  b10():
+    v25: Boolean = false
+    jump b11(v25)
+  b11(v24: Boolean):
+    branch v24 b12 b13
+  b12():
+    v26: Int = 55296
+    v27: Int = integer.subtract v5, v26
+    v28: Int = 1024
+    v29: Int = integer.multiply v27, v28
+    v30: Int = 56320
+    v31: Int = integer.subtract v19, v30
+    v32: Int = integer.add v29, v31
+    v33: Int = 65536
+    v34: Int = integer.add v32, v33
+    v35: Uniform = convert v34
+    drop v0
+    return v35
+  b13():
+    v36: Uniform = convert v5
+    drop v0
+    return v36
 
 function Data.String.CodePoints.codePointAtFallback$closure(v0: Heap, v1: Uniform, v2: Uniform) -> Uniform closure/2
   b0():
@@ -1984,9 +1965,9 @@ function Data.String.CodePoints.unconsButWithTuple$closure(v0: Heap, v1: Uniform
     drop v2
     v4: Heap = convert v3
     drop v0
-    tail call Data.Maybe.lambda$8(v4)
+    tail call Data.Maybe.lambda$7(v4)
 
-function Data.Maybe.lambda$8(v0: Heap) -> Uniform
+function Data.Maybe.lambda$7(v0: Heap) -> Uniform
   b0():
     v1: Int = tag v0
     v2: Int = 1
@@ -2019,29 +2000,6 @@ function Data.String.CodePoints.lambda$4(v0: &Uniform) -> Uniform
     dup v8
     v9: Heap = construct 0 [v7, v8]
     v10: Uniform = convert v9
-    return v10
-
-function Data.Maybe.maybe(v0: Boolean, v1: Heap) -> Boolean
-  b0():
-    v2: Int = tag v1
-    v3: Int = 0
-    v4: Boolean = integer.equal v2, v3
-    branch v4 b2 b1
-  b1():
-    v6: Int = tag v1
-    v7: Int = 1
-    v8: Boolean = integer.equal v6, v7
-    branch v8 b4 b3
-  b2():
-    drop v1
-    return v0
-  b3():
-    drop v1
-    fail "pattern match failure"
-  b4():
-    v9: Uniform = field v1.0
-    drop v1
-    v10: Boolean = true
     return v10
 
 
@@ -2079,4 +2037,4 @@ Hello, wörld! 😀 |bye
 łódź žluťoučký ĺň ŁÓDŹ ŽLUŤOUČKÝ ĹŇ
 
 -- statistics
-allocations=298 reuses=1 peak_bytes=840 immortal_bytes=0 live_bytes=0 live_objects=0
+allocations=297 reuses=1 peak_bytes=840 immortal_bytes=0 live_bytes=0 live_objects=0

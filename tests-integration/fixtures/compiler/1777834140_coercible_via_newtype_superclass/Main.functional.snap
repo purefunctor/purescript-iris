@@ -4,4 +4,6 @@ source: tests-integration/src/fixtures.rs
 @export useUnwrap = \newtypeTHiddenIntDict%0:Heap -> unwrap newtypeTHiddenIntDict%0:Heap
 
 @export useCoerce = \newtypeTHiddenIntDict%1:Heap ->
-  coerce (newtypeTHiddenIntDict%1:Heap."Coercible0"())
+  let
+    coercibleABDict%2:Heap = newtypeTHiddenIntDict%1:Heap."Coercible0"()
+  in unsafeCoerce

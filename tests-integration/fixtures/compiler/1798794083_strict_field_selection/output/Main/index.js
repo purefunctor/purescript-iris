@@ -1,5 +1,5 @@
 import * as $runtime from "../runtime.js";
-import * as Data_Tuple from "../Data.Tuple/index.js";
+import "../Data.Tuple/index.js";
 export const Found = ($value0) => ({
   tag: "Found",
   _1: $value0
@@ -9,11 +9,9 @@ export function view(input) {
   return input.value;
 }
 export function first(read) {
-  return Data_Tuple.fst({
-    tag: "Tuple",
-    _1: read(5 | 0),
-    _2: read(9 | 0)
-  });
+  const a = read(5 | 0);
+  const field = read(9 | 0);
+  return a;
 }
 export function partial(read) {
   return (($tuple) => {

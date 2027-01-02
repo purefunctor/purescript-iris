@@ -23,24 +23,37 @@ function Main.main() -> Uniform
     v11: Uniform = convert v10
     dup v9
     v12: Uniform = apply v9(v11) unwind [v7]
-    v13: Uniform = call Effect.Console.logShow(v12) unwind [v7]
-    drop v13
-    v14: Uniform = v7.first
-    v15: Heap = convert v14
-    v16: Int = 2
-    v17: Uniform = convert v16
-    dup v15
-    v18: Uniform = apply v15(v17) unwind [v7]
-    v19: Uniform = call Effect.Console.logShow(v18) unwind [v7]
-    drop v19
-    v20: Uniform = v7.second
-    dup v20
+    v13: Int = convert v12
+    drop v12
+    v14: Heap = foreign Data_Show__showIntImpl(v13) unwind [v7]
+    v15: Uniform = foreign Effect_Console__log(v14) unwind [v7, v14]
+    drop v14
+    drop v15
+    v16: Uniform = v7.first
+    v17: Heap = convert v16
+    v18: Int = 2
+    v19: Uniform = convert v18
+    dup v17
+    v20: Uniform = apply v17(v19) unwind [v7]
+    v21: Int = convert v20
+    drop v20
+    v22: Heap = foreign Data_Show__showIntImpl(v21) unwind [v7]
+    v23: Uniform = foreign Effect_Console__log(v22) unwind [v7, v22]
+    drop v22
+    drop v23
+    v24: Uniform = v7.second
+    dup v24
     drop v7
-    v21: Heap = convert v20
-    v22: Int = 9
-    v23: Uniform = convert v22
-    v24: Uniform = apply v21(v23)
-    tail call Effect.Console.logShow(v24)
+    v25: Heap = convert v24
+    v26: Int = 9
+    v27: Uniform = convert v26
+    v28: Uniform = apply v25(v27)
+    v29: Int = convert v28
+    drop v28
+    v30: Heap = foreign Data_Show__showIntImpl(v29)
+    v31: Uniform = foreign Effect_Console__log(v30) unwind [v30]
+    drop v30
+    return v31
 
 function Main.make(v0: Int) -> Uniform
   b0():
@@ -68,15 +81,6 @@ function Main.make(v0: Int) -> Uniform
     v22: Heap = record { limit: v3, run: v7, first: v14, second: v21 }
     v23: Uniform = convert v22
     return v23
-
-function Effect.Console.logShow(v0: Uniform) -> Uniform
-  b0():
-    v1: Int = convert v0
-    drop v0
-    v2: Heap = foreign Data_Show__showIntImpl(v1)
-    v3: Uniform = foreign Effect_Console__log(v2) unwind [v2]
-    drop v2
-    return v3
 
 function Main.lambda$closure(v0: Heap, v1: Uniform) -> Uniform closure/1
   b0():

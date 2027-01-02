@@ -7,9 +7,9 @@ import "../Data.Functor.Contravariant/index.js";
 import "../Data.Maybe/index.js";
 import * as Data_Monoid from "../Data.Monoid/index.js";
 import * as Data_Ord from "../Data.Ord/index.js";
-import * as Data_Ordering from "../Data.Ordering/index.js";
+import "../Data.Ordering/index.js";
 import "../Data.Ring/index.js";
-import * as Data_Traversable from "../Data.Traversable/index.js";
+import "../Data.Traversable/index.js";
 export const Phantom = ($value0) => ({
   tag: "Phantom",
   _1: $value0
@@ -109,7 +109,17 @@ export const traversablePhantomType = /* @__PURE__ */ (() => {
         };
       };
     },
-    sequence: (applicativeMDict$1) => (value$1) => Data_Traversable.traverse(traversablePhantomType)(applicativeMDict$1)((effect0) => effect0)(value$1)
+    sequence: (applicativeMDict$1) => {
+      return (value$1) => {
+        if (value$1.tag === "Phantom") {
+          return Control_Applicative.pure(applicativeMDict$1)({
+            tag: "Phantom",
+            _1: value$1._1
+          });
+        }
+        throw $runtime.patternFailure();
+      };
+    }
   };
 })();
 export const contravariantPhantomType = /* @__PURE__ */ (() => {
@@ -130,4 +140,10 @@ export const folded = 17 | 0;
 export const traversed = 13 | 0;
 export const contramapped = 13 | 0;
 export const equal = false;
-export const ordered = Data_Eq.eq(Data_Ordering.eqOrdering)(Data_Ord.compare(Data_Ord.ordInt)(13 | 0)(14 | 0))("LT");
+export const ordered = (() => {
+  const $scrutinee = Data_Ord.compare(Data_Ord.ordInt)(13 | 0)(14 | 0);
+  if ($scrutinee === "LT") {
+    return true;
+  }
+  return false;
+})();

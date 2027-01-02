@@ -239,136 +239,154 @@ function Main.lambda$closure(v0: Heap) -> Uniform closure/0
     v130: Int = 0
     v131: Uniform = call Main.mkTime(v127, v128, v129, v130) unwind [v0, v85, v126]
     v132: Heap = construct 0 [v126, v131]
-    v217: Number = call Data.DateTime.diff(v85, v132) unwind [v0, v85, v132]
+    v227: Number = call Data.DateTime.diff(v85, v132) unwind [v0, v85, v132]
     drop v132
-    v133: Uniform = convert v217
+    v133: Uniform = convert v227
     v134: Number = convert v133
     v135: Uniform = call Data.Time.Duration.lambda(v134) unwind [v0, v85]
     v136: Heap = convert v135
     v137: Uniform = foreign Effect_Console__log(v136) unwind [v0, v85, v136]
     drop v136
     drop v137
-    v218: Number = call Data.DateTime.Instant.fromDateTime(v85) unwind [v0, v85]
+    v228: Number = call Data.DateTime.Instant.fromDateTime(v85) unwind [v0, v85]
     drop v85
-    v138: Uniform = convert v218
+    v138: Uniform = convert v228
     v139: Number = convert v138
-    v140: Uniform = call Data.Time.Duration.lambda(v139) unwind [v0]
-    v141: Heap = convert v140
-    v142: Uniform = foreign Effect_Console__log(v141) unwind [v0, v141]
+    v140: Heap = constant 13
+    v141: Heap = foreign Data_Show__showNumberImpl(v139) unwind [v0]
+    v142: Heap = constant 14
+    v143: Heap = string.append v141, v142
     drop v141
-    drop v142
-    v143: Heap = constant 13
-    v144: Heap = foreign Data_DateTime_Instant__toDateTimeImpl(v143, v139) unwind [v0]
-    v145: Uniform = call Data.DateTime.lambda(v144) unwind [v0, v144]
+    v144: Heap = string.append v140, v143
+    drop v143
+    v145: Uniform = foreign Effect_Console__log(v144) unwind [v0, v144]
     drop v144
-    v146: Heap = convert v145
-    v147: Uniform = foreign Effect_Console__log(v146) unwind [v0, v146]
-    drop v146
+    drop v145
+    v146: Heap = constant 15
+    v147: Heap = foreign Data_DateTime_Instant__toDateTimeImpl(v146, v139) unwind [v0]
+    v148: Uniform = call Data.DateTime.lambda(v147) unwind [v0, v147]
     drop v147
-    v148: Heap = constant 13
-    v149: Number = -1.0
-    v150: Heap = foreign Data_DateTime_Instant__toDateTimeImpl(v148, v149) unwind [v0]
-    v151: Uniform = convert v150
-    v152: Heap = construct 1 [v151]
-    v153: Uniform = call Data.Maybe.lambda$6(v152) unwind [v0, v152]
-    drop v152
-    v154: Heap = convert v153
-    v155: Uniform = foreign Effect_Console__log(v154) unwind [v0, v154]
-    drop v154
-    drop v155
-    v156: Heap = constant 13
-    v157: Number = -62135596800001.0
-    v158: Heap = foreign Data_DateTime_Instant__toDateTimeImpl(v156, v157) unwind [v0]
-    v159: Uniform = convert v158
-    v160: Heap = construct 1 [v159]
-    v161: Uniform = call Data.Maybe.lambda$6(v160) unwind [v0, v160]
+    v149: Heap = convert v148
+    v150: Uniform = foreign Effect_Console__log(v149) unwind [v0, v149]
+    drop v149
+    drop v150
+    v151: Heap = constant 15
+    v152: Number = -1.0
+    v153: Heap = foreign Data_DateTime_Instant__toDateTimeImpl(v151, v152) unwind [v0]
+    v154: Heap = constant 16
+    v155: Uniform = call Data.DateTime.lambda(v153) unwind [v0, v153]
+    drop v153
+    v156: Heap = convert v155
+    v157: Heap = constant 14
+    v158: Heap = string.append v156, v157
+    drop v156
+    v159: Heap = string.append v154, v158
+    drop v158
+    v160: Uniform = foreign Effect_Console__log(v159) unwind [v0, v159]
+    drop v159
     drop v160
-    v162: Heap = convert v161
-    v163: Uniform = foreign Effect_Console__log(v162) unwind [v0, v162]
-    drop v162
+    v161: Heap = constant 15
+    v162: Number = -62135596800001.0
+    v163: Heap = foreign Data_DateTime_Instant__toDateTimeImpl(v161, v162) unwind [v0]
+    v164: Heap = constant 16
+    v165: Uniform = call Data.DateTime.lambda(v163) unwind [v0, v163]
     drop v163
-    v164: Uniform = call Data.Maybe.lambda$7() unwind [v0]
-    v165: Heap = convert v164
-    v166: Uniform = call Data.Maybe.lambda$8(v165) unwind [v0, v165]
-    drop v165
-    v167: Heap = convert v166
-    v168: Uniform = foreign Effect_Console__log(v167) unwind [v0, v167]
-    drop v167
+    v166: Heap = convert v165
+    v167: Heap = constant 14
+    v168: Heap = string.append v166, v167
+    drop v166
+    v169: Heap = string.append v164, v168
     drop v168
-    v169: Heap = constant 13
-    v170: Number = 1234567890123.0
-    v171: Heap = foreign Data_DateTime_Instant__toDateTimeImpl(v169, v170) unwind [v0]
-    v172: Uniform = call Data.DateTime.time(v171) unwind [v0, v171]
-    drop v171
-    v173: Heap = constant 14
-    v174: Uniform = call Data.Time.lambda(v172) unwind [v0, v172]
+    v170: Uniform = foreign Effect_Console__log(v169) unwind [v0, v169]
+    drop v169
+    drop v170
+    v171: Uniform = call Data.Maybe.lambda$7() unwind [v0]
+    v172: Heap = convert v171
+    v173: Uniform = call Data.Maybe.lambda$8(v172) unwind [v0, v172]
     drop v172
-    v175: Heap = convert v174
-    v176: Heap = constant 15
-    v177: Heap = string.append v175, v176
+    v174: Heap = convert v173
+    v175: Uniform = foreign Effect_Console__log(v174) unwind [v0, v174]
+    drop v174
     drop v175
-    v178: Heap = string.append v173, v177
-    drop v177
-    v179: Uniform = foreign Effect_Console__log(v178) unwind [v0, v178]
+    v176: Heap = constant 15
+    v177: Number = 1234567890123.0
+    v178: Heap = foreign Data_DateTime_Instant__toDateTimeImpl(v176, v177) unwind [v0]
+    v179: Uniform = call Data.DateTime.time(v178) unwind [v0, v178]
     drop v178
-    drop v179
     v180: Heap = constant 16
-    v181: Uniform = foreign Effect_Console__log(v180) unwind [v0]
-    drop v181
-    v182: Number = -1.5
-    v183: Uniform = call Main.at(v182) unwind [v0]
-    v184: Uniform = call Data.DateTime.lambda$2(v183) unwind [v0, v183]
-    drop v183
-    v185: Heap = convert v184
+    v181: Uniform = call Data.Time.lambda(v179) unwind [v0, v179]
+    drop v179
+    v182: Heap = convert v181
+    v183: Heap = constant 14
+    v184: Heap = string.append v182, v183
+    drop v182
+    v185: Heap = string.append v180, v184
+    drop v184
     v186: Uniform = foreign Effect_Console__log(v185) unwind [v0, v185]
     drop v185
     drop v186
-    v187: Number = -0.25
-    v188: Uniform = call Main.at(v187) unwind [v0]
-    v189: Uniform = call Data.DateTime.lambda$2(v188) unwind [v0, v188]
+    v187: Heap = constant 17
+    v188: Uniform = foreign Effect_Console__log(v187) unwind [v0]
     drop v188
-    v190: Heap = convert v189
-    v191: Uniform = foreign Effect_Console__log(v190) unwind [v0, v190]
+    v189: Number = -1.5
+    v190: Uniform = call Main.at(v189) unwind [v0]
+    v191: Uniform = call Data.DateTime.lambda$2(v190) unwind [v0, v190]
     drop v190
-    drop v191
-    v192: Number = -1.0
-    v193: Uniform = call Main.at(v192) unwind [v0]
-    v194: Heap = convert v193
-    v195: Number = 0.5
-    v196: Uniform = call Data.DateTime.adjust$4(v195, v194) unwind [v0, v194]
-    drop v194
+    v192: Heap = convert v191
+    v193: Uniform = foreign Effect_Console__log(v192) unwind [v0, v192]
+    drop v192
+    drop v193
+    v194: Number = -0.25
+    v195: Uniform = call Main.at(v194) unwind [v0]
+    v196: Uniform = call Data.DateTime.lambda$2(v195) unwind [v0, v195]
+    drop v195
     v197: Heap = convert v196
-    v198: Uniform = call Data.Maybe.lambda$6(v197) unwind [v0, v197]
+    v198: Uniform = foreign Effect_Console__log(v197) unwind [v0, v197]
     drop v197
-    v199: Heap = convert v198
-    v200: Uniform = foreign Effect_Console__log(v199) unwind [v0, v199]
-    drop v199
-    drop v200
-    v201: Number = 0.0
-    v202: Uniform = call Main.at(v201) unwind [v0]
-    v203: Heap = convert v202
-    v204: Number = -0.5
-    v205: Uniform = call Data.DateTime.adjust$4(v204, v203) unwind [v0, v203]
-    drop v203
+    drop v198
+    v199: Number = -1.0
+    v200: Uniform = call Main.at(v199) unwind [v0]
+    v201: Heap = convert v200
+    v202: Number = 0.5
+    v203: Uniform = call Data.DateTime.adjust$4(v202, v201) unwind [v0, v201]
+    drop v201
+    v204: Heap = convert v203
+    v205: Uniform = call Data.Maybe.lambda$6(v204) unwind [v0, v204]
+    drop v204
     v206: Heap = convert v205
-    v207: Uniform = call Data.Maybe.lambda$6(v206) unwind [v0, v206]
+    v207: Uniform = foreign Effect_Console__log(v206) unwind [v0, v206]
     drop v206
-    v208: Heap = convert v207
-    v209: Uniform = foreign Effect_Console__log(v208) unwind [v0, v208]
-    drop v208
-    drop v209
-    v210: Number = -1.5
-    v211: Uniform = call Main.at(v210) unwind [v0]
-    v219: Number = call Data.DateTime.Instant.fromDateTime$2(v211) unwind [v0, v211]
-    drop v211
-    v212: Uniform = convert v219
-    v213: Number = convert v212
-    v214: Uniform = call Data.Time.Duration.lambda(v213) unwind [v0]
+    drop v207
+    v208: Number = 0.0
+    v209: Uniform = call Main.at(v208) unwind [v0]
+    v210: Heap = convert v209
+    v211: Number = -0.5
+    v212: Uniform = call Data.DateTime.adjust$4(v211, v210) unwind [v0, v210]
+    drop v210
+    v213: Heap = convert v212
+    v214: Uniform = call Data.Maybe.lambda$6(v213) unwind [v0, v213]
+    drop v213
     v215: Heap = convert v214
     v216: Uniform = foreign Effect_Console__log(v215) unwind [v0, v215]
     drop v215
+    drop v216
+    v217: Heap = constant 13
+    v218: Number = -1.5
+    v219: Uniform = call Main.at(v218) unwind [v0]
+    v229: Number = call Data.DateTime.Instant.fromDateTime$2(v219) unwind [v0, v219]
+    drop v219
+    v220: Uniform = convert v229
+    v221: Number = convert v220
+    v222: Heap = foreign Data_Show__showNumberImpl(v221) unwind [v0]
+    v223: Heap = constant 14
+    v224: Heap = string.append v222, v223
+    drop v222
+    v225: Heap = string.append v217, v224
+    drop v224
+    v226: Uniform = foreign Effect_Console__log(v225) unwind [v0, v225]
+    drop v225
     drop v0
-    return v216
+    return v226
 
 function Data.Date.lambda$closure(v0: Heap, v1: Uniform) -> Uniform closure/1
   b0():
@@ -390,36 +408,41 @@ function Data.Date.lambda$closure(v0: Heap, v1: Uniform) -> Uniform closure/1
     unpack v3/3 keep [1, 2]
     v12: Int = convert v11
     drop v11
-    v13: Heap = constant 25
-    v14: Uniform = call Data.Date.Component.lambda$5(v8) unwind [v0, v10]
-    v15: Heap = convert v14
-    v16: Heap = constant 18
-    v17: Uniform = call Data.Date.Component.lambda$6(v10) unwind [v0, v10, v15]
-    drop v10
-    v18: Heap = convert v17
-    v19: Heap = constant 18
-    v20: Heap = constant 26
-    v21: Heap = foreign Data_Show__showIntImpl(v12) unwind [v0, v15, v18]
-    v22: Heap = constant 22
-    v23: Heap = string.append v21, v22
-    drop v21
-    v24: Heap = string.append v20, v23
-    drop v23
-    v25: Heap = string.append v19, v24
-    drop v24
-    v26: Heap = string.append v18, v25
-    drop v18
-    drop v25
-    v27: Heap = string.append v16, v26
-    drop v26
-    v28: Heap = string.append v15, v27
+    v13: Heap = constant 26
+    v14: Heap = constant 27
+    v15: Heap = foreign Data_Show__showIntImpl(v8) unwind [v0, v10]
+    v16: Heap = constant 14
+    v17: Heap = string.append v15, v16
     drop v15
+    v18: Heap = string.append v14, v17
+    drop v17
+    v19: Heap = constant 19
+    v20: Uniform = call Data.Date.Component.lambda$5(v10) unwind [v0, v10, v18]
+    drop v10
+    v21: Heap = convert v20
+    v22: Heap = constant 19
+    v23: Heap = constant 28
+    v24: Heap = foreign Data_Show__showIntImpl(v12) unwind [v0, v18, v21]
+    v25: Heap = constant 25
+    v26: Heap = string.append v24, v25
+    drop v24
+    v27: Heap = string.append v23, v26
+    drop v26
+    v28: Heap = string.append v22, v27
     drop v27
-    v29: Heap = string.append v13, v28
+    v29: Heap = string.append v21, v28
+    drop v21
     drop v28
-    v30: Uniform = convert v29
+    v30: Heap = string.append v19, v29
+    drop v29
+    v31: Heap = string.append v18, v30
+    drop v18
+    drop v30
+    v32: Heap = string.append v13, v31
+    drop v31
+    v33: Uniform = convert v32
     drop v0
-    return v30
+    return v33
 
 function Data.Date.weekday$closure(v0: Heap, v1: Uniform) -> Uniform closure/1
   b0():
@@ -451,11 +474,11 @@ function Data.Date.weekday$closure(v0: Heap, v1: Uniform) -> Uniform closure/1
     branch v17 b3 b4
   b3():
     v18: Int = 7
-    v19: Uniform = call Data.Date.Component.lambda$9(v18) unwind [v0]
+    v19: Uniform = call Data.Date.Component.lambda$8(v18) unwind [v0]
     drop v0
     tail call Data.Maybe.fromJust(v19)
   b4():
-    v20: Uniform = call Data.Date.Component.lambda$9(v15) unwind [v0]
+    v20: Uniform = call Data.Date.Component.lambda$8(v15) unwind [v0]
     drop v0
     tail call Data.Maybe.fromJust(v20)
 
@@ -557,7 +580,7 @@ function Data.Time.Duration.lambda$closure(v0: Heap, v1: Uniform) -> Uniform clo
     drop v1
     v3: Heap = constant 57
     v4: Heap = foreign Data_Show__showNumberImpl(v2) unwind [v0]
-    v5: Heap = constant 15
+    v5: Heap = constant 14
     v6: Heap = string.append v4, v5
     drop v4
     v7: Heap = string.append v3, v6
@@ -580,9 +603,9 @@ function Data.Time.Duration.lambda$closure$2(v0: Heap, v1: Uniform) -> Uniform c
   b0():
     v2: Number = convert v1
     drop v1
-    v3: Heap = constant 42
+    v3: Heap = constant 13
     v4: Heap = foreign Data_Show__showNumberImpl(v2) unwind [v0]
-    v5: Heap = constant 15
+    v5: Heap = constant 14
     v6: Heap = string.append v4, v5
     drop v4
     v7: Heap = string.append v3, v6
@@ -611,7 +634,7 @@ function Data.Date.Component.lambda(v0: Int) -> Uniform
     v9: Uniform = convert v8
     return v9
   b5():
-    v10: Heap = constant 40
+    v10: Heap = constant 41
     v11: Uniform = convert v10
     return v11
 
@@ -623,7 +646,7 @@ function Data.Maybe.lambda(v0: Heap) -> Uniform
     branch v3 b2 b1
   b1():
     drop v0
-    v9: Heap = constant 40
+    v9: Heap = constant 41
     v10: Uniform = convert v9
     return v10
   b2():
@@ -751,7 +774,7 @@ function Data.Date.Component.lambda$2(v0: Int) -> Uniform
     v66: Uniform = convert v65
     return v66
   b23():
-    v73: Heap = constant 40
+    v73: Heap = constant 41
     v74: Uniform = convert v73
     return v74
   b24():
@@ -782,7 +805,7 @@ function Data.Maybe.lambda$2(v0: Heap, v1: Heap) -> Uniform
   b3():
     fail "pattern match failure"
   b4():
-    v10: Heap = constant 40
+    v10: Heap = constant 41
     v11: Uniform = convert v10
     return v11
 
@@ -806,7 +829,7 @@ function Data.Date.Component.lambda$3(v0: Int) -> Uniform
     v9: Uniform = convert v8
     return v9
   b5():
-    v10: Heap = constant 40
+    v10: Heap = constant 41
     v11: Uniform = convert v10
     return v11
 
@@ -823,11 +846,11 @@ function Data.Maybe.lambda$3(v0: &Heap) -> Uniform
     branch v15 b4 b3
   b2():
     v4: Uniform = field v0.0
-    v5: Heap = constant 14
+    v5: Heap = constant 16
     v6: Heap = convert v4
     v7: Uniform = call Data.Maybe.lambda$8(v6)
     v8: Heap = convert v7
-    v9: Heap = constant 15
+    v9: Heap = constant 14
     v10: Heap = string.append v8, v9
     drop v8
     v11: Heap = string.append v5, v10
@@ -837,7 +860,7 @@ function Data.Maybe.lambda$3(v0: &Heap) -> Uniform
   b3():
     fail "pattern match failure"
   b4():
-    v16: Heap = constant 16
+    v16: Heap = constant 17
     v17: Uniform = convert v16
     return v17
 
@@ -865,7 +888,7 @@ function Data.Maybe.lambda$closure(v0: Heap, v1: Uniform, v2: Uniform) -> Unifor
   b3():
     fail "pattern match failure"
   b4():
-    v13: Heap = constant 40
+    v13: Heap = constant 41
     v14: Uniform = convert v13
     drop v0
     return v14
@@ -881,7 +904,7 @@ function Data.Maybe.lambda$closure$2(v0: Heap, v1: Uniform, v2: Uniform) -> Unif
   b1():
     drop v3
     drop v4
-    v12: Heap = constant 40
+    v12: Heap = constant 41
     v13: Uniform = convert v12
     drop v0
     return v13
@@ -924,7 +947,7 @@ function Data.Date.Component.lambda$closure$2(v0: Heap, v1: Uniform) -> Uniform 
     drop v0
     return v11
   b5():
-    v12: Heap = constant 40
+    v12: Heap = constant 41
     v13: Uniform = convert v12
     drop v0
     return v13
@@ -1012,7 +1035,7 @@ function Data.Maybe.lambda$4(v0: Heap) -> Uniform
     branch v3 b2 b1
   b1():
     drop v0
-    v9: Heap = constant 40
+    v9: Heap = constant 41
     v10: Uniform = convert v9
     return v10
   b2():
@@ -1037,11 +1060,11 @@ function Data.Maybe.lambda$5(v0: &Heap) -> Uniform
     branch v15 b4 b3
   b2():
     v4: Uniform = field v0.0
-    v5: Heap = constant 14
+    v5: Heap = constant 16
     v6: Int = convert v4
-    v7: Uniform = call Data.Date.Component.lambda$7(v6)
+    v7: Uniform = call Data.Date.Component.lambda$6(v6)
     v8: Heap = convert v7
-    v9: Heap = constant 15
+    v9: Heap = constant 14
     v10: Heap = string.append v8, v9
     drop v8
     v11: Heap = string.append v5, v10
@@ -1051,24 +1074,24 @@ function Data.Maybe.lambda$5(v0: &Heap) -> Uniform
   b3():
     fail "pattern match failure"
   b4():
-    v16: Heap = constant 16
+    v16: Heap = constant 17
     v17: Uniform = convert v16
     return v17
 
 function Main.mkTime(v0: Int, v1: Int, v2: Int, v3: Int) -> Uniform
   b0():
-    v4: Uniform = call Data.Time.Component.lambda$3(v0)
+    v4: Uniform = call Data.Time.Component.lambda(v0)
     v5: Heap = convert v4
     v6: Uniform = call Data.Maybe.lambda$12(v5)
-    v7: Uniform = call Data.Time.Component.lambda$4(v1) unwind [v6]
+    v7: Uniform = call Data.Time.Component.lambda$2(v1) unwind [v6]
     v8: Heap = convert v6
     v9: Heap = convert v7
     v10: Uniform = call Data.Maybe.lambda$2(v8, v9)
-    v11: Uniform = call Data.Time.Component.lambda$5(v2) unwind [v10]
+    v11: Uniform = call Data.Time.Component.lambda$3(v2) unwind [v10]
     v12: Heap = convert v10
     v13: Heap = convert v11
     v14: Uniform = call Data.Maybe.lambda$2(v12, v13)
-    v15: Uniform = call Data.Time.Component.lambda$6(v3) unwind [v14]
+    v15: Uniform = call Data.Time.Component.lambda$4(v3) unwind [v14]
     v16: Heap = convert v14
     v17: Heap = convert v15
     v18: Uniform = call Data.Maybe.lambda$2(v16, v17)
@@ -1087,13 +1110,13 @@ function Data.DateTime.lambda(v0: &Heap) -> Uniform
     v5: Heap = convert v4
     v6: Uniform = field v0.1
     v7: Heap = convert v6
-    v8: Heap = constant 17
+    v8: Heap = constant 18
     v9: Uniform = call Data.Date.lambda(v5)
     v10: Heap = convert v9
-    v11: Heap = constant 18
+    v11: Heap = constant 19
     v12: Uniform = call Data.Time.lambda$2(v7) unwind [v10]
     v13: Heap = convert v12
-    v14: Heap = constant 15
+    v14: Heap = constant 14
     v15: Heap = string.append v13, v14
     drop v13
     v16: Heap = string.append v11, v15
@@ -1113,7 +1136,7 @@ function Data.DateTime.adjust(v0: Number, v1: &Heap) -> Uniform
     v3: Uniform = call Data.DateTime.toRecord(v1)
     v4: Heap = constant 9
     v5: Uniform = convert v4
-    v6: Heap = constant 40
+    v6: Heap = constant 41
     v7: Uniform = convert v6
     v8: Number = convert v2
     v9: Heap = convert v3
@@ -1134,10 +1157,10 @@ function Data.Maybe.lambda$6(v0: &Heap) -> Uniform
     branch v14 b4 b3
   b2():
     v4: Uniform = field v0.0
-    v5: Heap = constant 14
+    v5: Heap = constant 16
     v6: Uniform = call Data.DateTime.lambda$2(v4)
     v7: Heap = convert v6
-    v8: Heap = constant 15
+    v8: Heap = constant 14
     v9: Heap = string.append v7, v8
     drop v7
     v10: Heap = string.append v5, v9
@@ -1147,7 +1170,7 @@ function Data.Maybe.lambda$6(v0: &Heap) -> Uniform
   b3():
     fail "pattern match failure"
   b4():
-    v15: Heap = constant 16
+    v15: Heap = constant 17
     v16: Uniform = convert v15
     return v16
 
@@ -1158,7 +1181,7 @@ function Data.DateTime.adjust$2(v0: Number, v1: &Heap) -> Uniform
     v3: Uniform = call Data.DateTime.toRecord(v1)
     v4: Heap = constant 9
     v5: Uniform = convert v4
-    v6: Heap = constant 40
+    v6: Heap = constant 41
     v7: Uniform = convert v6
     v8: Number = convert v2
     v9: Heap = convert v3
@@ -1173,7 +1196,7 @@ function Data.DateTime.adjust$3(v0: Number, v1: &Heap) -> Uniform
     v3: Uniform = call Data.DateTime.toRecord(v1)
     v4: Heap = constant 9
     v5: Uniform = convert v4
-    v6: Heap = constant 40
+    v6: Heap = constant 41
     v7: Uniform = convert v6
     v8: Number = convert v2
     v9: Heap = convert v3
@@ -1186,7 +1209,7 @@ function Data.DateTime.adjust$4(v0: Number, v1: &Heap) -> Uniform
     v2: Uniform = call Data.DateTime.toRecord(v1)
     v3: Heap = constant 9
     v4: Uniform = convert v3
-    v5: Heap = constant 40
+    v5: Heap = constant 41
     v6: Uniform = convert v5
     v7: Heap = convert v2
     v8: Heap = foreign Data_DateTime__adjustImpl(v4, v6, v0, v7) unwind [v7]
@@ -1206,9 +1229,9 @@ function Data.DateTime.diff(v0: &Heap, v1: &Heap) -> Number
 
 function Data.Time.Duration.lambda(v0: Number) -> Uniform
   b0():
-    v1: Heap = constant 42
+    v1: Heap = constant 13
     v2: Heap = foreign Data_Show__showNumberImpl(v0)
-    v3: Heap = constant 15
+    v3: Heap = constant 14
     v4: Heap = string.append v2, v3
     drop v2
     v5: Heap = string.append v1, v4
@@ -1290,13 +1313,13 @@ function Data.DateTime.Instant.lambda$closure(v0: Heap, v1: Uniform, v2: Uniform
 
 function Data.Maybe.lambda$7() -> Uniform
   b0():
-    v0: Heap = constant 40
+    v0: Heap = constant 41
     v1: Int = tag v0
     v2: Int = 1
     v3: Boolean = integer.equal v1, v2
     branch v3 b2 b1
   b1():
-    v8: Heap = constant 40
+    v8: Heap = constant 41
     v9: Uniform = convert v8
     return v9
   b2():
@@ -1319,10 +1342,10 @@ function Data.Maybe.lambda$8(v0: &Heap) -> Uniform
     branch v14 b4 b3
   b2():
     v4: Uniform = field v0.0
-    v5: Heap = constant 14
+    v5: Heap = constant 16
     v6: Uniform = call Data.Date.lambda$2(v4)
     v7: Heap = convert v6
-    v8: Heap = constant 15
+    v8: Heap = constant 14
     v9: Heap = string.append v7, v8
     drop v7
     v10: Heap = string.append v5, v9
@@ -1332,7 +1355,7 @@ function Data.Maybe.lambda$8(v0: &Heap) -> Uniform
   b3():
     fail "pattern match failure"
   b4():
-    v15: Heap = constant 16
+    v15: Heap = constant 17
     v16: Uniform = convert v15
     return v16
 
@@ -1370,47 +1393,57 @@ function Data.Time.lambda(v0: &Uniform) -> Uniform
     v11: Int = convert v10
     v12: Uniform = field v2.3
     v13: Int = convert v12
-    v14: Heap = constant 19
-    v15: Uniform = call Data.Time.Component.lambda(v7)
-    v16: Heap = convert v15
-    v17: Heap = constant 18
-    v18: Uniform = call Data.Time.Component.lambda$2(v9) unwind [v16]
-    v19: Heap = convert v18
-    v20: Heap = constant 18
-    v21: Heap = constant 20
-    v22: Heap = foreign Data_Show__showIntImpl(v11) unwind [v16, v19]
-    v23: Heap = constant 15
+    v14: Heap = constant 20
+    v15: Heap = constant 21
+    v16: Heap = foreign Data_Show__showIntImpl(v7)
+    v17: Heap = constant 14
+    v18: Heap = string.append v16, v17
+    drop v16
+    v19: Heap = string.append v15, v18
+    drop v18
+    v20: Heap = constant 19
+    v21: Heap = constant 22
+    v22: Heap = foreign Data_Show__showIntImpl(v9) unwind [v19]
+    v23: Heap = constant 14
     v24: Heap = string.append v22, v23
     drop v22
     v25: Heap = string.append v21, v24
     drop v24
-    v26: Heap = constant 18
-    v27: Heap = constant 21
-    v28: Heap = foreign Data_Show__showIntImpl(v13) unwind [v16, v19, v25]
-    v29: Heap = constant 22
+    v26: Heap = constant 19
+    v27: Heap = constant 23
+    v28: Heap = foreign Data_Show__showIntImpl(v11) unwind [v19, v25]
+    v29: Heap = constant 14
     v30: Heap = string.append v28, v29
     drop v28
     v31: Heap = string.append v27, v30
     drop v30
-    v32: Heap = string.append v26, v31
-    drop v31
-    v33: Heap = string.append v25, v32
-    drop v25
-    drop v32
-    v34: Heap = string.append v20, v33
-    drop v33
-    v35: Heap = string.append v19, v34
-    drop v19
+    v32: Heap = constant 19
+    v33: Heap = constant 24
+    v34: Heap = foreign Data_Show__showIntImpl(v13) unwind [v19, v25, v31]
+    v35: Heap = constant 25
+    v36: Heap = string.append v34, v35
     drop v34
-    v36: Heap = string.append v17, v35
-    drop v35
-    v37: Heap = string.append v16, v36
-    drop v16
+    v37: Heap = string.append v33, v36
     drop v36
-    v38: Heap = string.append v14, v37
+    v38: Heap = string.append v32, v37
     drop v37
-    v39: Uniform = convert v38
-    return v39
+    v39: Heap = string.append v31, v38
+    drop v31
+    drop v38
+    v40: Heap = string.append v26, v39
+    drop v39
+    v41: Heap = string.append v25, v40
+    drop v25
+    drop v40
+    v42: Heap = string.append v20, v41
+    drop v41
+    v43: Heap = string.append v19, v42
+    drop v19
+    drop v42
+    v44: Heap = string.append v14, v43
+    drop v43
+    v45: Uniform = convert v44
+    return v45
 
 function Main.at(v0: Number) -> Uniform
   b0():
@@ -1434,13 +1467,13 @@ function Data.DateTime.lambda$2(v0: &Uniform) -> Uniform
     v7: Heap = convert v6
     v8: Uniform = field v2.1
     v9: Heap = convert v8
-    v10: Heap = constant 17
+    v10: Heap = constant 18
     v11: Uniform = call Data.Date.lambda(v7)
     v12: Heap = convert v11
-    v13: Heap = constant 18
+    v13: Heap = constant 19
     v14: Uniform = call Data.Time.lambda$2(v9) unwind [v12]
     v15: Heap = convert v14
-    v16: Heap = constant 15
+    v16: Heap = constant 14
     v17: Heap = string.append v15, v16
     drop v15
     v18: Heap = string.append v13, v17
@@ -1703,34 +1736,39 @@ function Data.Date.lambda(v0: &Heap) -> Uniform
     v7: Heap = convert v6
     v8: Uniform = field v0.2
     v9: Int = convert v8
-    v10: Heap = constant 25
-    v11: Uniform = call Data.Date.Component.lambda$5(v5)
-    v12: Heap = convert v11
-    v13: Heap = constant 18
-    v14: Uniform = call Data.Date.Component.lambda$6(v7) unwind [v12]
-    v15: Heap = convert v14
-    v16: Heap = constant 18
-    v17: Heap = constant 26
-    v18: Heap = foreign Data_Show__showIntImpl(v9) unwind [v12, v15]
-    v19: Heap = constant 22
-    v20: Heap = string.append v18, v19
-    drop v18
-    v21: Heap = string.append v17, v20
-    drop v20
-    v22: Heap = string.append v16, v21
-    drop v21
-    v23: Heap = string.append v15, v22
-    drop v15
-    drop v22
-    v24: Heap = string.append v13, v23
-    drop v23
-    v25: Heap = string.append v12, v24
+    v10: Heap = constant 26
+    v11: Heap = constant 27
+    v12: Heap = foreign Data_Show__showIntImpl(v5)
+    v13: Heap = constant 14
+    v14: Heap = string.append v12, v13
     drop v12
+    v15: Heap = string.append v11, v14
+    drop v14
+    v16: Heap = constant 19
+    v17: Uniform = call Data.Date.Component.lambda$5(v7) unwind [v15]
+    v18: Heap = convert v17
+    v19: Heap = constant 19
+    v20: Heap = constant 28
+    v21: Heap = foreign Data_Show__showIntImpl(v9) unwind [v15, v18]
+    v22: Heap = constant 25
+    v23: Heap = string.append v21, v22
+    drop v21
+    v24: Heap = string.append v20, v23
+    drop v23
+    v25: Heap = string.append v19, v24
     drop v24
-    v26: Heap = string.append v10, v25
+    v26: Heap = string.append v18, v25
+    drop v18
     drop v25
-    v27: Uniform = convert v26
-    return v27
+    v27: Heap = string.append v16, v26
+    drop v26
+    v28: Heap = string.append v15, v27
+    drop v15
+    drop v27
+    v29: Heap = string.append v10, v28
+    drop v28
+    v30: Uniform = convert v29
+    return v30
 
 function Data.Time.lambda$2(v0: &Heap) -> Uniform
   b0():
@@ -1749,85 +1787,59 @@ function Data.Time.lambda$2(v0: &Heap) -> Uniform
     v9: Int = convert v8
     v10: Uniform = field v0.3
     v11: Int = convert v10
-    v12: Heap = constant 19
-    v13: Uniform = call Data.Time.Component.lambda(v5)
-    v14: Heap = convert v13
-    v15: Heap = constant 18
-    v16: Uniform = call Data.Time.Component.lambda$2(v7) unwind [v14]
-    v17: Heap = convert v16
-    v18: Heap = constant 18
-    v19: Heap = constant 20
-    v20: Heap = foreign Data_Show__showIntImpl(v9) unwind [v14, v17]
-    v21: Heap = constant 15
+    v12: Heap = constant 20
+    v13: Heap = constant 21
+    v14: Heap = foreign Data_Show__showIntImpl(v5)
+    v15: Heap = constant 14
+    v16: Heap = string.append v14, v15
+    drop v14
+    v17: Heap = string.append v13, v16
+    drop v16
+    v18: Heap = constant 19
+    v19: Heap = constant 22
+    v20: Heap = foreign Data_Show__showIntImpl(v7) unwind [v17]
+    v21: Heap = constant 14
     v22: Heap = string.append v20, v21
     drop v20
     v23: Heap = string.append v19, v22
     drop v22
-    v24: Heap = constant 18
-    v25: Heap = constant 21
-    v26: Heap = foreign Data_Show__showIntImpl(v11) unwind [v14, v17, v23]
-    v27: Heap = constant 22
+    v24: Heap = constant 19
+    v25: Heap = constant 23
+    v26: Heap = foreign Data_Show__showIntImpl(v9) unwind [v17, v23]
+    v27: Heap = constant 14
     v28: Heap = string.append v26, v27
     drop v26
     v29: Heap = string.append v25, v28
     drop v28
-    v30: Heap = string.append v24, v29
-    drop v29
-    v31: Heap = string.append v23, v30
-    drop v23
-    drop v30
-    v32: Heap = string.append v18, v31
-    drop v31
-    v33: Heap = string.append v17, v32
-    drop v17
+    v30: Heap = constant 19
+    v31: Heap = constant 24
+    v32: Heap = foreign Data_Show__showIntImpl(v11) unwind [v17, v23, v29]
+    v33: Heap = constant 25
+    v34: Heap = string.append v32, v33
     drop v32
-    v34: Heap = string.append v15, v33
-    drop v33
-    v35: Heap = string.append v14, v34
-    drop v14
+    v35: Heap = string.append v31, v34
     drop v34
-    v36: Heap = string.append v12, v35
+    v36: Heap = string.append v30, v35
     drop v35
-    v37: Uniform = convert v36
-    return v37
+    v37: Heap = string.append v29, v36
+    drop v29
+    drop v36
+    v38: Heap = string.append v24, v37
+    drop v37
+    v39: Heap = string.append v23, v38
+    drop v23
+    drop v38
+    v40: Heap = string.append v18, v39
+    drop v39
+    v41: Heap = string.append v17, v40
+    drop v17
+    drop v40
+    v42: Heap = string.append v12, v41
+    drop v41
+    v43: Uniform = convert v42
+    return v43
 
-function Data.Time.Component.lambda(v0: Int) -> Uniform
-  b0():
-    v1: Heap = constant 24
-    v2: Heap = foreign Data_Show__showIntImpl(v0)
-    v3: Heap = constant 15
-    v4: Heap = string.append v2, v3
-    drop v2
-    v5: Heap = string.append v1, v4
-    drop v4
-    v6: Uniform = convert v5
-    return v6
-
-function Data.Time.Component.lambda$2(v0: Int) -> Uniform
-  b0():
-    v1: Heap = constant 23
-    v2: Heap = foreign Data_Show__showIntImpl(v0)
-    v3: Heap = constant 15
-    v4: Heap = string.append v2, v3
-    drop v2
-    v5: Heap = string.append v1, v4
-    drop v4
-    v6: Uniform = convert v5
-    return v6
-
-function Data.Date.Component.lambda$5(v0: Int) -> Uniform
-  b0():
-    v1: Heap = constant 39
-    v2: Heap = foreign Data_Show__showIntImpl(v0)
-    v3: Heap = constant 15
-    v4: Heap = string.append v2, v3
-    drop v2
-    v5: Heap = string.append v1, v4
-    drop v4
-    v6: Uniform = convert v5
-    return v6
-
-function Data.Date.Component.lambda$6(v0: &Heap) -> Uniform
+function Data.Date.Component.lambda$5(v0: &Heap) -> Uniform
   b0():
     v1: Int = tag v0
     v2: Int = 0
@@ -1839,7 +1851,7 @@ function Data.Date.Component.lambda$6(v0: &Heap) -> Uniform
     v8: Boolean = integer.equal v6, v7
     branch v8 b4 b3
   b2():
-    v4: Heap = constant 27
+    v4: Heap = constant 29
     v5: Uniform = convert v4
     return v5
   b3():
@@ -1848,7 +1860,7 @@ function Data.Date.Component.lambda$6(v0: &Heap) -> Uniform
     v13: Boolean = integer.equal v11, v12
     branch v13 b6 b5
   b4():
-    v9: Heap = constant 28
+    v9: Heap = constant 30
     v10: Uniform = convert v9
     return v10
   b5():
@@ -1857,7 +1869,7 @@ function Data.Date.Component.lambda$6(v0: &Heap) -> Uniform
     v18: Boolean = integer.equal v16, v17
     branch v18 b8 b7
   b6():
-    v14: Heap = constant 29
+    v14: Heap = constant 31
     v15: Uniform = convert v14
     return v15
   b7():
@@ -1866,7 +1878,7 @@ function Data.Date.Component.lambda$6(v0: &Heap) -> Uniform
     v23: Boolean = integer.equal v21, v22
     branch v23 b10 b9
   b8():
-    v19: Heap = constant 30
+    v19: Heap = constant 32
     v20: Uniform = convert v19
     return v20
   b9():
@@ -1875,7 +1887,7 @@ function Data.Date.Component.lambda$6(v0: &Heap) -> Uniform
     v28: Boolean = integer.equal v26, v27
     branch v28 b12 b11
   b10():
-    v24: Heap = constant 31
+    v24: Heap = constant 33
     v25: Uniform = convert v24
     return v25
   b11():
@@ -1884,7 +1896,7 @@ function Data.Date.Component.lambda$6(v0: &Heap) -> Uniform
     v33: Boolean = integer.equal v31, v32
     branch v33 b14 b13
   b12():
-    v29: Heap = constant 32
+    v29: Heap = constant 34
     v30: Uniform = convert v29
     return v30
   b13():
@@ -1893,7 +1905,7 @@ function Data.Date.Component.lambda$6(v0: &Heap) -> Uniform
     v38: Boolean = integer.equal v36, v37
     branch v38 b16 b15
   b14():
-    v34: Heap = constant 33
+    v34: Heap = constant 35
     v35: Uniform = convert v34
     return v35
   b15():
@@ -1902,7 +1914,7 @@ function Data.Date.Component.lambda$6(v0: &Heap) -> Uniform
     v43: Boolean = integer.equal v41, v42
     branch v43 b18 b17
   b16():
-    v39: Heap = constant 34
+    v39: Heap = constant 36
     v40: Uniform = convert v39
     return v40
   b17():
@@ -1911,7 +1923,7 @@ function Data.Date.Component.lambda$6(v0: &Heap) -> Uniform
     v48: Boolean = integer.equal v46, v47
     branch v48 b20 b19
   b18():
-    v44: Heap = constant 35
+    v44: Heap = constant 37
     v45: Uniform = convert v44
     return v45
   b19():
@@ -1920,7 +1932,7 @@ function Data.Date.Component.lambda$6(v0: &Heap) -> Uniform
     v53: Boolean = integer.equal v51, v52
     branch v53 b22 b21
   b20():
-    v49: Heap = constant 36
+    v49: Heap = constant 38
     v50: Uniform = convert v49
     return v50
   b21():
@@ -1929,13 +1941,13 @@ function Data.Date.Component.lambda$6(v0: &Heap) -> Uniform
     v58: Boolean = integer.equal v56, v57
     branch v58 b24 b23
   b22():
-    v54: Heap = constant 37
+    v54: Heap = constant 39
     v55: Uniform = convert v54
     return v55
   b23():
     fail "pattern match failure"
   b24():
-    v59: Heap = constant 38
+    v59: Heap = constant 40
     v60: Uniform = convert v59
     return v60
 
@@ -1960,7 +1972,7 @@ function Data.DateTime.Instant.instant(v0: Number) -> Uniform
     v10: Uniform = convert v9
     return v10
   b5():
-    v11: Heap = constant 40
+    v11: Heap = constant 41
     v12: Uniform = convert v11
     return v12
 
@@ -1972,13 +1984,13 @@ function Data.Maybe.lambda$9(v0: Heap) -> Uniform
     branch v3 b2 b1
   b1():
     drop v0
-    v11: Heap = constant 40
+    v11: Heap = constant 41
     v12: Uniform = convert v11
     return v12
   b2():
     v4: Uniform = field v0.0
     unpack v0/1 keep [0] reuse v13
-    v5: Heap = constant 13
+    v5: Heap = constant 15
     v6: Number = convert v4
     drop v4
     v7: Heap = foreign Data_DateTime_Instant__toDateTimeImpl(v5, v6) unwind [token v13]
@@ -2004,38 +2016,43 @@ function Data.Date.lambda$2(v0: &Uniform) -> Uniform
     v9: Heap = convert v8
     v10: Uniform = field v2.2
     v11: Int = convert v10
-    v12: Heap = constant 25
-    v13: Uniform = call Data.Date.Component.lambda$5(v7)
-    v14: Heap = convert v13
-    v15: Heap = constant 18
-    v16: Uniform = call Data.Date.Component.lambda$6(v9) unwind [v14]
-    v17: Heap = convert v16
-    v18: Heap = constant 18
-    v19: Heap = constant 26
-    v20: Heap = foreign Data_Show__showIntImpl(v11) unwind [v14, v17]
-    v21: Heap = constant 22
-    v22: Heap = string.append v20, v21
-    drop v20
-    v23: Heap = string.append v19, v22
-    drop v22
-    v24: Heap = string.append v18, v23
-    drop v23
-    v25: Heap = string.append v17, v24
-    drop v17
-    drop v24
-    v26: Heap = string.append v15, v25
-    drop v25
-    v27: Heap = string.append v14, v26
+    v12: Heap = constant 26
+    v13: Heap = constant 27
+    v14: Heap = foreign Data_Show__showIntImpl(v7)
+    v15: Heap = constant 14
+    v16: Heap = string.append v14, v15
     drop v14
+    v17: Heap = string.append v13, v16
+    drop v16
+    v18: Heap = constant 19
+    v19: Uniform = call Data.Date.Component.lambda$5(v9) unwind [v17]
+    v20: Heap = convert v19
+    v21: Heap = constant 19
+    v22: Heap = constant 28
+    v23: Heap = foreign Data_Show__showIntImpl(v11) unwind [v17, v20]
+    v24: Heap = constant 25
+    v25: Heap = string.append v23, v24
+    drop v23
+    v26: Heap = string.append v22, v25
+    drop v25
+    v27: Heap = string.append v21, v26
     drop v26
-    v28: Heap = string.append v12, v27
+    v28: Heap = string.append v20, v27
+    drop v20
     drop v27
-    v29: Uniform = convert v28
-    return v29
+    v29: Heap = string.append v18, v28
+    drop v28
+    v30: Heap = string.append v17, v29
+    drop v17
+    drop v29
+    v31: Heap = string.append v12, v30
+    drop v30
+    v32: Uniform = convert v31
+    return v32
 
 function Main.lambda(v0: &Uniform) -> Uniform
   b0():
-    v1: Heap = constant 13
+    v1: Heap = constant 15
     v2: Number = convert v0
     v3: Heap = foreign Data_DateTime_Instant__toDateTimeImpl(v1, v2)
     tail call Data.DateTime.date(v3)
@@ -2060,7 +2077,7 @@ function Data.Date.canonicalDate(v0: Int, v1: &Heap, v2: Int) -> Uniform
   b0():
     v8: Int = call Data.Date.Component.lambda$4(v1)
     v3: Uniform = convert v8
-    v4: Heap = constant 41
+    v4: Heap = constant 42
     v5: Int = convert v3
     v6: Heap = foreign Data_Date__canonicalDateImpl(v4, v0, v5, v2)
     v7: Uniform = convert v6
@@ -2137,7 +2154,7 @@ function Data.Maybe.lambda$10(v0: Heap) -> Uniform
   b3():
     fail "pattern match failure"
   b4():
-    v9: Heap = constant 40
+    v9: Heap = constant 41
     v10: Uniform = convert v9
     return v10
 
@@ -2166,18 +2183,18 @@ function Data.DateTime.lambda$3(v0: Heap) -> Uniform
     v20: Uniform = call Data.Maybe.lambda$11(v19) unwind [v0]
     v21: Uniform = v0.hour
     v22: Int = convert v21
-    v23: Uniform = call Data.Time.Component.lambda$3(v22) unwind [v0, v20]
+    v23: Uniform = call Data.Time.Component.lambda(v22) unwind [v0, v20]
     v24: Heap = convert v23
     v25: Uniform = call Data.Maybe.lambda$12(v24) unwind [v0, v20]
     v26: Uniform = v0.minute
     v27: Int = convert v26
-    v28: Uniform = call Data.Time.Component.lambda$4(v27) unwind [v0, v20, v25]
+    v28: Uniform = call Data.Time.Component.lambda$2(v27) unwind [v0, v20, v25]
     v29: Heap = convert v25
     v30: Heap = convert v28
     v31: Uniform = call Data.Maybe.lambda$2(v29, v30) unwind [v0, v20]
     v32: Uniform = v0.second
     v33: Int = convert v32
-    v34: Uniform = call Data.Time.Component.lambda$5(v33) unwind [v0, v20, v31]
+    v34: Uniform = call Data.Time.Component.lambda$3(v33) unwind [v0, v20, v31]
     v35: Heap = convert v31
     v36: Heap = convert v34
     v37: Uniform = call Data.Maybe.lambda$2(v35, v36) unwind [v0, v20]
@@ -2186,7 +2203,7 @@ function Data.DateTime.lambda$3(v0: Heap) -> Uniform
     drop v0
     v39: Int = convert v38
     drop v38
-    v40: Uniform = call Data.Time.Component.lambda$6(v39) unwind [v20, v37]
+    v40: Uniform = call Data.Time.Component.lambda$4(v39) unwind [v20, v37]
     v41: Heap = convert v37
     v42: Heap = convert v40
     v43: Uniform = call Data.Maybe.lambda$2(v41, v42) unwind [v20]
@@ -2207,7 +2224,7 @@ function Data.Maybe.lambda$11(v0: Heap) -> Uniform
     branch v3 b2 b1
   b1():
     drop v0
-    v9: Heap = constant 40
+    v9: Heap = constant 41
     v10: Uniform = convert v9
     return v10
   b2():
@@ -2219,7 +2236,7 @@ function Data.Maybe.lambda$11(v0: Heap) -> Uniform
     v8: Uniform = convert v7
     return v8
 
-function Data.Time.Component.lambda$3(v0: Int) -> Uniform
+function Data.Time.Component.lambda(v0: Int) -> Uniform
   b0():
     v1: Int = 0
     v2: Boolean = integer.greater_than_or_equal v0, v1
@@ -2239,7 +2256,7 @@ function Data.Time.Component.lambda$3(v0: Int) -> Uniform
     v9: Uniform = convert v8
     return v9
   b5():
-    v10: Heap = constant 40
+    v10: Heap = constant 41
     v11: Uniform = convert v10
     return v11
 
@@ -2251,7 +2268,7 @@ function Data.Maybe.lambda$12(v0: Heap) -> Uniform
     branch v3 b2 b1
   b1():
     drop v0
-    v9: Heap = constant 40
+    v9: Heap = constant 41
     v10: Uniform = convert v9
     return v10
   b2():
@@ -2263,55 +2280,55 @@ function Data.Maybe.lambda$12(v0: Heap) -> Uniform
     v8: Uniform = convert v7
     return v8
 
+function Data.Time.Component.lambda$2(v0: Int) -> Uniform
+  b0():
+    v1: Int = 0
+    v2: Boolean = integer.greater_than_or_equal v0, v1
+    branch v2 b1 b2
+  b1():
+    v3: Int = 59
+    v4: Boolean = integer.less_than_or_equal v0, v3
+    jump b3(v4)
+  b2():
+    v6: Boolean = false
+    jump b3(v6)
+  b3(v5: Boolean):
+    branch v5 b4 b5
+  b4():
+    v7: Uniform = convert v0
+    v8: Heap = construct 1 [v7]
+    v9: Uniform = convert v8
+    return v9
+  b5():
+    v10: Heap = constant 41
+    v11: Uniform = convert v10
+    return v11
+
+function Data.Time.Component.lambda$3(v0: Int) -> Uniform
+  b0():
+    v1: Int = 0
+    v2: Boolean = integer.greater_than_or_equal v0, v1
+    branch v2 b1 b2
+  b1():
+    v3: Int = 59
+    v4: Boolean = integer.less_than_or_equal v0, v3
+    jump b3(v4)
+  b2():
+    v6: Boolean = false
+    jump b3(v6)
+  b3(v5: Boolean):
+    branch v5 b4 b5
+  b4():
+    v7: Uniform = convert v0
+    v8: Heap = construct 1 [v7]
+    v9: Uniform = convert v8
+    return v9
+  b5():
+    v10: Heap = constant 41
+    v11: Uniform = convert v10
+    return v11
+
 function Data.Time.Component.lambda$4(v0: Int) -> Uniform
-  b0():
-    v1: Int = 0
-    v2: Boolean = integer.greater_than_or_equal v0, v1
-    branch v2 b1 b2
-  b1():
-    v3: Int = 59
-    v4: Boolean = integer.less_than_or_equal v0, v3
-    jump b3(v4)
-  b2():
-    v6: Boolean = false
-    jump b3(v6)
-  b3(v5: Boolean):
-    branch v5 b4 b5
-  b4():
-    v7: Uniform = convert v0
-    v8: Heap = construct 1 [v7]
-    v9: Uniform = convert v8
-    return v9
-  b5():
-    v10: Heap = constant 40
-    v11: Uniform = convert v10
-    return v11
-
-function Data.Time.Component.lambda$5(v0: Int) -> Uniform
-  b0():
-    v1: Int = 0
-    v2: Boolean = integer.greater_than_or_equal v0, v1
-    branch v2 b1 b2
-  b1():
-    v3: Int = 59
-    v4: Boolean = integer.less_than_or_equal v0, v3
-    jump b3(v4)
-  b2():
-    v6: Boolean = false
-    jump b3(v6)
-  b3(v5: Boolean):
-    branch v5 b4 b5
-  b4():
-    v7: Uniform = convert v0
-    v8: Heap = construct 1 [v7]
-    v9: Uniform = convert v8
-    return v9
-  b5():
-    v10: Heap = constant 40
-    v11: Uniform = convert v10
-    return v11
-
-function Data.Time.Component.lambda$6(v0: Int) -> Uniform
   b0():
     v1: Int = 0
     v2: Boolean = integer.greater_than_or_equal v0, v1
@@ -2331,7 +2348,7 @@ function Data.Time.Component.lambda$6(v0: Int) -> Uniform
     v9: Uniform = convert v8
     return v9
   b5():
-    v10: Heap = constant 40
+    v10: Heap = constant 41
     v11: Uniform = convert v10
     return v11
 
@@ -2371,7 +2388,7 @@ function Data.Maybe.lambda$13(v0: &Heap) -> Uniform
   b3():
     fail "pattern match failure"
   b4():
-    v8: Heap = constant 40
+    v8: Heap = constant 41
     v9: Uniform = convert v8
     return v9
 
@@ -2393,11 +2410,11 @@ function Data.Time.Duration.lambda$4(v0: Number) -> Number
     v2: Number = number.multiply v0, v1
     return v2
 
-function Data.Date.Component.lambda$7(v0: Int) -> Uniform
+function Data.Date.Component.lambda$6(v0: Int) -> Uniform
   b0():
-    v1: Heap = constant 26
+    v1: Heap = constant 28
     v2: Heap = foreign Data_Show__showIntImpl(v0)
-    v3: Heap = constant 15
+    v3: Heap = constant 14
     v4: Heap = string.append v2, v3
     drop v2
     v5: Heap = string.append v1, v4
@@ -2586,7 +2603,7 @@ function Data.Maybe.lambda$14(v0: Heap, v1: Heap) -> Uniform
   b1():
     drop v0
     drop v1
-    v9: Heap = constant 40
+    v9: Heap = constant 41
     v10: Uniform = convert v9
     return v10
   b2():
@@ -2625,7 +2642,7 @@ function Data.Date.exactDate$closure(v0: Heap, v1: Uniform, v2: Uniform) -> Unif
     return v17
   b2():
     drop v10
-    v18: Heap = constant 40
+    v18: Heap = constant 41
     v19: Uniform = convert v18
     drop v0
     return v19
@@ -2659,7 +2676,7 @@ function Data.Date.lambda$4(v0: &Heap, v1: &Heap) -> Boolean
     v20: Boolean = integer.equal v6, v15
     branch v20 b4 b5
   b4():
-    v29: Boolean = call Data.Date.Component.lambda$8(v8, v17)
+    v29: Boolean = call Data.Date.Component.lambda$7(v8, v17)
     v21: Uniform = convert v29
     v22: Boolean = convert v21
     branch v22 b6 b7
@@ -2677,7 +2694,7 @@ function Data.Date.lambda$4(v0: &Heap, v1: &Heap) -> Boolean
   b9():
     jump b1()
 
-function Data.Date.Component.lambda$8(v0: &Heap, v1: &Heap) -> Boolean
+function Data.Date.Component.lambda$7(v0: &Heap, v1: &Heap) -> Boolean
   b0():
     v2: Int = tag v0
     v3: Int = 0
@@ -2996,7 +3013,7 @@ function Data.Time.Duration.lambda$5(v0: Number) -> Uniform
     v3: Uniform = convert v2
     return v3
 
-function Data.Date.Component.lambda$9(v0: Int) -> Uniform
+function Data.Date.Component.lambda$8(v0: Int) -> Uniform
   b0():
     v1: Int = 1
     v2: Boolean = integer.equal v0, v1
@@ -3062,7 +3079,7 @@ function Data.Date.Component.lambda$9(v0: Int) -> Uniform
     v36: Uniform = convert v35
     return v36
   b13():
-    v43: Heap = constant 40
+    v43: Heap = constant 41
     v44: Uniform = convert v43
     return v44
   b14():
@@ -3080,7 +3097,7 @@ function Data.Maybe.lambda$15(v0: Heap) -> Uniform
     branch v3 b2 b1
   b1():
     drop v0
-    v9: Heap = constant 40
+    v9: Heap = constant 41
     v10: Uniform = convert v9
     return v10
   b2():
@@ -3102,7 +3119,7 @@ function Data.Date.canonicalDate$closure(v0: Heap, v1: Uniform, v2: Uniform) -> 
     v12: Int = call Data.Date.Component.lambda$4(v5) unwind [v0, v5]
     drop v5
     v7: Uniform = convert v12
-    v8: Heap = constant 41
+    v8: Heap = constant 42
     v9: Int = convert v7
     v10: Heap = foreign Data_Date__canonicalDateImpl(v8, v4, v9, v6) unwind [v0]
     v11: Uniform = convert v10
@@ -3138,4 +3155,4 @@ Nothing
 (Milliseconds -1.0)
 
 -- statistics
-allocations=1191 reuses=163 peak_bytes=688 immortal_bytes=400 live_bytes=0 live_objects=0
+allocations=1189 reuses=163 peak_bytes=688 immortal_bytes=400 live_bytes=0 live_objects=0

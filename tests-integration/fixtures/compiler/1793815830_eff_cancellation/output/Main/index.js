@@ -7,6 +7,7 @@ import * as Effect from "../Effect/index.js";
 import * as Effect_Exception from "../Effect.Exception/index.js";
 import * as Iris_Effect_Eff from "../Iris.Effect.Eff/index.js";
 import * as Iris_Effect_Environment from "../Iris.Effect.Environment/index.js";
+import * as Iris_Effect_Fiber from "../Iris.Effect.Fiber/index.js";
 import { bindE as Effect_bindE } from "../Effect/foreign.js";
 import { insertKey as Iris_Effect_Environment_insertKey } from "../Iris.Effect.Environment/foreign.js";
 import * as $foreign from "./foreign.js";
@@ -119,7 +120,9 @@ export function run(report) {
                       return {
                         tag: "Run",
                         _1: () => {
-                          const effArgument$4 = Iris_Effect_Eff.kill(sleeping);
+                          const effArgument$4 = ($environment) => {
+                            return Iris_Effect_Fiber.killStep(sleeping);
+                          };
                           return {
                             tag: "Bind",
                             _1: effArgument$4(environment$1),
@@ -170,7 +173,9 @@ export function run(report) {
                                                                       return {
                                                                         tag: "Run",
                                                                         _1: () => {
-                                                                          const effArgument$10 = Iris_Effect_Eff.kill(finished);
+                                                                          const effArgument$10 = ($environment$1) => {
+                                                                            return Iris_Effect_Fiber.killStep(finished);
+                                                                          };
                                                                           return {
                                                                             tag: "Bind",
                                                                             _1: effArgument$10(environment$1),
@@ -338,20 +343,20 @@ export function runServiceCanceler(report) {
     const pending = $action$2();
     const $action$3 = report("killing");
     $action$3();
-    const $action$4 = runWithCanceler(report, recordExit(report), Iris_Effect_Eff.kill(pending));
+    const $action$4 = runWithCanceler(report, recordExit(report), ($environment) => Iris_Effect_Fiber.killStep(pending));
     $action$4();
     return Data_Unit.unit;
   };
 }
 export function runThrowingObserver(report) {
-  const $action = runWithCanceler(report, ($exit) => Effect_Exception.throw("observer"), Iris_Effect_Eff.async(($function) => {
+  const $action = runWithCanceler(report, ($exit) => Effect_Exception.throwException(Effect_Exception.error("observer")), Iris_Effect_Eff.async(($function) => {
     return () => {
       return serviceCanceler;
     };
   }));
   return () => {
     const target = $action();
-    const $action$1 = runWithCanceler(report, recordExit(report), Iris_Effect_Eff.kill(target));
+    const $action$1 = runWithCanceler(report, recordExit(report), ($environment) => Iris_Effect_Fiber.killStep(target));
     $action$1();
     return Data_Unit.unit;
   };
@@ -368,7 +373,7 @@ export function runSelfKill(report) {
       return () => {
         $action();
         const fiber = self;
-        const $action$1 = Data_Foldable.for_(Effect.applicativeEffect)(Data_Foldable.foldableMaybe)(fiber)((target) => runWithCanceler(report, recordExit(report), Iris_Effect_Eff.kill(target)));
+        const $action$1 = Data_Foldable.for_(Effect.applicativeEffect)(Data_Foldable.foldableMaybe)(fiber)((target) => runWithCanceler(report, recordExit(report), ($environment) => Iris_Effect_Fiber.killStep(target)));
         $action$1();
         const $action$2 = report("registered");
         $action$2();
@@ -415,9 +420,9 @@ export function runFinallyDoubleKill(report) {
       };
     })));
     const guarded = $action();
-    const $action$1 = runWithCanceler(report, recordExit(report), Iris_Effect_Eff.kill(guarded));
+    const $action$1 = runWithCanceler(report, recordExit(report), ($environment) => Iris_Effect_Fiber.killStep(guarded));
     $action$1();
-    const $action$2 = runWithCanceler(report, recordExit(report), Iris_Effect_Eff.kill(guarded));
+    const $action$2 = runWithCanceler(report, recordExit(report), ($environment$1) => Iris_Effect_Fiber.killStep(guarded));
     $action$2();
     const $action$3 = report("resuming");
     $action$3();

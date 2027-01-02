@@ -14,6 +14,31 @@ use crate::normalize::{
 const WORKER_LIMIT: usize = 60;
 pub const QUOTE_LIMIT: usize = 176;
 
+pub fn inline_application(storage: &Storage, root: ExpressionId, arity: usize) -> bool {
+    let parameters = match &storage[root].kind {
+        ExpressionKind::Global { .. } => return true,
+        ExpressionKind::Abstraction { parameters, .. }
+        | ExpressionKind::UncurriedAbstraction { parameters, .. } => parameters,
+        _ => return false,
+    };
+
+    let mut pending = vec![root];
+    let mut size = 0;
+    let mut closed = true;
+    while let Some(id) = pending.pop() {
+        let kind = &storage[id].kind;
+        closed &= !matches!(kind, ExpressionKind::Global { .. });
+        size += 1;
+        if size >= 64 || (!closed && (size >= 16 || arity < parameters.len())) {
+            return false;
+        }
+
+        for_each_expression_child(kind, |child| pending.push(child));
+    }
+
+    true
+}
+
 pub fn can_reduce(storage: &Storage, id: ExpressionId) -> bool {
     let local = |id: ExpressionId| matches!(storage[id].kind, ExpressionKind::Local { .. });
     match &storage[id].kind {

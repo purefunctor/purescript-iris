@@ -28,4 +28,4 @@ source: tests-integration/src/fixtures.rs
 
 @export inverted = \reference%14:Uniform amount%15:Heap ->
   effect.bind (effect.uncurried.call addToReference(reference%14:Uniform, (amount%15:Heap 3)))
-    \mapValue%16:Uniform -> effect.pure (integer.complement mapValue%16:Uniform)
+    \mapValue%17:Uniform -> effect.pure (integer.complement mapValue%17:Uniform)

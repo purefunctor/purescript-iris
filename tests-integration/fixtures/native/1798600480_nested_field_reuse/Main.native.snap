@@ -34,48 +34,46 @@ function Main.main() -> Uniform
 
 function Main.bump(v0: Int) -> Uniform
   b0():
-    v1: Uniform = call Main.wrap(v0)
-    v2: Heap = convert v1
-    v3: Heap = convert v1
-    v4: Int = tag v3
-    v5: Int = 0
-    v6: Boolean = integer.equal v4, v5
-    branch v6 b2 b6
+    v1: Uniform = call Main.build(v0)
+    v2: Heap = construct 0 [v1]
+    v3: Int = tag v2
+    v4: Int = 0
+    v5: Boolean = integer.equal v3, v4
+    branch v5 b2 b6
   b1():
-    v22: Heap = convert v1
-    v23: Int = tag v22
-    drop v22
-    v24: Int = 0
-    v25: Boolean = integer.equal v23, v24
-    branch v25 b5 b4
-  b2():
-    v7: Uniform = field v3.0
-    v8: Heap = convert v7
-    v9: Int = tag v8
-    v10: Int = 1
-    v11: Boolean = integer.equal v9, v10
-    branch v11 b3 b7
-  b3():
-    v12: Uniform = field v8.0
-    v13: Int = convert v12
-    v14: Uniform = field v8.1
-    v15: Heap = convert v14
-    v28: Int = call Main.weigh(v2, v13) unwind [v2]
-    dup v15
+    v21: Int = tag v2
     drop v2
-    v16: Uniform = convert v28
-    v17: Int = convert v16
-    v18: Uniform = convert v17
-    v19: Uniform = convert v15
-    v20: Heap = construct 1 [v18, v19]
-    v21: Uniform = convert v20
-    return v21
+    v22: Int = 0
+    v23: Boolean = integer.equal v21, v22
+    branch v23 b5 b4
+  b2():
+    v6: Uniform = field v2.0
+    v7: Heap = convert v6
+    v8: Int = tag v7
+    v9: Int = 1
+    v10: Boolean = integer.equal v8, v9
+    branch v10 b3 b7
+  b3():
+    v11: Uniform = field v7.0
+    v12: Int = convert v11
+    v13: Uniform = field v7.1
+    v14: Heap = convert v13
+    v26: Int = call Main.weigh(v2, v12) unwind [v2]
+    dup v14
+    drop v2
+    v15: Uniform = convert v26
+    v16: Int = convert v15
+    v17: Uniform = convert v16
+    v18: Uniform = convert v14
+    v19: Heap = construct 1 [v17, v18]
+    v20: Uniform = convert v19
+    return v20
   b4():
     fail "pattern match failure"
   b5():
-    v26: Heap = constant 0
-    v27: Uniform = convert v26
-    return v27
+    v24: Heap = constant 0
+    v25: Uniform = convert v24
+    return v25
   b6():
     jump b1()
   b7():
@@ -104,12 +102,23 @@ function Main.lambda(v0: Int, v1: &Heap) -> Int
     v13: Int = integer.add v0, v10
     tail call Main.lambda(v13, v12)
 
-function Main.wrap(v0: Int) -> Uniform
+function Main.build(v0: Int) -> Uniform
   b0():
-    v1: Uniform = call Main.build(v0)
-    v2: Heap = construct 0 [v1]
-    v3: Uniform = convert v2
-    return v3
+    v1: Int = 0
+    v2: Boolean = integer.equal v0, v1
+    branch v2 b2 b1
+  b1():
+    v5: Int = 1
+    v6: Int = integer.subtract v0, v5
+    v7: Uniform = convert v0
+    v8: Heap = constant 0
+    v9: Uniform = convert v8
+    v10: Heap = construct 1 [v7, v9]
+    tail call Main.build$2(v6, v10)
+  b2():
+    v3: Heap = constant 0
+    v4: Uniform = convert v3
+    return v4
 
 function Main.weigh(v0: &Heap, v1: Int) -> Int
   b0():
@@ -128,24 +137,6 @@ function Main.weigh(v0: &Heap, v1: Int) -> Int
     v9: Int = convert v8
     v10: Int = integer.add v9, v1
     return v10
-
-function Main.build(v0: Int) -> Uniform
-  b0():
-    v1: Int = 0
-    v2: Boolean = integer.equal v0, v1
-    branch v2 b2 b1
-  b1():
-    v5: Int = 1
-    v6: Int = integer.subtract v0, v5
-    v7: Uniform = convert v0
-    v8: Heap = constant 0
-    v9: Uniform = convert v8
-    v10: Heap = construct 1 [v7, v9]
-    tail call Main.build$2(v6, v10)
-  b2():
-    v3: Heap = constant 0
-    v4: Uniform = convert v3
-    return v4
 
 function Main.build$2(v0: Int, v1: Heap) -> Uniform
   b0():

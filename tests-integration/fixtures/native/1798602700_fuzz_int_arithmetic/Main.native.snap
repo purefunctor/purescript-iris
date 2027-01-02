@@ -142,90 +142,92 @@ function Main.describe(v0: Int, v1: Int) -> Uniform
     drop v29
     drop v32
     v34: Uniform = convert v33
-    v106: Boolean = call Data.Int.even(v0) unwind [v4, v7, v10, v13, v14, v15, v19, v26, v34]
-    v35: Uniform = convert v106
-    v36: Boolean = convert v35
-    v37: Uniform = call Data.Show.lambda(v36) unwind [v4, v7, v10, v13, v14, v15, v19, v26, v34]
-    v38: Heap = convert v37
-    v107: Boolean = call Data.Int.odd(v1) unwind [v4, v7, v10, v13, v14, v15, v19, v26, v34, v38]
-    v39: Uniform = convert v107
-    v40: Boolean = convert v39
-    v41: Uniform = call Data.Show.lambda(v40) unwind [v4, v7, v10, v13, v14, v15, v19, v26, v34, v38]
-    v42: Heap = convert v41
-    v43: Heap = string.append v38, v42
-    drop v38
-    drop v42
-    v44: Uniform = convert v43
-    v45: Int = 16
-    v46: Heap = foreign Data_Int__toStringAs(v45, v0) unwind [v4, v7, v10, v13, v14, v15, v19, v26, v34, v44]
-    v47: Uniform = convert v46
-    v48: Int = 2
-    v49: Heap = foreign Data_Int__toStringAs(v48, v1) unwind [v4, v7, v10, v13, v14, v15, v19, v26, v34, v44, v47]
-    v50: Uniform = convert v49
-    v51: Int = 8
-    v52: Heap = foreign Data_Int__toStringAs(v51, v0) unwind [v4, v7, v10, v13, v14, v15, v19, v26, v34, v44, v47, v50]
-    v53: Heap = constant 4
+    v35: Int = 1
+    v36: Int = integer.and v0, v35
+    v37: Int = 0
+    v38: Boolean = integer.equal v36, v37
+    v39: Uniform = call Data.Show.lambda(v38) unwind [v4, v7, v10, v13, v14, v15, v19, v26, v34]
+    v40: Heap = convert v39
+    v41: Int = 1
+    v42: Int = integer.and v1, v41
+    v43: Int = 0
+    v44: Boolean = integer.not_equal v42, v43
+    v45: Uniform = call Data.Show.lambda(v44) unwind [v4, v7, v10, v13, v14, v15, v19, v26, v34, v40]
+    v46: Heap = convert v45
+    v47: Heap = string.append v40, v46
+    drop v40
+    drop v46
+    v48: Uniform = convert v47
+    v49: Int = 16
+    v50: Heap = foreign Data_Int__toStringAs(v49, v0) unwind [v4, v7, v10, v13, v14, v15, v19, v26, v34, v48]
+    v51: Uniform = convert v50
+    v52: Int = 2
+    v53: Heap = foreign Data_Int__toStringAs(v52, v1) unwind [v4, v7, v10, v13, v14, v15, v19, v26, v34, v48, v51]
     v54: Uniform = convert v53
-    v55: Heap = constant 5
-    v56: Uniform = convert v55
-    v57: Int = 8
-    v58: Heap = foreign Data_Int__fromStringAsImpl(v54, v56, v57, v52) unwind [v4, v7, v10, v13, v14, v15, v19, v26, v34, v44, v47, v50, v52]
-    drop v52
-    v59: Uniform = call Data.Maybe.lambda(v58) unwind [v4, v7, v10, v13, v14, v15, v19, v26, v34, v44, v47, v50, v58]
-    drop v58
-    v60: Heap = foreign Data_Show__showIntImpl(v1) unwind [v4, v7, v10, v13, v14, v15, v19, v26, v34, v44, v47, v50, v59]
-    v61: Heap = constant 4
-    v62: Uniform = convert v61
-    v63: Heap = constant 5
-    v64: Uniform = convert v63
-    v65: Int = 10
-    v66: Heap = foreign Data_Int__fromStringAsImpl(v62, v64, v65, v60) unwind [v4, v7, v10, v13, v14, v15, v19, v26, v34, v44, v47, v50, v59, v60]
-    drop v60
-    v67: Uniform = call Data.Maybe.lambda(v66) unwind [v4, v7, v10, v13, v14, v15, v19, v26, v34, v44, v47, v50, v59, v66]
-    drop v66
-    v68: Number = foreign Data_Int__toNumber(v0) unwind [v4, v7, v10, v13, v14, v15, v19, v26, v34, v44, v47, v50, v59, v67]
-    v69: Number = 3.0
-    v70: Number = number.divide v68, v69
-    v71: Heap = foreign Data_Show__showNumberImpl(v70) unwind [v4, v7, v10, v13, v14, v15, v19, v26, v34, v44, v47, v50, v59, v67]
-    v72: Uniform = convert v71
-    v73: Number = foreign Data_Int__toNumber(v0) unwind [v4, v7, v10, v13, v14, v15, v19, v26, v34, v44, v47, v50, v59, v67, v72]
-    v74: Number = 7.0
-    v75: Number = number.divide v73, v74
-    v76: Uniform = call Data.Int.round(v75) unwind [v4, v7, v10, v13, v14, v15, v19, v26, v34, v44, v47, v50, v59, v67, v72]
-    v77: Int = convert v76
-    drop v76
-    v78: Heap = foreign Data_Show__showIntImpl(v77) unwind [v4, v7, v10, v13, v14, v15, v19, v26, v34, v44, v47, v50, v59, v67, v72]
-    v79: Uniform = convert v78
-    v80: Number = foreign Data_Int__toNumber(v1) unwind [v4, v7, v10, v13, v14, v15, v19, v26, v34, v44, v47, v50, v59, v67, v72, v79]
-    v81: Number = 0.75
-    v82: Number = number.multiply v80, v81
-    v83: Uniform = call Data.Int.floor(v82) unwind [v4, v7, v10, v13, v14, v15, v19, v26, v34, v44, v47, v50, v59, v67, v72, v79]
-    v84: Int = convert v83
-    drop v83
-    v85: Heap = foreign Data_Show__showIntImpl(v84) unwind [v4, v7, v10, v13, v14, v15, v19, v26, v34, v44, v47, v50, v59, v67, v72, v79]
-    v86: Uniform = convert v85
-    v87: Number = foreign Data_Int__toNumber(v1) unwind [v4, v7, v10, v13, v14, v15, v19, v26, v34, v44, v47, v50, v59, v67, v72, v79, v86]
-    v88: Number = 1.5
-    v89: Number = number.divide v87, v88
-    v90: Uniform = call Data.Int.ceil(v89) unwind [v4, v7, v10, v13, v14, v15, v19, v26, v34, v44, v47, v50, v59, v67, v72, v79, v86]
-    v91: Int = convert v90
-    drop v90
-    v92: Heap = foreign Data_Show__showIntImpl(v91) unwind [v4, v7, v10, v13, v14, v15, v19, v26, v34, v44, v47, v50, v59, v67, v72, v79, v86]
-    v93: Uniform = convert v92
-    v94: Number = foreign Data_Int__toNumber(v0) unwind [v4, v7, v10, v13, v14, v15, v19, v26, v34, v44, v47, v50, v59, v67, v72, v79, v86, v93]
-    v95: Number = 2.0
-    v96: Number = number.multiply v94, v95
-    v97: Heap = constant 4
-    v98: Uniform = convert v97
-    v99: Heap = constant 5
-    v100: Uniform = convert v99
-    v101: Heap = foreign Data_Int__fromNumberImpl(v98, v100, v96) unwind [v4, v7, v10, v13, v14, v15, v19, v26, v34, v44, v47, v50, v59, v67, v72, v79, v86, v93]
-    v102: Uniform = call Data.Maybe.lambda(v101) unwind [v4, v7, v10, v13, v14, v15, v19, v26, v34, v44, v47, v50, v59, v67, v72, v79, v86, v93, v101]
-    drop v101
-    v103: Heap = array [v4, v7, v10, v13, v14, v15, v19, v26, v34, v44, v47, v50, v59, v67, v72, v79, v86, v93, v102]
-    v104: Heap = constant 0
-    v105: Heap = constant 9
-    tail call Data.Foldable.intercalate(v104, v103, v105)
+    v55: Int = 8
+    v56: Heap = foreign Data_Int__toStringAs(v55, v0) unwind [v4, v7, v10, v13, v14, v15, v19, v26, v34, v48, v51, v54]
+    v57: Heap = constant 4
+    v58: Uniform = convert v57
+    v59: Heap = constant 5
+    v60: Uniform = convert v59
+    v61: Int = 8
+    v62: Heap = foreign Data_Int__fromStringAsImpl(v58, v60, v61, v56) unwind [v4, v7, v10, v13, v14, v15, v19, v26, v34, v48, v51, v54, v56]
+    drop v56
+    v63: Uniform = call Data.Maybe.lambda(v62) unwind [v4, v7, v10, v13, v14, v15, v19, v26, v34, v48, v51, v54, v62]
+    drop v62
+    v64: Heap = foreign Data_Show__showIntImpl(v1) unwind [v4, v7, v10, v13, v14, v15, v19, v26, v34, v48, v51, v54, v63]
+    v65: Heap = constant 4
+    v66: Uniform = convert v65
+    v67: Heap = constant 5
+    v68: Uniform = convert v67
+    v69: Int = 10
+    v70: Heap = foreign Data_Int__fromStringAsImpl(v66, v68, v69, v64) unwind [v4, v7, v10, v13, v14, v15, v19, v26, v34, v48, v51, v54, v63, v64]
+    drop v64
+    v71: Uniform = call Data.Maybe.lambda(v70) unwind [v4, v7, v10, v13, v14, v15, v19, v26, v34, v48, v51, v54, v63, v70]
+    drop v70
+    v72: Number = foreign Data_Int__toNumber(v0) unwind [v4, v7, v10, v13, v14, v15, v19, v26, v34, v48, v51, v54, v63, v71]
+    v73: Number = 3.0
+    v74: Number = number.divide v72, v73
+    v75: Heap = foreign Data_Show__showNumberImpl(v74) unwind [v4, v7, v10, v13, v14, v15, v19, v26, v34, v48, v51, v54, v63, v71]
+    v76: Uniform = convert v75
+    v77: Number = foreign Data_Int__toNumber(v0) unwind [v4, v7, v10, v13, v14, v15, v19, v26, v34, v48, v51, v54, v63, v71, v76]
+    v78: Number = 7.0
+    v79: Number = number.divide v77, v78
+    v80: Uniform = call Data.Int.round(v79) unwind [v4, v7, v10, v13, v14, v15, v19, v26, v34, v48, v51, v54, v63, v71, v76]
+    v81: Int = convert v80
+    drop v80
+    v82: Heap = foreign Data_Show__showIntImpl(v81) unwind [v4, v7, v10, v13, v14, v15, v19, v26, v34, v48, v51, v54, v63, v71, v76]
+    v83: Uniform = convert v82
+    v84: Number = foreign Data_Int__toNumber(v1) unwind [v4, v7, v10, v13, v14, v15, v19, v26, v34, v48, v51, v54, v63, v71, v76, v83]
+    v85: Number = 0.75
+    v86: Number = number.multiply v84, v85
+    v87: Uniform = call Data.Int.floor(v86) unwind [v4, v7, v10, v13, v14, v15, v19, v26, v34, v48, v51, v54, v63, v71, v76, v83]
+    v88: Int = convert v87
+    drop v87
+    v89: Heap = foreign Data_Show__showIntImpl(v88) unwind [v4, v7, v10, v13, v14, v15, v19, v26, v34, v48, v51, v54, v63, v71, v76, v83]
+    v90: Uniform = convert v89
+    v91: Number = foreign Data_Int__toNumber(v1) unwind [v4, v7, v10, v13, v14, v15, v19, v26, v34, v48, v51, v54, v63, v71, v76, v83, v90]
+    v92: Number = 1.5
+    v93: Number = number.divide v91, v92
+    v94: Uniform = call Data.Int.ceil(v93) unwind [v4, v7, v10, v13, v14, v15, v19, v26, v34, v48, v51, v54, v63, v71, v76, v83, v90]
+    v95: Int = convert v94
+    drop v94
+    v96: Heap = foreign Data_Show__showIntImpl(v95) unwind [v4, v7, v10, v13, v14, v15, v19, v26, v34, v48, v51, v54, v63, v71, v76, v83, v90]
+    v97: Uniform = convert v96
+    v98: Number = foreign Data_Int__toNumber(v0) unwind [v4, v7, v10, v13, v14, v15, v19, v26, v34, v48, v51, v54, v63, v71, v76, v83, v90, v97]
+    v99: Number = 2.0
+    v100: Number = number.multiply v98, v99
+    v101: Heap = constant 4
+    v102: Uniform = convert v101
+    v103: Heap = constant 5
+    v104: Uniform = convert v103
+    v105: Heap = foreign Data_Int__fromNumberImpl(v102, v104, v100) unwind [v4, v7, v10, v13, v14, v15, v19, v26, v34, v48, v51, v54, v63, v71, v76, v83, v90, v97]
+    v106: Uniform = call Data.Maybe.lambda(v105) unwind [v4, v7, v10, v13, v14, v15, v19, v26, v34, v48, v51, v54, v63, v71, v76, v83, v90, v97, v105]
+    drop v105
+    v107: Heap = array [v4, v7, v10, v13, v14, v15, v19, v26, v34, v48, v51, v54, v63, v71, v76, v83, v90, v97, v106]
+    v108: Heap = constant 0
+    v109: Heap = constant 9
+    tail call Data.Foldable.intercalate(v108, v107, v109)
 
 function Data.Bounded.bottomInt$init() -> Uniform initializer
   b0():
@@ -291,90 +293,92 @@ function Main.describe$2(v0: &Uniform, v1: Int) -> Uniform
     drop v30
     drop v33
     v35: Uniform = convert v34
-    v107: Boolean = call Data.Int.even(v2) unwind [v5, v8, v11, v14, v15, v16, v20, v27, v35]
-    v36: Uniform = convert v107
-    v37: Boolean = convert v36
-    v38: Uniform = call Data.Show.lambda(v37) unwind [v5, v8, v11, v14, v15, v16, v20, v27, v35]
-    v39: Heap = convert v38
-    v108: Boolean = call Data.Int.odd(v1) unwind [v5, v8, v11, v14, v15, v16, v20, v27, v35, v39]
-    v40: Uniform = convert v108
-    v41: Boolean = convert v40
-    v42: Uniform = call Data.Show.lambda(v41) unwind [v5, v8, v11, v14, v15, v16, v20, v27, v35, v39]
-    v43: Heap = convert v42
-    v44: Heap = string.append v39, v43
-    drop v39
-    drop v43
-    v45: Uniform = convert v44
-    v46: Int = 16
-    v47: Heap = foreign Data_Int__toStringAs(v46, v2) unwind [v5, v8, v11, v14, v15, v16, v20, v27, v35, v45]
-    v48: Uniform = convert v47
-    v49: Int = 2
-    v50: Heap = foreign Data_Int__toStringAs(v49, v1) unwind [v5, v8, v11, v14, v15, v16, v20, v27, v35, v45, v48]
-    v51: Uniform = convert v50
-    v52: Int = 8
-    v53: Heap = foreign Data_Int__toStringAs(v52, v2) unwind [v5, v8, v11, v14, v15, v16, v20, v27, v35, v45, v48, v51]
-    v54: Heap = constant 4
+    v36: Int = 1
+    v37: Int = integer.and v2, v36
+    v38: Int = 0
+    v39: Boolean = integer.equal v37, v38
+    v40: Uniform = call Data.Show.lambda(v39) unwind [v5, v8, v11, v14, v15, v16, v20, v27, v35]
+    v41: Heap = convert v40
+    v42: Int = 1
+    v43: Int = integer.and v1, v42
+    v44: Int = 0
+    v45: Boolean = integer.not_equal v43, v44
+    v46: Uniform = call Data.Show.lambda(v45) unwind [v5, v8, v11, v14, v15, v16, v20, v27, v35, v41]
+    v47: Heap = convert v46
+    v48: Heap = string.append v41, v47
+    drop v41
+    drop v47
+    v49: Uniform = convert v48
+    v50: Int = 16
+    v51: Heap = foreign Data_Int__toStringAs(v50, v2) unwind [v5, v8, v11, v14, v15, v16, v20, v27, v35, v49]
+    v52: Uniform = convert v51
+    v53: Int = 2
+    v54: Heap = foreign Data_Int__toStringAs(v53, v1) unwind [v5, v8, v11, v14, v15, v16, v20, v27, v35, v49, v52]
     v55: Uniform = convert v54
-    v56: Heap = constant 5
-    v57: Uniform = convert v56
-    v58: Int = 8
-    v59: Heap = foreign Data_Int__fromStringAsImpl(v55, v57, v58, v53) unwind [v5, v8, v11, v14, v15, v16, v20, v27, v35, v45, v48, v51, v53]
-    drop v53
-    v60: Uniform = call Data.Maybe.lambda(v59) unwind [v5, v8, v11, v14, v15, v16, v20, v27, v35, v45, v48, v51, v59]
-    drop v59
-    v61: Heap = foreign Data_Show__showIntImpl(v1) unwind [v5, v8, v11, v14, v15, v16, v20, v27, v35, v45, v48, v51, v60]
-    v62: Heap = constant 4
-    v63: Uniform = convert v62
-    v64: Heap = constant 5
-    v65: Uniform = convert v64
-    v66: Int = 10
-    v67: Heap = foreign Data_Int__fromStringAsImpl(v63, v65, v66, v61) unwind [v5, v8, v11, v14, v15, v16, v20, v27, v35, v45, v48, v51, v60, v61]
-    drop v61
-    v68: Uniform = call Data.Maybe.lambda(v67) unwind [v5, v8, v11, v14, v15, v16, v20, v27, v35, v45, v48, v51, v60, v67]
-    drop v67
-    v69: Number = foreign Data_Int__toNumber(v2) unwind [v5, v8, v11, v14, v15, v16, v20, v27, v35, v45, v48, v51, v60, v68]
-    v70: Number = 3.0
-    v71: Number = number.divide v69, v70
-    v72: Heap = foreign Data_Show__showNumberImpl(v71) unwind [v5, v8, v11, v14, v15, v16, v20, v27, v35, v45, v48, v51, v60, v68]
-    v73: Uniform = convert v72
-    v74: Number = foreign Data_Int__toNumber(v2) unwind [v5, v8, v11, v14, v15, v16, v20, v27, v35, v45, v48, v51, v60, v68, v73]
-    v75: Number = 7.0
-    v76: Number = number.divide v74, v75
-    v77: Uniform = call Data.Int.round(v76) unwind [v5, v8, v11, v14, v15, v16, v20, v27, v35, v45, v48, v51, v60, v68, v73]
-    v78: Int = convert v77
-    drop v77
-    v79: Heap = foreign Data_Show__showIntImpl(v78) unwind [v5, v8, v11, v14, v15, v16, v20, v27, v35, v45, v48, v51, v60, v68, v73]
-    v80: Uniform = convert v79
-    v81: Number = foreign Data_Int__toNumber(v1) unwind [v5, v8, v11, v14, v15, v16, v20, v27, v35, v45, v48, v51, v60, v68, v73, v80]
-    v82: Number = 0.75
-    v83: Number = number.multiply v81, v82
-    v84: Uniform = call Data.Int.floor(v83) unwind [v5, v8, v11, v14, v15, v16, v20, v27, v35, v45, v48, v51, v60, v68, v73, v80]
-    v85: Int = convert v84
-    drop v84
-    v86: Heap = foreign Data_Show__showIntImpl(v85) unwind [v5, v8, v11, v14, v15, v16, v20, v27, v35, v45, v48, v51, v60, v68, v73, v80]
-    v87: Uniform = convert v86
-    v88: Number = foreign Data_Int__toNumber(v1) unwind [v5, v8, v11, v14, v15, v16, v20, v27, v35, v45, v48, v51, v60, v68, v73, v80, v87]
-    v89: Number = 1.5
-    v90: Number = number.divide v88, v89
-    v91: Uniform = call Data.Int.ceil(v90) unwind [v5, v8, v11, v14, v15, v16, v20, v27, v35, v45, v48, v51, v60, v68, v73, v80, v87]
-    v92: Int = convert v91
-    drop v91
-    v93: Heap = foreign Data_Show__showIntImpl(v92) unwind [v5, v8, v11, v14, v15, v16, v20, v27, v35, v45, v48, v51, v60, v68, v73, v80, v87]
-    v94: Uniform = convert v93
-    v95: Number = foreign Data_Int__toNumber(v2) unwind [v5, v8, v11, v14, v15, v16, v20, v27, v35, v45, v48, v51, v60, v68, v73, v80, v87, v94]
-    v96: Number = 2.0
-    v97: Number = number.multiply v95, v96
-    v98: Heap = constant 4
-    v99: Uniform = convert v98
-    v100: Heap = constant 5
-    v101: Uniform = convert v100
-    v102: Heap = foreign Data_Int__fromNumberImpl(v99, v101, v97) unwind [v5, v8, v11, v14, v15, v16, v20, v27, v35, v45, v48, v51, v60, v68, v73, v80, v87, v94]
-    v103: Uniform = call Data.Maybe.lambda(v102) unwind [v5, v8, v11, v14, v15, v16, v20, v27, v35, v45, v48, v51, v60, v68, v73, v80, v87, v94, v102]
-    drop v102
-    v104: Heap = array [v5, v8, v11, v14, v15, v16, v20, v27, v35, v45, v48, v51, v60, v68, v73, v80, v87, v94, v103]
-    v105: Heap = constant 0
-    v106: Heap = constant 9
-    tail call Data.Foldable.intercalate(v105, v104, v106)
+    v56: Int = 8
+    v57: Heap = foreign Data_Int__toStringAs(v56, v2) unwind [v5, v8, v11, v14, v15, v16, v20, v27, v35, v49, v52, v55]
+    v58: Heap = constant 4
+    v59: Uniform = convert v58
+    v60: Heap = constant 5
+    v61: Uniform = convert v60
+    v62: Int = 8
+    v63: Heap = foreign Data_Int__fromStringAsImpl(v59, v61, v62, v57) unwind [v5, v8, v11, v14, v15, v16, v20, v27, v35, v49, v52, v55, v57]
+    drop v57
+    v64: Uniform = call Data.Maybe.lambda(v63) unwind [v5, v8, v11, v14, v15, v16, v20, v27, v35, v49, v52, v55, v63]
+    drop v63
+    v65: Heap = foreign Data_Show__showIntImpl(v1) unwind [v5, v8, v11, v14, v15, v16, v20, v27, v35, v49, v52, v55, v64]
+    v66: Heap = constant 4
+    v67: Uniform = convert v66
+    v68: Heap = constant 5
+    v69: Uniform = convert v68
+    v70: Int = 10
+    v71: Heap = foreign Data_Int__fromStringAsImpl(v67, v69, v70, v65) unwind [v5, v8, v11, v14, v15, v16, v20, v27, v35, v49, v52, v55, v64, v65]
+    drop v65
+    v72: Uniform = call Data.Maybe.lambda(v71) unwind [v5, v8, v11, v14, v15, v16, v20, v27, v35, v49, v52, v55, v64, v71]
+    drop v71
+    v73: Number = foreign Data_Int__toNumber(v2) unwind [v5, v8, v11, v14, v15, v16, v20, v27, v35, v49, v52, v55, v64, v72]
+    v74: Number = 3.0
+    v75: Number = number.divide v73, v74
+    v76: Heap = foreign Data_Show__showNumberImpl(v75) unwind [v5, v8, v11, v14, v15, v16, v20, v27, v35, v49, v52, v55, v64, v72]
+    v77: Uniform = convert v76
+    v78: Number = foreign Data_Int__toNumber(v2) unwind [v5, v8, v11, v14, v15, v16, v20, v27, v35, v49, v52, v55, v64, v72, v77]
+    v79: Number = 7.0
+    v80: Number = number.divide v78, v79
+    v81: Uniform = call Data.Int.round(v80) unwind [v5, v8, v11, v14, v15, v16, v20, v27, v35, v49, v52, v55, v64, v72, v77]
+    v82: Int = convert v81
+    drop v81
+    v83: Heap = foreign Data_Show__showIntImpl(v82) unwind [v5, v8, v11, v14, v15, v16, v20, v27, v35, v49, v52, v55, v64, v72, v77]
+    v84: Uniform = convert v83
+    v85: Number = foreign Data_Int__toNumber(v1) unwind [v5, v8, v11, v14, v15, v16, v20, v27, v35, v49, v52, v55, v64, v72, v77, v84]
+    v86: Number = 0.75
+    v87: Number = number.multiply v85, v86
+    v88: Uniform = call Data.Int.floor(v87) unwind [v5, v8, v11, v14, v15, v16, v20, v27, v35, v49, v52, v55, v64, v72, v77, v84]
+    v89: Int = convert v88
+    drop v88
+    v90: Heap = foreign Data_Show__showIntImpl(v89) unwind [v5, v8, v11, v14, v15, v16, v20, v27, v35, v49, v52, v55, v64, v72, v77, v84]
+    v91: Uniform = convert v90
+    v92: Number = foreign Data_Int__toNumber(v1) unwind [v5, v8, v11, v14, v15, v16, v20, v27, v35, v49, v52, v55, v64, v72, v77, v84, v91]
+    v93: Number = 1.5
+    v94: Number = number.divide v92, v93
+    v95: Uniform = call Data.Int.ceil(v94) unwind [v5, v8, v11, v14, v15, v16, v20, v27, v35, v49, v52, v55, v64, v72, v77, v84, v91]
+    v96: Int = convert v95
+    drop v95
+    v97: Heap = foreign Data_Show__showIntImpl(v96) unwind [v5, v8, v11, v14, v15, v16, v20, v27, v35, v49, v52, v55, v64, v72, v77, v84, v91]
+    v98: Uniform = convert v97
+    v99: Number = foreign Data_Int__toNumber(v2) unwind [v5, v8, v11, v14, v15, v16, v20, v27, v35, v49, v52, v55, v64, v72, v77, v84, v91, v98]
+    v100: Number = 2.0
+    v101: Number = number.multiply v99, v100
+    v102: Heap = constant 4
+    v103: Uniform = convert v102
+    v104: Heap = constant 5
+    v105: Uniform = convert v104
+    v106: Heap = foreign Data_Int__fromNumberImpl(v103, v105, v101) unwind [v5, v8, v11, v14, v15, v16, v20, v27, v35, v49, v52, v55, v64, v72, v77, v84, v91, v98]
+    v107: Uniform = call Data.Maybe.lambda(v106) unwind [v5, v8, v11, v14, v15, v16, v20, v27, v35, v49, v52, v55, v64, v72, v77, v84, v91, v98, v106]
+    drop v106
+    v108: Heap = array [v5, v8, v11, v14, v15, v16, v20, v27, v35, v49, v52, v55, v64, v72, v77, v84, v91, v98, v107]
+    v109: Heap = constant 0
+    v110: Heap = constant 9
+    tail call Data.Foldable.intercalate(v109, v108, v110)
 
 function Data.Bounded.topInt$init() -> Uniform initializer
   b0():
@@ -391,63 +395,67 @@ function Main.loop(v0: Int, v1: Int, v2: Int, v3: Heap) -> Uniform
     v6: Uniform = convert v3
     return v6
   b2():
-    v44: Int = call Main.next(v1) unwind [v3]
-    v7: Uniform = convert v44
-    v8: Int = convert v7
-    v45: Int = call Main.next(v8) unwind [v3]
-    v9: Uniform = convert v45
-    v10: Int = convert v9
-    v46: Int = call Main.next(v10) unwind [v3]
-    v11: Uniform = convert v46
-    v12: Int = convert v11
-    v13: Uniform = call Main.pick(v12) unwind [v3]
-    v14: Int = convert v13
-    drop v13
-    v15: Uniform = call Main.pick(v1) unwind [v3]
-    v16: Int = convert v15
-    drop v15
-    v17: Uniform = call Main.describe(v16, v14) unwind [v3]
-    v18: Heap = convert v17
-    v19: Uniform = call Main.hashString(v2, v18) unwind [v3, v18]
-    drop v18
+    v7: Int = 1103515245
+    v8: Int = integer.multiply v1, v7
+    v9: Int = 12345
+    v10: Int = integer.add v8, v9
+    v11: Int = 1103515245
+    v12: Int = integer.multiply v10, v11
+    v13: Int = 12345
+    v14: Int = integer.add v12, v13
+    v15: Int = 1103515245
+    v16: Int = integer.multiply v14, v15
+    v17: Int = 12345
+    v18: Int = integer.add v16, v17
+    v19: Uniform = call Main.pick(v18) unwind [v3]
     v20: Int = convert v19
     drop v19
-    v21: Int = 250
-    v22: Int = integer.modulo v0, v21
-    v23: Int = 250
-    v24: Int = 1
-    v25: Int = integer.subtract v23, v24
-    v26: Boolean = integer.equal v22, v25
-    branch v26 b3 b4
+    v21: Uniform = call Main.pick(v1) unwind [v3]
+    v22: Int = convert v21
+    drop v21
+    v23: Uniform = call Main.describe(v22, v20) unwind [v3]
+    v24: Heap = convert v23
+    v25: Uniform = call Main.hashString(v2, v24) unwind [v3, v24]
+    drop v24
+    v26: Int = convert v25
+    drop v25
+    v27: Int = 250
+    v28: Int = integer.modulo v0, v27
+    v29: Int = 249
+    v30: Boolean = integer.equal v28, v29
+    branch v30 b3 b4
   b3():
-    v27: Heap = foreign Data_Show__showIntImpl(v0) unwind [v3]
-    v28: Heap = constant 0
-    v29: Heap = foreign Data_Show__showIntImpl(v20) unwind [v3, v27]
-    v30: Heap = string.append v28, v29
-    drop v29
-    v31: Heap = string.append v27, v30
-    drop v27
-    drop v30
-    v32: Uniform = call Data.Array.snoc(v3, v31) unwind [v31]
+    v31: Heap = foreign Data_Show__showIntImpl(v0) unwind [v3]
+    v32: Heap = constant 0
+    v33: Heap = foreign Data_Show__showIntImpl(v26) unwind [v3, v31]
+    v34: Heap = string.append v32, v33
+    drop v33
+    v35: Heap = string.append v31, v34
     drop v31
-    jump b5(v32)
+    drop v34
+    v36: Uniform = call Data.Array.snoc(v3, v35) unwind [v35]
+    drop v35
+    jump b5(v36)
   b4():
-    v34: Uniform = convert v3
-    jump b5(v34)
-  b5(v33: Uniform):
-    v35: Heap = convert v33
-    v36: Int = 1
-    v37: Int = integer.add v0, v36
-    v47: Int = call Main.next(v12) unwind [v35]
-    v38: Uniform = convert v47
-    v39: Int = convert v38
-    v48: Int = call Main.next(v39) unwind [v35]
-    v40: Uniform = convert v48
-    v41: Int = convert v40
-    v49: Int = call Main.next(v41) unwind [v35]
-    v42: Uniform = convert v49
-    v43: Int = convert v42
-    tail call Main.loop(v37, v43, v20, v35)
+    v38: Uniform = convert v3
+    jump b5(v38)
+  b5(v37: Uniform):
+    v39: Heap = convert v37
+    v40: Int = 1
+    v41: Int = integer.add v0, v40
+    v42: Int = 1103515245
+    v43: Int = integer.multiply v18, v42
+    v44: Int = 12345
+    v45: Int = integer.add v43, v44
+    v46: Int = 1103515245
+    v47: Int = integer.multiply v45, v46
+    v48: Int = 12345
+    v49: Int = integer.add v47, v48
+    v50: Int = 1103515245
+    v51: Int = integer.multiply v49, v50
+    v52: Int = 12345
+    v53: Int = integer.add v51, v52
+    tail call Main.loop(v41, v53, v26, v39)
 
 function Effect.Console.log$closure(v0: Heap) -> Uniform closure/0
   b0():
@@ -456,14 +464,6 @@ function Effect.Console.log$closure(v0: Heap) -> Uniform closure/0
     v3: Uniform = foreign Effect_Console__log(v2) unwind [v0]
     drop v0
     return v3
-
-function Main.next(v0: Int) -> Int
-  b0():
-    v1: Int = 1103515245
-    v2: Int = integer.multiply v0, v1
-    v3: Int = 12345
-    v4: Int = integer.add v2, v3
-    return v4
 
 function Main.pick(v0: Int) -> Uniform
   b0():
@@ -739,14 +739,6 @@ function Data.Ordering.lambda(v0: &Heap) -> Uniform
     v15: Uniform = convert v14
     return v15
 
-function Data.Int.even(v0: Int) -> Boolean
-  b0():
-    v1: Int = 1
-    v2: Int = integer.and v0, v1
-    v3: Int = 0
-    v4: Boolean = integer.equal v2, v3
-    return v4
-
 function Data.Show.lambda(v0: Boolean) -> Uniform
   b0():
     v1: Boolean = true
@@ -766,14 +758,6 @@ function Data.Show.lambda(v0: Boolean) -> Uniform
     v7: Heap = constant 14
     v8: Uniform = convert v7
     return v8
-
-function Data.Int.odd(v0: Int) -> Boolean
-  b0():
-    v1: Int = 1
-    v2: Int = integer.and v0, v1
-    v3: Int = 0
-    v4: Boolean = integer.not_equal v2, v3
-    return v4
 
 function Data.Maybe.lambda(v0: &Heap) -> Uniform
   b0():

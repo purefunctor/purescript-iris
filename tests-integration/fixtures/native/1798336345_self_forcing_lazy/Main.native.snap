@@ -34,7 +34,8 @@ function Main.main() -> Uniform
     v13: Heap = convert v2
     v14: Uniform = ref.read v13
     drop v13
-    v15: Uniform = call Effect.Console.logShow$2(v14)
+    v15: Uniform = call Main.lambda(v14) unwind [v14]
+    drop v14
     drop v15
     v16: Int = 0
     v17: Uniform = convert v16
@@ -61,7 +62,7 @@ function Main.main() -> Uniform
     v29: Heap = convert v18
     v30: Uniform = ref.read v29
     drop v29
-    tail call Effect.Console.logShow$2(v30)
+    tail call Main.lambda$2(v30)
 
 function Main.lambda$closure(v0: Heap, v1: Uniform) -> Uniform closure/1
   b0():
@@ -119,10 +120,9 @@ function Effect.Console.logShow(v0: &Uniform) -> Uniform
     drop v3
     return v4
 
-function Effect.Console.logShow$2(v0: Uniform) -> Uniform
+function Main.lambda(v0: &Uniform) -> Uniform
   b0():
     v1: Int = convert v0
-    drop v0
     v2: Heap = foreign Data_Show__showIntImpl(v1)
     v3: Uniform = foreign Effect_Console__log(v2) unwind [v2]
     drop v2
@@ -143,6 +143,15 @@ function Main.lambda$closure$3(v0: Heap, v1: Uniform) -> Uniform closure/1
     write v6 := v9
     drop v0
     return v9
+
+function Main.lambda$2(v0: Uniform) -> Uniform
+  b0():
+    v1: Int = convert v0
+    drop v0
+    v2: Heap = foreign Data_Show__showIntImpl(v1)
+    v3: Uniform = foreign Effect_Console__log(v2) unwind [v2]
+    drop v2
+    return v3
 
 function Data.Show.showIntImpl$closure(v0: Heap, v1: Uniform) -> Uniform closure/1
   b0():

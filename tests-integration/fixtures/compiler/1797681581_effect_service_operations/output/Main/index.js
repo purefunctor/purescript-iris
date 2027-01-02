@@ -114,7 +114,7 @@ export function run(report) {
                       tag: "Run",
                       _1: () => {
                         const composeArgument = effArgument$2["Main.Catalogue"];
-                        return Iris_Effect_Eff.expand(composeArgument.title(1 | 0))(effArgument$2);
+                        return composeArgument.title(1 | 0)(Iris_Effect_Environment.none);
                       }
                     },
                     _2: (first) => {
@@ -127,7 +127,7 @@ export function run(report) {
                               tag: "Run",
                               _1: () => {
                                 const composeArgument$1 = effArgument$2["Main.Catalogue"];
-                                return Iris_Effect_Eff.expand(composeArgument$1.title(2 | 0))(effArgument$2);
+                                return composeArgument$1.title(2 | 0)(Iris_Effect_Environment.none);
                               }
                             },
                             _2: (second) => {
@@ -165,7 +165,4 @@ export function run(report) {
     return Data_Unit.unit;
   };
 }
-function $symbol(name) {
-  return { reflectSymbol: ($argument) => name };
-}
-const $specialized_Iris_Effect_Environment_join1_1 = /* @__PURE__ */ Iris_Effect_Environment.join1({})(/* @__PURE__ */ $symbol("Main.Pool"))({})({})(/* @__PURE__ */ $symbol("Main.Metrics"))({})({});
+const $specialized_Iris_Effect_Environment_join1_1 = { join: (left) => (right) => Iris_Effect_Environment_insertKey("Main.Pool")(left)(Iris_Effect_Environment_insertKey("Main.Metrics")(right)(Iris_Effect_Environment.none)) };

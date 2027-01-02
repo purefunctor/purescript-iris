@@ -2,7 +2,9 @@
 source: tests-integration/src/fixtures.rs
 ---
 @export pick = \xs%0:Heap i%1:Unboxed(Int) ->
-  case head xs%0:Heap, index xs%0:Heap i%1:Unboxed(Int), last xs%0:Heap of
+  case index xs%0:Heap 0, index xs%0:Heap i%1:Unboxed(Int), index
+    xs%0:Heap
+    (integer.subtract (array.length xs%0:Heap) 1) of
     Just 1, Just x%2:Unboxed(Int), Just y%3:Unboxed(Int) ->
       | integer.greater_than x%2:Unboxed(Int) y%3:Unboxed(Int) -> x%2:Unboxed(Int)
     Just a%4:Unboxed(Int), Just x%5:Unboxed(Int), Just y%6:Unboxed(Int) ->

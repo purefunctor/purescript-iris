@@ -15,7 +15,7 @@ function Main.main() -> Uniform
     v3: Heap = constant 0
     v4: Uniform = foreign Effect_Aff___bind(v2, v3) unwind [v2]
     drop v2
-    v5: Uniform = call Effect.Aff.launchAff(v4) unwind [v4]
+    v5: Uniform = call Effect.Aff.launchAff_(v4) unwind [v4]
     drop v4
     drop v5
     v6: Boolean = true
@@ -24,7 +24,7 @@ function Main.main() -> Uniform
     v9: Heap = constant 1
     v10: Uniform = foreign Effect_Aff___bind(v8, v9) unwind [v8]
     drop v8
-    v11: Uniform = call Effect.Aff.launchAff(v10) unwind [v10]
+    v11: Uniform = call Effect.Aff.launchAff_(v10) unwind [v10]
     drop v10
     drop v11
     v12: Heap = constant 2
@@ -50,18 +50,19 @@ function Main.lambda$closure(v0: Heap, v1: Uniform) -> Uniform closure/1
     drop v0
     return v7
 
-function Effect.Aff.launchAff(v0: &Uniform) -> Uniform
+function Effect.Aff.launchAff_(v0: &Uniform) -> Uniform
   b0():
     v1: Heap = constant 11
     v2: Heap = foreign Effect_Aff___makeFiber(v1, v0)
     v3: Uniform = apply v2()
     v4: Heap = convert v3
     v5: Uniform = v4.run
+    dup v5
+    drop v4
     v6: Heap = convert v5
-    dup v6
-    v7: Uniform = apply v6() unwind [v4]
+    v7: Uniform = apply v6()
     drop v7
-    v8: Uniform = convert v4
+    v8: Uniform = unit
     return v8
 
 function Main.lambda$closure$2(v0: Heap, v1: Uniform) -> Uniform closure/1
@@ -300,4 +301,4 @@ a join of a join
 main returned
 
 -- statistics
-allocations=88 reuses=0 peak_bytes=1368 immortal_bytes=56 live_bytes=0 live_objects=0
+allocations=88 reuses=0 peak_bytes=1184 immortal_bytes=56 live_bytes=0 live_objects=0

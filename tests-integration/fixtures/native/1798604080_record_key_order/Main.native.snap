@@ -97,71 +97,74 @@ function Main.lambda() -> Uniform
     v59: Uniform = convert v58
     v60: Heap = foreign Foreign_Object__keys(v59) unwind [v59]
     drop v59
-    v61: Uniform = call Effect.Console.logShow(v60) unwind [v60]
+    v61: Heap = constant 8
+    v62: Heap = foreign Data_Show__showArrayImpl(v61, v60) unwind [v60]
     drop v60
-    drop v61
-    v62: Heap = constant 10
-    v63: Int = 9
-    v64: Uniform = convert v63
-    v65: Heap = constant 7
-    v66: Heap = foreign Record_Unsafe__unsafeSet(v62, v64, v65)
-    v67: Uniform = convert v66
-    v68: Heap = foreign Foreign_Object__keys(v67) unwind [v67]
-    drop v67
-    v69: Heap = constant 8
-    v70: Heap = foreign Data_Show__showArrayImpl(v69, v68) unwind [v68]
-    drop v68
-    v71: Uniform = foreign Effect_Console__log(v70) unwind [v70]
+    v63: Uniform = foreign Effect_Console__log(v62) unwind [v62]
+    drop v62
+    drop v63
+    v64: Heap = constant 10
+    v65: Int = 9
+    v66: Uniform = convert v65
+    v67: Heap = constant 7
+    v68: Heap = foreign Record_Unsafe__unsafeSet(v64, v66, v67)
+    v69: Uniform = convert v68
+    v70: Heap = foreign Foreign_Object__keys(v69) unwind [v69]
+    drop v69
+    v71: Heap = constant 8
+    v72: Heap = foreign Data_Show__showArrayImpl(v71, v70) unwind [v70]
     drop v70
-    drop v71
-    v72: Heap = constant 12
-    v73: Heap = constant 7
-    v74: Heap = foreign Record_Unsafe_Union__unsafeUnionFn(v72, v73)
-    v75: Heap = constant 13
-    v76: Uniform = convert v74
-    v77: Heap = foreign Foreign_Object__toArrayWithKey(v75, v76) unwind [v76]
-    drop v76
-    v78: Heap = constant 8
-    v79: Heap = foreign Data_Show__showArrayImpl(v78, v77) unwind [v77]
-    drop v77
-    v80: Uniform = foreign Effect_Console__log(v79) unwind [v79]
+    v73: Uniform = foreign Effect_Console__log(v72) unwind [v72]
+    drop v72
+    drop v73
+    v74: Heap = constant 12
+    v75: Heap = constant 7
+    v76: Heap = foreign Record_Unsafe_Union__unsafeUnionFn(v74, v75)
+    v77: Heap = constant 13
+    v78: Uniform = convert v76
+    v79: Heap = foreign Foreign_Object__toArrayWithKey(v77, v78) unwind [v78]
+    drop v78
+    v80: Heap = constant 8
+    v81: Heap = foreign Data_Show__showArrayImpl(v80, v79) unwind [v79]
     drop v79
-    drop v80
-    v81: Heap = constant 7
-    v82: Heap = foreign Record_Builder__copyRecord(v81)
-    v83: Int = 1
-    v84: Uniform = convert v83
-    v85: Heap = update v82 { after = v84 }
-    v86: Int = 2
-    v87: Uniform = convert v86
-    v88: Heap = update v85 { aback = v87 }
+    v82: Uniform = foreign Effect_Console__log(v81) unwind [v81]
+    drop v81
+    drop v82
+    v83: Heap = constant 7
+    v84: Heap = foreign Record_Builder__copyRecord(v83)
+    v85: Int = 1
+    v86: Uniform = convert v85
+    v87: Heap = update v84 { after = v86 }
+    v88: Int = 2
     v89: Uniform = convert v88
-    v90: Heap = foreign Foreign_Object__keys(v89) unwind [v89]
-    drop v89
-    v91: Heap = constant 8
-    v92: Heap = foreign Data_Show__showArrayImpl(v91, v90) unwind [v90]
-    drop v90
-    v93: Uniform = foreign Effect_Console__log(v92) unwind [v92]
+    v90: Heap = update v87 { aback = v89 }
+    v91: Uniform = convert v90
+    v92: Heap = foreign Foreign_Object__keys(v91) unwind [v91]
+    drop v91
+    v93: Heap = constant 8
+    v94: Heap = foreign Data_Show__showArrayImpl(v93, v92) unwind [v92]
     drop v92
-    drop v93
-    v94: Heap = constant 14
-    v95: Uniform = convert v94
-    v96: Heap = foreign Foreign_Object__keys(v95)
-    v97: Heap = constant 8
-    v98: Heap = foreign Data_Show__showArrayImpl(v97, v96) unwind [v96]
-    drop v96
-    v99: Uniform = foreign Effect_Console__log(v98) unwind [v98]
+    v95: Uniform = foreign Effect_Console__log(v94) unwind [v94]
+    drop v94
+    drop v95
+    v96: Heap = constant 14
+    v97: Uniform = convert v96
+    v98: Heap = foreign Foreign_Object__keys(v97)
+    v99: Heap = constant 8
+    v100: Heap = foreign Data_Show__showArrayImpl(v99, v98) unwind [v98]
     drop v98
-    drop v99
-    v100: Heap = constant 15
-    v101: Uniform = convert v100
-    v102: Heap = foreign Foreign_Object__keys(v101)
-    v103: Heap = constant 8
-    v104: Heap = foreign Data_Show__showArrayImpl(v103, v102) unwind [v102]
-    drop v102
-    v105: Uniform = foreign Effect_Console__log(v104) unwind [v104]
+    v101: Uniform = foreign Effect_Console__log(v100) unwind [v100]
+    drop v100
+    drop v101
+    v102: Heap = constant 15
+    v103: Uniform = convert v102
+    v104: Heap = foreign Foreign_Object__keys(v103)
+    v105: Heap = constant 8
+    v106: Heap = foreign Data_Show__showArrayImpl(v105, v104) unwind [v104]
     drop v104
-    return v105
+    v107: Uniform = foreign Effect_Console__log(v106) unwind [v106]
+    drop v106
+    return v107
 
 function Effect.Console.logShow(v0: &Heap) -> Uniform
   b0():

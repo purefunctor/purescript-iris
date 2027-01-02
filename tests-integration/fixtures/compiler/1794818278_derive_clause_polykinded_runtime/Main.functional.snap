@@ -49,9 +49,9 @@ source: tests-integration/src/fixtures.rs
   sequence:
     \applicativeMDict%22:Heap ->
       \value%21:Heap ->
-        traverse traversablePhantomType applicativeMDict%22:Heap
-          (\effect0%23:Uniform -> effect0%23:Uniform)
-          value%21:Heap
+        case value%21:Heap of
+          Phantom field0%49:Unboxed(Int) ->
+            pure applicativeMDict%22:Heap (Phantom field0%49:Unboxed(Int))
 }
 
 @export instance contravariantPhantomType = {
@@ -66,8 +66,8 @@ source: tests-integration/src/fixtures.rs
   eq:
     \left%27:Heap right%28:Heap ->
       case left%27:Heap, right%28:Heap of
-        Phantom left0%46:Unboxed(Int), Phantom right0%47:Unboxed(Int) ->
-          integer.equal left0%46:Unboxed(Int) right0%47:Unboxed(Int)
+        Phantom left0%47:Unboxed(Int), Phantom right0%48:Unboxed(Int) ->
+          integer.equal left0%47:Unboxed(Int) right0%48:Unboxed(Int)
 }
 
 @export instance ordPhantom = {
@@ -75,8 +75,8 @@ source: tests-integration/src/fixtures.rs
   compare:
     \left%31:Heap right%32:Heap ->
       case left%31:Heap, right%32:Heap of
-        Phantom left0%43:Unboxed(Int), Phantom right0%44:Unboxed(Int) ->
-          compare ordInt left0%43:Unboxed(Int) right0%44:Unboxed(Int)
+        Phantom left0%44:Unboxed(Int), Phantom right0%45:Unboxed(Int) ->
+          compare ordInt left0%44:Unboxed(Int) right0%45:Unboxed(Int)
 }
 
 @export mapped = 13
@@ -89,4 +89,8 @@ source: tests-integration/src/fixtures.rs
 
 @export equal = false
 
-@export ordered = eq eqOrdering (compare ordInt 13 14) LT
+@export ordered = case compare ordInt 13 14 of
+  LT ->
+    true
+  _ ->
+    false

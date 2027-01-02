@@ -9,9 +9,8 @@ export function dynamic(read) {
   ]);
 }
 export function discard(read) {
-  let $result;
-  const $scrutinee = read(9 | 0);
-  $result = 4 | 0;
+  const value = read(9 | 0);
+  const $result = 4 | 0;
   return Data_Show_showIntImpl($result);
 }
 export const showLabel = { show: (n) => "#" + Data_Show_showIntImpl(n) };

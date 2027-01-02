@@ -40,7 +40,7 @@ source: tests-integration/src/fixtures.rs
 
 @export leftWins = \report%20:Heap ->
   let
-    winner%19:Heap = map functorEff (\$b%51:Uniform -> "left")
+    winner%19:Heap = map functorEff (\$b%52:Uniform -> "left")
       (fork (pending report%20:Heap "child"))
   in run (race winner%19:Heap (pending report%20:Heap "right")) report%20:Heap
 
@@ -50,7 +50,7 @@ source: tests-integration/src/fixtures.rs
 @export defect = run
   (race
     (let
-      effArgument%23:Uniform = throw "broken"
+      effArgument%23:Uniform = throwException (error "broken")
     in \environment%24:Heap ->
       Run (uncurried \ ->
         uncurried.call effect.bind effArgument%23:Uniform
@@ -60,7 +60,7 @@ source: tests-integration/src/fixtures.rs
 @export losingDefect = run
   (race (\environment%26:Heap -> Pure "first")
     (let
-      effArgument%27:Uniform = throw "late"
+      effArgument%27:Uniform = throwException (error "late")
     in \environment%28:Heap ->
       Run (uncurried \ ->
         uncurried.call effect.bind effArgument%27:Uniform
@@ -69,24 +69,24 @@ source: tests-integration/src/fixtures.rs
 @export cleanupDefect = let
   loser%30:Heap = finally
     (let
-      effArgument%31:Uniform = throw "cleanup"
+      effArgument%31:Uniform = throwException (error "cleanup")
     in \environment%32:Heap ->
       Run (uncurried \ ->
         uncurried.call effect.bind effArgument%31:Uniform
           \value%47:Uniform -> effect.pure (Pure value%47:Uniform)()))
-    (map functorEff (\$b%50:Uniform -> "late") (sleep 60000))
+    (map functorEff (\$b%51:Uniform -> "late") (sleep 60000))
 in run (race (\environment%29:Heap -> Pure "first") loser%30:Heap)
 
 @export cancelled = run
   (let
-    effArgument%37:Uniform = fork (map functorEff (\$b%49:Uniform -> "late") (sleep 60000))
+    effArgument%37:Uniform = fork (map functorEff (\$b%50:Uniform -> "late") (sleep 60000))
   in \environment%38:Heap ->
     Run (uncurried \ ->
       uncurried.call effect.pure (Bind (effArgument%37:Uniform
         environment%38:Heap) (\fiber%33:Uniform ->
         Run (uncurried \ ->
           let
-            effArgument%35:Uniform = kill fiber%33:Uniform
+            effArgument%35:Uniform = \$environment%49:Heap -> killStep fiber%33:Uniform
           in uncurried.call effect.pure (Bind (effArgument%35:Uniform
             environment%38:Heap) (\$unit%34:Uniform ->
             race (join fiber%33:Uniform) (map functorEff (\$b%48:Uniform -> "late") (sleep 60000))

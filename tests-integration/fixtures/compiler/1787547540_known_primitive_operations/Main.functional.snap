@@ -13,7 +13,7 @@ source: tests-integration/src/fixtures.rs
 @export booleanDisj = \left%3:Unboxed(Boolean) right%4:Unboxed(Boolean) ->
   boolean.or left%3:Unboxed(Boolean) right%4:Unboxed(Boolean)
 
-@export partiallyAppliedConj = \right%44:Uniform -> right%44:Uniform
+@export partiallyAppliedConj = \right%45:Uniform -> right%45:Uniform
 
 @export genericConj = \heytingAlgebraValueDict%5:Heap ->
   \left%6:Uniform right%7:Uniform ->
@@ -89,7 +89,7 @@ source: tests-integration/src/fixtures.rs
 @export genericNegate = \ringValueDict%36:Heap ->
   \value%37:Uniform -> negate ringValueDict%36:Heap value%37:Uniform
 
-@export partiallyAppliedNegate = negate ringInt
+@export partiallyAppliedNegate = \a%43:Uniform -> integer.subtract 0 a%43:Uniform
 
 @export integerAddOrder = \$boolean%38:Unboxed(Boolean)@(_) ->
   integer.add (observe "left" 20) (observe "right" 22)

@@ -97,7 +97,7 @@ export function forThrows(counter) {
   for (let $index = $length - 1; $index >= 0; $index--) {
     const element = $array[$index];
     const $condition = element === (2 | 0);
-    const $action = Effect_Exception.throw("two");
+    const $action = Effect_Exception.throwException(Effect_Exception.error("two"));
     $actions.push(() => {
       if ($condition) {
         $action();

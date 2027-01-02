@@ -74,13 +74,13 @@ source: tests-integration/src/fixtures.rs
                                                               <trivial evidence>
                                                               (buildNext
                                                                 <trivial evidence>
-                                                                (buildNext
-                                                                  <trivial evidence>
-                                                                  (buildNext
-                                                                    <trivial evidence>
-                                                                    (buildNext
-                                                                      <trivial evidence>
-                                                                      buildZero))))))))))))))))))))))))))))))
+                                                                (let
+                                                                  built%30:Uniform = crash 0
+                                                                in let
+                                                                  built%31:Uniform = crash 0
+                                                                in {
+                                                                  built: crash 0
+                                                                }))))))))))))))))))))))))))))
         buildNextDict%7:Heap = buildNext
           <trivial evidence>
           (buildNext
@@ -139,13 +139,13 @@ source: tests-integration/src/fixtures.rs
                                                                 <trivial evidence>
                                                                 (buildNext
                                                                   <trivial evidence>
-                                                                  (buildNext
-                                                                    <trivial evidence>
-                                                                    (buildNext
-                                                                      <trivial evidence>
-                                                                      (buildNext
-                                                                        <trivial evidence>
-                                                                        buildNextDict%6:Heap)))))))))))))))))))))))))))))))
+                                                                  (let
+                                                                    built%28:Uniform = crash 0
+                                                                  in let
+                                                                    built%29:Uniform = crash 0
+                                                                  in {
+                                                                    built: crash 0
+                                                                  })))))))))))))))))))))))))))))
       in buildNext
         <trivial evidence>
         (buildNext
@@ -154,11 +154,11 @@ source: tests-integration/src/fixtures.rs
             <trivial evidence>
             (buildNext
               <trivial evidence>
-              (buildNext
-                <trivial evidence>
-                (buildNext
-                  <trivial evidence>
-                  (buildNext <trivial evidence> buildNextDict%7:Heap)))))))
+              (let
+                built%26:Uniform = crash 0
+              in let
+                built%27:Uniform = crash 0
+              in { built: crash 0 })))))
       Proxy
     else 0
 
@@ -223,13 +223,13 @@ source: tests-integration/src/fixtures.rs
                                                                 <trivial evidence>
                                                                 (buildNext
                                                                   <trivial evidence>
-                                                                  (buildNext
-                                                                    <trivial evidence>
-                                                                    (buildNext
-                                                                      <trivial evidence>
-                                                                      (buildNext
-                                                                        <trivial evidence>
-                                                                        buildZero))))))))))))))))))))))))))))))
+                                                                  (let
+                                                                    built%24:Uniform = crash 0
+                                                                  in let
+                                                                    built%25:Uniform = crash 0
+                                                                  in {
+                                                                    built: crash 0
+                                                                  }))))))))))))))))))))))))))))
           buildNextDict%10:Heap = buildNext
             <trivial evidence>
             (buildNext
@@ -288,13 +288,13 @@ source: tests-integration/src/fixtures.rs
                                                                   <trivial evidence>
                                                                   (buildNext
                                                                     <trivial evidence>
-                                                                    (buildNext
-                                                                      <trivial evidence>
-                                                                      (buildNext
-                                                                        <trivial evidence>
-                                                                        (buildNext
-                                                                          <trivial evidence>
-                                                                          buildNextDict%9:Heap)))))))))))))))))))))))))))))))
+                                                                    (let
+                                                                      built%22:Uniform = crash 0
+                                                                    in let
+                                                                      built%23:Uniform = crash 0
+                                                                    in {
+                                                                      built: crash 0
+                                                                    })))))))))))))))))))))))))))))
         in buildNext
           <trivial evidence>
           (buildNext
@@ -303,11 +303,11 @@ source: tests-integration/src/fixtures.rs
               <trivial evidence>
               (buildNext
                 <trivial evidence>
-                (buildNext
-                  <trivial evidence>
-                  (buildNext
-                    <trivial evidence>
-                    (buildNext <trivial evidence> buildNextDict%10:Heap)))))))
+                (let
+                  built%20:Uniform = crash 0
+                in let
+                  built%21:Uniform = crash 0
+                in { built: crash 0 })))))
         Proxy
     false ->
       0
@@ -372,13 +372,13 @@ source: tests-integration/src/fixtures.rs
                                                               <trivial evidence>
                                                               (buildNext
                                                                 <trivial evidence>
-                                                                (buildNext
-                                                                  <trivial evidence>
-                                                                  (buildNext
-                                                                    <trivial evidence>
-                                                                    (buildNext
-                                                                      <trivial evidence>
-                                                                      buildZero))))))))))))))))))))))))))))))
+                                                                (let
+                                                                  built%18:Uniform = crash 0
+                                                                in let
+                                                                  built%19:Uniform = crash 0
+                                                                in {
+                                                                  built: crash 0
+                                                                }))))))))))))))))))))))))))))
         buildNextDict%13:Heap = buildNext
           <trivial evidence>
           (buildNext
@@ -437,13 +437,13 @@ source: tests-integration/src/fixtures.rs
                                                                 <trivial evidence>
                                                                 (buildNext
                                                                   <trivial evidence>
-                                                                  (buildNext
-                                                                    <trivial evidence>
-                                                                    (buildNext
-                                                                      <trivial evidence>
-                                                                      (buildNext
-                                                                        <trivial evidence>
-                                                                        buildNextDict%12:Heap)))))))))))))))))))))))))))))))
+                                                                  (let
+                                                                    built%16:Uniform = crash 0
+                                                                  in let
+                                                                    built%17:Uniform = crash 0
+                                                                  in {
+                                                                    built: crash 0
+                                                                  })))))))))))))))))))))))))))))
       in buildNext
         <trivial evidence>
         (buildNext
@@ -452,10 +452,10 @@ source: tests-integration/src/fixtures.rs
             <trivial evidence>
             (buildNext
               <trivial evidence>
-              (buildNext
-                <trivial evidence>
-                (buildNext
-                  <trivial evidence>
-                  (buildNext <trivial evidence> buildNextDict%13:Heap)))))))
+              (let
+                built%14:Uniform = crash 0
+              in let
+                built%15:Uniform = crash 0
+              in { built: crash 0 })))))
       Proxy
     else 0

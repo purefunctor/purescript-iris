@@ -42,7 +42,7 @@ source: tests-integration/src/fixtures.rs
 
 @export finishes = \report%19:Heap ->
   deadline 60000
-    (map functorEff (\$b%28:Uniform -> "early")
+    (map functorEff (\$b%29:Uniform -> "early")
       (let
         effArgument%20:Uniform = report%19:Heap "setup"
       in \environment%21:Heap ->
@@ -53,11 +53,11 @@ source: tests-integration/src/fixtures.rs
 
 @export fails = deadline 60000 (\environment%22:Heap -> Throw "early")
 
-@export cancelled = deadline 60000 (fromExit Cancelled)
+@export cancelled = deadline 60000 (\$environment%28:Heap -> Cancel)
 
 @export defect = deadline 60000
   (let
-    effArgument%23:Uniform = throw "broken"
+    effArgument%23:Uniform = throwException (error "broken")
   in \environment%24:Heap ->
     Run (uncurried \ ->
       uncurried.call effect.bind effArgument%23:Uniform

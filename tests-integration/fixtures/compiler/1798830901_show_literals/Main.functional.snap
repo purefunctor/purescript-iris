@@ -20,5 +20,5 @@ source: tests-integration/src/fixtures.rs
 @export discard = \read%2:Heap ->
   showIntImpl
     (let
-      _ = read%2:Heap 9
+      value%3:Uniform = read%2:Heap 9
     in 4)

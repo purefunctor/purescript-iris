@@ -184,10 +184,11 @@ function Main.narrow(v0: Int, v1: Int) -> Uniform
     v4: Heap = foreign Data_Show__showIntImpl(v0)
     v5: Heap = string.append v3, v4
     drop v4
-    v6: Uniform = call Effect.Exception.throw(v5) unwind [v5]
+    v6: Uniform = foreign Effect_Exception__error(v5) unwind [v5]
     drop v5
-    v7: Heap = convert v6
-    tail apply v7()
+    v7: Uniform = foreign Effect_Exception__throwException(v6) unwind [v6]
+    drop v6
+    return v7
   b2():
     v8: Int = 1
     v9: Int = integer.add v0, v8
@@ -203,20 +204,6 @@ function Main.narrow(v0: Int, v1: Int) -> Uniform
     v17: Uniform = convert v16
     return v17
 
-function Effect.Exception.throw(v0: &Heap) -> Uniform
-  b0():
-    v1: Uniform = foreign Effect_Exception__error(v0)
-    v2: Heap = closure Effect.Exception.throwException$closure/0 [v1]
-    v3: Uniform = convert v2
-    return v3
-
-function Effect.Exception.throwException$closure(v0: Heap) -> Uniform closure/0
-  b0():
-    v1: Uniform = capture v0.0
-    v2: Uniform = foreign Effect_Exception__throwException(v1) unwind [v0]
-    drop v0
-    return v2
-
 function closure(v0: Heap) -> Uniform closure/0
   b0():
     v1: Uniform = capture v0.0
@@ -231,4 +218,4 @@ function closure(v0: Heap) -> Uniform closure/0
 narrow 37
 
 -- statistics
-allocations=18 reuses=0 peak_bytes=336 immortal_bytes=0 live_bytes=0 live_objects=0
+allocations=17 reuses=0 peak_bytes=312 immortal_bytes=0 live_bytes=0 live_objects=0

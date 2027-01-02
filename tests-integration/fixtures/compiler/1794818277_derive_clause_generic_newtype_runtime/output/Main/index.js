@@ -1,12 +1,18 @@
 import * as $runtime from "../runtime.js";
-import * as Data_Generic_Rep from "../Data.Generic.Rep/index.js";
+import "../Data.Generic.Rep/index.js";
 import "../Data.Newtype/index.js";
 export const Phantom = ($value0) => ({
   tag: "Phantom",
   _1: $value0
 });
 export function roundtrip(value) {
-  return Data_Generic_Rep.to(genericPhantomConstructorArgumentInt)(Data_Generic_Rep.from(genericPhantomConstructorArgumentInt)(value));
+  if (value.tag === "Phantom") {
+    return {
+      tag: "Phantom",
+      _1: value._1
+    };
+  }
+  throw $runtime.patternFailure();
 }
 export const genericPhantomConstructorArgumentInt = /* @__PURE__ */ (() => {
   return {

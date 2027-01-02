@@ -7,34 +7,38 @@ function iris.entry() -> Uniform entry
 
 function Main.main() -> Uniform
   b0():
-    v0: Number = -0.0
-    v1: Uniform = call Main.sign(v0)
-    v2: Heap = convert v1
-    v3: Uniform = foreign Effect_Console__log(v2) unwind [v2]
-    drop v2
-    drop v3
-    v4: Number = 0.0
-    v5: Uniform = call Main.sign(v4)
-    v6: Heap = convert v5
-    v7: Uniform = foreign Effect_Console__log(v6) unwind [v6]
-    drop v6
-    return v7
-
-function Main.sign(v0: Number) -> Uniform
-  b0():
-    v1: Number = 1.0
-    v2: Number = number.divide v1, v0
+    v0: Number = 1.0
+    v1: Number = -0.0
+    v2: Number = number.divide v0, v1
     v3: Number = 0.0
     v4: Boolean = number.less_than v2, v3
     branch v4 b1 b2
   b1():
-    v5: Heap = constant 0
-    v6: Uniform = convert v5
-    return v6
+    v6: Heap = constant 0
+    jump b3(v6)
   b2():
     v7: Heap = constant 1
-    v8: Uniform = convert v7
-    return v8
+    jump b3(v7)
+  b3(v5: Heap):
+    v8: Uniform = foreign Effect_Console__log(v5) unwind [v5]
+    drop v5
+    drop v8
+    v9: Number = 1.0
+    v10: Number = 0.0
+    v11: Number = number.divide v9, v10
+    v12: Number = 0.0
+    v13: Boolean = number.less_than v11, v12
+    branch v13 b4 b5
+  b4():
+    v15: Heap = constant 0
+    jump b6(v15)
+  b5():
+    v16: Heap = constant 1
+    jump b6(v16)
+  b6(v14: Heap):
+    v17: Uniform = foreign Effect_Console__log(v14) unwind [v14]
+    drop v14
+    return v17
 
 
 -- stdout

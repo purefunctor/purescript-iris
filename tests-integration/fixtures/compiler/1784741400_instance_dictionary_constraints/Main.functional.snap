@@ -8,4 +8,4 @@ source: tests-integration/src/fixtures.rs
 @export foreign boolean
 
 @export instance exampleAB = \firstADict%4:Heap secondBDict%5:Heap ->
-  { example: implementation secondBDict%5:Heap }
+  { example: \$a%6:Uniform $b%7:Uniform -> boolean }

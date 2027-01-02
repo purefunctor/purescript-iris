@@ -65,7 +65,7 @@ describe = \section206%14:Heap ->
                 environment%58:Heap) (\$unit%23:Uniform ->
                 Run (uncurried \ ->
                   let
-                    effArgument%53:Uniform = kill sleeping%22:Uniform
+                    effArgument%53:Uniform = \$environment%126:Heap -> killStep sleeping%22:Uniform
                   in uncurried.call effect.pure (Bind (effArgument%53:Uniform
                     environment%58:Heap) (\$unit%24:Uniform ->
                     Run (uncurried \ ->
@@ -97,7 +97,8 @@ describe = \section206%14:Heap ->
                                         environment%58:Heap) (\$exit%30:Heap ->
                                         Run (uncurried \ ->
                                           let
-                                            effArgument%41:Uniform = kill finished%29:Uniform
+                                            effArgument%41:Uniform = \$environment%125:Heap ->
+                                              killStep finished%29:Uniform
                                           in uncurried.call effect.pure (Bind (effArgument%41:Uniform
                                             environment%58:Heap) (\$unit%31:Uniform ->
                                             Run (uncurried \ ->
@@ -135,8 +136,8 @@ serviceCanceler = \environment%67:Heap ->
 runWithCanceler = uncurried \report%72:Heap, observe%71:Heap, program%69:Heap ->
   let
     environment%68:Heap = let
-      service%119:Uniform = report%72:Heap "cancel"
-    in insertKey "Main.Canceler" service%119:Uniform none
+      service%124:Uniform = report%72:Heap "cancel"
+    in insertKey "Main.Canceler" service%124:Uniform none
   in run
     (\environment%70:Heap ->
       Run (uncurried \ -> uncurried.call effect.pure (program%69:Heap environment%68:Heap)()))
@@ -178,16 +179,16 @@ resumeWaiting = \resume%78:Uniform ->
       \pending%84:Uniform -> effect.bind (report%79:Heap "killing")
         \$unit%85:Uniform -> effect.bind (uncurried.call runWithCanceler(report%79:Heap,
           (recordExit report%79:Heap),
-          (kill pending%84:Uniform)))
+          (\$environment%123:Heap -> killStep pending%84:Uniform)))
           \ignored%86:Uniform -> effect.pure unit
 
 @export runThrowingObserver = \report%87:Heap ->
   effect.bind (uncurried.call runWithCanceler(report%87:Heap,
-    (\$exit%88:Heap@(_) -> throw "observer"),
+    (\$exit%88:Heap@(_) -> throwException (error "observer")),
     (async (\$function%89:Heap@(_) -> effect.pure serviceCanceler))))
     \target%90:Uniform -> effect.bind (uncurried.call runWithCanceler(report%87:Heap,
       (recordExit report%87:Heap),
-      (kill target%90:Uniform)))
+      (\$environment%122:Heap -> killStep target%90:Uniform)))
       \ignored%91:Uniform -> effect.pure unit
 
 @export runSelfKill = \report%94:Heap ->
@@ -202,7 +203,7 @@ resumeWaiting = \resume%78:Uniform ->
                   (\target%105:Uniform ->
                     uncurried.call runWithCanceler(report%94:Heap,
                       (recordExit report%94:Heap),
-                      (kill target%105:Uniform))))
+                      (\$environment%121:Heap -> killStep target%105:Uniform))))
                   \$unit%106:Uniform -> effect.bind (report%94:Heap "registered")
                     \$unit%107:Uniform -> effect.pure serviceCanceler)
       in effect.bind (uncurried.call runWithCanceler(report%94:Heap,
@@ -229,12 +230,12 @@ resumeWaiting = \resume%78:Uniform ->
       \guarded%111:Uniform -> effect.bind (effect.bind (uncurried.call runWithCanceler(
         report%109:Heap,
         (recordExit report%109:Heap),
-        (kill guarded%111:Uniform)))
+        (\$environment%120:Heap -> killStep guarded%111:Uniform)))
         \ignored%112:Uniform -> effect.pure unit)
         \$unit%113:Uniform -> effect.bind (effect.bind (uncurried.call runWithCanceler(
           report%109:Heap,
           (recordExit report%109:Heap),
-          (kill guarded%111:Uniform)))
+          (\$environment%119:Heap -> killStep guarded%111:Uniform)))
           \ignored%114:Uniform -> effect.pure unit)
           \$unit%115:Uniform -> effect.bind (report%109:Heap "resuming")
             \$unit%116:Uniform -> resumeWaiting resume%108:Uniform

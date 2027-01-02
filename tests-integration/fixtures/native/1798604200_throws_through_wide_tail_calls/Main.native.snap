@@ -213,29 +213,25 @@ function Main.wide(v0: Int, v1: Int, v2: Int, v3: Int, v4: Int, v5: Int, v6: Int
     v21: Heap = foreign Data_Show__showIntImpl(v20)
     v22: Heap = string.append v12, v21
     drop v21
-    tail call Effect.Exception.throw(v22)
+    v23: Uniform = foreign Effect_Exception__error(v22) unwind [v22]
+    drop v22
+    v24: Uniform = foreign Effect_Exception__throwException(v23) unwind [v23]
+    drop v23
+    return v24
   b2():
-    v23: Int = 1
-    v24: Int = integer.subtract v0, v23
-    v25: Uniform = call Main.wide(v24, v2, v3, v4, v5, v6, v7, v8, v9, v1)
-    v26: Int = convert v25
-    drop v25
-    v27: Int = 1
-    v28: Int = integer.subtract v0, v27
-    v29: Uniform = call Main.wide(v28, v1, v3, v2, v5, v4, v7, v6, v9, v8)
-    v30: Int = convert v29
-    drop v29
-    v31: Int = integer.add v26, v30
-    v32: Uniform = convert v31
-    return v32
-
-function Effect.Exception.throw(v0: Heap) -> Uniform
-  b0():
-    v1: Uniform = foreign Effect_Exception__error(v0) unwind [v0]
-    drop v0
-    v2: Uniform = foreign Effect_Exception__throwException(v1) unwind [v1]
-    drop v1
-    return v2
+    v25: Int = 1
+    v26: Int = integer.subtract v0, v25
+    v27: Uniform = call Main.wide(v26, v2, v3, v4, v5, v6, v7, v8, v9, v1)
+    v28: Int = convert v27
+    drop v27
+    v29: Int = 1
+    v30: Int = integer.subtract v0, v29
+    v31: Uniform = call Main.wide(v30, v1, v3, v2, v5, v4, v7, v6, v9, v8)
+    v32: Int = convert v31
+    drop v31
+    v33: Int = integer.add v28, v32
+    v34: Uniform = convert v33
+    return v34
 
 function closure(v0: Heap) -> Uniform closure/0
   b0():

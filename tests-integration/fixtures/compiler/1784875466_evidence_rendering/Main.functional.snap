@@ -9,6 +9,6 @@ source: tests-integration/src/fixtures.rs
 
 @export foreign useChild
 
-@export instanceEvidence = useChild (childInt parentInt) 1
+@export instanceEvidence = useChild { "Parent0": \() -> parentInt } 1
 
 @export superclassEvidence = \childValueDict%1:Heap -> useParent (childValueDict%1:Heap."Parent0"())

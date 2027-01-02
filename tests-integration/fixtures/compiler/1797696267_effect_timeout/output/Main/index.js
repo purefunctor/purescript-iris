@@ -102,10 +102,10 @@ export const fails = /* @__PURE__ */ deadline(6e4 | 0)((environment) => ({
   tag: "Throw",
   _1: "early"
 }));
-export const cancelled = /* @__PURE__ */ deadline(6e4 | 0)(/* @__PURE__ */ Iris_Effect_Eff.fromExit("Cancelled"));
+export const cancelled = /* @__PURE__ */ deadline(6e4 | 0)(($environment) => "Cancel");
 export const defect = (() => {
   const $function = deadline(6e4 | 0);
-  const effArgument = Effect_Exception.throw("broken");
+  const effArgument = Effect_Exception.throwException(Effect_Exception.error("broken"));
   const $result = (environment) => {
     return {
       tag: "Run",

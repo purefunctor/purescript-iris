@@ -24,7 +24,7 @@ function Main.main() -> Uniform
     v10: Heap = convert v8
     v11: Uniform = ref.read v10
     drop v10
-    tail call Effect.Console.logShow(v11)
+    tail call Main.lambda(v11)
 
 function Main.repeat(v0: Int, v1: Uniform) -> Uniform
   b0():
@@ -41,7 +41,7 @@ function Main.repeat(v0: Int, v1: Uniform) -> Uniform
     v9: Heap = convert v8
     tail apply v9()
 
-function Effect.Console.logShow(v0: Uniform) -> Uniform
+function Main.lambda(v0: Uniform) -> Uniform
   b0():
     v1: Int = convert v0
     drop v0

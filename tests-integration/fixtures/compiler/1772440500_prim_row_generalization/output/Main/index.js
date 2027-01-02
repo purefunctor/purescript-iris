@@ -11,7 +11,7 @@ export function fromUnion(unionR1R2R3Dict) {
   return ($record) => unsafeCoerce(0 | 0);
 }
 export function test(unionR1R2R3Dict) {
-  return fromUnion(unionR1R2R3Dict);
+  return ($record) => unsafeCoerce(0 | 0);
 }
 export function chainedUnion(unionR1R2R3Dict) {
   return (unionR3R4R5Dict) => {
@@ -39,5 +39,4 @@ export function testMulti2(nubRowR4Dict) {
   };
 }
 export const unsafeCoerce = $foreign["unsafeCoerce"];
-export const $closed_Main_fromUnion_0 = /* @__PURE__ */ fromUnion({});
 export const b = unsafeCoerce({});

@@ -135,13 +135,16 @@ function Main.descend(v0: Int) -> Uniform
   b1():
     drop v3
     v6: Heap = constant 91
-    tail call Effect.Exception.throw(v6)
+    v7: Uniform = foreign Effect_Exception__error(v6)
+    v8: Heap = closure Effect.Exception.throwException$closure/0 [v7]
+    v9: Uniform = convert v8
+    return v9
   b2():
-    v7: Uniform = convert v0
-    v8: Uniform = convert v3
-    v9: Heap = closure Main.lambda$closure$25/0 [v7, v8]
-    v10: Uniform = convert v9
-    return v10
+    v10: Uniform = convert v0
+    v11: Uniform = convert v3
+    v12: Heap = closure Main.lambda$closure$25/0 [v10, v11]
+    v13: Uniform = convert v12
+    return v13
 
 function Main.report(v0: Uniform, v1: &Heap) -> Uniform
   b0():
@@ -769,14 +772,17 @@ function Main.lambda$closure$2(v0: Heap, v1: Uniform) -> Uniform closure/1
     branch v4 b1 b2
   b1():
     v5: Heap = constant 69
-    drop v0
-    tail call Effect.Exception.throw(v5)
-  b2():
-    v6: Uniform = convert v2
-    v7: Heap = closure Main.lambda$closure$15/0 [v6]
+    v6: Uniform = foreign Effect_Exception__error(v5) unwind [v0]
+    v7: Heap = closure Effect.Exception.throwException$closure/0 [v6]
     v8: Uniform = convert v7
     drop v0
     return v8
+  b2():
+    v9: Uniform = convert v2
+    v10: Heap = closure Main.lambda$closure$15/0 [v9]
+    v11: Uniform = convert v10
+    drop v0
+    return v11
 
 function Main.report$13(v0: Uniform, v1: &Heap) -> Uniform
   b0():
@@ -924,18 +930,23 @@ function Data.List.range(v0: Int, v1: Int) -> Uniform
     v2: Boolean = integer.equal v0, v1
     branch v2 b1 b2
   b1():
-    tail call Data.List.singleton(v0)
+    v3: Uniform = convert v0
+    v4: Heap = constant 61
+    v5: Uniform = convert v4
+    v6: Heap = construct 1 [v3, v5]
+    v7: Uniform = convert v6
+    return v7
   b2():
-    v3: Boolean = integer.greater_than v0, v1
-    branch v3 b3 b4
+    v8: Boolean = integer.greater_than v0, v1
+    branch v8 b3 b4
   b3():
-    v5: Int = 1
-    jump b5(v5)
+    v10: Int = 1
+    jump b5(v10)
   b4():
-    v6: Int = -1
-    jump b5(v6)
-  b5(v4: Int):
-    tail call Data.List.go(v1, v0, v4)
+    v11: Int = -1
+    jump b5(v11)
+  b5(v9: Int):
+    tail call Data.List.go(v1, v0, v9)
 
 function Data.List.Types.lambda(v0: &Heap, v1: Int) -> Uniform
   b0():
@@ -1442,16 +1453,12 @@ function Main.lambda$closure$5(v0: Heap, v1: Uniform) -> Uniform closure/1
     drop v1
     v4: Heap = string.append v2, v3
     drop v3
+    v5: Uniform = foreign Effect_Exception__error(v4) unwind [v0, v4]
+    drop v4
+    v6: Heap = closure Effect.Exception.throwException$closure/0 [v5]
+    v7: Uniform = convert v6
     drop v0
-    tail call Effect.Exception.throw(v4)
-
-function Effect.Exception.throw(v0: Heap) -> Uniform
-  b0():
-    v1: Uniform = foreign Effect_Exception__error(v0) unwind [v0]
-    drop v0
-    v2: Heap = closure Effect.Exception.throwException$closure/0 [v1]
-    v3: Uniform = convert v2
-    return v3
+    return v7
 
 function Effect.Exception.throwException$closure(v0: Heap) -> Uniform closure/0
   b0():
@@ -1986,15 +1993,19 @@ function Main.lambda$closure$12(v0: Heap, v1: Uniform, v2: Uniform) -> Uniform c
     v8: Heap = foreign Data_Show__showIntImpl(v3) unwind [v0]
     v9: Heap = string.append v7, v8
     drop v8
+    v10: Uniform = foreign Effect_Exception__error(v9) unwind [v0, v9]
+    drop v9
+    v11: Heap = closure Effect.Exception.throwException$closure/0 [v10]
+    v12: Uniform = convert v11
     drop v0
-    tail call Effect.Exception.throw(v9)
+    return v12
   b2():
-    v10: Uniform = convert v3
-    v11: Uniform = convert v4
-    v12: Heap = closure Main.lambda$closure$13/0 [v10, v11]
-    v13: Uniform = convert v12
+    v13: Uniform = convert v3
+    v14: Uniform = convert v4
+    v15: Heap = closure Main.lambda$closure$13/0 [v13, v14]
+    v16: Uniform = convert v15
     drop v0
-    return v13
+    return v16
 
 function Data.List.Types.lambda$4(v0: &Heap, v1: Int, v2: Uniform, v3: &Heap, v4: Uniform, v5: Uniform) -> Uniform
   b0():
@@ -2166,19 +2177,15 @@ function Main.lambda$6(v0: Int, v1: Int) -> Uniform
     v5: Heap = foreign Data_Show__showIntImpl(v0)
     v6: Heap = string.append v4, v5
     drop v5
-    tail call Effect.Exception.throw$2(v6)
-  b2():
-    v7: Int = integer.add v0, v1
-    v8: Uniform = convert v7
+    v7: Uniform = foreign Effect_Exception__error(v6) unwind [v6]
+    drop v6
+    v8: Uniform = foreign Effect_Exception__throwException(v7) unwind [v7]
+    drop v7
     return v8
-
-function Effect.Exception.throw$2(v0: Heap) -> Uniform
-  b0():
-    v1: Uniform = foreign Effect_Exception__error(v0) unwind [v0]
-    drop v0
-    v2: Uniform = foreign Effect_Exception__throwException(v1) unwind [v1]
-    drop v1
-    return v2
+  b2():
+    v9: Int = integer.add v0, v1
+    v10: Uniform = convert v9
+    return v10
 
 function Data.Foldable.lambda$3(v0: Int, v1: Uniform, v2: Heap) -> Uniform
   b0():
@@ -2202,15 +2209,6 @@ function Data.Foldable.lambda$4(v0: Int, v1: &Uniform) -> Uniform
   b0():
     v2: Int = convert v1
     tail call Main.lambda$6(v0, v2)
-
-function Data.List.singleton(v0: Int) -> Uniform
-  b0():
-    v1: Uniform = convert v0
-    v2: Heap = constant 61
-    v3: Uniform = convert v2
-    v4: Heap = construct 1 [v1, v3]
-    v5: Uniform = convert v4
-    return v5
 
 function Data.List.go(v0: Int, v1: Int, v2: Int) -> Uniform
   b0():
@@ -3190,20 +3188,23 @@ function Main.descend$2(v0: Int) -> Uniform
   b1():
     drop v3
     v6: Heap = constant 91
-    tail call Effect.Exception.throw$2(v6)
+    v7: Uniform = foreign Effect_Exception__error(v6)
+    v8: Uniform = foreign Effect_Exception__throwException(v7) unwind [v7]
+    drop v7
+    return v8
   b2():
-    v7: Int = 1
-    v8: Int = integer.subtract v0, v7
-    v9: Uniform = call Main.descend$2(v8) unwind [v3]
-    v10: Int = convert v9
-    drop v9
-    v11: Uniform = foreign Effect_Console__log(v3) unwind [v3]
-    drop v3
+    v9: Int = 1
+    v10: Int = integer.subtract v0, v9
+    v11: Uniform = call Main.descend$2(v10) unwind [v3]
+    v12: Int = convert v11
     drop v11
-    v12: Int = 1
-    v13: Int = integer.add v10, v12
-    v14: Uniform = convert v13
-    return v14
+    v13: Uniform = foreign Effect_Console__log(v3) unwind [v3]
+    drop v3
+    drop v13
+    v14: Int = 1
+    v15: Int = integer.add v12, v14
+    v16: Uniform = convert v15
+    return v16
 
 
 -- stdout

@@ -21,9 +21,10 @@ source: tests-integration/src/fixtures.rs
         DoubleInput field0%7:Heap ->
           DoubleInput (profunctorFunctionDictDimap
             (\element%8:Heap ->
-              profunctorFunctionDictDimap (\element%9:Uniform -> function%5:Heap element%9:Uniform)
-                (\unchanged%10:Unboxed(Int) -> unchanged%10:Unboxed(Int))
-                element%8:Heap)
+              case element%8:Heap of
+                Function field0%12:Heap ->
+                  Function (\argument%13:Uniform ->
+                    field0%12:Heap (function%5:Heap argument%13:Uniform)))
             (\unchanged%11:Unboxed(Int) -> unchanged%11:Unboxed(Int))
             field0%7:Heap)
 }

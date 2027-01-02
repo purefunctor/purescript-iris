@@ -3,6 +3,7 @@ import "../Data.Functor/index.js";
 import * as Data_Unit from "../Data.Unit/index.js";
 import "../Effect/index.js";
 import * as Iris_Effect_Eff from "../Iris.Effect.Eff/index.js";
+import * as Iris_Effect_Fiber from "../Iris.Effect.Fiber/index.js";
 import * as $foreign from "./foreign.js";
 function say(report, message) {
   const effArgument = report(message);
@@ -68,7 +69,9 @@ function killed(report, label, body) {
             return {
               tag: "Run",
               _1: () => {
-                const effArgument$1 = Iris_Effect_Eff.kill(fiber);
+                const effArgument$1 = ($environment) => {
+                  return Iris_Effect_Fiber.killStep(fiber);
+                };
                 return {
                   tag: "Bind",
                   _1: effArgument$1(environment),

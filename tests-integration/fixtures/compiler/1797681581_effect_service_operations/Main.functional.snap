@@ -71,43 +71,36 @@ title = \hasCatalogueServicesDict%33:Heap ->
             effArgument%44:Uniform) (\catalogue%47:Heap ->
             Run (uncurried \ ->
               let
-                effArgument%64:Uniform = insertKey
+                effArgument%67:Uniform = insertKey
                   "Main.Catalogue"
                   catalogue%47:Heap
                   (insertKey "Main.Unrelated" 0 none)
               in uncurried.call effect.pure (Bind (Run (uncurried \ ->
                 let
-                  composeArgument%65:Uniform = effArgument%64:Uniform."Main.Catalogue"
-                in uncurried.call effect.pure (expand
-                  (composeArgument%65:Uniform.title 1)
-                  effArgument%64:Uniform)())) (\first%66:Heap ->
+                  composeArgument%68:Uniform = effArgument%67:Uniform."Main.Catalogue"
+                in uncurried.call effect.pure (composeArgument%68:Uniform.title 1 none)(
+                ))) (\first%70:Heap ->
                 Run (uncurried \ ->
                   uncurried.call effect.pure (Bind (Run (uncurried \ ->
                     let
-                      composeArgument%67:Uniform = effArgument%64:Uniform."Main.Catalogue"
-                    in uncurried.call effect.pure (expand
-                      (composeArgument%67:Uniform.title 2)
-                      effArgument%64:Uniform)())) (\second%68:Heap ->
+                      composeArgument%71:Uniform = effArgument%67:Uniform."Main.Catalogue"
+                    in uncurried.call effect.pure (composeArgument%71:Uniform.title 2 none)(
+                    ))) (\second%73:Heap ->
                     Run (uncurried \ ->
                       let
-                        effArgument%69:Uniform = report%40:Heap
-                          (string.append first%66:Heap (string.append " " second%68:Heap))
-                      in uncurried.call effect.bind effArgument%69:Uniform
-                        \value%70:Uniform -> effect.pure (Pure value%70:Uniform)())))())))())))())
+                        effArgument%74:Uniform = report%40:Heap
+                          (string.append first%70:Heap (string.append " " second%73:Heap))
+                      in uncurried.call effect.bind effArgument%74:Uniform
+                        \value%75:Uniform -> effect.pure (Pure value%75:Uniform)())))())))())))())
     in effect.bind (run program%37:Heap
       (\$exit%38:Heap@(_) ->
         effect.bind (reference.read lookups%36:Uniform)
-          \count%39:Unboxed(Int) -> report%40:Heap
-            (string.append "lookups " (showIntImpl count%39:Unboxed(Int)))))
+          \count%66:Unboxed(Int) -> report%40:Heap
+            (string.append "lookups " (showIntImpl count%66:Unboxed(Int)))))
       \ignored%41:Uniform -> effect.pure unit
 
-$specialized_Iris_Effect_Environment_join1_1 = join1
-  <trivial evidence>
-  ($symbol "Main.Pool")
-  <trivial evidence>
-  <trivial evidence>
-  ($symbol "Main.Metrics")
-  <trivial evidence>
-  <trivial evidence>
-
-$symbol = \name%63:Heap -> { reflectSymbol: \_ -> name%63:Heap }
+$specialized_Iris_Effect_Environment_join1_1 = {
+  join:
+    \left%64:Uniform right%65:Uniform ->
+      insertKey "Main.Pool" left%64:Uniform (insertKey "Main.Metrics" right%65:Uniform none)
+}

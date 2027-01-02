@@ -13,12 +13,12 @@ source: tests-integration/src/fixtures.rs
   {
     increase:
       let
-        composeInner%5:Heap = to typeEqualsAIntDict%4:Heap
-      in \composeArgument%6:Uniform -> increment (composeInner%5:Heap composeArgument%6:Uniform),
+        composeInner%33:Heap = proof typeEqualsAIntDict%4:Heap (\a%34:Uniform -> a%34:Uniform)
+      in \composeArgument%35:Uniform -> increment (composeInner%33:Heap composeArgument%35:Uniform),
     decrease:
       let
-        composeInner%7:Heap = to typeEqualsAIntDict%4:Heap
-      in \composeArgument%8:Uniform -> decrement (composeInner%7:Heap composeArgument%8:Uniform)
+        composeInner%30:Heap = proof typeEqualsAIntDict%4:Heap (\a%31:Uniform -> a%31:Uniform)
+      in \composeArgument%32:Uniform -> decrement (composeInner%30:Heap composeArgument%32:Uniform)
   }
 
 @export up = increase adjustIntDict
@@ -35,29 +35,31 @@ source: tests-integration/src/fixtures.rs
 @export repeated = \typeEqualsAIntDict%12:Heap ->
   \xs%13:Heap n%14:Unboxed(Int) ->
     loop
-      (\xs%20:Heap n%21:Unboxed(Int) ->
+      (\xs%25:Heap n%26:Unboxed(Int) ->
         arrayMap
-          (\x%22:Uniform ->
-            from
+          (\x%27:Uniform ->
+            proof
               typeEqualsAIntDict%12:Heap
-              (integer.add (integer.multiply (to
+              (\a%28:Uniform -> a%28:Uniform)
+              (integer.add (integer.multiply (proof
                 typeEqualsAIntDict%12:Heap
-                x%22:Uniform) 3) n%21:Unboxed(Int)))
-          xs%20:Heap)
+                (\a%29:Uniform -> a%29:Uniform)
+                x%27:Uniform) 3) n%26:Unboxed(Int)))
+          xs%25:Heap)
       xs%13:Heap
       n%14:Unboxed(Int)
 
 @export once = \typeEqualsAIntDict%15:Heap ->
   \xs%16:Heap ->
-    uncurried.call mkFn2
-      (\xs%17:Heap n%18:Unboxed(Int) ->
-        arrayMap
-          (\x%19:Uniform ->
-            from
-              typeEqualsAIntDict%15:Heap
-              (integer.add (integer.multiply (to
-                typeEqualsAIntDict%15:Heap
-                x%19:Uniform) 3) n%18:Unboxed(Int)))
-          xs%17:Heap)(xs%16:Heap, 3)
+    arrayMap
+      (\x%22:Uniform ->
+        proof
+          typeEqualsAIntDict%15:Heap
+          (\a%23:Uniform -> a%23:Uniform)
+          (integer.add (integer.multiply (proof
+            typeEqualsAIntDict%15:Heap
+            (\a%24:Uniform -> a%24:Uniform)
+            x%22:Uniform) 3) 3))
+      xs%16:Heap
 
 adjustIntDict = adjustInt refl

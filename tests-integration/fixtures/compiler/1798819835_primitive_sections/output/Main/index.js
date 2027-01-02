@@ -1,6 +1,6 @@
 import "../Data.Eq/index.js";
-import * as Data_Ord from "../Data.Ord/index.js";
-import * as Data_Semiring from "../Data.Semiring/index.js";
+import "../Data.Ord/index.js";
+import "../Data.Semiring/index.js";
 import "../Scan/index.js";
 export function search(f) {
   return (limit) => {
@@ -30,7 +30,11 @@ export function section(f) {
   return semiringIntDictAdd(f(3 | 0));
 }
 export function compareFrom(f) {
-  return Data_Ord.greaterThan(Data_Ord.ordNumber)(f(5 | 0));
+  const left = f(5 | 0);
+  return (right) => !(left <= right);
+}
+export function offset(right) {
+  return (2147483647 | 0) + right | 0;
 }
 export function above(right) {
   return !(1 <= right);
@@ -38,5 +42,8 @@ export function above(right) {
 export function different(right) {
   return 1 !== right;
 }
-const semiringIntDictAdd = /* @__PURE__ */ Data_Semiring.add(Data_Semiring.semiringInt);
-export const offset = /* @__PURE__ */ semiringIntDictAdd(2147483647 | 0);
+function semiringIntDictAdd(left) {
+  return (right) => {
+    return left + right | 0;
+  };
+}

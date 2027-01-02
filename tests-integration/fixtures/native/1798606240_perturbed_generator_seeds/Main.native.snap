@@ -1,7 +1,7 @@
 ---
 source: tests-integration/src/fixtures.rs
 ---
-initialize Data.Number.nan, Data.Number.infinity, Random.LCG.seedMax
+initialize Data.Number.nan, Data.Number.infinity
 
 function iris.entry() -> Uniform entry
   b0():
@@ -133,7 +133,7 @@ function Main.main() -> Uniform
 function Main.lambda(v0: Number) -> Uniform
   b0():
     v1: Uniform = call Main.perturbed(v0)
-    tail call Effect.Console.logShow(v1)
+    tail call Main.lambda$4(v1)
 
 function Data.Number.infinity$init() -> Uniform initializer
   b0():
@@ -150,21 +150,27 @@ function Data.Number.nan$init() -> Uniform initializer
 function Main.lambda$2(v0: Number) -> Uniform
   b0():
     v1: Uniform = call Main.perturbed(v0)
-    tail call Effect.Console.logShow(v1)
+    tail call Main.lambda$3(v1)
 
 function Main.perturbed(v0: Number) -> Uniform
   b0():
     v1: Int = 1
-    v8: Int = call Random.LCG.mkSeed(v1)
-    v2: Uniform = convert v8
-    v3: Int = 10
-    v4: Uniform = convert v3
-    v5: Heap = record { newSeed: v2, size: v4 }
-    v6: Uniform = convert v0
-    v7: Heap = closure Test.QuickCheck.Gen.lambda$closure/1 [v6]
-    tail call Control.Monad.State.evalState(v7, v5)
+    v2: Int = 10
+    v3: Uniform = call Control.Monad.State.Trans.lambda(v1, v2, v0)
+    v4: Heap = convert v3
+    v5: Int = tag v4
+    v6: Int = 0
+    v7: Boolean = integer.equal v5, v6
+    branch v7 b2 b1
+  b1():
+    drop v4
+    fail "pattern match failure"
+  b2():
+    v8: Uniform = field v4.0
+    unpack v4/2 keep [0]
+    return v8
 
-function Effect.Console.logShow(v0: Uniform) -> Uniform
+function Main.lambda$3(v0: Uniform) -> Uniform
   b0():
     v1: Int = convert v0
     drop v0
@@ -182,64 +188,15 @@ function Effect.Console.log$closure(v0: Heap) -> Uniform closure/0
     drop v0
     return v3
 
-function Random.LCG.mkSeed(v0: Int) -> Int
+function Control.Monad.State.Trans.lambda(v0: Int, v1: Int, v2: Number) -> Uniform
   b0():
-    v1: Uniform = global Random.LCG.seedMax
-    v2: Int = convert v1
-    v3: Int = 1
-    v4: Int = integer.subtract v2, v3
-    v5: Int = integer.modulo v0, v4
-    v6: Int = 1
-    v7: Boolean = integer.less_than v5, v6
-    branch v7 b1 b2
-  b1():
-    v8: Uniform = global Random.LCG.seedMax
-    v9: Int = convert v8
-    v10: Int = integer.add v5, v9
-    return v10
-  b2():
-    return v5
+    v3: Uniform = call Control.Monad.State.Trans.lambda$2(v0, v1, v2)
+    tail call Data.Identity.lambda(v3)
 
-function Test.QuickCheck.Gen.lambda$closure(v0: Heap, v1: Uniform) -> Uniform closure/1
+function Control.Monad.State.Trans.lambda$2(v0: Int, v1: Int, v2: Number) -> Uniform
   b0():
-    v2: Uniform = capture v0.0
-    v3: Number = convert v2
-    v4: Heap = convert v1
-    v5: Int = foreign Test_QuickCheck_Gen__float32ToInt32(v3) unwind [v0, v4]
-    v6: Uniform = v4.newSeed
-    v7: Int = convert v6
-    v8: Uniform = call Random.LCG.lcgPerturb(v5, v7) unwind [v0, v4]
-    v9: Heap = update v4 { newSeed = v8 }
-    v10: Uniform = convert v9
-    drop v0
-    return v10
-
-function Control.Monad.State.evalState(v0: Heap, v1: Heap) -> Uniform
-  b0():
-    v2: Uniform = call Control.Monad.State.Trans.lambda(v1, v0) unwind [v1]
-    drop v1
-    v3: Heap = convert v2
-    v4: Int = tag v3
-    v5: Int = 0
-    v6: Boolean = integer.equal v4, v5
-    branch v6 b2 b1
-  b1():
-    drop v3
-    fail "pattern match failure"
-  b2():
-    v7: Uniform = field v3.0
-    unpack v3/2 keep [0]
-    return v7
-
-function Control.Monad.State.Trans.lambda(v0: &Heap, v1: Heap) -> Uniform
-  b0():
-    v2: Uniform = call Control.Monad.State.Trans.lambda$2(v0, v1)
-    tail call Data.Identity.lambda(v2)
-
-function Control.Monad.State.Trans.lambda$2(v0: &Heap, v1: Heap) -> Uniform
-  b0():
-    v2: Uniform = call Control.Monad.State.Trans.lambda$4(v0, v1)
-    tail call Data.Identity.lambda$2(v2)
+    v3: Uniform = call Control.Monad.State.Trans.lambda$4(v0, v1, v2)
+    tail call Data.Identity.lambda$2(v3)
 
 function Data.Identity.lambda(v0: Uniform) -> Uniform
   b0():
@@ -281,10 +238,10 @@ function Main.seed$closure(v0: Heap, v1: Uniform) -> Uniform closure/1
     drop v0
     return v5
 
-function Control.Monad.State.Trans.lambda$4(v0: &Heap, v1: Heap) -> Uniform
+function Control.Monad.State.Trans.lambda$4(v0: Int, v1: Int, v2: Number) -> Uniform
   b0():
-    v2: Uniform = call Control.Monad.State.Class.lambda(v0, v1)
-    return v2
+    v3: Uniform = call Control.Monad.State.Class.lambda(v0, v1, v2)
+    return v3
 
 function Data.Identity.lambda$2(v0: Uniform) -> Uniform
   b0():
@@ -310,15 +267,24 @@ function Control.Monad.State.Trans.lambda$5(v0: Uniform) -> Uniform
     v10: Uniform = convert v9
     return v10
 
-function Control.Monad.State.Class.lambda(v0: &Heap, v1: Heap) -> Uniform
+function Control.Monad.State.Class.lambda(v0: Int, v1: Int, v2: Number) -> Uniform
   b0():
-    v2: Uniform = convert v0
-    dup v2
-    v3: Uniform = apply v1(v2)
+    v3: Uniform = call Test.QuickCheck.Gen.lambda$2(v0, v1, v2)
     dup v3
     v4: Heap = construct 0 [v3, v3]
     v5: Uniform = convert v4
     return v5
+
+function Test.QuickCheck.Gen.lambda$2(v0: Int, v1: Int, v2: Number) -> Uniform
+  b0():
+    v3: Uniform = convert v0
+    v4: Uniform = convert v1
+    v5: Heap = record { newSeed: v3, size: v4 }
+    v6: Int = foreign Test_QuickCheck_Gen__float32ToInt32(v2) unwind [v5]
+    v7: Uniform = call Random.LCG.lcgPerturb(v6, v0) unwind [v5]
+    v8: Heap = update v5 { newSeed = v7 }
+    v9: Uniform = convert v8
+    return v9
 
 function Random.LCG.lcgPerturb(v0: Int, v1: Int) -> Uniform
   b0():
@@ -360,13 +326,15 @@ function Data.Maybe.fromJust(v0: &Heap) -> Uniform
     dup v4
     return v4
 
-function Random.LCG.seedMax$init() -> Uniform initializer
+function Main.lambda$4(v0: Uniform) -> Uniform
   b0():
-    v0: Int = 2147483647
-    v1: Int = 1
-    v2: Int = integer.subtract v0, v1
+    v1: Int = convert v0
+    drop v0
+    v2: Heap = foreign Data_Show__showIntImpl(v1)
     v3: Uniform = convert v2
-    return v3
+    v4: Heap = closure Effect.Console.log$closure/0 [v3]
+    v5: Uniform = convert v4
+    return v5
 
 
 -- stdout
@@ -386,4 +354,4 @@ function Random.LCG.seedMax$init() -> Uniform initializer
 2143337615
 
 -- statistics
-allocations=130 reuses=14 peak_bytes=704 immortal_bytes=0 live_bytes=0 live_objects=0
+allocations=102 reuses=14 peak_bytes=696 immortal_bytes=0 live_bytes=0 live_objects=0

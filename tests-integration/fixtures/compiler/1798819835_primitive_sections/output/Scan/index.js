@@ -14,7 +14,21 @@ export function scan(test) {
   return (f) => {
     const go = (limit) => {
       return (i) => {
-        return $continue(test(i)(limit))(($unit) => go(limit)(i + (1 | 0) | 0))(f(i));
+        let $argument0 = limit;
+        let $argument1 = i;
+        while (true) {
+          const $currentArgument0 = $argument0;
+          const $currentArgument1 = $argument1;
+          const condition = test($currentArgument1)($currentArgument0);
+          const result = f($currentArgument1);
+          if (condition) {
+            $argument0 = $currentArgument0;
+            $argument1 = $currentArgument1 + (1 | 0) | 0;
+            continue;
+          } else {
+            return result;
+          }
+        }
       };
     };
     return go;

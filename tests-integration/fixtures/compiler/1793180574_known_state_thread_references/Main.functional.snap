@@ -54,7 +54,11 @@ source: tests-integration/src/fixtures.rs
       \$int%23:Unboxed(Int) -> effect.pure (f%24:Heap i%21:Unboxed(Int))
 
 @export pair = \left%26:Heap right%27:Heap ->
-  effect.apply (effect.map (add semiringInt) (advance left%26:Heap)) (advance right%27:Heap)
+  effect.apply
+    (effect.map
+      (\left%53:Uniform right%54:Uniform -> integer.add left%53:Uniform right%54:Uniform)
+      (advance left%26:Heap))
+    (advance right%27:Heap)
 
 @export peek = \$cursor%31:Heap@(Cursor f%30:Heap counter%28:Uniform) ->
   effect.bind (reference.read counter%28:Uniform)

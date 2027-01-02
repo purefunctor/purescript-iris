@@ -23,13 +23,13 @@ export function derived(x) {
   };
 }
 export function shared(x) {
-  return Library.duplicate(combineBoxIntDict)(x);
+  return combineBoxIntDict.duplicate(x);
 }
 export function overridden(x) {
   return x + x | 0;
 }
 export function partial(x) {
-  return combineBoxIntDictCombine(x);
+  return (y) => /* @__PURE__ */ Math.imul(x, x) + /* @__PURE__ */ Math.imul(y, y) | 0;
 }
 export function staged(combineADict) {
   return (x) => {

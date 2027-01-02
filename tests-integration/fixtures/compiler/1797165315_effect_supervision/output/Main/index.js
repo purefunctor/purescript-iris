@@ -5,6 +5,7 @@ import * as Data_Unit from "../Data.Unit/index.js";
 import "../Effect/index.js";
 import * as Effect_Exception from "../Effect.Exception/index.js";
 import * as Iris_Effect_Eff from "../Iris.Effect.Eff/index.js";
+import * as Iris_Effect_Fiber from "../Iris.Effect.Fiber/index.js";
 import { showArrayImpl as Data_Show_showArrayImpl, showStringImpl as Data_Show_showStringImpl } from "../Data.Show/foreign.js";
 function worker(cleanup) {
   return Iris_Effect_Eff.async(($function) => {
@@ -114,7 +115,7 @@ export function killDetached(report) {
     const detached = detachedReference;
     if (detached.tag === "Just") {
       const { _1: fiber$1 } = detached;
-      const $action$2 = Iris_Effect_Eff.run(Iris_Effect_Eff.kill(fiber$1))(reportExit(report));
+      const $action$2 = Iris_Effect_Eff.run(($environment) => Iris_Effect_Fiber.killStep(fiber$1))(reportExit(report));
       $action$2();
       return Data_Unit.unit;
     }
@@ -213,7 +214,7 @@ function scopedScenario(report, killParent, body) {
     })(cleanupAwaitingRelease(report, childRelease), cleanupAwaitingRelease(report, grandchildRelease), body);
     const $action = Iris_Effect_Eff.run(program)(reportExit(report));
     const parent = $action();
-    const $action$1 = Iris_Effect_Eff.run(Iris_Effect_Eff.kill(parent))(reportExit(report));
+    const $action$1 = Iris_Effect_Eff.run(($environment) => Iris_Effect_Fiber.killStep(parent))(reportExit(report));
     if (killParent) {
       $action$1();
     }

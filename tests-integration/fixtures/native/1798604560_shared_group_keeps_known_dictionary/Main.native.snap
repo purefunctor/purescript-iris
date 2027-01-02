@@ -19,13 +19,13 @@ function Main.main() -> Uniform
     v7: Heap = constant 1
     v9: Int = call Main.count(v6, v7, v5)
     v8: Uniform = convert v9
-    tail call Effect.Console.logShow(v8)
+    tail call Main.lambda(v8)
 
 function Main.count(v0: &Heap, v1: &Heap, v2: Int) -> Int
   b0():
     tail call Main.go(v2, v0, v1, v0, v1)
 
-function Effect.Console.logShow(v0: &Uniform) -> Uniform
+function Main.lambda(v0: &Uniform) -> Uniform
   b0():
     v1: Int = convert v0
     v2: Heap = foreign Data_Show__showIntImpl(v1)
@@ -39,13 +39,13 @@ function Main.go(v0: Int, v1: &Heap, v2: &Heap, v3: &Heap, v4: &Heap) -> Int
     v6: Boolean = integer.less_than_or_equal v0, v5
     branch v6 b1 b2
   b1():
-    tail call Main.lambda(v0, v1, v2)
+    tail call Main.lambda$2(v0, v1, v2)
   b2():
     v7: Int = 1
     v8: Int = integer.subtract v0, v7
     tail call Main.back(v8, v1, v2, v3, v4, v3, v4)
 
-function Main.lambda(v0: Int, v1: &Heap, v2: &Heap) -> Int
+function Main.lambda$2(v0: Int, v1: &Heap, v2: &Heap) -> Int
   b0():
     v3: Int = 3
     v4: Int = integer.add v0, v3

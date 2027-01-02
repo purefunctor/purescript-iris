@@ -26,16 +26,27 @@ function Main.main() -> Uniform
 
 function Main.run(v0: Int) -> Int
   b0():
-    v1: Uniform = call Main.wrap(v0)
-    v2: Heap = convert v1
-    tail call Main.combine(v2)
-
-function Main.wrap(v0: Int) -> Uniform
-  b0():
     v1: Uniform = call Main.build(v0)
     v2: Heap = construct 0 [v1]
-    v3: Uniform = convert v2
-    return v3
+    tail call Main.combine(v2)
+
+function Main.build(v0: Int) -> Uniform
+  b0():
+    v1: Int = 0
+    v2: Boolean = integer.equal v0, v1
+    branch v2 b2 b1
+  b1():
+    v5: Int = 1
+    v6: Int = integer.subtract v0, v5
+    v7: Uniform = convert v0
+    v8: Heap = constant 0
+    v9: Uniform = convert v8
+    v10: Heap = construct 1 [v7, v9]
+    tail call Main.build$2(v6, v10)
+  b2():
+    v3: Heap = constant 0
+    v4: Uniform = convert v3
+    return v4
 
 function Main.combine(v0: Heap) -> Int
   b0():
@@ -137,24 +148,6 @@ function Main.size(v0: &Heap, v1: Int) -> Int
     v12: Heap = convert v11
     v13: Int = integer.add v1, v10
     tail call Main.size(v12, v13)
-
-function Main.build(v0: Int) -> Uniform
-  b0():
-    v1: Int = 0
-    v2: Boolean = integer.equal v0, v1
-    branch v2 b2 b1
-  b1():
-    v5: Int = 1
-    v6: Int = integer.subtract v0, v5
-    v7: Uniform = convert v0
-    v8: Heap = constant 0
-    v9: Uniform = convert v8
-    v10: Heap = construct 1 [v7, v9]
-    tail call Main.build$2(v6, v10)
-  b2():
-    v3: Heap = constant 0
-    v4: Uniform = convert v3
-    return v4
 
 function Main.build$2(v0: Int, v1: Heap) -> Uniform
   b0():

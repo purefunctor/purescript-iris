@@ -223,9 +223,22 @@ export const bifunctorOneSided = /* @__PURE__ */ (() => {
           };
         }
         if (value.tag === "OneSidedSecond") {
+          const { _1: field0$1 } = value;
+          let $result$1;
+          $case$1: {
+            if (field0$1.tag === "Tuple") {
+              $result$1 = {
+                tag: "Tuple",
+                _1: field0$1._1,
+                _2: secondFunction(field0$1._2)
+              };
+              break $case$1;
+            }
+            throw $runtime.patternFailure();
+          }
           return {
             tag: "OneSidedSecond",
-            _1: Data_Functor.map(functorTuple)((element) => secondFunction(element))(value._1)
+            _1: $result$1
           };
         }
         throw $runtime.patternFailure();
@@ -352,9 +365,23 @@ export const bifunctorNestedTripleLastType = /* @__PURE__ */ (() => {
     return (secondFunction) => {
       return (value) => {
         if (value.tag === "NestedTripleLast") {
+          const { _1: field0 } = value;
+          let $result;
+          $case: {
+            if (field0.tag === "Triple") {
+              $result = {
+                tag: "Triple",
+                _1: field0._1,
+                _2: field0._2,
+                _3: secondFunction(field0._3)
+              };
+              break $case;
+            }
+            throw $runtime.patternFailure();
+          }
           return {
             tag: "NestedTripleLast",
-            _1: Data_Functor.map(functorTriple)((element) => secondFunction(element))(value._1)
+            _1: $result
           };
         }
         throw $runtime.patternFailure();

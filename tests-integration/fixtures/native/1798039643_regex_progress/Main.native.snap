@@ -144,27 +144,69 @@ function Main.main() -> Uniform
 
 function Data.String.Regex.parseFlags(v0: &Heap) -> Uniform
   b0():
-    v1: Heap = constant 22
-    v15: Boolean = call Data.String.CodeUnits.lambda(v0, v1)
-    v2: Uniform = convert v15
-    v3: Heap = constant 23
-    v16: Boolean = call Data.String.CodeUnits.lambda(v0, v3)
-    v4: Uniform = convert v16
-    v5: Heap = constant 24
-    v17: Boolean = call Data.String.CodeUnits.lambda(v0, v5)
-    v6: Uniform = convert v17
-    v7: Heap = constant 25
-    v18: Boolean = call Data.String.CodeUnits.lambda(v0, v7)
-    v8: Uniform = convert v18
-    v9: Heap = constant 8
-    v19: Boolean = call Data.String.CodeUnits.lambda(v0, v9)
-    v10: Uniform = convert v19
-    v11: Heap = constant 26
-    v20: Boolean = call Data.String.CodeUnits.lambda(v0, v11)
-    v12: Uniform = convert v20
-    v13: Heap = record { global: v2, ignoreCase: v4, multiline: v6, dotAll: v8, sticky: v10, unicode: v12 }
-    v14: Uniform = convert v13
-    return v14
+    v1: Heap = constant 4
+    v2: Uniform = convert v1
+    v3: Heap = constant 5
+    v4: Uniform = convert v3
+    v5: Heap = constant 22
+    v6: Heap = foreign Data_String_CodeUnits___indexOf(v2, v4, v5, v0)
+    v7: Boolean = false
+    v51: Boolean = call Data.Maybe.maybe(v7, v6) unwind [v6]
+    drop v6
+    v8: Uniform = convert v51
+    v9: Heap = constant 4
+    v10: Uniform = convert v9
+    v11: Heap = constant 5
+    v12: Uniform = convert v11
+    v13: Heap = constant 23
+    v14: Heap = foreign Data_String_CodeUnits___indexOf(v10, v12, v13, v0)
+    v15: Boolean = false
+    v52: Boolean = call Data.Maybe.maybe(v15, v14) unwind [v14]
+    drop v14
+    v16: Uniform = convert v52
+    v17: Heap = constant 4
+    v18: Uniform = convert v17
+    v19: Heap = constant 5
+    v20: Uniform = convert v19
+    v21: Heap = constant 24
+    v22: Heap = foreign Data_String_CodeUnits___indexOf(v18, v20, v21, v0)
+    v23: Boolean = false
+    v53: Boolean = call Data.Maybe.maybe(v23, v22) unwind [v22]
+    drop v22
+    v24: Uniform = convert v53
+    v25: Heap = constant 4
+    v26: Uniform = convert v25
+    v27: Heap = constant 5
+    v28: Uniform = convert v27
+    v29: Heap = constant 25
+    v30: Heap = foreign Data_String_CodeUnits___indexOf(v26, v28, v29, v0)
+    v31: Boolean = false
+    v54: Boolean = call Data.Maybe.maybe(v31, v30) unwind [v30]
+    drop v30
+    v32: Uniform = convert v54
+    v33: Heap = constant 4
+    v34: Uniform = convert v33
+    v35: Heap = constant 5
+    v36: Uniform = convert v35
+    v37: Heap = constant 8
+    v38: Heap = foreign Data_String_CodeUnits___indexOf(v34, v36, v37, v0)
+    v39: Boolean = false
+    v55: Boolean = call Data.Maybe.maybe(v39, v38) unwind [v38]
+    drop v38
+    v40: Uniform = convert v55
+    v41: Heap = constant 4
+    v42: Uniform = convert v41
+    v43: Heap = constant 5
+    v44: Uniform = convert v43
+    v45: Heap = constant 26
+    v46: Heap = foreign Data_String_CodeUnits___indexOf(v42, v44, v45, v0)
+    v47: Boolean = false
+    v56: Boolean = call Data.Maybe.maybe(v47, v46) unwind [v46]
+    drop v46
+    v48: Uniform = convert v56
+    v49: Heap = record { global: v8, ignoreCase: v16, multiline: v24, dotAll: v32, sticky: v40, unicode: v48 }
+    v50: Uniform = convert v49
+    return v50
 
 function Data.String.Regex.regex(v0: &Heap, v1: &Heap) -> Uniform
   b0():
@@ -429,17 +471,7 @@ function Data.Either.Right$closure(v0: Heap, v1: Uniform) -> Uniform closure/1
     drop v0
     return v3
 
-function Data.String.CodeUnits.lambda(v0: &Heap, v1: &Heap) -> Boolean
-  b0():
-    v2: Heap = constant 4
-    v3: Uniform = convert v2
-    v4: Heap = constant 5
-    v5: Uniform = convert v4
-    v6: Heap = foreign Data_String_CodeUnits___indexOf(v3, v5, v1, v0)
-    v7: Boolean = false
-    tail call Data.Maybe.maybe(v7, v6)
-
-function Data.Maybe.maybe(v0: Boolean, v1: Heap) -> Boolean
+function Data.Maybe.maybe(v0: Boolean, v1: &Heap) -> Boolean
   b0():
     v2: Int = tag v1
     v3: Int = 0
@@ -451,14 +483,11 @@ function Data.Maybe.maybe(v0: Boolean, v1: Heap) -> Boolean
     v8: Boolean = integer.equal v6, v7
     branch v8 b4 b3
   b2():
-    drop v1
     return v0
   b3():
-    drop v1
     fail "pattern match failure"
   b4():
     v9: Uniform = field v1.0
-    drop v1
     v10: Boolean = true
     return v10
 

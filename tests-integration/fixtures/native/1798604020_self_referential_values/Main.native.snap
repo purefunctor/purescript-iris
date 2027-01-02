@@ -56,7 +56,7 @@ function Main.main() -> Uniform
     v33: Heap = convert v29
     v34: Uniform = ref.read v33
     drop v33
-    tail call Effect.Console.logShow$2(v34)
+    tail call Main.lambda$2(v34)
 
 function Main.fibonacci(v0: Int) -> Uniform
   b0():
@@ -202,7 +202,7 @@ function Main.lambda(v0: &Uniform, v1: Int, v2: &Uniform, v3: Int) -> Uniform
     v14: Uniform = unit
     return v14
 
-function Effect.Console.logShow$2(v0: Uniform) -> Uniform
+function Main.lambda$2(v0: Uniform) -> Uniform
   b0():
     v1: Int = convert v0
     drop v0
@@ -235,7 +235,7 @@ function Main.stream$closure(v0: Heap) -> Uniform closure/0
     v4: Int = convert v3
     v5: Uniform = foreign iris_cell_read(v2) unwind [v0]
     v6: Heap = convert v5
-    v16: Int = call Main.lambda$2(v6) unwind [v0, v6]
+    v16: Int = call Main.lambda$3(v6) unwind [v0, v6]
     drop v6
     v7: Uniform = convert v16
     v8: Int = convert v7
@@ -251,7 +251,7 @@ function Main.stream$closure(v0: Heap) -> Uniform closure/0
     drop v0
     return v15
 
-function Main.lambda$2(v0: &Heap) -> Int
+function Main.lambda$3(v0: &Heap) -> Int
   b0():
     v1: Int = tag v0
     v2: Int = 0
@@ -318,9 +318,9 @@ function Data.Lazy.lambda$closure(v0: Heap, v1: Uniform) -> Uniform closure/1
 function Control.Lazy.lambda(v0: &Heap) -> Uniform
   b0():
     v1: Uniform = foreign iris_cell_read(v0)
-    tail call Main.lambda$3(v1)
+    tail call Main.lambda$4(v1)
 
-function Main.lambda$3(v0: Uniform) -> Uniform
+function Main.lambda$4(v0: Uniform) -> Uniform
   b0():
     drop v0
     v1: Heap = constant 5
@@ -442,7 +442,7 @@ function Main.lambda$closure$4(v0: Heap, v1: Uniform) -> Uniform closure/1
     v3: Heap = convert v2
     v4: Uniform = foreign iris_cell_read(v3) unwind [v0]
     v5: Heap = convert v4
-    v11: Int = call Main.lambda$4(v5) unwind [v0, v5]
+    v11: Int = call Main.lambda$5(v5) unwind [v0, v5]
     drop v5
     v6: Uniform = convert v11
     v7: Heap = constant 9
@@ -452,7 +452,7 @@ function Main.lambda$closure$4(v0: Heap, v1: Uniform) -> Uniform closure/1
     drop v0
     return v10
 
-function Main.lambda$4(v0: &Heap) -> Int
+function Main.lambda$5(v0: &Heap) -> Int
   b0():
     v1: Int = tag v0
     v2: Int = 0
@@ -606,13 +606,13 @@ function Main.lambda$closure$7(v0: Heap, v1: Uniform) -> Uniform closure/1
     v7: Heap = convert v6
     v8: Uniform = foreign iris_cell_read(v3) unwind [v0, v7]
     v9: Heap = convert v8
-    v10: Uniform = call Main.lambda$5(v9) unwind [v0, v7, v9]
+    v10: Uniform = call Main.lambda$6(v9) unwind [v0, v7, v9]
     drop v9
     v11: Heap = convert v10
     drop v0
     tail call Main.sums(v5, v7, v11)
 
-function Main.lambda$5(v0: &Heap) -> Uniform
+function Main.lambda$6(v0: &Heap) -> Uniform
   b0():
     v1: Int = tag v0
     v2: Int = 0

@@ -7,4 +7,4 @@ source: tests-integration/src/fixtures.rs
 
 @export normal = { parenthesised: const }
 
-@export prenex = { variable: choose, application: choose 0 }
+@export prenex = { variable: choose, application: \a%5:Uniform $b%6:Uniform -> a%5:Uniform }

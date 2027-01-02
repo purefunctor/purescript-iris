@@ -99,7 +99,7 @@ export function interrupt(report) {
   };
 }
 export const defect = (() => {
-  const effArgument = Effect_Exception.throw("broken");
+  const effArgument = Effect_Exception.throwException(Effect_Exception.error("broken"));
   const $result = (environment) => {
     return {
       tag: "Run",
@@ -122,7 +122,7 @@ export const losingDefect = (() => {
     tag: "Pure",
     _1: "first"
   }));
-  const effArgument = Effect_Exception.throw("late");
+  const effArgument = Effect_Exception.throwException(Effect_Exception.error("late"));
   const $result = (environment$1) => {
     return {
       tag: "Run",
@@ -138,7 +138,7 @@ export const losingDefect = (() => {
   return run($function($result));
 })();
 export const cleanupDefect = (() => {
-  const effArgument = Effect_Exception.throw("cleanup");
+  const effArgument = Effect_Exception.throwException(Effect_Exception.error("cleanup"));
   const $result = (environment) => {
     return {
       tag: "Run",
@@ -170,7 +170,9 @@ export const cancelled = (() => {
             return {
               tag: "Run",
               _1: () => {
-                const effArgument$1 = Iris_Effect_Eff.kill(fiber);
+                const effArgument$1 = ($environment) => {
+                  return Iris_Effect_Fiber.killStep(fiber);
+                };
                 return {
                   tag: "Bind",
                   _1: effArgument$1(environment),

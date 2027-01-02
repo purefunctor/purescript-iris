@@ -134,6 +134,9 @@ export function numberNegate(value) {
 export function genericNegate(ringValueDict) {
   return (value) => Data_Ring.negate(ringValueDict)(value);
 }
+export function partiallyAppliedNegate(a) {
+  return (0 | 0) - a | 0;
+}
 export function integerAddOrder($boolean) {
   return observe("left")(20 | 0) + observe("right")(22 | 0) | 0;
 }
@@ -156,4 +159,3 @@ export const numberNegateLiteral = -20.5;
 export const numberNegateZero = -0;
 export const numberNegateNegativeZero = 0;
 export const syntacticNegativeZero = -0;
-export const partiallyAppliedNegate = /* @__PURE__ */ Data_Ring.negate(Data_Ring.ringInt);

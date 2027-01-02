@@ -6,4 +6,4 @@ export function implementation(requiredBDict) {
   return ($a) => ($b) => boolean;
 }
 export const boolean = $foreign["boolean"];
-export const exampleInt = { apply: (requiredBDict) => implementation(requiredBDict) };
+export const exampleInt = { apply: (requiredBDict) => ($a) => ($b) => boolean };

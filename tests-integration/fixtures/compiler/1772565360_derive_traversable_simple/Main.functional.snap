@@ -150,7 +150,7 @@ source: tests-integration/src/fixtures.rs
   sequence:
     \applicativeMDict%66:Heap ->
       \value%65:Heap ->
-        traverse traversableConstType applicativeMDict%66:Heap
-          (\effect0%67:Uniform -> effect0%67:Uniform)
-          value%65:Heap
+        case value%65:Heap of
+          Const field0%68:Uniform ->
+            pure applicativeMDict%66:Heap (Const field0%68:Uniform)
 }

@@ -47,19 +47,21 @@ function Main.lambda$closure$2(v0: Heap) -> Uniform closure/0
     v17: Boolean = integer.equal v6, v16
     branch v17 b3 b4
   b3():
-    v18: Uniform = call Effect.Exception.throw(v13) unwind [v0, v13, v15]
+    v18: Uniform = foreign Effect_Exception__error(v13) unwind [v0, v13, v15]
     drop v13
-    jump b5(v18)
+    v19: Uniform = foreign Effect_Exception__throwException(v18) unwind [v0, v15, v18]
+    drop v18
+    jump b5(v19)
   b4():
     drop v13
-    v20: Uniform = unit
-    jump b5(v20)
-  b5(v19: Uniform):
-    drop v19
-    v21: Uniform = foreign Effect_Console__log(v15) unwind [v0, v15]
+    v21: Uniform = unit
+    jump b5(v21)
+  b5(v20: Uniform):
+    drop v20
+    v22: Uniform = foreign Effect_Console__log(v15) unwind [v0, v15]
     drop v15
     drop v0
-    return v21
+    return v22
 
 function Main.duplicate(v0: Int) -> Uniform
   b0():
@@ -73,13 +75,6 @@ function Main.duplicate(v0: Int) -> Uniform
     v6: Heap = construct 0 [v4, v5]
     v7: Uniform = convert v6
     return v7
-
-function Effect.Exception.throw(v0: &Heap) -> Uniform
-  b0():
-    v1: Uniform = foreign Effect_Exception__error(v0)
-    v2: Uniform = foreign Effect_Exception__throwException(v1) unwind [v1]
-    drop v1
-    return v2
 
 function Effect.Console.log$closure(v0: Heap) -> Uniform closure/0
   b0():

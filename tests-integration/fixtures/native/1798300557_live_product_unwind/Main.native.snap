@@ -84,18 +84,14 @@ function Main.check(v0: Int) -> Uniform
     v4: Heap = foreign Data_Show__showIntImpl(v0)
     v5: Heap = string.append v3, v4
     drop v4
-    tail call Effect.Exception.throw(v5)
+    v6: Uniform = foreign Effect_Exception__error(v5) unwind [v5]
+    drop v5
+    v7: Uniform = foreign Effect_Exception__throwException(v6) unwind [v6]
+    drop v6
+    return v7
   b2():
-    v6: Uniform = convert v0
-    return v6
-
-function Effect.Exception.throw(v0: Heap) -> Uniform
-  b0():
-    v1: Uniform = foreign Effect_Exception__error(v0) unwind [v0]
-    drop v0
-    v2: Uniform = foreign Effect_Exception__throwException(v1) unwind [v1]
-    drop v1
-    return v2
+    v8: Uniform = convert v0
+    return v8
 
 function Effect.Console.log$closure(v0: Heap) -> Uniform closure/0
   b0():

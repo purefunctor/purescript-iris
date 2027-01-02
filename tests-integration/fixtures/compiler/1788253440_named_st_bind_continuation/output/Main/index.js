@@ -11,5 +11,7 @@ export function namedBind($unit) {
   };
 }
 export function runNamedBind($unit) {
-  return namedBind(Data_Unit.unit)();
+  return Control_Monad_ST_Internal.run(() => {
+    return 42 | 0;
+  });
 }

@@ -3,9 +3,9 @@ use std::sync::Arc;
 
 use functional::tree::{
     ArrayElement, BinaryOperator, Binding, DeclarationKind, EffectExpression, ExpressionId,
-    ExpressionKind, Field, Global, GlobalId, Guard, GuardedAlternative, Literal, LocalId, Origin,
-    Parameter, PatternId, RecordUpdate, Representation, Storage, SynthesizedEvidence,
-    UnaryOperator,
+    ExpressionKind, Field, Global, GlobalId, Guard, GuardedAlternative, InlineHint, Literal,
+    LocalId, Origin, Parameter, PatternId, RecordUpdate, Representation, Storage,
+    SynthesizedEvidence, UnaryOperator,
 };
 
 use crate::normalize::apply::Spine;
@@ -48,6 +48,21 @@ where
         expressions.iter().map(|expression| self.evaluate(environment, *expression)).collect()
     }
 
+    fn literal_reference(&mut self, global: &Global) -> Option<Literal> {
+        let (environment, root, hint) = self.lookup(global)?;
+        if matches!(hint, Some(InlineHint::Explicit(1..))) {
+            return None;
+        }
+
+        let storage = self.storage(environment.module.as_deref());
+        let ExpressionKind::Literal { literal } = &storage[root].kind else { return None };
+        match literal {
+            Literal::String(text) if text.as_utf16().len() > 32 => None,
+            Literal::Integer(i) if i32::try_from(*i).is_err() => None,
+            _ => Some(literal.clone()),
+        }
+    }
+
     fn expression(&mut self, environment: &Environment, id: ExpressionId) -> Option<ValueId> {
         let storage = self.storage(environment.module.as_deref());
         let input = environment.module.is_none() && environment.bindings.is_empty();
@@ -55,7 +70,14 @@ where
         let expression = &storage[id].kind;
 
         let term = match expression {
-            ExpressionKind::Global { global } => Value::Global { global: Global::clone(global) },
+            ExpressionKind::Global { global } => {
+                if let Some(literal) = self.literal_reference(global) {
+                    let origin = self.local_origin(environment, origin);
+                    return Some(self.alloc_reduced(Value::Literal { literal, origin }));
+                }
+
+                Value::Global { global: Global::clone(global) }
+            }
             ExpressionKind::Local { parameter } => {
                 return self.local(environment, parameter, origin);
             }

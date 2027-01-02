@@ -1,7 +1,7 @@
 ---
 source: tests-integration/src/fixtures.rs
 ---
-initialize Data.Bounded.topInt, Data.Bounded.bottomInt, Random.LCG.seedMax, Test.QuickCheck.Arbitrary.arbInt
+initialize Data.Bounded.topInt, Data.Bounded.bottomInt, Test.QuickCheck.Arbitrary.arbInt
 
 function iris.entry() -> Uniform entry
   b0():
@@ -19,41 +19,38 @@ function Main.main() -> Uniform
     v6: Uniform = call Test.QuickCheck.testableFunction(v5) unwind [v5]
     drop v5
     v7: Int = 42
-    v27: Int = call Random.LCG.mkSeed(v7) unwind [v6]
-    v8: Uniform = convert v27
-    v9: Int = convert v8
-    v10: Int = 50
-    v11: Uniform = call Test.QuickCheck.quickCheckWithSeed(v9, v10, v6) unwind [v6]
+    v8: Int = 50
+    v9: Uniform = call Test.QuickCheck.quickCheckWithSeed(v7, v8, v6) unwind [v6]
     drop v6
-    v12: Heap = constant 0
-    v13: Heap = closure Effect.Exception.lambda$closure$2/0 [v11]
-    v14: Uniform = foreign Effect_Exception__catchException(v12, v13) unwind [v13]
-    drop v13
-    v15: Heap = convert v14
-    v16: Int = tag v15
-    v17: Int = 0
-    v18: Boolean = integer.equal v16, v17
-    branch v18 b2 b1
+    v10: Heap = constant 0
+    v11: Heap = closure Effect.Exception.lambda$closure$2/0 [v9]
+    v12: Uniform = foreign Effect_Exception__catchException(v10, v11) unwind [v11]
+    drop v11
+    v13: Heap = convert v12
+    v14: Int = tag v13
+    v15: Int = 0
+    v16: Boolean = integer.equal v14, v15
+    branch v16 b2 b1
   b1():
-    v22: Int = tag v15
-    drop v15
-    v23: Int = 1
-    v24: Boolean = integer.equal v22, v23
-    branch v24 b4 b3
+    v20: Int = tag v13
+    drop v13
+    v21: Int = 1
+    v22: Boolean = integer.equal v20, v21
+    branch v22 b4 b3
   b2():
-    v19: Uniform = field v15.0
-    unpack v15/1 keep [0]
-    v20: Heap = foreign Effect_Exception__message(v19) unwind [v19]
-    drop v19
-    v21: Uniform = foreign Effect_Console__log(v20) unwind [v20]
-    drop v20
-    return v21
+    v17: Uniform = field v13.0
+    unpack v13/1 keep [0]
+    v18: Heap = foreign Effect_Exception__message(v17) unwind [v17]
+    drop v17
+    v19: Uniform = foreign Effect_Console__log(v18) unwind [v18]
+    drop v18
+    return v19
   b3():
     fail "pattern match failure"
   b4():
-    v25: Heap = constant 1
-    v26: Uniform = foreign Effect_Console__log(v25)
-    return v26
+    v23: Heap = constant 1
+    v24: Uniform = foreign Effect_Console__log(v23)
+    return v24
 
 function Test.QuickCheck.Arbitrary.arbInt$init() -> Uniform initializer
   b0():
@@ -89,24 +86,6 @@ function Test.QuickCheck.testableFunction(v0: &Heap) -> Uniform
     v3: Uniform = convert v2
     v4: Heap = record { test: v3 }
     v5: Uniform = convert v4
-    return v5
-
-function Random.LCG.mkSeed(v0: Int) -> Int
-  b0():
-    v1: Uniform = global Random.LCG.seedMax
-    v2: Int = convert v1
-    v3: Int = 1
-    v4: Int = integer.subtract v2, v3
-    v5: Int = integer.modulo v0, v4
-    v6: Int = 1
-    v7: Boolean = integer.less_than v5, v6
-    branch v7 b1 b2
-  b1():
-    v8: Uniform = global Random.LCG.seedMax
-    v9: Int = convert v8
-    v10: Int = integer.add v5, v9
-    return v10
-  b2():
     return v5
 
 function Test.QuickCheck.quickCheckWithSeed(v0: Int, v1: Int, v2: &Uniform) -> Uniform
@@ -819,14 +798,6 @@ function Test.QuickCheck.withHelp(v0: Boolean, v1: Heap) -> Uniform
     v9: Heap = construct 1 [v8]
     v10: Uniform = convert v9
     return v10
-
-function Random.LCG.seedMax$init() -> Uniform initializer
-  b0():
-    v0: Int = 2147483647
-    v1: Int = 1
-    v2: Int = integer.subtract v0, v1
-    v3: Uniform = convert v2
-    return v3
 
 function Test.QuickCheck.lambda$closure$2(v0: Heap, v1: Uniform) -> Uniform closure/1
   b0():
@@ -2124,25 +2095,23 @@ function Test.QuickCheck.Gen.chooseInt'(v0: Int, v1: Int) -> Uniform
     v7: Heap = constant 48
     v8: Heap = constant 48
     v9: Heap = constant 35
-    v10: Number = 2.0
-    v11: Heap = constant 36
-    v12: Heap = constant 51
-    v13: Heap = constant 52
-    v14: Uniform = convert v2
-    v15: Uniform = convert v3
-    v16: Uniform = convert v4
-    v17: Uniform = convert v5
-    v18: Uniform = convert v6
-    v19: Uniform = convert v7
-    v20: Uniform = convert v8
-    v21: Uniform = convert v9
-    v22: Uniform = convert v10
-    v23: Uniform = convert v11
-    v24: Uniform = convert v12
-    v25: Uniform = convert v13
-    v26: Heap = closure Control.Monad.State.Trans.lambda$closure$26/1 [v14, v15, v16, v17, v18, v19, v20, v21, v22, v23, v24, v25]
-    v27: Uniform = convert v26
-    return v27
+    v10: Heap = constant 36
+    v11: Heap = constant 51
+    v12: Heap = constant 52
+    v13: Uniform = convert v2
+    v14: Uniform = convert v3
+    v15: Uniform = convert v4
+    v16: Uniform = convert v5
+    v17: Uniform = convert v6
+    v18: Uniform = convert v7
+    v19: Uniform = convert v8
+    v20: Uniform = convert v9
+    v21: Uniform = convert v10
+    v22: Uniform = convert v11
+    v23: Uniform = convert v12
+    v24: Heap = closure Control.Monad.State.Trans.lambda$closure$26/1 [v13, v14, v15, v16, v17, v18, v19, v20, v21, v22, v23]
+    v25: Uniform = convert v24
+    return v25
 
 function Test.QuickCheck.Gen.lambda$closure$2(v0: Heap, v1: Uniform) -> Uniform closure/1
   b0():
@@ -2179,7 +2148,7 @@ function Data.Int.toNumber$closure(v0: Heap, v1: Uniform) -> Uniform closure/1
 function Control.Monad.State.Trans.lambda$closure$25(v0: Heap, v1: Uniform) -> Uniform closure/1
   b0():
     v2: Heap = convert v1
-    v3: Uniform = call Test.QuickCheck.Gen.lambda$5(v2) unwind [v0]
+    v3: Uniform = call Test.QuickCheck.Gen.lambda$6(v2) unwind [v0]
     drop v0
     return v3
 
@@ -2202,25 +2171,23 @@ function Control.Monad.State.Trans.lambda$closure$26(v0: Heap, v1: Uniform) -> U
     v16: Uniform = capture v0.7
     v17: Heap = convert v16
     v18: Uniform = capture v0.8
-    v19: Number = convert v18
+    v19: Heap = convert v18
     v20: Uniform = capture v0.9
     v21: Heap = convert v20
     v22: Uniform = capture v0.10
     v23: Heap = convert v22
-    v24: Uniform = capture v0.11
-    v25: Heap = convert v24
     dup v7
     dup v9
     dup v11
     dup v15
-    v26: Uniform = call Control.Monad.State.Trans.lambda$6(v1, v7, v9, v11, v13, v15, v17, v19, v21, v23, v25) unwind [v0]
+    v24: Uniform = call Control.Monad.State.Trans.lambda$6(v1, v7, v9, v11, v13, v15, v17, v19, v21, v23) unwind [v0]
     drop v0
-    tail call Data.Identity.lambda$4(v3, v5, v26)
+    tail call Data.Identity.lambda$4(v3, v5, v24)
 
-function Control.Monad.State.Trans.lambda$6(v0: Uniform, v1: Heap, v2: Heap, v3: Heap, v4: &Heap, v5: Heap, v6: &Heap, v7: Number, v8: &Heap, v9: &Heap, v10: &Heap) -> Uniform
+function Control.Monad.State.Trans.lambda$6(v0: Uniform, v1: Heap, v2: Heap, v3: Heap, v4: &Heap, v5: Heap, v6: &Heap, v7: &Heap, v8: &Heap, v9: &Heap) -> Uniform
   b0():
-    v11: Uniform = call Control.Monad.State.Trans.lambda$8(v0, v1, v2, v3) unwind [v5]
-    tail call Data.Identity.lambda$5(v11, v4, v5, v6, v7, v8, v9, v10)
+    v10: Uniform = call Control.Monad.State.Trans.lambda$8(v0, v1, v2, v3) unwind [v5]
+    tail call Data.Identity.lambda$5(v10, v4, v5, v6, v7, v8, v9)
 
 function Data.Identity.lambda$4(v0: Number, v1: Number, v2: Uniform) -> Uniform
   b0():
@@ -2346,59 +2313,58 @@ function Control.Monad.State.Trans.lambda$8(v0: Uniform, v1: Heap, v2: Heap, v3:
     v4: Uniform = call Control.Monad.State.Trans.lambda$13(v0, v1, v2, v3)
     tail call Data.Identity.lambda$6(v4)
 
-function Data.Identity.lambda$5(v0: Uniform, v1: &Heap, v2: Heap, v3: &Heap, v4: Number, v5: &Heap, v6: &Heap, v7: &Heap) -> Uniform
+function Data.Identity.lambda$5(v0: Uniform, v1: &Heap, v2: Heap, v3: &Heap, v4: &Heap, v5: &Heap, v6: &Heap) -> Uniform
   b0():
-    tail call Control.Monad.State.Trans.lambda$9(v0, v1, v2, v3, v4, v5, v6, v7)
+    tail call Control.Monad.State.Trans.lambda$9(v0, v1, v2, v3, v4, v5, v6)
 
-function Control.Monad.State.Trans.lambda$9(v0: Uniform, v1: &Heap, v2: Heap, v3: &Heap, v4: Number, v5: &Heap, v6: &Heap, v7: &Heap) -> Uniform
+function Control.Monad.State.Trans.lambda$9(v0: Uniform, v1: &Heap, v2: Heap, v3: &Heap, v4: &Heap, v5: &Heap, v6: &Heap) -> Uniform
   b0():
+    v7: Heap = convert v0
     v8: Heap = convert v0
-    v9: Heap = convert v0
-    v10: Int = tag v9
-    v11: Int = 0
-    v12: Boolean = integer.equal v10, v11
-    branch v12 b2 b1
+    v9: Int = tag v8
+    v10: Int = 0
+    v11: Boolean = integer.equal v9, v10
+    branch v11 b2 b1
   b1():
     drop v2
-    drop v9
+    drop v8
     fail "pattern match failure"
   b2():
-    v13: Uniform = field v9.0
-    v14: Uniform = field v9.1
-    unpack v9/2 keep [0, 1]
-    v15: Heap = convert v13
-    v16: Uniform = call Control.Monad.lambda(v15, v1, v2, v3, v4, v5, v6, v7) unwind [v14, v15]
-    drop v15
-    v17: Heap = convert v16
-    tail apply v17(v14)
+    v12: Uniform = field v8.0
+    v13: Uniform = field v8.1
+    unpack v8/2 keep [0, 1]
+    v14: Heap = convert v12
+    v15: Uniform = call Control.Monad.lambda(v14, v1, v2, v3, v4, v5, v6) unwind [v13, v14]
+    drop v14
+    v16: Heap = convert v15
+    tail apply v16(v13)
 
-function Control.Monad.lambda(v0: &Heap, v1: &Heap, v2: Heap, v3: &Heap, v4: Number, v5: &Heap, v6: &Heap, v7: &Heap) -> Uniform
+function Control.Monad.lambda(v0: &Heap, v1: &Heap, v2: Heap, v3: &Heap, v4: &Heap, v5: &Heap, v6: &Heap) -> Uniform
   b0():
     dup v2
-    v8: Uniform = call Control.Monad.State.Trans.lambda$10(v2) unwind [v2]
-    v9: Heap = convert v8
-    v10: Uniform = call Control.Bind.bind(v9) unwind [v2, v9]
-    drop v9
-    v11: Heap = convert v10
-    v12: Uniform = convert v3
-    v13: Uniform = convert v4
-    v14: Uniform = convert v5
-    v15: Uniform = convert v6
-    v16: Uniform = convert v7
+    v7: Uniform = call Control.Monad.State.Trans.lambda$10(v2) unwind [v2]
+    v8: Heap = convert v7
+    v9: Uniform = call Control.Bind.bind(v8) unwind [v2, v8]
+    drop v8
+    v10: Heap = convert v9
+    v11: Uniform = convert v3
+    v12: Uniform = convert v4
+    v13: Uniform = convert v5
+    v14: Uniform = convert v6
+    dup v11
     dup v12
+    dup v13
     dup v14
-    dup v15
-    dup v16
-    v17: Heap = closure Control.Monad.State.Trans.lambda$closure$27/1 [v12, v13, v14, v15, v16]
-    v18: Uniform = convert v17
-    v19: Uniform = convert v1
-    v20: Uniform = convert v2
-    v21: Uniform = convert v0
+    v15: Heap = closure Control.Monad.State.Trans.lambda$closure$27/1 [v11, v12, v13, v14]
+    v16: Uniform = convert v15
+    v17: Uniform = convert v1
+    v18: Uniform = convert v2
+    v19: Uniform = convert v0
+    dup v17
     dup v19
-    dup v21
-    v22: Heap = closure Control.Monad.lambda$closure$5/1 [v19, v20, v21]
-    v23: Uniform = convert v22
-    tail apply v11(v18, v23)
+    v20: Heap = closure Control.Monad.lambda$closure$5/1 [v17, v18, v19]
+    v21: Uniform = convert v20
+    tail apply v10(v16, v21)
 
 function Control.Monad.State.Trans.lambda$10(v0: Heap) -> Uniform
   b0():
@@ -2409,21 +2375,18 @@ function Control.Monad.State.Trans.lambda$closure$27(v0: Heap, v1: Uniform) -> U
     v2: Uniform = capture v0.0
     v3: Heap = convert v2
     v4: Uniform = capture v0.1
-    v5: Number = convert v4
+    v5: Heap = convert v4
     v6: Uniform = capture v0.2
     v7: Heap = convert v6
     v8: Uniform = capture v0.3
     v9: Heap = convert v8
-    v10: Uniform = capture v0.4
-    v11: Heap = convert v10
-    dup v11
-    v12: Uniform = call Control.Monad.State.Trans.lambda$12(v1, v7, v9, v11) unwind [v0]
-    v13: Uniform = convert v5
-    v14: Heap = closure Control.Monad.State.Trans.lambda$closure$28/1 [v13]
-    v15: Uniform = convert v14
+    dup v9
+    v10: Uniform = call Control.Monad.State.Trans.lambda$12(v1, v5, v7, v9) unwind [v0]
+    v11: Heap = constant 54
+    v12: Uniform = convert v11
     dup v3
     drop v0
-    tail apply v3(v15, v12)
+    tail apply v3(v12, v10)
 
 function Control.Monad.lambda$closure$5(v0: Heap, v1: Uniform) -> Uniform closure/1
   b0():
@@ -2461,29 +2424,33 @@ function Control.Monad.State.Trans.lambda$12(v0: Uniform, v1: &Heap, v2: &Heap, 
 
 function Control.Monad.State.Trans.lambda$closure$28(v0: Heap, v1: Uniform) -> Uniform closure/1
   b0():
-    v2: Uniform = capture v0.0
-    v3: Number = convert v2
-    v4: Heap = convert v1
-    v5: Heap = convert v1
-    v6: Int = tag v5
-    v7: Int = 0
-    v8: Boolean = integer.equal v6, v7
-    branch v8 b2 b1
+    v2: Heap = convert v1
+    v3: Heap = convert v1
+    v4: Int = tag v3
+    v5: Int = 0
+    v6: Boolean = integer.equal v4, v5
+    branch v6 b2 b1
   b1():
-    drop v5
+    drop v3
     fail "pattern match failure"
   b2():
-    v9: Uniform = field v5.0
-    v10: Uniform = field v5.1
-    unpack v5/2 keep [0, 1] reuse v16
-    v11: Number = convert v9
-    drop v9
-    v12: Number = number.multiply v3, v11
-    v13: Uniform = convert v12
-    v14: Heap = construct 0 [v13, v10] reusing v16
-    v15: Uniform = convert v14
+    v7: Uniform = field v3.0
+    v8: Uniform = field v3.1
+    unpack v3/2 keep [0, 1] reuse v13
+    v12: Number = call Test.QuickCheck.Gen.lambda$5(v7) unwind [v0, v7, v8, token v13]
+    drop v7
+    v9: Uniform = convert v12
+    v10: Heap = construct 0 [v9, v8] reusing v13
+    v11: Uniform = convert v10
     drop v0
-    return v15
+    return v11
+
+function Test.QuickCheck.Gen.lambda$5(v0: &Uniform) -> Number
+  b0():
+    v1: Number = 2.0
+    v2: Number = convert v0
+    v3: Number = number.multiply v1, v2
+    return v3
 
 function Control.Monad.State.Trans.lambda$closure$29(v0: Heap, v1: Uniform) -> Uniform closure/1
   b0():
@@ -2512,7 +2479,7 @@ function Control.Monad.State.Trans.lambda$closure$29(v0: Heap, v1: Uniform) -> U
 function Control.Monad.State.Trans.lambda$13(v0: Uniform, v1: Heap, v2: Heap, v3: Heap) -> Uniform
   b0():
     v4: Uniform = call Control.Monad.State.Trans.lambda$15(v0, v2, v3) unwind [v1]
-    v5: Heap = constant 54
+    v5: Heap = constant 55
     v6: Uniform = convert v5
     tail apply v1(v6, v4)
 
@@ -2581,7 +2548,7 @@ function Control.Monad.State.Trans.lambda$closure$30(v0: Heap, v1: Uniform) -> U
     drop v0
     return v13
 
-function Test.QuickCheck.Gen.lambda$5(v0: Heap) -> Uniform
+function Test.QuickCheck.Gen.lambda$6(v0: Heap) -> Uniform
   b0():
     v1: Uniform = v0.newSeed
     v2: Uniform = v0.newSeed
@@ -2632,7 +2599,7 @@ function Data.Maybe.fromJust(v0: &Heap) -> Uniform
 
 function Random.LCG.randomSeed() -> Int
   b0():
-    v0: Uniform = global Random.LCG.seedMax
+    v0: Int = 2147483646
     v1: Int = 1
     v2: Uniform = call Effect.Random.randomInt(v0, v1)
     v3: Int = convert v2
@@ -2649,8 +2616,8 @@ function Test.QuickCheck.quickCheckWithSeed$2(v0: Int, v1: Int, v2: &Uniform) ->
     v8: Heap = constant 2
     v9: Uniform = convert v8
     v10: Heap = record { seed: v3, index: v5, successes: v7, firstFailure: v9 }
-    v11: Heap = constant 55
-    v12: Heap = constant 55
+    v11: Heap = constant 56
+    v12: Heap = constant 56
     v13: Uniform = call Control.Monad.Rec.Class.lambda$11(v10, v1, v2, v11, v1, v2, v12) unwind [v10]
     drop v10
     v14: Heap = convert v13
@@ -2687,14 +2654,14 @@ function Test.QuickCheck.lambda$closure$3(v0: Heap, v1: Uniform) -> Uniform clos
     v8: Boolean = boolean.equal v2, v7
     branch v8 b4 b3
   b2():
-    v5: Heap = constant 56
+    v5: Heap = constant 57
     v6: Uniform = convert v5
     drop v0
     return v6
   b3():
     fail "pattern match failure"
   b4():
-    v9: Heap = constant 57
+    v9: Heap = constant 58
     v10: Uniform = convert v9
     v11: Heap = construct 1 [v10]
     v12: Uniform = convert v11
@@ -3048,20 +3015,33 @@ function Control.Monad.State.Trans.lambda$closure$33(v0: Heap, v1: Uniform) -> U
     drop v0
     return v6
 
-function Effect.Random.randomInt(v0: &Uniform, v1: Int) -> Uniform
+function Effect.Random.randomInt(v0: Int, v1: Int) -> Uniform
   b0():
     v2: Number = foreign Effect_Random__random()
-    v3: Int = convert v0
-    v4: Number = foreign Data_Int__toNumber(v3)
-    v5: Number = foreign Data_Int__toNumber(v1)
-    v6: Number = number.subtract v4, v5
-    v7: Number = 1.0
-    v8: Number = number.add v6, v7
-    v9: Number = number.multiply v8, v2
-    v10: Number = foreign Data_Int__toNumber(v1)
-    v11: Number = number.add v9, v10
-    v12: Uniform = call Data.Int.floor(v11)
-    return v12
+    v3: Number = foreign Data_Int__toNumber(v0)
+    v4: Number = foreign Data_Int__toNumber(v1)
+    v5: Number = number.subtract v3, v4
+    v6: Number = 1.0
+    v7: Number = number.add v5, v6
+    v8: Number = number.multiply v7, v2
+    v9: Number = foreign Data_Int__toNumber(v1)
+    v10: Number = number.add v8, v9
+    v11: Uniform = call Data.Int.floor(v10)
+    return v11
+
+function Random.LCG.mkSeed(v0: Int) -> Int
+  b0():
+    v1: Int = 2147483645
+    v2: Int = integer.modulo v0, v1
+    v3: Int = 1
+    v4: Boolean = integer.less_than v2, v3
+    branch v4 b1 b2
+  b1():
+    v5: Int = 2147483646
+    v6: Int = integer.add v2, v5
+    return v6
+  b2():
+    return v2
 
 
 -- stdout
@@ -3071,4 +3051,4 @@ Test 1 (seed 42) failed:
 [-633823,-935954,-741045,97249,-4191,-980882,-122386,979317]
 
 -- statistics
-allocations=18666 reuses=3062 peak_bytes=1240 immortal_bytes=136 live_bytes=0 live_objects=0
+allocations=18239 reuses=3062 peak_bytes=1232 immortal_bytes=128 live_bytes=0 live_objects=0

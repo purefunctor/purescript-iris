@@ -7,6 +7,7 @@ import * as Iris_Effect_Concurrent from "../Iris.Effect.Concurrent/index.js";
 import * as Iris_Effect_Deferred from "../Iris.Effect.Deferred/index.js";
 import * as Iris_Effect_Eff from "../Iris.Effect.Eff/index.js";
 import * as Iris_Effect_Time from "../Iris.Effect.Time/index.js";
+import * as Iris_Effect_Fiber from "../Iris.Effect.Fiber/index.js";
 function observe(action) {
   return (report) => {
     const $action = Iris_Effect_Eff.run(action)((section93) => {
@@ -48,7 +49,7 @@ export function duringStartup(report) {
                           return {
                             tag: "Run",
                             _1: () => {
-                              const effArgument$2 = Control_Apply.applySecond(Effect.applyEffect)(report("cleanup"))(Effect_Exception.throw("startup"));
+                              const effArgument$2 = Control_Apply.applySecond(Effect.applyEffect)(report("cleanup"))(Effect_Exception.throwException(Effect_Exception.error("startup")));
                               return Iris_Effect_Concurrent.race(Iris_Effect_Eff.finally((environment$2) => {
                                 return {
                                   tag: "Run",
@@ -60,7 +61,7 @@ export function duringStartup(report) {
                                     };
                                   }
                                 };
-                              })(Iris_Effect_Time.sleep(6e4 | 0)))(Iris_Effect_Eff.kill(self))(environment$1);
+                              })(Iris_Effect_Time.sleep(6e4 | 0)))(($environment) => Iris_Effect_Fiber.killStep(self))(environment$1);
                             }
                           };
                         }
@@ -107,7 +108,7 @@ export const beforeResume = /* @__PURE__ */ (() => {
               tag: "Run",
               _1: () => {
                 const effArgument = Iris_Effect_Deferred.await(gate);
-                const effArgument$1 = Effect_Exception.throw("winner");
+                const effArgument$1 = Effect_Exception.throwException(Effect_Exception.error("winner"));
                 const effArgument$2 = Iris_Effect_Eff.fork(Iris_Effect_Concurrent.race((environment$1) => {
                   return {
                     tag: "Run",
@@ -154,7 +155,9 @@ export const beforeResume = /* @__PURE__ */ (() => {
                                     return {
                                       tag: "Run",
                                       _1: () => {
-                                        const effArgument$5 = Iris_Effect_Eff.kill(racer);
+                                        const effArgument$5 = ($environment) => {
+                                          return Iris_Effect_Fiber.killStep(racer);
+                                        };
                                         return {
                                           tag: "Bind",
                                           _1: effArgument$5(environment),

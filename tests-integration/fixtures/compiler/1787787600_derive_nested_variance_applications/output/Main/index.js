@@ -1,8 +1,8 @@
 import * as $runtime from "../runtime.js";
 import * as Data_Bifunctor from "../Data.Bifunctor/index.js";
-import * as Data_Functor from "../Data.Functor/index.js";
+import "../Data.Functor/index.js";
 import * as Data_Functor_Contravariant from "../Data.Functor.Contravariant/index.js";
-import * as Data_Profunctor from "../Data.Profunctor/index.js";
+import "../Data.Profunctor/index.js";
 export const Predicate = ($value0) => ({
   tag: "Predicate",
   _1: $value0
@@ -105,9 +105,22 @@ export const contravariantUnaryCovariant = /* @__PURE__ */ (() => {
   return { cmap: ($function) => {
     return (value) => {
       if (value.tag === "UnaryCovariant") {
+        const { _1: field0 } = value;
+        let $result;
+        $case: {
+          if (field0.tag === "Box") {
+            const { _1: field0$1 } = field0;
+            $result = {
+              tag: "Box",
+              _1: (argument) => field0$1($function(argument))
+            };
+            break $case;
+          }
+          throw $runtime.patternFailure();
+        }
         return {
           tag: "UnaryCovariant",
-          _1: Data_Functor.map(functorBox)((element) => (argument) => element($function(argument)))(value._1)
+          _1: $result
         };
       }
       throw $runtime.patternFailure();
@@ -159,9 +172,23 @@ export const contravariantBinarySecond = /* @__PURE__ */ (() => {
   return { cmap: ($function) => {
     return (value) => {
       if (value.tag === "BinarySecond") {
+        const { _1: field0 } = value;
+        let $result;
+        $case: {
+          if (field0.tag === "Pair") {
+            const { _2: field1 } = field0;
+            $result = {
+              tag: "Pair",
+              _1: field0._1,
+              _2: (argument) => field1($function(argument))
+            };
+            break $case;
+          }
+          throw $runtime.patternFailure();
+        }
         return {
           tag: "BinarySecond",
-          _1: Data_Functor.map(functorPair)((element) => (argument) => element($function(argument)))(value._1)
+          _1: $result
         };
       }
       throw $runtime.patternFailure();
@@ -216,9 +243,22 @@ export const profunctorNestedProfunctor = /* @__PURE__ */ (() => {
     return (secondFunction) => {
       return (value) => {
         if (value.tag === "NestedProfunctor") {
+          const { _1: field0 } = value;
+          let $result;
+          $case: {
+            if (field0.tag === "FunctionLike") {
+              const { _1: field0$1 } = field0;
+              $result = {
+                tag: "FunctionLike",
+                _1: (argument) => secondFunction(field0$1(firstFunction(argument)))
+              };
+              break $case;
+            }
+            throw $runtime.patternFailure();
+          }
           return {
             tag: "NestedProfunctor",
-            _1: Data_Profunctor.dimap(profunctorFunctionLike)((element) => firstFunction(element))((element$1) => secondFunction(element$1))(value._1)
+            _1: $result
           };
         }
         throw $runtime.patternFailure();

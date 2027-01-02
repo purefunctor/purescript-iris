@@ -9,4 +9,4 @@ source: tests-integration/src/fixtures.rs
   runST
     (effect.bind (effect.bind (bind_ new (poke "a" (f%4:Heap 2)))
       \bindValue%7:Uniform -> poke "b" 1 bindValue%7:Uniform)
-      \bindValue%6:Uniform -> delete "a" bindValue%6:Uniform)
+      \bindValue%8:Uniform -> delete "a" bindValue%8:Uniform)

@@ -7,7 +7,9 @@ source: tests-integration/src/fixtures.rs
     3
     (const
       (effect.bind (let
-        modifyFunction%2:Heap = add semiringInt (step%0:Heap unit)
+        modifyFunction%2:Heap = let
+          left%11:Uniform = step%0:Heap unit
+        in \right%12:Uniform -> integer.add left%11:Uniform right%12:Uniform
       in effect.bind (reference.read ref%1:Uniform)
         \value%3:Uniform -> reference.write ref%1:Uniform (modifyFunction%2:Heap value%3:Uniform))
         \ignored%4:Uniform -> effect.pure unit))

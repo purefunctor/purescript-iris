@@ -1,6 +1,7 @@
 import "../Control.Semigroupoid/index.js";
 import "../Data.Functor/index.js";
-import * as Record_Builder from "../Record.Builder/index.js";
+import "../Record.Builder/index.js";
+import * as Record_Unsafe_Union from "../Record.Unsafe.Union/index.js";
 import { unsafeDelete as Record_Builder_unsafeDelete, unsafeInsert as Record_Builder_unsafeInsert, unsafeModify as Record_Builder_unsafeModify, unsafeRename as Record_Builder_unsafeRename } from "../Record.Builder/foreign.js";
 export function adjust(f) {
   return (x) => {
@@ -9,7 +10,7 @@ export function adjust(f) {
   };
 }
 export function overwrite(f) {
-  return ((g) => (x) => g(Record_Builder_unsafeModify("x")(f)(x)))(Record_Builder.merge({})({})({ x: 9 | 0 }));
+  return ((g) => (x) => g(Record_Builder_unsafeModify("x")(f)(x)))(((r1) => (r2) => Record_Unsafe_Union.unsafeUnionFn(r1, r2))({ x: 9 | 0 }));
 }
 export function replace(f) {
   return (n) => {
@@ -21,7 +22,7 @@ export function handler(f) {
   return (r1) => Record_Builder_unsafeInsert("run")(f)(r1);
 }
 export function resetHooks(hooks) {
-  return ((g) => (x) => g(Record_Builder_unsafeInsert("hooks")(hooks)(x)))(Record_Builder.merge({})({})({ hooks: [] }));
+  return ((g) => (x) => g(Record_Builder_unsafeInsert("hooks")(hooks)(x)))(((r1) => (r2) => Record_Unsafe_Union.unsafeUnionFn(r1, r2))({ hooks: [] }));
 }
 export function config(hooks) {
   return (port) => {

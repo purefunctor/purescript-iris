@@ -1,21 +1,40 @@
 import * as $runtime from "../runtime.js";
-import * as Library from "../Library/index.js";
+import "../Library/index.js";
 export function direct(a) {
   return (b) => {
     return [a, b];
   };
 }
 export function partial(a) {
-  return Library.$closed_Library_worker_0(a);
+  return (y) => [a, y];
 }
-function wrap(f, n, r) {
-  return {
-    n: f(n),
-    r
+export function escaped(x) {
+  return (y) => {
+    return [x, y];
+  };
+}
+function wrap(lacksRDict) {
+  return (lacksRDict$1) => {
+    return (f) => (n) => (r) => ({
+      n: f(n),
+      r
+    });
   };
 }
 export function records(f) {
-  return [wrap(f, f(2 | 0), { z: f(7 | 0) }), wrap(f, f(3 | 0), { z: f(8 | 0) })];
+  const n = f(2 | 0);
+  const z = f(7 | 0);
+  const $result = {
+    n: f(n),
+    r: { z }
+  };
+  const n$1 = f(3 | 0);
+  const z$1 = f(8 | 0);
+  const $result$1 = {
+    n: f(n$1),
+    r: { z: z$1 }
+  };
+  return [$result, $result$1];
 }
 function keep(lacksRDict) {
   return (n) => (r) => ({
@@ -24,7 +43,10 @@ function keep(lacksRDict) {
   });
 }
 export function capture(n) {
-  return keep({})(n);
+  return (r) => ({
+    n,
+    r
+  });
 }
 function loop(lacksRDict) {
   return ($boolean) => {
@@ -59,4 +81,3 @@ function forward(lacksRDict) {
 export function forwarded(n) {
   return forward({})(n)({ z: n });
 }
-export const escaped = /* @__PURE__ */ Library.pair(Library.markTypeInt);

@@ -4,6 +4,7 @@ import "../Data.Show/index.js";
 import * as Data_Unit from "../Data.Unit/index.js";
 import "../Effect/index.js";
 import * as Iris_Effect_Eff from "../Iris.Effect.Eff/index.js";
+import * as Iris_Effect_Fiber from "../Iris.Effect.Fiber/index.js";
 import { showIntImpl as Data_Show_showIntImpl } from "../Data.Show/foreign.js";
 import * as $foreign from "./foreign.js";
 function delay(milliseconds) {
@@ -112,7 +113,9 @@ export function run(report) {
                               return {
                                 tag: "Run",
                                 _1: () => {
-                                  const effArgument$3 = Iris_Effect_Eff.kill(mapped);
+                                  const effArgument$3 = ($environment) => {
+                                    return Iris_Effect_Fiber.killStep(mapped);
+                                  };
                                   return {
                                     tag: "Bind",
                                     _1: effArgument$3(environment$1),
@@ -120,7 +123,9 @@ export function run(report) {
                                       return {
                                         tag: "Run",
                                         _1: () => {
-                                          const effArgument$4 = Iris_Effect_Eff.kill(cancelled);
+                                          const effArgument$4 = ($environment$1) => {
+                                            return Iris_Effect_Fiber.killStep(cancelled);
+                                          };
                                           return {
                                             tag: "Bind",
                                             _1: effArgument$4(environment$1),
@@ -233,7 +238,9 @@ export function run(report) {
                                                                                                               return {
                                                                                                                 tag: "Run",
                                                                                                                 _1: () => {
-                                                                                                                  const effArgument$16 = Iris_Effect_Eff.kill(guarded);
+                                                                                                                  const effArgument$16 = ($environment$2) => {
+                                                                                                                    return Iris_Effect_Fiber.killStep(guarded);
+                                                                                                                  };
                                                                                                                   return {
                                                                                                                     tag: "Bind",
                                                                                                                     _1: effArgument$16(environment$4),

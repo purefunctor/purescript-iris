@@ -49,7 +49,7 @@ export const forAborts = (() => {
     return () => {
       for (let index = 0 | 0; index < (5 | 0); index++) {
         const $condition = index === (3 | 0);
-        const $action = Effect_Exception.throw("stop at 3");
+        const $action = Effect_Exception.throwException(Effect_Exception.error("stop at 3"));
         if ($condition) {
           $action();
         }
@@ -72,7 +72,7 @@ export const untilAborts = (() => {
         const $action = record(visited)(Data_Show_showIntImpl(count));
         $action();
         const $condition$1 = count === (2 | 0);
-        const $action$1 = Effect_Exception.throw("stop at 2");
+        const $action$1 = Effect_Exception.throwException(Effect_Exception.error("stop at 2"));
         if ($condition$1) {
           $action$1();
         }
@@ -101,7 +101,7 @@ export const whileAborts = (() => {
         const $value = section406 + (1 | 0) | 0;
         count = counter = $value;
         const $condition$1 = count === (3 | 0);
-        const $action = Effect_Exception.throw("stop at 3");
+        const $action = Effect_Exception.throwException(Effect_Exception.error("stop at 3"));
         if ($condition$1) {
           $action();
         }
@@ -124,7 +124,7 @@ export const foreachAborts = (() => {
       for (let $index = 0; $index < $length; $index++) {
         const element = $array[$index];
         const $condition = element === "c";
-        const $action = Effect_Exception.throw("stop at c");
+        const $action = Effect_Exception.throwException(Effect_Exception.error("stop at c"));
         if ($condition) {
           $action();
         }
@@ -142,7 +142,7 @@ export const nestedAborts = (() => {
         $action();
         for (let column = 0 | 0; column < (3 | 0); column++) {
           const $condition = row === (1 | 0) && column === (1 | 0);
-          const $action$1 = Effect_Exception.throw("stop at 1:1");
+          const $action$1 = Effect_Exception.throwException(Effect_Exception.error("stop at 1:1"));
           if ($condition) {
             $action$1();
           }
@@ -159,7 +159,7 @@ export const recovers = (() => {
       for (let index = 0 | 0; index < (4 | 0); index++) {
         const $function = Effect_Exception.catchException((error) => record(visited)("caught " + Effect_Exception.message(error)));
         const $condition = index === (1 | 0);
-        const $action = Effect_Exception.throw("one");
+        const $action = Effect_Exception.throwException(Effect_Exception.error("one"));
         $function(() => {
           if ($condition) {
             $action();

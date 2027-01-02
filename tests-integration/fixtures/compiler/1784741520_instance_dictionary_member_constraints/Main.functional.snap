@@ -8,5 +8,5 @@ source: tests-integration/src/fixtures.rs
 @export foreign boolean
 
 @export instance exampleInt = {
-  apply: \requiredBDict%4:Heap -> implementation requiredBDict%4:Heap
+  apply: \requiredBDict%4:Heap -> \$a%5:Uniform $b%6:Uniform -> boolean
 }

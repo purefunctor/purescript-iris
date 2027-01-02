@@ -30,7 +30,7 @@ function Main.main() -> Uniform
     v14: Int = 0
     v15: Uniform = convert v14
     v16: Uniform = apply v13(v15)
-    tail call Effect.Console.logShow(v16)
+    tail call Main.lambda(v16)
 
 function Foreign.Object.empty$init() -> Uniform initializer
   b0():
@@ -63,7 +63,7 @@ function Foreign.Object.singleton(v0: &Heap, v1: Uniform) -> Uniform
     drop v4
     return v5
 
-function Effect.Console.logShow(v0: Uniform) -> Uniform
+function Main.lambda(v0: Uniform) -> Uniform
   b0():
     v1: Int = convert v0
     drop v0

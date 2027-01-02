@@ -75,7 +75,8 @@ outcome = uncurried \report%20:Heap, label%21:Heap, program%17:Heap ->
                 \value%147:Uniform -> effect.pure (Pure value%147:Uniform)())))())))())
 
 @export run = \report%84:Heap ->
-  effect.bind (launch { onUncaught: reportUncaught report%84:Heap }
+  effect.bind (launch
+    { onUncaught: \error%159:Heap -> report%84:Heap (string.append "uncaught " error%159:Heap) }
     (uncurried.call (uncurried \report%36:Heap ->
       let
         say%28:Heap = \text%81:Heap ->
@@ -154,7 +155,8 @@ outcome = uncurried \report%20:Heap, label%21:Heap, program%17:Heap ->
                                         environment%80:Heap) (\killed%47:Uniform ->
                                         Run (uncurried \ ->
                                           let
-                                            effArgument%63:Uniform = kill killed%47:Uniform
+                                            effArgument%63:Uniform = \$environment%160:Heap ->
+                                              killStep killed%47:Uniform
                                           in uncurried.call effect.pure (Bind (effArgument%63:Uniform
                                             environment%80:Heap) (\$unit%48:Uniform ->
                                             Run (uncurried \ ->
@@ -200,22 +202,29 @@ outcome = uncurried \report%20:Heap, label%21:Heap, program%17:Heap ->
     \ignored%85:Uniform -> effect.pure unit
 
 @export launchDefect = \report%86:Heap ->
-  effect.bind (launch { onUncaught: reportUncaught report%86:Heap } (die "root"))
+  effect.bind (launch
+    { onUncaught: \error%158:Heap -> report%86:Heap (string.append "uncaught " error%158:Heap) }
+    (die "root"))
     \ignored%87:Uniform -> effect.pure unit
 
 @export superviseChildDefect = effect.bind (run (supervise (fork (die "child"))) ignoreExit)
   \ignored%88:Uniform -> effect.pure unit
 
 @export observeLaunchedDefect = \report%89:Heap ->
-  effect.bind (launch { onUncaught: reportUncaught report%89:Heap } (die "observed"))
+  effect.bind (launch
+    { onUncaught: \error%157:Heap -> report%89:Heap (string.append "uncaught " error%157:Heap) }
+    (die "observed"))
     \observedRoot%90:Uniform -> effect.bind (run (await observedRoot%90:Uniform) ignoreExit)
       \ignored%91:Uniform -> effect.pure unit
 
 throwingCanceler = async (\$function%92:Heap@(_) -> effect.pure (die "canceler"))
 
 @export killWithThrowingCanceler = \report%93:Heap ->
-  effect.bind (launch { onUncaught: reportUncaught report%93:Heap } throwingCanceler)
-    \target%94:Uniform -> effect.bind (run (kill target%94:Uniform) ignoreExit)
+  effect.bind (launch
+    { onUncaught: \error%156:Heap -> report%93:Heap (string.append "uncaught " error%156:Heap) }
+    throwingCanceler)
+    \target%94:Uniform -> effect.bind (run (\$environment%155:Heap -> killStep target%94:Uniform)
+      ignoreExit)
       \ignored%95:Uniform -> effect.pure unit
 
 @export liftEffectDefect = \report%96:Heap ->
@@ -304,7 +313,7 @@ resumeAfterCallback = uncurried \report%132:Heap, label%134:Heap, callback%129:H
 @export callbackDefects = \report%141:Heap ->
   effect.bind (uncurried.call resumeAfterCallback(report%141:Heap,
     "construct",
-    (\$exit%142:Heap@(_) -> unsafeThrow "construct")))
+    (\$exit%142:Heap@(_) -> uncurried.call throwException (error "construct")())))
     \$unit%143:Uniform -> uncurried.call resumeAfterCallback(report%141:Heap,
       "execute",
       (\$exit%144:Heap@(_) -> boom "execute"))

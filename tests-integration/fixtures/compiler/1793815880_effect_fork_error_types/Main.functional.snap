@@ -18,10 +18,10 @@ delay = \milliseconds%1:Unboxed(Int) ->
 
 describe = \section137%5:Heap ->
   case section137%5:Heap of
-    Left error%127:Heap ->
-      string.append "failed " error%127:Heap
-    Right value%128:Unboxed(Int) ->
-      string.append "succeeded " (showIntImpl value%128:Unboxed(Int))
+    Left error%130:Heap ->
+      string.append "failed " error%130:Heap
+    Right value%131:Unboxed(Int) ->
+      string.append "succeeded " (showIntImpl value%131:Unboxed(Int))
 
 describeExit = \section179%8:Heap ->
   case section179%8:Heap of
@@ -82,12 +82,14 @@ innerCanceler = async
                     environment%122:Heap) (\$unit%87:Uniform ->
                     Run (uncurried \ ->
                       let
-                        effArgument%115:Uniform = kill mapped%81:Uniform
+                        effArgument%115:Uniform = \$environment%128:Heap ->
+                          killStep mapped%81:Uniform
                       in uncurried.call effect.pure (Bind (effArgument%115:Uniform
                         environment%122:Heap) (\$unit%88:Uniform ->
                         Run (uncurried \ ->
                           let
-                            effArgument%113:Uniform = kill cancelled%86:Uniform
+                            effArgument%113:Uniform = \$environment%127:Heap ->
+                              killStep cancelled%86:Uniform
                           in uncurried.call effect.pure (Bind (effArgument%113:Uniform
                             environment%122:Heap) (\$unit%89:Uniform ->
                             Run (uncurried \ ->
@@ -156,8 +158,8 @@ innerCanceler = async
                                                                   environment%76:Heap) (\$unit%35:Uniform ->
                                                                   Run (uncurried \ ->
                                                                     let
-                                                                      effArgument%65:Uniform = kill
-                                                                        guarded%34:Uniform
+                                                                      effArgument%65:Uniform = \$environment%129:Heap ->
+                                                                        killStep guarded%34:Uniform
                                                                     in uncurried.call effect.pure (Bind (effArgument%65:Uniform
                                                                       environment%76:Heap) (\$unit%36:Uniform ->
                                                                       Run (uncurried \ ->

@@ -58,4 +58,10 @@ export const ordName = {
 };
 export const eqVoid = { eq: (left) => (right) => false };
 export const sameColour = true;
-export const sameName = true && Data_Ord.lessThan(ordName)("Alice")("Bob");
+export const sameName = (() => {
+  const $scrutinee = Data_Ord.compare(Data_Ord.ordString)("Alice")("Bob");
+  if ($scrutinee === "LT") {
+    return true;
+  }
+  return false;
+})();

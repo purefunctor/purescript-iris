@@ -3,8 +3,8 @@ source: tests-integration/src/fixtures.rs
 ---
 @export test = 42
 
-@export partial = \composeArgument%23:Uniform ->
-  integer.multiply (integer.add composeArgument%23:Uniform 8) 2
+@export partial = \composeArgument%24:Uniform ->
+  integer.multiply (integer.add composeArgument%24:Uniform 8) 2
 
 @export after = \prefix%3:Heap ->
   \showADict%4:Heap ->
@@ -16,7 +16,7 @@ source: tests-integration/src/fixtures.rs
 
 @export direct = "value=42"
 
-@export applied = after "partial=" showInt
+@export applied = \value%23:Uniform -> string.append "partial=" (showIntImpl value%23:Uniform)
 
 @export dictionaryFirst = "before=17"
 

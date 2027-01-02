@@ -6,12 +6,12 @@ export function adjust(dictionary) {
   return dictionary.adjust;
 }
 export function adjustInt(typeEqualsAIntDict) {
-  const composeInner = Type_Equality.to(typeEqualsAIntDict);
+  const composeInner = Type_Equality.proof(typeEqualsAIntDict)((a) => a);
   const $result = (composeArgument) => increment(composeInner(composeArgument));
   return { adjust: $result };
 }
 export function twice(n) {
-  return adjustIntDictAdjust(increment(n));
+  return first(second(n));
 }
 const adjustIntDict = adjustInt(Type_Equality.refl);
 const adjustIntDictAdjust = /* @__PURE__ */ adjust(adjustIntDict);

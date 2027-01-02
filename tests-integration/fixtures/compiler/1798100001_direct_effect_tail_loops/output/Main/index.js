@@ -181,7 +181,7 @@ export function branches(counter) {
         const $currentArgument0 = $argument0;
         const $currentArgument1 = $argument1;
         const $condition = $currentArgument1 === (5 | 0);
-        const $action = Effect_Exception.throw("five");
+        const $action = Effect_Exception.throwException(Effect_Exception.error("five"));
         return () => {
           if ($condition) {
             $action();
@@ -229,7 +229,7 @@ export function branches(counter) {
         const $currentArgument0$1 = $argument0$1;
         const $currentArgument1$1 = $argument1$1;
         const $condition$1 = $currentArgument1$1 === (5 | 0);
-        const $action$1 = Effect_Exception.throw("five");
+        const $action$1 = Effect_Exception.throwException(Effect_Exception.error("five"));
         if ($condition$1) {
           $action$1();
         }

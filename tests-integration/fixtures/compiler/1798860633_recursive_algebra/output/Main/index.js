@@ -1,5 +1,5 @@
 import * as $runtime from "../runtime.js";
-import * as Data_Functor from "../Data.Functor/index.js";
+import "../Data.Functor/index.js";
 export const Leaf = ($value0) => ({
   tag: "Leaf",
   _1: $value0
@@ -48,12 +48,11 @@ export const functorTreeF = /* @__PURE__ */ (() => {
 })();
 export const evaluate = /* @__PURE__ */ (() => {
   const go = (layer) => {
-    const $scrutinee = Data_Functor.map(functorTreeF)(go)(layer);
-    if ($scrutinee.tag === "Leaf") {
-      return $scrutinee._1;
+    if (layer.tag === "Leaf") {
+      return layer._1;
     }
-    if ($scrutinee.tag === "Fork") {
-      return $scrutinee._1 - $scrutinee._2 | 0;
+    if (layer.tag === "Fork") {
+      return go(layer._1) - go(layer._2) | 0;
     }
     throw $runtime.patternFailure();
   };

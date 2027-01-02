@@ -29,7 +29,7 @@ interrupt = \wait%14:Heap another%16:Unboxed(Boolean) report%4:Heap ->
                       Run (uncurried \ ->
                         let
                           effArgument%9:Uniform = applySecond applyEffect (report%4:Heap "throw")
-                            (throw "boom")
+                            (throwException (error "boom"))
                         in uncurried.call effect.bind effArgument%9:Uniform
                           \value%51:Uniform -> effect.pure (Pure value%51:Uniform)())))()))
             in uncurried.call effect.pure (Bind (effArgument%46:Uniform
@@ -43,7 +43,7 @@ interrupt = \wait%14:Heap another%16:Unboxed(Boolean) report%4:Heap ->
                     let
                       effArgument%24:Uniform = map
                         functorEff
-                        (\$b%57:Uniform -> unit)
+                        (\$b%58:Uniform -> unit)
                         (fork
                           (let
                             effArgument%22:Uniform = await child%13:Uniform
@@ -72,7 +72,8 @@ interrupt = \wait%14:Heap another%16:Unboxed(Boolean) report%4:Heap ->
                               environment%48:Heap) (\$unit%28:Uniform ->
                               Run (uncurried \ ->
                                 let
-                                  effArgument%37:Uniform = kill waiter%15:Uniform
+                                  effArgument%37:Uniform = \$environment%57:Heap ->
+                                    killStep waiter%15:Uniform
                                 in uncurried.call effect.pure (Bind (effArgument%37:Uniform
                                   environment%48:Heap) (\$unit%29:Uniform ->
                                   Run (uncurried \ ->

@@ -14,7 +14,7 @@ function Main.main$init() -> Uniform initializer
     v0: Heap = constant 0
     v1: Uniform = convert v0
     v2: Heap = construct 0 [v1]
-    v3: Int = 3000
+    v3: Int = 2993
     v4: Heap = constant 1
     v5: Uniform = call Main.go(v2, v3, v4)
     v6: Int = convert v5
@@ -114,4 +114,4 @@ function Main.step(v0: Heap, v1: Int, v2: Heap) -> Uniform
 1
 
 -- statistics
-allocations=3003 reuses=0 peak_bytes=48 immortal_bytes=48 live_bytes=0 live_objects=0
+allocations=2996 reuses=0 peak_bytes=48 immortal_bytes=48 live_bytes=0 live_objects=0

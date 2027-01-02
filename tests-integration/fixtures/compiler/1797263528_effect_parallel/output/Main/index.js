@@ -2,7 +2,7 @@ import * as $runtime from "../runtime.js";
 import * as Control_Apply from "../Control.Apply/index.js";
 import * as Control_Bind from "../Control.Bind/index.js";
 import * as Control_Parallel_Class from "../Control.Parallel.Class/index.js";
-import * as Data_Functor from "../Data.Functor/index.js";
+import "../Data.Functor/index.js";
 import * as Data_Unit from "../Data.Unit/index.js";
 import * as Effect from "../Effect/index.js";
 import * as Effect_Exception from "../Effect.Exception/index.js";
@@ -11,15 +11,29 @@ import * as Iris_Effect_Fiber from "../Iris.Effect.Fiber/index.js";
 export function concurrent(left) {
   return (right) => {
     return (use) => {
-      const effArgument = Control_Apply.apply(Iris_Effect_Eff.applyParEff)(Data_Functor.map(Iris_Effect_Eff.functorParEff)(($unit) => ($unit$1) => Data_Unit.unit)(left))(right);
-      return (environment) => {
+      const effArgument = Control_Apply.apply(Iris_Effect_Eff.applyParEff)((environment) => {
         return {
           tag: "Run",
           _1: () => {
             return {
               tag: "Bind",
-              _1: effArgument(environment),
-              _2: ($unit$2) => use(environment)
+              _1: left(environment),
+              _2: (mappedValue) => ({
+                tag: "Pure",
+                _1: ($unit) => Data_Unit.unit
+              })
+            };
+          }
+        };
+      })(right);
+      return (environment$1) => {
+        return {
+          tag: "Run",
+          _1: () => {
+            return {
+              tag: "Bind",
+              _1: effArgument(environment$1),
+              _2: ($unit$1) => use(environment$1)
             };
           }
         };
@@ -79,7 +93,7 @@ function mark(report, label) {
   };
 }
 function die(defect) {
-  const effArgument = Effect_Exception.throw(defect);
+  const effArgument = Effect_Exception.throwException(Effect_Exception.error(defect));
   return (environment) => {
     return {
       tag: "Run",

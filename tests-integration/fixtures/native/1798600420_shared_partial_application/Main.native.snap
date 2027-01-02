@@ -34,51 +34,80 @@ function Main.lambda$closure(v0: Heap) -> Uniform closure/0
     v1: Uniform = capture v0.0
     v2: Heap = convert v1
     dup v2
-    v3: Uniform = call Main.applyTwice(v2) unwind [v0]
+    v3: Uniform = call Main.mapList(v2) unwind [v0]
     v4: Heap = convert v3
-    v31: Int = call Main.sumList(v4) unwind [v0, v4]
-    drop v4
-    v5: Uniform = convert v31
-    v6: Int = convert v5
-    v7: Heap = foreign Data_Show__showIntImpl(v6) unwind [v0]
-    v8: Uniform = foreign Effect_Console__log(v7) unwind [v0, v7]
-    drop v7
-    drop v8
-    v32: Int = call Main.sumList(v2) unwind [v0]
-    v9: Uniform = convert v32
-    v10: Int = convert v9
-    v11: Heap = foreign Data_Show__showIntImpl(v10) unwind [v0]
-    v12: Heap = constant 1
-    v13: Uniform = convert v12
-    v14: Heap = constant 0
+    v5: Uniform = call Main.mapList(v4) unwind [v0]
+    v6: Heap = convert v5
+    v33: Int = call Main.sumList(v6) unwind [v0, v6]
+    drop v6
+    v7: Uniform = convert v33
+    v8: Int = convert v7
+    v9: Heap = foreign Data_Show__showIntImpl(v8) unwind [v0]
+    v10: Uniform = foreign Effect_Console__log(v9) unwind [v0, v9]
+    drop v9
+    drop v10
+    v34: Int = call Main.sumList(v2) unwind [v0]
+    v11: Uniform = convert v34
+    v12: Int = convert v11
+    v13: Heap = foreign Data_Show__showIntImpl(v12) unwind [v0]
+    v14: Heap = constant 1
     v15: Uniform = convert v14
-    v16: Heap = construct 1 [v13, v15]
-    v17: Uniform = convert v11
-    v18: Uniform = convert v10
-    v19: Heap = closure Main.scale$closure/1 [v17, v18]
-    v20: Uniform = convert v19
-    v21: Uniform = convert v16
-    dup v20
-    v22: Heap = construct 1 [v20, v21]
-    v23: Uniform = convert v19
-    v24: Uniform = convert v22
-    v25: Heap = construct 1 [v23, v24]
-    v26: Int = 5
-    v33: Int = call Main.applyEach(v25, v26) unwind [v0, v25]
-    drop v25
-    v27: Uniform = convert v33
-    v28: Int = convert v27
-    v29: Heap = foreign Data_Show__showIntImpl(v28) unwind [v0]
-    v30: Uniform = foreign Effect_Console__log(v29) unwind [v0, v29]
-    drop v29
+    v16: Heap = constant 0
+    v17: Uniform = convert v16
+    v18: Heap = construct 1 [v15, v17]
+    v19: Uniform = convert v13
+    v20: Uniform = convert v12
+    v21: Heap = closure Main.scale$closure/1 [v19, v20]
+    v22: Uniform = convert v21
+    v23: Uniform = convert v18
+    dup v22
+    v24: Heap = construct 1 [v22, v23]
+    v25: Uniform = convert v21
+    v26: Uniform = convert v24
+    v27: Heap = construct 1 [v25, v26]
+    v28: Int = 5
+    v35: Int = call Main.applyEach(v27, v28) unwind [v0, v27]
+    drop v27
+    v29: Uniform = convert v35
+    v30: Int = convert v29
+    v31: Heap = foreign Data_Show__showIntImpl(v30) unwind [v0]
+    v32: Uniform = foreign Effect_Console__log(v31) unwind [v0, v31]
+    drop v31
     drop v0
-    return v30
+    return v32
 
-function Main.applyTwice(v0: Heap) -> Uniform
+function Main.mapList(v0: Heap) -> Uniform
   b0():
-    v1: Uniform = call Main.mapList(v0)
-    v2: Heap = convert v1
-    tail call Main.mapList(v2)
+    v1: Int = tag v0
+    v2: Int = 0
+    v3: Boolean = integer.equal v1, v2
+    branch v3 b2 b1
+  b1():
+    v6: Int = tag v0
+    v7: Int = 1
+    v8: Boolean = integer.equal v6, v7
+    branch v8 b4 b3
+  b2():
+    drop v0
+    v4: Heap = constant 0
+    v5: Uniform = convert v4
+    return v5
+  b3():
+    drop v0
+    fail "pattern match failure"
+  b4():
+    v9: Uniform = field v0.0
+    v10: Uniform = field v0.1
+    unpack v0/2 keep [0, 1] reuse v18
+    v11: Heap = convert v10
+    v12: Int = convert v9
+    drop v9
+    v17: Int = call Main.scaler(v12) unwind [v11, token v18]
+    v13: Uniform = convert v17
+    v14: Uniform = call Main.mapList(v11) unwind [token v18]
+    v15: Heap = construct 1 [v13, v14] reusing v18
+    v16: Uniform = convert v15
+    return v16
 
 function Main.sumList(v0: &Heap) -> Int
   b0():
@@ -159,39 +188,6 @@ function Main.applyEach(v0: &Heap, v1: Int) -> Int
     v15: Int = convert v14
     drop v14
     tail call Main.applyEach(v12, v15)
-
-function Main.mapList(v0: Heap) -> Uniform
-  b0():
-    v1: Int = tag v0
-    v2: Int = 0
-    v3: Boolean = integer.equal v1, v2
-    branch v3 b2 b1
-  b1():
-    v6: Int = tag v0
-    v7: Int = 1
-    v8: Boolean = integer.equal v6, v7
-    branch v8 b4 b3
-  b2():
-    drop v0
-    v4: Heap = constant 0
-    v5: Uniform = convert v4
-    return v5
-  b3():
-    drop v0
-    fail "pattern match failure"
-  b4():
-    v9: Uniform = field v0.0
-    v10: Uniform = field v0.1
-    unpack v0/2 keep [0, 1] reuse v18
-    v11: Heap = convert v10
-    v12: Int = convert v9
-    drop v9
-    v17: Int = call Main.scaler(v12) unwind [v11, token v18]
-    v13: Uniform = convert v17
-    v14: Uniform = call Main.mapList(v11) unwind [token v18]
-    v15: Heap = construct 1 [v13, v14] reusing v18
-    v16: Uniform = convert v15
-    return v16
 
 function Main.scaler(v0: Int) -> Int
   b0():

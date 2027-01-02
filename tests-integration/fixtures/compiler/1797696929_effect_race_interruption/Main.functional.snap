@@ -30,7 +30,7 @@ observe = \action%0:Heap report%2:Heap ->
                       Run (uncurried \ ->
                         let
                           effArgument%10:Uniform = applySecond applyEffect (report%6:Heap "cleanup")
-                            (throw "startup")
+                            (throwException (error "startup"))
                         in uncurried.call effect.pure (race
                           (finally
                             (\environment%11:Heap ->
@@ -38,7 +38,7 @@ observe = \action%0:Heap report%2:Heap ->
                                 uncurried.call effect.bind effArgument%10:Uniform
                                   \value%42:Uniform -> effect.pure (Pure value%42:Uniform)()))
                             (sleep 60000))
-                          (kill self%8:Uniform)
+                          (\$environment%44:Heap -> killStep self%8:Uniform)
                           environment%13:Heap)())))()))
             in uncurried.call effect.pure (Bind (effArgument%18:Uniform
               environment%20:Heap) (\racer%14:Uniform ->
@@ -58,7 +58,7 @@ observe = \action%0:Heap report%2:Heap ->
           let
             effArgument%37:Uniform = await gate%21:Uniform
           in let
-            effArgument%35:Uniform = throw "winner"
+            effArgument%35:Uniform = throwException (error "winner")
           in let
             effArgument%33:Uniform = fork
               (race
@@ -85,7 +85,7 @@ observe = \action%0:Heap report%2:Heap ->
                     environment%41:Heap) (\$unit%25:Uniform ->
                     Run (uncurried \ ->
                       let
-                        effArgument%27:Uniform = kill racer%23:Uniform
+                        effArgument%27:Uniform = \$environment%43:Heap -> killStep racer%23:Uniform
                       in uncurried.call effect.pure (Bind (effArgument%27:Uniform
                         environment%41:Heap) (\$unit%26:Uniform ->
                         join racer%23:Uniform environment%41:Heap))())))())))())))())))()))

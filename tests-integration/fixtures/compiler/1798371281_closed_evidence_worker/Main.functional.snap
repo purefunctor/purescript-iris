@@ -3,20 +3,28 @@ source: tests-integration/src/fixtures.rs
 ---
 @export direct = \a%0:Unboxed(Int) b%1:Unboxed(Int) -> [a%0:Unboxed(Int), b%1:Unboxed(Int)]
 
-@export partial = \a%2:Unboxed(Int) -> $closed_Library_worker_0 a%2:Unboxed(Int)
+@export partial = \a%2:Unboxed(Int) -> \y%29:Uniform -> [a%2:Unboxed(Int), y%29:Uniform]
 
-@export escaped = pair markTypeInt
+@export escaped = \x%27:Uniform y%28:Uniform -> [x%27:Uniform, y%28:Uniform]
 
-wrap = uncurried \f%3:Heap, n%4:Unboxed(Int), r%5:Heap ->
-  { n: f%3:Heap n%4:Unboxed(Int), r: r%5:Heap }
+wrap = \lacksRDict%6:Heap lacksRDict%7:Heap ->
+  \f%3:Heap n%4:Unboxed(Int) r%5:Heap -> { n: f%3:Heap n%4:Unboxed(Int), r: r%5:Heap }
 
 @export records = \f%8:Heap ->
-  [uncurried.call wrap(f%8:Heap, (f%8:Heap 2), { z: f%8:Heap 7 }),
-    uncurried.call wrap(f%8:Heap, (f%8:Heap 3), { z: f%8:Heap 8 })]
+  [let
+      n%25:Unboxed(Int) = f%8:Heap 2
+    in let
+      z%26:Uniform = f%8:Heap 7
+    in { n: f%8:Heap n%25:Unboxed(Int), r: { z: z%26:Uniform } },
+    let
+      n%23:Unboxed(Int) = f%8:Heap 3
+    in let
+      z%24:Uniform = f%8:Heap 8
+    in { n: f%8:Heap n%23:Unboxed(Int), r: { z: z%24:Uniform } }]
 
 keep = \lacksRDict%11:Heap -> \n%9:Unboxed(Int) r%10:Heap -> { n: n%9:Unboxed(Int), r: r%10:Heap }
 
-@export capture = \n%12:Unboxed(Int) -> keep <trivial evidence> n%12:Unboxed(Int)
+@export capture = \n%12:Unboxed(Int) -> \r%22:Heap -> { n: n%12:Unboxed(Int), r: r%22:Heap }
 
 recursive[7] loop = \lacksRDict%16:Heap ->
   \$boolean%13:Unboxed(Boolean) $record%14:Heap ->

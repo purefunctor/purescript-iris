@@ -6,13 +6,13 @@ source: tests-integration/src/fixtures.rs
 @export merge = \unionR1R2R3Dict%2:Heap nubR3R4Dict%3:Heap ->
   \$record%0:Heap@(_) $record%1:Heap@(_) -> unsafeCoerce {  }
 
-@export a = \nubRowR4Dict%4:Heap -> \$record%22:Heap -> unsafeCoerce {  }
+@export a = \nubRowR4Dict%4:Heap -> \$record%23:Heap -> unsafeCoerce {  }
 
 @export b = unsafeCoerce {  }
 
 @export fromUnion = \unionR1R2R3Dict%6:Heap -> \$record%5:Heap@(_) -> unsafeCoerce 0
 
-@export test = \unionR1R2R3Dict%7:Heap -> fromUnion unionR1R2R3Dict%7:Heap
+@export test = \unionR1R2R3Dict%7:Heap -> \$record%22:Heap -> unsafeCoerce 0
 
 @export chainedUnion = \unionR1R2R3Dict%9:Heap unionR3R4R5Dict%10:Heap ->
   \$record%8:Heap@(_) -> unsafeCoerce {  }
@@ -26,5 +26,3 @@ source: tests-integration/src/fixtures.rs
   \$record%21:Heap -> unsafeCoerce {  }
 
 @export testMulti2 = \nubRowR4Dict%20:Heap unionR4RowR6Dict%19:Heap -> unsafeCoerce {  }
-
-@export $closed_Main_fromUnion_0 = fromUnion <trivial evidence>

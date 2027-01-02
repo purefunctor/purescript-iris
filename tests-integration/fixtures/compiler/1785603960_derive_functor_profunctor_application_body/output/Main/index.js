@@ -31,7 +31,16 @@ export const functorDoubleInput = /* @__PURE__ */ (() => {
       if (value.tag === "DoubleInput") {
         return {
           tag: "DoubleInput",
-          _1: profunctorFunctionDictDimap((element) => profunctorFunctionDictDimap((element$1) => $function(element$1))((unchanged) => unchanged)(element))((unchanged$1) => unchanged$1)(value._1)
+          _1: profunctorFunctionDictDimap((element) => {
+            if (element.tag === "Function") {
+              const { _1: field0 } = element;
+              return {
+                tag: "Function",
+                _1: (argument) => field0($function(argument))
+              };
+            }
+            throw $runtime.patternFailure();
+          })((unchanged) => unchanged)(value._1)
         };
       }
       throw $runtime.patternFailure();

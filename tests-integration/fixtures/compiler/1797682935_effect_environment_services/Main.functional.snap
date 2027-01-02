@@ -24,10 +24,10 @@ lookup = \hasPoolServicesDict%7:Heap ->
           environment%13:Heap) (string.append "#" (showIntImpl bookId%10:Unboxed(Int)))))())
 
 live = \hasBundlePoolMetricsServicesDict%18:Heap ->
-  \environment%59:Heap ->
+  \environment%60:Heap ->
     Run (uncurried \ ->
-      uncurried.call effect.pure (Bind (Pure environment%59:Heap) (\mappedValue%60:Uniform ->
-        Pure mappedValue%60:Uniform))())
+      uncurried.call effect.pure (Bind (Pure environment%60:Heap) (\mappedValue%61:Uniform ->
+        Pure mappedValue%61:Uniform))())
 
 title = \hasCatalogueServicesDict%19:Heap ->
   \bookId%23:Unboxed(Int) ->
@@ -48,15 +48,15 @@ title = \hasCatalogueServicesDict%19:Heap ->
     \lookups%26:Uniform -> let
       program%27:Heap = let
         effArgument%34:Uniform = let
-          environment%56:Heap = insertKey
+          environment%57:Heap = insertKey
             "Main.Metrics"
             lookups%26:Uniform
             (insertKey "Main.Unrelated" 0 none)
-        in insertKey "Main.Pool" "primary" environment%56:Heap
-        effArgument%35:Uniform = \environment%54:Heap ->
+        in insertKey "Main.Pool" "primary" environment%57:Heap
+        effArgument%35:Uniform = \environment%55:Heap ->
           Run (uncurried \ ->
-            uncurried.call effect.pure (Bind (Pure environment%54:Heap) (\mappedValue%55:Uniform ->
-              Pure mappedValue%55:Uniform))())
+            uncurried.call effect.pure (Bind (Pure environment%55:Heap) (\mappedValue%56:Uniform ->
+              Pure mappedValue%56:Uniform))())
       in \environment%50:Heap ->
         Run (uncurried \ ->
           uncurried.call effect.pure (Bind (effArgument%35:Uniform
@@ -89,6 +89,6 @@ title = \hasCatalogueServicesDict%19:Heap ->
     in effect.bind (run program%27:Heap
       (\$exit%28:Heap@(_) ->
         effect.bind (reference.read lookups%26:Uniform)
-          \count%29:Unboxed(Int) -> report%30:Heap
-            (string.append "lookups " (showIntImpl count%29:Unboxed(Int)))))
+          \count%54:Unboxed(Int) -> report%30:Heap
+            (string.append "lookups " (showIntImpl count%54:Unboxed(Int)))))
       \ignored%31:Uniform -> effect.pure unit

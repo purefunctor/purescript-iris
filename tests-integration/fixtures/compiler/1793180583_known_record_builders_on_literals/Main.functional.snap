@@ -14,10 +14,10 @@ source: tests-integration/src/fixtures.rs
 
 @export discarded = \f%5:Heap ->
   let
-    x%10:Uniform = f%5:Heap 1
+    x%13:Uniform = f%5:Heap 1
   in { y: 5 }
 
 @export ordered = \f%6:Heap ->
   let
-    y%8:Uniform = f%6:Heap 1
-  in { x: f%6:Heap 2, y: y%8:Uniform }
+    y%11:Uniform = f%6:Heap 1
+  in { x: f%6:Heap 2, y: y%11:Uniform }
