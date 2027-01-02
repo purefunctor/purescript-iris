@@ -21,26 +21,28 @@ encode = \payloadADict%1:Heap ->
     composeOuter%9:Heap = Packet (label%7:Heap 1)
   in \composeArgument%10:Uniform -> composeOuter%9:Heap (values%8:Heap composeArgument%10:Uniform)
 
-@export reversed = \read%12:Heap ->
-  let
-    n%22:Unboxed(Int) = read%12:Heap 2
-  in Packet "pair" [read%12:Heap 1, n%22:Unboxed(Int)]
+@export ordered = \read%12:Heap -> Packet "pair" [read%12:Heap 2, read%12:Heap 1]
 
-@export shared = \read%14:Heap ->
+@export reversed = \read%14:Heap ->
   let
-    n%21:Unboxed(Int) = read%14:Heap 2
-  in Packet "pair" [n%21:Unboxed(Int), n%21:Unboxed(Int)]
+    n%24:Unboxed(Int) = read%14:Heap 2
+  in Packet "pair" [read%14:Heap 1, n%24:Unboxed(Int)]
+
+@export shared = \read%16:Heap ->
+  let
+    n%23:Unboxed(Int) = read%16:Heap 2
+  in Packet "pair" [n%23:Unboxed(Int), n%23:Unboxed(Int)]
 
 constructor Chain/2
 
-@export loop = \n%16:Unboxed(Int) ->
+@export loop = \n%18:Unboxed(Int) ->
   let
-    rec next%15:Heap = let
-      composeOuter%18:Heap = Chain next%15:Heap
-    in \composeArgument%20:Uniform ->
-      composeOuter%18:Heap (categoryFunctionDictIdentity composeArgument%20:Uniform)
-  in case next%15:Heap n%16:Unboxed(Int) of
-    Chain _ value%17:Unboxed(Int) ->
-      value%17:Unboxed(Int)
+    rec next%17:Heap = let
+      composeOuter%20:Heap = Chain next%17:Heap
+    in \composeArgument%22:Uniform ->
+      composeOuter%20:Heap (categoryFunctionDictIdentity composeArgument%22:Uniform)
+  in case next%17:Heap n%18:Unboxed(Int) of
+    Chain _ value%19:Unboxed(Int) ->
+      value%19:Unboxed(Int)
 
 categoryFunctionDictIdentity = identity categoryFn

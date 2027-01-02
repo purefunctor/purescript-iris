@@ -42,6 +42,13 @@ export function delayed(label) {
     return (composeArgument) => composeOuter(values(composeArgument));
   };
 }
+export function ordered(read) {
+  return {
+    tag: "Packet",
+    _1: "pair",
+    _2: [read(2 | 0), read(1 | 0)]
+  };
+}
 export function reversed(read) {
   const n = read(2 | 0);
   return {
