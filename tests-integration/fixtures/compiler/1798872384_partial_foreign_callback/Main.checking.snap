@@ -1,0 +1,14 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Terms
+select ::
+  Data.Function.Uncurried.Fn4
+    Prim.Boolean
+    (Prim.Int -> Prim.Boolean)
+    Prim.String
+    Prim.Int
+    (Prim.Int -> Prim.Boolean)
+partial :: Prim.String -> Prim.Int -> Prim.Int -> Prim.Boolean
+
+Types

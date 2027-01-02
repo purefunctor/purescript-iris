@@ -1,0 +1,12 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+foreign import select :: Data.Function.Uncurried.Fn4
+  Prim.Boolean
+  (Prim.Int -> Prim.Boolean)
+  Prim.String
+  Prim.Int
+  (Prim.Int -> Prim.Boolean)
+
+partial :: Prim.String -> Prim.Int -> Prim.Int -> Prim.Boolean
+partial = runFn4 select false \_ -> true
