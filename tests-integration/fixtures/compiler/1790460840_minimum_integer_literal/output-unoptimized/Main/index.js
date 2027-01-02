@@ -16,3 +16,5 @@ export const test8 = /* @__PURE__ */ (() => {
   };
   return /* @__PURE__ */ negate(42 | 0);
 })();
+export const viaLet = -2147483648 | 0;
+export const viaWhere = -2147483648 | 0;

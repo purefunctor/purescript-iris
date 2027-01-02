@@ -25,12 +25,12 @@ use checking::evidence::{EvidenceBinderId, InstanceCandidateOrigin};
 use checking::tree as checking_tree;
 use files::FileId;
 use foreign_types::ForeignBinding;
-use functional::optimize::{inline_simple_bindings, reachable_expressions};
+use functional::optimize::{ExpressionReachability, inline_simple_bindings};
 use functional::tree::{
     Declaration, Expression, ExpressionId, ExpressionKind, Field, FieldIdentity, GeneratedGlobalId,
-    Global, GlobalId, IndirectModuleExports, InstanceIdentity, LocalId, Module, ModuleDependency,
-    ModuleSurface, Origin, Parameter, Pattern, PatternId, PatternKind, RecursiveGroupId,
-    Representation, Storage, SuperclassIdentity,
+    Global, GlobalId, IndirectModuleExports, InstanceIdentity, Literal, LocalId, Module,
+    ModuleDependency, ModuleSurface, Origin, Parameter, Pattern, PatternId, PatternKind,
+    RecursiveGroupId, Representation, Storage, SuperclassIdentity,
 };
 use indexing::{
     ImportId, ImportKind, IndexedTermItemKind, IndexedTypeItemKind, OrderedTermItemId, TermItemId,
@@ -262,15 +262,30 @@ where
 
     validate_runtime_exports(&context, &declarations, &surface)?;
 
-    let roots = inline::value_roots(&declarations);
-    let reachable = reachable_expressions(&context.storage, roots);
-    for id in reachable.iter() {
-        if let ExpressionKind::Global { global } | ExpressionKind::Constructor { global } =
-            &context.storage[id].kind
-            && inline::imported(global.id, context.file_id).is_some()
-        {
-            context.runtime_references.insert(global.id);
+    let mut reachability = ExpressionReachability::default();
+    let mut signed_literals = Vec::new();
+    for root in inline::value_roots(&declarations) {
+        let mut needs_sign = false;
+        reachability.visit(&context.storage, [root], |kind| match kind {
+            ExpressionKind::Global { global } | ExpressionKind::Constructor { global }
+                if inline::imported(global.id, context.file_id).is_some() =>
+            {
+                context.runtime_references.insert(global.id);
+            }
+            ExpressionKind::Literal { literal: Literal::Integer(value) } => {
+                needs_sign |= *value == -i64::from(i32::MIN);
+            }
+            _ => {}
+        });
+        if needs_sign {
+            signed_literals.push(root);
         }
+    }
+
+    if !signed_literals.is_empty() {
+        let recursive =
+            context.recursive_groups.keys().map(|&id| GlobalId::Term(context.file_id, id));
+        inline_simple_bindings(&mut context.storage, signed_literals, &recursive.collect());
     }
 
     context.hoist_closed_evidence(&mut declarations)?;

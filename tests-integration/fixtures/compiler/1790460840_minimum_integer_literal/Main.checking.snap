@@ -10,5 +10,7 @@ test5 :: Prim.Int
 test6 :: Prim.Int
 test7 :: Prim.Int
 test8 :: Prim.Int
+viaLet :: Prim.Int
+viaWhere :: Prim.Int
 
 Types

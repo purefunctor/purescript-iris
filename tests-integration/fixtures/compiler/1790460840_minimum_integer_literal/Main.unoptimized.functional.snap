@@ -23,3 +23,7 @@ source: tests-integration/src/fixtures.rs
 @export test8 = let
   negate%1:Heap = \value%2:Unboxed(Int) -> value%2:Unboxed(Int)
 in negate%1:Heap 42
+
+@export viaLet = -2147483648
+
+@export viaWhere = -2147483648

@@ -30,3 +30,17 @@ test8 =
     negate = \value -> value
   in
     negate 42
+
+viaLet :: Prim.Int
+viaLet =
+  let
+    magnitude :: Prim.Int
+    magnitude = 2147483648
+  in
+    negate {ringInt} magnitude
+
+viaWhere :: Prim.Int
+viaWhere = negate {ringInt} magnitude
+  where
+  magnitude :: Prim.Int
+  magnitude = 2147483648
