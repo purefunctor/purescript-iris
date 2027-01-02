@@ -1,0 +1,15 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+update :: forall h.
+  (Prim.Int -> Prim.String) ->
+  (Prim.Int -> Prim.Int) ->
+  (Prim.Int -> Foreign.Object.ST.STObject h Prim.Int) ->
+  Control.Monad.ST.Internal.ST h (Foreign.Object.ST.STObject h Prim.Int)
+update = \key -> \value -> \object ->
+  bind {bindST} (poke (key 1) (value 2) (object 3)) \target -> delete (key 4) target
+
+chain :: (Prim.Int -> Prim.Int) -> Foreign.Object.Object Prim.Int
+chain = \f ->
+  runST
+    (bind {bindST} (bind {bindST} (bind {bindST} new (poke "a" (f 2))) (poke "b" 1)) (delete "a"))

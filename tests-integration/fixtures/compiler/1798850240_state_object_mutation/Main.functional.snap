@@ -1,0 +1,9 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+@export update = \key%0:Heap value%1:Heap object%2:Heap ->
+  effect.bind (poke (key%0:Heap 1) (value%1:Heap 2) (object%2:Heap 3))
+    \target%3:Uniform -> delete (key%0:Heap 4) target%3:Uniform
+
+@export chain = \f%4:Heap ->
+  runST (bind_ (bind_ (bind_ new (poke "a" (f%4:Heap 2))) (poke "b" 1)) (delete "a"))
