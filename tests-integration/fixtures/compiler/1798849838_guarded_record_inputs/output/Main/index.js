@@ -204,8 +204,7 @@ export function computedGuard(n) {
       {
         const record = $scrutinee;
         if (true) {
-          const run = row.run;
-          return run(record.n);
+          return row.run(record.n);
         }
       }
       return 1e3 | 0;
@@ -235,9 +234,9 @@ export function nestedArgument(n) {
   };
 }
 export function computedTest(row) {
-  const run = row.run;
-  return run(7 | 0);
+  return row.run(7 | 0);
 }
 export function combinedTest(row) {
-  return row.run(7 | 0);
+  const run = row.run;
+  return run(7 | 0);
 }
