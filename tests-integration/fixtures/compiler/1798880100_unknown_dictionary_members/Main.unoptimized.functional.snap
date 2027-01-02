@@ -1,0 +1,20 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+@export showBoth = \showADict%0:Heap ->
+  \x%1:Uniform y%2:Uniform ->
+    string.append (show showADict%0:Heap x%1:Uniform) (show showADict%0:Heap y%2:Uniform)
+
+@export same = \eqADict%3:Heap -> eq eqADict%3:Heap
+
+@export highest = \boundedADict%4:Heap -> top boundedADict%4:Heap
+
+@export ordered = \ordADict%5:Heap ->
+  \x%6:Uniform y%7:Uniform -> compare ordADict%5:Heap x%6:Uniform y%7:Uniform
+
+@export smaller = \ordADict%8:Heap ->
+  \x%9:Uniform y%10:Uniform -> lessThan ordADict%8:Heap x%9:Uniform y%10:Uniform
+
+@export combine = \monoidADict%11:Heap ->
+  \x%12:Uniform ->
+    append (monoidADict%11:Heap."Semigroup0"()) x%12:Uniform (mempty monoidADict%11:Heap)

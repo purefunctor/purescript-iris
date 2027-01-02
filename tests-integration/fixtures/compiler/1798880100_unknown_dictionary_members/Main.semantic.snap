@@ -1,0 +1,21 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+showBoth :: forall a. Data.Show.Show a => a -> a -> Prim.String
+showBoth = \{showDict} -> \x -> \y ->
+  append {semigroupString} (show {showDict} x) (show {showDict} y)
+
+same :: forall a. Data.Eq.Eq a => a -> a -> Prim.Boolean
+same = \{eqDict} -> eq {eqDict}
+
+highest :: forall a. Data.Bounded.Bounded a => a
+highest = \{boundedDict} -> top {boundedDict}
+
+ordered :: forall a. Data.Ord.Ord a => a -> a -> Data.Ordering.Ordering
+ordered = \{ordDict} -> \x -> \y -> compare {ordDict} x y
+
+smaller :: forall a. Data.Ord.Ord a => a -> a -> Prim.Boolean
+smaller = \{ordDict} -> \x -> \y -> lessThan {ordDict} x y
+
+combine :: forall a. Data.Monoid.Monoid a => a -> a
+combine = \{monoidDict} -> \x -> append {monoidDict.semigroupDict} x (mempty {monoidDict})

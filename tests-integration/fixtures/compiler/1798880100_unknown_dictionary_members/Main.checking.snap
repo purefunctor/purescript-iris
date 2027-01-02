@@ -1,0 +1,12 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Terms
+showBoth :: forall a. Data.Show.Show a => a -> a -> Prim.String
+same :: forall a. Data.Eq.Eq a => a -> a -> Prim.Boolean
+highest :: forall a. Data.Bounded.Bounded a => a
+ordered :: forall a. Data.Ord.Ord a => a -> a -> Data.Ordering.Ordering
+smaller :: forall a. Data.Ord.Ord a => a -> a -> Prim.Boolean
+combine :: forall a. Data.Monoid.Monoid a => a -> a
+
+Types

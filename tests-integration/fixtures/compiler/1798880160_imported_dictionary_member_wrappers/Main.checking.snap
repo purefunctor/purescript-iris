@@ -1,0 +1,38 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Terms
+sequence ::
+  Effect.Effect Prim.Int ->
+  (Prim.Int -> Effect.Effect Data.Unit.Unit) ->
+  Effect.Effect Data.Unit.Unit
+matches :: Prim.Int -> Prim.Int -> Prim.Int -> Prim.Boolean
+flag :: Prim.Boolean -> Prim.String
+records :: { value :: Prim.Int } -> { value :: Prim.Int } -> Data.Ordering.Ordering
+ordered ::
+  Prim.Int -> Prim.Number -> Prim.String -> Prim.String -> Prim.Array Data.Ordering.Ordering
+rendered :: Prim.Array Prim.Int -> Prim.String
+unwrapped :: forall t. Data.Newtype.Newtype t Prim.Int => t -> Prim.Int
+tagged :: forall a. Library.Tagged a => a -> Prim.String
+Age :: Prim.Int -> Main.Age
+Label :: Main.Label
+concrete :: Prim.Int -> Data.Tuple.Tuple Prim.Int Prim.String
+directed ::
+  forall a.
+    Data.Show.Show a =>
+    a -> Prim.Array Prim.Int -> Data.Tuple.Tuple Prim.String (Prim.Array Prim.Int)
+
+Types
+Age :: Prim.Type
+Label :: Prim.Type
+
+Instances
+instance Library.Marker @Prim.Type Main.Label
+instance Library.Tagged Main.Label
+
+Derived
+derive Data.Newtype.Newtype Main.Age Prim.Int
+
+Roles
+Age = []
+Label = []

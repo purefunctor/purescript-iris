@@ -1,0 +1,63 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+newtype Age :: Prim.Type
+newtype Age
+  | Age :: Prim.Int -> Main.Age
+
+data Label :: Prim.Type
+data Label
+  | Label :: Main.Label
+
+sequence :: Effect.Effect Prim.Int -> (Prim.Int -> Effect.Effect Data.Unit.Unit) -> Effect.Effect Data.Unit.Unit
+sequence = \action -> \emit ->
+  step {bindEffect} action \value -> ignore {functorEffect} (emit (add {semiringInt} value 1))
+
+matches :: Prim.Int -> Prim.Int -> Prim.Int -> Prim.Boolean
+matches = \x -> \y -> \z -> conj {heytingAlgebraBoolean} (same {eqInt} x y) (same {eqInt} y z)
+
+flag :: Prim.Boolean -> Prim.String
+flag = \value ->
+  append {semigroupString} (describe {showBoolean} value)
+    (describe {showBoolean} (not {heytingAlgebraBoolean} value))
+
+records :: { value :: Prim.Int } -> { value :: Prim.Int } -> Data.Ordering.Ordering
+records = \left -> \right ->
+  order {ordRecord {trivial} {ordRecordCons {ordRecordNil} {trivial} {isSymbol("value")} {ordInt}}}
+    left
+    right
+
+ordered :: Prim.Int -> Prim.Number -> Prim.String -> Prim.String -> Prim.Array Data.Ordering.Ordering
+ordered = \x -> \y -> \s -> \t ->
+  [compared {ordInt} x x, compared {ordNumber} y 1.5, compared {ordString} s t]
+
+rendered :: Prim.Array Prim.Int -> Prim.String
+rendered = \xs ->
+  append {semigroupString} (shown {showArray {showInt}} (joined {semigroupArray} xs xs))
+    (append {semigroupString} (shownEta {showArray {showInt}} xs)
+      (shownEta {showArray {showArray {showInt}}} [xs]))
+
+unwrapped :: forall t. Data.Newtype.Newtype t Prim.Int => t -> Prim.Int
+unwrapped = \{newtypeDict} -> \t -> unEta {newtypeDict} (round {newtypeDict} t)
+
+tagged :: forall a. Library.Tagged a => a -> Prim.String
+tagged = \{taggedDict} -> \x -> tag {taggedDict} (useless {taggedDict} x)
+
+dictionary newtypeAgeInt :: Data.Newtype.Newtype Main.Age Prim.Int where
+  superclass coercibleDict = trivial
+
+dictionary markerTypeLabel :: Library.Marker @Prim.Type Main.Label
+
+dictionary taggedLabel :: Library.Tagged Main.Label where
+  superclass markerDict = markerTypeLabel
+  tag :: Main.Label -> Prim.String
+  tag = \Label -> "label"
+
+concrete :: Prim.Int -> Data.Tuple.Tuple Prim.Int Prim.String
+concrete = \n -> Tuple (unwrapped {newtypeAgeInt} (Age n)) (tagged {taggedLabel} Label)
+
+directed :: forall a.
+  Data.Show.Show a => a -> Prim.Array Prim.Int -> Data.Tuple.Tuple Prim.String (Prim.Array Prim.Int)
+directed = \{showDict} -> \x -> \xs ->
+  Tuple (shownAlways {showArray {showDict}} [x])
+    (joinedAlways {semigroupArray} xs (emptyAlways {monoidArray}))

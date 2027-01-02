@@ -1,0 +1,61 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+@export sequence = \action%0:Heap emit%2:Heap ->
+  step bindEffect action%0:Heap
+    (\value%1:Unboxed(Int) ->
+      ignore functorEffect (emit%2:Heap (integer.add value%1:Unboxed(Int) 1)))
+
+@export matches = \x%3:Unboxed(Int) y%4:Unboxed(Int) z%5:Unboxed(Int) ->
+  boolean.and (same eqInt x%3:Unboxed(Int) y%4:Unboxed(Int)) (same eqInt y%4:Unboxed(Int)
+    z%5:Unboxed(Int))
+
+@export flag = \value%6:Unboxed(Boolean) ->
+  string.append (describe showBoolean value%6:Unboxed(Boolean)) (describe showBoolean
+    (boolean.not value%6:Unboxed(Boolean)))
+
+@export records = \left%7:Heap right%8:Heap ->
+  order
+    (ordRecord
+      <trivial evidence>
+      (ordRecordCons ordRecordNil <trivial evidence> (symbol "value") ordInt))
+    left%7:Heap
+    right%8:Heap
+
+@export ordered = \x%9:Unboxed(Int) y%10:Unboxed(Number) s%11:Heap t%12:Heap ->
+  [compared ordInt x%9:Unboxed(Int) x%9:Unboxed(Int),
+    compared ordNumber y%10:Unboxed(Number) 1.5,
+    compared ordString s%11:Heap t%12:Heap]
+
+@export rendered = \xs%13:Heap ->
+  string.append (shown showArrayIntDict
+    (joined semigroupArray xs%13:Heap xs%13:Heap)) (string.append (shownEta showArrayIntDict
+    xs%13:Heap) (shownEta (showArray showArrayIntDict) [xs%13:Heap]))
+
+@export unwrapped = \newtypeTIntDict%14:Heap ->
+  \t%15:Uniform -> unEta newtypeTIntDict%14:Heap (round newtypeTIntDict%14:Heap t%15:Uniform)
+
+@export tagged = \taggedADict%16:Heap ->
+  \x%17:Uniform -> tag taggedADict%16:Heap (useless taggedADict%16:Heap x%17:Uniform)
+
+@export instance newtypeAgeInt = { "Coercible0": \() -> <trivial evidence> }
+
+@export constructor Label/0
+
+@export instance markerTypeLabel = {  }
+
+@export instance taggedLabel = {
+  "Marker0": \() -> markerTypeLabel,
+  tag: \$label%18:Heap@(Label) -> "label"
+}
+
+@export concrete = \n%19:Unboxed(Int) ->
+  Tuple (unwrapped newtypeAgeInt n%19:Unboxed(Int)) (tagged taggedLabel Label)
+
+@export directed = \showADict%20:Heap ->
+  \x%21:Uniform xs%22:Heap ->
+    Tuple (shownAlways (showArray showADict%20:Heap) [x%21:Uniform]) (joinedAlways semigroupArray
+      xs%22:Heap
+      (emptyAlways monoidArray))
+
+showArrayIntDict = showArray showInt
