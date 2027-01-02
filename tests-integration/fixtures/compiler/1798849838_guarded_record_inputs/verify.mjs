@@ -1,7 +1,7 @@
 import { strictEqual } from "node:assert/strict";
 import {
   accessor, combinedTest, computed, computedGuard, computedTest, discard, erased, fallback, fields,
-  guarded, nestedArgument, otherInput, section, whole, wildcard
+  guarded, nestedArgument, otherInput, section, selected, selectedLater, twoTests, whole, wildcard
 } from "./output/Main/index.js";
 
 const handler = {
@@ -24,3 +24,6 @@ for (const test of [erased, accessor, fallback, computedGuard]) {
 strictEqual(computed(7)(() => false)(handler), 7);
 strictEqual(computedTest(handler), 7);
 strictEqual(combinedTest(handler), -7);
+strictEqual(selected(handler), 7);
+strictEqual(selectedLater(7)(false)(handler), -7);
+strictEqual(twoTests(7)(handler), -7);

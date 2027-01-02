@@ -45,10 +45,19 @@ enum InlineStage {
     Statement,
 }
 
-fn folded(stage: InlineStage) -> InlineStage {
-    match stage {
-        InlineStage::Ready(depth) => InlineStage::Ready(depth + 1),
-        InlineStage::Statement => InlineStage::Statement,
+impl InlineStage {
+    fn folded(self) -> InlineStage {
+        match self {
+            InlineStage::Ready(depth) => InlineStage::Ready(depth + 1),
+            InlineStage::Statement => InlineStage::Statement,
+        }
+    }
+
+    fn after_test(self, passes: usize) -> InlineStage {
+        match self {
+            InlineStage::Ready(depth @ 1..) => InlineStage::Ready(depth + passes),
+            _ => self,
+        }
     }
 }
 
@@ -100,7 +109,8 @@ where
                 }
             }
             ExpressionKind::IfThenElse { condition, then, .. } if tests.contains(condition) => {
-                folded(stage(*condition).max(stage(*then)))
+                let condition = stage(*condition).after_test(2);
+                condition.max(stage(*then)).folded()
             }
             ExpressionKind::Guarded { .. }
                 if let Some((test, body)) = first_guard(storage, id)
@@ -136,7 +146,7 @@ where
                         ExpressionKind::Let { .. } => stage(id).max(InlineStage::Ready(1)),
                         _ => stage(id),
                     };
-                    folded(scrutinees.iter().map(input).fold(body, InlineStage::max))
+                    scrutinees.iter().map(input).fold(body, InlineStage::max).folded()
                 } else {
                     InlineStage::Statement
                 }
@@ -286,8 +296,14 @@ where
                 }
             }
             Guard::Boolean(test) => {
-                position = match position {
-                    ReturnPosition::Inherit(_) => branch(*test),
+                position = match (position, branch(*test)) {
+                    (ReturnPosition::Inherit(_), next) => next,
+                    (
+                        ReturnPosition::BeforeFolding(_, first),
+                        ReturnPosition::BeforeFolding(_, next),
+                    ) if last_pattern.is_none() => {
+                        ReturnPosition::BeforeFolding(None, first.max(next).after_test(1))
+                    }
                     _ => ReturnPosition::Sole,
                 };
             }
@@ -678,6 +694,11 @@ fn direct_target(
             id = match storage[condition].kind {
                 ExpressionKind::Literal { literal: Literal::Boolean(false) } => else_,
                 _ if literal_true(condition) => then,
+                ExpressionKind::IfThenElse { .. }
+                    if tests.is_some_and(|tests| tests.contains(&condition)) =>
+                {
+                    then
+                }
                 _ => return None,
             };
         }

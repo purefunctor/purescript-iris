@@ -241,8 +241,7 @@ export function combinedTest(row) {
   return run(7 | 0);
 }
 export function selected(row) {
-  const run = row.run;
-  return run(7 | 0);
+  return row.run(7 | 0);
 }
 export function selectedLater(n) {
   return (active) => {
@@ -271,7 +270,8 @@ export function twoTests(n) {
     {
       if (true) {
         if (true) {
-          return row.run(7 | 0);
+          const run = row.run;
+          return run(7 | 0);
         }
       }
     }

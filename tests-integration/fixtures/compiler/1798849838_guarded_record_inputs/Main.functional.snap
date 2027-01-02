@@ -124,10 +124,7 @@ source: tests-integration/src/fixtures.rs
     run%97:Heap = row%76:Heap.run
   in run%97:Heap 7
 
-@export selected = \row%81:Heap ->
-  let
-    run%96:Heap = row%81:Heap.run
-  in run%96:Heap 7
+@export selected = \row%81:Heap -> row%81:Heap.run 7
 
 @export selectedLater = \n%83:Unboxed(Int) active%84:Unboxed(Boolean) row%82:Heap ->
   case row%82:Heap, { n: n%83:Unboxed(Int) } of
@@ -136,14 +133,17 @@ source: tests-integration/src/fixtures.rs
     _, record%85:Heap ->
       | true ->
         let
-          run%94:Heap = row%82:Heap.run
-        in run%94:Heap record%85:Heap.n
+          run%95:Heap = row%82:Heap.run
+        in run%95:Heap record%85:Heap.n
     _, _ ->
       1000
 
 @export twoTests = \n%87:Unboxed(Int) row%91:Heap ->
   case n%87:Unboxed(Int) of
     _ ->
-      | true, true -> row%91:Heap.run 7
+      | true, true ->
+        let
+          run%93:Heap = row%91:Heap.run
+        in run%93:Heap 7
     _ ->
       98
