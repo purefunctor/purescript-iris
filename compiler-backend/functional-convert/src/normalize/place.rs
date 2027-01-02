@@ -45,7 +45,10 @@ where
             return Some(body);
         }
 
-        score.structure += 4;
+        if !matches!(self.values[binding.value], Value::Write { .. }) {
+            score.structure += 4;
+        }
+
         Some(self.values.alloc(Value::Let { binding, body }))
     }
 

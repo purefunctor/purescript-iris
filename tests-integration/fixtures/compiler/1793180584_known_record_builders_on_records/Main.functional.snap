@@ -3,63 +3,54 @@ source: tests-integration/src/fixtures.rs
 ---
 @export withZ = \value%0:Unboxed(Int) point%1:Heap ->
   let
-    record%27:Heap = copyRecord point%1:Heap
-  in record%27:Heap { z := value%0:Unboxed(Int) }
+    record%37:Heap = copyRecord point%1:Heap
+  in record%37:Heap { z := value%0:Unboxed(Int) }
 
 @export shifted = \point%4:Heap ->
   let
-    record%22:Heap = copyRecord point%4:Heap
+    record%32:Heap = copyRecord point%4:Heap
   in let
-    record%24:Heap = record%22:Heap { x := integer.add record%22:Heap.x 1 }
-  in record%24:Heap { y := integer.multiply record%24:Heap.y 2 }
+    record%34:Heap = record%32:Heap { x := integer.add record%32:Heap.x 1 }
+  in record%34:Heap { y := integer.multiply record%34:Heap.y 2 }
 
 @export insertedThenModified = \point%6:Heap ->
   let
-    record%18:Heap = copyRecord point%6:Heap
+    record%28:Heap = copyRecord point%6:Heap
   in let
-    record%19:Heap = record%18:Heap { z := 5 }
-  in record%19:Heap { z := integer.add record%19:Heap.z 1 }
+    record%29:Heap = record%28:Heap { z := 5 }
+  in record%29:Heap { z := integer.add record%29:Heap.z 1 }
 
 @export mergedOnto = \point%7:Heap ->
   let
-    r2%17:Heap = copyRecord point%7:Heap
-  in uncurried.call unsafeUnionFn({ y: 20, z: 30 }, r2%17:Heap)
+    r2%27:Heap = copyRecord point%7:Heap
+  in uncurried.call unsafeUnionFn({ y: 20, z: 30 }, r2%27:Heap)
 
 @export withoutY = \point%8:Heap ->
   let
-    r2%16:Heap = copyRecord point%8:Heap
-  in unsafeDelete "y" r2%16:Heap
+    r2%26:Heap = copyRecord point%8:Heap
+  in unsafeDelete "y" r2%26:Heap
 
 @export unknownBuilder = \builder%9:Heap point%10:Heap -> builder%9:Heap (copyRecord point%10:Heap)
 
 @export adjust = \decode%11:Heap transform%12:Heap encode%13:Heap color%14:Heap ->
-  build
-    ($specialized_Control_Semigroupoid_composeFlipped_0
-      ($specialized_Record_Builder_modify_1 Proxy decode%11:Heap)
-      ($specialized_Control_Semigroupoid_composeFlipped_0
-        ($specialized_Record_Builder_modify_2 Proxy decode%11:Heap)
-        ($specialized_Control_Semigroupoid_composeFlipped_0
-          ($specialized_Record_Builder_modify_3 Proxy decode%11:Heap)
-          ($specialized_Control_Semigroupoid_composeFlipped_0
-            ($specialized_Record_Builder_modify_1 Proxy transform%12:Heap)
-            ($specialized_Control_Semigroupoid_composeFlipped_0
-              ($specialized_Record_Builder_modify_2 Proxy transform%12:Heap)
-              ($specialized_Control_Semigroupoid_composeFlipped_0
-                ($specialized_Record_Builder_modify_3 Proxy transform%12:Heap)
-                ($specialized_Control_Semigroupoid_composeFlipped_0
-                  ($specialized_Record_Builder_modify_1 Proxy encode%13:Heap)
-                  ($specialized_Control_Semigroupoid_composeFlipped_0
-                    ($specialized_Record_Builder_modify_2 Proxy encode%13:Heap)
-                    ($specialized_Record_Builder_modify_3 Proxy encode%13:Heap)))))))))
-    color%14:Heap
-
-$specialized_Control_Semigroupoid_composeFlipped_0 = composeFlipped semigroupoidBuilder
-
-$specialized_Record_Builder_modify_1 = modify <trivial evidence> <trivial evidence> ($symbol "red")
-
-$specialized_Record_Builder_modify_2 = modify <trivial evidence> <trivial evidence>
-  ($symbol "green")
-
-$specialized_Record_Builder_modify_3 = modify <trivial evidence> <trivial evidence> ($symbol "blue")
+  let
+    record%16:Heap = copyRecord color%14:Heap
+  in let
+    record%17:Heap = record%16:Heap { red := decode%11:Heap record%16:Heap.red }
+  in let
+    record%18:Heap = record%17:Heap { green := decode%11:Heap record%17:Heap.green }
+  in let
+    record%19:Heap = record%18:Heap { blue := decode%11:Heap record%18:Heap.blue }
+  in let
+    record%20:Heap = record%19:Heap { red := transform%12:Heap record%19:Heap.red }
+  in let
+    record%21:Heap = record%20:Heap { green := transform%12:Heap record%20:Heap.green }
+  in let
+    record%22:Heap = record%21:Heap { blue := transform%12:Heap record%21:Heap.blue }
+  in let
+    record%23:Heap = record%22:Heap { red := encode%13:Heap record%22:Heap.red }
+  in let
+    record%24:Heap = record%23:Heap { green := encode%13:Heap record%23:Heap.green }
+  in record%24:Heap { blue := encode%13:Heap record%24:Heap.blue }
 
 $symbol = \name%15:Heap -> { reflectSymbol: \_ -> name%15:Heap }

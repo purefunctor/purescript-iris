@@ -343,7 +343,11 @@ where
             self.candidate.progress;
         let Observations { forced, expanded_match, simplified_match, .. } = self.candidate.observed;
         let storage = &self.context.storage;
-        let limit = if self.strategy == Strategy::Worker { QUOTE_LIMIT } else { COST_LIMIT };
+        let limit = match self.strategy {
+            Strategy::Ordinary => COST_LIMIT,
+            Strategy::Worker => QUOTE_LIMIT,
+            Strategy::Builder => COST_LIMIT.max(score.structure + 1),
+        };
         let original = cost(storage, id, limit);
         let size = score.structure + score.text.saturating_sub(original.text);
 

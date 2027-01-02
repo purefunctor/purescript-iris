@@ -1,5 +1,5 @@
-import * as Control_Semigroupoid from "../Control.Semigroupoid/index.js";
-import * as Record_Builder from "../Record.Builder/index.js";
+import "../Control.Semigroupoid/index.js";
+import "../Record.Builder/index.js";
 import * as Record_Unsafe_Union from "../Record.Unsafe.Union/index.js";
 import { copyRecord as Record_Builder_copyRecord, unsafeDelete as Record_Builder_unsafeDelete } from "../Record.Builder/foreign.js";
 export function withZ(value) {
@@ -41,7 +41,17 @@ export function adjust(decode) {
   return (transform) => {
     return (encode) => {
       return (color) => {
-        return Record_Builder.build($specialized_Control_Semigroupoid_composeFlipped_0($specialized_Record_Builder_modify_1("Proxy")(decode))($specialized_Control_Semigroupoid_composeFlipped_0($specialized_Record_Builder_modify_2("Proxy")(decode))($specialized_Control_Semigroupoid_composeFlipped_0($specialized_Record_Builder_modify_3("Proxy")(decode))($specialized_Control_Semigroupoid_composeFlipped_0($specialized_Record_Builder_modify_1("Proxy")(transform))($specialized_Control_Semigroupoid_composeFlipped_0($specialized_Record_Builder_modify_2("Proxy")(transform))($specialized_Control_Semigroupoid_composeFlipped_0($specialized_Record_Builder_modify_3("Proxy")(transform))($specialized_Control_Semigroupoid_composeFlipped_0($specialized_Record_Builder_modify_1("Proxy")(encode))($specialized_Control_Semigroupoid_composeFlipped_0($specialized_Record_Builder_modify_2("Proxy")(encode))($specialized_Record_Builder_modify_3("Proxy")(encode))))))))))(color);
+        const record = Record_Builder_copyRecord(color);
+        record.red = decode(record.red);
+        record.green = decode(record.green);
+        record.blue = decode(record.blue);
+        record.red = transform(record.red);
+        record.green = transform(record.green);
+        record.blue = transform(record.blue);
+        record.red = encode(record.red);
+        record.green = encode(record.green);
+        record.blue = encode(record.blue);
+        return record;
       };
     };
   };
@@ -49,7 +59,3 @@ export function adjust(decode) {
 function $symbol(name) {
   return { reflectSymbol: ($argument) => name };
 }
-const $specialized_Control_Semigroupoid_composeFlipped_0 = /* @__PURE__ */ Control_Semigroupoid.composeFlipped(Record_Builder.semigroupoidBuilder);
-const $specialized_Record_Builder_modify_1 = /* @__PURE__ */ Record_Builder.modify({})({})(/* @__PURE__ */ $symbol("red"));
-const $specialized_Record_Builder_modify_2 = /* @__PURE__ */ Record_Builder.modify({})({})(/* @__PURE__ */ $symbol("green"));
-const $specialized_Record_Builder_modify_3 = /* @__PURE__ */ Record_Builder.modify({})({})(/* @__PURE__ */ $symbol("blue"));
