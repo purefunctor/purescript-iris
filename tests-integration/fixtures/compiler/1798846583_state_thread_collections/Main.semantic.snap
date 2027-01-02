@@ -57,3 +57,6 @@ views = \n ->
       bind {bindST} (unsafeFreeze object) \live ->
         bind {bindST} (freezeST object) \frozen ->
           bind {bindST} (poke "n" n object) \_ -> pure {applicativeST} { live, frozen })
+
+deferred :: forall h. (Prim.Int -> Prim.Array Prim.Int) -> Control.Monad.ST.Internal.ST h (Prim.Array Prim.Int)
+deferred = \read -> bind {bindST} (thaw (read 1)) \target -> freeze target

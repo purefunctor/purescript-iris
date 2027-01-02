@@ -12,5 +12,9 @@ snapshots ::
   { cloned :: Prim.Array Prim.Int, frozen :: Prim.Array Prim.Int, size :: Prim.Int }
 views ::
   Prim.Int -> { frozen :: Foreign.Object.Object Prim.Int, live :: Foreign.Object.Object Prim.Int }
+deferred ::
+  forall (h :: Control.Monad.ST.Internal.Region).
+    (Prim.Int -> Prim.Array Prim.Int) ->
+    Control.Monad.ST.Internal.ST (h :: Control.Monad.ST.Internal.Region) (Prim.Array Prim.Int)
 
 Types

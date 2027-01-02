@@ -76,3 +76,10 @@ export function views(n) {
     frozen
   };
 }
+export function deferred(read) {
+  const $array = read(1 | 0);
+  return () => {
+    const target = $array.slice();
+    return target.slice();
+  };
+}
