@@ -76,7 +76,7 @@ jobs:
         run: rm -rf target/compatibility
 
       - name: Install cargo-codspeed
-        uses: taiki-e/install-action@v2.90.19
+        uses: taiki-e/install-action@v2.91.12
         with:
           tool: cargo-binstall
 
