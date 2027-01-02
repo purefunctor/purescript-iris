@@ -18,3 +18,32 @@ values[NaN] = "n";
 strictEqual(Main.readTwice(values)(NaN), "nn");
 strictEqual(Main.readTwice(values)(1), "11");
 strictEqual(reads, 1);
+
+function callback(x) {
+  strictEqual(this, undefined);
+  return x + 1;
+}
+
+strictEqual(Main.callAt([callback])(0), 8);
+strictEqual(Main.callPair([function (x, y) {
+  strictEqual(this, undefined);
+  return x - y;
+}])(0), -4);
+
+let accessed = false;
+const handlers = {
+  get run() {
+    strictEqual(accessed, false);
+    accessed = true;
+    return callback;
+  }
+};
+strictEqual(Main.callKey(handlers)("run")(x => {
+  strictEqual(accessed, true);
+  return x;
+}), 4);
+
+const record = { key: 1 };
+const lookup = Main.lookupKey(record);
+record.key = 2;
+strictEqual(lookup("key"), 2);

@@ -26,18 +26,21 @@ export function readTwice(values) {
 }
 export function callAt(values) {
   return (i) => {
-    return values[i](7 | 0);
+    const $function = values[i];
+    return $function(7 | 0);
   };
 }
 export function callPair(values) {
   return (i) => {
-    return values[i](3 | 0, 7 | 0);
+    const $function = values[i];
+    return $function(3 | 0, 7 | 0);
   };
 }
 export function callKey(values) {
   return (key) => {
     return (argument) => {
-      return Foreign_Object_Unsafe.unsafeIndex(values)(key)(argument(3 | 0));
+      const $function = values[key];
+      return $function(argument(3 | 0));
     };
   };
 }

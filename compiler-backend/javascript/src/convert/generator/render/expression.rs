@@ -247,7 +247,9 @@ impl Generator<'_> {
         context: &mut FunctionContext,
     ) -> ModuleResult<RenderedExpression> {
         let _origin = tree.enter_origin(self.module.storage[expression].origin);
-        match &self.module.storage[expression].kind {
+        let index = self.indexed_call(expression);
+        let kind = index.as_ref().unwrap_or(&self.module.storage[expression].kind);
+        match kind {
             ExpressionKind::Eff(_) => {
                 unreachable!("invariant violated: Eff program was not lowered to steps")
             }
@@ -456,7 +458,7 @@ impl Generator<'_> {
         context: &mut FunctionContext,
     ) -> ModuleResult<(RenderedExpression, bool)> {
         let mut target = self.rendered_expression(tree, writer, function, context)?;
-        if let Some(name) = self.class_member(function) {
+        if let Some(name) = self.detached_member(function) {
             self.materialize_rendered_expression(tree, writer, &mut target, name, context);
         }
 
@@ -472,14 +474,16 @@ impl Generator<'_> {
         Ok((target, method))
     }
 
-    pub(super) fn class_member(&self, function: FunctionalExpressionId) -> Option<&str> {
-        if let ExpressionKind::Project { field, .. } = &self.module.storage[function].kind
-            && matches!(field.identity, FieldIdentity::Member(..))
-        {
-            return Some(&field.name);
+    pub fn detached_member(&self, function: FunctionalExpressionId) -> Option<&str> {
+        match &self.module.storage[function].kind {
+            ExpressionKind::Project { field, .. }
+                if matches!(field.identity, FieldIdentity::Member(..)) =>
+            {
+                Some(&field.name)
+            }
+            ExpressionKind::Index { .. } => Some("$function"),
+            _ => self.indexed_call(function).map(|_| "$function"),
         }
-
-        None
     }
 
     fn render_zip_fold<'t>(
@@ -772,7 +776,7 @@ impl Generator<'_> {
             }
             ExpressionKind::Application { function, arguments, .. }
             | ExpressionKind::UncurriedApplication { function, arguments, .. } => {
-                self.class_member(*function).is_some()
+                self.detached_member(*function).is_some()
                     || self.expression_rendering_is_eager(*function, context)
                     || arguments
                         .iter()

@@ -1,5 +1,6 @@
 //! Functional abstraction and parameter classification.
 
+use functional::optimize::call;
 use functional::tree::{
     ArrayElement as FunctionalArrayElement, DeclarationKind,
     ExpressionId as FunctionalExpressionId, ExpressionKind, GlobalId, Parameter, PatternId,
@@ -117,6 +118,23 @@ impl Generator<'_> {
         identity.then_some(fold)
     }
 
+    pub fn indexed_call(&self, expression: FunctionalExpressionId) -> Option<ExpressionKind> {
+        let storage = &self.module.storage;
+        if let ExpressionKind::UncurriedApplication { function, arguments, .. } =
+            &storage[expression].kind
+        {
+            let &[value, index] = arguments.as_ref() else { return None };
+            let name = self.foreign_term(*function, "Data.Array")?;
+            return (name == "unsafeIndexImpl").then_some(ExpressionKind::Index { value, index });
+        }
+
+        let (function, arguments, _) = call(storage, expression)?;
+        let &[value, index] = arguments.as_ref() else { return None };
+        let term = self.imported_term(function)?;
+        (term == ("Foreign.Object.Unsafe", "unsafeIndex"))
+            .then_some(ExpressionKind::Index { value, index })
+    }
+
     pub fn forwarded_call(
         &self,
         expression: FunctionalExpressionId,
@@ -151,7 +169,8 @@ impl Generator<'_> {
                         Some(LocalBinding::Direct(_))
                     ) => {}
                 ExpressionKind::Application { .. }
-                | ExpressionKind::UncurriedApplication { .. } => (),
+                | ExpressionKind::UncurriedApplication { .. }
+                    if self.indexed_call(function).is_none() => {}
                 _ => return None,
             }
         } else {
@@ -197,7 +216,9 @@ impl Generator<'_> {
         context: &mut FunctionContext,
     ) -> ModuleResult<ExpressionId> {
         let _origin = tree.enter_origin(self.module.storage[expression].origin);
-        let expression = match &self.module.storage[expression].kind {
+        let index = self.indexed_call(expression);
+        let kind = index.as_ref().unwrap_or(&self.module.storage[expression].kind);
+        let expression = match kind {
             ExpressionKind::Literal { literal } => {
                 literal_expression(tree, literal, self.module.file_id)?
             }
@@ -401,7 +422,7 @@ impl Generator<'_> {
             }
             ExpressionKind::Application { function, arguments, .. }
             | ExpressionKind::UncurriedApplication { function, arguments, .. } => {
-                self.class_member(*function).is_none()
+                self.detached_member(*function).is_none()
                     && self.expression_can_inline(*function)
                     && arguments.iter().all(|argument| self.expression_can_inline(*argument))
             }
