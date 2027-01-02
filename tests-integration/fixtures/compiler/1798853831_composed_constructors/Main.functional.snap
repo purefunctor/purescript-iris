@@ -1,0 +1,50 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+@export constructor Packet/2
+
+payload = \dictionary%0:Heap -> dictionary%0:Heap.payload
+
+@export instance payloadInt = { payload: pure applicativeArray }
+
+encode = \payloadADict%1:Heap ->
+  let
+    composeOuter%2:Heap = Packet "single"
+    composeInner%3:Heap = payload payloadADict%1:Heap
+  in \composeArgument%4:Uniform ->
+    composeOuter%2:Heap (composeInner%3:Heap composeArgument%4:Uniform)
+
+@export single = \read%5:Heap -> encode payloadInt (read%5:Heap 4)
+
+@export many = let
+  composeOuter%7:Heap = Packet "many"
+in \composeArgument%8:Uniform -> composeOuter%7:Heap composeArgument%8:Uniform
+
+@export delayed = \label%9:Heap values%10:Heap ->
+  let
+    composeOuter%11:Heap = Packet (label%9:Heap 1)
+  in \composeArgument%12:Uniform -> composeOuter%11:Heap (values%10:Heap composeArgument%12:Uniform)
+
+@export reversed = \read%14:Heap ->
+  let
+    n%24:Unboxed(Int) = read%14:Heap 2
+  in Packet "pair" [read%14:Heap 1, n%24:Unboxed(Int)]
+
+@export shared = \read%16:Heap ->
+  let
+    n%23:Unboxed(Int) = read%16:Heap 2
+  in Packet "pair" [n%23:Unboxed(Int), n%23:Unboxed(Int)]
+
+constructor Chain/2
+
+@export loop = \n%18:Unboxed(Int) ->
+  let
+    rec next%17:Heap = let
+      composeOuter%20:Heap = Chain next%17:Heap
+    in \composeArgument%22:Uniform ->
+      composeOuter%20:Heap (categoryFunctionDictIdentity composeArgument%22:Uniform)
+  in case next%17:Heap n%18:Unboxed(Int) of
+    Chain _ value%19:Unboxed(Int) ->
+      value%19:Unboxed(Int)
+
+categoryFunctionDictIdentity = identity categoryFn
