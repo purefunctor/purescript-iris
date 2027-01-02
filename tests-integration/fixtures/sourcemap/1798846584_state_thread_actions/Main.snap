@@ -11,21 +11,22 @@ source: tests-integration/src/fixtures.rs
    |                            ^ 9:1 collect n = ST.run do
  4 |   const array = [];
    |   ^ 10:3 array <- Array.new
+   |                 ^ 10:12 Array.new
  5 |   const size = array.push(n);
    |   ^ 11:3 size <- Array.push n array
    |                ^ 11:24 array
-   |                      ^ 11:3 size <- Array.push n array
+   |                      ^ 11:11 Array.push n array
    |                           ^ 11:22 n array
-   |                            ^ 11:3 size <- Array.push n array
+   |                            ^ 11:11 Array.push n array
  6 |   const $argument = n + size | 0;
    |   ^ 12:20 n + size) array
    |                         ^ 12:24 size) array
    |                                ^ 12:20 n + size) array
  7 |   array.push($argument);
    |   ^ 12:30 array
-   |         ^ 12:3 _ <- Array.push (n + size) array
+   |         ^ 12:8 Array.push (n + size) array
    |              ^ 12:20 n + size) array
-   |                       ^ 12:3 _ <- Array.push (n + size) array
+   |                       ^ 12:8 Array.push (n + size) array
  8 |   return array;
    |   ^ 13:3 Array.unsafeFreeze array
    |          ^ 13:22 array

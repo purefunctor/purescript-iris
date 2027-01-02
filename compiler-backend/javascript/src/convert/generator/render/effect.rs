@@ -40,10 +40,7 @@ pub(super) enum CapturedStatement {
 }
 
 pub(super) enum CapturedOperation {
-    ArrayNew,
-    ArrayPush { value: ExpressionId, array: ExpressionId },
-    ArrayView { array: ExpressionId },
-    ObjectNew,
+    Collection { expression: ExpressionId },
     ReferenceNew { value: ExpressionId },
     ReferenceRead { target: ExpressionId },
     ReferenceWrite { target: ExpressionId, value: ExpressionId },
@@ -53,13 +50,7 @@ pub(super) enum CapturedOperation {
 impl CapturedOperation {
     fn execute(self, tree: &mut Tree) -> ExpressionId {
         match self {
-            CapturedOperation::ArrayNew => tree.array(Vec::new()),
-            CapturedOperation::ArrayPush { value, array } => {
-                let push = tree.member(array, "push");
-                tree.call(push, vec![value])
-            }
-            CapturedOperation::ArrayView { array } => array,
-            CapturedOperation::ObjectNew => tree.object(Vec::new()),
+            CapturedOperation::Collection { expression } => expression,
             CapturedOperation::ReferenceNew { value } => {
                 tree.object(vec![ObjectProperty::Field { name: "value".into(), value }])
             }
@@ -73,10 +64,12 @@ impl CapturedOperation {
 }
 
 impl Generator<'_> {
-    fn allocation(&self, action: FunctionalExpressionId) -> Option<CapturedOperation> {
-        match self.imported_term(action)? {
-            ("Data.Array.ST", "new") => Some(CapturedOperation::ArrayNew),
-            ("Foreign.Object.ST", "new") => Some(CapturedOperation::ObjectNew),
+    fn allocation(&self, tree: &mut Tree, action: FunctionalExpressionId) -> Option<ExpressionId> {
+        let term = self.imported_term(action)?;
+        let _origin = tree.enter_origin(self.module.storage[action].origin);
+        match term {
+            ("Data.Array.ST", "new") => Some(tree.array(Vec::new())),
+            ("Foreign.Object.ST", "new") => Some(tree.object(Vec::new())),
             _ => None,
         }
     }
@@ -116,10 +109,7 @@ impl Generator<'_> {
         arguments: &[FunctionalExpressionId],
     ) -> Option<ExpressionId> {
         let action = self.run_collection(function, arguments)?;
-        let allocation = self.allocation(action)?;
-        let _origin = tree.enter_origin(self.module.storage[action].origin);
-
-        Some(allocation.execute(tree))
+        self.allocation(tree, action)
     }
 
     pub(super) fn render_effect_bind<'t>(
@@ -351,13 +341,17 @@ fn capture_effect(
                 (Some("pushImpl"), &[value, array]) => {
                     let value = capture_effect_value(renderer, value, "$argument")?;
                     let array = capture_effect_value(renderer, array, "$array")?;
-                    let push = CapturedOperation::ArrayPush { value, array };
-                    return Ok(CapturedEffect::Operation(push));
+                    let push = renderer.tree.member(array, "push");
+                    let expression = renderer.tree.call(push, vec![value]);
+                    return Ok(CapturedEffect::Operation(CapturedOperation::Collection {
+                        expression,
+                    }));
                 }
                 (Some("unsafeFreezeImpl" | "unsafeThawImpl"), &[array]) => {
-                    let array = capture_effect_value(renderer, array, "$array")?;
-                    let view = CapturedOperation::ArrayView { array };
-                    return Ok(CapturedEffect::Operation(view));
+                    let expression = capture_effect_value(renderer, array, "$array")?;
+                    return Ok(CapturedEffect::Operation(CapturedOperation::Collection {
+                        expression,
+                    }));
                 }
                 _ => (),
             }
@@ -520,15 +514,16 @@ pub(super) fn capture_effect_action(
         return capture_effect_action(renderer, *body, preferred_name);
     }
 
-    if let ExpressionKind::Effect { effect } = &generator.module.storage[expression].kind {
+    let storage = &generator.module.storage;
+    let origin = storage[expression].origin;
+    if let ExpressionKind::Effect { effect } = &storage[expression].kind {
+        let _origin = renderer.tree.enter_origin(origin);
         let effect = capture_effect(renderer, effect)?;
         return Ok(CapturedEffectAction::Effect(Box::new(effect)));
     }
 
-    let origin = generator.module.storage[expression].origin;
-    let storage = &generator.module.storage;
-    if let Some(allocation) = generator.allocation(expression) {
-        let effect = CapturedEffect::Operation(allocation);
+    if let Some(expression) = generator.allocation(renderer.tree, expression) {
+        let effect = CapturedEffect::Operation(CapturedOperation::Collection { expression });
         return Ok(CapturedEffectAction::Effect(Box::new(effect)));
     }
 
