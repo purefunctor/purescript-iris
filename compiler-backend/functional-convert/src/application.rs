@@ -2,7 +2,7 @@ use std::sync::Arc;
 
 use building_types::QueryResult;
 use files::FileId;
-use functional::optimize::local_uses;
+use functional::optimize::{call, local_uses};
 use functional::tree::{
     ArrayElement, BinaryOperator, Binding, CaseAlternative, Comparison, EffectExpression,
     EffectLoop, EffectStatement, ExpressionId, ExpressionKind, FieldIdentity, Global, GlobalId,
@@ -1240,7 +1240,21 @@ where
             self.storage[continuation].kind,
             ExpressionKind::Global { .. } | ExpressionKind::Local { .. }
         ) {
-            return Ok(None);
+            let Some((function, arguments, _)) = call(&self.storage, continuation) else {
+                return Ok(None);
+            };
+
+            let update = matches!(
+                (self.known_term(function), arguments.as_ref()),
+                (Some(KnownTerm::ForeignObjectSTDelete), [_])
+                    | (Some(KnownTerm::ForeignObjectSTPoke), [_, _])
+            );
+            let literal = |&id: &ExpressionId| {
+                matches!(self.storage[id].kind, ExpressionKind::Literal { .. })
+            };
+            if !update || !arguments.iter().all(literal) {
+                return Ok(None);
+            }
         }
 
         let parameter = self.fresh_parameter("bindValue".into(), Representation::Uniform)?;

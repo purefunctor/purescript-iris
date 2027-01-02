@@ -139,6 +139,8 @@ pub(super) enum KnownTerm {
     EffectUnsafePerformEffect,
     EffectUntilE,
     EffectWhileE,
+    ForeignObjectSTDelete,
+    ForeignObjectSTPoke,
     IrisEffectEffAttempt,
     IrisEffectEffCatch,
     IrisEffectEffFail,
@@ -257,6 +259,8 @@ const KNOWN_TERMS: &[(&str, &str, KnownTerm)] = &[
     ("Effect.Ref", "read", KnownTerm::EffectRefRead),
     ("Effect.Ref", "write", KnownTerm::EffectRefWrite),
     ("Effect.Unsafe", "unsafePerformEffect", KnownTerm::EffectUnsafePerformEffect),
+    ("Foreign.Object.ST", "delete", KnownTerm::ForeignObjectSTDelete),
+    ("Foreign.Object.ST", "poke", KnownTerm::ForeignObjectSTPoke),
     ("Iris.Effect", "getService", KnownTerm::IrisEffectGetService),
     ("Iris.Effect.Eff", "attempt", KnownTerm::IrisEffectEffAttempt),
     ("Iris.Effect.Eff", "catch", KnownTerm::IrisEffectEffCatch),
@@ -348,7 +352,9 @@ impl KnownTerm {
             | KnownTerm::DataBoundedTopChar
             | KnownTerm::DataEnumToCharCode
             | KnownTerm::DataShow(_)
-            | KnownTerm::DataShowArray => matches!(kind, IndexedTermItemKind::Foreign { .. }),
+            | KnownTerm::DataShowArray
+            | KnownTerm::ForeignObjectSTDelete
+            | KnownTerm::ForeignObjectSTPoke => matches!(kind, IndexedTermItemKind::Foreign { .. }),
             _ if self.is_class_member() => matches!(kind, IndexedTermItemKind::ClassMember { .. }),
             _ => true,
         }

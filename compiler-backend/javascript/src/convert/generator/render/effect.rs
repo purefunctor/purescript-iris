@@ -1,5 +1,5 @@
 use functional::optimize::{
-    EffectPosition, for_each_expression_child, local_is_captured, local_uses,
+    EffectPosition, call, for_each_expression_child, local_is_captured, local_uses,
 };
 use functional::tree::{
     Declaration, DeclarationKind, EffectExpression, EffectStatement,
@@ -29,6 +29,7 @@ pub(super) enum CapturedEffect {
     Bind { action: CapturedEffectAction, parameter: Parameter, body: FunctionalExpressionId },
     Map { function: ExpressionId, action: CapturedEffectAction },
     Apply { function_action: CapturedEffectAction, argument_action: CapturedEffectAction },
+    ObjectUpdate { mutation: ExpressionId, object: ExpressionId },
     Operation(CapturedOperation),
     Statement { statement: CapturedStatement, unit: FunctionalExpressionId },
 }
@@ -174,9 +175,12 @@ impl Generator<'_> {
             }
             return self.render_expression(tree, writer, *value, destination, context);
         }
+        let mut renderer = self.renderer(tree, writer, context);
         if let ExpressionKind::Effect { effect } = &self.module.storage[expression].kind {
-            let mut renderer = self.renderer(tree, writer, context);
             let effect = capture_effect(&mut renderer, effect)?;
+            return execute_effect(&mut renderer, effect, destination);
+        }
+        if let Some(effect) = capture_object_update(&mut renderer, expression)? {
             return execute_effect(&mut renderer, effect, destination);
         }
 
@@ -500,6 +504,44 @@ pub fn reference_reader(
     Some((pattern, *body))
 }
 
+fn capture_object_update(
+    renderer: &mut FunctionRenderer<'_, '_, '_>,
+    expression: FunctionalExpressionId,
+) -> ModuleResult<Option<CapturedEffect>> {
+    let generator = renderer.generator;
+    let storage = &generator.module.storage;
+    let Some((function, arguments, _)) = call(storage, expression) else {
+        return Ok(None);
+    };
+
+    let (key, value, object) = match (generator.imported_term(function), arguments.as_ref()) {
+        (Some(("Foreign.Object.ST", "poke")), &[key, value, object]) => (key, Some(value), object),
+        (Some(("Foreign.Object.ST", "delete")), &[key, object]) => (key, None, object),
+        _ => return Ok(None),
+    };
+
+    let _origin = renderer.tree.enter_origin(storage[expression].origin);
+    let key = capture_effect_value(renderer, key, "$key")?;
+    let value = value.map(|value| capture_effect_value(renderer, value, "$value")).transpose()?;
+    let mut object = capture_effect_value(renderer, object, "$object")?;
+
+    let FunctionRenderer { tree, writer, context, .. } = renderer;
+    if !tree.expression_is_atomic(&object) {
+        let name = context.allocate("$object");
+        writer.constant(tree, &name, object, false);
+        object = tree.identifier(name);
+    }
+
+    let receiver = tree.duplicate(&object);
+    let target = tree.index(receiver, key);
+    let mutation = match value {
+        Some(value) => tree.assignment(target, value),
+        None => tree.unary(UnaryOperator::Delete, target),
+    };
+
+    Ok(Some(CapturedEffect::ObjectUpdate { mutation, object }))
+}
+
 pub(super) fn capture_effect_action(
     renderer: &mut FunctionRenderer<'_, '_, '_>,
     expression: FunctionalExpressionId,
@@ -524,6 +566,10 @@ pub(super) fn capture_effect_action(
 
     if let Some(expression) = generator.allocation(renderer.tree, expression) {
         let effect = CapturedEffect::Operation(CapturedOperation::Collection { expression });
+        return Ok(CapturedEffectAction::Effect(Box::new(effect)));
+    }
+
+    if let Some(effect) = capture_object_update(renderer, expression)? {
         return Ok(CapturedEffectAction::Effect(Box::new(effect)));
     }
 
@@ -607,7 +653,10 @@ fn execute_bind(
     } else if renderer.generator.unused_effect_results.contains(&parameter.id) {
         execute_effect_action_destination(renderer, action, Destination::Discard)?;
     } else if let CapturedEffectAction::Effect(effect) = &action
-        && let CapturedEffect::Statement { .. } = effect.as_ref()
+        && matches!(
+            effect.as_ref(),
+            CapturedEffect::Statement { .. } | CapturedEffect::ObjectUpdate { .. }
+        )
     {
         let result = execute_effect_action_value(renderer, action, &parameter.name)?;
         renderer.context.bind_inline(parameter, result);
@@ -660,6 +709,12 @@ fn execute_effect(
                 result,
                 destination,
             );
+            Ok(())
+        }
+        CapturedEffect::ObjectUpdate { mutation, object } => {
+            let FunctionRenderer { generator, tree, writer, .. } = renderer;
+            writer.expression_statement(tree, mutation);
+            generator.render_destination(tree, writer, object, destination);
             Ok(())
         }
         CapturedEffect::Operation(operation) => {
@@ -764,6 +819,10 @@ pub(super) fn execute_effect_action_value(
         }
         CapturedEffectAction::Effect(effect) => match *effect {
             CapturedEffect::Operation(operation) => Ok(operation.execute(renderer.tree)),
+            CapturedEffect::ObjectUpdate { mutation, object } => {
+                renderer.writer.expression_statement(renderer.tree, mutation);
+                Ok(object)
+            }
             CapturedEffect::Statement { statement, unit } => {
                 execute_statement(renderer, statement)?;
                 let FunctionRenderer { generator, tree, writer, context } = renderer;
