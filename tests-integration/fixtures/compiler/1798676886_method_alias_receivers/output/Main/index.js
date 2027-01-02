@@ -20,7 +20,6 @@ export function ordinary(x) {
   return Other.inspect(x);
 }
 export function caseArgument(x) {
-  const $function = Methods.inspect;
   let $result;
   $case: {
     if (x === (0 | 0)) {
@@ -30,7 +29,7 @@ export function caseArgument(x) {
     $result = x + (2 | 0) | 0;
     break $case;
   }
-  return $function($result);
+  return Methods.inspect($result);
 }
 export function step(n) {
   return /* @__PURE__ */ Math.imul(n, 3 | 0);

@@ -6,7 +6,6 @@ export function namedContinuation($unit) {
   };
 }
 export function namedBind($unit) {
-  const $value = Data_Unit.unit;
   return () => {
     return 42 | 0;
   };

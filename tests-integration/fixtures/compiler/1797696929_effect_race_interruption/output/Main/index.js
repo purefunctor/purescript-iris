@@ -36,7 +36,6 @@ export function duringStartup(report) {
             return {
               tag: "Run",
               _1: () => {
-                const $function = Iris_Effect_Eff.fork;
                 const effArgument$1 = Iris_Effect_Deferred.await(parent);
                 const $result = (environment$1) => {
                   return {
@@ -69,7 +68,7 @@ export function duringStartup(report) {
                     }
                   };
                 };
-                const effArgument = $function($result);
+                const effArgument = Iris_Effect_Eff.fork($result);
                 return {
                   tag: "Bind",
                   _1: effArgument(environment),

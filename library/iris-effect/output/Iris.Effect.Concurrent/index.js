@@ -7,7 +7,6 @@ import * as Iris_Effect_Eff from "../Iris.Effect.Eff/index.js";
 import * as Iris_Effect_Fiber from "../Iris.Effect.Fiber/index.js";
 export function race(left) {
   return (right) => {
-    const $function = Iris_Effect_Eff.supervise;
     const effArgument = Iris_Effect_Eff.fork(left);
     const $result = (environment) => {
       return {
@@ -35,19 +34,18 @@ export function race(left) {
                               return {
                                 tag: "Run",
                                 _1: () => {
-                                  const $value = Data_Unit.unit;
-                                  const $value$1 = () => {
-                                    return $value;
+                                  const $value = () => {
+                                    return Data_Unit.unit;
                                   };
                                   const effArgument$2 = () => {
-                                    return { value: $value$1 };
+                                    return { value: $value };
                                   };
                                   const onCancel = effArgument$2();
                                   const settle = (consume) => {
                                     const $action = Iris_Effect_Deferred.completeEffect(winner)(consume);
                                     return () => {
                                       const won = $action();
-                                      const $value$2 = ((consume$1) => {
+                                      const $value$1 = ((consume$1) => {
                                         return () => {
                                           const section122 = consume$1();
                                           if (section122.tag === "Died") {
@@ -58,14 +56,13 @@ export function race(left) {
                                         };
                                       })(consume);
                                       if (won) {
-                                        onCancel.value = $value$2;
+                                        onCancel.value = $value$1;
                                       }
                                       return Data_Unit.unit;
                                     };
                                   };
-                                  const $function$1 = Iris_Effect_Eff.finally;
-                                  const $function$2 = Control_Bind.join(Effect.bindEffect);
-                                  const effArgument$3 = $function$2(() => {
+                                  const $function = Control_Bind.join(Effect.bindEffect);
+                                  const effArgument$3 = $function(() => {
                                     return onCancel.value;
                                   });
                                   const $result$1 = (environment$1) => {
@@ -80,7 +77,7 @@ export function race(left) {
                                       }
                                     };
                                   };
-                                  const $function$3 = $function$1($result$1);
+                                  const $function$1 = Iris_Effect_Eff.finally($result$1);
                                   const effArgument$4 = Iris_Effect_Fiber.watchFiber(leftFiber)(settle);
                                   const $result$2 = (environment$2) => {
                                     return {
@@ -97,12 +94,11 @@ export function race(left) {
                                             return {
                                               tag: "Run",
                                               _1: () => {
-                                                const $value$3 = Data_Unit.unit;
-                                                const $value$4 = () => {
-                                                  return $value$3;
+                                                const $value$2 = () => {
+                                                  return Data_Unit.unit;
                                                 };
                                                 const effArgument$7 = () => {
-                                                  onCancel.value = $value$4;
+                                                  onCancel.value = $value$2;
                                                   return Data_Unit.unit;
                                                 };
                                                 effArgument$7();
@@ -115,7 +111,7 @@ export function race(left) {
                                       }
                                     };
                                   };
-                                  return $function$3($result$2)(environment);
+                                  return $function$1($result$2)(environment);
                                 }
                               };
                             }
@@ -131,6 +127,6 @@ export function race(left) {
         }
       };
     };
-    return $function($result);
+    return Iris_Effect_Eff.supervise($result);
   };
 }

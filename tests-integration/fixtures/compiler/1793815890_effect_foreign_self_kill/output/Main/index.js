@@ -24,9 +24,8 @@ function say(report, message) {
 }
 function killSelf(fiber) {
   const $function = Iris_Effect_Fiber.killFiber(fiber);
-  const $value = Data_Unit.unit;
   const $action = $function(() => {
-    return $value;
+    return Data_Unit.unit;
   });
   const effArgument = () => {
     $action();
@@ -55,7 +54,6 @@ function withSelf(report, body) {
       tag: "Run",
       _1: () => {
         const self = effArgument();
-        const $function$1 = Iris_Effect_Eff.fork;
         const effArgument$2 = Iris_Effect_Eff.async((callback) => {
           const $action = later(callback({
             tag: "Right",
@@ -99,7 +97,7 @@ function withSelf(report, body) {
             }
           };
         };
-        const effArgument$1 = $function$1($result$1);
+        const effArgument$1 = Iris_Effect_Eff.fork($result$1);
         return {
           tag: "Bind",
           _1: effArgument$1(environment),

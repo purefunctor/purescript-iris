@@ -147,9 +147,8 @@ export function run(report) {
     }), pending))(result);
     const fiber = $action$6();
     const $action$7 = Iris_Effect_Eff.run(Iris_Effect_Eff.kill(fiber))(($exit) => {
-      const $value$1 = Data_Unit.unit;
       return () => {
-        return $value$1;
+        return Data_Unit.unit;
       };
     });
     $action$7();

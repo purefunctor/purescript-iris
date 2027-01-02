@@ -6,7 +6,6 @@ export function namedContinuation($unit) {
   };
 }
 export function namedBind($unit) {
-  const $value = Data_Unit.unit;
   return () => {
     return 42 | 0;
   };
@@ -20,7 +19,6 @@ export function tailBind(value) {
           return [false, $currentArgument0];
         };
       } else {
-        const $value = Data_Unit.unit;
         return () => {
           const $tailArgument = decrementInt($currentArgument0);
           return [
@@ -44,7 +42,6 @@ export function tailBind(value) {
       if (equalInt($currentArgument0$1)(0 | 0)) {
         return $currentArgument0$1;
       } else {
-        const $value$1 = Data_Unit.unit;
         $argument0$1 = decrementInt($currentArgument0$1);
         continue;
       }

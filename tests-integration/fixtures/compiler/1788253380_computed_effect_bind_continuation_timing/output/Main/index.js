@@ -4,9 +4,8 @@ import "../Effect/index.js";
 import { bindE as Effect_bindE } from "../Effect/foreign.js";
 import * as $foreign from "./foreign.js";
 export function computedBind($unit) {
-  const $value = Data_Unit.unit;
   return Effect_bindE(() => {
-    return $value;
+    return Data_Unit.unit;
   })(makeContinuation(Data_Unit.unit));
 }
 export const makeContinuation = $foreign["makeContinuation"];

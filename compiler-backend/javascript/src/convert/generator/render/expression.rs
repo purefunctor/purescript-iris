@@ -233,8 +233,12 @@ impl Generator<'_> {
         expression: FunctionalExpressionId,
         context: &mut FunctionContext,
     ) -> ModuleResult<RenderedExpression> {
-        if let Some(expression) = self.try_inline_expression(tree, expression, context)? {
-            return Ok(RenderedExpression { value: expression, pending_evaluation: true });
+        if let Some(value) = self.try_inline_expression(tree, expression, context)? {
+            let imported = matches!(
+                &self.module.storage[expression].kind,
+                ExpressionKind::Global { global } if global_file(global.id) != self.module.file_id
+            );
+            return Ok(RenderedExpression { value, pending_evaluation: !imported });
         }
         self.render_non_inline_expression(tree, writer, expression, context)
     }

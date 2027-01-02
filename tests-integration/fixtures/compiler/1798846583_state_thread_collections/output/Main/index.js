@@ -17,7 +17,6 @@ export function build(f) {
   return object;
 }
 export function reuse(n) {
-  const $function = Control_Monad_ST_Internal.run;
   const allocate = () => {
     const array = [];
     array.push(n);
@@ -34,7 +33,7 @@ export function reuse(n) {
       right
     };
   };
-  return $function($result);
+  return Control_Monad_ST_Internal.run($result);
 }
 export function append(f) {
   return (input) => {

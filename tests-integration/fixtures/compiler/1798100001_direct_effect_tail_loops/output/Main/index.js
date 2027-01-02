@@ -64,15 +64,14 @@ export function capture(store) {
         const $currentArgument0 = $argument0;
         const $currentArgument1 = $argument1;
         if ($currentArgument1 <= (0 | 0)) {
-          const $value = Data_Unit.unit;
           return () => {
-            return [false, $value];
+            return [false, Data_Unit.unit];
           };
         } else {
           return () => {
             const section196 = $currentArgument0.value;
-            const $value$1 = [...section196, ($unit) => $currentArgument1];
-            $currentArgument0.value = $value$1;
+            const $value = [...section196, ($unit) => $currentArgument1];
+            $currentArgument0.value = $value;
             const $tailArgument = $currentArgument1 - (1 | 0) | 0;
             return [
               true,
@@ -99,8 +98,8 @@ export function capture(store) {
           return Data_Unit.unit;
         } else {
           const section196$1 = $currentArgument0$1.value;
-          const $value$2 = [...section196$1, ($unit$1) => $currentArgument1$1];
-          $currentArgument0$1.value = $value$2;
+          const $value$1 = [...section196$1, ($unit$1) => $currentArgument1$1];
+          $currentArgument0$1.value = $value$1;
           $argument0$1 = $currentArgument0$1;
           $argument1$1 = $currentArgument1$1 - (1 | 0) | 0;
           continue;

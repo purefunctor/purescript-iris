@@ -21,10 +21,9 @@ export function nested(x) {
   return Receiver.inspect(Receiver.inspect(x));
 }
 export function uncurried(x) {
-  const $function = Receiver.difference;
   const n = Receiver.inspect(x);
   const $result = n + n | 0;
-  return $function($result, 3 | 0);
+  return Receiver.difference($result, 3 | 0);
 }
 export function run(f) {
   return (x) => {

@@ -289,13 +289,12 @@ function $finally(release) {
 }
 export function run(program) {
   return (callback) => {
-    const $action = Iris_Effect_Fiber.newRuntime;
     return () => {
-      const runtime = $action();
-      const $action$1 = Iris_Effect_Fiber.makeFiber(runtime)(deferred(Iris_Effect_Environment.none, program));
-      const fiber = $action$1();
-      const $action$2 = Iris_Effect_Fiber.joinFiber(fiber)(callback);
-      $action$2();
+      const runtime = Iris_Effect_Fiber.newRuntime();
+      const $action = Iris_Effect_Fiber.makeFiber(runtime)(deferred(Iris_Effect_Environment.none, program));
+      const fiber = $action();
+      const $action$1 = Iris_Effect_Fiber.joinFiber(fiber)(callback);
+      $action$1();
       return fiber;
     };
   };
@@ -303,13 +302,12 @@ export function run(program) {
 export function launch($record) {
   const onUncaught = $record.onUncaught;
   return (program) => {
-    const $action = Iris_Effect_Fiber.newRuntime;
     return () => {
-      const runtime = $action();
-      const $action$1 = Iris_Effect_Fiber.makeFiber(runtime)(deferred(Iris_Effect_Environment.none, program));
-      const fiber = $action$1();
-      const $action$2 = Iris_Effect_Fiber.launchFiber(fiber)(onUncaught);
-      $action$2();
+      const runtime = Iris_Effect_Fiber.newRuntime();
+      const $action = Iris_Effect_Fiber.makeFiber(runtime)(deferred(Iris_Effect_Environment.none, program));
+      const fiber = $action();
+      const $action$1 = Iris_Effect_Fiber.launchFiber(fiber)(onUncaught);
+      $action$1();
       return fiber;
     };
   };
