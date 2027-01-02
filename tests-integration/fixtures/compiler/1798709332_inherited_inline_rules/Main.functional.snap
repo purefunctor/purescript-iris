@@ -1,9 +1,7 @@
 ---
 source: tests-integration/src/fixtures.rs
 ---
-@export distance = \project%0:Heap ->
-  on (\left%7:Uniform right%8:Uniform -> integer.subtract left%7:Uniform right%8:Uniform)
-    project%0:Heap
+@export distance = \project%0:Heap -> on (sub ringInt) project%0:Heap
 
 @export select = \f%1:Heap g%2:Heap -> apply applyFn f%1:Heap g%2:Heap
 

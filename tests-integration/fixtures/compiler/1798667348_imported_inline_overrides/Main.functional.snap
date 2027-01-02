@@ -33,7 +33,7 @@ source: tests-integration/src/fixtures.rs
           integer.add (f%8:Heap (integer.multiply x%11:Unboxed(Int) y%12:Unboxed(Int))) (f%8:Heap
             (integer.subtract x%11:Unboxed(Int) y%12:Unboxed(Int)))
 
-showArrayIntDict = showArray showInt
+showArrayIntDict = { show: showArrayImpl showIntImpl }
 
 $specialized_Math_Tools_render_1 = render showInt
 

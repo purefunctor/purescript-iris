@@ -15,6 +15,6 @@ export function lens(pack) {
   };
 }
 export function wrapped(profunctorPDict) {
-  return lens((value) => value)((section183) => section183)(profunctorPDict);
+  return apply(lens((value) => value))((section183) => section183)(profunctorPDict);
 }
 export const profunctorFn = { dimap: (ab) => (cd) => (bc) => (a) => cd(bc(ab(a))) };

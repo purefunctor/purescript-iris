@@ -3,26 +3,19 @@ source: tests-integration/src/fixtures.rs
 ---
 @export view = \input%0:Heap -> input%0:Heap.value
 
-@export first = \read%2:Heap ->
-  let
-    a%47:Uniform = read%2:Heap 5
-  in let
-    field%48:Uniform = read%2:Heap 9
-  in a%47:Uniform
+@export first = \read%2:Heap -> fst (Tuple (read%2:Heap 5) (read%2:Heap 9))
 
 @export partial = \read%6:Heap ->
-  let
-    a%44:Unboxed(Int) = read%6:Heap 1
-  in let
-    field%45:Uniform = read%6:Heap 6
-  in \b%46:Unboxed(Int) -> integer.add a%44:Unboxed(Int) b%46:Unboxed(Int)
+  (\$tuple%4:Heap@(Tuple a%3:Unboxed(Int) _) b%5:Unboxed(Int) ->
+    integer.add a%3:Unboxed(Int) b%5:Unboxed(Int))
+    (Tuple (read%6:Heap 1) (read%6:Heap 6))
 
 @export combine = \read%10:Heap ->
   let
-    left%42:Uniform = read%10:Heap 2
+    left%40:Uniform = read%10:Heap 2
   in let
-    right%43:Uniform = read%10:Heap 8
-  in integer.add (integer.subtract right%43:Uniform left%42:Uniform) right%43:Uniform
+    right%41:Uniform = read%10:Heap 8
+  in integer.add (integer.subtract right%41:Uniform left%40:Uniform) right%41:Uniform
 
 @export select = \read%12:Heap -> { value: read%12:Heap 7, config: { limit: 4 } }
 
@@ -46,16 +39,17 @@ source: tests-integration/src/fixtures.rs
     3
 
 @export relayed = \row%23:Heap ->
-  let
-    field%39:Uniform = row%23:Heap.bias
-  in row%23:Heap.run 7
+  (let
+    Tuple target%22:Heap _ = Tuple row%23:Heap row%23:Heap.bias
+  in target%22:Heap.run)
+    7
 
 @export aliased = \row%26:Heap -> row%26:Heap.run 7
 
 @export direct = \row%28:Heap ->
   let
-    field%37:Uniform = row%28:Heap.bias
-  in row%28:Heap.run 7
+    Tuple target%27:Heap _ = Tuple row%28:Heap row%28:Heap.bias
+  in target%27:Heap.run 7
 
 @export constructor Found/1
 

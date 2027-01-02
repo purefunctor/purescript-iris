@@ -45,5 +45,7 @@ export function distance1(scaleADict) {
     nauticalMiles: scale(scaleADict)(1852e6 | 0)
   };
 }
+export function distance(n) {
+  return /* @__PURE__ */ Math.imul(304800 | 0, n);
+}
 export const scaleInt = { scale: (factor) => (n) => /* @__PURE__ */ Math.imul(factor, n) };
-export const distance = /* @__PURE__ */ feet(/* @__PURE__ */ distance1(scaleInt));

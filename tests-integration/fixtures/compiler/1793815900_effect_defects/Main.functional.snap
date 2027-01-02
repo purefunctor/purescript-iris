@@ -232,14 +232,13 @@ throwingCanceler = async (\$function%92:Heap@(_) -> effect.pure (die "canceler")
 
 @export forkServiceStartupDefect = \report%110:Heap ->
   effect.bind (run
-    (let
-      effArgument%107:Uniform = fork
-        (\environment%106:Heap ->
-          Run (uncurried \ ->
-            uncurried.call effect.pure (Pure environment%106:Heap."Main.Startup")()))
-    in \environment%108:Heap ->
+    (\environment%153:Heap ->
       Run (uncurried \ ->
-        uncurried.call effect.pure (effArgument%107:Uniform startupEnvironment)()))
+        uncurried.call effect.pure (Fork (deferStep
+          (\$unit%154:Uniform ->
+            Run (uncurried \ ->
+              uncurried.call effect.pure (Pure startupEnvironment."Main.Startup")()))) (identity
+          categoryFn))()))
     (\parent%109:Heap ->
       effect.bind (report%110:Heap (string.append "parent " (describe parent%109:Heap)))
         \$unit%111:Uniform -> case parent%109:Heap of
@@ -247,8 +246,8 @@ throwingCanceler = async (\$function%92:Heap@(_) -> effect.pure (die "canceler")
             effect.bind (run (await child%112:Uniform)
               (let
                 composeInner%115:Heap = let
-                  composeOuter%113:Heap = \right%151:Uniform ->
-                    string.append "child " right%151:Uniform
+                  composeOuter%113:Heap = \right%152:Uniform ->
+                    string.append "child " right%152:Uniform
                 in \composeArgument%114:Uniform ->
                   composeOuter%113:Heap (describeAwaited composeArgument%114:Uniform)
               in \composeArgument%116:Uniform ->
@@ -260,7 +259,7 @@ throwingCanceler = async (\$function%92:Heap@(_) -> effect.pure (die "canceler")
 
 @export finallyServiceStartupDefect = \report%122:Heap ->
   effect.bind (let
-    release%119:Heap = void functorEff
+    release%119:Heap = map functorEff (\$b%151:Uniform -> unit)
       (\environment%125:Heap ->
         Run (uncurried \ ->
           uncurried.call effect.pure (Pure environment%125:Heap."Main.Startup")()))

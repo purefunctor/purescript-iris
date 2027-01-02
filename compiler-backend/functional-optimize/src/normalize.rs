@@ -34,7 +34,7 @@ use crate::inline::Directives;
 use crate::normalize::branch::Match;
 use crate::normalize::definitions::Definitions;
 use crate::normalize::emit::emit;
-use crate::normalize::policy::{Expansion, Specialization};
+use crate::normalize::policy::Specialization;
 use crate::{Context, ConversionResult};
 
 type ValueId = Idx<Value>;
@@ -224,14 +224,6 @@ enum Value {
     },
 }
 
-fn result(values: &Arena<Value>, mut value: ValueId) -> ValueId {
-    while let Value::Let { body, .. } = values[value] {
-        value = body;
-    }
-
-    value
-}
-
 fn known(values: &Arena<Value>, value: ValueId) -> ValueId {
     match values[value] {
         Value::Saved { inner, .. } => inner,
@@ -300,32 +292,12 @@ fn file(id: GlobalId) -> FileId {
     }
 }
 
-#[derive(Clone, Copy, PartialEq)]
-enum Strategy {
-    Ordinary,
-    Worker,
-    Builder,
-}
-
 #[derive(Clone, Copy, Default)]
 struct Progress {
     reductions: usize,
     callbacks: usize,
     preferred: bool,
-    built_record: bool,
-    split_fields: bool,
-}
-
-#[derive(Clone, Copy, Default)]
-struct Observations {
     forced: bool,
-    builder_seen: bool,
-    constructor_seen: bool,
-    depth_limited: bool,
-    formed_loop: bool,
-    folded_projection: bool,
-    expanded_match: bool,
-    simplified_match: bool,
 }
 
 #[derive(Default)]
@@ -395,23 +367,13 @@ fn protect(
     Some(())
 }
 
-#[derive(Default)]
-struct Candidate {
-    normal: Option<ValueId>,
-    next: u32,
-    observed: Observations,
-    progress: Progress,
-}
-
 struct Evaluator<'a, 'd, Q> {
     context: &'a Context<'a, Q>,
     definitions: &'a mut Definitions<'d>,
     values: &'a mut Arena<Value>,
     scratch: &'a mut Scratch,
-    candidate: Candidate,
-
-    strategy: Strategy,
-    expansion: Expansion,
+    next: u32,
+    progress: Progress,
     recursive_worker: bool,
     specialization: Option<Specialization>,
 
@@ -503,36 +465,28 @@ where
 
         while entry.round < 4 && policy::can_reduce(&context.builder.storage, id) {
             values.clear();
-            let candidate = policy::select(|strategy, expansion| {
-                scratch.reset();
-                let mut evaluator = Evaluator {
-                    context,
-                    definitions: &mut definitions,
-                    values: &mut values,
-                    scratch: &mut scratch,
-                    candidate: Candidate {
-                        next: context.builder.next_local,
-                        ..Candidate::default()
-                    },
-                    strategy,
-                    expansion,
-                    recursive_worker: entry.recursive_worker,
-                    specialization: None,
-                    depth: 0,
-                    level: 0,
-                    call_origin: None,
-                };
+            scratch.reset();
+            let mut evaluator = Evaluator {
+                context,
+                definitions: &mut definitions,
+                values: &mut values,
+                scratch: &mut scratch,
+                next: context.builder.next_local,
+                progress: Progress::default(),
+                recursive_worker: entry.recursive_worker,
+                specialization: None,
+                depth: 0,
+                level: 0,
+                call_origin: None,
+            };
 
-                evaluator.candidate.normal = evaluator.normal_form(&entry);
-                evaluator.candidate
-            });
-
-            if let Some(error) = definitions.error.take() {
+            let normal = evaluator.normal_form(&entry);
+            if let Some(error) = evaluator.definitions.error.take() {
                 return Err(error.into());
             }
 
-            let Some(normal) = candidate.normal else { break };
-            context.builder.next_local = candidate.next;
+            let Some(normal) = normal else { break };
+            context.builder.next_local = evaluator.next;
 
             let origin = context.builder.storage[id].origin;
             let replacement = context.with_origin(origin, |ctx| emit(ctx, &values, normal))?;
@@ -609,7 +563,6 @@ where
     fn enter(&mut self) -> Option<()> {
         self.scratch.tick()?;
         if self.depth >= 48 {
-            self.candidate.observed.depth_limited = true;
             return None;
         }
 
@@ -618,7 +571,7 @@ where
     }
 
     fn reduce(&mut self, value: ValueId) -> ValueId {
-        self.candidate.progress.reductions += 1;
+        self.progress.reductions += 1;
         value
     }
 
@@ -628,8 +581,8 @@ where
     }
 
     fn fresh(&mut self, name: SmolStr, representation: Representation) -> Option<Parameter> {
-        let id = self.candidate.next;
-        self.candidate.next = id.checked_add(1)?;
+        let id = self.next;
+        self.next = id.checked_add(1)?;
         Some(Parameter { id: LocalId(id), name, representation })
     }
 
@@ -676,7 +629,7 @@ where
             }
             Value::Saved { .. } => true,
             Value::Method { member, .. } => self.stable_except(*member, pending),
-            Value::Update { .. } if self.strategy != Strategy::Builder => false,
+            Value::Update { .. } => false,
             aggregate => aggregate.elements().is_some_and(|mut elements| {
                 (pending.is_none() && self.scratch.shared.contains_key(&value))
                     || elements.all(|&element| self.stable_except(element, pending))
@@ -729,9 +682,8 @@ where
             return Some(self.values.alloc(Value::Saved { original: local, inner: value }));
         }
 
-        let dictionary = self.values[value].dictionary().is_some();
         let aggregate = match &self.values[value] {
-            Value::Construct { constructor, arguments } if self.expansion.facts => {
+            Value::Construct { constructor, arguments } => {
                 let constructor = constructor.clone();
                 let mut arguments = arguments.clone();
                 for argument in &mut arguments {
@@ -741,7 +693,7 @@ where
                 }
                 Value::Construct { constructor, arguments }
             }
-            Value::Record { fields } if dictionary || self.expansion.facts => {
+            Value::Record { fields } => {
                 let mut fields = fields.clone();
                 self.strict_fields(&mut fields, origin, lets)?;
                 Value::Record { fields }
@@ -749,7 +701,6 @@ where
             _ => return self.capture(value, name, representation, origin, lets),
         };
 
-        self.candidate.progress.split_fields |= !dictionary;
         let value = self.values.alloc(aggregate);
         protect(self.values, self.scratch, value, self.level)?;
         Some(value)
@@ -764,9 +715,7 @@ where
         lets: &mut Vec<LocalBinding>,
     ) -> Option<ValueId> {
         let parameter = self.fresh(name.into(), representation)?;
-        if self.expansion.facts
-            && matches!(self.values[value], Value::Array { .. } | Value::Record { .. })
-        {
+        if matches!(self.values[value], Value::Array { .. } | Value::Record { .. }) {
             self.scratch.aggregates.insert(parameter.id, value);
         }
 

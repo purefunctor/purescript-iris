@@ -66,8 +66,8 @@ source: tests-integration/src/fixtures.rs
   eq:
     \left%27:Heap right%28:Heap ->
       case left%27:Heap, right%28:Heap of
-        Phantom left0%29:Unboxed(Int), Phantom right0%30:Unboxed(Int) ->
-          integer.equal left0%29:Unboxed(Int) right0%30:Unboxed(Int)
+        Phantom left0%46:Unboxed(Int), Phantom right0%47:Unboxed(Int) ->
+          integer.equal left0%46:Unboxed(Int) right0%47:Unboxed(Int)
 }
 
 @export instance ordPhantom = {

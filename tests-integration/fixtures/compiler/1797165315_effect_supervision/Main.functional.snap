@@ -70,8 +70,10 @@ pending = \report%28:Heap ->
   effect.bind (let
     forking%41:Heap = async
       (\$function%43:Heap@(_) ->
-        effect.pure (void functorEff (fork (uncurried.call mark(report%42:Heap, "escaped")))))
-  in run (supervise (void functorEff (fork forking%41:Heap))) (reportExit report%42:Heap))
+        effect.pure (map functorEff (\$b%86:Uniform -> unit)
+          (fork (uncurried.call mark(report%42:Heap, "escaped")))))
+  in run (supervise (map functorEff (\$b%85:Uniform -> unit) (fork forking%41:Heap)))
+    (reportExit report%42:Heap))
     \ignored%44:Uniform -> effect.pure unit
 
 cleanupAwaitingRelease = uncurried \report%48:Heap, releaseReference%46:Uniform ->
@@ -133,10 +135,10 @@ scopedScenario = uncurried \report%61:Heap, killParent%63:Unboxed(Boolean), body
               \grandchildLabels%67:Heap -> effect.bind (report%61:Heap
                 (string.append "registered " (showArrayImpl showStringImpl
                   [...childLabels%66:Heap, ...grandchildLabels%67:Heap])))
-                \$unit%68:Uniform -> effect.bind (uncurried.call release(report%61:Heap,
+                \$unit%81:Uniform -> effect.bind (uncurried.call release(report%61:Heap,
                   "child",
                   childRelease%58:Uniform))
-                  \$unit%69:Uniform -> uncurried.call release(report%61:Heap,
+                  \$unit%83:Uniform -> uncurried.call release(report%61:Heap,
                     "grandchild",
                     grandchildRelease%59:Uniform)
 

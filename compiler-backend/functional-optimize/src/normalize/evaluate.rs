@@ -1,7 +1,6 @@
 use std::ops::ControlFlow;
 use std::sync::Arc;
 
-use functional::optimize::call;
 use functional::tree::{
     ArrayElement, BinaryOperator, Binding, DeclarationKind, EffectExpression, ExpressionId,
     ExpressionKind, Field, Global, GlobalId, Guard, GuardedAlternative, Literal, LocalId, Origin,
@@ -10,10 +9,7 @@ use functional::tree::{
 };
 
 use crate::normalize::apply::Spine;
-use crate::normalize::{
-    Environment, Evaluator, InlineHint, KnownTerm, Lambda, LocalBinding, Strategy, Value, ValueId,
-    file, known,
-};
+use crate::normalize::{Environment, Evaluator, Lambda, LocalBinding, Value, ValueId, file};
 
 impl<Q> Evaluator<'_, '_, Q>
 where
@@ -21,8 +17,17 @@ where
 {
     pub fn evaluate(&mut self, environment: &Environment, id: ExpressionId) -> Option<ValueId> {
         self.enter()?;
+        let checkpoint = self.progress;
         let result = self.expression(environment, id);
         self.depth -= 1;
+
+        if result.is_none() {
+            self.progress = checkpoint;
+            if environment.module.is_none() && environment.bindings.is_empty() {
+                return Some(self.values.alloc(Value::Original { expression: id }));
+            }
+        }
+
         result
     }
 
@@ -105,7 +110,6 @@ where
                 let DeclarationKind::Constructor { arity, .. } = declaration.kind else {
                     return None;
                 };
-                self.candidate.observed.constructor_seen = true;
                 Value::Constructor { global: global.clone(), arity, arguments: Vec::new() }
             }
             ExpressionKind::Construct { constructor, arguments } => {
@@ -158,9 +162,7 @@ where
             ExpressionKind::Case { scrutinees, alternatives } => {
                 return self.case(environment, scrutinees, alternatives);
             }
-            ExpressionKind::Guarded { alternatives }
-                if !input && self.strategy == Strategy::Worker =>
-            {
+            ExpressionKind::Guarded { alternatives } if !input => {
                 return self.guarded(Some(environment), alternatives);
             }
             ExpressionKind::Let { recursive: true, bindings, body } => {
@@ -201,7 +203,6 @@ where
                     origin: self.local_origin(environment, origin),
                 }
             }
-            _ if input => Value::Original { expression: id },
             _ => return None,
         };
 
@@ -266,12 +267,9 @@ where
         let mut inner = environment.nested(1);
         let mut lets = Vec::new();
         let binder = &storage[pattern].kind;
-        let mut value = self.evaluate(environment, value)?;
+        let value = self.evaluate(environment, value)?;
         let origin = self.local_origin(environment, origin);
-
-        if self.expansion.facts {
-            value = self.split_fields(storage, binder, value, origin, &mut lets)?;
-        }
+        let value = self.split_fields(storage, binder, value, origin, &mut lets)?;
 
         let scrutinee = self.strict(value, "value", Representation::Uniform, origin, &mut lets)?;
 
@@ -352,9 +350,6 @@ where
             }
 
             let [Guard::Boolean(first), rest @ ..] = arm.guards.as_ref() else { return None };
-            if !rest.is_empty() && self.strategy != Strategy::Worker {
-                return None;
-            }
 
             let mut condition = operand(self, *first)?;
             let known =
@@ -459,7 +454,16 @@ where
         let mut arguments = [function; CAPACITY];
         let arguments = arguments.get_mut(start..)?;
         for (&argument, slot) in spine.get(start..)?.iter().zip(arguments.iter_mut()) {
-            *slot = self.argument(environment, argument)?;
+            let value = self.evaluate(environment, argument)?;
+            *slot = if environment.module.is_none()
+                && environment.bindings.is_empty()
+                && matches!(self.values[value], Value::Closure { .. })
+            {
+                let original = self.values.alloc(Value::Original { expression: argument });
+                self.values.alloc(Value::Saved { original, inner: value })
+            } else {
+                value
+            };
         }
 
         let enclosing = self.call_origin;
@@ -547,8 +551,7 @@ where
 
     pub fn can_specialize(&self, environment: &Environment) -> bool {
         let specializes = |&(_, value): &(LocalId, ValueId)| match &self.values[value] {
-            Value::Closure { .. } => self.strategy == Strategy::Worker,
-            Value::Primitive { .. } => true,
+            Value::Closure { .. } | Value::Primitive { .. } => true,
             Value::Saved { inner, .. } => {
                 matches!(self.values[*inner], Value::Closure { .. } | Value::Primitive { .. })
             }
@@ -570,7 +573,7 @@ where
                 *value = *original;
             }
 
-            if self.candidate.observed.forced
+            if self.progress.forced
                 && let Value::Global { global } = &self.values[*value]
                 && let GlobalId::Term(file, _) = global.id
                 && file == self.context.file_id
@@ -604,86 +607,5 @@ where
         }
 
         self.strict(value, name, *representation, origin, lets)
-    }
-
-    fn argument(&mut self, environment: &Environment, id: ExpressionId) -> Option<ValueId> {
-        let input = environment.module.is_none() && environment.bindings.is_empty();
-        if !input || self.strategy != Strategy::Ordinary {
-            return self.evaluate(environment, id);
-        }
-
-        let storage = &self.context.builder.storage;
-        let callback = match &storage[id].kind {
-            ExpressionKind::Local { .. }
-            | ExpressionKind::Global { .. }
-            | ExpressionKind::Literal { .. }
-            | ExpressionKind::SynthesizedEvidence { .. }
-            | ExpressionKind::TrivialEvidence => return self.evaluate(environment, id),
-            ExpressionKind::Application { function, arguments, .. }
-                if arguments.len() == 1
-                    && self
-                        .context
-                        .known_term(*function)
-                        .and_then(KnownTerm::function_adapter)
-                        .is_some() =>
-            {
-                return self.evaluate(environment, id);
-            }
-            ExpressionKind::Construct { .. }
-            | ExpressionKind::Array { .. }
-            | ExpressionKind::Record { .. }
-            | ExpressionKind::Abstraction { .. }
-            | ExpressionKind::UncurriedAbstraction { .. }
-            | ExpressionKind::Application { synthetic: true, .. }
-            | ExpressionKind::UncurriedApplication { synthetic: true, .. } => false,
-            ExpressionKind::Application { arguments, .. }
-                if arguments.last().is_some_and(|&last| {
-                    matches!(storage[last].kind, ExpressionKind::Abstraction { .. })
-                }) =>
-            {
-                true
-            }
-            ExpressionKind::Application { .. }
-                if self.expansion.facts
-                    && let Some((head, arguments, _)) = call(storage, id)
-                    && arguments.len() == 2
-                    && self.context.known_term(head) == Some(KnownTerm::DataArrayIndex) =>
-            {
-                false
-            }
-            _ => return Some(self.values.alloc(Value::Original { expression: id })),
-        };
-
-        let original = self.values.alloc(Value::Original { expression: id });
-        let checkpoint = self.candidate.progress;
-        let observed = self.candidate.observed;
-        let result = self.evaluate(environment, id);
-
-        if !callback
-            && let Some(value) = result
-            && !self.stable(value)
-            && self.values[value].dictionary().is_some()
-        {
-            self.candidate.progress.preferred = checkpoint.preferred;
-            return Some(value);
-        }
-
-        let progress = std::mem::replace(&mut self.candidate.progress, checkpoint);
-        self.candidate.progress.split_fields = progress.split_fields;
-        if !callback {
-            self.candidate.progress.callbacks = progress.callbacks;
-        } else if !result
-            .is_some_and(|value| matches!(self.values[value], Value::Closure { offset: 0, .. }))
-        {
-            self.candidate.observed = observed;
-            return Some(original);
-        }
-
-        let Some(value) = result.filter(|&value| self.stable(value)) else { return Some(original) };
-        let inner = match self.values[value] {
-            Value::Method { hint: InlineHint::Explicit(0), member } => member,
-            _ => known(self.values, value),
-        };
-        Some(self.values.alloc(Value::Saved { original, inner }))
     }
 }

@@ -1,5 +1,5 @@
 import * as Control_Monad_ST_Internal from "../Control.Monad.ST.Internal/index.js";
-import "../Data.Array.ST/index.js";
+import * as Data_Array_ST from "../Data.Array.ST/index.js";
 import "../Foreign.Object/index.js";
 import "../Foreign.Object.ST/index.js";
 import "../Foreign.Object.ST.Unsafe/index.js";
@@ -52,7 +52,8 @@ export function copy(input) {
 }
 export function snapshots(input) {
   const source = input.slice();
-  const target = source.slice();
+  const $action = Data_Array_ST.clone(source);
+  const target = $action();
   source.push(7 | 0);
   const frozen = source.slice();
   source.push(11 | 0);

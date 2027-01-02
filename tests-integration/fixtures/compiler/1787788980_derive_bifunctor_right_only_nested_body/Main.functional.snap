@@ -17,8 +17,8 @@ source: tests-integration/src/fixtures.rs
   bimap:
     \firstFunction%4:Heap secondFunction%5:Heap value%6:Heap ->
       case value%6:Heap of
-        NestedRightOnly field0%7:Heap ->
-          NestedRightOnly (case field0%7:Heap of
-            RightOnly field0%10:Uniform ->
-              RightOnly (secondFunction%5:Heap field0%10:Uniform))
+        NestedRightOnly field0%10:Heap ->
+          NestedRightOnly (case field0%10:Heap of
+            RightOnly field0%11:Uniform ->
+              RightOnly (secondFunction%5:Heap field0%11:Uniform))
 }

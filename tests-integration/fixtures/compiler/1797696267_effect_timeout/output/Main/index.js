@@ -82,7 +82,7 @@ export function expires(report) {
 }
 export function finishes(report) {
   const $function = deadline(6e4 | 0);
-  const $function$1 = Data_Functor.voidRight(Iris_Effect_Eff.functorEff)("early");
+  const $function$1 = Data_Functor.map(Iris_Effect_Eff.functorEff)(($b) => "early");
   const effArgument = report("setup");
   const $result = (environment) => {
     return {

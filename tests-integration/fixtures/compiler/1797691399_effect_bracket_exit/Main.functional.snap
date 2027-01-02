@@ -3,12 +3,12 @@ source: tests-integration/src/fixtures.rs
 ---
 describe = \section59%0:Heap ->
   case section59%0:Heap of
-    Succeeded value%1:Unboxed(Int) ->
-      string.append "succeeded " (showIntImpl value%1:Unboxed(Int))
-    Failed error%2:Heap ->
-      string.append "failed " error%2:Heap
-    Died defect%3:Uniform ->
-      string.append "died " (message defect%3:Uniform)
+    Succeeded value%52:Unboxed(Int) ->
+      string.append "succeeded " (showIntImpl value%52:Unboxed(Int))
+    Failed error%53:Heap ->
+      string.append "failed " error%53:Heap
+    Died defect%54:Uniform ->
+      string.append "died " (message defect%54:Uniform)
     Cancelled ->
       "cancelled"
 

@@ -12,10 +12,10 @@ source: tests-integration/src/fixtures.rs
     http hasHttpInputDict%3:Heap (insertKey "Main.Console" 1 environment%4:Heap)
 
 @export closed = let
-  environment%12:Heap = insertKey "Main.Http" 2 none
-in (insertKey "Main.Console" 1 environment%12:Heap)."Main.Http"
+  environment%10:Heap = insertKey "Main.Http" 2 none
+in (insertKey "Main.Console" 1 environment%10:Heap)."Main.Http"
 
-@export fromTail = (join $specialized_Iris_Effect_Environment_join1_0 3 4)."Main.Http"
+@export fromTail = (insertKey "Main.Console" 3 (insertKey "Main.Http" 4 none))."Main.Http"
 
 @export fromVisible = visible (join $specialized_Iris_Effect_Environment_join1_0 5 6)
 

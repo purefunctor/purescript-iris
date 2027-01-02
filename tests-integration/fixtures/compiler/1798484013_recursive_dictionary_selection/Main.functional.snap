@@ -13,7 +13,8 @@ source: tests-integration/src/fixtures.rs
       rec go%3:Heap = \n%6:Unboxed(Int) value%7:Uniform ->
         if integer.less_than_or_equal n%6:Unboxed(Int) 0
           then value%7:Uniform
-          else go%3:Heap (integer.subtract n%6:Unboxed(Int) 1)
+          else go%3:Heap
+            (integer.subtract n%6:Unboxed(Int) 1)
             (stepADict%8:Heap.step value%7:Uniform)
     in go%3:Heap count%4:Unboxed(Int) start%5:Uniform
 
@@ -22,7 +23,9 @@ source: tests-integration/src/fixtures.rs
     if integer.less_than_or_equal n%9:Unboxed(Int) 0
       then stepADict%10:Heap.finish
       else effect.bind stepADict%10:Heap.finish
-        \next%11:Uniform -> reduce stepADict%10:Heap (integer.subtract n%9:Unboxed(Int) 1)
+        \next%11:Uniform -> reduce
+          stepADict%10:Heap
+          (integer.subtract n%9:Unboxed(Int) 1)
           (uncurried.call stepADict%10:Heap.combine(value%12:Uniform, next%11:Uniform))
 
 @export sumCopies = \semiringADict%18:Heap ->
@@ -31,16 +34,10 @@ source: tests-integration/src/fixtures.rs
       rec go%13:Heap = \n%16:Unboxed(Int) value%17:Uniform ->
         if integer.less_than_or_equal n%16:Unboxed(Int) 0
           then value%17:Uniform
-          else go%13:Heap (integer.subtract n%16:Unboxed(Int) 1)
+          else go%13:Heap
+            (integer.subtract n%16:Unboxed(Int) 1)
             (semiringADict%18:Heap.add value%17:Uniform amount%19:Uniform)
     in go%13:Heap count%14:Unboxed(Int) start%15:Uniform
 
 @export sumInts = \count%20:Unboxed(Int) amount%21:Unboxed(Int) start%22:Unboxed(Int) ->
-  let
-    rec go%23:Heap = \n%24:Unboxed(Int) value%25:Uniform ->
-      if integer.less_than_or_equal n%24:Unboxed(Int) 0
-        then value%25:Uniform
-        else go%23:Heap
-          (integer.subtract n%24:Unboxed(Int) 1)
-          (integer.add value%25:Uniform amount%21:Unboxed(Int))
-  in go%23:Heap count%20:Unboxed(Int) start%22:Unboxed(Int)
+  sumCopies semiringInt count%20:Unboxed(Int) amount%21:Unboxed(Int) start%22:Unboxed(Int)

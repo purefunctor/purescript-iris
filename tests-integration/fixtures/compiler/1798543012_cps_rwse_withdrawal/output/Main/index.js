@@ -1,22 +1,20 @@
 import * as $runtime from "../runtime.js";
 import * as Control_Bind from "../Control.Bind/index.js";
-import * as Control_Category from "../Control.Category/index.js";
+import "../Control.Category/index.js";
 import * as Control_Monad_Error_Class from "../Control.Monad.Error.Class/index.js";
 import * as Control_Monad_Reader_Class from "../Control.Monad.Reader.Class/index.js";
-import "../Control.Monad.State.Class/index.js";
+import * as Control_Monad_State_Class from "../Control.Monad.State.Class/index.js";
 import * as Control_Monad_Writer_Class from "../Control.Monad.Writer.Class/index.js";
-import * as Data_Either from "../Data.Either/index.js";
+import "../Data.Either/index.js";
 import "../Data.Function/index.js";
 import * as Data_Monoid from "../Data.Monoid/index.js";
 import * as Uncurried_RWSE from "../Uncurried.RWSE/index.js";
 import * as Uncurried_RWSET from "../Uncurried.RWSET/index.js";
-import * as Data_Unit from "../Data.Unit/index.js";
 export function withdraw(amount) {
   return bindRWSETIntStringIntDictBind(Control_Monad_Reader_Class.ask(Uncurried_RWSET.monadAskRWSET(Data_Monoid.monoidString)))((minimum) => {
-    return bindRWSETIntStringIntDictBind(($r, state0, $function, $function$1, $fn3, done) => done(state0, state0, ""))((balance) => {
+    return bindRWSETIntStringIntDictBind(Control_Monad_State_Class.get(monadStateIntRWSETIntStringDict))((balance) => {
       const remaining = balance - amount | 0;
-      const kx = remaining < minimum ? Control_Monad_Error_Class.throwError(Uncurried_RWSET.monadThrowRWSET(Data_Monoid.monoidString))("below reserve") : monadTellStringRWSETIntStringDictTell("approved;");
-      return (environment, state0$1, more, lift_, error, done$1) => more(($unit) => kx(environment, state0$1, more, lift_, error, (state1, x, w0) => more(($unit$1) => more(($unit$2) => more(($unit$3) => more(($unit$4) => more(($unit$5) => done$1(remaining, Data_Unit.unit, w0 + "debited"))))))));
+      return discardUnitDictDiscard(bindRWSETIntStringIntDict)(remaining < minimum ? Control_Monad_Error_Class.throwError(Uncurried_RWSET.monadThrowRWSET(Data_Monoid.monoidString))("below reserve") : monadTellStringRWSETIntStringDictTell("approved;"))(($unit) => discardUnitDictDiscard(bindRWSETIntStringIntDict)(Control_Monad_State_Class.put(monadStateIntRWSETIntStringDict)(remaining))(($unit$1) => monadTellStringRWSETIntStringDictTell("debited")));
     });
   });
 }
@@ -26,9 +24,23 @@ export function run(minimum) {
       const $scrutinee = Uncurried_RWSE.runRWSE(Data_Monoid.monoidString)(minimum)(initial)(withdraw(amount));
       if ($scrutinee.tag === "Tuple" && $scrutinee._2.tag === "Tuple") {
         const { _1: result, _2: log } = $scrutinee._2;
+        const $field = $scrutinee._1;
+        let $result;
+        $case: {
+          if (result.tag === "Left") {
+            $result = result._1;
+            break $case;
+          }
+          if (result.tag === "Right") {
+            const { _1: b } = result;
+            $result = "ok";
+            break $case;
+          }
+          throw $runtime.patternFailure();
+        }
         return {
-          balance: $scrutinee._1,
-          status: Data_Either.either(Control_Category.identity(Control_Category.categoryFn))(($b) => "ok")(result),
+          balance: $field,
+          status: $result,
           log
         };
       }

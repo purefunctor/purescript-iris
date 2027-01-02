@@ -142,8 +142,12 @@ function Main.lambda$closure$2(v0: Heap, v1: Uniform) -> Uniform closure/1
     v3: Heap = convert v2
     v4: Heap = constant 1
     v5: Heap = foreign Data_Show__showArrayImpl(v4, v3) unwind [v0]
+    v6: Uniform = foreign Effect_Exception__error(v5) unwind [v0, v5]
+    drop v5
+    v7: Uniform = foreign Effect_Exception__throwException(v6) unwind [v0, v6]
+    drop v6
     drop v0
-    tail call Effect.Exception.Unsafe.unsafeThrow(v5)
+    return v7
 
 function Data.Show.showIntImpl$closure(v0: Heap, v1: Uniform) -> Uniform closure/1
   b0():
@@ -153,18 +157,6 @@ function Data.Show.showIntImpl$closure(v0: Heap, v1: Uniform) -> Uniform closure
     v4: Uniform = convert v3
     drop v0
     return v4
-
-function Effect.Exception.Unsafe.unsafeThrow(v0: Heap) -> Uniform
-  b0():
-    v1: Uniform = foreign Effect_Exception__error(v0) unwind [v0]
-    drop v0
-    tail call Effect.Exception.Unsafe.unsafeThrowException(v1)
-
-function Effect.Exception.Unsafe.unsafeThrowException(v0: Uniform) -> Uniform
-  b0():
-    v1: Uniform = foreign Effect_Exception__throwException(v0) unwind [v0]
-    drop v0
-    return v1
 
 
 -- stdout

@@ -18,9 +18,8 @@ lookup = \hasPoolServicesDict%7:Heap ->
   \bookId%10:Unboxed(Int) ->
     \environment%13:Heap ->
       Run (uncurried \ ->
-        uncurried.call effect.pure (Pure (let
-          name%9:Heap = hasPoolServicesDict%7:Heap.getService environment%13:Heap
-        in string.append name%9:Heap (string.append "#" (showIntImpl bookId%10:Unboxed(Int)))))())
+        uncurried.call effect.pure (Pure (string.append (hasPoolServicesDict%7:Heap.getService
+          environment%13:Heap) (string.append "#" (showIntImpl bookId%10:Unboxed(Int)))))())
 
 live = \hasBundlePoolMetricsServicesDict%14:Heap ->
   let
@@ -72,29 +71,29 @@ title = \hasCatalogueServicesDict%33:Heap ->
             effArgument%44:Uniform) (\catalogue%47:Heap ->
             Run (uncurried \ ->
               let
-                effArgument%58:Uniform = insertKey
+                effArgument%64:Uniform = insertKey
                   "Main.Catalogue"
                   catalogue%47:Heap
                   (insertKey "Main.Unrelated" 0 none)
-              in let
-                effArgument%56:Uniform = title
-                  { getService: \environment%48:Heap -> environment%48:Heap."Main.Catalogue" }
-                  1
-              in uncurried.call effect.pure (Bind (effArgument%56:Uniform
-                effArgument%58:Uniform) (\first%49:Heap ->
+              in uncurried.call effect.pure (Bind (Run (uncurried \ ->
+                let
+                  composeArgument%65:Uniform = effArgument%64:Uniform."Main.Catalogue"
+                in uncurried.call effect.pure (expand
+                  (composeArgument%65:Uniform.title 1)
+                  effArgument%64:Uniform)())) (\first%66:Heap ->
                 Run (uncurried \ ->
-                  let
-                    effArgument%54:Uniform = title
-                      { getService: \environment%50:Heap -> environment%50:Heap."Main.Catalogue" }
-                      2
-                  in uncurried.call effect.pure (Bind (effArgument%54:Uniform
-                    effArgument%58:Uniform) (\second%51:Heap ->
+                  uncurried.call effect.pure (Bind (Run (uncurried \ ->
+                    let
+                      composeArgument%67:Uniform = effArgument%64:Uniform."Main.Catalogue"
+                    in uncurried.call effect.pure (expand
+                      (composeArgument%67:Uniform.title 2)
+                      effArgument%64:Uniform)())) (\second%68:Heap ->
                     Run (uncurried \ ->
                       let
-                        effArgument%52:Uniform = report%40:Heap
-                          (string.append first%49:Heap (string.append " " second%51:Heap))
-                      in uncurried.call effect.bind effArgument%52:Uniform
-                        \value%62:Uniform -> effect.pure (Pure value%62:Uniform)())))())))())))())
+                        effArgument%69:Uniform = report%40:Heap
+                          (string.append first%66:Heap (string.append " " second%68:Heap))
+                      in uncurried.call effect.bind effArgument%69:Uniform
+                        \value%70:Uniform -> effect.pure (Pure value%70:Uniform)())))())))())))())
     in effect.bind (run program%37:Heap
       (\$exit%38:Heap@(_) ->
         effect.bind (reference.read lookups%36:Uniform)

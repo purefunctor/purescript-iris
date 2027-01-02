@@ -3,48 +3,19 @@ source: tests-integration/src/fixtures.rs
 ---
 @export receipt = \first%4:Heap second%6:Heap ->
   let
-    print%0:Uniform = uncurried \environment%10:Uniform, state0%11:Uniform, more%12:Heap, lift'%13:Heap, error%14:Uniform, done%15:Uniform ->
-      more%12:Heap
-        (\$unit%16:Uniform ->
-          more%12:Heap
-            (\$unit%17:Uniform ->
-              let
-                w%18:Uniform = string.append first%4:Heap "\n"
-              in more%12:Heap
-                (\$unit%19:Uniform ->
-                  more%12:Heap
-                    (\$unit%20:Uniform ->
-                      more%12:Heap
-                        (\$unit%21:Uniform ->
-                          more%12:Heap
-                            (\$unit%22:Uniform ->
-                              let
-                                w%23:Uniform = string.append second%6:Heap "\n"
-                              in more%12:Heap
-                                (\$unit%24:Uniform ->
-                                  let
-                                    w%25:Uniform = string.append w%18:Uniform w%23:Uniform
-                                  in more%12:Heap
-                                    (\$unit%26:Uniform ->
-                                      more%12:Heap
-                                        (\$unit%27:Uniform ->
-                                          more%12:Heap
-                                            (\$unit%28:Uniform ->
-                                              more%12:Heap
-                                                (\$unit%29:Uniform ->
-                                                  more%12:Heap
-                                                    (\$unit%30:Uniform ->
-                                                      more%12:Heap
-                                                        (\$unit%31:Uniform ->
-                                                          let
-                                                            w1%32:Uniform = string.append w%25:Uniform "Paid\n"
-                                                          in more%12:Heap
-                                                            (\$unit%33:Uniform ->
-                                                              uncurried.call done%15:Uniform(
-                                                                state0%11:Uniform,
-                                                                w%25:Uniform,
-                                                                (string.append "Items:\n" w1%32:Uniform)
-                                                              )))))))))))))))
+    print%0:Uniform = discardUnitDictDiscard bindWriterTStringIdentityDict
+      (monadTellStringWriterTStringIdentityDictTell "Items:\n")
+      (\$unit%3:Uniform@(_) ->
+        bind bindWriterTStringIdentityDict
+          (listen (monadWriterWriterT monoidString)
+            (discardUnitDictDiscard bindWriterTStringIdentityDict
+              (monadTellStringWriterTStringIdentityDictTell (string.append first%4:Heap "\n"))
+              (\$unit%5:Uniform@(_) ->
+                monadTellStringWriterTStringIdentityDictTell (string.append second%6:Heap "\n"))))
+          (\$tuple%8:Heap@(Tuple _ items%7:Heap) ->
+            discardUnitDictDiscard bindWriterTStringIdentityDict
+              (monadTellStringWriterTStringIdentityDictTell "Paid\n")
+              (\$unit%9:Uniform@(_) -> pure (applicativeWriterT monoidString) items%7:Heap)))
   in case runWriter monoidString print%0:Uniform of
     Tuple items%1:Heap text%2:Heap ->
       { items: items%1:Heap, text: text%2:Heap }

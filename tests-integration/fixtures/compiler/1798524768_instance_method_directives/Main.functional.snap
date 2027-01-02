@@ -96,8 +96,8 @@ source: tests-integration/src/fixtures.rs
 
 @export repeated = \r%66:Heap n%70:Unboxed(Int) ->
   let
-    a%89:Unboxed(Int) = r%66:Heap.f n%70:Unboxed(Int)
-  in r%66:Heap.f a%89:Unboxed(Int)
+    a%83:Unboxed(Int) = r%66:Heap.f n%70:Unboxed(Int)
+  in r%66:Heap.f a%83:Unboxed(Int)
 
 @export throughEither = \r%71:Heap t%73:Heap b%72:Unboxed(Boolean) ->
   r%71:Heap.has ((if b%72:Unboxed(Boolean) then t%73:Heap else identity categoryFn) 3)

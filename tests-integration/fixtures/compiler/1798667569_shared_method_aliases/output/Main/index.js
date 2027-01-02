@@ -11,7 +11,7 @@ export function adjustInt(typeEqualsAIntDict) {
   return { adjust: $result };
 }
 export function twice(n) {
-  return increment(increment(n));
+  return adjustIntDictAdjust(increment(n));
 }
 const adjustIntDict = adjustInt(Type_Equality.refl);
 const adjustIntDictAdjust = /* @__PURE__ */ adjust(adjustIntDict);

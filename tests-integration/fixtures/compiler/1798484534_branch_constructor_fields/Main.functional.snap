@@ -34,11 +34,11 @@ source: tests-integration/src/fixtures.rs
   case pair%14:Heap of
     Empty ->
       identity categoryFn
-    Pair x%15:Unboxed(Int) y%16:Unboxed(Int) ->
+    Pair x%27:Unboxed(Int) y%28:Unboxed(Int) ->
       if left%17:Unboxed(Boolean)
-        then \n%18:Unboxed(Int) -> integer.add n%18:Unboxed(Int) x%15:Unboxed(Int)
-        else \n%19:Unboxed(Int) ->
-          integer.add (integer.add n%19:Unboxed(Int) y%16:Unboxed(Int)) y%16:Unboxed(Int)
+        then \n%29:Unboxed(Int) -> integer.add n%29:Unboxed(Int) x%27:Unboxed(Int)
+        else \n%30:Unboxed(Int) ->
+          integer.add (integer.add n%30:Unboxed(Int) y%28:Unboxed(Int)) y%28:Unboxed(Int)
 
 @export constructor Action/2
 

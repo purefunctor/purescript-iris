@@ -10,14 +10,10 @@ source: tests-integration/src/fixtures.rs
 
 @export overlap = \f%3:Heap ->
   let
-    x%8:Uniform = f%3:Heap 1
+    x%5:Uniform = f%3:Heap 1
   in let
-    x%9:Uniform = f%3:Heap 2
-  in { x: x%8:Uniform, z: f%3:Heap 3, y: 2 }
+    x%6:Uniform = f%3:Heap 2
+  in { x: x%5:Uniform, z: f%3:Heap 3, y: 2 }
 
 @export overlapFn = \f%4:Heap ->
-  let
-    x%5:Uniform = f%4:Heap 1
-  in let
-    x%6:Uniform = f%4:Heap 2
-  in { x: x%5:Uniform, z: f%4:Heap 3, y: 2 }
+  uncurried.call unsafeUnionFn({ x: f%4:Heap 1, y: 2 }, { x: f%4:Heap 2, z: f%4:Heap 3 })

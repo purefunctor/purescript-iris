@@ -3,13 +3,13 @@ source: tests-integration/src/fixtures.rs
 ---
 @export partial = \n%1:Unboxed(Int) ->
   let
-    a%40:Uniform = observe n%1:Unboxed(Int)
-  in [a%40:Uniform, a%40:Uniform]
+    a%41:Uniform = observe n%1:Unboxed(Int)
+  in [a%41:Uniform, a%41:Uniform]
 
 @export discarded = \b%2:Unboxed(Boolean) ->
   if b%2:Unboxed(Boolean)
     then let
-      a%39:Uniform = observe -1
+      a%40:Uniform = observe -1
     in 42
     else 7
 
@@ -27,8 +27,8 @@ source: tests-integration/src/fixtures.rs
       case left%5:Heap, right%6:Heap of
         Empty, Empty ->
           true
-        Item left0%7:Unboxed(Int), Item right0%8:Unboxed(Int) ->
-          integer.equal left0%7:Unboxed(Int) right0%8:Unboxed(Int)
+        Item left0%38:Unboxed(Int), Item right0%39:Unboxed(Int) ->
+          integer.equal left0%38:Unboxed(Int) right0%39:Unboxed(Int)
         _, _ ->
           false
 }

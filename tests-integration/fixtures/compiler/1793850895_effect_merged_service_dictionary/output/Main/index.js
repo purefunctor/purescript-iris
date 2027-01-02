@@ -1,3 +1,4 @@
+import * as $runtime from "../runtime.js";
 import "../Data.Functor/index.js";
 import * as Data_Show from "../Data.Show/index.js";
 import * as Data_Unit from "../Data.Unit/index.js";
@@ -41,22 +42,71 @@ export function run(write) {
   const $function = Iris_Effect_Eff.launch({ onUncaught: write });
   const environment = Iris_Effect_Environment_insertKey("Logging.Logger")(write)(Iris_Effect_Environment_insertKey("Main.Label")(true)(Iris_Effect_Environment.none));
   const effArgument = Iris_Effect_Environment_insertKey("Main.Clock")(12 | 0)(environment);
-  const effArgument$1 = handle({ getService: (environment$1) => environment$1["Logging.Logger"] })({ getService: (environment$2) => environment$2["Main.Clock"] })("first");
-  const $result = (environment$3) => {
+  const $result = (environment$1) => {
     return {
       tag: "Run",
       _1: () => {
         return {
           tag: "Bind",
-          _1: effArgument$1(effArgument),
-          _2: ($unit) => labelled(Data_Show.showBoolean)({ getService: (environment$4) => environment$4["Main.Label"] })({ getService: (environment$5) => environment$5["Logging.Logger"] })(effArgument)
+          _1: {
+            tag: "Run",
+            _1: () => {
+              const now = effArgument["Main.Clock"];
+              const message = Data_Show_showIntImpl(now) + " first";
+              return {
+                tag: "Run",
+                _1: () => {
+                  const write$1 = effArgument["Logging.Logger"];
+                  const $action = write$1(message);
+                  const value = $action();
+                  return {
+                    tag: "Pure",
+                    _1: value
+                  };
+                }
+              };
+            }
+          },
+          _2: ($unit) => {
+            return {
+              tag: "Run",
+              _1: () => {
+                const value$1 = effArgument["Main.Label"];
+                let $result$1;
+                $case: {
+                  if (value$1 === true) {
+                    $result$1 = "true";
+                    break $case;
+                  }
+                  if (value$1 === false) {
+                    $result$1 = "false";
+                    break $case;
+                  }
+                  throw $runtime.patternFailure();
+                }
+                const message$1 = $result$1;
+                return {
+                  tag: "Run",
+                  _1: () => {
+                    const write$2 = effArgument["Logging.Logger"];
+                    const $action$1 = write$2(message$1);
+                    const value$2 = $action$1();
+                    return {
+                      tag: "Pure",
+                      _1: value$2
+                    };
+                  }
+                };
+              }
+            };
+          }
         };
       }
     };
   };
-  const $action = $function($result);
+  const $action$2 = $function($result);
   return () => {
-    $action();
+    $action$2();
     return Data_Unit.unit;
   };
 }

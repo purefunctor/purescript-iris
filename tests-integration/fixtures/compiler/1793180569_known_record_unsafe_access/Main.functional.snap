@@ -11,20 +11,7 @@ source: tests-integration/src/fixtures.rs
 
 @export readLabel = \label%6:Heap point%7:Heap -> unsafeGet label%6:Heap point%7:Heap
 
-@export replace = \f%8:Heap ->
-  let
-    x%14:Uniform = f%8:Heap 1
-  in let
-    x%15:Uniform = f%8:Heap 2
-  in { x: x%14:Uniform, y: f%8:Heap 3 }
+@export replace = \f%8:Heap -> unsafeSet "x" (f%8:Heap 1) { x: f%8:Heap 2, y: f%8:Heap 3 }
 
 @export replaceBoth = \f%9:Heap ->
-  let
-    x%13:Uniform = f%9:Heap 1
-  in let
-    y%10:Uniform = f%9:Heap 2
-  in let
-    x%11:Uniform = f%9:Heap 3
-  in let
-    y%12:Uniform = f%9:Heap 4
-  in { x: x%13:Uniform, y: y%10:Uniform }
+  unsafeSet "x" (f%9:Heap 1) (unsafeSet "y" (f%9:Heap 2) { x: f%9:Heap 3, y: f%9:Heap 4 })

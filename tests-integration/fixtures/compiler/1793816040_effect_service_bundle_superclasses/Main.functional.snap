@@ -13,10 +13,8 @@ source: tests-integration/src/fixtures.rs
       first%4:Unboxed(Int), second%5:Unboxed(Int) ->
         integer.add (integer.multiply first%4:Unboxed(Int) 100) second%5:Unboxed(Int)
 
-@export readingValue = reading
-  (both
-    {
-      service0: { getService: \environment%6:Heap -> environment%6:Heap."Main.First" },
-      service1: { getService: \environment%7:Heap -> environment%7:Heap."Main.Second" }
-    })
-  (insertKey "Main.First" 3 (insertKey "Main.Second" 7 none))
+@export readingValue = let
+  services%8:Heap = insertKey "Main.First" 3 (insertKey "Main.Second" 7 none)
+in case services%8:Heap."Main.First", services%8:Heap."Main.Second" of
+  first%9:Unboxed(Int), second%10:Unboxed(Int) ->
+    integer.add (integer.multiply first%9:Unboxed(Int) 100) second%10:Unboxed(Int)

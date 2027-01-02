@@ -10,7 +10,8 @@ source: tests-integration/src/fixtures.rs
 @export foreign observedRecord
 
 @export ordered = \branch%2:Unboxed(Boolean) shouldThrow%1:Unboxed(Boolean) ->
-  collect (observe "before" observedRecord.value)
+  collect
+    (observe "before" observedRecord.value)
     (let
       value%5:Unboxed(Int) = failAt "middle" shouldThrow%1:Unboxed(Boolean) 2
     in if branch%2:Unboxed(Boolean)

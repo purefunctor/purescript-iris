@@ -1,21 +1,17 @@
 use functional::optimize::{
-    EffectPosition, ExpressionReachability, call, for_each_expression_child, is_abstraction,
+    ExpressionReachability, call, for_each_expression_child, is_abstraction,
 };
 use functional::tree::{
-    BinaryOperator, DeclarationKind, EffectExpression, ExpressionId, ExpressionKind, Field,
-    FieldIdentity, GlobalId, Literal, PatternKind, PrimitiveType, Representation, Storage,
+    DeclarationKind, EffectExpression, ExpressionId, ExpressionKind, Field, FieldIdentity,
+    GlobalId, Literal, PatternKind, PrimitiveType, Representation, Storage,
 };
 use rustc_hash::FxHashSet;
 
-use crate::normalize::worker::tail_worker;
 use crate::normalize::{
-    Candidate, Environment, Evaluator, KnownTerm, Lambda, LocalBinding, Observations,
-    PendingExpression, Progress, Strategy, Value, ValueId, file, result, unnamed,
+    Environment, Evaluator, Lambda, LocalBinding, PendingExpression, Value, ValueId, file, unnamed,
 };
 
-const MATCH_LIMIT: usize = 24;
 const WORKER_LIMIT: usize = 60;
-pub const COST_LIMIT: usize = 96;
 pub const QUOTE_LIMIT: usize = 176;
 
 pub fn can_reduce(storage: &Storage, id: ExpressionId) -> bool {
@@ -47,9 +43,7 @@ pub fn case_cost(arms: usize) -> usize {
 pub struct Cost {
     pub structure: usize,
     pub text: usize,
-    pub updates: bool,
     pub dictionary_worker: bool,
-    pub primitive_callback: bool,
     pub globals: Vec<GlobalId>,
 }
 
@@ -66,13 +60,17 @@ impl Cost {
     }
 }
 
-pub fn cost(storage: &Storage, root: ExpressionId, limit: usize) -> Cost {
+pub fn cost(storage: &Storage, root: ExpressionId) -> Cost {
     let mut pending = vec![root];
     let mut cost = Cost::default();
 
     while let Some(id) = pending.pop() {
         let kind = &storage[id].kind;
         match kind {
+            ExpressionKind::Global { global } => {
+                cost.globals.push(global.id);
+                cost.structure += 1;
+            }
             ExpressionKind::Application { arguments, .. }
             | ExpressionKind::UncurriedApplication { arguments, synthetic: true, .. } => {
                 cost.structure += 2 * arguments.len().max(1);
@@ -81,6 +79,9 @@ pub fn cost(storage: &Storage, root: ExpressionId, limit: usize) -> Cost {
                 cost.structure += 3 * parameters.len();
             }
             ExpressionKind::Let { bindings, .. } => cost.structure += 4 * bindings.len(),
+            ExpressionKind::Case { alternatives, .. } => {
+                cost.structure += case_cost(alternatives.len())
+            }
             ExpressionKind::Literal { literal } => cost.add_literal(literal),
             ExpressionKind::Record { fields } => cost.structure += 1 + fields.len() * 3,
             ExpressionKind::Project { field, .. } => cost.structure += 1 + field.name.len() / 3,
@@ -88,8 +89,13 @@ pub fn cost(storage: &Storage, root: ExpressionId, limit: usize) -> Cost {
             _ => cost.structure += 1,
         }
 
-        if cost.structure >= limit {
-            cost.structure = limit;
+        if cost.structure > QUOTE_LIMIT {
+            cost.globals.clear();
+            ExpressionReachability::default().visit(storage, [root], |kind| {
+                if let ExpressionKind::Global { global } = kind {
+                    cost.globals.push(global.id);
+                }
+            });
             break;
         }
 
@@ -106,62 +112,19 @@ pub enum Specialization {
     Ordering { argument: ExpressionId, dictionary: GlobalId, operand: PrimitiveType, limit: usize },
 }
 
-#[derive(Clone, Copy, Default)]
-pub struct Expansion {
-    pub matches: bool,
-    pub facts: bool,
-}
-
-pub fn select(mut run: impl FnMut(Strategy, Expansion) -> Candidate) -> Candidate {
-    let full = Expansion { matches: true, facts: true };
-    let mut attempt = |strategy, expansion: Expansion| {
-        let candidate = run(strategy, expansion);
-        let used_facts = candidate.observed.folded_projection || candidate.progress.split_fields;
-        if expansion.facts && used_facts && candidate.normal.is_none() {
-            return run(strategy, Expansion { facts: false, ..expansion });
-        }
-
-        candidate
-    };
-
-    let mut best = attempt(Strategy::Ordinary, full);
-    let mut matches = best.normal.is_some() || !best.observed.expanded_match;
-    if !matches {
-        best = attempt(Strategy::Ordinary, Expansion::default());
-    }
-
-    let has_loop = best.normal.is_some() && best.observed.formed_loop;
-    if best.observed.forced && !has_loop {
-        let worker = attempt(Strategy::Worker, full);
-        if worker.normal.is_some() && worker.observed.formed_loop {
-            best = worker;
-            matches = true;
-        }
-    }
-
-    if best.observed.builder_seen {
-        let builder = run(Strategy::Builder, Expansion { matches, ..full });
-        if builder.normal.is_some() && builder.progress.built_record {
-            return builder;
-        }
-    }
-
-    best
-}
-
 impl<Q> Evaluator<'_, '_, Q>
 where
     Q: crate::ExternalQueries,
 {
     pub fn normal_form(&mut self, entry: &PendingExpression) -> Option<ValueId> {
-        let PendingExpression { id, generated, position, .. } = *entry;
+        let PendingExpression { id, generated, .. } = *entry;
         let storage = &self.context.builder.storage;
         if let ExpressionKind::Guarded { alternatives } = &storage[id].kind {
             return self.guarded(None, alternatives);
         }
 
         let value = self.evaluate(&Environment::default(), id)?;
-        if self.candidate.progress.reductions == 0 {
+        if self.progress.reductions == 0 {
             return None;
         }
 
@@ -194,8 +157,7 @@ where
 
         if entry.declaration
             && entry.round == 0
-            && self.candidate.observed.forced
-            && self.strategy == Strategy::Ordinary
+            && self.progress.forced
             && let Value::Closure { environment, .. } = &self.values[value]
             && !self.can_specialize(environment)
             && self.dictionary_application(id)
@@ -203,8 +165,6 @@ where
             self.specialization = Some(Specialization::Dictionary);
         }
 
-        let primitive = matches!(self.values[result(self.values, value)], Value::Primitive { .. });
-        let preferred = self.candidate.progress.preferred || primitive;
         let mut score = Cost::default();
         let normal = self.quote(value, &mut score, 0)?;
         if score.dictionary_worker
@@ -212,67 +172,24 @@ where
         {
             return None;
         }
-        score.primitive_callback = self.foreign_primitive_callback(value);
 
-        if self.strategy == Strategy::Builder && self.candidate.observed.depth_limited {
-            let mut remaining = score.globals.iter().filter_map(|&id| self.known_term(id));
-            if remaining.any(KnownTerm::is_builder_step) {
-                return None;
-            }
+        let original = cost(storage, id);
+        let size = original.total();
+        let limit = if entry.round > 0 {
+            size.saturating_sub(1)
+        } else if self.progress.forced {
+            size + QUOTE_LIMIT
+        } else if self.progress.preferred {
+            size + 6
+        } else {
+            size
+        };
+        if score.total() > limit {
+            return None;
         }
 
-        if self.candidate.observed.forced && !self.candidate.observed.formed_loop {
-            let worker = tail_worker(self.values, &self.scratch.uses, result(self.values, normal));
-            self.candidate.observed.formed_loop = worker.is_some();
-        }
-
-        if entry.declaration && entry.round == 0 && self.specialized_match(id, normal, &score) {
-            self.preserve_initializers(id, &score.globals)?;
-            return Some(normal);
-        }
-
-        if score.dictionary_worker
-            || self.candidate.observed.constructor_seen
-            || self.candidate.progress.built_record
-            || self.candidate.progress.split_fields
-            || self.candidate.observed.folded_projection
-            || self.strategy == Strategy::Worker
-            || score.primitive_callback
-            || score.updates
-        {
-            self.preserve_initializers(id, &score.globals)?;
-        }
-
-        if position == EffectPosition::Executed
-            && matches!(&self.values[normal], Value::EffectCall { .. })
-        {
-            score.structure = score.structure.saturating_sub(2);
-        }
-
-        let target = if primitive { result(self.values, normal) } else { normal };
-        let preferred = preferred
-            && !self.candidate.observed.expanded_match
-            && matches!(self.values[target], Value::Lambda { .. });
-        let partial = matches!(&self.values[value], Value::Closure { offset: 1.., .. });
-        let requested =
-            self.candidate.observed.forced || self.candidate.progress.built_record || preferred;
-        let worker = self.strategy == Strategy::Worker && self.candidate.observed.formed_loop;
-        let shrink = (entry.round > 0 && !worker) || (partial && !requested);
-
-        self.accepts(id, normal, &score, generated.is_some(), preferred, shrink).then_some(normal)
-    }
-
-    fn specialized_match(&self, id: ExpressionId, normal: ValueId, score: &Cost) -> bool {
-        if !self.candidate.observed.expanded_match
-            || self.candidate.progress.callbacks == 0
-            || !score.globals.is_empty()
-            || score.total() > MATCH_LIMIT
-            || !matches!(self.values[normal], Value::Lambda { .. })
-        {
-            return false;
-        }
-
-        self.dictionary_application(id)
+        self.check_initializers(original.globals, &score.globals)?;
+        Some(normal)
     }
 
     fn dictionary_application(&self, id: ExpressionId) -> bool {
@@ -285,23 +202,6 @@ where
 
         matches!(storage[head].kind, ExpressionKind::Global { .. })
             && arguments.iter().all(instance)
-    }
-
-    fn foreign_primitive_callback(&self, value: ValueId) -> bool {
-        let mut head = result(self.values, value);
-        while let Value::Call { function, arguments, .. } = &self.values[head] {
-            head = *function;
-            let Value::Global { global } = &self.values[head] else { continue };
-            if !self.definitions.foreign.contains(&global.id) {
-                return false;
-            }
-
-            return arguments.iter().any(|&argument| {
-                matches!(self.values[argument], Value::Primitive { left: None, .. })
-            });
-        }
-
-        false
     }
 
     fn imported_worker(
@@ -361,77 +261,13 @@ where
         (score.total() <= limit).then_some(normal)
     }
 
-    fn accepts(
-        &self,
-        id: ExpressionId,
-        normal: ValueId,
-        score: &Cost,
-        generated: bool,
-        preferred: bool,
-        shrink: bool,
-    ) -> bool {
-        let Progress { reductions, callbacks, built_record, split_fields, .. } =
-            self.candidate.progress;
-        let Observations { forced, expanded_match, simplified_match, .. } = self.candidate.observed;
-        let storage = &self.context.builder.storage;
-        let limit = match self.strategy {
-            Strategy::Ordinary => COST_LIMIT,
-            Strategy::Worker => QUOTE_LIMIT,
-            Strategy::Builder => COST_LIMIT.max(score.structure + score.text.min(QUOTE_LIMIT) + 1),
-        };
-        let original = cost(storage, id, limit);
-        let size = score.structure + score.text.saturating_sub(original.text);
-
-        if let ExpressionKind::Case { alternatives, .. } = &storage[id].kind {
-            return simplified_match
-                && size + 2 <= original.structure + case_cost(alternatives.len());
-        }
-
-        if shrink {
-            return size < original.structure;
-        }
-
-        let growth = match &self.values[result(self.values, normal)] {
-            Value::Lambda { body, .. }
-                if generated && matches!(&self.values[*body], Value::Recursive { .. }) =>
-            {
-                return score.total() <= WORKER_LIMIT;
-            }
-            _ if forced => 80,
-            _ if built_record => 32,
-            Value::Lambda { kind: Lambda::Uncurried, .. }
-                if simplified_match && !expanded_match =>
-            {
-                24 + 12 * callbacks.min(4)
-            }
-            Value::Recursive { .. } => {
-                let savings = 12 * callbacks + 2 * reductions.min(6);
-                (savings + self.removed_function_cost(id).unwrap_or(0)).min(64)
-            }
-            Value::Binary { right, .. }
-                if reductions >= 16
-                    && (self.stable(*right)
-                        || (!expanded_match && self.is_short_circuit(*right))) =>
-            {
-                60
-            }
-            _ if expanded_match => return false,
-            Value::Call { .. } if score.primitive_callback => 8,
-            _ if preferred || split_fields => 6,
-            _ => 0,
-        };
-
-        size <= original.structure + growth
-    }
-
-    fn is_short_circuit(&self, value: ValueId) -> bool {
-        matches!(
-            &self.values[value],
-            Value::Binary { operator: BinaryOperator::BooleanAnd | BinaryOperator::BooleanOr, .. }
-        )
-    }
-
-    fn preserve_initializers(&mut self, id: ExpressionId, globals: &[GlobalId]) -> Option<()> {
+    pub fn check_initializers(
+        &mut self,
+        original: impl IntoIterator<Item = GlobalId>,
+        globals: &[GlobalId],
+    ) -> Option<()> {
+        let removed = original.into_iter().filter(|id| !globals.contains(id));
+        let mut pending = removed.map(|id| (id, 0)).collect::<Vec<_>>();
         let mut seen = FxHashSet::default();
         let mut expressions = ExpressionReachability::default();
         let mut visit = |storage: &Storage, root, pending: &mut Vec<_>| {
@@ -443,9 +279,6 @@ where
                 }
             });
         };
-
-        let mut pending = Vec::new();
-        visit(&self.context.builder.storage, id, &mut pending);
 
         while let Some((id, arity)) = pending.pop() {
             if !seen.insert((id, arity)) {
@@ -511,23 +344,6 @@ where
         }
 
         Some(())
-    }
-
-    fn removed_function_cost(&self, root: ExpressionId) -> Option<usize> {
-        let storage = &self.context.builder.storage;
-        let (head, _, _) = call(storage, root)?;
-        let ExpressionKind::Global { global } = &storage[head].kind else { return None };
-        if file(global.id) != self.context.file_id {
-            return None;
-        }
-
-        let declaration = self.definitions.local_declaration(global.id)?;
-        let DeclarationKind::Value(value) = declaration.kind else { return None };
-        let removed = !declaration.exported
-            && matches!(storage[value].kind, ExpressionKind::Abstraction { .. })
-            && self.exclusive_use(root, global.id, None);
-
-        removed.then(|| cost(storage, value, COST_LIMIT).structure)
     }
 
     fn exclusive_use(

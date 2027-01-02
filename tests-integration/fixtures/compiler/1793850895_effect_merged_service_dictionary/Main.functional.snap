@@ -23,22 +23,36 @@ labelled = \showValueDict%10:Heap hasLabelValueServicesDict%6:Heap hasLoggerServ
 @export run = \write%12:Heap ->
   effect.bind (launch { onUncaught: write%12:Heap }
     (let
-      effArgument%20:Uniform = let
-        environment%24:Heap = insertKey
-          "Logging.Logger"
-          write%12:Heap
-          (insertKey "Main.Label" true none)
-      in insertKey "Main.Clock" 12 environment%24:Heap
-      effArgument%18:Uniform = handle
-        { getService: \environment%14:Heap -> environment%14:Heap."Logging.Logger" }
-        { getService: \environment%13:Heap -> environment%13:Heap."Main.Clock" }
-        "first"
-    in \environment%21:Heap ->
+      environment%23:Heap = insertKey
+        "Logging.Logger"
+        write%12:Heap
+        (insertKey "Main.Label" true none)
+    in let
+      effArgument%24:Uniform = insertKey "Main.Clock" 12 environment%23:Heap
+    in \environment%25:Heap ->
       Run (uncurried \ ->
-        uncurried.call effect.pure (Bind (effArgument%18:Uniform
-          effArgument%20:Uniform) (\$unit%15:Uniform ->
-          labelled showBoolean
-            { getService: \environment%17:Heap -> environment%17:Heap."Main.Label" }
-            { getService: \environment%16:Heap -> environment%16:Heap."Logging.Logger" }
-            effArgument%20:Uniform))())))
+        uncurried.call effect.pure (Bind (Run (uncurried \ ->
+          let
+            now%26:Unboxed(Int) = effArgument%24:Uniform."Main.Clock"
+          in uncurried.call effect.pure (let
+            message%27:Heap = string.append (showIntImpl now%26:Unboxed(Int)) " first"
+          in Run (uncurried \ ->
+            let
+              write%28:Heap = effArgument%24:Uniform."Logging.Logger"
+            in uncurried.call effect.bind (write%28:Heap message%27:Heap)
+              \value%30:Uniform -> effect.pure (Pure value%30:Uniform)()))())) (\$unit%31:Uniform ->
+          Run (uncurried \ ->
+            let
+              value%32:Uniform = effArgument%24:Uniform."Main.Label"
+            in uncurried.call effect.pure (let
+              message%33:Heap = case value%32:Uniform of
+                true ->
+                  "true"
+                false ->
+                  "false"
+            in Run (uncurried \ ->
+              let
+                write%34:Heap = effArgument%24:Uniform."Logging.Logger"
+              in uncurried.call effect.bind (write%34:Heap message%33:Heap)
+                \value%36:Uniform -> effect.pure (Pure value%36:Uniform)()))())))())))
     \ignored%22:Uniform -> effect.pure unit

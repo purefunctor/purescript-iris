@@ -17,10 +17,9 @@ source: tests-integration/src/fixtures.rs
 @export nested = \x%6:Unboxed(Int) -> inspect (inspect x%6:Unboxed(Int))
 
 @export uncurried = \x%8:Unboxed(Int) ->
-  uncurried.call difference((let
-      n%7:Unboxed(Int) = inspect x%8:Unboxed(Int)
-    in integer.add n%7:Unboxed(Int) n%7:Unboxed(Int)),
-    3)
+  let
+    n%14:Unboxed(Int) = inspect x%8:Unboxed(Int)
+  in uncurried.call difference((integer.add n%14:Unboxed(Int) n%14:Unboxed(Int)), 3)
 
 @export run = \f%9:Heap x%10:Unboxed(Int) -> f%9:Heap x%10:Unboxed(Int)
 

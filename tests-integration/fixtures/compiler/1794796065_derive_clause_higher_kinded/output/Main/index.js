@@ -29,7 +29,11 @@ export function eqList(eqADict) {
       }
       if (left.tag === "Cons" && right.tag === "Cons") {
         if (Data_Eq.eq(eqADict)(left._1)(right._1)) {
-          return Data_Eq.eq(eqList(eqADict))(left._2)(right._2);
+          if (Data_Eq.eq(eqList(eqADict))(left._2)(right._2)) {
+            return true;
+          } else {
+            return false;
+          }
         } else {
           return false;
         }

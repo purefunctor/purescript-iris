@@ -51,13 +51,13 @@ source: tests-integration/src/fixtures.rs
   case section67%11:Heap of
     Empty ->
       "Empty"
-    Point x%12:Unboxed(Int) ->
-      string.append "Point " (showIntImpl x%12:Unboxed(Int))
-    Line x%13:Unboxed(Int) y%14:Unboxed(Int) ->
+    Point x%17:Unboxed(Int) ->
+      string.append "Point " (showIntImpl x%17:Unboxed(Int))
+    Line x%18:Unboxed(Int) y%19:Unboxed(Int) ->
       string.append "Line " (string.append (showIntImpl
-        x%13:Unboxed(Int)) (string.append " " (showIntImpl y%14:Unboxed(Int))))
-    Named record%15:Heap ->
-      string.append "Named " record%15:Heap.name
+        x%18:Unboxed(Int)) (string.append " " (showIntImpl y%19:Unboxed(Int))))
+    Named record%20:Heap ->
+      string.append "Named " record%20:Heap.name
     Full ->
       "Full"
 

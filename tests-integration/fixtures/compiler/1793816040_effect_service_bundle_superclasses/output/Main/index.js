@@ -13,7 +13,11 @@ export function reading(bothServicesDict) {
     return /* @__PURE__ */ Math.imul(first, 100 | 0) + second | 0;
   };
 }
-export const readingValue = reading(both({
-  service0: { getService: (environment) => environment["Main.First"] },
-  service1: { getService: (environment$1) => environment$1["Main.Second"] }
-}))(Iris_Effect_Environment_insertKey("Main.First")(3 | 0)(Iris_Effect_Environment_insertKey("Main.Second")(7 | 0)(Iris_Effect_Environment.none)));
+export const readingValue = (() => {
+  const services = Iris_Effect_Environment_insertKey("Main.First")(3 | 0)(Iris_Effect_Environment_insertKey("Main.Second")(7 | 0)(Iris_Effect_Environment.none));
+  const $scrutinee = services["Main.First"];
+  const $scrutinee$1 = services["Main.Second"];
+  const first = $scrutinee;
+  const second = $scrutinee$1;
+  return /* @__PURE__ */ Math.imul(first, 100 | 0) + second | 0;
+})();

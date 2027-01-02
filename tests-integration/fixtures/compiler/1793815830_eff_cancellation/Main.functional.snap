@@ -135,8 +135,8 @@ serviceCanceler = \environment%67:Heap ->
 runWithCanceler = uncurried \report%72:Heap, observe%71:Heap, program%69:Heap ->
   let
     environment%68:Heap = let
-      service%120:Uniform = report%72:Heap "cancel"
-    in insertKey "Main.Canceler" service%120:Uniform none
+      service%119:Uniform = report%72:Heap "cancel"
+    in insertKey "Main.Canceler" service%119:Uniform none
   in run
     (\environment%70:Heap ->
       Run (uncurried \ -> uncurried.call effect.pure (program%69:Heap environment%68:Heap)()))

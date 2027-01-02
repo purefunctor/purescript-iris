@@ -77,26 +77,8 @@ export const results = [
       _1: 3 | 0
     }, "Nothing"]
   }),
-  eqEitherMaybeIntUnitDictEq({
-    tag: "Right",
-    _1: Data_Unit.unit
-  })({
-    tag: "Right",
-    _1: Data_Unit.unit
-  }),
-  eqEitherMaybeIntUnitDictEq({
-    tag: "Left",
-    _1: "Nothing"
-  })({
-    tag: "Left",
-    _1: "Nothing"
-  }),
-  eqEitherMaybeIntUnitDictEq({
-    tag: "Right",
-    _1: Data_Unit.unit
-  })({
-    tag: "Right",
-    _1: Data_Unit.unit
-  })
+  true,
+  true,
+  true
 ];
 export { test_ as "test'" };

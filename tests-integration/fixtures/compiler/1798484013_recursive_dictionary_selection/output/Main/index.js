@@ -1,5 +1,5 @@
 import "../Data.Boolean/index.js";
-import "../Data.Semiring/index.js";
+import * as Data_Semiring from "../Data.Semiring/index.js";
 export function step(dictionary) {
   return dictionary.step;
 }
@@ -120,24 +120,7 @@ export function sumCopies(semiringADict) {
 export function sumInts(count) {
   return (amount) => {
     return (start) => {
-      const go = (n) => {
-        return (value) => {
-          let $argument0 = n;
-          let $argument1 = value;
-          while (true) {
-            const $currentArgument0 = $argument0;
-            const $currentArgument1 = $argument1;
-            if ($currentArgument0 <= (0 | 0)) {
-              return $currentArgument1;
-            } else {
-              $argument0 = $currentArgument0 - (1 | 0) | 0;
-              $argument1 = $currentArgument1 + amount | 0;
-              continue;
-            }
-          }
-        };
-      };
-      return go(count)(start);
+      return sumCopies(Data_Semiring.semiringInt)(count)(amount)(start);
     };
   };
 }

@@ -41,7 +41,7 @@ source: tests-integration/src/fixtures.rs
 @export addCaptured = \amount%7:Unboxed(Int) ->
   \value%6:Unboxed(Int) -> addInt amount%7:Unboxed(Int) value%6:Unboxed(Int)
 
-@export curried = addCaptured 2 40
+@export curried = addInt 2 40
 
 @export nestedJoin = \outer%8:Unboxed(Boolean) inner%11:Unboxed(Boolean) ->
   if outer%8:Unboxed(Boolean)

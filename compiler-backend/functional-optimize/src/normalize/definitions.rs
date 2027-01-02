@@ -11,9 +11,7 @@ use rustc_hash::{FxHashMap, FxHashSet};
 
 use crate::Context;
 use crate::inline::Directives;
-use crate::normalize::{
-    Environment, Evaluator, KnownTerm, Strategy, Value, ValueId, file, protect,
-};
+use crate::normalize::{Environment, Evaluator, KnownTerm, Value, ValueId, file, protect};
 
 fn method_rules<'a>(
     module: Option<&'a Module>,
@@ -162,18 +160,16 @@ where
 
         match hint {
             Some(InlineHint::Explicit(minimum)) if arity < minimum => return None,
-            Some(InlineHint::Explicit(_)) => self.candidate.observed.forced = true,
-            _ if self.strategy == Strategy::Worker
-                && arity > 0
-                && !matches!(
-                    self.storage(environment.module.as_deref())[root].kind,
-                    ExpressionKind::Global { .. }
-                ) =>
+            Some(InlineHint::Explicit(_)) => self.progress.forced = true,
+            _ if arity > 0
+                && self.progress.forced
+                && let Some(module) = &environment.module
+                && !matches!(module.storage[root].kind, ExpressionKind::Global { .. }) =>
             {
                 return None;
             }
             Some(InlineHint::Preferred(minimum)) if arity >= minimum => {
-                self.candidate.progress.preferred = true
+                self.progress.preferred = true
             }
             _ => (),
         }
@@ -362,7 +358,7 @@ where
                 }
 
                 if matches!(&self.values[*member], Value::Global { .. }) && self.stable(*member) {
-                    self.candidate.observed.forced = true;
+                    self.progress.forced = true;
                     return Some(*member);
                 }
             }
@@ -383,7 +379,7 @@ where
         }
 
         if !self.stable(result) {
-            if self.expansion.facts && matches!(self.values[result], Value::Record { .. }) {
+            if matches!(self.values[result], Value::Record { .. }) {
                 self.scratch.records.insert(global.id, result);
             }
 

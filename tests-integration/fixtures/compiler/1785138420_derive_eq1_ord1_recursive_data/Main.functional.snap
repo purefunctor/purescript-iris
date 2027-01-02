@@ -14,7 +14,7 @@ source: tests-integration/src/fixtures.rs
             true
           Cons left0%3:Uniform left1%4:Heap, Cons right0%5:Uniform right1%6:Heap ->
             if eq eqADict%0:Heap left0%3:Uniform right0%5:Uniform
-              then eq (eqList eqADict%0:Heap) left1%4:Heap right1%6:Heap
+              then if eq (eqList eqADict%0:Heap) left1%4:Heap right1%6:Heap then true else false
               else false
           _, _ ->
             false
@@ -37,9 +37,13 @@ source: tests-integration/src/fixtures.rs
           Cons left0%11:Uniform left1%12:Heap, Cons right0%13:Uniform right1%14:Heap ->
             case compare ordADict%8:Heap left0%11:Uniform right0%13:Uniform of
               EQ ->
-                compare (ordList ordADict%8:Heap) left1%12:Heap right1%14:Heap
-              ordering%47:Heap ->
-                ordering%47:Heap
+                case compare (ordList ordADict%8:Heap) left1%12:Heap right1%14:Heap of
+                  EQ ->
+                    EQ
+                  ordering%15:Heap ->
+                    ordering%15:Heap
+              ordering%16:Heap ->
+                ordering%16:Heap
   }
 
 @export instance ord1List = {
@@ -58,11 +62,11 @@ source: tests-integration/src/fixtures.rs
         let
           eqTreeDict%27:Heap = eqTree eqADict%18:Heap
         in case left%19:Heap, right%20:Heap of
-          Leaf left0%21:Uniform, Leaf right0%22:Uniform ->
-            eq eqADict%18:Heap left0%21:Uniform right0%22:Uniform
-          Branch left0%23:Heap left1%24:Heap, Branch right0%25:Heap right1%26:Heap ->
-            if eq eqTreeDict%27:Heap left0%23:Heap right0%25:Heap
-              then eq eqTreeDict%27:Heap left1%24:Heap right1%26:Heap
+          Leaf left0%52:Uniform, Leaf right0%53:Uniform ->
+            eq eqADict%18:Heap left0%52:Uniform right0%53:Uniform
+          Branch left0%54:Heap left1%55:Heap, Branch right0%56:Heap right1%57:Heap ->
+            if eq eqTreeDict%27:Heap left0%54:Heap right0%56:Heap
+              then eq eqTreeDict%27:Heap left1%55:Heap right1%57:Heap
               else false
           _, _ ->
             false
@@ -78,18 +82,18 @@ source: tests-integration/src/fixtures.rs
         let
           ordTreeDict%39:Heap = ordTree ordADict%29:Heap
         in case left%30:Heap, right%31:Heap of
-          Leaf left0%32:Uniform, Leaf right0%33:Uniform ->
-            compare ordADict%29:Heap left0%32:Uniform right0%33:Uniform
+          Leaf left0%43:Uniform, Leaf right0%44:Uniform ->
+            compare ordADict%29:Heap left0%43:Uniform right0%44:Uniform
           Leaf _, _ ->
             LT
           _, Leaf _ ->
             GT
-          Branch left0%35:Heap left1%36:Heap, Branch right0%37:Heap right1%38:Heap ->
-            case compare ordTreeDict%39:Heap left0%35:Heap right0%37:Heap of
+          Branch left0%46:Heap left1%47:Heap, Branch right0%48:Heap right1%49:Heap ->
+            case compare ordTreeDict%39:Heap left0%46:Heap right0%48:Heap of
               EQ ->
-                compare ordTreeDict%39:Heap left1%36:Heap right1%38:Heap
-              ordering%44:Heap ->
-                ordering%44:Heap
+                compare ordTreeDict%39:Heap left1%47:Heap right1%49:Heap
+              ordering%51:Heap ->
+                ordering%51:Heap
   }
 
 @export instance ord1Tree = {

@@ -1,4 +1,7 @@
 ---
 source: tests-integration/src/fixtures.rs
 ---
-@export compareArraysOnce = \left%0:Heap right%1:Heap -> eq (eqArray eqInt) left%0:Heap right%1:Heap
+@export compareArraysOnce = \left%0:Heap right%1:Heap ->
+  eqArrayImpl (\left%3:Uniform right%4:Uniform -> integer.equal left%3:Uniform right%4:Uniform)
+    left%0:Heap
+    right%1:Heap

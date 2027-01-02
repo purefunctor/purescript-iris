@@ -8,8 +8,8 @@ source: tests-integration/src/fixtures.rs
     eq:
       \left%1:Heap right%2:Heap ->
         case left%1:Heap, right%2:Heap of
-          Identity left0%3:Uniform, Identity right0%4:Uniform ->
-            eq eqADict%0:Heap left0%3:Uniform right0%4:Uniform
+          Identity left0%16:Uniform, Identity right0%17:Uniform ->
+            eq eqADict%0:Heap left0%16:Uniform right0%17:Uniform
   }
 
 @export instance eq1Identity = { eq1: \eqADict%5:Heap -> eq (eqIdentity eqADict%5:Heap) }

@@ -32,9 +32,7 @@ export function combinedInstance(leftDict) {
 export const observe = $foreign["observe"];
 export const seed = {};
 export const result = (() => {
-  const leftNextDict = leftNext({})(leftNext({})(leftNext({})(leftNext({})(leftNext({})(leftNext({})(leftNext({})(leftNext({})(leftNext({})(leftNext({})(leftNext({})(leftNext({})(leftNext({})(leftNext({})(leftNext({})(leftNext({})(leftNext({})(leftNext({})(leftNext({})(leftNext({})(leftNext({})(leftNext({})(leftNext({})(leftNext({})(leftNext({})(leftNext({})(leftNext({})(leftNext({})(leftNext({})(leftNext({})(leftZero(seed)))))))))))))))))))))))))))))));
-  const leftNextDict$1 = { left: 0 | 0 };
-  const rightNextDict = rightNext({})(rightNext({})(rightNext({})(rightNext({})(rightNext({})(rightNext({})(rightNext({})(rightNext({})(rightNext({})(rightNext({})(rightNext({})(rightNext({})(rightNext({})(rightNext({})(rightNext({})(rightNext({})(rightNext({})(rightNext({})(rightNext({})(rightNext({})(rightNext({})(rightNext({})(rightNext({})(rightNext({})(rightNext({})(rightNext({})(rightNext({})(rightNext({})(rightNext({})(rightNext({})(rightZero(seed)))))))))))))))))))))))))))))));
-  const $result = { combined: 0 | 0 };
-  return combined($result);
+  const left$1 = observe("left");
+  const right$1 = observe("right");
+  return 0 | 0;
 })();

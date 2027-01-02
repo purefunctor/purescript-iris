@@ -22,36 +22,29 @@ source: tests-integration/src/fixtures.rs
   \action%7:Uniform -> action%7:Uniform hasShopServicesDict%6:Heap
 
 @export tagged = \hasBundleFirstBundleTaggedDict%8:Heap ->
-  \services%9:Heap ->
-    case hasBundleFirstBundleTaggedDict%8:Heap.service1.getService services%9:Heap of
-      value%10:Uniform ->
-        value%10:Uniform
+  \services%9:Heap -> hasBundleFirstBundleTaggedDict%8:Heap.service1.getService services%9:Heap
 
-@export readingValue = reading
-  {
-    service0: { getService: \environment%11:Heap -> environment%11:Heap."Services.First" },
-    service1: { getService: \environment%12:Heap -> environment%12:Heap."Services.Second" }
-  }
+@export readingValue = (\services%31:Heap ->
+  case services%31:Heap."Services.First", services%31:Heap."Services.Second" of
+    first%32:Unboxed(Int), second%33:Unboxed(Int) ->
+      integer.add (integer.multiply first%32:Unboxed(Int) 100) second%33:Unboxed(Int))
   (join $specialized_Iris_Effect_Environment_join1_0 3 7)
 
-@export inferredValue = inferred
-  {
-    service0: { getService: \environment%13:Heap -> environment%13:Heap."Services.First" },
-    service1: { getService: \environment%14:Heap -> environment%14:Heap."Services.Second" }
-  }
+@export inferredValue = (\services%28:Heap ->
+  case services%28:Heap."Services.First", services%28:Heap."Services.Second" of
+    first%29:Unboxed(Int), second%30:Unboxed(Int) ->
+      integer.add (integer.multiply first%29:Unboxed(Int) 100) second%30:Unboxed(Int))
   (join $specialized_Iris_Effect_Environment_join1_0 11 13)
 
-@export rankedValue = ranked
-  {
-    service0: { getService: \environment%15:Heap -> environment%15:Heap."Services.First" },
-    service1: { getService: \environment%16:Heap -> environment%16:Heap."Services.Second" }
-  }
-  (\hasBundleFirstSecondOtherDict%17:Heap -> reading hasBundleFirstSecondOtherDict%17:Heap)
-  (insertKey "Services.Second" 2 (insertKey "Services.First" 5 none))
+@export rankedValue = let
+  services%25:Heap = insertKey "Services.Second" 2 (insertKey "Services.First" 5 none)
+in case services%25:Heap."Services.First", services%25:Heap."Services.Second" of
+  first%26:Unboxed(Int), second%27:Unboxed(Int) ->
+    integer.add (integer.multiply first%26:Unboxed(Int) 100) second%27:Unboxed(Int)
 
 @export taggedValue = let
-  environment%26:Heap = insertKey "Services.Second" 0 (insertKey "Services.Tagged" "tagged" none)
-in (insertKey "Services.First" 0 environment%26:Heap)."Services.Tagged"
+  environment%22:Heap = insertKey "Services.Second" 0 (insertKey "Services.Tagged" "tagged" none)
+in (insertKey "Services.First" 0 environment%22:Heap)."Services.Tagged"
 
 $specialized_Iris_Effect_Environment_join1_0 = join1
   <trivial evidence>

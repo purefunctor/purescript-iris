@@ -1,7 +1,6 @@
-import * as $runtime from "../runtime.js";
-import "../Data.Maybe/index.js";
+import * as Data_Maybe from "../Data.Maybe/index.js";
 import "../Data.Unit/index.js";
-import "../Stream/index.js";
+import * as Stream from "../Stream/index.js";
 export function advance(next) {
   return (limit) => {
     const loop = (i) => {
@@ -14,21 +13,7 @@ export function advance(next) {
           if ($currentArgument0 >= limit) {
             return $currentArgument1;
           } else {
-            const $b = $currentArgument0 + (1 | 0) | 0;
-            let $result;
-            const $scrutinee = next($currentArgument0);
-            $case: {
-              if ($scrutinee === "Nothing") {
-                $result = $b;
-                break $case;
-              }
-              if ($scrutinee.tag === "Just") {
-                $result = $scrutinee._1 + $currentArgument0 | 0;
-                break $case;
-              }
-              throw $runtime.patternFailure();
-            }
-            $argument0 = $result;
+            $argument0 = Data_Maybe.maybe($currentArgument0 + (1 | 0) | 0)((step) => step + $currentArgument0 | 0)(next($currentArgument0));
             $argument1 = $currentArgument1 + (1 | 0) | 0;
             continue;
           }
@@ -50,8 +35,7 @@ export function doubleStep(input) {
           if ($currentArgument0 >= limit) {
             return $currentArgument1;
           } else {
-            const f = input.step;
-            $argument0 = f(f($currentArgument0));
+            $argument0 = Stream.twice(input.step)($currentArgument0);
             $argument1 = $currentArgument1 + (1 | 0) | 0;
             continue;
           }

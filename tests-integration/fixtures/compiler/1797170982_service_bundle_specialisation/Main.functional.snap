@@ -21,5 +21,5 @@ source: tests-integration/src/fixtures.rs
       env%4:Heap
 
 @export result = let
-  env%8:Heap = insertKey "Main.Tag" 7 (insertKey "Main.Clock" 31 none)
-in { tag: env%8:Heap."Main.Tag", clock: env%8:Heap."Main.Clock" }
+  env%7:Heap = insertKey "Main.Tag" 7 (insertKey "Main.Clock" 31 none)
+in { tag: env%7:Heap."Main.Tag", clock: env%7:Heap."Main.Clock" }

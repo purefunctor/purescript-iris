@@ -8,5 +8,16 @@ export function eqMaybe(eqADict) {
   return { eq: ($maybe) => ($maybe$1) => true };
 }
 export function eqListType(eqADict) {
-  return Data_Eq.eqRec({})(Data_Eq.eqRowCons(Data_Eq.eqRowCons(Data_Eq.eqRowNil)({})({ reflectSymbol: ($proxy) => "tail" })(eqMaybe(eqListType(eqADict))))({})({ reflectSymbol: ($proxy) => "head" })(Data_Eq.eqInt));
+  const $function = Data_Eq.eqRec({});
+  const eqADict$1 = eqListType(eqADict);
+  const $result = { eqRecord: ($proxy) => {
+    return (ra) => {
+      return (rb) => {
+        const arg = ra.tail;
+        const arg$1 = rb.tail;
+        return ra.head === rb.head;
+      };
+    };
+  } };
+  return $function($result);
 }

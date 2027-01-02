@@ -7,58 +7,48 @@ function iris.entry() -> Uniform entry
 
 function Main.main() -> Uniform
   b0():
-    v0: Int = 6
-    v1: Heap = foreign Data_Show__showIntImpl(v0)
-    v2: Uniform = foreign Effect_Console__log(v1) unwind [v1]
+    v0: Heap = constant 0
+    v1: Uniform = foreign Effect_Console__log(v0)
     drop v1
-    drop v2
-    v3: Int = 12
-    v4: Heap = foreign Data_Show__showIntImpl(v3)
-    v5: Uniform = foreign Effect_Console__log(v4) unwind [v4]
-    drop v4
+    v2: Heap = constant 1
+    v3: Uniform = foreign Effect_Console__log(v2)
+    drop v3
+    v4: Heap = constant 2
+    v5: Uniform = foreign Effect_Console__log(v4)
     drop v5
-    v6: Int = 18
-    v7: Heap = foreign Data_Show__showIntImpl(v6)
-    v8: Uniform = foreign Effect_Console__log(v7) unwind [v7]
+    v6: Heap = constant 3
+    v7: Uniform = foreign Effect_Console__log(v6)
     drop v7
-    drop v8
-    v9: Int = 24
-    v10: Heap = foreign Data_Show__showIntImpl(v9)
-    v11: Uniform = foreign Effect_Console__log(v10) unwind [v10]
-    drop v10
+    v8: Heap = constant 4
+    v9: Uniform = foreign Effect_Console__log(v8)
+    drop v9
+    v10: Heap = constant 5
+    v11: Uniform = foreign Effect_Console__log(v10)
     drop v11
-    v12: Int = 30
-    v13: Heap = foreign Data_Show__showIntImpl(v12)
-    v14: Uniform = foreign Effect_Console__log(v13) unwind [v13]
+    v12: Heap = constant 6
+    v13: Uniform = foreign Effect_Console__log(v12)
     drop v13
-    drop v14
-    v15: Heap = constant 0
-    v16: Uniform = foreign Effect_Console__log(v15)
-    drop v16
-    v17: Heap = constant 1
-    v18: Uniform = foreign Effect_Console__log(v17)
-    drop v18
-    v19: Heap = constant 2
-    v20: Uniform = foreign Effect_Console__log(v19)
-    drop v20
-    v21: Heap = constant 3
-    v22: Uniform = foreign Effect_Console__log(v21)
-    drop v22
-    v23: Heap = constant 4
-    v24: Uniform = foreign Effect_Console__log(v23)
-    drop v24
-    v25: Heap = constant 5
-    v26: Uniform = foreign Effect_Console__log(v25)
-    drop v26
-    v27: Heap = constant 6
-    v28: Uniform = foreign Effect_Console__log(v27)
-    drop v28
-    v29: Heap = constant 7
-    v30: Uniform = foreign Effect_Console__log(v29)
-    drop v30
-    v31: Heap = constant 8
-    v32: Uniform = foreign Effect_Console__log(v31)
-    return v32
+    v14: Heap = constant 7
+    v15: Uniform = foreign Effect_Console__log(v14)
+    drop v15
+    v16: Heap = constant 8
+    v17: Uniform = foreign Effect_Console__log(v16)
+    drop v17
+    v18: Heap = constant 9
+    v19: Uniform = foreign Effect_Console__log(v18)
+    drop v19
+    v20: Heap = constant 10
+    v21: Uniform = foreign Effect_Console__log(v20)
+    drop v21
+    v22: Heap = constant 11
+    v23: Uniform = foreign Effect_Console__log(v22)
+    drop v23
+    v24: Heap = constant 12
+    v25: Uniform = foreign Effect_Console__log(v24)
+    drop v25
+    v26: Heap = constant 13
+    v27: Uniform = foreign Effect_Console__log(v26)
+    return v27
 
 
 -- stdout
@@ -78,4 +68,4 @@ function Main.main() -> Uniform
 84
 
 -- statistics
-allocations=5 reuses=0 peak_bytes=24 immortal_bytes=0 live_bytes=0 live_objects=0
+allocations=0 reuses=0 peak_bytes=0 immortal_bytes=0 live_bytes=0 live_objects=0

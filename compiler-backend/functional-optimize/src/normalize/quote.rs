@@ -1,9 +1,9 @@
 use functional::tree::{ExpressionKind, Origin, Parameter, PatternKind, Representation};
 
 use crate::normalize::apply::{Inputs, Spine};
-use crate::normalize::policy::{COST_LIMIT, Cost, QUOTE_LIMIT, Specialization, case_cost, cost};
+use crate::normalize::policy::{Cost, QUOTE_LIMIT, Specialization, case_cost, cost};
 use crate::normalize::worker::merge_worker;
-use crate::normalize::{Evaluator, InlineHint, Lambda, Strategy, Value, ValueId};
+use crate::normalize::{Evaluator, InlineHint, Lambda, Value, ValueId};
 
 impl<Q> Evaluator<'_, '_, Q>
 where
@@ -76,7 +76,7 @@ where
 
     pub fn quote(&mut self, value: ValueId, score: &mut Cost, depth: usize) -> Option<ValueId> {
         self.scratch.tick()?;
-        if depth > 48 || score.structure > QUOTE_LIMIT {
+        if depth > 48 || score.structure > 2 * QUOTE_LIMIT {
             return None;
         }
 
@@ -110,9 +110,10 @@ where
                 return self.place(binding.clone(), *body, score, depth);
             }
             Value::Original { expression } => {
-                let original = cost(&self.context.builder.storage, *expression, COST_LIMIT);
+                let original = cost(&self.context.builder.storage, *expression);
                 score.structure += original.structure;
                 score.text += original.text;
+                score.globals.extend(original.globals);
                 return Some(value);
             }
             Value::Global { global } => {
@@ -166,9 +167,9 @@ where
                 size
             }
             Value::Recursive { binding, body } => {
-                let before = self.candidate.progress;
+                let before = self.progress;
                 binding.value = self.quote(binding.value, score, depth)?;
-                let after = self.candidate.progress;
+                let after = self.progress;
                 let specialized = match self.specialization {
                     Some(Specialization::Method) => true,
                     Some(Specialization::Dictionary) => {
@@ -181,11 +182,12 @@ where
                     return None;
                 }
 
-                if self.strategy == Strategy::Worker {
-                    let uses = &mut self.scratch.uses;
-                    self.candidate.observed.formed_loop |=
-                        merge_worker(self.values, uses, &binding.parameter, binding.value);
-                }
+                merge_worker(
+                    self.values,
+                    &mut self.scratch.uses,
+                    &binding.parameter,
+                    binding.value,
+                );
 
                 *body = self.quote(*body, score, depth)?;
                 4
@@ -243,7 +245,6 @@ where
                 size
             }
             Value::Update { base, fields } => {
-                score.updates = true;
                 let size = 1 + 3 * fields.len();
                 let fields = fields.iter_mut().map(|(_, field)| field);
                 self.quote_all(base.iter_mut().chain(fields), score, depth)?;

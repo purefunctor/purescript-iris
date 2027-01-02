@@ -22,8 +22,7 @@ export function nested(x) {
 }
 export function uncurried(x) {
   const n = Receiver.inspect(x);
-  const $result = n + n | 0;
-  return Receiver.difference($result, 3 | 0);
+  return Receiver.difference(n + n | 0, 3 | 0);
 }
 export function run(f) {
   return (x) => {

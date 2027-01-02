@@ -9,11 +9,5 @@ export function open(showADict) {
   };
 }
 export function superclass(ordADict) {
-  return (left) => {
-    return (right) => {
-      const eqBDict = ordADict.Eq0();
-      const $result = (x) => (y) => Data_Eq.eq(eqBDict)(x)(y);
-      return $result(left)(right);
-    };
-  };
+  return (left) => (right) => Data_Eq.eq(ordADict.Eq0())(left)(right);
 }

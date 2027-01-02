@@ -17,10 +17,7 @@ export function unbox($box) {
   }
 }
 export function result(x) {
-  return unbox({
-    tag: "Box",
-    _1: x
-  });
+  return x;
 }
 export function unwrap($box) {
   if ($box.tag === "Box") {

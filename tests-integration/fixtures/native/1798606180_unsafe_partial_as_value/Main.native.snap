@@ -7,73 +7,77 @@ function iris.entry() -> Uniform entry
 
 function Main.main() -> Uniform
   b0():
-    v0: Int = 1
+    v0: Heap = constant 0
     v1: Uniform = convert v0
-    v2: Int = 2
-    v3: Uniform = convert v2
-    v4: Int = 30
+    v2: Uniform = foreign Partial_Unsafe___unsafePartial(v1)
+    v3: Int = convert v2
+    drop v2
+    v4: Int = 1
     v5: Uniform = convert v4
-    v6: Heap = array [v1, v3, v5]
-    v30: Int = call Main.hold(v6) unwind [v6]
-    drop v6
-    v7: Uniform = convert v30
-    v8: Int = convert v7
-    v9: Heap = foreign Data_Show__showIntImpl(v8)
-    v10: Uniform = foreign Effect_Console__log(v9) unwind [v9]
-    drop v9
-    drop v10
-    v11: Heap = constant 0
-    v12: Uniform = convert v11
-    v13: Uniform = foreign Partial_Unsafe___unsafePartial(v12)
-    v14: Heap = constant 1
-    v15: Heap = convert v13
-    v16: Heap = foreign Data_Show__showArrayImpl(v14, v15) unwind [v15]
-    drop v15
-    v17: Uniform = foreign Effect_Console__log(v16) unwind [v16]
-    drop v16
-    drop v17
-    v18: Heap = constant 2
-    v19: Uniform = convert v18
-    v20: Uniform = foreign Partial_Unsafe___unsafePartial(v19)
-    v21: Int = convert v20
-    drop v20
-    v22: Heap = foreign Data_Show__showIntImpl(v21)
-    v23: Uniform = foreign Effect_Console__log(v22) unwind [v22]
-    drop v22
-    drop v23
-    v24: Heap = constant 3
-    v25: Uniform = convert v24
-    v26: Uniform = foreign Partial_Unsafe___unsafePartial(v25)
-    v27: Int = convert v26
-    drop v26
-    v28: Heap = foreign Data_Show__showIntImpl(v27)
-    v29: Uniform = foreign Effect_Console__log(v28) unwind [v28]
-    drop v28
-    return v29
-
-function Main.hold(v0: &Heap) -> Int
-  b0():
-    v1: Uniform = convert v0
-    dup v1
-    v2: Heap = closure Main.lambda$closure$4/1 [v1]
-    v3: Uniform = convert v2
-    v4: Uniform = foreign Partial_Unsafe___unsafePartial(v3) unwind [v3]
-    drop v3
-    v5: Int = convert v4
-    drop v4
-    v6: Heap = constant 4
+    v6: Int = 2
     v7: Uniform = convert v6
-    v8: Uniform = foreign Partial_Unsafe___unsafePartial(v7)
-    v9: Heap = convert v8
-    v10: Uniform = convert v0
-    dup v10
-    v11: Uniform = apply v9(v10)
-    v12: Int = convert v11
-    drop v11
-    v13: Int = integer.add v5, v12
-    return v13
+    v8: Int = 30
+    v9: Uniform = convert v8
+    v10: Heap = array [v5, v7, v9]
+    v11: Heap = constant 1
+    v12: Uniform = convert v11
+    v13: Uniform = foreign Partial_Unsafe___unsafePartial(v12) unwind [v10]
+    v14: Heap = convert v13
+    v15: Uniform = convert v10
+    v16: Uniform = apply v14(v15)
+    v17: Int = convert v16
+    drop v16
+    v18: Int = integer.add v3, v17
+    v19: Heap = foreign Data_Show__showIntImpl(v18)
+    v20: Uniform = foreign Effect_Console__log(v19) unwind [v19]
+    drop v19
+    drop v20
+    v21: Heap = constant 2
+    v22: Uniform = convert v21
+    v23: Uniform = foreign Partial_Unsafe___unsafePartial(v22)
+    v24: Heap = constant 3
+    v25: Heap = convert v23
+    v26: Heap = foreign Data_Show__showArrayImpl(v24, v25) unwind [v25]
+    drop v25
+    v27: Uniform = foreign Effect_Console__log(v26) unwind [v26]
+    drop v26
+    drop v27
+    v28: Heap = constant 4
+    v29: Uniform = convert v28
+    v30: Uniform = foreign Partial_Unsafe___unsafePartial(v29)
+    v31: Int = convert v30
+    drop v30
+    v32: Heap = foreign Data_Show__showIntImpl(v31)
+    v33: Uniform = foreign Effect_Console__log(v32) unwind [v32]
+    drop v32
+    drop v33
+    v34: Heap = constant 5
+    v35: Uniform = convert v34
+    v36: Uniform = foreign Partial_Unsafe___unsafePartial(v35)
+    v37: Int = convert v36
+    drop v36
+    v38: Heap = foreign Data_Show__showIntImpl(v37)
+    v39: Uniform = foreign Effect_Console__log(v38) unwind [v38]
+    drop v38
+    return v39
 
 function Main.lambda$closure(v0: Heap, v1: Uniform) -> Uniform closure/1
+  b0():
+    drop v1
+    v2: Int = 1
+    v3: Uniform = convert v2
+    drop v0
+    return v3
+
+function Main.lambda$closure$2(v0: Heap, v1: Uniform) -> Uniform closure/1
+  b0():
+    drop v1
+    v2: Heap = constant 6
+    v3: Uniform = convert v2
+    drop v0
+    return v3
+
+function Main.lambda$closure$3(v0: Heap, v1: Uniform) -> Uniform closure/1
   b0():
     v2: Heap = convert v1
     drop v1
@@ -101,7 +105,7 @@ function Data.Show.showIntImpl$closure(v0: Heap, v1: Uniform) -> Uniform closure
     drop v0
     return v4
 
-function Main.lambda$closure$2(v0: Heap, v1: Uniform) -> Uniform closure/1
+function Main.lambda$closure$4(v0: Heap, v1: Uniform) -> Uniform closure/1
   b0():
     drop v1
     v2: Int = 7
@@ -109,7 +113,7 @@ function Main.lambda$closure$2(v0: Heap, v1: Uniform) -> Uniform closure/1
     drop v0
     return v3
 
-function Main.lambda$closure$3(v0: Heap, v1: Uniform) -> Uniform closure/1
+function Main.lambda$closure$5(v0: Heap, v1: Uniform) -> Uniform closure/1
   b0():
     drop v1
     v2: Int = 0
@@ -117,27 +121,7 @@ function Main.lambda$closure$3(v0: Heap, v1: Uniform) -> Uniform closure/1
     drop v0
     return v3
 
-function Main.lambda$closure$4(v0: Heap, v1: Uniform) -> Uniform closure/1
-  b0():
-    v2: Uniform = capture v0.0
-    v3: Heap = convert v2
-    v4: Heap = convert v1
-    drop v1
-    v5: Int = 0
-    v6: Uniform = index v3[v5]
-    dup v6
-    drop v0
-    return v6
-
-function Main.lambda$closure$5(v0: Heap, v1: Uniform) -> Uniform closure/1
-  b0():
-    drop v1
-    v2: Heap = constant 5
-    v3: Uniform = convert v2
-    drop v0
-    return v3
-
-function Data.Array.Partial.last$closure(v0: Heap, v1: Uniform) -> Uniform closure/1
+function Main.lambda$closure$6(v0: Heap, v1: Uniform) -> Uniform closure/1
   b0():
     v2: Heap = convert v1
     v3: Int = array.length v2
@@ -157,4 +141,4 @@ function Data.Array.Partial.last$closure(v0: Heap, v1: Uniform) -> Uniform closu
 0
 
 -- statistics
-allocations=10 reuses=0 peak_bytes=72 immortal_bytes=0 live_bytes=0 live_objects=0
+allocations=9 reuses=0 peak_bytes=72 immortal_bytes=0 live_bytes=0 live_objects=0

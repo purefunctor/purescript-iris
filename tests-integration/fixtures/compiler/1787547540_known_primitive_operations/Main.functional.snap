@@ -13,7 +13,7 @@ source: tests-integration/src/fixtures.rs
 @export booleanDisj = \left%3:Unboxed(Boolean) right%4:Unboxed(Boolean) ->
   boolean.or left%3:Unboxed(Boolean) right%4:Unboxed(Boolean)
 
-@export partiallyAppliedConj = \right%43:Uniform -> right%43:Uniform
+@export partiallyAppliedConj = \right%44:Uniform -> right%44:Uniform
 
 @export genericConj = \heytingAlgebraValueDict%5:Heap ->
   \left%6:Uniform right%7:Uniform ->
@@ -51,12 +51,12 @@ source: tests-integration/src/fixtures.rs
         false))
 
 @export conjPatternFunctionOrder = \left%20:Unboxed(Boolean) right%23:Unboxed(Boolean) ->
-  observe "function" (\value%19:Unboxed(Boolean) -> value%19:Unboxed(Boolean))
-    (boolean.and (observe "left" left%20:Unboxed(Boolean)) ((\$record%22:Heap@({
-      value: value%21:Unboxed(Boolean)
-    }) ->
-      value%21:Unboxed(Boolean))
-      { value: observe "right" right%23:Unboxed(Boolean) }))
+  observe
+    "function"
+    (\value%19:Unboxed(Boolean) -> value%19:Unboxed(Boolean))
+    (boolean.and (observe "left" left%20:Unboxed(Boolean)) (observe
+      "right"
+      right%23:Unboxed(Boolean)))
 
 @export integerAdd = \left%24:Unboxed(Int) right%25:Unboxed(Int) ->
   integer.add left%24:Unboxed(Int) right%25:Unboxed(Int)

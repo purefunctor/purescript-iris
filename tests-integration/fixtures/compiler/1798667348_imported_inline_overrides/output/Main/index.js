@@ -1,7 +1,7 @@
 import * as Control from "../Control/index.js";
 import * as Data_Show from "../Data.Show/index.js";
 import * as Math_Tools from "../Math.Tools/index.js";
-import { showIntImpl as Data_Show_showIntImpl } from "../Data.Show/foreign.js";
+import { showArrayImpl as Data_Show_showArrayImpl, showIntImpl as Data_Show_showIntImpl } from "../Data.Show/foreign.js";
 export function step(x) {
   return /* @__PURE__ */ Math.imul(Math_Tools.increment(x), 2 | 0);
 }
@@ -40,7 +40,7 @@ export function shared(f) {
     };
   };
 }
-const showArrayIntDict = /* @__PURE__ */ Data_Show.showArray(Data_Show.showInt);
+const showArrayIntDict = { show: /* @__PURE__ */ Data_Show_showArrayImpl(Data_Show_showIntImpl) };
 const $specialized_Math_Tools_render_1 = /* @__PURE__ */ Math_Tools.render(Data_Show.showInt);
 const $specialized_Math_Tools_render_2 = /* @__PURE__ */ Math_Tools.render(showArrayIntDict);
 export const control = Control.step;

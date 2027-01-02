@@ -1,9 +1,11 @@
-import * as Data_Function from "../Data.Function/index.js";
+import "../Data.Function/index.js";
 import "../Data.Functor/index.js";
 import * as Data_Unit from "../Data.Unit/index.js";
 import "../Effect/index.js";
 import * as Iris_Effect_Deferred from "../Iris.Effect.Deferred/index.js";
 import * as Iris_Effect_Eff from "../Iris.Effect.Eff/index.js";
+import * as Control_Category from "../Control.Category/index.js";
+import * as Iris_Effect_Fiber from "../Iris.Effect.Fiber/index.js";
 function waiters(environment) {
   return {
     tag: "Run",
@@ -203,10 +205,13 @@ export function register(save) {
                       }
                     };
                   };
-                  const effArgument$3 = Iris_Effect_Eff.fork(wait);
                   return {
                     tag: "Bind",
-                    _1: effArgument$3(environment),
+                    _1: {
+                      tag: "Fork",
+                      _1: Iris_Effect_Fiber.deferStep(($unit) => wait(environment)),
+                      _2: Control_Category.identity(Control_Category.categoryFn)
+                    },
                     _2: ($fiber) => wait(environment)
                   };
                 }
@@ -216,9 +221,11 @@ export function register(save) {
         }
       };
     });
-    const $action = $function(Data_Function.const(() => {
+    const a = () => {
       return Data_Unit.unit;
-    }));
+    };
+    const $result = ($b) => a;
+    const $action = $function($result);
     return () => {
       $action();
       return Data_Unit.unit;

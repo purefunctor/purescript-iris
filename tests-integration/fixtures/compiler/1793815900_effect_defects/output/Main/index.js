@@ -7,6 +7,8 @@ import "../Effect/index.js";
 import * as Effect_Exception from "../Effect.Exception/index.js";
 import * as Effect_Exception_Unsafe from "../Effect.Exception.Unsafe/index.js";
 import * as Iris_Effect_Eff from "../Iris.Effect.Eff/index.js";
+import * as Control_Category from "../Control.Category/index.js";
+import * as Iris_Effect_Fiber from "../Iris.Effect.Fiber/index.js";
 import { showIntImpl as Data_Show_showIntImpl } from "../Data.Show/foreign.js";
 import * as $foreign from "./foreign.js";
 function delay(milliseconds) {
@@ -424,26 +426,28 @@ export function serviceStartupDefect(report) {
   };
 }
 export function forkServiceStartupDefect(report) {
-  const effArgument = Iris_Effect_Eff.fork((environment) => {
+  const $action$2 = Iris_Effect_Eff.run((environment) => {
     return {
       tag: "Run",
       _1: () => {
         return {
-          tag: "Pure",
-          _1: environment["Main.Startup"]
+          tag: "Fork",
+          _1: Iris_Effect_Fiber.deferStep(($unit) => {
+            return {
+              tag: "Run",
+              _1: () => {
+                return {
+                  tag: "Pure",
+                  _1: startupEnvironment["Main.Startup"]
+                };
+              }
+            };
+          }),
+          _2: Control_Category.identity(Control_Category.categoryFn)
         };
       }
     };
-  });
-  const $result = (environment$1) => {
-    return {
-      tag: "Run",
-      _1: () => {
-        return effArgument(startupEnvironment);
-      }
-    };
-  };
-  const $action$2 = Iris_Effect_Eff.run($result)((parent) => {
+  })((parent) => {
     const $action = report("parent " + describe(parent));
     return () => {
       $action();
@@ -456,8 +460,8 @@ export function forkServiceStartupDefect(report) {
         const composeInner = (composeArgument) => {
           return composeOuter(describeAwaited(composeArgument));
         };
-        const $result$1 = (composeArgument$1) => report(composeInner(composeArgument$1));
-        const $action$1 = $function($result$1);
+        const $result = (composeArgument$1) => report(composeInner(composeArgument$1));
+        const $action$1 = $function($result);
         $action$1();
         return Data_Unit.unit;
       }
@@ -470,7 +474,7 @@ export function forkServiceStartupDefect(report) {
   };
 }
 export function finallyServiceStartupDefect(report) {
-  const release = Data_Functor.void(Iris_Effect_Eff.functorEff)((environment) => {
+  const release = Data_Functor.map(Iris_Effect_Eff.functorEff)(($b) => Data_Unit.unit)((environment) => {
     return {
       tag: "Run",
       _1: () => {

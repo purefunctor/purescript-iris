@@ -98,7 +98,7 @@ source: tests-integration/src/fixtures.rs
             true
           Cons left0%42:Uniform left1%43:Heap, Cons right0%44:Uniform right1%45:Heap ->
             if eq eqADict%39:Heap left0%42:Uniform right0%44:Uniform
-              then eq (eqList eqADict%39:Heap) left1%43:Heap right1%45:Heap
+              then if eq (eqList eqADict%39:Heap) left1%43:Heap right1%45:Heap then true else false
               else false
           _, _ ->
             false
@@ -119,9 +119,13 @@ source: tests-integration/src/fixtures.rs
           Cons left0%49:Uniform left1%50:Heap, Cons right0%51:Uniform right1%52:Heap ->
             case compare ordADict%46:Heap left0%49:Uniform right0%51:Uniform of
               EQ ->
-                compare (ordList ordADict%46:Heap) left1%50:Heap right1%52:Heap
-              ordering%60:Heap ->
-                ordering%60:Heap
+                case compare (ordList ordADict%46:Heap) left1%50:Heap right1%52:Heap of
+                  EQ ->
+                    EQ
+                  ordering%53:Heap ->
+                    ordering%53:Heap
+              ordering%54:Heap ->
+                ordering%54:Heap
   }
 
 @export mapped = true
@@ -136,4 +140,8 @@ source: tests-integration/src/fixtures.rs
 
 @export unequal = false
 
-@export ordered = eq eqOrdering (compare ordInt 1 2) LT
+@export ordered = case compare ordInt 1 2 of
+  LT ->
+    true
+  _ ->
+    false

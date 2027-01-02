@@ -6,10 +6,7 @@ export const Phantom = ($value0) => ({
   _1: $value0
 });
 export function roundtrip(value) {
-  return {
-    tag: "Phantom",
-    _1: Data_Generic_Rep.from(genericPhantomConstructorArgumentInt)(value)
-  };
+  return Data_Generic_Rep.to(genericPhantomConstructorArgumentInt)(Data_Generic_Rep.from(genericPhantomConstructorArgumentInt)(value));
 }
 export const genericPhantomConstructorArgumentInt = /* @__PURE__ */ (() => {
   return {

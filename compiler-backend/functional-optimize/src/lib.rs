@@ -8,11 +8,9 @@ use building_types::QueryResult;
 use files::FileId;
 use foreign_types::ForeignBinding;
 use functional::optimize::{inline_simple_bindings, value_roots};
-use functional::tree::{
-    ExpressionId, ExpressionKind, Global, GlobalId, Module, ModuleDependency, Origin,
-};
+use functional::tree::{Global, Module, ModuleDependency, Origin};
 use functional_convert::{
-    Builder, ConversionResult, Functional, FunctionalCore, KnownTerm, ModuleResult, module_result,
+    Builder, ConversionResult, Functional, FunctionalCore, ModuleResult, module_result,
 };
 use rustc_hash::FxHashSet;
 use smol_str::{SmolStr, format_smolstr};
@@ -52,14 +50,6 @@ where
         if file != self.file_id && !self.functional_core.module_is_virtual(file) {
             self.dependencies.insert(file);
         }
-    }
-
-    fn known_term(&self, expression: ExpressionId) -> Option<KnownTerm> {
-        let ExpressionKind::Global { global } = &self.builder.storage[expression].kind else {
-            return None;
-        };
-        let GlobalId::Term(file, term) = global.id else { return None };
-        self.functional_core.known_terms.get(&(file, term)).copied()
     }
 
     fn fresh_specialization(

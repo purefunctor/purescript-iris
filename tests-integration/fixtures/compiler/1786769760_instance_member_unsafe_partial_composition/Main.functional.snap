@@ -15,12 +15,10 @@ source: tests-integration/src/fixtures.rs
   fromContent:
     \composeArgument%8:Uniform ->
       _unsafePartial
-        ((\section54%3:Heap ->
-          \partialDict%4:Heap ->
-            case section54%3:Heap of
-              Sentence content%6:Heap ->
-                content%6:Heap)
-          composeArgument%8:Uniform),
+        (\partialDict%29:Heap ->
+          case composeArgument%8:Uniform of
+            Sentence content%30:Heap ->
+              content%30:Heap),
   fromContentPartialLambda:
     \content%10:Heap ->
       case content%10:Heap of
@@ -37,12 +35,10 @@ source: tests-integration/src/fixtures.rs
   fromContent:
     \composeArgument%20:Uniform ->
       _unsafePartial
-        ((\section120%15:Heap ->
-          \partialDict%16:Heap ->
-            case section120%15:Heap of
-              Paragraph content%18:Heap ->
-                content%18:Heap)
-          composeArgument%20:Uniform),
+        (\partialDict%27:Heap ->
+          case composeArgument%20:Uniform of
+            Paragraph content%28:Heap ->
+              content%28:Heap),
   fromContentPartialLambda:
     \content%22:Heap ->
       case content%22:Heap of

@@ -102,17 +102,7 @@ export function conjFunctionOrder(left) {
 }
 export function conjPatternFunctionOrder(left) {
   return (right) => {
-    const $function = observe("function")((value) => value);
-    let $result;
-    if (observe("left")(left)) {
-      $result = (($record) => {
-        const value$1 = $record.value;
-        return value$1;
-      })({ value: observe("right")(right) });
-    } else {
-      $result = false;
-    }
-    return $function($result);
+    return observe("function")((value) => value)(observe("left")(left) && observe("right")(right));
   };
 }
 export function integerAdd(left) {

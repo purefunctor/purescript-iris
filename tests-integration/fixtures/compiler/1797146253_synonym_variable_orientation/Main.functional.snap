@@ -7,7 +7,7 @@ source: tests-integration/src/fixtures.rs
 
 @export unbox = \$box%2:Heap@(Box x%1:Uniform) -> x%1:Uniform
 
-@export result = \x%3:Uniform -> unbox (Box x%3:Uniform)
+@export result = \x%3:Uniform -> x%3:Uniform
 
 @export unwrap = \$box%5:Heap@(Box x%4:Uniform) -> x%4:Uniform
 

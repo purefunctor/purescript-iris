@@ -33,11 +33,9 @@ function lookup(hasPoolServicesDict) {
       return {
         tag: "Run",
         _1: () => {
-          const name = hasPoolServicesDict.getService(environment);
-          const $result = name + ("#" + Data_Show_showIntImpl(bookId));
           return {
             tag: "Pure",
-            _1: $result
+            _1: hasPoolServicesDict.getService(environment) + ("#" + Data_Show_showIntImpl(bookId))
           };
         }
       };

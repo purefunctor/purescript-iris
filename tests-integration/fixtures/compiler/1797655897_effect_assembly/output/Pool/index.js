@@ -15,7 +15,7 @@ export function say(log) {
   };
 }
 export function acquire(log) {
-  return Data_Functor.voidRight(Iris_Effect_Eff.functorEff)("primary")(say(log)("open"));
+  return Data_Functor.map(Iris_Effect_Eff.functorEff)(($b) => "primary")(say(log)("open"));
 }
 export function release(log) {
   return ($pool) => {

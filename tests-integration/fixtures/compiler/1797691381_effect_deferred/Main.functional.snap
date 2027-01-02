@@ -93,10 +93,10 @@ waiters = \environment%37:Heap ->
                           effArgument%53:Uniform = report%51:Heap composeArgument%52:Uniform
                         in uncurried.call effect.bind effArgument%53:Uniform
                           \value%60:Uniform -> effect.pure (Pure value%60:Uniform)())))())
-              in let
-                effArgument%49:Uniform = fork wait%47:Heap
-              in effect.pure (Bind (effArgument%49:Uniform
-                environment%58:Heap) (\$fiber%48:Uniform -> wait%47:Heap environment%58:Heap))())))(
-        )))
-    (const (effect.pure unit)))
+              in effect.pure (Bind (Fork (deferStep
+                (\$unit%63:Uniform -> wait%47:Heap environment%58:Heap)) (identity
+                categoryFn)) (\$fiber%64:Uniform -> wait%47:Heap environment%58:Heap))())))()))
+    (let
+      a%61:Uniform = effect.pure unit
+    in \$b%62:Uniform -> a%61:Uniform))
     \ignored%41:Uniform -> effect.pure unit

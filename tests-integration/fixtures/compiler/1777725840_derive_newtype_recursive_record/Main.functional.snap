@@ -10,8 +10,14 @@ source: tests-integration/src/fixtures.rs
 @export instance eqListType = \eqADict%3:Heap ->
   eqRec
     <trivial evidence>
-    (eqRowCons
-      (eqRowCons eqRowNil <trivial evidence> (symbol "tail") (eqMaybe (eqListType eqADict%3:Heap)))
-      <trivial evidence>
-      (symbol "head")
-      eqInt)
+    (let
+      eqADict%4:Heap = eqListType eqADict%3:Heap
+    in {
+      eqRecord:
+        \$proxy%5:Heap ra%6:Heap rb%7:Heap ->
+          let
+            arg%8:Uniform = ra%6:Heap.tail
+          in let
+            arg%9:Uniform = rb%7:Heap.tail
+          in integer.equal ra%6:Heap.head rb%7:Heap.head
+    })

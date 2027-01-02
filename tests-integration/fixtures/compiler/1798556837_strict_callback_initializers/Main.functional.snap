@@ -17,5 +17,5 @@ source: tests-integration/src/fixtures.rs
 @export invoke = \semiringIntDict%11:Heap ->
   \handler%9:Heap ->
     let
-      unused%13:Heap = add semiringIntDict%11:Heap
+      unused%12:Heap = add semiringIntDict%11:Heap
     in handler%9:Heap.call 5 2

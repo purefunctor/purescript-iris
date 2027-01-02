@@ -8,7 +8,11 @@ source: tests-integration/src/fixtures.rs
 @export foreign text
 
 @export render = \state%1:Unboxed(Boolean) ->
-  node "main" [attribute "root"]
-    [node "span" [attribute (if state%1:Unboxed(Boolean) then "active" else "inactive")]
+  node
+    "main"
+    [attribute "root"]
+    [node
+        "span"
+        [attribute (if state%1:Unboxed(Boolean) then "active" else "inactive")]
         [text "first"],
       node "span" [] [text "second"]]

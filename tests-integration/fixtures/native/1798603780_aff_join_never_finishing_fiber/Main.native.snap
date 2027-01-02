@@ -281,11 +281,11 @@ function Effect.Aff.nonCanceler$init() -> Uniform initializer
   b0():
     v0: Uniform = unit
     v1: Uniform = foreign Effect_Aff___pure(v0)
-    v2: Heap = closure Data.Function.const$closure/1 [v1]
+    v2: Heap = closure Effect.Aff.lambda$closure$9/1 [v1]
     v3: Uniform = convert v2
     return v3
 
-function Data.Function.const$closure(v0: Heap, v1: Uniform) -> Uniform closure/1
+function Effect.Aff.lambda$closure$9(v0: Heap, v1: Uniform) -> Uniform closure/1
   b0():
     drop v1
     v2: Uniform = capture v0.0

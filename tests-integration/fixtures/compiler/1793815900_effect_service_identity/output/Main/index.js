@@ -16,4 +16,4 @@ const $specialized_Iris_Effect_Environment_join1_0 = { join: (left) => (right) =
 export const consoleValue = console(Iris_Effect_Environment.join($specialized_Iris_Effect_Environment_join1_0)(19 | 0)(23 | 0));
 export const httpValue = http(Iris_Effect_Environment.join($specialized_Iris_Effect_Environment_join1_0)(19 | 0)(23 | 0));
 export const reorderedValue = reordered(Iris_Effect_Environment.join($specialized_Iris_Effect_Environment_join1_0)(42 | 0)(9 | 0));
-export const aliasedValue = aliased(Iris_Effect_Environment_insertKey("Services.Console")(51 | 0)(Iris_Effect_Environment.none));
+export const aliasedValue = Iris_Effect_Environment_insertKey("Services.Console")(51 | 0)(Iris_Effect_Environment.none)["Services.Console"];

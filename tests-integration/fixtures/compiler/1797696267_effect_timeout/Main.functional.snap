@@ -42,7 +42,7 @@ source: tests-integration/src/fixtures.rs
 
 @export finishes = \report%19:Heap ->
   deadline 60000
-    (voidRight functorEff "early"
+    (map functorEff (\$b%28:Uniform -> "early")
       (let
         effArgument%20:Uniform = report%19:Heap "setup"
       in \environment%21:Heap ->

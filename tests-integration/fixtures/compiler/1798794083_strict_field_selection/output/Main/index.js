@@ -1,4 +1,5 @@
-import "../Data.Tuple/index.js";
+import * as $runtime from "../runtime.js";
+import * as Data_Tuple from "../Data.Tuple/index.js";
 export const Found = ($value0) => ({
   tag: "Found",
   _1: $value0
@@ -8,14 +9,27 @@ export function view(input) {
   return input.value;
 }
 export function first(read) {
-  const a = read(5 | 0);
-  const field = read(9 | 0);
-  return a;
+  return Data_Tuple.fst({
+    tag: "Tuple",
+    _1: read(5 | 0),
+    _2: read(9 | 0)
+  });
 }
 export function partial(read) {
-  const a = read(1 | 0);
-  const field = read(6 | 0);
-  return (b) => a + b | 0;
+  return (($tuple) => {
+    if ($tuple.tag === "Tuple") {
+      const { _1: a } = $tuple;
+      return (b) => {
+        return a + b | 0;
+      };
+    } else {
+      throw $runtime.patternFailure();
+    }
+  })({
+    tag: "Tuple",
+    _1: read(1 | 0),
+    _2: read(6 | 0)
+  });
 }
 export function combine(read) {
   const left = read(2 | 0);
@@ -52,15 +66,34 @@ export function detached(make) {
   return $result(3 | 0);
 }
 export function relayed(row) {
-  const field = row.bias;
-  return row.run(7 | 0);
+  let $result;
+  const $scrutinee = {
+    tag: "Tuple",
+    _1: row,
+    _2: row.bias
+  };
+  if ($scrutinee.tag === "Tuple") {
+    $result = $scrutinee._1.run;
+  } else {
+    throw $runtime.patternFailure();
+  }
+  return $result(7 | 0);
 }
 export function aliased(row) {
   return row.run(7 | 0);
 }
 export function direct(row) {
-  const field = row.bias;
-  return row.run(7 | 0);
+  const $scrutinee = {
+    tag: "Tuple",
+    _1: row,
+    _2: row.bias
+  };
+  if ($scrutinee.tag === "Tuple") {
+    const { _1: target } = $scrutinee;
+    return target.run(7 | 0);
+  } else {
+    throw $runtime.patternFailure();
+  }
 }
 export function choose(read) {
   const field = read(3 | 0);

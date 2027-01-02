@@ -8,5 +8,5 @@ export const record = {
 export const direct = record.nested;
 export const chained = 42 | 0;
 export const functionPosition = 1 | 0;
-export const argument = record.nested;
+export const argument = identity(record.nested);
 export const applicationBase = 42 | 0;

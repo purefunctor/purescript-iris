@@ -1,20 +1,19 @@
 import * as Methods from "../Methods/index.js";
 import * as Other from "../Other/index.js";
-import { privateInspect as Methods_privateInspect } from "../Methods/foreign.js";
 export function direct(x) {
-  return Methods.inspect(x);
+  return Methods.inspectAlias(x);
 }
 export function detached(x) {
-  return Methods.inspect(x);
+  return local(x);
 }
 export function increment(x) {
-  return x + (1 | 0) | 0;
+  return Methods.incrementAlias(x);
 }
 export function hidden(x) {
-  return Methods_privateInspect(x);
+  return Methods.hiddenAlias(x);
 }
 export function external(x) {
-  return Other.inspect(x);
+  return Methods.externalAlias(x);
 }
 export function ordinary(x) {
   return Other.inspect(x);

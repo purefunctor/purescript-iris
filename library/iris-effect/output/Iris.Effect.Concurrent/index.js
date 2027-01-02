@@ -45,16 +45,14 @@ export function race(left) {
                                     const $action = Iris_Effect_Deferred.completeEffect(winner)(consume);
                                     return () => {
                                       const won = $action();
-                                      const $value$1 = ((consume$1) => {
-                                        return () => {
-                                          const section122 = consume$1();
-                                          if (section122.tag === "Died") {
-                                            const { _1: defect } = section122;
-                                            return Effect_Exception.throwException(defect)();
-                                          }
-                                          return Data_Unit.unit;
-                                        };
-                                      })(consume);
+                                      const $value$1 = () => {
+                                        const section122 = consume();
+                                        if (section122.tag === "Died") {
+                                          const { _1: defect } = section122;
+                                          return Effect_Exception.throwException(defect)();
+                                        }
+                                        return Data_Unit.unit;
+                                      };
                                       if (won) {
                                         onCancel.value = $value$1;
                                       }
@@ -90,7 +88,7 @@ export function race(left) {
                                         return {
                                           tag: "Bind",
                                           _1: effArgument$6(environment$2),
-                                          _2: (consume$2) => {
+                                          _2: (consume$1) => {
                                             return {
                                               tag: "Run",
                                               _1: () => {
@@ -102,7 +100,7 @@ export function race(left) {
                                                   return Data_Unit.unit;
                                                 };
                                                 effArgument$7();
-                                                const bindValue = consume$2();
+                                                const bindValue = consume$1();
                                                 return Iris_Effect_Eff.fromExit(bindValue)(environment$2);
                                               }
                                             };

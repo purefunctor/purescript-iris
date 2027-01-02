@@ -18,10 +18,10 @@ delay = \milliseconds%1:Unboxed(Int) ->
 
 describe = \section137%5:Heap ->
   case section137%5:Heap of
-    Left error%6:Heap ->
-      string.append "failed " error%6:Heap
-    Right value%7:Unboxed(Int) ->
-      string.append "succeeded " (showIntImpl value%7:Unboxed(Int))
+    Left error%127:Heap ->
+      string.append "failed " error%127:Heap
+    Right value%128:Unboxed(Int) ->
+      string.append "succeeded " (showIntImpl value%128:Unboxed(Int))
 
 describeExit = \section179%8:Heap ->
   case section179%8:Heap of

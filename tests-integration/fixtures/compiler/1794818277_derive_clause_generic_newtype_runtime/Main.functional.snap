@@ -20,7 +20,7 @@ source: tests-integration/src/fixtures.rs
 }
 
 @export roundtrip = \value%8:Heap ->
-  Phantom (from genericPhantomConstructorArgumentInt value%8:Heap)
+  to genericPhantomConstructorArgumentInt (from genericPhantomConstructorArgumentInt value%8:Heap)
 
 @export result = 42
 

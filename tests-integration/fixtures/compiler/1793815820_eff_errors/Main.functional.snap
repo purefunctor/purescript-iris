@@ -11,10 +11,10 @@ say = uncurried \report%0:Heap, message%1:Heap ->
 
 describe = \section88%4:Heap ->
   case section88%4:Heap of
-    Left error%5:Heap ->
-      string.append "left " error%5:Heap
-    Right value%6:Unboxed(Int) ->
-      string.append "right " (showIntImpl value%6:Unboxed(Int))
+    Left error%78:Heap ->
+      string.append "left " error%78:Heap
+    Right value%79:Unboxed(Int) ->
+      string.append "right " (showIntImpl value%79:Unboxed(Int))
 
 @export run = \report%75:Heap ->
   effect.bind (launch

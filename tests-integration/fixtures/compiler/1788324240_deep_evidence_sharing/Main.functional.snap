@@ -17,44 +17,44 @@ source: tests-integration/src/fixtures.rs
 
 @export foreign observe
 
-@export result = pair
-  (let
-    chainNextDict%6:Heap = chainNext
-      (chainNext
-        (chainNext
-          (chainNext
-            (chainNext
-              (chainNext
-                (chainNext
-                  (chainNext
-                    (chainNext
-                      (chainNext
-                        (chainNext
-                          (chainNext
-                            (chainNext
-                              (chainNext
-                                (chainNext
-                                  (chainNext
-                                    (chainNext
-                                      (chainNext
-                                        (chainNext
-                                          (chainNext
-                                            (chainNext
-                                              (chainNext
-                                                (chainNext
-                                                  (chainNext
-                                                    (chainNext
-                                                      (chainNext
-                                                        (chainNext
-                                                          (chainNext
-                                                            (chainNext
-                                                              (chainNext
-                                                                (chainNext
-                                                                  chainZero))))))))))))))))))))))))))))))
-    chainNextDict%7:Heap = chainNext
-      (chainNext
-        (chainNext
-          (chainNext
-            (chainNext (chainNext (chainNext (chainNext (chainNext chainNextDict%6:Heap))))))))
-  in pairInstance chainNextDict%7:Heap chainNextDict%7:Heap)
-  Proxy
+@export result = observe
+  (observe
+    (observe
+      (observe
+        (observe
+          (observe
+            (observe
+              (observe
+                (observe
+                  (observe
+                    (observe
+                      (observe
+                        (observe
+                          (observe
+                            (observe
+                              (observe
+                                (observe
+                                  (observe
+                                    (observe
+                                      (observe
+                                        (observe
+                                          (observe
+                                            (observe
+                                              (observe
+                                                (observe
+                                                  (observe
+                                                    (observe
+                                                      (observe
+                                                        (observe
+                                                          (observe
+                                                            (observe
+                                                              (observe
+                                                                (observe
+                                                                  (observe
+                                                                    (observe
+                                                                      (observe
+                                                                        (observe
+                                                                          (observe
+                                                                            (observe
+                                                                              (observe
+                                                                                0)))))))))))))))))))))))))))))))))))))))

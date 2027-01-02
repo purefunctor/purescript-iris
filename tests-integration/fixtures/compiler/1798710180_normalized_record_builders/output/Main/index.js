@@ -7,20 +7,7 @@ import "../Record/index.js";
 import * as Record_Builder from "../Record.Builder/index.js";
 import { copyRecord as Record_Builder_copyRecord } from "../Record.Builder/foreign.js";
 export function adjust(f) {
-  return (r1) => {
-    const record = Record_Builder_copyRecord(r1);
-    record.y = 7 | 0;
-    record.x = f(record.x);
-    return record;
-  };
-}
-export function capture(r1) {
-  const record = Record_Builder_copyRecord(r1);
-  record.y = 7 | 0;
-  const x = record.x;
-  const $result = ($unit) => x;
-  record.x = $result;
-  return record;
+  return Record_Builder.build(Library.adjust(f));
 }
 export function direct(f) {
   return f(4 | 0);
@@ -65,14 +52,13 @@ export function overwriteTwice(f) {
 }
 export function overwriteInput(f) {
   return (n) => {
-    const x = functorFunctionIntDictMap(f)(f)(n);
+    const x = f(f(n));
     return { x: 9 | 0 };
   };
 }
 export function discardHooks(f) {
   return (n) => {
-    const x = functorFunctionIntDictMap(f)(f)(n);
-    const hooks = [(q) => x + q | 0];
+    const x = f(f(n));
     return (port) => ({
       port: port + (1 | 0) | 0,
       count: 0 | 0
@@ -81,7 +67,7 @@ export function discardHooks(f) {
 }
 export function discardRecursive(f) {
   return (n) => {
-    const x = functorFunctionIntDictMap(f)(f)(n);
+    const x = f(f(n));
     const hook$1 = ($int) => {
       let $argument0 = $int;
       while (true) {
@@ -101,8 +87,9 @@ export function discardRecursive(f) {
   };
 }
 export function discardGlobal(port) {
+  const c = Library.config(initialHooks)(port);
   return {
-    port: port + (1 | 0) | 0,
+    port: c.port + (1 | 0) | 0,
     count: 0 | 0
   };
 }
@@ -110,7 +97,7 @@ export function hook(q) {
   return initial + q | 0;
 }
 export function discardNamed(port) {
-  return port;
+  return Library.config([hook])(port).port;
 }
 export function discardImported(port) {
   return port;
@@ -119,13 +106,13 @@ export function runHook(dictionary) {
   return dictionary.runHook;
 }
 export function discardMethod(port) {
-  return port;
+  return Library.config([runHook(hookInt)])(port).port;
 }
 export function defaultValue(dictionary) {
   return dictionary.defaultValue;
 }
 export function discardDefault(port) {
-  return port;
+  return Library.config([(q) => q + defaultValue(defaultInt) | 0])(port).port;
 }
 export function beside(f) {
   return (make) => {
@@ -151,8 +138,9 @@ export function ordered(make) {
   };
 }
 const functorFunctionIntDictMap = /* @__PURE__ */ Data_Functor.map(Data_Functor.functorFn);
+export const capture = /* @__PURE__ */ Record_Builder.build(/* @__PURE__ */ Library.adjust((x) => ($unit) => x));
 export const overridden = Override.options;
-export const initial = functorFunctionIntDictMap((section585) => section585 + (1 | 0) | 0)((section593) => /* @__PURE__ */ Math.imul(section593, 3 | 0))(5 | 0);
+export const initial = 16 | 0;
 export const initialHooks = [(q) => initial + q | 0];
 export const hookInt = { runHook: (q) => initial + q | 0 };
-export const defaultInt = { defaultValue: functorFunctionIntDictMap((section767) => section767 + (1 | 0) | 0)((section775) => /* @__PURE__ */ Math.imul(section775, 3 | 0))(7 | 0) };
+export const defaultInt = { defaultValue: 22 | 0 };

@@ -1,12 +1,12 @@
 import * as Data_HeytingAlgebra from "../Data.HeytingAlgebra/index.js";
-import "../Data.Ord/index.js";
-import "../Data.Semiring/index.js";
+import * as Data_Ord from "../Data.Ord/index.js";
+import * as Data_Semiring from "../Data.Semiring/index.js";
 import * as Data_Unit from "../Data.Unit/index.js";
 import * as Opaque from "../Opaque/index.js";
 export function whenLess(x) {
   return (y) => {
     return (k) => {
-      if (Opaque.call((left) => (right) => left < right)(x)(y)) {
+      if (Opaque.call(Data_Ord.lessThan(Data_Ord.ordInt))(x)(y)) {
         return k(Data_Unit.unit);
       } else {
         return x;
@@ -17,7 +17,7 @@ export function whenLess(x) {
 export function whenPositive(x) {
   return (y) => {
     return (k) => {
-      if (Opaque.call((left) => (right) => left + right | 0)(x)(y) > (0 | 0)) {
+      if (Opaque.call(Data_Semiring.add(Data_Semiring.semiringInt))(x)(y) > (0 | 0)) {
         return k(Data_Unit.unit);
       } else {
         return x;
@@ -28,7 +28,7 @@ export function whenPositive(x) {
 export function whenBoth(x) {
   return (y) => {
     return (k) => {
-      if (Opaque.call((left) => (right) => left && right)(x)(y)) {
+      if (Opaque.call(Data_HeytingAlgebra.conj(Data_HeytingAlgebra.heytingAlgebraBoolean))(x)(y)) {
         return k(Data_Unit.unit);
       } else {
         return 7 | 0;

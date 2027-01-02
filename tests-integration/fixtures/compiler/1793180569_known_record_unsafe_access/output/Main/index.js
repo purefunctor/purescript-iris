@@ -21,20 +21,14 @@ export function readLabel(label) {
   };
 }
 export function replace(f) {
-  const x = f(1 | 0);
-  const x$1 = f(2 | 0);
-  return {
-    x,
+  return Record_Unsafe.unsafeSet("x")(f(1 | 0))({
+    x: f(2 | 0),
     y: f(3 | 0)
-  };
+  });
 }
 export function replaceBoth(f) {
-  const x = f(1 | 0);
-  const y = f(2 | 0);
-  const x$1 = f(3 | 0);
-  const y$1 = f(4 | 0);
-  return {
-    x,
-    y
-  };
+  return Record_Unsafe.unsafeSet("x")(f(1 | 0))(Record_Unsafe.unsafeSet("y")(f(2 | 0))({
+    x: f(3 | 0),
+    y: f(4 | 0)
+  }));
 }

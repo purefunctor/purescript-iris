@@ -1,17 +1,17 @@
 ---
 source: tests-integration/src/fixtures.rs
 ---
-@export direct = \x%0:Unboxed(Int) -> inspect x%0:Unboxed(Int)
+@export direct = \x%0:Unboxed(Int) -> inspectAlias x%0:Unboxed(Int)
 
 @export local = inspectAlias
 
-@export detached = \x%1:Unboxed(Int) -> inspect x%1:Unboxed(Int)
+@export detached = \x%1:Unboxed(Int) -> local x%1:Unboxed(Int)
 
-@export increment = \x%2:Unboxed(Int) -> integer.add x%2:Unboxed(Int) 1
+@export increment = \x%2:Unboxed(Int) -> incrementAlias x%2:Unboxed(Int)
 
-@export hidden = \x%3:Unboxed(Int) -> privateInspect x%3:Unboxed(Int)
+@export hidden = \x%3:Unboxed(Int) -> hiddenAlias x%3:Unboxed(Int)
 
-@export external = \x%4:Unboxed(Int) -> inspect x%4:Unboxed(Int)
+@export external = \x%4:Unboxed(Int) -> externalAlias x%4:Unboxed(Int)
 
 @export ordinary = \x%5:Unboxed(Int) -> inspect x%5:Unboxed(Int)
 

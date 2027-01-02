@@ -1,5 +1,5 @@
-import "../Data.Function.Uncurried/index.js";
-import "../Steps/index.js";
+import * as Data_Function_Uncurried from "../Data.Function.Uncurried/index.js";
+import * as Steps from "../Steps/index.js";
 import * as Type_Equality from "../Type.Equality/index.js";
 import { arrayMap as Data_Functor_arrayMap } from "../Data.Functor/foreign.js";
 export function increment(n) {
@@ -25,39 +25,19 @@ export function adjustInt(typeEqualsAIntDict) {
   };
 }
 export function applyUp(n) {
-  return increment(n);
+  return up(n);
 }
 export function applyDown(n) {
-  return decrement(n);
+  return down(n);
 }
 export function advanceTwice(x) {
-  return /* @__PURE__ */ Math.imul(/* @__PURE__ */ Math.imul(x, 3 | 0) + (1 | 0) | 0, 3 | 0) + (2 | 0) | 0;
+  return Steps.advance(/* @__PURE__ */ Math.imul(x, 3 | 0) + (1 | 0) | 0)(2 | 0);
 }
 export function repeated(typeEqualsAIntDict) {
-  return (xs) => {
-    return (n) => {
-      const go = ($a) => {
-        return ($int) => {
-          let $argument0 = $a;
-          let $argument1 = $int;
-          while (true) {
-            const $currentArgument0 = $argument0;
-            const $currentArgument1 = $argument1;
-            if ($currentArgument1 === (0 | 0)) {
-              return $currentArgument0;
-            }
-            $argument0 = Data_Functor_arrayMap((x) => typeEqualsAIntDict.proof((a) => a)(/* @__PURE__ */ Math.imul(typeEqualsAIntDict.proof((a$1) => a$1)(x), 3 | 0) + $currentArgument1 | 0))($currentArgument0);
-            $argument1 = $currentArgument1 - (1 | 0) | 0;
-            continue;
-          }
-        };
-      };
-      return go(xs)(n);
-    };
-  };
+  return (xs) => (n) => Steps.loop((xs$1) => (n$1) => Data_Functor_arrayMap((x) => Type_Equality.from(typeEqualsAIntDict)(/* @__PURE__ */ Math.imul(Type_Equality.to(typeEqualsAIntDict)(x), 3 | 0) + n$1 | 0))(xs$1))(xs)(n);
 }
 export function once(typeEqualsAIntDict) {
-  return (xs) => Data_Functor_arrayMap((x) => Type_Equality.proof(typeEqualsAIntDict)((a) => a)(/* @__PURE__ */ Math.imul(Type_Equality.proof(typeEqualsAIntDict)((a$1) => a$1)(x), 3 | 0) + (3 | 0) | 0))(xs);
+  return (xs) => Data_Function_Uncurried.mkFn2((xs$1) => (n) => Data_Functor_arrayMap((x) => Type_Equality.from(typeEqualsAIntDict)(/* @__PURE__ */ Math.imul(Type_Equality.to(typeEqualsAIntDict)(x), 3 | 0) + n | 0))(xs$1))(xs, 3 | 0);
 }
 const adjustIntDict = adjustInt(Type_Equality.refl);
 export const up = /* @__PURE__ */ increase(adjustIntDict);

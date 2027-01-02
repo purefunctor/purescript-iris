@@ -1,5 +1,5 @@
 import "../Data.Bounded/index.js";
-import "../Data.Char/index.js";
+import * as Data_Char from "../Data.Char/index.js";
 import "../Data.Enum/index.js";
 import { toCharCode as Data_Enum_toCharCode } from "../Data.Enum/foreign.js";
 export function dynamic(read) {
@@ -9,7 +9,7 @@ export function discard(read) {
   let $result;
   const $scrutinee = read(4 | 0);
   $result = "a";
-  return Data_Enum_toCharCode($result);
+  return Data_Char.toCharCode($result);
 }
 export const codes = [
   0 | 0,

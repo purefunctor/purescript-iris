@@ -7,7 +7,7 @@ export function andThen(applyFDict) {
   return (first) => (second) => Control_Apply.applySecond(applyFDict)(first)(second);
 }
 export function ignore(functorFDict) {
-  return Data_Functor.void(functorFDict);
+  return Data_Functor.map(functorFDict)(($b) => Data_Unit.unit);
 }
 export function paired(make) {
   const first = make(1 | 0);

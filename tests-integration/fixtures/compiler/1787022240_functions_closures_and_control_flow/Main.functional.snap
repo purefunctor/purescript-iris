@@ -8,7 +8,7 @@ source: tests-integration/src/fixtures.rs
 @export choose = \condition%4:Unboxed(Boolean) left%5:Unboxed(Int) right%6:Unboxed(Int) ->
   if condition%4:Unboxed(Boolean) then left%5:Unboxed(Int) else right%6:Unboxed(Int)
 
-@export partial = \right%9:Unboxed(Int) -> 42
+@export partial = \right%8:Unboxed(Int) -> 42
 
 @export literalCase = \value%7:Unboxed(Int) ->
   case value%7:Unboxed(Int) of

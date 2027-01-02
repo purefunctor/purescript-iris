@@ -24,9 +24,9 @@ source: tests-integration/src/fixtures.rs
     (matching ($specialized_Data_Lens_Prism_below_7 (test choiceMarket) choiceMarket)
       [Just 3, Nothing])
     (Left [Just 3, Nothing]),
-  eqEitherMaybeIntUnitDictEq (Right unit) (Right unit),
-  eqEitherMaybeIntUnitDictEq (Left Nothing) (Left Nothing),
-  eqEitherMaybeIntUnitDictEq (Right unit) (Right unit)]
+  true,
+  true,
+  true]
 
 eqMaybeEqIntDict = eqMaybe eqInt
 

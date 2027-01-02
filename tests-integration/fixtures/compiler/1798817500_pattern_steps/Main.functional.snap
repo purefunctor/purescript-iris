@@ -12,31 +12,31 @@ count = \$stream%6:Heap@(Stream step%1:Heap) ->
 
 @export nested = \next%15:Heap limit%14:Unboxed(Int) ->
   let
-    rec loop%59:Heap = \i%60:Unboxed(Int) n%61:Unboxed(Int) ->
+    rec loop%54:Heap = \i%55:Unboxed(Int) n%56:Unboxed(Int) ->
       let
-        j%62:Unboxed(Int) = next%15:Heap i%60:Unboxed(Int)
+        j%57:Unboxed(Int) = next%15:Heap i%55:Unboxed(Int)
       in let
-        k%63:Unboxed(Int) = next%15:Heap (integer.add i%60:Unboxed(Int) 1)
-      in if integer.greater_than_or_equal i%60:Unboxed(Int) limit%14:Unboxed(Int)
-        then n%61:Unboxed(Int)
-        else loop%59:Heap
-          (integer.subtract (integer.subtract (integer.add j%62:Unboxed(Int) k%63:Unboxed(Int)) i%60:Unboxed(Int)) 2)
-          (integer.add n%61:Unboxed(Int) 1)
-  in loop%59:Heap 0 0
+        k%58:Unboxed(Int) = next%15:Heap (integer.add i%55:Unboxed(Int) 1)
+      in if integer.greater_than_or_equal i%55:Unboxed(Int) limit%14:Unboxed(Int)
+        then n%56:Unboxed(Int)
+        else loop%54:Heap
+          (integer.subtract (integer.subtract (integer.add j%57:Unboxed(Int) k%58:Unboxed(Int)) i%55:Unboxed(Int)) 2)
+          (integer.add n%56:Unboxed(Int) 1)
+  in loop%54:Heap 0 0
 
 @export after = \next%16:Heap limit%17:Unboxed(Int) ->
   integer.add (let
-    rec loop%53:Heap = \i%54:Unboxed(Int) n%55:Unboxed(Int) ->
+    rec loop%48:Heap = \i%49:Unboxed(Int) n%50:Unboxed(Int) ->
       let
-        j%56:Unboxed(Int) = next%16:Heap i%54:Unboxed(Int)
+        j%51:Unboxed(Int) = next%16:Heap i%49:Unboxed(Int)
       in let
-        k%57:Unboxed(Int) = next%16:Heap (integer.add i%54:Unboxed(Int) 1)
-      in if integer.greater_than_or_equal i%54:Unboxed(Int) limit%17:Unboxed(Int)
-        then n%55:Unboxed(Int)
-        else loop%53:Heap
-          (integer.subtract (integer.subtract (integer.add j%56:Unboxed(Int) k%57:Unboxed(Int)) i%54:Unboxed(Int)) 2)
-          (integer.add n%55:Unboxed(Int) 1)
-  in loop%53:Heap 0 0) 1
+        k%52:Unboxed(Int) = next%16:Heap (integer.add i%49:Unboxed(Int) 1)
+      in if integer.greater_than_or_equal i%49:Unboxed(Int) limit%17:Unboxed(Int)
+        then n%50:Unboxed(Int)
+        else loop%48:Heap
+          (integer.subtract (integer.subtract (integer.add j%51:Unboxed(Int) k%52:Unboxed(Int)) i%49:Unboxed(Int)) 2)
+          (integer.add n%50:Unboxed(Int) 1)
+  in loop%48:Heap 0 0) 1
 
 @export guarded = \next%20:Heap limit%23:Unboxed(Int) ->
   let

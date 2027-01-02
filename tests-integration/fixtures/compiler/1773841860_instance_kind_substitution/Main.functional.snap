@@ -7,4 +7,4 @@ source: tests-integration/src/fixtures.rs
 
 @export instance use1 = \rowToListRowXsDict%1:Heap -> { use: Proxy }
 
-@export test = use (use1 <trivial evidence>)
+@export test = Proxy

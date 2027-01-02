@@ -40,7 +40,7 @@ source: tests-integration/src/fixtures.rs
 
 @export leftWins = \report%20:Heap ->
   let
-    winner%19:Heap = $specialized_Data_Functor_voidRight_0 "left"
+    winner%19:Heap = map functorEff (\$b%51:Uniform -> "left")
       (fork (pending report%20:Heap "child"))
   in run (race winner%19:Heap (pending report%20:Heap "right")) report%20:Heap
 
@@ -74,12 +74,12 @@ source: tests-integration/src/fixtures.rs
       Run (uncurried \ ->
         uncurried.call effect.bind effArgument%31:Uniform
           \value%47:Uniform -> effect.pure (Pure value%47:Uniform)()))
-    ($specialized_Data_Functor_voidRight_0 "late" (sleep 60000))
+    (map functorEff (\$b%50:Uniform -> "late") (sleep 60000))
 in run (race (\environment%29:Heap -> Pure "first") loser%30:Heap)
 
 @export cancelled = run
   (let
-    effArgument%37:Uniform = fork ($specialized_Data_Functor_voidRight_0 "late" (sleep 60000))
+    effArgument%37:Uniform = fork (map functorEff (\$b%49:Uniform -> "late") (sleep 60000))
   in \environment%38:Heap ->
     Run (uncurried \ ->
       uncurried.call effect.pure (Bind (effArgument%37:Uniform
@@ -89,8 +89,7 @@ in run (race (\environment%29:Heap -> Pure "first") loser%30:Heap)
             effArgument%35:Uniform = kill fiber%33:Uniform
           in uncurried.call effect.pure (Bind (effArgument%35:Uniform
             environment%38:Heap) (\$unit%34:Uniform ->
-            race (join fiber%33:Uniform)
-              ($specialized_Data_Functor_voidRight_0 "late" (sleep 60000))
+            race (join fiber%33:Uniform) (map functorEff (\$b%48:Uniform -> "late") (sleep 60000))
               environment%38:Heap))())))()))
 
 @export interrupt = \report%40:Heap ->
@@ -100,5 +99,3 @@ in run (race (\environment%29:Heap -> Pure "first") loser%30:Heap)
     (\composeArgument%41:Uniform -> report%40:Heap (describe composeArgument%41:Uniform)))
     \fiber%42:Uniform -> effect.bind (killFiber fiber%42:Uniform (report%40:Heap "done"))
       \ignored%43:Uniform -> effect.pure unit
-
-$specialized_Data_Functor_voidRight_0 = voidRight functorEff

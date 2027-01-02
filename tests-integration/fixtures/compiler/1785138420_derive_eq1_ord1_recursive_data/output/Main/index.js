@@ -24,7 +24,11 @@ export function eqList(eqADict) {
       }
       if (left.tag === "Cons" && right.tag === "Cons") {
         if (Data_Eq.eq(eqADict)(left._1)(right._1)) {
-          return Data_Eq.eq(eqList(eqADict))(left._2)(right._2);
+          if (Data_Eq.eq(eqList(eqADict))(left._2)(right._2)) {
+            return true;
+          } else {
+            return false;
+          }
         } else {
           return false;
         }
@@ -50,10 +54,15 @@ export function ordList(ordADict) {
         if (left.tag === "Cons" && right.tag === "Cons") {
           const $scrutinee = Data_Ord.compare(ordADict)(left._1)(right._1);
           if ($scrutinee === "EQ") {
-            return Data_Ord.compare(ordList(ordADict))(left._2)(right._2);
+            const $scrutinee$1 = Data_Ord.compare(ordList(ordADict))(left._2)(right._2);
+            if ($scrutinee$1 === "EQ") {
+              return "EQ";
+            }
+            const ordering = $scrutinee$1;
+            return ordering;
           }
-          const ordering = $scrutinee;
-          return ordering;
+          const ordering$1 = $scrutinee;
+          return ordering$1;
         }
         throw $runtime.patternFailure();
       };

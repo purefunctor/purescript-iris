@@ -9,7 +9,7 @@ source: tests-integration/src/fixtures.rs
 
 @export saturated = observe 9
 
-@export mapped = map functorFn observe observe 11
+@export mapped = observe (observe 11)
 
 @export shared = let
   x%0:Unboxed(Int) = observe 13

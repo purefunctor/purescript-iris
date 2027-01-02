@@ -9,7 +9,8 @@ source: tests-integration/src/fixtures.rs
   effect.traverse
     (mark "elements" elements%0:Heap)
     (\element%1:Unboxed(Int) ->
-      mark (string.append "element " (showIntImpl element%1:Unboxed(Int)))
+      mark
+        (string.append "element " (showIntImpl element%1:Unboxed(Int)))
         (effect.bind (reference.read counter%3:Uniform)
           \section124%2:Unboxed(Int) -> reference.write.unit
             counter%3:Uniform

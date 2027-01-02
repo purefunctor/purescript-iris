@@ -7,7 +7,7 @@ import * as Data_Functor from "../Data.Functor/index.js";
 import "../Data.Maybe/index.js";
 import * as Data_Monoid from "../Data.Monoid/index.js";
 import * as Data_Ord from "../Data.Ord/index.js";
-import * as Data_Ordering from "../Data.Ordering/index.js";
+import "../Data.Ordering/index.js";
 import * as Data_Semigroup from "../Data.Semigroup/index.js";
 import "../Data.Show/index.js";
 import * as Data_Traversable from "../Data.Traversable/index.js";
@@ -25,7 +25,11 @@ export function eqList(eqADict) {
       }
       if (left.tag === "Cons" && right.tag === "Cons") {
         if (Data_Eq.eq(eqADict)(left._1)(right._1)) {
-          return Data_Eq.eq(eqList(eqADict))(left._2)(right._2);
+          if (Data_Eq.eq(eqList(eqADict))(left._2)(right._2)) {
+            return true;
+          } else {
+            return false;
+          }
         } else {
           return false;
         }
@@ -51,10 +55,15 @@ export function ordList(ordADict) {
         if (left.tag === "Cons" && right.tag === "Cons") {
           const $scrutinee = Data_Ord.compare(ordADict)(left._1)(right._1);
           if ($scrutinee === "EQ") {
-            return Data_Ord.compare(ordList(ordADict))(left._2)(right._2);
+            const $scrutinee$1 = Data_Ord.compare(ordList(ordADict))(left._2)(right._2);
+            if ($scrutinee$1 === "EQ") {
+              return "EQ";
+            }
+            const ordering = $scrutinee$1;
+            return ordering;
           }
-          const ordering = $scrutinee;
-          return ordering;
+          const ordering$1 = $scrutinee;
+          return ordering$1;
         }
         throw $runtime.patternFailure();
       };
@@ -157,4 +166,10 @@ export const traversed = true;
 export const rejected = true;
 export const equal = true;
 export const unequal = false;
-export const ordered = Data_Eq.eq(Data_Ordering.eqOrdering)(Data_Ord.compare(Data_Ord.ordInt)(1 | 0)(2 | 0))("LT");
+export const ordered = (() => {
+  const $scrutinee = Data_Ord.compare(Data_Ord.ordInt)(1 | 0)(2 | 0);
+  if ($scrutinee === "LT") {
+    return true;
+  }
+  return false;
+})();

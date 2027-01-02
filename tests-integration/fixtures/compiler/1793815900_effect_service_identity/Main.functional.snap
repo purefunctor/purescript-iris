@@ -15,7 +15,7 @@ source: tests-integration/src/fixtures.rs
 
 @export reorderedValue = reordered (join $specialized_Iris_Effect_Environment_join1_0 42 9)
 
-@export aliasedValue = aliased (insertKey "Services.Console" 51 none)
+@export aliasedValue = (insertKey "Services.Console" 51 none)."Services.Console"
 
 $specialized_Iris_Effect_Environment_join1_0 = {
   join:

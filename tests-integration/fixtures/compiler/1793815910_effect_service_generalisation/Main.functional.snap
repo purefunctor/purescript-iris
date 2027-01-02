@@ -18,8 +18,8 @@ source: tests-integration/src/fixtures.rs
 @export inferredValue = (insertKey "Services.Console" 37 none)."Services.Console"
 
 @export multipleValue = let
-  environment%14:Heap = insertKey "Services.Console" 19 (insertKey "Services.Http" 23 none)
-in { console: environment%14:Heap."Services.Console", http: environment%14:Heap."Services.Http" }
+  environment%13:Heap = insertKey "Services.Console" 19 (insertKey "Services.Http" 23 none)
+in { console: environment%13:Heap."Services.Console", http: environment%13:Heap."Services.Http" }
 
 @export delayedValue = (insertKey
   "Services.Http"

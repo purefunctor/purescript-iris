@@ -170,7 +170,7 @@ export function async(register) {
 export function fork(program) {
   return (environment) => ({
     tag: "Fork",
-    _1: deferred(environment, program),
+    _1: Iris_Effect_Fiber.deferStep(($unit) => program(environment)),
     _2: Control_Category.identity(Control_Category.categoryFn)
   });
 }
@@ -181,11 +181,7 @@ export function supervise(program) {
   });
 }
 export function join(fiber) {
-  return ($environment) => ({
-    tag: "Bind",
-    _1: awaitStep(fiber),
-    _2: exitStep
-  });
+  return ($environment) => Iris_Effect_Fiber.bindStep(awaitStep(fiber))(exitStep);
 }
 export function fromExit(exit) {
   return ($environment) => exitStep(exit);
@@ -327,7 +323,7 @@ export const applyEff = {
   Functor0: () => functorEff,
   apply: ($function) => (argument) => (environment) => ({
     tag: "Bind",
-    _1: deferred(environment, $function),
+    _1: Iris_Effect_Fiber.deferStep(($unit) => $function(environment)),
     _2: (apply) => Iris_Effect_Fiber.mapStep(apply)(deferred(environment, argument))
   })
 };
@@ -342,7 +338,7 @@ export const bindEff = {
   Apply0: () => applyEff,
   bind: (program) => (continuation) => (environment) => ({
     tag: "Bind",
-    _1: deferred(environment, program),
+    _1: Iris_Effect_Fiber.deferStep(($unit) => program(environment)),
     _2: (value) => continuation(value)(environment)
   })
 };

@@ -27,4 +27,4 @@ source: tests-integration/src/fixtures.rs
   effect.bind (if condition%8:Unboxed(Boolean)
     then constructEffect "guard-true" seed%6:Heap
     else constructEffect "guard-false" seed%6:Heap)
-    \selected%10:Heap -> constructEffect "guard-after" selected%10:Heap
+    \selected%11:Heap -> constructEffect "guard-after" selected%11:Heap

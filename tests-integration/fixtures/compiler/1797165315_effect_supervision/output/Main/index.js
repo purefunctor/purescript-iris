@@ -126,12 +126,12 @@ export function killDetached(report) {
 }
 export function forkDuringCleanup(report) {
   const forking = Iris_Effect_Eff.async(($function) => {
-    const $value = Data_Functor.void(Iris_Effect_Eff.functorEff)(Iris_Effect_Eff.fork(mark(report, "escaped")));
+    const $value = Data_Functor.map(Iris_Effect_Eff.functorEff)(($b) => Data_Unit.unit)(Iris_Effect_Eff.fork(mark(report, "escaped")));
     return () => {
       return $value;
     };
   });
-  const $result = Iris_Effect_Eff.run(Iris_Effect_Eff.supervise(Data_Functor.void(Iris_Effect_Eff.functorEff)(Iris_Effect_Eff.fork(forking))))(reportExit(report));
+  const $result = Iris_Effect_Eff.run(Iris_Effect_Eff.supervise(Data_Functor.map(Iris_Effect_Eff.functorEff)(($b$1) => Data_Unit.unit)(Iris_Effect_Eff.fork(forking))))(reportExit(report));
   return () => {
     $result();
     return Data_Unit.unit;

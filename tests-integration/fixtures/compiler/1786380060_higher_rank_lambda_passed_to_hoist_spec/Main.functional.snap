@@ -28,4 +28,4 @@ source: tests-integration/src/fixtures.rs
 
 @export runExample = First
 
-@export spec = apply SpecT (\$specT%14:Heap -> SpecT)
+@export spec = SpecT

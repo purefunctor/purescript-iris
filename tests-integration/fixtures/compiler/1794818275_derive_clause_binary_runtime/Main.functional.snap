@@ -63,9 +63,9 @@ source: tests-integration/src/fixtures.rs
     eq:
       \left%38:Heap right%39:Heap ->
         case left%38:Heap, right%39:Heap of
-          Pair left0%40:Uniform left1%41:Uniform, Pair right0%42:Uniform right1%43:Uniform ->
-            if eq eqADict%36:Heap left0%40:Uniform right0%42:Uniform
-              then eq eqBDict%37:Heap left1%41:Uniform right1%43:Uniform
+          Pair left0%48:Uniform left1%49:Uniform, Pair right0%50:Uniform right1%51:Uniform ->
+            if eq eqADict%36:Heap left0%48:Uniform right0%50:Uniform
+              then eq eqBDict%37:Heap left1%49:Uniform right1%51:Uniform
               else false
   }
 

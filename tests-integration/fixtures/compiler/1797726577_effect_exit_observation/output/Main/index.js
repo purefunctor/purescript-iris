@@ -76,7 +76,7 @@ function interrupt(wait) {
                                 return {
                                   tag: "Run",
                                   _1: () => {
-                                    const $function = Data_Functor.void(Iris_Effect_Eff.functorEff);
+                                    const $function = Data_Functor.map(Iris_Effect_Eff.functorEff)(($b) => Data_Unit.unit);
                                     const effArgument$5 = Iris_Effect_Eff.await(child);
                                     const $result$1 = (environment$2) => {
                                       return {
@@ -198,7 +198,7 @@ function interrupt(wait) {
 }
 export const joinInterrupted = /* @__PURE__ */ interrupt(Iris_Effect_Eff.join);
 export const awaitInterrupted = (() => {
-  const composeOuter = Data_Functor.void(Iris_Effect_Eff.functorEff);
+  const composeOuter = Data_Functor.map(Iris_Effect_Eff.functorEff)(($b) => Data_Unit.unit);
   const $result = (composeArgument) => composeOuter(Iris_Effect_Eff.await(composeArgument));
   return interrupt($result);
 })();

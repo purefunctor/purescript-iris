@@ -133,13 +133,7 @@ function Main.main() -> Uniform
 function Main.lambda(v0: Number) -> Uniform
   b0():
     v1: Uniform = call Main.perturbed(v0)
-    v2: Int = convert v1
-    drop v1
-    v3: Heap = foreign Data_Show__showIntImpl(v2)
-    v4: Uniform = convert v3
-    v5: Heap = closure Effect.Console.log$closure/0 [v4]
-    v6: Uniform = convert v5
-    return v6
+    tail call Effect.Console.logShow(v1)
 
 function Data.Number.infinity$init() -> Uniform initializer
   b0():
@@ -156,13 +150,7 @@ function Data.Number.nan$init() -> Uniform initializer
 function Main.lambda$2(v0: Number) -> Uniform
   b0():
     v1: Uniform = call Main.perturbed(v0)
-    v2: Int = convert v1
-    drop v1
-    v3: Heap = foreign Data_Show__showIntImpl(v2)
-    v4: Uniform = convert v3
-    v5: Heap = closure Effect.Console.log$closure/0 [v4]
-    v6: Uniform = convert v5
-    return v6
+    tail call Effect.Console.logShow(v1)
 
 function Main.perturbed(v0: Number) -> Uniform
   b0():
@@ -175,6 +163,16 @@ function Main.perturbed(v0: Number) -> Uniform
     v6: Uniform = convert v0
     v7: Heap = closure Test.QuickCheck.Gen.lambda$closure/1 [v6]
     tail call Control.Monad.State.evalState(v7, v5)
+
+function Effect.Console.logShow(v0: Uniform) -> Uniform
+  b0():
+    v1: Int = convert v0
+    drop v0
+    v2: Heap = foreign Data_Show__showIntImpl(v1)
+    v3: Uniform = convert v2
+    v4: Heap = closure Effect.Console.log$closure/0 [v3]
+    v5: Uniform = convert v4
+    return v5
 
 function Effect.Console.log$closure(v0: Heap) -> Uniform closure/0
   b0():
@@ -338,7 +336,9 @@ function Random.LCG.lcgPerturb(v0: Int, v1: Int) -> Uniform
     v13: Heap = constant 2
     v14: Uniform = convert v13
     v15: Heap = foreign Data_Int__fromNumberImpl(v12, v14, v10)
-    tail call Data.Maybe.fromJust(v15)
+    v16: Uniform = call Data.Maybe.fromJust(v15) unwind [v15]
+    drop v15
+    return v16
 
 function Data.Maybe.Just$closure(v0: Heap, v1: Uniform) -> Uniform closure/1
   b0():
@@ -347,18 +347,17 @@ function Data.Maybe.Just$closure(v0: Heap, v1: Uniform) -> Uniform closure/1
     drop v0
     return v3
 
-function Data.Maybe.fromJust(v0: Heap) -> Uniform
+function Data.Maybe.fromJust(v0: &Heap) -> Uniform
   b0():
     v1: Int = tag v0
     v2: Int = 1
     v3: Boolean = integer.equal v1, v2
     branch v3 b2 b1
   b1():
-    drop v0
     fail "pattern match failure"
   b2():
     v4: Uniform = field v0.0
-    unpack v0/1 keep [0]
+    dup v4
     return v4
 
 function Random.LCG.seedMax$init() -> Uniform initializer

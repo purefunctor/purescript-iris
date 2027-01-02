@@ -43,4 +43,4 @@ source: tests-integration/src/fixtures.rs
     nauticalMiles: scale scaleADict%13:Heap 1852000000
   }
 
-@export distance = feet (distance1 scaleInt)
+@export distance = \n%14:Unboxed(Int) -> integer.multiply 304800 n%14:Unboxed(Int)

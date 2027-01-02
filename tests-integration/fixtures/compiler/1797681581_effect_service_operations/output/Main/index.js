@@ -33,11 +33,9 @@ function lookup(hasPoolServicesDict) {
       return {
         tag: "Run",
         _1: () => {
-          const name = hasPoolServicesDict.getService(environment);
-          const $result = name + ("#" + Data_Show_showIntImpl(bookId));
           return {
             tag: "Pure",
-            _1: $result
+            _1: hasPoolServicesDict.getService(environment) + ("#" + Data_Show_showIntImpl(bookId))
           };
         }
       };
@@ -110,24 +108,34 @@ export function run(report) {
                 tag: "Run",
                 _1: () => {
                   const effArgument$2 = Iris_Effect_Environment_insertKey("Main.Catalogue")(catalogue)(Iris_Effect_Environment_insertKey("Main.Unrelated")(0 | 0)(Iris_Effect_Environment.none));
-                  const effArgument$3 = title({ getService: (environment$3) => environment$3["Main.Catalogue"] })(1 | 0);
                   return {
                     tag: "Bind",
-                    _1: effArgument$3(effArgument$2),
+                    _1: {
+                      tag: "Run",
+                      _1: () => {
+                        const composeArgument = effArgument$2["Main.Catalogue"];
+                        return Iris_Effect_Eff.expand(composeArgument.title(1 | 0))(effArgument$2);
+                      }
+                    },
                     _2: (first) => {
                       return {
                         tag: "Run",
                         _1: () => {
-                          const effArgument$4 = title({ getService: (environment$4) => environment$4["Main.Catalogue"] })(2 | 0);
                           return {
                             tag: "Bind",
-                            _1: effArgument$4(effArgument$2),
+                            _1: {
+                              tag: "Run",
+                              _1: () => {
+                                const composeArgument$1 = effArgument$2["Main.Catalogue"];
+                                return Iris_Effect_Eff.expand(composeArgument$1.title(2 | 0))(effArgument$2);
+                              }
+                            },
                             _2: (second) => {
                               return {
                                 tag: "Run",
                                 _1: () => {
-                                  const effArgument$5 = report(first + (" " + second));
-                                  const value = effArgument$5();
+                                  const effArgument$3 = report(first + (" " + second));
+                                  const value = effArgument$3();
                                   return {
                                     tag: "Pure",
                                     _1: value

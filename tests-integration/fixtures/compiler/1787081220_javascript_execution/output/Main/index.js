@@ -186,7 +186,7 @@ export const updated = (() => {
     }
   };
 })();
-export const curried = addCaptured(2 | 0)(40 | 0);
+export const curried = addInt(2 | 0)(40 | 0);
 export const pair = {
   tag: "Pair",
   _1: 7 | 0,

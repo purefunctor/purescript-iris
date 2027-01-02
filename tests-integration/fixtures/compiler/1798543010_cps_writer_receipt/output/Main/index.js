@@ -1,5 +1,5 @@
 import * as $runtime from "../runtime.js";
-import "../Control.Applicative/index.js";
+import * as Control_Applicative from "../Control.Applicative/index.js";
 import * as Control_Bind from "../Control.Bind/index.js";
 import * as Control_Monad_Writer_Class from "../Control.Monad.Writer.Class/index.js";
 import * as Data_Monoid from "../Data.Monoid/index.js";
@@ -7,39 +7,16 @@ import * as Uncurried_Writer from "../Uncurried.Writer/index.js";
 import * as Uncurried_WriterT from "../Uncurried.WriterT/index.js";
 export function receipt(first) {
   return (second) => {
-    const print = (environment, state0, more, lift_, error, done) => {
-      return more(($unit) => {
-        return more(($unit$1) => {
-          const w = first + "\n";
-          return more(($unit$2) => {
-            return more(($unit$3) => {
-              return more(($unit$4) => {
-                return more(($unit$5) => {
-                  const w$1 = second + "\n";
-                  return more(($unit$6) => {
-                    const w$2 = w + w$1;
-                    return more(($unit$7) => {
-                      return more(($unit$8) => {
-                        return more(($unit$9) => {
-                          return more(($unit$10) => {
-                            return more(($unit$11) => {
-                              return more(($unit$12) => {
-                                const w1 = w$2 + "Paid\n";
-                                return more(($unit$13) => done(state0, w$2, "Items:\n" + w1));
-                              });
-                            });
-                          });
-                        });
-                      });
-                    });
-                  });
-                });
-              });
-            });
-          });
-        });
+    const print = discardUnitDictDiscard(bindWriterTStringIdentityDict)(monadTellStringWriterTStringIdentityDictTell("Items:\n"))(($unit) => {
+      return Control_Bind.bind(bindWriterTStringIdentityDict)(Control_Monad_Writer_Class.listen(Uncurried_WriterT.monadWriterWriterT(Data_Monoid.monoidString))(discardUnitDictDiscard(bindWriterTStringIdentityDict)(monadTellStringWriterTStringIdentityDictTell(first + "\n"))(($unit$1) => monadTellStringWriterTStringIdentityDictTell(second + "\n"))))(($tuple) => {
+        if ($tuple.tag === "Tuple") {
+          const { _2: items } = $tuple;
+          return discardUnitDictDiscard(bindWriterTStringIdentityDict)(monadTellStringWriterTStringIdentityDictTell("Paid\n"))(($unit$2) => Control_Applicative.pure(Uncurried_WriterT.applicativeWriterT(Data_Monoid.monoidString))(items));
+        } else {
+          throw $runtime.patternFailure();
+        }
       });
-    };
+    });
     const $scrutinee = Uncurried_Writer.runWriter(Data_Monoid.monoidString)(print);
     if ($scrutinee.tag === "Tuple") {
       return {

@@ -16,10 +16,7 @@ source: tests-integration/src/fixtures.rs
 @export strictElement = pick [10, observe 20]
   (\section131%5:Unboxed(Int) -> integer.add section131%5:Unboxed(Int) 2)
 
-@export strictArgument = wrap
-  (let
-    left%6:Uniform = observe 30
-  in \right%7:Uniform -> integer.add left%6:Uniform right%7:Uniform)
+@export strictArgument = wrap (add semiringInt (observe 30))
 
 @export inertCallbacks = [pick [3] categoryFunctionDictIdentity,
   pick [4] categoryFunctionDictIdentity]

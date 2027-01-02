@@ -7,7 +7,9 @@ source: tests-integration/src/fixtures.rs
       \left%1:Uniform right%2:Uniform ->
         case left%1:Uniform, right%2:Uniform of
           left0%3:Uniform, right0%4:Uniform ->
-            eq1 eq1FDict%0:Heap (eqMu eq1FDict%0:Heap) left0%3:Uniform right0%4:Uniform
+            if eq1 eq1FDict%0:Heap (eqMu eq1FDict%0:Heap) left0%3:Uniform right0%4:Uniform
+              then true
+              else false
   }
 
 @export instance ordMu = \ord1FDict%5:Heap ->
@@ -17,5 +19,10 @@ source: tests-integration/src/fixtures.rs
       \left%6:Uniform right%7:Uniform ->
         case left%6:Uniform, right%7:Uniform of
           left0%8:Uniform, right0%9:Uniform ->
-            compare1 ord1FDict%5:Heap (ordMu ord1FDict%5:Heap) left0%8:Uniform right0%9:Uniform
+            case compare1 ord1FDict%5:Heap (ordMu ord1FDict%5:Heap) left0%8:Uniform
+              right0%9:Uniform of
+              EQ ->
+                EQ
+              ordering%10:Heap ->
+                ordering%10:Heap
   }

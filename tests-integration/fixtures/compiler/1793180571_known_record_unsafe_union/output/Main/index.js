@@ -29,11 +29,11 @@ export function overlap(f) {
   };
 }
 export function overlapFn(f) {
-  const x = f(1 | 0);
-  const x$1 = f(2 | 0);
-  return {
-    x,
-    z: f(3 | 0),
+  return Record_Unsafe_Union.unsafeUnionFn({
+    x: f(1 | 0),
     y: 2 | 0
-  };
+  }, {
+    x: f(2 | 0),
+    z: f(3 | 0)
+  });
 }

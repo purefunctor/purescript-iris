@@ -40,7 +40,8 @@ source: tests-integration/src/fixtures.rs
           \section300%17:Unboxed(Int) -> reference.write
             counter%16:Uniform
             (integer.add section300%17:Unboxed(Int) 1))
-          \count%18:Unboxed(Int) -> effect.bind (record visited%15:Uniform
+          \count%18:Unboxed(Int) -> effect.bind (record
+            visited%15:Uniform
             (showIntImpl count%18:Unboxed(Int)))
             \$unit%19:Uniform -> effect.bind (effect.when
               (integer.equal count%18:Unboxed(Int) 2)
@@ -78,7 +79,8 @@ source: tests-integration/src/fixtures.rs
       0
       3
       (\row%32:Unboxed(Int) ->
-        effect.bind (record visited%31:Uniform
+        effect.bind (record
+          visited%31:Uniform
           (string.append "row " (showIntImpl row%32:Unboxed(Int))))
           \$unit%33:Uniform -> effect.forRange
             0
@@ -87,7 +89,8 @@ source: tests-integration/src/fixtures.rs
               effect.bind (effect.when
                 (boolean.and (integer.equal row%32:Unboxed(Int) 1) (integer.equal column%34:Unboxed(Int) 1))
                 (throw "stop at 1:1"))
-                \$unit%35:Uniform -> record visited%31:Uniform
+                \$unit%35:Uniform -> record
+                  visited%31:Uniform
                   (string.append (showIntImpl row%32:Unboxed(Int)) (string.append ":" (showIntImpl
                     column%34:Unboxed(Int)))))))
 

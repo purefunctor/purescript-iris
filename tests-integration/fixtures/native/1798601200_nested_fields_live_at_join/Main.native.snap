@@ -89,9 +89,10 @@ function Main.measure(v0: Boolean, v1: Int) -> Int
   b4():
     v12: Uniform = field v8.0
     v13: Heap = convert v12
-    v28: Int = call Main.outerWeight(v3) unwind [v3]
-    unpack v3/1 keep [0]
-    v14: Uniform = convert v28
+    v29: Int = call Main.outerWeight(v3) unwind [v3]
+    dup v13
+    drop v3
+    v14: Uniform = convert v29
     v15: Int = convert v14
     branch v0 b5 b6
   b5():
@@ -103,16 +104,17 @@ function Main.measure(v0: Boolean, v1: Int) -> Int
   b7(v16: Int):
     v19: Int = integer.add v16, v15
     v20: Int = 0
-    v29: Int = call Main.total(v13, v20) unwind [v8]
-    v21: Uniform = convert v29
+    v30: Int = call Main.total(v13, v20) unwind [v13]
+    v21: Uniform = convert v30
     v22: Int = convert v21
     v23: Int = integer.add v19, v22
-    v30: Int = call Main.midWeight(v8) unwind [v8]
-    drop v8
-    v24: Uniform = convert v30
-    v25: Int = convert v24
-    v26: Int = integer.add v23, v25
-    return v26
+    v24: Int = 1
+    v31: Int = call Main.total(v13, v24) unwind [v13]
+    drop v13
+    v25: Uniform = convert v31
+    v26: Int = convert v25
+    v27: Int = integer.add v23, v26
+    return v27
 
 function Main.outer(v0: Int) -> Uniform
   b0():
@@ -170,20 +172,6 @@ function Main.total(v0: &Heap, v1: Int) -> Int
     v12: Heap = convert v11
     v13: Int = integer.add v1, v10
     tail call Main.total(v12, v13)
-
-function Main.midWeight(v0: &Heap) -> Int
-  b0():
-    v1: Int = tag v0
-    v2: Int = 0
-    v3: Boolean = integer.equal v1, v2
-    branch v3 b2 b1
-  b1():
-    fail "pattern match failure"
-  b2():
-    v4: Uniform = field v0.0
-    v5: Heap = convert v4
-    v6: Int = 1
-    tail call Main.total(v5, v6)
 
 function Main.build(v0: Int) -> Uniform
   b0():

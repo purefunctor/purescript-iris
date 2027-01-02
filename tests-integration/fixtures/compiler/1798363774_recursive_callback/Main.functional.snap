@@ -2,13 +2,7 @@
 source: tests-integration/src/fixtures.rs
 ---
 @export weighted = \scale%2:Unboxed(Int) seed%3:Unboxed(Int) ->
-  let
-    seed%4:Uniform = observe seed%3:Unboxed(Int)
-  in let
-    rec go%5:Heap = \acc%6:Uniform n%7:Unboxed(Int) ->
-      if integer.equal n%7:Unboxed(Int) 0
-        then acc%6:Uniform
-        else go%5:Heap
-          (integer.add acc%6:Uniform (integer.multiply scale%2:Unboxed(Int) n%7:Unboxed(Int)))
-          (integer.subtract n%7:Unboxed(Int) 1)
-  in go%5:Heap seed%4:Uniform
+  fold
+    (\acc%0:Unboxed(Int) n%1:Unboxed(Int) ->
+      integer.add acc%0:Unboxed(Int) (integer.multiply scale%2:Unboxed(Int) n%1:Unboxed(Int)))
+    (observe seed%3:Unboxed(Int))

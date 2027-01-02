@@ -19,8 +19,8 @@ source: tests-integration/src/fixtures.rs
 @export position = Parser (\state%8:Unboxed(Int) -> state%8:Unboxed(Int))
 
 @export test = case plusParser.empty of
-  Parser parser%9:Heap ->
-    parser%9:Heap 42
+  Parser parser%11:Heap ->
+    parser%11:Heap 42
 
 @export recursive[6] conditional = choose false
 

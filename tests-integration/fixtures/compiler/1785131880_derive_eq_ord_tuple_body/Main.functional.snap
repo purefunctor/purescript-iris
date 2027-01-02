@@ -8,9 +8,9 @@ source: tests-integration/src/fixtures.rs
     eq:
       \left%2:Heap right%3:Heap ->
         case left%2:Heap, right%3:Heap of
-          Tuple left0%4:Uniform left1%5:Uniform, Tuple right0%6:Uniform right1%7:Uniform ->
-            if eq eqADict%0:Heap left0%4:Uniform right0%6:Uniform
-              then eq eqBDict%1:Heap left1%5:Uniform right1%7:Uniform
+          Tuple left0%24:Uniform left1%25:Uniform, Tuple right0%26:Uniform right1%27:Uniform ->
+            if eq eqADict%0:Heap left0%24:Uniform right0%26:Uniform
+              then eq eqBDict%1:Heap left1%25:Uniform right1%27:Uniform
               else false
   }
 
@@ -20,10 +20,10 @@ source: tests-integration/src/fixtures.rs
     compare:
       \left%10:Heap right%11:Heap ->
         case left%10:Heap, right%11:Heap of
-          Tuple left0%12:Uniform left1%13:Uniform, Tuple right0%14:Uniform right1%15:Uniform ->
-            case compare ordADict%8:Heap left0%12:Uniform right0%14:Uniform of
+          Tuple left0%18:Uniform left1%19:Uniform, Tuple right0%20:Uniform right1%21:Uniform ->
+            case compare ordADict%8:Heap left0%18:Uniform right0%20:Uniform of
               EQ ->
-                compare ordBDict%9:Heap left1%13:Uniform right1%15:Uniform
-              ordering%19:Heap ->
-                ordering%19:Heap
+                compare ordBDict%9:Heap left1%19:Uniform right1%21:Uniform
+              ordering%23:Heap ->
+                ordering%23:Heap
   }

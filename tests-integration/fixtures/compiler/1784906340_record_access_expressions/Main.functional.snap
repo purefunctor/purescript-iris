@@ -11,6 +11,6 @@ source: tests-integration/src/fixtures.rs
 
 @export functionPosition = 1
 
-@export argument = record.nested
+@export argument = identity record.nested
 
 @export applicationBase = 42

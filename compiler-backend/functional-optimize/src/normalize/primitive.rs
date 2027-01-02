@@ -13,9 +13,7 @@ use functional_convert::{
 use la_arena::Arena;
 
 use crate::normalize::apply::Spine;
-use crate::normalize::{
-    Environment, Evaluator, InlineHint, KnownTerm, Strategy, Value, ValueId, known,
-};
+use crate::normalize::{Environment, Evaluator, InlineHint, KnownTerm, Value, ValueId, known};
 
 const STRING_LIMIT: usize = 256;
 
@@ -203,12 +201,10 @@ where
                         self.context.functional_core.known_terms.get(&(file, term))
                     && !member.unfold_as_method()
                     && let Some(known) = self.context.functional_core.known_instances.get(&instance)
-                    && !(self.strategy == Strategy::Builder
-                        && matches!(
-                            known,
-                            KnownInstance::SemigroupoidBuilder
-                                | KnownInstance::SemigroupoidFunction
-                        ))
+                    && !matches!(
+                        known,
+                        KnownInstance::SemigroupoidBuilder | KnownInstance::SemigroupoidFunction
+                    )
                 {
                     let operator = if *member == KnownTerm::DataEqEq {
                         let &(_, operand) = EQ_INSTANCES.iter().find(|(i, _)| i == known)?;
@@ -248,11 +244,11 @@ where
                 let member = field_value(fields, field)?;
                 let selected = match &self.values[member] {
                     Value::Method { hint: InlineHint::Preferred(0), member: value } => {
-                        self.candidate.progress.preferred = true;
+                        self.progress.preferred = true;
                         *value
                     }
                     Value::Method { hint: InlineHint::Explicit(0), member: value } => {
-                        self.candidate.observed.forced = true;
+                        self.progress.forced = true;
                         let function = matches!(
                             &self.values[*value],
                             Value::Closure { .. } | Value::Global { .. }
@@ -290,7 +286,6 @@ where
             && let Some(value) = self.captured_field(record, field)
             && matches!(self.values[value], Value::Literal { .. })
         {
-            self.candidate.observed.folded_projection = true;
             return Some(self.reduce(value));
         }
 
@@ -382,13 +377,23 @@ where
         self.ordering_operand(global, minimum, remaining)
     }
 
-    pub fn foreign(
+    pub fn library(
         &mut self,
+        function: ValueId,
         global: &Global,
         known: KnownTerm,
         spine: Spine<'_>,
     ) -> Option<ValueId> {
         let arguments = spine.arguments;
+        if spine.uncurried {
+            let (KnownTerm::RecordUnsafeUnionUnsafeUnionFn, [left, right]) = (known, arguments)
+            else {
+                return None;
+            };
+            self.permit_fold(global, 2)?;
+            return self.union_records(*left, *right);
+        }
+
         if let [a, b] = arguments
             && let Some((_, operator)) = BINARY_FUNCTIONS.iter().find(|(k, _)| *k == known)
         {
@@ -481,17 +486,23 @@ where
         }
 
         match (known, arguments) {
+            (KnownTerm::RecordBuilderBuildFromScratch, [builder]) => {
+                self.definition(global, 1)?;
+                self.build_record(*builder, None)
+            }
+            (KnownTerm::RecordUnsafeUnionUnsafeUnion, [left, right]) => {
+                self.permit_fold(global, 2)?;
+                self.union_records(*left, *right)
+            }
             _ if known.is_builder_step() => self.builder_step(known, arguments),
             (
                 KnownTerm::RecordUnsafeUnsafeHas
                 | KnownTerm::RecordUnsafeUnsafeDelete
                 | KnownTerm::RecordUnsafeUnsafeSet,
                 _,
-            ) if self.strategy == Strategy::Builder => {
+            ) => {
                 self.permit_fold(global, arguments.len())?;
-                let result = self.record_operation(known, arguments)?;
-                self.candidate.progress.built_record = true;
-                Some(result)
+                self.record_operation(known, arguments)
             }
             (KnownTerm::RecordUnsafeUnsafeGet, [label, rest @ ..]) => {
                 let Value::Literal { literal: Literal::String(label), .. } = &self.values[*label]
@@ -513,7 +524,7 @@ where
             (KnownTerm::DataArrayLength, [value]) => {
                 Some(self.unary(UnaryOperator::ArrayLength, *value))
             }
-            (KnownTerm::DataArrayIndex, [array, index]) if self.expansion.facts => {
+            (KnownTerm::DataArrayIndex, [array, index]) => {
                 self.permit_fold(global, 2)?;
                 self.array_lookup(*array, *index)
             }
@@ -534,13 +545,19 @@ where
                 Some(self.values.alloc(Value::Literal { literal, origin: self.call_origin }))
             }
             (KnownTerm::DataArrayUnsafeIndex, [evidence, array, index])
-                if self.strategy == Strategy::Worker
-                    && matches!(self.values[*evidence], Value::Trivial) =>
+                if matches!(self.values[*evidence], Value::Trivial) =>
             {
                 Some(self.values.alloc(Value::Index { array: *array, index: *index }))
             }
             (KnownTerm::DataFunctionUncurriedRunFn(n), [f, rest @ ..]) if n == rest.len() => {
                 self.apply(*f, Spine::uncurried(rest))
+            }
+            (KnownTerm::DataFunctionUncurriedRunFn(2..), [argument])
+                if matches!(&self.values[*argument], Value::Global { .. })
+                    && self.stable(*argument) =>
+            {
+                let adapter = Spine { synthetic: true, ..spine };
+                Some(self.values.alloc(adapter.residual(function, self.call_origin)))
             }
             (
                 KnownTerm::EffectRefModify | KnownTerm::ControlMonadSTInternalModify,
@@ -583,7 +600,8 @@ where
 
     fn global_array(&mut self, value: ValueId) -> Option<(Environment, Arc<[ExpressionId]>)> {
         let Value::Global { global } = &self.values[value] else { return None };
-        let (environment, root, hint) = self.lookup(&global.clone())?;
+        let global = global.clone();
+        let (environment, root, hint) = self.lookup(&global)?;
         if matches!(hint, Some(InlineHint::Explicit(minimum)) if minimum > 0) {
             return None;
         }
@@ -591,6 +609,7 @@ where
         let storage = self.storage(environment.module.as_deref());
         let ExpressionKind::Array { elements } = &storage[root].kind else { return None };
         let elements = Arc::clone(elements);
+        self.check_initializers([global.id], &[])?;
         Some((environment, elements))
     }
 
@@ -635,7 +654,6 @@ where
 
         let constructor = Global::clone(&declaration.global);
         let arguments = item.into_iter().collect();
-        self.candidate.observed.folded_projection = true;
         Some(self.values.alloc(Value::Construct { constructor, arguments }))
     }
 
@@ -721,11 +739,9 @@ where
 
     pub fn unary(&mut self, operator: UnaryOperator, value: ValueId) -> ValueId {
         if operator == UnaryOperator::ArrayLength
-            && self.expansion.facts
             && let Some((_, elements)) = self.global_array(value)
         {
             let literal = Literal::Integer(elements.len() as i64);
-            self.candidate.observed.folded_projection = true;
             return self.alloc_reduced(Value::Literal { literal, origin: self.call_origin });
         }
 

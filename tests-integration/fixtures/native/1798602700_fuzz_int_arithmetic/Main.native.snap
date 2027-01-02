@@ -475,50 +475,72 @@ function Main.pick(v0: Int) -> Uniform
     v6: Boolean = integer.equal v4, v5
     branch v6 b2 b1
   b1():
-    v22: Int = 1
-    v23: Boolean = integer.equal v4, v22
-    branch v23 b4 b3
+    v33: Int = 1
+    v34: Boolean = integer.equal v4, v33
+    branch v34 b8 b7
   b2():
     v7: Uniform = global Main.interesting
     v8: Heap = convert v7
     v9: Int = array.length v8
-    v40: Int = call Main.next(v0)
-    v10: Uniform = convert v40
-    v11: Int = convert v10
-    v41: Int = call Main.below(v9, v11)
-    v12: Uniform = convert v41
-    v13: Heap = constant 4
-    v14: Uniform = convert v13
-    v15: Heap = constant 5
-    v16: Uniform = convert v15
-    v17: Uniform = global Main.interesting
-    v18: Heap = convert v17
-    v19: Int = convert v12
-    v20: Heap = foreign Data_Array__indexImpl(v14, v16, v18, v19)
-    v21: Int = 0
-    tail call Data.Maybe.maybe(v21, v20)
+    v10: Int = 1103515245
+    v11: Int = integer.multiply v0, v10
+    v12: Int = 12345
+    v13: Int = integer.add v11, v12
+    v14: Int = 65536
+    v15: Int = integer.divide v13, v14
+    v16: Int = integer.modulo v15, v9
+    v17: Heap = constant 4
+    v18: Uniform = convert v17
+    v19: Heap = constant 5
+    v20: Uniform = convert v19
+    v21: Uniform = global Main.interesting
+    v22: Heap = convert v21
+    v23: Heap = foreign Data_Array__indexImpl(v18, v20, v22, v16)
+    v24: Int = tag v23
+    v25: Int = 0
+    v26: Boolean = integer.equal v24, v25
+    branch v26 b4 b3
   b3():
-    v42: Int = call Main.next(v0)
-    v33: Uniform = convert v42
-    v34: Int = convert v33
+    v29: Int = tag v23
+    v30: Int = 1
+    v31: Boolean = integer.equal v29, v30
+    branch v31 b6 b5
+  b4():
+    drop v23
+    v27: Int = 0
+    v28: Uniform = convert v27
+    return v28
+  b5():
+    drop v23
+    fail "pattern match failure"
+  b6():
+    v32: Uniform = field v23.0
+    unpack v23/1 keep [0]
+    return v32
+  b7():
+    v46: Int = 1103515245
+    v47: Int = integer.multiply v0, v46
+    v48: Int = 12345
+    v49: Int = integer.add v47, v48
+    v50: Int = 1103515245
+    v51: Int = integer.multiply v49, v50
+    v52: Int = 12345
+    v53: Int = integer.add v51, v52
+    v54: Uniform = convert v53
+    return v54
+  b8():
     v35: Int = 1103515245
-    v36: Int = integer.multiply v34, v35
+    v36: Int = integer.multiply v0, v35
     v37: Int = 12345
     v38: Int = integer.add v36, v37
-    v39: Uniform = convert v38
-    return v39
-  b4():
-    v43: Int = call Main.next(v0)
-    v24: Uniform = convert v43
-    v25: Int = convert v24
-    v26: Int = 65536
-    v27: Int = integer.divide v25, v26
-    v28: Int = 200
-    v29: Int = integer.modulo v27, v28
-    v30: Int = 100
-    v31: Int = integer.subtract v29, v30
-    v32: Uniform = convert v31
-    return v32
+    v39: Int = 65536
+    v40: Int = integer.divide v38, v39
+    v41: Int = 200
+    v42: Int = integer.modulo v40, v41
+    v43: Int = 100
+    v44: Int = integer.subtract v42, v43
+    v45: Uniform = convert v44
+    return v45
 
 function Main.hashString(v0: Int, v1: &Heap) -> Uniform
   b0():
@@ -628,42 +650,12 @@ function Main.interesting$init() -> Uniform initializer
     v41: Uniform = convert v40
     return v41
 
-function Main.below(v0: Int, v1: Int) -> Int
-  b0():
-    v2: Int = 65536
-    v3: Int = integer.divide v1, v2
-    v4: Int = integer.modulo v3, v0
-    return v4
-
 function Data.Maybe.Just$closure(v0: Heap, v1: Uniform) -> Uniform closure/1
   b0():
     v2: Heap = construct 1 [v1]
     v3: Uniform = convert v2
     drop v0
     return v3
-
-function Data.Maybe.maybe(v0: Int, v1: Heap) -> Uniform
-  b0():
-    v2: Int = tag v1
-    v3: Int = 0
-    v4: Boolean = integer.equal v2, v3
-    branch v4 b2 b1
-  b1():
-    v6: Int = tag v1
-    v7: Int = 1
-    v8: Boolean = integer.equal v6, v7
-    branch v8 b4 b3
-  b2():
-    drop v1
-    v5: Uniform = convert v0
-    return v5
-  b3():
-    drop v1
-    fail "pattern match failure"
-  b4():
-    v9: Uniform = field v1.0
-    unpack v1/1 keep [0]
-    return v9
 
 function Main.divisions(v0: Int, v1: Int) -> Uniform
   b0():
@@ -926,6 +918,29 @@ function Data.Int.unsafeClamp(v0: Number) -> Uniform
     v20: Heap = foreign Data_Int__fromNumberImpl(v17, v19, v0)
     v21: Int = 0
     tail call Data.Maybe.maybe(v21, v20)
+
+function Data.Maybe.maybe(v0: Int, v1: Heap) -> Uniform
+  b0():
+    v2: Int = tag v1
+    v3: Int = 0
+    v4: Boolean = integer.equal v2, v3
+    branch v4 b2 b1
+  b1():
+    v6: Int = tag v1
+    v7: Int = 1
+    v8: Boolean = integer.equal v6, v7
+    branch v8 b4 b3
+  b2():
+    drop v1
+    v5: Uniform = convert v0
+    return v5
+  b3():
+    drop v1
+    fail "pattern match failure"
+  b4():
+    v9: Uniform = field v1.0
+    unpack v1/1 keep [0]
+    return v9
 
 
 -- stdout

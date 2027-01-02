@@ -13,35 +13,35 @@ source: tests-integration/src/fixtures.rs
   run
     (let
       allocate%4:Heap = effect.bind new
-        \array%10:Uniform -> effect.bind (effect.uncurried.call pushImpl(n%11:Unboxed(Int),
-          array%10:Uniform))
-          \$int%12:Unboxed(Int) -> effect.pure array%10:Uniform
+        \array%51:Uniform -> effect.bind (effect.uncurried.call pushImpl(n%11:Unboxed(Int),
+          array%51:Uniform))
+          \$int%52:Unboxed(Int) -> effect.pure array%51:Uniform
     in effect.bind allocate%4:Heap
       \a%5:Uniform -> effect.bind allocate%4:Heap
         \b%6:Uniform -> effect.bind (effect.uncurried.call pushImpl(9, a%5:Uniform))
           \$int%7:Unboxed(Int) -> effect.bind (effect.uncurried.call unsafeFreezeImpl(a%5:Uniform))
             \left%8:Heap -> effect.bind (effect.uncurried.call unsafeFreezeImpl(b%6:Uniform))
-              \right%9:Heap -> effect.pure { left: left%8:Heap, right: right%9:Heap })
+              \right%50:Heap -> effect.pure { left: left%8:Heap, right: right%50:Heap })
 
 @export append = \f%15:Heap input%13:Heap ->
   run
     (effect.bind (effect.uncurried.call unsafeThawImpl(input%13:Heap))
       \array%14:Uniform -> effect.bind (effect.uncurried.call pushImpl((f%15:Heap 3),
         array%14:Uniform))
-        \size%16:Unboxed(Int) -> effect.bind (effect.uncurried.call pushImpl((f%15:Heap
-            size%16:Unboxed(Int)),
+        \size%48:Unboxed(Int) -> effect.bind (effect.uncurried.call pushImpl((f%15:Heap
+            size%48:Unboxed(Int)),
           array%14:Uniform))
-          \$int%17:Unboxed(Int) -> effect.pure array%14:Uniform)
+          \$int%49:Unboxed(Int) -> effect.pure array%14:Uniform)
 
 @export copy = \input%18:Heap ->
   run
     (effect.bind (effect.uncurried.call thawImpl(input%18:Heap))
       \array%19:Uniform -> effect.bind (effect.uncurried.call pushImpl(19, array%19:Uniform))
-        \$int%20:Unboxed(Int) -> effect.pure array%19:Uniform)
+        \$int%47:Unboxed(Int) -> effect.pure array%19:Uniform)
 
 @export snapshots = \input%21:Heap ->
   uncurried.call effect.bind (effect.uncurried.call thawImpl(input%21:Heap))
-    \source%22:Uniform -> effect.bind (effect.uncurried.call cloneImpl(source%22:Uniform))
+    \source%22:Uniform -> effect.bind (clone source%22:Uniform)
       \target%23:Uniform -> effect.bind (effect.uncurried.call pushImpl(7, source%22:Uniform))
         \$int%24:Unboxed(Int) -> effect.bind (effect.uncurried.call freezeImpl(source%22:Uniform))
           \frozen%25:Heap -> effect.bind (effect.uncurried.call pushImpl(11, source%22:Uniform))
@@ -51,9 +51,9 @@ source: tests-integration/src/fixtures.rs
                 source%22:Uniform))
                 \size%28:Unboxed(Int) -> effect.bind (effect.uncurried.call unsafeFreezeImpl(
                   target%23:Uniform))
-                  \cloned%29:Heap -> effect.pure {
+                  \cloned%46:Heap -> effect.pure {
                     frozen: frozen%25:Heap,
-                    cloned: cloned%29:Heap,
+                    cloned: cloned%46:Heap,
                     size: size%28:Unboxed(Int)
                   }()
 
@@ -67,14 +67,14 @@ source: tests-integration/src/fixtures.rs
 
 @export deferred = \read%35:Heap ->
   effect.bind (effect.uncurried.call thawImpl((read%35:Heap 1)))
-    \target%36:Uniform -> effect.uncurried.call freezeImpl(target%36:Uniform)
+    \target%45:Uniform -> effect.uncurried.call freezeImpl(target%45:Uniform)
 
 @export prepend = \n%37:Unboxed(Int) ->
   uncurried.call effect.bind (effect.uncurried.call unsafeThawImpl([n%37:Unboxed(Int)]))
     \array%38:Uniform -> effect.bind (effect.uncurried.call unshiftAllImpl([12], array%38:Uniform))
       \$int%39:Unboxed(Int) -> effect.bind (effect.bind (effect.uncurried.call unsafeFreezeImpl(
         array%38:Uniform))
-        \mapValue%40:Uniform -> effect.pure (array.length mapValue%40:Uniform))
+        \mapValue%44:Uniform -> effect.pure (array.length mapValue%44:Uniform))
         \size%41:Unboxed(Int) -> effect.bind (effect.uncurried.call pushImpl(size%41:Unboxed(Int),
           array%38:Uniform))
-          \$int%42:Unboxed(Int) -> effect.uncurried.call unsafeFreezeImpl(array%38:Uniform)()
+          \$int%43:Unboxed(Int) -> effect.uncurried.call unsafeFreezeImpl(array%38:Uniform)()

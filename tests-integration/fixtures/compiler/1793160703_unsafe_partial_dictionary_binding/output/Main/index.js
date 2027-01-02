@@ -20,4 +20,6 @@ export function forwardedDictionary(value) {
 export function forwardedCrash(value) {
   return Partial__crashWith("crashed with " + Data_Show_showIntImpl(value));
 }
-export const extraArguments = /* @__PURE__ */ ((left) => (right) => positive({})(left) + right | 0)(10 | 0);
+export function extraArguments(right) {
+  return (10 | 0) + right | 0;
+}

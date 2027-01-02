@@ -5,8 +5,7 @@ use functional::tree::{
 };
 
 use crate::normalize::{
-    Environment, Evaluator, InlineHint, KnownTerm, Lambda, LocalBinding, Strategy, Value, ValueId,
-    known,
+    Environment, Evaluator, InlineHint, KnownTerm, Lambda, LocalBinding, Value, ValueId, known,
 };
 
 pub enum Inputs<'a> {
@@ -30,7 +29,7 @@ impl<'a> Spine<'a> {
         Spine { arguments, uncurried: true, synthetic: false }
     }
 
-    fn residual(self, function: ValueId, origin: Option<Origin>) -> Value {
+    pub fn residual(self, function: ValueId, origin: Option<Origin>) -> Value {
         let Spine { arguments, uncurried, synthetic } = self;
         Value::Call { function, arguments: arguments.to_vec(), uncurried, synthetic, origin }
     }
@@ -93,11 +92,8 @@ where
             }));
         }
 
-        if matches!(inputs, Inputs::Apply { .. })
-            && self.strategy == Strategy::Worker
-            && self.scratch.shared.contains_key(&function)
-        {
-            self.candidate.progress.callbacks += 1;
+        if matches!(inputs, Inputs::Apply { .. }) && self.scratch.shared.contains_key(&function) {
+            self.progress.callbacks += 1;
         }
 
         self.evaluate(&inner, body)
@@ -125,8 +121,7 @@ where
             return self.strict(value, name, representation, origin, lets);
         }
 
-        if self.expansion.facts
-            && let PatternKind::Named { pattern, .. } = binder
+        if let PatternKind::Named { pattern, .. } = binder
             && matches!(storage[*pattern].kind, PatternKind::Constructor { .. })
         {
             if let Value::Original { expression } = self.values[value]
@@ -188,7 +183,6 @@ where
             _ => return Some(value),
         };
 
-        self.candidate.progress.split_fields = true;
         Some(self.values.alloc(result))
     }
 
@@ -211,7 +205,7 @@ where
 
     pub fn apply(&mut self, function: ValueId, spine: Spine<'_>) -> Option<ValueId> {
         self.enter()?;
-        let checkpoint = self.candidate.progress;
+        let checkpoint = self.progress;
         let result = self.reduce_call(function, spine);
         self.depth -= 1;
 
@@ -219,7 +213,7 @@ where
             return result;
         }
 
-        self.candidate.progress = checkpoint;
+        self.progress = checkpoint;
 
         if matches!(self.values[function], Value::Primitive { .. }) {
             return None;
@@ -312,7 +306,7 @@ where
             InlineHint::Preferred(minimum) => {
                 let result = self.reduce_call(member, spine)?;
                 if count >= minimum {
-                    self.candidate.progress.preferred = true;
+                    self.progress.preferred = true;
                 } else if matches!(self.values[result], Value::Closure { .. }) {
                     let hint = InlineHint::Preferred(minimum - count);
                     return Some(self.values.alloc(Value::Method { hint, member: result }));
@@ -339,7 +333,7 @@ where
             }
             InlineHint::Explicit(_) => {
                 let result = self.apply(member, spine)?;
-                self.candidate.observed.forced = true;
+                self.progress.forced = true;
                 Some(result)
             }
         }
@@ -351,7 +345,7 @@ where
         inner: ValueId,
         spine: Spine<'_>,
     ) -> Option<ValueId> {
-        let callbacks = self.candidate.progress.callbacks;
+        let callbacks = self.progress.callbacks;
         let result = self.reduce_call(inner, spine)?;
         if let Value::Local { parameter, .. } = &self.values[original] {
             self.scratch.uses.entry(parameter.id).or_default();
@@ -361,7 +355,7 @@ where
             && let Some(parameters) = patterns.get(*offset..)
             && spine.arguments.len() >= parameters.len()
         {
-            self.candidate.progress.callbacks = callbacks + parameters.len();
+            self.progress.callbacks = callbacks + parameters.len();
         }
 
         Some(result)
@@ -379,8 +373,7 @@ where
         let Spine { arguments, uncurried, .. } = spine;
         let mut lets = Vec::new();
 
-        if self.strategy == Strategy::Builder
-            && !uncurried
+        if !uncurried
             && let [argument] = arguments
             && let Value::Call { function: copy, arguments: source, uncurried: false, .. } =
                 &self.values[*argument]
@@ -491,7 +484,7 @@ where
                         self.strict(right, "right", Representation::Uniform, origin, &mut lets)?;
                 }
 
-                self.candidate.progress.callbacks += 2;
+                self.progress.callbacks += 2;
                 (self.operation(operator, left, right), remaining)
             }
             _ => return None,
@@ -511,56 +504,10 @@ where
         let Spine { arguments, uncurried, .. } = spine;
         let known = self.known_term(global.id);
 
-        if matches!(
-            known,
-            Some(
-                KnownTerm::RecordBuilderBuild
-                    | KnownTerm::RecordBuilderBuildFromScratch
-                    | KnownTerm::RecordBuilderCopyRecord
-                    | KnownTerm::RecordUnsafeUnsafeHas
-                    | KnownTerm::RecordUnsafeUnsafeDelete
-                    | KnownTerm::RecordUnsafeUnsafeSet
-                    | KnownTerm::RecordUnsafeUnionUnsafeUnion
-                    | KnownTerm::RecordUnsafeUnionUnsafeUnionFn
-            )
-        ) {
-            self.candidate.observed.builder_seen = true;
-        }
-
-        if self.strategy == Strategy::Builder {
-            let record = match (known, uncurried, arguments) {
-                (Some(KnownTerm::RecordBuilderBuildFromScratch), false, [builder]) => {
-                    self.definition(&global, arguments.len())?;
-                    self.build_record(*builder, None)
-                }
-                (Some(KnownTerm::RecordUnsafeUnionUnsafeUnionFn), true, [left, right])
-                | (Some(KnownTerm::RecordUnsafeUnionUnsafeUnion), false, [left, right]) => {
-                    self.permit_fold(&global, arguments.len())?;
-                    self.union_records(*left, *right)
-                }
-                _ => None,
-            };
-
-            if let Some(record) = record {
-                self.candidate.progress.built_record = true;
-                return Some(self.reduce(record));
-            }
-        }
-
-        let known = known.filter(|_| !uncurried);
-        if let Some(known) = known {
-            if let Some(value) = self.foreign(&global, known, spine) {
-                return Some(self.reduce(value));
-            }
-
-            if matches!(known, KnownTerm::DataFunctionUncurriedRunFn(2..))
-                && let [argument] = arguments
-                && matches!(&self.values[*argument], Value::Global { .. })
-                && self.stable(*argument)
-            {
-                let adapter = Spine { synthetic: true, ..spine };
-                return Some(self.alloc_reduced(adapter.residual(function, self.call_origin)));
-            }
+        if let Some(term) = known
+            && let Some(value) = self.library(function, &global, term, spine)
+        {
+            return Some(self.reduce(value));
         }
 
         let value = self.unfold(&global, arguments.len())?;
@@ -572,7 +519,8 @@ where
             Value::Closure { .. } => {
                 let result = self.reduce_call(value, spine)?;
 
-                if known.is_some_and(KnownTerm::unfold_as_method)
+                if !uncurried
+                    && known.is_some_and(KnownTerm::unfold_as_method)
                     && matches!(self.values[result], Value::Closure { .. })
                     && let [dictionary] = arguments
                     && matches!(&self.values[*dictionary], Value::Global { .. })

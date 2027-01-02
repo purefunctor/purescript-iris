@@ -16,9 +16,4 @@ export function pairInstance(chainNumberDict) {
 }
 export const observe = $foreign["observe"];
 export const chainZero = { chain: 0 | 0 };
-export const result = (() => {
-  const chainNextDict = chainNext(chainNext(chainNext(chainNext(chainNext(chainNext(chainNext(chainNext(chainNext(chainNext(chainNext(chainNext(chainNext(chainNext(chainNext(chainNext(chainNext(chainNext(chainNext(chainNext(chainNext(chainNext(chainNext(chainNext(chainNext(chainNext(chainNext(chainNext(chainNext(chainNext(chainNext(chainZero)))))))))))))))))))))))))))))));
-  const chainNextDict$1 = chainNext(chainNext(chainNext(chainNext(chainNext(chainNext(chainNext(chainNext(chainNext(chainNextDict)))))))));
-  const $result = pairInstance(chainNextDict$1)(chainNextDict$1);
-  return pair($result)("Proxy");
-})();
+export const result = observe(observe(observe(observe(observe(observe(observe(observe(observe(observe(observe(observe(observe(observe(observe(observe(observe(observe(observe(observe(observe(observe(observe(observe(observe(observe(observe(observe(observe(observe(observe(observe(observe(observe(observe(observe(observe(observe(observe(observe(0 | 0))))))))))))))))))))))))))))))))))))))));

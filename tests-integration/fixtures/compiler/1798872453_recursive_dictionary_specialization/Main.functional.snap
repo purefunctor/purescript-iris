@@ -24,12 +24,4 @@ source: tests-integration/src/fixtures.rs
               (Bind1Dict%9:Heap.bind (go%2:Heap r%6:Heap) k%1:Heap)
     in composeKleisliFlipped (monadMDict%0:Heap."Bind1"()) k%1:Heap go%2:Heap
 
-@export rewrite = \k%10:Heap ->
-  let
-    rec go%11:Heap = \section60%12:Heap ->
-      case section60%12:Heap of
-        Leaf n%13:Unboxed(Int) ->
-          Leaf n%13:Unboxed(Int)
-        Fork l%14:Heap r%15:Heap ->
-          Fork (k%10:Heap (go%11:Heap l%14:Heap)) (k%10:Heap (go%11:Heap r%15:Heap))
-  in \a%20:Uniform -> k%10:Heap (go%11:Heap a%20:Uniform)
+@export rewrite = rewriteM monadIdentity

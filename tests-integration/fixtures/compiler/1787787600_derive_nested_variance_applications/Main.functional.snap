@@ -70,11 +70,11 @@ source: tests-integration/src/fixtures.rs
   cmap:
     \function%25:Heap value%26:Heap ->
       case value%26:Heap of
-        BinaryFirst field0%27:Heap ->
-          BinaryFirst (case field0%27:Heap of
-            Pair field0%58:Uniform field1%59:Uniform ->
-              Pair (\argument%60:Uniform ->
-                field0%58:Uniform (function%25:Heap argument%60:Uniform)) field1%59:Uniform)
+        BinaryFirst field0%59:Heap ->
+          BinaryFirst (case field0%59:Heap of
+            Pair field0%60:Uniform field1%61:Uniform ->
+              Pair (\argument%62:Uniform ->
+                field0%60:Uniform (function%25:Heap argument%62:Uniform)) field1%61:Uniform)
 }
 
 @export constructor BinarySecond/1
@@ -96,12 +96,12 @@ source: tests-integration/src/fixtures.rs
   cmap:
     \function%36:Heap value%37:Heap ->
       case value%37:Heap of
-        BinaryBoth field0%38:Heap ->
-          BinaryBoth (case field0%38:Heap of
-            Pair field0%54:Uniform field1%55:Uniform ->
-              Pair (\argument%56:Uniform ->
-                field0%54:Uniform (function%36:Heap argument%56:Uniform)) (\argument%57:Uniform ->
-                field1%55:Uniform (function%36:Heap argument%57:Uniform)))
+        BinaryBoth field0%54:Heap ->
+          BinaryBoth (case field0%54:Heap of
+            Pair field0%55:Uniform field1%56:Uniform ->
+              Pair (\argument%57:Uniform ->
+                field0%55:Uniform (function%36:Heap argument%57:Uniform)) (\argument%58:Uniform ->
+                field1%56:Uniform (function%36:Heap argument%58:Uniform)))
 }
 
 @export constructor FunctionLike/1

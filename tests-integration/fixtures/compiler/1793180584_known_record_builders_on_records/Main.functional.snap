@@ -3,33 +3,33 @@ source: tests-integration/src/fixtures.rs
 ---
 @export withZ = \value%0:Unboxed(Int) point%1:Heap ->
   let
-    record%25:Heap = copyRecord point%1:Heap
-  in record%25:Heap { z := value%0:Unboxed(Int) }
+    record%31:Heap = copyRecord point%1:Heap
+  in record%31:Heap { z := value%0:Unboxed(Int) }
 
 @export shifted = \point%4:Heap ->
   let
-    record%20:Heap = copyRecord point%4:Heap
+    record%26:Heap = copyRecord point%4:Heap
   in let
-    record%22:Heap = record%20:Heap { x := integer.add record%20:Heap.x 1 }
-  in record%22:Heap { y := integer.multiply record%22:Heap.y 2 }
+    record%28:Heap = record%26:Heap { x := integer.add record%26:Heap.x 1 }
+  in record%28:Heap { y := integer.multiply record%28:Heap.y 2 }
 
 @export insertedThenModified = \point%6:Heap ->
   let
-    record%16:Heap = copyRecord point%6:Heap
+    record%22:Heap = copyRecord point%6:Heap
   in let
-    record%17:Heap = record%16:Heap { z := 5 }
-  in record%17:Heap { z := integer.add record%17:Heap.z 1 }
+    record%23:Heap = record%22:Heap { z := 5 }
+  in record%23:Heap { z := integer.add record%23:Heap.z 1 }
 
 @export mergedOnto = \point%7:Heap ->
   let
-    record%13:Heap = copyRecord point%7:Heap
+    record%19:Heap = copyRecord point%7:Heap
   in let
-    record%14:Heap = record%13:Heap { y := 20 }
-  in record%14:Heap { z := 30 }
+    record%20:Heap = record%19:Heap { y := 20 }
+  in record%20:Heap { z := 30 }
 
 @export withoutY = \point%8:Heap ->
   let
-    r2%12:Heap = copyRecord point%8:Heap
-  in unsafeDelete "y" r2%12:Heap
+    r2%18:Heap = copyRecord point%8:Heap
+  in unsafeDelete "y" r2%18:Heap
 
 @export unknownBuilder = \builder%9:Heap point%10:Heap -> builder%9:Heap (copyRecord point%10:Heap)

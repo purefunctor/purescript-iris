@@ -7,8 +7,8 @@ source: tests-integration/src/fixtures.rs
   eq:
     \left%0:Heap right%1:Heap ->
       case left%0:Heap, right%1:Heap of
-        Box left0%2:Heap, Box right0%3:Heap ->
-          integer.equal left0%2:Heap.value right0%3:Heap.value
+        Box left0%13:Heap, Box right0%14:Heap ->
+          integer.equal left0%13:Heap.value right0%14:Heap.value
 }
 
 @export instance ordBox = {
@@ -16,14 +16,14 @@ source: tests-integration/src/fixtures.rs
   compare:
     \left%4:Heap right%5:Heap ->
       case left%4:Heap, right%5:Heap of
-        Box left0%6:Heap, Box right0%7:Heap ->
+        Box left0%9:Heap, Box right0%10:Heap ->
           let
-            left%9:Heap = compare ordInt left0%6:Heap.value right0%7:Heap.value
-          in if boolean.equal (case left%9:Heap of
+            left%11:Heap = compare ordInt left0%9:Heap.value right0%10:Heap.value
+          in if boolean.equal (case left%11:Heap of
             EQ ->
               true
             _ ->
               false) false
-            then left%9:Heap
+            then left%11:Heap
             else EQ
 }

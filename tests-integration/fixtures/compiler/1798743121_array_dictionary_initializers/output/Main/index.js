@@ -1,4 +1,12 @@
-import * as Data_Eq from "../Data.Eq/index.js";
-import * as Data_Show from "../Data.Show/index.js";
-export const describe = /* @__PURE__ */ Data_Show.show(/* @__PURE__ */ Data_Show.showArray(/* @__PURE__ */ Data_Show.showRecord({})({})(/* @__PURE__ */ Data_Show.showRecordFieldsConsNil({ reflectSymbol: ($proxy) => "items" })(/* @__PURE__ */ Data_Show.showArray(Data_Show.showInt)))));
-export const same = /* @__PURE__ */ Data_Eq.eq(/* @__PURE__ */ Data_Eq.eqArray(/* @__PURE__ */ Data_Eq.eqRec({})(/* @__PURE__ */ Data_Eq.eqRowCons(Data_Eq.eqRowNil)({})({ reflectSymbol: ($proxy) => "items" })(/* @__PURE__ */ Data_Eq.eqArray(Data_Eq.eqInt)))));
+import "../Data.Eq/index.js";
+import "../Data.Show/index.js";
+import { eqArrayImpl as Data_Eq_eqArrayImpl } from "../Data.Eq/foreign.js";
+import { showArrayImpl as Data_Show_showArrayImpl, showIntImpl as Data_Show_showIntImpl } from "../Data.Show/foreign.js";
+export const describe = /* @__PURE__ */ (() => {
+  const show = /* @__PURE__ */ Data_Show_showArrayImpl(Data_Show_showIntImpl);
+  return /* @__PURE__ */ Data_Show_showArrayImpl((record) => "{" + (" " + ("items" + (": " + (show(record.items) + " }")))));
+})();
+export const same = /* @__PURE__ */ (() => {
+  const eq = /* @__PURE__ */ Data_Eq_eqArrayImpl((left) => (right) => left === right);
+  return /* @__PURE__ */ Data_Eq_eqArrayImpl((ra) => (rb) => eq(ra.items)(rb.items));
+})();

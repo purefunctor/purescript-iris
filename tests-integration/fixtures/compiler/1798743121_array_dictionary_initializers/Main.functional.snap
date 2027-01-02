@@ -1,15 +1,14 @@
 ---
 source: tests-integration/src/fixtures.rs
 ---
-@export describe = show
-  (showArray
-    (showRecord
-      <trivial evidence>
-      <trivial evidence>
-      (showRecordFieldsConsNil (symbol "items") (showArray showInt))))
+@export describe = let
+  show%6:Uniform = showArrayImpl showIntImpl
+in showArrayImpl
+  (\record%8:Heap ->
+    string.append "{" (string.append " " (string.append "items" (string.append ": " (string.append (show%6:Uniform
+      record%8:Heap.items) " }")))))
 
-@export same = eq
-  (eqArray
-    (eqRec
-      <trivial evidence>
-      (eqRowCons eqRowNil <trivial evidence> (symbol "items") (eqArray eqInt))))
+@export same = let
+  eq%0:Uniform = eqArrayImpl
+    (\left%2:Uniform right%3:Uniform -> integer.equal left%2:Uniform right%3:Uniform)
+in eqArrayImpl (\ra%4:Heap rb%5:Heap -> eq%0:Uniform ra%4:Heap.items rb%5:Heap.items)

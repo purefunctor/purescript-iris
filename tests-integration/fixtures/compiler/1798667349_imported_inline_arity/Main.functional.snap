@@ -3,21 +3,25 @@ source: tests-integration/src/fixtures.rs
 ---
 @export eager = \f%0:Heap ->
   let
-    $b%7:Uniform = f%0:Heap unit
+    $b%6:Uniform = f%0:Heap unit
+  in let
+    $function%7:Heap = semiringIntDictAdd 1
   in \$maybe%8:Heap ->
     case $maybe%8:Heap of
       Nothing ->
-        $b%7:Uniform
+        $b%6:Uniform
       Just a%9:Uniform ->
-        integer.add 1 a%9:Uniform
+        $function%7:Heap a%9:Uniform
 
 @export partial = \f%1:Heap -> maybe' f%1:Heap (semiringIntDictAdd 1)
 
 @export saturated = \f%2:Heap m%3:Heap ->
-  case m%3:Heap of
+  let
+    $function%4:Heap = semiringIntDictAdd 1
+  in case m%3:Heap of
     Nothing ->
       f%2:Heap unit
-    Just a%6:Uniform ->
-      integer.add 1 a%6:Uniform
+    Just a%5:Uniform ->
+      $function%4:Heap a%5:Uniform
 
-semiringIntDictAdd = \left%4:Uniform right%5:Uniform -> integer.add left%4:Uniform right%5:Uniform
+semiringIntDictAdd = add semiringInt

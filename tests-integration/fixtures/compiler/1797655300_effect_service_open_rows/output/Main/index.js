@@ -22,5 +22,5 @@ export const closed = (() => {
   const environment = Iris_Effect_Environment_insertKey("Main.Http")(2 | 0)(Iris_Effect_Environment.none);
   return Iris_Effect_Environment_insertKey("Main.Console")(1 | 0)(environment)["Main.Http"];
 })();
-export const fromTail = Iris_Effect_Environment.join($specialized_Iris_Effect_Environment_join1_0)(3 | 0)(4 | 0)["Main.Http"];
+export const fromTail = Iris_Effect_Environment_insertKey("Main.Console")(3 | 0)(Iris_Effect_Environment_insertKey("Main.Http")(4 | 0)(Iris_Effect_Environment.none))["Main.Http"];
 export const fromVisible = visible(Iris_Effect_Environment.join($specialized_Iris_Effect_Environment_join1_0)(5 | 0)(6 | 0));

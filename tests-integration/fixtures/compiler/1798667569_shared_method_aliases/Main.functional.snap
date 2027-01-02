@@ -17,7 +17,7 @@ source: tests-integration/src/fixtures.rs
 
 @export second = adjustIntDictAdjust
 
-@export twice = \n%5:Unboxed(Int) -> increment (increment n%5:Unboxed(Int))
+@export twice = \n%5:Unboxed(Int) -> adjustIntDictAdjust (increment n%5:Unboxed(Int))
 
 adjustIntDict = adjustInt refl
 

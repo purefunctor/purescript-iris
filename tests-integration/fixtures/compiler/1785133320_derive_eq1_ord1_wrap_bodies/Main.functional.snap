@@ -8,8 +8,8 @@ source: tests-integration/src/fixtures.rs
     eq:
       \left%2:Heap right%3:Heap ->
         case left%2:Heap, right%3:Heap of
-          Wrap left0%4:Uniform, Wrap right0%5:Uniform ->
-            eq1 eq1FDict%0:Heap eqADict%1:Heap left0%4:Uniform right0%5:Uniform
+          Wrap left0%20:Uniform, Wrap right0%21:Uniform ->
+            eq1 eq1FDict%0:Heap eqADict%1:Heap left0%20:Uniform right0%21:Uniform
   }
 
 @export instance eq1WrapType = \eq1FDict%6:Heap ->
