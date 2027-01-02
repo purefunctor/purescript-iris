@@ -19,13 +19,14 @@ just t sourcemap 1792293300
 just t native 1798603300
 ```
 
-The script checks the theorems with warnings as errors, prints their axioms, builds Iris and compares its JavaScript with Lean on four input pairs for each of 640 generated functions. Only `propext`, `Quot.sound` and `Classical.choice` are expected. Set `IRIS` to an absolute binary path only to replay a specific build. Inspect the fixture diffs, including the functional trees and generated JavaScript. The fixtures also exercise esbuild and Rolldown.
+The script checks the theorems with warnings as errors, prints their axioms, builds Iris and compares its JavaScript with Lean on four input pairs per generated function, including visible and opaque imports. Only `propext`, `Quot.sound` and `Classical.choice` are expected. Set `IRIS` to an absolute binary path only to replay a specific build. Inspect the fixture diffs, including the functional trees and generated JavaScript. The fixtures also exercise esbuild and Rolldown.
 
 ## What the proofs cover
 
 The models in `compiler-backend/functional-optimize/verification` were checked against `0f93a3db22abeb97029daa03be242da1725f8098`. Paths below are relative to `compiler-backend/functional-optimize/src/normalize`.
 
 - `Kernel.lean`: `normalize_sound` proves equal denotations for open, typed terms with Booleans, products, functions, branches and lets. Compare `evaluate` and `reify` with `evaluate.rs::expression`, `apply.rs::instantiate` and `quote.rs::quote`. `Probe.lean` renders source terms and uses the normalized terms for expected results.
+- `Library.lean`: `optimize_sound` allows any size policy if each visible definition denotes the same value as its reference. `optimize_strict` also requires related inputs. Check `apply.rs::apply_global` against this premise: a library rule must justify its result independently of the inlining budget. The probes check results, not whether a directive fired.
 - `Strict.lean`: `normalize_strict` transfers Boolean equality to a strict evaluator that can fail. Following *Fast and Loose Reasoning is Morally Correct*, each callback must return related results on related inputs. Without that premise, `unused_differs` shows why dropping an unused argument can hide failure. The script compiles this term and checks both a total and a throwing callback.
 - `apply_section` and `partial_section` in `Strict.lean` model evaluating the left operand when forming a partial application. `short_iff` requires the right operand to succeed whenever short-circuiting skips it. The model cannot observe side effects. Compare `apply.rs::reduce_call` and `quote.rs::quote` with the strict callback and section fixtures, including how often each operand runs.
 - `Match.lean`: `decidePat_sound`, `select_sound` and `select_hit_stable` cover ordered, unguarded patterns given stable scrutinee flags. Compare `branch.rs::decide`, `match_pattern` and `case`. An undecided pattern must remain possible. In particular, different constructors can share a JavaScript tag name.

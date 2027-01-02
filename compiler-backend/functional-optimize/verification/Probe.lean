@@ -1,4 +1,4 @@
-import Strict
+import Library
 
 open Nbe.Kernel
 
@@ -37,8 +37,18 @@ def examples (x y : OpenTerm) : List OpenTerm := [
 def rho (a b : Bool) : Env [.bool, .bool] Denote :=
   extend (extend (fun i => nomatch i) a) b
 
+abbrev WithLibrary : Context := [.arrow .bool .bool, .bool, .bool]
+
+def invert : Term WithLibrary (.arrow .bool .bool) :=
+  .lam (.branch (.var .here) (.lit false) (.lit true))
+
+def definitions (visible : Bool) : Nbe.Library.Definitions WithLibrary
+  | _, .here => if visible then some invert else none
+  | _, .there _ => none
+
 def main : IO Unit := do
   IO.println "module Main where"
+  IO.println "import Functions (visible, opaque)"
   IO.println s!"unused :: (Boolean -> Boolean) -> Boolean\nunused v0 = {render 1 Nbe.Strict.unused}"
   let mut i := 0
   for x in inputs do
@@ -49,3 +59,13 @@ def main : IO Unit := do
           [false, true].map fun b => run (rho a b) (normalize t)
         IO.println s!"-- {bits}"
         i := i + 1
+  for visible in [true, false] do
+    let name := if visible then "visible" else "opaque"
+    for x in inputs do
+      let t : Term WithLibrary .bool := .app (.var .here) (rename Var.there x)
+      let normal := Nbe.Library.optimize (definitions visible) (fun _ => true) t
+      IO.println s!"probe{i} :: Boolean -> Boolean -> Boolean\nprobe{i} v0 v1 = {name} {render 2 x}"
+      let bits : List Bool := [false, true].flatMap fun a =>
+        [false, true].map fun b => run (extend (rho a b) (a := .arrow .bool .bool) Bool.not) normal
+      IO.println s!"-- {bits}"
+      i := i + 1

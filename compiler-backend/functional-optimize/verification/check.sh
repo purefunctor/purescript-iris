@@ -36,6 +36,17 @@ if [[ -z ${IRIS:-} ]]; then
 fi
 
 mkdir "$work/src"
+cat > "$work/src/Functions.purs" <<'PURS'
+-- @inline export visible always
+-- @inline export opaque never
+module Functions where
+
+visible :: Boolean -> Boolean
+visible b = if b then false else true
+
+opaque :: Boolean -> Boolean
+opaque b = if b then false else true
+PURS
 lean -DwarningAsError=true --run Probe.lean > "$work/src/Main.purs" || {
   cat "$work/src/Main.purs" >&2
   exit 1
@@ -55,7 +66,7 @@ strictEqual(probes.unused(x => x), false);
 
 const source = readFileSync('src/Main.purs', 'utf8');
 const expected = [...source.matchAll(/^-- (.*)$/gm)];
-strictEqual(expected.length, 640);
+strictEqual(expected.length, 680);
 const inputs = [false, true];
 for (const [index, [, bits]] of expected.entries()) {
   const name = `probe${index}`;
