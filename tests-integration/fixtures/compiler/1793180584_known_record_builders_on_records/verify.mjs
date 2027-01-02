@@ -21,3 +21,6 @@ const source = Object.freeze({
 });
 deepStrictEqual(Main.shifted(source), { x: 2, y: 4 });
 deepStrictEqual(reads, ["x", "y"]);
+
+deepStrictEqual(Main.mergedOnto(source), { x: 3, y: 20, z: 30 });
+deepStrictEqual(reads, ["x", "y", "x", "y"]);
