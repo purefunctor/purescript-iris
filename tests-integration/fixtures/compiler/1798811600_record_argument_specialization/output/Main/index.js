@@ -1,9 +1,14 @@
 import "../Data.Semiring/index.js";
-import "../Lib/index.js";
+import * as Lib from "../Lib/index.js";
+export function token($int) {
+  return Lib.shared.token;
+}
 export function split(read) {
   const q = read(1 | 0) - read(2 | 0) | 0;
   return q + q | 0;
 }
+export const count = Lib.config.nested.count - Lib.opaque.nested.count | 0;
+export const strict = Lib.shared.nested.count;
 export const run = /* @__PURE__ */ (() => {
   const go = (acc) => {
     return (n) => {

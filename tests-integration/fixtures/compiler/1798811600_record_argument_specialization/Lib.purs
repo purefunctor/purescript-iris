@@ -1,6 +1,24 @@
+-- @inline export fresh never
+-- @inline export opaque never
 module Lib where
 
 import Prelude
+
+foreign import allocate :: Int -> { index :: Int }
+
+type Config = { nested :: { count :: Int }, token :: { index :: Int } }
+
+fresh :: Int -> { index :: Int }
+fresh _ = { index: 3 }
+
+config :: Config
+config = { nested: { count: 23 }, token: fresh 0 }
+
+shared :: Config
+shared = { nested: { count: 17 }, token: allocate 1 }
+
+opaque :: Config
+opaque = { nested: { count: 5 }, token: fresh 0 }
 
 twice :: { q :: Int } -> Int
 twice row = row.q + row.q

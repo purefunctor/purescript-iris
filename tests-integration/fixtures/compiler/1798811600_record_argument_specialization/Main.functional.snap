@@ -1,16 +1,22 @@
 ---
 source: tests-integration/src/fixtures.rs
 ---
-@export split = \read%1:Heap ->
+@export count = integer.subtract config.nested.count opaque.nested.count
+
+@export strict = shared.nested.count
+
+@export token = \$int%0:Unboxed(Int)@(_) -> shared.token
+
+@export split = \read%2:Heap ->
   let
-    q%11:Uniform = integer.subtract (read%1:Heap 1) (read%1:Heap 2)
-  in integer.add q%11:Uniform q%11:Uniform
+    q%12:Uniform = integer.subtract (read%2:Heap 1) (read%2:Heap 2)
+  in integer.add q%12:Uniform q%12:Uniform
 
 @export run = let
-  rec go%3:Heap = \acc%4:Unboxed(Int) n%5:Unboxed(Int) ->
-    if integer.equal n%5:Unboxed(Int) 0
-      then acc%4:Unboxed(Int)
-      else go%3:Heap
-        (integer.add (integer.add (integer.add (integer.add (integer.add acc%4:Unboxed(Int) 1) (integer.multiply acc%4:Unboxed(Int) 2)) (integer.multiply acc%4:Unboxed(Int) 3)) (integer.multiply acc%4:Unboxed(Int) 4)) (integer.multiply acc%4:Unboxed(Int) 5))
-        (integer.subtract n%5:Unboxed(Int) 1)
-in go%3:Heap 3
+  rec go%4:Heap = \acc%5:Unboxed(Int) n%6:Unboxed(Int) ->
+    if integer.equal n%6:Unboxed(Int) 0
+      then acc%5:Unboxed(Int)
+      else go%4:Heap
+        (integer.add (integer.add (integer.add (integer.add (integer.add acc%5:Unboxed(Int) 1) (integer.multiply acc%5:Unboxed(Int) 2)) (integer.multiply acc%5:Unboxed(Int) 3)) (integer.multiply acc%5:Unboxed(Int) 4)) (integer.multiply acc%5:Unboxed(Int) 5))
+        (integer.subtract n%6:Unboxed(Int) 1)
+in go%4:Heap 3
