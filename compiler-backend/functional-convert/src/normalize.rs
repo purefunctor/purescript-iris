@@ -770,15 +770,34 @@ where
             return Some(self.values.alloc(Value::Saved { original: local, inner: value }));
         }
 
-        if let Some(fields) = self.values[value].dictionary() {
-            let mut members = fields.to_vec();
-            self.strict_fields(&mut members, origin, lets)?;
-            let record = self.values.alloc(Value::Record { fields: members });
-            protect(self.values, self.scratch, record, self.level)?;
-            return Some(record);
-        }
+        let dictionary = self.values[value].dictionary().is_some();
+        let aggregate = match &self.values[value] {
+            Value::Construct { constructor, arguments } if self.expansion.facts => {
+                let constructor = constructor.clone();
+                let mut arguments = arguments.clone();
+                for argument in &mut arguments {
+                    self.scratch.tick()?;
+                    *argument =
+                        self.strict(*argument, "field", Representation::Uniform, origin, lets)?;
+                }
+                Value::Construct { constructor, arguments }
+            }
+            Value::Record { fields } if dictionary || self.expansion.facts => {
+                if fields.iter().any(|(field, _)| field.name == "__proto__") {
+                    return self.capture(value, name, representation, origin, lets);
+                }
 
-        self.capture(value, name, representation, origin, lets)
+                let mut fields = fields.clone();
+                self.strict_fields(&mut fields, origin, lets)?;
+                Value::Record { fields }
+            }
+            _ => return self.capture(value, name, representation, origin, lets),
+        };
+
+        self.candidate.progress.split_fields |= !dictionary;
+        let value = self.values.alloc(aggregate);
+        protect(self.values, self.scratch, value, self.level)?;
+        Some(value)
     }
 
     fn capture(

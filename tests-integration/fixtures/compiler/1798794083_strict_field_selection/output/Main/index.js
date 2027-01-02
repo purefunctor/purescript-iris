@@ -1,4 +1,3 @@
-import * as $runtime from "../runtime.js";
 import "../Data.Tuple/index.js";
 export const Found = ($value0) => ({
   tag: "Found",
@@ -30,11 +29,7 @@ export function select(read) {
   };
 }
 export function invoke(make) {
-  const pair = {
-    run: make(2 | 0),
-    bias: 4 | 0
-  };
-  return pair.run(3 | 0);
+  return make(2 | 0)(3 | 0);
 }
 export function capture(read) {
   const $scrutinee = read(7 | 0);
@@ -70,26 +65,12 @@ export function direct(row) {
   return row.run(7 | 0);
 }
 export function choose(read) {
-  const source = { result: {
+  const field = read(3 | 0);
+  const audit = read(5 | 0);
+  return {
     tag: "Found",
-    _1: read(3 | 0)
-  } };
-  const checked = {
-    source,
-    audit: read(5 | 0)
+    _1: field
   };
-  const $scrutinee = checked.source.result;
-  if ($scrutinee.tag === "Found") {
-    const result = $scrutinee;
-    return result;
-  }
-  if ($scrutinee === "Missing") {
-    return {
-      tag: "Found",
-      _1: read(7 | 0)
-    };
-  }
-  throw $runtime.patternFailure();
 }
 export function share(read) {
   const result = {

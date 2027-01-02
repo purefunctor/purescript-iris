@@ -152,10 +152,9 @@ export function discardDefault(port) {
 export function beside(f) {
   return (make) => {
     return (n) => {
-      return {
-        run: make(n),
-        x: f(n)
-      }.run(3 | 0) + {
+      const run = make(n);
+      const x = f(n);
+      return run(3 | 0) + {
         x: f(n),
         y: 7 | 0
       }.x | 0;

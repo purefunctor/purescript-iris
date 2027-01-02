@@ -2,31 +2,31 @@
 source: tests-integration/src/fixtures.rs
 ---
 @export adjust = \f%0:Heap ->
-  \r1%84:Heap ->
+  \r1%85:Heap ->
     let
-      record%85:Heap = copyRecord r1%84:Heap
+      record%86:Heap = copyRecord r1%85:Heap
     in let
-      record%86:Heap = record%85:Heap { y := 7 }
-    in record%86:Heap { x := f%0:Heap record%86:Heap.x }
+      record%87:Heap = record%86:Heap { y := 7 }
+    in record%87:Heap { x := f%0:Heap record%87:Heap.x }
 
-@export capture = \r1%78:Heap ->
+@export capture = \r1%79:Heap ->
   let
-    record%79:Heap = copyRecord r1%78:Heap
+    record%80:Heap = copyRecord r1%79:Heap
   in let
-    record%80:Heap = record%79:Heap { y := 7 }
-  in record%80:Heap {
+    record%81:Heap = record%80:Heap { y := 7 }
+  in record%81:Heap {
     x :=
       let
-        x%81:Unboxed(Int) = record%80:Heap.x
-      in \$unit%83:Uniform -> x%81:Unboxed(Int)
+        x%82:Unboxed(Int) = record%81:Heap.x
+      in \$unit%84:Uniform -> x%82:Unboxed(Int)
   }
 
 @export direct = \f%3:Heap -> ({} { x = 11, run = f%3:Heap }).run 4
 
 @export detached = \f%5:Heap ->
   let
-    run%77:Heap = ({} { x = 11, run = f%5:Heap }).run
-  in run%77:Heap 4
+    run%78:Heap = ({} { x = 11, run = f%5:Heap }).run
+  in run%78:Heap 4
 
 @export options = \n%6:Unboxed(Int) -> {} { port = integer.add n%6:Unboxed(Int) 1, secure = true }
 
@@ -34,15 +34,15 @@ source: tests-integration/src/fixtures.rs
 
 @export literalTotal = \n%8:Unboxed(Int) ->
   let
-    r%75:Heap = {} { x = n%8:Unboxed(Int), y = 8 }
-  in integer.add r%75:Heap.x r%75:Heap.y
+    r%76:Heap = {} { x = n%8:Unboxed(Int), y = 8 }
+  in integer.add r%76:Heap.x r%76:Heap.y
 
 @export sourceTotal = \source%10:Heap ->
   let
-    record%73:Heap = copyRecord source%10:Heap
+    record%74:Heap = copyRecord source%10:Heap
   in let
-    r%74:Heap = record%73:Heap { y := 8 }
-  in integer.add r%74:Heap.x r%74:Heap.y
+    r%75:Heap = record%74:Heap { y := 8 }
+  in integer.add r%75:Heap.x r%75:Heap.y
 
 @export reshape = \n%11:Unboxed(Int) -> {} { y = 3 }
 
@@ -50,17 +50,17 @@ source: tests-integration/src/fixtures.rs
 
 @export overwrite = \f%13:Heap g%14:Heap ->
   let
-    x%72:Uniform = f%13:Heap (g%14:Heap 4)
+    x%73:Uniform = f%13:Heap (g%14:Heap 4)
   in {} { x = 9, y = 7 }
 
 @export overwriteTwice = \f%16:Heap n%18:Unboxed(Int) ->
   let
-    x%71:Uniform = f%16:Heap (f%16:Heap n%18:Unboxed(Int))
+    x%72:Uniform = f%16:Heap (f%16:Heap n%18:Unboxed(Int))
   in {} { x = 9 }
 
 @export overwriteInput = \f%20:Heap n%21:Unboxed(Int) ->
   let
-    x%70:Unboxed(Int) = functorFunctionIntDictMap f%20:Heap f%20:Heap n%21:Unboxed(Int)
+    x%71:Unboxed(Int) = functorFunctionIntDictMap f%20:Heap f%20:Heap n%21:Unboxed(Int)
   in {} { x = 9 }
 
 @export discardHooks = \f%27:Heap n%28:Unboxed(Int) ->
@@ -124,10 +124,11 @@ source: tests-integration/src/fixtures.rs
     port%52:Unboxed(Int)).port
 
 @export beside = \f%54:Heap make%56:Heap n%55:Unboxed(Int) ->
-  integer.add ({ run: make%56:Heap n%55:Unboxed(Int), x: f%54:Heap n%55:Unboxed(Int) }.run 3) ({} {
-    x = f%54:Heap n%55:Unboxed(Int),
-    y = 7
-  }).x
+  let
+    run%66:Uniform = make%56:Heap n%55:Unboxed(Int)
+  in let
+    x%67:Uniform = f%54:Heap n%55:Unboxed(Int)
+  in integer.add (run%66:Uniform 3) ({} { x = f%54:Heap n%55:Unboxed(Int), y = 7 }).x
 
 @export ordered = \make%57:Heap source%58:Heap ->
   let

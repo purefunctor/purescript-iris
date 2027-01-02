@@ -1,7 +1,7 @@
 use std::ops::ControlFlow;
 use std::sync::Arc;
 
-use functional::optimize::{call, for_each_expression_child};
+use functional::optimize::call;
 use functional::tree::{
     ArrayElement, BinaryOperator, Binding, EffectExpression, ExpressionId, ExpressionKind, Field,
     Global, GlobalId, Guard, GuardedAlternative, Literal, LocalId, Origin, Parameter, PatternId,
@@ -13,8 +13,8 @@ use crate::normalize::receiver::{
     Receiver, direct_projection, direct_target, is_record_projection, substitutable_projection,
 };
 use crate::normalize::{
-    Environment, Evaluator, InlineHint, KnownTerm, Lambda, LocalBinding, Scratch, Strategy, Value,
-    ValueId, file, known, result,
+    Environment, Evaluator, InlineHint, KnownTerm, Lambda, LocalBinding, Strategy, Value, ValueId,
+    file, known, result,
 };
 
 impl<Q> Evaluator<'_, '_, Q>
@@ -164,10 +164,9 @@ where
             ExpressionKind::Let { recursive: false, bindings, body } => {
                 let mut inner = environment.nested(bindings.len());
                 let mut lets = Vec::new();
-                let only = (bindings.len() == 1).then_some(*body);
                 for binding in bindings.iter() {
                     let value = self.evaluate(&inner, binding.expression)?;
-                    let value = self.bound(environment, binding, value, only, &mut lets)?;
+                    let value = self.bound(environment, binding, value, &mut lets)?;
                     inner.bindings.push((binding.parameter.id, value));
                 }
 
@@ -616,7 +615,6 @@ where
         environment: &Environment,
         binding: &Binding,
         mut value: ValueId,
-        only: Option<ExpressionId>,
         lets: &mut Vec<LocalBinding>,
     ) -> Option<ValueId> {
         let storage = self.storage(environment.module.as_deref());
@@ -627,19 +625,6 @@ where
             && file(global.id) != self.context.file_id
         {
             return self.capture(value, name, *representation, origin, lets);
-        }
-
-        if self.expansion.facts
-            && let Some(body) = only
-            && let Value::Record { fields } = &self.values[value]
-            && !self.stable(value)
-            && fields.iter().all(|(field, _)| field.name != "__proto__")
-            && only_projections(self.scratch, storage, body, *id)
-        {
-            let mut fields = fields.clone();
-            self.strict_fields(&mut fields, origin, lets)?;
-            value = self.values.alloc(Value::Record { fields });
-            self.candidate.progress.split_fields = true;
         }
 
         let detached = self.detached.contains(id);
@@ -739,46 +724,4 @@ where
         };
         Some(self.values.alloc(Value::Saved { original, inner }))
     }
-}
-
-fn only_projections(
-    scratch: &Scratch,
-    storage: &Storage,
-    body: ExpressionId,
-    local: LocalId,
-) -> bool {
-    let mut pending = vec![(body, true)];
-    let mut projected = false;
-    while let Some((id, safe)) = pending.pop() {
-        if scratch.tick().is_none() {
-            return false;
-        }
-
-        let kind = &storage[id].kind;
-        match kind {
-            ExpressionKind::Local { parameter } if parameter.id == local => return false,
-            ExpressionKind::Project { record, .. }
-                if safe
-                    && matches!(&storage[*record].kind, ExpressionKind::Local { parameter } if parameter.id == local) =>
-            {
-                projected = true;
-            }
-            ExpressionKind::Let { recursive: false, bindings, body } => {
-                pending.push((*body, safe));
-                pending.extend(bindings.iter().map(|binding| (binding.expression, true)));
-            }
-            _ => {
-                let safe = matches!(
-                    kind,
-                    ExpressionKind::Binary { .. }
-                        | ExpressionKind::Unary { .. }
-                        | ExpressionKind::Record { .. }
-                        | ExpressionKind::Project { .. }
-                );
-                for_each_expression_child(kind, |child| pending.push((child, safe)));
-            }
-        }
-    }
-
-    projected
 }

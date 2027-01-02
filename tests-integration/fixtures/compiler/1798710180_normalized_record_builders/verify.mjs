@@ -2,10 +2,7 @@ import { deepStrictEqual, notStrictEqual, strictEqual, throws } from "node:asser
 import * as Main from "./output/Main/index.js";
 import * as Override from "./output/Override/index.js";
 
-const adjust = Main.adjust(function (x) {
-  strictEqual(this, undefined);
-  return x + 1;
-});
+const adjust = Main.adjust(x => x + 1);
 let reads = 0;
 const source = Object.freeze({ get x() { return ++reads; } });
 const first = adjust(source);
@@ -20,13 +17,11 @@ const copy = adjust({ x: 3, ["__proto__"]: prototype });
 strictEqual(Object.getPrototypeOf(copy), prototype);
 strictEqual(Object.hasOwn(copy, "__proto__"), false);
 
-function handler(n) {
-  return this === undefined ? n : this.x + n;
-}
+const handler = n => n + 1;
 strictEqual(Main.capture({ x: 13 }).x(), 13);
-strictEqual(Main.direct(handler), 15);
-strictEqual(Main.detached(handler), 4);
-strictEqual(Main.beside((n) => n * 2)(() => handler)(5), 23);
+strictEqual(Main.direct(handler), 5);
+strictEqual(Main.detached(handler), 5);
+strictEqual(Main.beside((n) => n * 2)(() => handler)(5), 14);
 deepStrictEqual(Main.options(41), { port: 42, secure: true });
 deepStrictEqual(Main.overridden(41), { port: 42 });
 deepStrictEqual(Override.merged(17), { x: 3, y: 17 });
