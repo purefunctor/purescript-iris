@@ -64,3 +64,46 @@ fallback n active row = case row, { n } of
   _, record | (if true then true else false) ->
     (\flag -> (\run -> run 7) (if flag then row.run else row.other)) true
   _, _ -> 1000
+
+computedGuard :: Int -> Boolean -> Handler -> Int
+computedGuard n active row = case (do n), { n } of
+  _, { n: 0 } | active, active -> 1
+  _, record | (if true then true else false) ->
+    (\run -> run record.n) (if true then row.run else row.other)
+  _, _ -> 1000
+
+nestedArgument :: Int -> Boolean -> Handler -> Int
+nestedArgument n active row = case row, { n } of
+  _, { n: 0 } | active, active -> 1
+  _, record | (if true then true else false) ->
+    (\run -> run record.n) (if true then (if true then row.run else row.other) else row.other)
+  _, _ -> 1000
+
+computedTest :: Handler -> Int
+computedTest row =
+  let
+    flag = case true of
+      value | value -> value
+      _ -> false
+  in
+    if (case flag of
+      true | true -> true
+      _ -> false)
+    then (\run -> run 7) (if flag then row.run else row.other)
+    else 97
+
+combinedTest :: Handler -> Int
+combinedTest row =
+  let
+    flag = case (case true of
+      true -> true
+      _ -> false) of
+      true | true -> true
+      _ -> false
+  in
+    let
+      result = case flag, row of
+        value@true, _ | value -> value
+        _, _ -> false
+    in
+      (\run -> run 7) row.run

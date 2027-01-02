@@ -14,6 +14,10 @@ discard :: Prim.Int -> Prim.Boolean -> Main.Handler -> Prim.Int
 accessor :: Prim.Int -> Prim.Boolean -> Main.Handler -> Prim.Int
 wildcard :: Prim.Int -> Prim.Boolean -> Main.Handler -> Prim.Int
 fallback :: Prim.Int -> Prim.Boolean -> Main.Handler -> Prim.Int
+computedGuard :: Prim.Int -> Prim.Boolean -> Main.Handler -> Prim.Int
+nestedArgument :: Prim.Int -> Prim.Boolean -> Main.Handler -> Prim.Int
+computedTest :: Main.Handler -> Prim.Int
+combinedTest :: Main.Handler -> Prim.Int
 
 Types
 Handler :: Prim.Type

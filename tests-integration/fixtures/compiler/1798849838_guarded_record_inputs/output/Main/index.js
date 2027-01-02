@@ -190,3 +190,54 @@ export function fallback(n) {
     };
   };
 }
+export function computedGuard(n) {
+  return (active) => {
+    return (row) => {
+      const $scrutinee = { n };
+      if ($scrutinee.n === (0 | 0)) {
+        if (active) {
+          if (active) {
+            return 1 | 0;
+          }
+        }
+      }
+      {
+        const record = $scrutinee;
+        if (true) {
+          const run = row.run;
+          return run(record.n);
+        }
+      }
+      return 1e3 | 0;
+    };
+  };
+}
+export function nestedArgument(n) {
+  return (active) => {
+    return (row) => {
+      const $scrutinee = { n };
+      if ($scrutinee.n === (0 | 0)) {
+        if (active) {
+          if (active) {
+            return 1 | 0;
+          }
+        }
+      }
+      {
+        const record = $scrutinee;
+        if (true) {
+          const run = row.run;
+          return run(record.n);
+        }
+      }
+      return 1e3 | 0;
+    };
+  };
+}
+export function computedTest(row) {
+  const run = row.run;
+  return run(7 | 0);
+}
+export function combinedTest(row) {
+  return row.run(7 | 0);
+}
