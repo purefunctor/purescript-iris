@@ -1,14 +1,13 @@
 use std::ops::ControlFlow;
 use std::sync::Arc;
 
-use functional::optimize::for_each_expression_child;
+use functional::optimize::{call, for_each_expression_child};
 use functional::tree::{
     ArrayElement, BinaryOperator, Binding, EffectExpression, ExpressionId, ExpressionKind, Field,
     Global, GlobalId, Guard, GuardedAlternative, Literal, LocalId, Origin, Parameter, PatternId,
     PatternKind, RecordUpdate, Representation, Storage, SynthesizedEvidence, UnaryOperator,
 };
 
-use crate::inline::call;
 use crate::normalize::apply::Spine;
 use crate::normalize::receiver::{
     Receiver, direct_projection, direct_target, is_record_projection, substitutable_projection,

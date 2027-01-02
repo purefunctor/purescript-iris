@@ -1,7 +1,7 @@
 use std::sync::Arc;
 
 use files::FileId;
-use functional::optimize::reachable_expressions;
+use functional::optimize::{call, reachable_expressions};
 use functional::tree::{
     Declaration, DeclarationKind, Expression, ExpressionId, ExpressionKind, Global, InlineBody,
     InlineSummary, Literal, Module, Parameter, PatternKind, RecordField, Representation,
@@ -11,7 +11,7 @@ use itertools::Itertools;
 use rustc_hash::FxHashMap;
 use smol_str::format_smolstr;
 
-use crate::inline::{Context, ConversionResult, call, imported, value_roots};
+use crate::inline::{Context, ConversionResult, imported, value_roots};
 
 #[derive(Clone, Copy, PartialEq, Eq, Hash)]
 enum Slot {

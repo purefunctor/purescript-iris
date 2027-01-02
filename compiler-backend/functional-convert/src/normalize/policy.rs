@@ -1,11 +1,12 @@
-use functional::optimize::{EffectPosition, ExpressionReachability, for_each_expression_child};
+use functional::optimize::{
+    EffectPosition, ExpressionReachability, call, for_each_expression_child,
+};
 use functional::tree::{
     BinaryOperator, DeclarationKind, EffectExpression, ExpressionId, ExpressionKind, Field,
     FieldIdentity, GlobalId, Literal, PatternKind, PrimitiveType, Representation, Storage,
 };
 use rustc_hash::FxHashSet;
 
-use crate::inline::call;
 use crate::normalize::worker::tail_worker;
 use crate::normalize::{
     Candidate, Environment, Evaluator, Lambda, LocalBinding, Observations, PendingExpression,
