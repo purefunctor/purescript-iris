@@ -406,6 +406,24 @@ where
             Value::Global { global } => {
                 return self.apply_global(function, global.clone(), spine);
             }
+            Value::Constructor { global, arity, arguments: prefix } if !uncurried => {
+                let mut fields = prefix.clone();
+                fields.extend_from_slice(arguments);
+                let global = global.clone();
+                if fields.len() < *arity {
+                    return Some(self.values.alloc(Value::Constructor {
+                        global,
+                        arity: *arity,
+                        arguments: fields,
+                    }));
+                }
+                if fields.len() != *arity {
+                    return None;
+                }
+                return Some(
+                    self.alloc_reduced(Value::Construct { constructor: global, arguments: fields }),
+                );
+            }
             Value::Closure { patterns, offset, kind, .. } => {
                 let parameters = patterns.get(*offset..)?;
                 if (*kind == Lambda::Uncurried) != uncurried

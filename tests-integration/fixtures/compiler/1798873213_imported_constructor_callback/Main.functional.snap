@@ -1,4 +1,12 @@
 ---
 source: tests-integration/src/fixtures.rs
 ---
-@export rewrite = visit monadIdentity
+@export rewrite = \k%0:Heap ->
+  let
+    rec go%1:Heap = \a%2:Heap ->
+      case a%2:Heap of
+        End ->
+          End
+        Link n%3:Unboxed(Int) rest%4:Heap ->
+          Link n%3:Unboxed(Int) (k%0:Heap (go%1:Heap rest%4:Heap))
+  in \a%7:Uniform -> k%0:Heap (go%1:Heap a%7:Uniform)

@@ -75,19 +75,15 @@ source: tests-integration/src/fixtures.rs
   compare:
     \left%31:Heap right%32:Heap ->
       case left%31:Heap, right%32:Heap of
-        Phantom left0%44:Unboxed(Int), Phantom right0%45:Unboxed(Int) ->
-          compare ordInt left0%44:Unboxed(Int) right0%45:Unboxed(Int)
+        Phantom left0%43:Unboxed(Int), Phantom right0%44:Unboxed(Int) ->
+          compare ordInt left0%43:Unboxed(Int) right0%44:Unboxed(Int)
 }
 
 @export mapped = 13
 
 @export folded = 17
 
-@export traversed = case pure applicativeMaybe (Phantom 13) of
-  Just (Phantom n%43:Unboxed(Int)) ->
-    n%43:Unboxed(Int)
-  Nothing ->
-    0
+@export traversed = 13
 
 @export contramapped = 13
 

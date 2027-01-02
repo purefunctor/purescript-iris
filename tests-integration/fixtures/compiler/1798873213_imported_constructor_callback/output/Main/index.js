@@ -1,3 +1,19 @@
-import * as Chain from "../Chain/index.js";
-import * as Data_Identity from "../Data.Identity/index.js";
-export const rewrite = /* @__PURE__ */ Chain.visit(Data_Identity.monadIdentity);
+import * as $runtime from "../runtime.js";
+import "../Chain/index.js";
+import "../Data.Identity/index.js";
+export function rewrite(k) {
+  const go = (a) => {
+    if (a === "End") {
+      return "End";
+    }
+    if (a.tag === "Link") {
+      return {
+        tag: "Link",
+        _1: a._1,
+        _2: k(go(a._2))
+      };
+    }
+    throw $runtime.patternFailure();
+  };
+  return (a$1) => k(go(a$1));
+}

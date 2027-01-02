@@ -3,7 +3,7 @@ import "../Control.Applicative/index.js";
 import "../Control.Apply/index.js";
 import * as Control_Bind from "../Control.Bind/index.js";
 import "../Data.Functor/index.js";
-import * as Data_Identity from "../Data.Identity/index.js";
+import "../Data.Identity/index.js";
 export const Leaf = ($value0) => ({
   tag: "Leaf",
   _1: $value0
@@ -33,4 +33,22 @@ export function rewriteM(monadMDict) {
     return Control_Bind.composeKleisliFlipped(monadMDict.Bind1())(k)(go);
   };
 }
-export const rewrite = /* @__PURE__ */ rewriteM(Data_Identity.monadIdentity);
+export function rewrite(k) {
+  const go = (section60) => {
+    if (section60.tag === "Leaf") {
+      return {
+        tag: "Leaf",
+        _1: section60._1
+      };
+    }
+    if (section60.tag === "Fork") {
+      return {
+        tag: "Fork",
+        _1: k(go(section60._1)),
+        _2: k(go(section60._2))
+      };
+    }
+    throw $runtime.patternFailure();
+  };
+  return (a) => k(go(a));
+}

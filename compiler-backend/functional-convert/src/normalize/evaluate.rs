@@ -3,9 +3,10 @@ use std::sync::Arc;
 
 use functional::optimize::call;
 use functional::tree::{
-    ArrayElement, BinaryOperator, Binding, EffectExpression, ExpressionId, ExpressionKind, Field,
-    Global, GlobalId, Guard, GuardedAlternative, Literal, LocalId, Origin, Parameter, PatternId,
-    RecordUpdate, Representation, Storage, SynthesizedEvidence, UnaryOperator,
+    ArrayElement, BinaryOperator, Binding, DeclarationKind, EffectExpression, ExpressionId,
+    ExpressionKind, Field, Global, GlobalId, Guard, GuardedAlternative, Literal, LocalId, Origin,
+    Parameter, PatternId, RecordUpdate, Representation, Storage, SynthesizedEvidence,
+    UnaryOperator,
 };
 
 use crate::normalize::apply::Spine;
@@ -98,6 +99,14 @@ where
             }
             ExpressionKind::RecordUpdate { record, updates } => {
                 return self.update(environment, *record, updates);
+            }
+            ExpressionKind::Constructor { global } if !input => {
+                let (declaration, _) = self.definitions.resolve(self.context, global.id)?;
+                let DeclarationKind::Constructor { arity, .. } = declaration.kind else {
+                    return None;
+                };
+                self.candidate.observed.constructor_seen = true;
+                Value::Constructor { global: global.clone(), arity, arguments: Vec::new() }
             }
             ExpressionKind::Construct { constructor, arguments } => {
                 let arguments = self.sequence(environment, arguments)?;
@@ -536,7 +545,7 @@ where
         Some(self.values.alloc(Value::Recursive { binding, body }))
     }
 
-    fn can_specialize(&self, environment: &Environment) -> bool {
+    pub fn can_specialize(&self, environment: &Environment) -> bool {
         let specializes = |&(_, value): &(LocalId, ValueId)| match &self.values[value] {
             Value::Closure { .. } => self.strategy == Strategy::Worker,
             Value::Primitive { .. } => true,
