@@ -54,7 +54,7 @@ function live(hasBundlePoolMetricsServicesDict) {
         const effArgument$1 = hasBundlePoolMetricsServicesDict.service1;
         const metrics = effArgument$1.getService(environment);
         const services = Iris_Effect_Environment.join($specialized_Iris_Effect_Environment_join1_1)(pool)(metrics);
-        const $result$3 = { title: (bookId) => {
+        const $result = { title: (bookId) => {
           const effArgument$2 = record({ getService: (environment$1) => environment$1["Main.Metrics"] });
           return (environment$2) => {
             return {
@@ -79,9 +79,6 @@ function live(hasBundlePoolMetricsServicesDict) {
             };
           };
         } };
-        const $result$2 = $result$3;
-        const $result$1 = $result$2;
-        const $result = $result$1;
         return {
           tag: "Pure",
           _1: $result

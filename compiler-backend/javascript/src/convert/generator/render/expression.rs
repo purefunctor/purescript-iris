@@ -405,11 +405,11 @@ impl Generator<'_> {
                 let value = effect_expression(&mut renderer, effect)?;
                 Ok(RenderedExpression { value, pending_evaluation: true })
             }
-            ExpressionKind::Let { recursive: false, bindings, body } => {
+            ExpressionKind::Let { recursive: false, .. } => {
                 let name = context.allocate("$result");
                 let mut renderer = self.renderer(tree, writer, context);
-                render_let(&mut renderer, false, bindings)?;
-                let value = self.expression_value(tree, writer, *body, context)?;
+                let body = render_leading_lets(&mut renderer, expression)?;
+                let value = self.expression_value(tree, writer, body, context)?;
                 writer.constant(tree, &name, value, false);
                 let value = tree.identifier(name);
                 Ok(RenderedExpression { value, pending_evaluation: false })
@@ -1043,6 +1043,20 @@ impl Generator<'_> {
     }
 }
 
+fn render_leading_lets(
+    renderer: &mut FunctionRenderer<'_, '_, '_>,
+    mut expression: FunctionalExpressionId,
+) -> ModuleResult<FunctionalExpressionId> {
+    let storage = &renderer.generator.module.storage;
+    while let ExpressionKind::Let { recursive: false, bindings, body } = &storage[expression].kind {
+        let _origin = renderer.tree.enter_origin(storage[expression].origin);
+        render_let(renderer, false, bindings)?;
+        expression = *body;
+    }
+
+    Ok(expression)
+}
+
 pub fn render_let(
     renderer: &mut FunctionRenderer<'_, '_, '_>,
     recursive: bool,
@@ -1168,7 +1182,7 @@ pub fn render_let(
         let _origin = tree.enter_origin(generator.binding_origin(binding));
         let name = context.allocate(&binding.parameter.name);
         let source_name = binding_source_name(binding);
-        let mut value = binding.expression;
+        let value = binding.expression;
 
         if let ExpressionKind::Global { global } = &generator.module.storage[value].kind
             && !generator.external_named_imports.contains_key(&global.id)
@@ -1184,12 +1198,7 @@ pub fn render_let(
             writer.namespace_aliases.insert(key, SmolStr::clone(&name));
         }
 
-        while let ExpressionKind::Let { recursive: false, bindings, body } =
-            &generator.module.storage[value].kind
-        {
-            render_let(&mut generator.renderer(tree, writer, context), false, bindings)?;
-            value = *body;
-        }
+        let value = render_leading_lets(&mut generator.renderer(tree, writer, context), value)?;
         match &generator.module.storage[value].kind {
             ExpressionKind::Abstraction { parameters, body, .. } => {
                 context.bind_direct(&binding.parameter, name.clone());
