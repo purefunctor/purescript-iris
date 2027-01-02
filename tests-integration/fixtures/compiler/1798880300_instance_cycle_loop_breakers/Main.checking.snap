@@ -1,0 +1,62 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Terms
+opaque :: Prim.Int
+check :: forall @a. Main.Test a => a -> Prim.Int
+direct :: Prim.Int
+guard :: forall @a. Main.Guard a => a -> Prim.Int -> Prim.Int
+guarded :: Prim.Int
+left :: forall @a. Main.Both a => a -> Prim.Int -> Prim.Int
+right :: forall @a. Main.Both a => a -> Prim.Int -> Prim.Int
+initialLeft :: Prim.Int
+initialRight :: Prim.Int
+seed :: forall @a. Main.Seed a => a
+step :: forall @a. Main.Step a => a -> a -> a
+isEven :: Prim.Int -> Prim.Boolean
+isOdd :: Prim.Int -> Prim.Boolean
+even :: forall @a. Main.Parity a => a -> Prim.Boolean
+odd :: forall @a. Main.Parity a => a -> Prim.Boolean
+Counter :: Prim.Int -> Main.Counter
+count :: forall @a. Main.Count a => a -> Prim.Int
+total :: Prim.Int
+
+Types
+Test :: Prim.Type -> Prim.Constraint
+Guard :: Prim.Type -> Prim.Constraint
+Both :: Prim.Type -> Prim.Constraint
+Seed :: Prim.Type -> Prim.Constraint
+Step :: Prim.Type -> Prim.Constraint
+Parity :: Prim.Type -> Prim.Constraint
+Counter :: Prim.Type
+Count :: Prim.Type -> Prim.Constraint
+
+Classes
+class forall (a :: Prim.Type). Main.Test a
+  check :: forall @a. Main.Test a => a -> Prim.Int
+class forall (a :: Prim.Type). Main.Guard a
+  guard :: forall @a. Main.Guard a => a -> Prim.Int -> Prim.Int
+class forall (a :: Prim.Type). Main.Both a
+  left :: forall @a. Main.Both a => a -> Prim.Int -> Prim.Int
+  right :: forall @a. Main.Both a => a -> Prim.Int -> Prim.Int
+class forall (a :: Prim.Type). Main.Seed a
+  seed :: forall @a. Main.Seed a => a
+class forall (a :: Prim.Type). Main.Step a
+  step :: forall @a. Main.Step a => a -> a -> a
+class forall (a :: Prim.Type). Main.Parity a
+  even :: forall @a. Main.Parity a => a -> Prim.Boolean
+  odd :: forall @a. Main.Parity a => a -> Prim.Boolean
+class forall (a :: Prim.Type). Main.Count a
+  count :: forall @a. Main.Count a => a -> Prim.Int
+
+Instances
+instance Main.Test Prim.Int
+instance Main.Guard Prim.Int
+instance Main.Both Prim.Int
+instance Main.Seed Prim.Int
+instance Main.Step Prim.Int
+instance Main.Parity Prim.Int
+instance Main.Count Main.Counter
+
+Roles
+Counter = []

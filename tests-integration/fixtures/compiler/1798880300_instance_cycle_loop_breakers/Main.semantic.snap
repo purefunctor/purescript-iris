@@ -1,0 +1,100 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+interface Test :: Prim.Type -> Prim.Constraint
+interface Test a where
+  check :: a -> Prim.Int
+
+interface Guard :: Prim.Type -> Prim.Constraint
+interface Guard a where
+  guard :: a -> Prim.Int -> Prim.Int
+
+interface Both :: Prim.Type -> Prim.Constraint
+interface Both a where
+  left :: a -> Prim.Int -> Prim.Int
+  right :: a -> Prim.Int -> Prim.Int
+
+interface Seed :: Prim.Type -> Prim.Constraint
+interface Seed a where
+  seed :: a
+
+interface Step :: Prim.Type -> Prim.Constraint
+interface Step a where
+  step :: a -> a -> a
+
+interface Parity :: Prim.Type -> Prim.Constraint
+interface Parity a where
+  even :: a -> Prim.Boolean
+  odd :: a -> Prim.Boolean
+
+newtype Counter :: Prim.Type
+newtype Counter
+  | Counter :: Prim.Int -> Main.Counter
+
+interface Count :: Prim.Type -> Prim.Constraint
+interface Count a where
+  count :: a -> Prim.Int
+
+opaque :: Prim.Int
+opaque = length (range 1 3)
+
+direct :: Prim.Int
+direct = check {testInt} 5
+
+dictionary testInt :: Main.Test Prim.Int where
+  check :: Prim.Int -> Prim.Int
+  check = \0 -> direct
+  check = \_ -> 19
+
+guarded :: Prim.Int
+guarded = guard {guardInt} opaque 1
+
+dictionary guardInt :: Main.Guard Prim.Int where
+  guard :: Prim.Int -> Prim.Int -> Prim.Int
+  guard = \a -> \b ->
+    if eq {eqInt} a 0 then guarded else add {semiringInt} a b
+
+dictionary bothInt :: Main.Both Prim.Int where
+  left :: Prim.Int -> Prim.Int -> Prim.Int
+  left = \a -> \b ->
+    if eq {eqInt} a 0 then initialRight else add {semiringInt} a b
+  right :: Prim.Int -> Prim.Int -> Prim.Int
+  right = \a -> \b ->
+    if eq {eqInt} a 0 then initialLeft else mul {semiringInt} a b
+
+initialLeft :: Prim.Int
+initialLeft = left {bothInt} opaque 1
+
+initialRight :: Prim.Int
+initialRight = right {bothInt} opaque 5
+
+dictionary seedInt :: Main.Seed Prim.Int where
+  seed :: Prim.Int
+  seed = step {stepInt} opaque 1
+
+dictionary stepInt :: Main.Step Prim.Int where
+  step :: Prim.Int -> Prim.Int -> Prim.Int
+  step = \a -> \b ->
+    if eq {eqInt} a 0 then seed {seedInt} else add {semiringInt} a b
+
+isEven :: Prim.Int -> Prim.Boolean
+isEven = \0 -> true
+isEven = \n -> odd {parityInt} (sub {ringInt} n 1)
+
+isOdd :: Prim.Int -> Prim.Boolean
+isOdd = \0 -> false
+isOdd = \n -> even {parityInt} (sub {ringInt} n 1)
+
+dictionary parityInt :: Main.Parity Prim.Int where
+  even :: Prim.Int -> Prim.Boolean
+  even = isEven
+  odd :: Prim.Int -> Prim.Boolean
+  odd = isOdd
+
+dictionary countCounter :: Main.Count Main.Counter where
+  count :: Main.Counter -> Prim.Int
+  count = \(Counter 0) -> total
+  count = \(Counter n) -> n
+
+total :: Prim.Int
+total = add {semiringInt} (count {countCounter} (Counter 3)) (count {countCounter} (Counter 4))

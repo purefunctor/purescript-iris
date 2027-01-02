@@ -1,0 +1,99 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+@export opaque = array.length (range 1 3)
+
+@export check = \dictionary%0:Heap -> dictionary%0:Heap.check
+
+@export direct = check testInt 5
+
+@export instance testInt = {
+  check:
+    \$int%1:Unboxed(Int) ->
+      case $int%1:Unboxed(Int) of
+        0 ->
+          direct
+        _ ->
+          19
+}
+
+@export guard = \dictionary%2:Heap -> dictionary%2:Heap.guard
+
+@export guarded = guard guardInt opaque 1
+
+@export instance guardInt = {
+  guard:
+    \a%3:Unboxed(Int) b%4:Unboxed(Int) ->
+      if integer.equal a%3:Unboxed(Int) 0
+        then guarded
+        else integer.add a%3:Unboxed(Int) b%4:Unboxed(Int)
+}
+
+@export left = \dictionary%5:Heap -> dictionary%5:Heap.left
+
+@export right = \dictionary%6:Heap -> dictionary%6:Heap.right
+
+@export instance bothInt = {
+  left:
+    \a%7:Unboxed(Int) b%8:Unboxed(Int) ->
+      if integer.equal a%7:Unboxed(Int) 0
+        then initialRight
+        else integer.add a%7:Unboxed(Int) b%8:Unboxed(Int),
+  right:
+    \a%9:Unboxed(Int) b%10:Unboxed(Int) ->
+      if integer.equal a%9:Unboxed(Int) 0
+        then initialLeft
+        else integer.multiply a%9:Unboxed(Int) b%10:Unboxed(Int)
+}
+
+@export initialLeft = left bothInt opaque 1
+
+@export initialRight = right bothInt opaque 5
+
+@export seed = \dictionary%11:Heap -> dictionary%11:Heap.seed
+
+@export step = \dictionary%12:Heap -> dictionary%12:Heap.step
+
+@export instance seedInt = { seed: step stepInt opaque 1 }
+
+@export instance stepInt = {
+  step:
+    \a%13:Unboxed(Int) b%14:Unboxed(Int) ->
+      if integer.equal a%13:Unboxed(Int) 0
+        then seed seedInt
+        else integer.add a%13:Unboxed(Int) b%14:Unboxed(Int)
+}
+
+@export isEven = \$int%15:Unboxed(Int) ->
+  case $int%15:Unboxed(Int) of
+    0 ->
+      true
+    n%16:Unboxed(Int) ->
+      odd parityInt (integer.subtract n%16:Unboxed(Int) 1)
+
+@export isOdd = \$int%17:Unboxed(Int) ->
+  case $int%17:Unboxed(Int) of
+    0 ->
+      false
+    n%18:Unboxed(Int) ->
+      even parityInt (integer.subtract n%18:Unboxed(Int) 1)
+
+@export even = \dictionary%19:Heap -> dictionary%19:Heap.even
+
+@export odd = \dictionary%20:Heap -> dictionary%20:Heap.odd
+
+@export instance parityInt = { even: isEven, odd: isOdd }
+
+@export count = \dictionary%21:Heap -> dictionary%21:Heap.count
+
+@export instance countCounter = {
+  count:
+    \$counter%22:Unboxed(Int) ->
+      case $counter%22:Unboxed(Int) of
+        0 ->
+          total
+        n%23:Unboxed(Int) ->
+          n%23:Unboxed(Int)
+}
+
+@export total = integer.add (count countCounter 3) (count countCounter 4)
