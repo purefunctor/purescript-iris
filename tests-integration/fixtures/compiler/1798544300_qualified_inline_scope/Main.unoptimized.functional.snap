@@ -1,0 +1,4 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+@export step = \n%0:Unboxed(Int) -> increment (double n%0:Unboxed(Int))

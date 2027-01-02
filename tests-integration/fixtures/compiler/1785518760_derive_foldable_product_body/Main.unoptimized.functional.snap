@@ -1,0 +1,32 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+@export constructor Product/4
+
+@export instance foldableProduct = {
+  foldr:
+    \function%0:Heap accumulator%1:Uniform value%2:Heap ->
+      case value%2:Heap of
+        Product field0%3:Uniform field1%4:Unboxed(Int) field2%5:Uniform field3%6:Uniform ->
+          function%0:Heap field0%3:Uniform
+            (function%0:Heap field2%5:Uniform
+              (function%0:Heap field3%6:Uniform accumulator%1:Uniform)),
+  foldl:
+    \function%7:Heap accumulator%8:Uniform value%9:Heap ->
+      case value%9:Heap of
+        Product field0%10:Uniform field1%11:Unboxed(Int) field2%12:Uniform field3%13:Uniform ->
+          function%7:Heap
+            (function%7:Heap (function%7:Heap accumulator%8:Uniform field0%10:Uniform)
+              field2%12:Uniform)
+            field3%13:Uniform,
+  foldMap:
+    \monoidMDict%20:Heap ->
+      \function%14:Heap value%15:Heap ->
+        let
+          Semigroup0Dict%21:Heap = monoidMDict%20:Heap."Semigroup0"()
+        in case value%15:Heap of
+          Product field0%16:Uniform field1%17:Unboxed(Int) field2%18:Uniform field3%19:Uniform ->
+            append Semigroup0Dict%21:Heap (function%14:Heap field0%16:Uniform)
+              (append Semigroup0Dict%21:Heap (function%14:Heap field2%18:Uniform)
+                (function%14:Heap field3%19:Uniform))
+}

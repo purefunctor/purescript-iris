@@ -1,0 +1,17 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+@export constructor RecordPro/1
+
+@export instance profunctorRecordPro = {
+  dimap:
+    \firstFunction%0:Heap secondFunction%1:Heap value%2:Heap ->
+      case value%2:Heap of
+        RecordPro field0%3:Heap ->
+          RecordPro (field0%3:Heap {
+            consume =
+              \argument%4:Uniform ->
+                field0%3:Heap.consume (firstFunction%0:Heap argument%4:Uniform),
+            produce = secondFunction%1:Heap field0%3:Heap.produce
+          })
+}

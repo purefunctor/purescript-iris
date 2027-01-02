@@ -1,0 +1,16 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+@export literalHasX = unsafeHas "x" { x: 1, y: 2 }
+
+@export literalHasZ = unsafeHas "z" { x: 1, y: 2 }
+
+@export hasX = \point%0:Heap -> unsafeHas "x" point%0:Heap
+
+@export literalDeleteY = \value%1:Unboxed(Int) -> unsafeDelete "y" { x: value%1:Unboxed(Int), y: 2 }
+
+@export deleteY = \point%2:Heap -> unsafeDelete "y" point%2:Heap
+
+@export testX = \point%3:Heap -> unsafeHas "x" { x: point%3:Heap.x, y: point%3:Heap.y }
+
+@export removeX = \point%4:Heap -> unsafeDelete "x" { x: point%4:Heap.x, y: point%4:Heap.y }

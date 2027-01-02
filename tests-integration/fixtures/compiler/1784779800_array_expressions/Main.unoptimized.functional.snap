@@ -1,0 +1,20 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+@export identity = \value%0:Uniform -> value%0:Uniform
+
+@export empty = []
+
+@export values = [1, 2]
+
+@export nested = [[1], [2, 3]]
+
+@export inferredFunctions = [identity]
+
+@export checkedFunctions = [identity]
+
+@export checkedIdentity = identity
+
+@export consume = \value%1:Heap -> value%1:Heap
+
+@export application = consume [1, 2]

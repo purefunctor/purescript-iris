@@ -1,0 +1,6 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+@export functionIdentity = 42
+
+@export lookalikeIdentity = identity categoryFn 42

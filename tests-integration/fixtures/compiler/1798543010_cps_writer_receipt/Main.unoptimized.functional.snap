@@ -1,0 +1,29 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+@export receipt = \first%4:Heap second%6:Heap ->
+  let
+    print%0:Uniform = discardUnitDictDiscard bindWriterTStringIdentityDict
+      (monadTellStringWriterTStringIdentityDictTell "Items:\n")
+      (\$unit%3:Uniform@(_) ->
+        bind bindWriterTStringIdentityDict
+          (listen (monadWriterWriterT monoidString)
+            (discardUnitDictDiscard bindWriterTStringIdentityDict
+              (monadTellStringWriterTStringIdentityDictTell (string.append first%4:Heap "\n"))
+              (\$unit%5:Uniform@(_) ->
+                monadTellStringWriterTStringIdentityDictTell (string.append second%6:Heap "\n"))))
+          (\$tuple%8:Heap@(Tuple _ items%7:Heap) ->
+            discardUnitDictDiscard bindWriterTStringIdentityDict
+              (monadTellStringWriterTStringIdentityDictTell "Paid\n")
+              (\$unit%9:Uniform@(_) -> pure (applicativeWriterT monoidString) items%7:Heap)))
+  in case runWriter monoidString print%0:Uniform of
+    Tuple items%1:Heap text%2:Heap ->
+      { items: items%1:Heap, text: text%2:Heap }
+
+bindWriterTStringIdentityDict = bindWriterT monoidString
+
+discardUnitDictDiscard = discard discardUnit
+
+monadTellStringWriterTStringIdentityDict = monadTellWriterT monoidString
+
+monadTellStringWriterTStringIdentityDictTell = tell monadTellStringWriterTStringIdentityDict

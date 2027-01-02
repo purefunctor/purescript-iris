@@ -1,0 +1,828 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+function iris.entry() -> Uniform entry
+  b0():
+    tail call Main.main()
+
+function Main.main() -> Uniform
+  b0():
+    v0: Int = -7
+    v1: Int = 33
+    v2: Uniform = call Main.bits(v0, v1)
+    v3: Heap = constant 0
+    v4: Heap = convert v2
+    v5: Heap = foreign Data_Show__showArrayImpl(v3, v4) unwind [v4]
+    drop v4
+    v6: Uniform = foreign Effect_Console__log(v5) unwind [v5]
+    drop v5
+    drop v6
+    v7: Int = -1
+    v8: Int = 32
+    v9: Uniform = call Main.bits(v7, v8)
+    v10: Heap = constant 0
+    v11: Heap = convert v9
+    v12: Heap = foreign Data_Show__showArrayImpl(v10, v11) unwind [v11]
+    drop v11
+    v13: Uniform = foreign Effect_Console__log(v12) unwind [v12]
+    drop v12
+    drop v13
+    v14: Int = 5
+    v15: Int = -1
+    v16: Uniform = call Main.bits(v14, v15)
+    v17: Heap = constant 0
+    v18: Heap = convert v16
+    v19: Heap = foreign Data_Show__showArrayImpl(v17, v18) unwind [v18]
+    drop v18
+    v20: Uniform = foreign Effect_Console__log(v19) unwind [v19]
+    drop v19
+    drop v20
+    v21: Int = 12
+    v22: Int = 10
+    v23: Int = integer.and v21, v22
+    v24: Uniform = convert v23
+    v25: Int = 12
+    v26: Int = 10
+    v27: Int = integer.or v25, v26
+    v28: Uniform = convert v27
+    v29: Int = 12
+    v30: Int = 10
+    v31: Int = integer.xor v29, v30
+    v32: Uniform = convert v31
+    v33: Int = 12
+    v34: Int = 6
+    v35: Int = integer.and v33, v34
+    v36: Uniform = convert v35
+    v37: Int = 12
+    v38: Int = 3
+    v39: Int = integer.or v37, v38
+    v40: Uniform = convert v39
+    v41: Int = 12
+    v42: Int = 5
+    v43: Int = integer.xor v41, v42
+    v44: Uniform = convert v43
+    v45: Heap = array [v24, v28, v32, v36, v40, v44]
+    v46: Heap = constant 0
+    v47: Heap = foreign Data_Show__showArrayImpl(v46, v45) unwind [v45]
+    drop v45
+    v48: Uniform = foreign Effect_Console__log(v47) unwind [v47]
+    drop v47
+    drop v48
+    v49: Int = 1
+    v50: Int = 4
+    v51: Int = integer.shift_left v49, v50
+    v52: Uniform = convert v51
+    v53: Int = 1
+    v54: Int = 31
+    v55: Int = integer.shift_left v53, v54
+    v56: Uniform = convert v55
+    v57: Int = 1
+    v58: Int = 33
+    v59: Int = integer.shift_left v57, v58
+    v60: Uniform = convert v59
+    v61: Int = -3
+    v62: Int = 2
+    v63: Int = integer.shift_left v61, v62
+    v64: Uniform = convert v63
+    v65: Heap = array [v52, v56, v60, v64]
+    v66: Heap = constant 0
+    v67: Heap = foreign Data_Show__showArrayImpl(v66, v65) unwind [v65]
+    drop v65
+    v68: Uniform = foreign Effect_Console__log(v67) unwind [v67]
+    drop v67
+    drop v68
+    v69: Int = -16
+    v70: Int = 2
+    v71: Int = integer.shift_right v69, v70
+    v72: Uniform = convert v71
+    v73: Int = 256
+    v74: Int = 4
+    v75: Int = integer.shift_right v73, v74
+    v76: Uniform = convert v75
+    v77: Int = 5
+    v78: Int = 32
+    v79: Int = integer.shift_right v77, v78
+    v80: Uniform = convert v79
+    v81: Heap = array [v72, v76, v80]
+    v82: Heap = constant 0
+    v83: Heap = foreign Data_Show__showArrayImpl(v82, v81) unwind [v81]
+    drop v81
+    v84: Uniform = foreign Effect_Console__log(v83) unwind [v83]
+    drop v83
+    drop v84
+    v85: Int = -16
+    v86: Int = 28
+    v87: Int = integer.zero_fill_shift_right v85, v86
+    v88: Uniform = convert v87
+    v89: Int = 256
+    v90: Int = 4
+    v91: Int = integer.zero_fill_shift_right v89, v90
+    v92: Uniform = convert v91
+    v93: Int = -1
+    v94: Int = 1
+    v95: Int = integer.zero_fill_shift_right v93, v94
+    v96: Uniform = convert v95
+    v97: Heap = array [v88, v92, v96]
+    v98: Heap = constant 0
+    v99: Heap = foreign Data_Show__showArrayImpl(v98, v97) unwind [v97]
+    drop v97
+    v100: Uniform = foreign Effect_Console__log(v99) unwind [v99]
+    drop v99
+    drop v100
+    v101: Int = 0
+    v102: Int = integer.complement v101
+    v103: Uniform = convert v102
+    v104: Int = 41
+    v105: Int = integer.complement v104
+    v106: Uniform = convert v105
+    v107: Int = -7
+    v108: Int = integer.complement v107
+    v109: Uniform = convert v108
+    v110: Heap = array [v103, v106, v109]
+    v111: Heap = constant 0
+    v112: Heap = foreign Data_Show__showArrayImpl(v111, v110) unwind [v110]
+    drop v110
+    v113: Uniform = foreign Effect_Console__log(v112) unwind [v112]
+    drop v112
+    drop v113
+    v114: Int = 1
+    v115: Uniform = convert v114
+    v116: Int = 2
+    v117: Uniform = convert v116
+    v118: Int = 3
+    v119: Uniform = convert v118
+    v120: Int = 4
+    v121: Uniform = convert v120
+    v122: Heap = array [v115, v117, v119, v121]
+    v123: Heap = constant 1
+    v124: Heap = foreign Control_Extend__arrayExtend(v123, v122) unwind [v122]
+    drop v122
+    v125: Heap = constant 0
+    v126: Heap = foreign Data_Show__showArrayImpl(v125, v124) unwind [v124]
+    drop v124
+    v127: Uniform = foreign Effect_Console__log(v126) unwind [v126]
+    drop v126
+    drop v127
+    v128: Heap = constant 2
+    v129: Uniform = convert v128
+    v130: Heap = constant 3
+    v131: Uniform = convert v130
+    v132: Heap = constant 4
+    v133: Uniform = convert v132
+    v134: Heap = array [v129, v131, v133]
+    v135: Heap = constant 5
+    v136: Heap = foreign Control_Extend__arrayExtend(v135, v134) unwind [v134]
+    drop v134
+    v137: Heap = constant 6
+    v138: Heap = foreign Data_Show__showArrayImpl(v137, v136) unwind [v136]
+    drop v136
+    v139: Uniform = foreign Effect_Console__log(v138) unwind [v138]
+    drop v138
+    drop v139
+    v140: Heap = array []
+    v141: Heap = constant 7
+    v142: Heap = foreign Control_Extend__arrayExtend(v141, v140) unwind [v140]
+    drop v140
+    v143: Heap = constant 8
+    v144: Heap = foreign Data_Show__showArrayImpl(v143, v142) unwind [v142]
+    drop v142
+    v145: Uniform = foreign Effect_Console__log(v144) unwind [v144]
+    drop v144
+    drop v145
+    v146: Int = 2
+    v147: Uniform = convert v146
+    v148: Int = 3
+    v149: Uniform = convert v148
+    v150: Int = 4
+    v151: Uniform = convert v150
+    v152: Int = 5
+    v153: Uniform = convert v152
+    v154: Int = 6
+    v155: Uniform = convert v154
+    v156: Int = 7
+    v157: Uniform = convert v156
+    v158: Heap = array [v147, v149, v151, v153, v155, v157]
+    v159: Int = 1
+    v160: Uniform = call Data.Array.NonEmpty.cons'(v159, v158) unwind [v158]
+    drop v158
+    v161: Heap = convert v160
+    v162: Heap = constant 0
+    v163: Heap = foreign Data_Functor__arrayMap(v162, v161) unwind [v161]
+    v164: Heap = constant 9
+    v165: Uniform = foreign Data_Array_NonEmpty_Internal__foldr1Impl(v164, v163) unwind [v161, v163]
+    drop v163
+    v166: Heap = convert v165
+    v167: Heap = foreign Data_Show__showStringImpl(v166) unwind [v161, v166]
+    drop v166
+    v168: Uniform = foreign Effect_Console__log(v167) unwind [v161, v167]
+    drop v167
+    drop v168
+    v169: Heap = constant 0
+    v170: Heap = foreign Data_Functor__arrayMap(v169, v161) unwind [v161]
+    v171: Heap = constant 10
+    v172: Uniform = foreign Data_Array_NonEmpty_Internal__foldl1Impl(v171, v170) unwind [v161, v170]
+    drop v170
+    v173: Heap = convert v172
+    v174: Heap = foreign Data_Show__showStringImpl(v173) unwind [v161, v173]
+    drop v173
+    v175: Uniform = foreign Effect_Console__log(v174) unwind [v161, v174]
+    drop v174
+    drop v175
+    v176: Int = 9
+    v177: Uniform = call Data.Array.NonEmpty.singleton(v176) unwind [v161]
+    v178: Heap = constant 11
+    v179: Heap = convert v177
+    v180: Uniform = foreign Data_Array_NonEmpty_Internal__foldl1Impl(v178, v179) unwind [v161, v179]
+    drop v179
+    v181: Int = convert v180
+    drop v180
+    v182: Heap = foreign Data_Show__showIntImpl(v181) unwind [v161]
+    v183: Uniform = foreign Effect_Console__log(v182) unwind [v161, v182]
+    drop v182
+    drop v183
+    v184: Uniform = call Data.Array.NonEmpty.Internal.lambda() unwind [v161]
+    v185: Heap = convert v184
+    v186: Uniform = convert v161
+    dup v186
+    v187: Uniform = apply v185(v186) unwind [v161]
+    v188: Heap = convert v187
+    v189: Uniform = call Data.Maybe.lambda(v188) unwind [v161, v188]
+    drop v188
+    v190: Heap = convert v189
+    v191: Uniform = foreign Effect_Console__log(v190) unwind [v161, v190]
+    drop v190
+    drop v191
+    v192: Uniform = call Data.Array.NonEmpty.Internal.lambda$2() unwind [v161]
+    v193: Heap = convert v192
+    v194: Uniform = convert v161
+    dup v194
+    v195: Uniform = apply v193(v194) unwind [v161]
+    v196: Heap = convert v195
+    v197: Uniform = call Data.Maybe.lambda(v196) unwind [v161, v196]
+    drop v196
+    v198: Heap = convert v197
+    v199: Uniform = foreign Effect_Console__log(v198) unwind [v161, v198]
+    drop v198
+    drop v199
+    v200: Int = 2
+    v201: Uniform = convert v200
+    v202: Heap = array [v201]
+    v203: Int = 1
+    v204: Uniform = call Data.Array.NonEmpty.cons'(v203, v202) unwind [v161, v202]
+    drop v202
+    v205: Uniform = call Data.Array.NonEmpty.Internal.lambda$3() unwind [v161, v204]
+    v206: Heap = convert v205
+    v207: Uniform = apply v206(v204) unwind [v161]
+    v208: Heap = constant 12
+    v209: Heap = convert v207
+    v210: Heap = foreign Data_Show__showArrayImpl(v208, v209) unwind [v161, v209]
+    drop v209
+    v211: Uniform = foreign Effect_Console__log(v210) unwind [v161, v210]
+    drop v210
+    drop v211
+    v212: Int = 1
+    v213: Uniform = convert v212
+    v214: Int = 2
+    v215: Uniform = convert v214
+    v216: Int = 3
+    v217: Uniform = convert v216
+    v218: Int = 4
+    v219: Uniform = convert v218
+    v220: Int = 5
+    v221: Uniform = convert v220
+    v222: Int = 9
+    v223: Uniform = convert v222
+    v224: Heap = array [v213, v215, v217, v219, v221, v223]
+    v225: Heap = constant 13
+    v226: Heap = foreign Data_Functor__arrayMap(v225, v224) unwind [v161, v224]
+    drop v224
+    v227: Heap = constant 14
+    v228: Heap = foreign Data_Show__showArrayImpl(v227, v226) unwind [v161, v226]
+    drop v226
+    v229: Uniform = foreign Effect_Console__log(v228) unwind [v161, v228]
+    drop v228
+    drop v229
+    v230: Heap = constant 15
+    v231: Int = 0
+    v232: Uniform = convert v231
+    v233: Uniform = foreign Data_Foldable__foldlArray(v230, v232, v161) unwind [v161]
+    v234: Int = convert v233
+    drop v233
+    v235: Heap = foreign Data_Show__showIntImpl(v234) unwind [v161]
+    v236: Heap = constant 16
+    v237: Heap = constant 15
+    v238: Int = 0
+    v239: Uniform = convert v238
+    v240: Uniform = foreign Data_Foldable__foldrArray(v237, v239, v161) unwind [v161, v235]
+    drop v161
+    v241: Int = convert v240
+    drop v240
+    v242: Heap = foreign Data_Show__showIntImpl(v241) unwind [v235]
+    v243: Heap = string.append v236, v242
+    drop v242
+    v244: Heap = string.append v235, v243
+    drop v235
+    drop v243
+    v245: Uniform = foreign Effect_Console__log(v244) unwind [v244]
+    drop v244
+    return v245
+
+function Main.bits(v0: Int, v1: Int) -> Uniform
+  b0():
+    v2: Int = integer.and v0, v1
+    v3: Uniform = convert v2
+    v4: Int = integer.or v0, v1
+    v5: Uniform = convert v4
+    v6: Int = integer.xor v0, v1
+    v7: Uniform = convert v6
+    v8: Int = integer.shift_left v0, v1
+    v9: Uniform = convert v8
+    v10: Int = integer.shift_right v0, v1
+    v11: Uniform = convert v10
+    v12: Int = integer.zero_fill_shift_right v0, v1
+    v13: Uniform = convert v12
+    v14: Int = integer.complement v0
+    v15: Uniform = convert v14
+    v16: Heap = array [v3, v5, v7, v9, v11, v13, v15]
+    v17: Uniform = convert v16
+    return v17
+
+function Data.Show.showIntImpl$closure(v0: Heap, v1: Uniform) -> Uniform closure/1
+  b0():
+    v2: Int = convert v1
+    drop v1
+    v3: Heap = foreign Data_Show__showIntImpl(v2) unwind [v0]
+    v4: Uniform = convert v3
+    drop v0
+    return v4
+
+function Data.Foldable.foldlArray$closure(v0: Heap, v1: Uniform) -> Uniform closure/1
+  b0():
+    v2: Heap = constant 15
+    v3: Int = 0
+    v4: Uniform = convert v3
+    v5: Heap = convert v1
+    v6: Uniform = foreign Data_Foldable__foldlArray(v2, v4, v5) unwind [v0, v5]
+    drop v5
+    drop v0
+    return v6
+
+function Control.Category.lambda$closure(v0: Heap, v1: Uniform) -> Uniform closure/1
+  b0():
+    drop v0
+    return v1
+
+function Data.Show.showArrayImpl$closure(v0: Heap, v1: Uniform) -> Uniform closure/1
+  b0():
+    v2: Heap = constant 8
+    v3: Heap = convert v1
+    v4: Heap = foreign Data_Show__showArrayImpl(v2, v3) unwind [v0, v3]
+    drop v3
+    v5: Uniform = convert v4
+    drop v0
+    return v5
+
+function Main.lambda$closure(v0: Heap, v1: Uniform) -> Uniform closure/1
+  b0():
+    v2: Heap = convert v1
+    v3: Heap = constant 0
+    v4: Heap = foreign Data_Show__showArrayImpl(v3, v2) unwind [v0, v2]
+    drop v2
+    v5: Uniform = convert v4
+    drop v0
+    return v5
+
+function Data.Show.showStringImpl$closure(v0: Heap, v1: Uniform) -> Uniform closure/1
+  b0():
+    v2: Heap = convert v1
+    v3: Heap = foreign Data_Show__showStringImpl(v2) unwind [v0, v2]
+    drop v2
+    v4: Uniform = convert v3
+    drop v0
+    return v4
+
+function Data.Array.NonEmpty.cons'(v0: Int, v1: &Heap) -> Uniform
+  b0():
+    v2: Uniform = call Data.Array.cons(v0, v1)
+    return v2
+
+function Main.lambda$closure$2(v0: Heap, v1: Uniform, v2: Uniform) -> Uniform closure/2
+  b0():
+    v3: Heap = convert v1
+    v4: Heap = convert v2
+    v5: Heap = constant 30
+    v6: Heap = constant 16
+    v7: Heap = constant 18
+    v8: Heap = string.append v4, v7
+    drop v4
+    v9: Heap = string.append v6, v8
+    drop v8
+    v10: Heap = string.append v3, v9
+    drop v3
+    drop v9
+    v11: Heap = string.append v5, v10
+    drop v10
+    v12: Uniform = convert v11
+    drop v0
+    return v12
+
+function Main.lambda$closure$3(v0: Heap, v1: Uniform, v2: Uniform) -> Uniform closure/2
+  b0():
+    v3: Heap = convert v1
+    v4: Heap = convert v2
+    v5: Heap = constant 30
+    v6: Heap = constant 16
+    v7: Heap = constant 18
+    v8: Heap = string.append v4, v7
+    drop v4
+    v9: Heap = string.append v6, v8
+    drop v8
+    v10: Heap = string.append v3, v9
+    drop v3
+    drop v9
+    v11: Heap = string.append v5, v10
+    drop v10
+    v12: Uniform = convert v11
+    drop v0
+    return v12
+
+function Data.Array.NonEmpty.singleton(v0: Int) -> Uniform
+  b0():
+    v1: Uniform = call Data.Array.singleton(v0)
+    return v1
+
+function closure(v0: Heap, v1: Uniform, v2: Uniform) -> Uniform closure/2
+  b0():
+    v3: Int = convert v1
+    drop v1
+    v4: Int = convert v2
+    drop v2
+    v5: Int = integer.subtract v3, v4
+    v6: Uniform = convert v5
+    drop v0
+    return v6
+
+function Data.Array.NonEmpty.Internal.lambda() -> Uniform
+  b0():
+    v0: Heap = constant 21
+    v1: Uniform = convert v0
+    v2: Heap = constant 22
+    v3: Uniform = convert v2
+    v4: Heap = constant 29
+    v5: Heap = foreign Data_Array_NonEmpty_Internal__traverse1Impl(v1, v3, v4)
+    v6: Uniform = convert v5
+    return v6
+
+function Data.Maybe.lambda(v0: &Heap) -> Uniform
+  b0():
+    v1: Int = tag v0
+    v2: Int = 1
+    v3: Boolean = integer.equal v1, v2
+    branch v3 b2 b1
+  b1():
+    v13: Int = tag v0
+    v14: Int = 0
+    v15: Boolean = integer.equal v13, v14
+    branch v15 b4 b3
+  b2():
+    v4: Uniform = field v0.0
+    v5: Heap = constant 17
+    v6: Heap = convert v4
+    v7: Uniform = call Data.Array.NonEmpty.Internal.lambda$4(v6)
+    v8: Heap = convert v7
+    v9: Heap = constant 18
+    v10: Heap = string.append v8, v9
+    drop v8
+    v11: Heap = string.append v5, v10
+    drop v10
+    v12: Uniform = convert v11
+    return v12
+  b3():
+    fail "pattern match failure"
+  b4():
+    v16: Heap = constant 19
+    v17: Uniform = convert v16
+    return v17
+
+function Data.Array.NonEmpty.Internal.lambda$2() -> Uniform
+  b0():
+    v0: Heap = constant 21
+    v1: Uniform = convert v0
+    v2: Heap = constant 22
+    v3: Uniform = convert v2
+    v4: Heap = constant 28
+    v5: Heap = foreign Data_Array_NonEmpty_Internal__traverse1Impl(v1, v3, v4)
+    v6: Uniform = convert v5
+    return v6
+
+function Data.Array.NonEmpty.Internal.lambda$3() -> Uniform
+  b0():
+    v0: Heap = constant 25
+    v1: Uniform = convert v0
+    v2: Heap = constant 26
+    v3: Uniform = convert v2
+    v4: Heap = constant 27
+    v5: Heap = foreign Data_Array_NonEmpty_Internal__traverse1Impl(v1, v3, v4)
+    v6: Uniform = convert v5
+    return v6
+
+function Data.Array.NonEmpty.Internal.lambda$closure(v0: Heap, v1: Uniform) -> Uniform closure/1
+  b0():
+    v2: Heap = convert v1
+    v3: Heap = constant 20
+    v4: Heap = constant 0
+    v5: Heap = foreign Data_Show__showArrayImpl(v4, v2) unwind [v0, v2]
+    drop v2
+    v6: Heap = constant 18
+    v7: Heap = string.append v5, v6
+    drop v5
+    v8: Heap = string.append v3, v7
+    drop v7
+    v9: Uniform = convert v8
+    drop v0
+    return v9
+
+function Main.lambda$closure$4(v0: Heap, v1: Uniform) -> Uniform closure/1
+  b0():
+    v2: Int = convert v1
+    drop v1
+    v3: Int = 1
+    v4: Uniform = call Data.Array.NonEmpty.range(v3, v2) unwind [v0]
+    v5: Uniform = call Data.Array.NonEmpty.Internal.lambda$5() unwind [v0, v4]
+    v6: Heap = convert v5
+    drop v0
+    tail apply v6(v4)
+
+function Data.Maybe.lambda$closure(v0: Heap, v1: Uniform) -> Uniform closure/1
+  b0():
+    v2: Heap = convert v1
+    v3: Int = tag v2
+    v4: Int = 1
+    v5: Boolean = integer.equal v3, v4
+    branch v5 b2 b1
+  b1():
+    v15: Int = tag v2
+    drop v2
+    v16: Int = 0
+    v17: Boolean = integer.equal v15, v16
+    branch v17 b4 b3
+  b2():
+    v6: Uniform = field v2.0
+    unpack v2/1 keep [0]
+    v7: Heap = constant 17
+    v8: Heap = convert v6
+    v9: Uniform = call Data.Array.NonEmpty.Internal.lambda$4(v8) unwind [v0, v8]
+    drop v8
+    v10: Heap = convert v9
+    v11: Heap = constant 18
+    v12: Heap = string.append v10, v11
+    drop v10
+    v13: Heap = string.append v7, v12
+    drop v12
+    v14: Uniform = convert v13
+    drop v0
+    return v14
+  b3():
+    fail "pattern match failure"
+  b4():
+    v18: Heap = constant 19
+    v19: Uniform = convert v18
+    drop v0
+    return v19
+
+function closure$2(v0: Heap, v1: Uniform, v2: Uniform) -> Uniform closure/2
+  b0():
+    v3: Int = convert v1
+    drop v1
+    v4: Int = convert v2
+    drop v2
+    v5: Int = integer.add v3, v4
+    v6: Uniform = convert v5
+    drop v0
+    return v6
+
+function Data.Array.NonEmpty.Internal.lambda$4(v0: &Heap) -> Uniform
+  b0():
+    v1: Heap = constant 20
+    v2: Heap = constant 0
+    v3: Heap = foreign Data_Show__showArrayImpl(v2, v0)
+    v4: Heap = constant 18
+    v5: Heap = string.append v3, v4
+    drop v3
+    v6: Heap = string.append v1, v5
+    drop v5
+    v7: Uniform = convert v6
+    return v7
+
+function Data.Array.NonEmpty.range(v0: Int, v1: Int) -> Uniform
+  b0():
+    v2: Heap = foreign Data_Array__rangeImpl(v0, v1)
+    v3: Uniform = convert v2
+    return v3
+
+function Data.Array.NonEmpty.Internal.lambda$5() -> Uniform
+  b0():
+    v0: Heap = constant 21
+    v1: Uniform = convert v0
+    v2: Heap = constant 22
+    v3: Uniform = convert v2
+    v4: Heap = constant 23
+    v5: Heap = foreign Data_Array_NonEmpty_Internal__traverse1Impl(v1, v3, v4)
+    v6: Uniform = convert v5
+    return v6
+
+function Data.Maybe.lambda$closure$2(v0: Heap, v1: Uniform, v2: Uniform) -> Uniform closure/2
+  b0():
+    v3: Heap = convert v1
+    v4: Heap = convert v2
+    v5: Int = tag v3
+    v6: Int = 1
+    v7: Boolean = integer.equal v5, v6
+    branch v7 b2 b1
+  b1():
+    drop v4
+    v10: Int = tag v3
+    drop v3
+    v11: Int = 0
+    v12: Boolean = integer.equal v10, v11
+    branch v12 b4 b3
+  b2():
+    v8: Uniform = field v3.0
+    unpack v3/1 keep [0]
+    v9: Heap = convert v8
+    drop v0
+    tail call Data.Maybe.lambda$2(v9, v4)
+  b3():
+    fail "pattern match failure"
+  b4():
+    v13: Heap = constant 24
+    v14: Uniform = convert v13
+    drop v0
+    return v14
+
+function Data.Maybe.lambda$closure$3(v0: Heap, v1: Uniform, v2: Uniform) -> Uniform closure/2
+  b0():
+    v3: Heap = convert v1
+    v4: Heap = convert v2
+    v5: Int = tag v4
+    v6: Int = 1
+    v7: Boolean = integer.equal v5, v6
+    branch v7 b2 b1
+  b1():
+    drop v3
+    drop v4
+    v12: Heap = constant 24
+    v13: Uniform = convert v12
+    drop v0
+    return v13
+  b2():
+    v8: Uniform = field v4.0
+    unpack v4/1 keep [0] reuse v14
+    v9: Uniform = apply v3(v8) unwind [v0, token v14]
+    v10: Heap = construct 1 [v9] reusing v14
+    v11: Uniform = convert v10
+    drop v0
+    return v11
+
+function Data.Maybe.Just$closure(v0: Heap, v1: Uniform) -> Uniform closure/1
+  b0():
+    v2: Heap = construct 1 [v1]
+    v3: Uniform = convert v2
+    drop v0
+    return v3
+
+function Data.Maybe.lambda$2(v0: Heap, v1: Heap) -> Uniform
+  b0():
+    v2: Int = tag v1
+    v3: Int = 1
+    v4: Boolean = integer.equal v2, v3
+    branch v4 b2 b1
+  b1():
+    drop v0
+    drop v1
+    v9: Heap = constant 24
+    v10: Uniform = convert v9
+    return v10
+  b2():
+    v5: Uniform = field v1.0
+    unpack v1/1 keep [0] reuse v11
+    v6: Uniform = apply v0(v5) unwind [token v11]
+    v7: Heap = construct 1 [v6] reusing v11
+    v8: Uniform = convert v7
+    return v8
+
+function Control.Apply.arrayApply$closure(v0: Heap, v1: Uniform, v2: Uniform) -> Uniform closure/2
+  b0():
+    v3: Heap = convert v1
+    v4: Heap = convert v2
+    v5: Heap = foreign Control_Apply__arrayApply(v3, v4) unwind [v0, v3, v4]
+    drop v3
+    drop v4
+    v6: Uniform = convert v5
+    drop v0
+    return v6
+
+function Data.Functor.arrayMap$closure(v0: Heap, v1: Uniform, v2: Uniform) -> Uniform closure/2
+  b0():
+    v3: Heap = convert v1
+    v4: Heap = convert v2
+    v5: Heap = foreign Data_Functor__arrayMap(v3, v4) unwind [v0, v3, v4]
+    drop v3
+    drop v4
+    v6: Uniform = convert v5
+    drop v0
+    return v6
+
+function Main.lambda$closure$5(v0: Heap, v1: Uniform) -> Uniform closure/1
+  b0():
+    v2: Int = convert v1
+    drop v1
+    v3: Uniform = convert v2
+    v4: Int = 100
+    v5: Int = integer.add v2, v4
+    v6: Uniform = convert v5
+    v7: Heap = array [v3, v6]
+    v8: Uniform = convert v7
+    drop v0
+    return v8
+
+function Main.lambda$closure$6(v0: Heap, v1: Uniform) -> Uniform closure/1
+  b0():
+    v2: Int = convert v1
+    drop v1
+    v3: Int = 3
+    v4: Boolean = integer.greater_than v2, v3
+    branch v4 b1 b2
+  b1():
+    v5: Uniform = convert v2
+    v6: Heap = construct 1 [v5]
+    v7: Uniform = convert v6
+    drop v0
+    return v7
+  b2():
+    v8: Heap = constant 24
+    v9: Uniform = convert v8
+    drop v0
+    return v9
+
+function Main.lambda$closure$7(v0: Heap, v1: Uniform) -> Uniform closure/1
+  b0():
+    v2: Int = convert v1
+    drop v1
+    v3: Int = 0
+    v4: Boolean = integer.greater_than v2, v3
+    branch v4 b1 b2
+  b1():
+    v5: Int = 10
+    v6: Int = integer.multiply v2, v5
+    v7: Uniform = convert v6
+    v8: Heap = construct 1 [v7]
+    v9: Uniform = convert v8
+    drop v0
+    return v9
+  b2():
+    v10: Heap = constant 24
+    v11: Uniform = convert v10
+    drop v0
+    return v11
+
+function Data.Array.singleton(v0: Int) -> Uniform
+  b0():
+    v1: Uniform = convert v0
+    v2: Heap = array [v1]
+    v3: Uniform = convert v2
+    return v3
+
+function Data.Array.cons(v0: Int, v1: &Heap) -> Uniform
+  b0():
+    v2: Uniform = convert v0
+    v3: Heap = array [v2]
+    v4: Heap = foreign Data_Semigroup__concatArray(v3, v1) unwind [v3]
+    drop v3
+    v5: Uniform = convert v4
+    return v5
+
+
+-- stdout
+[33,-7,-40,-14,-4,2147483644,6]
+[32,-1,-33,-1,-1,-1,0]
+[5,-1,-6,-2147483648,0,0,-6]
+[8,14,6,4,15,9]
+[16,-2147483648,2,-12]
+[-4,16,5]
+[15,16,2147483647]
+[-1,-42,6]
+[10,9,7,4]
+[["a","b","c"],["b","c"],["c"]]
+[]
+"(1 (2 (3 (4 (5 (6 7))))))"
+"((((((1 2) 3) 4) 5) 6) 7)"
+9
+(Just (NonEmptyArray [10,20,30,40,50,60,70]))
+Nothing
+[(NonEmptyArray [1,2]),(NonEmptyArray [1,102]),(NonEmptyArray [101,2]),(NonEmptyArray [101,102])]
+[(Just (NonEmptyArray [1])),(Just (NonEmptyArray [1,2])),(Just (NonEmptyArray [1,2,3])),(Just (NonEmptyArray [1,2,3,4])),(Just (NonEmptyArray [1,2,3,4,5])),(Just (NonEmptyArray [1,2,3,4,5,6,7,8,9]))]
+28 28
+
+-- statistics
+allocations=388 reuses=48 peak_bytes=960 immortal_bytes=0 live_bytes=0 live_objects=0

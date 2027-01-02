@@ -1,0 +1,22 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+@export constructor Left/1
+
+@export constructor Right/1
+
+@export isLeft = \$either%0:Heap ->
+  case $either%0:Heap of
+    Left _ ->
+      true
+    Right _ ->
+      false
+
+@export isRight = \$either%1:Heap ->
+  case $either%1:Heap of
+    Left _ ->
+      false
+    Right _ ->
+      true
+
+@export test = { left: Left, right: Right, isLeft: isLeft, isRight: isRight }

@@ -1,0 +1,12 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+@export constructor Unit/0
+
+@export constructor Respond/2
+
+@export constructor Pure/1
+
+@export respond = \monadMDict%1:Heap -> \a%0:Uniform -> Respond a%0:Uniform Pure
+
+@export yield = \monadMDict%2:Heap -> respond monadMDict%2:Heap

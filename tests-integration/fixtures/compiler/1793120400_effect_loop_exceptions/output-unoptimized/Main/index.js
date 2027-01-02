@@ -1,0 +1,173 @@
+import * as $runtime from "../runtime.js";
+import * as Data_Array from "../Data.Array/index.js";
+import * as Data_Function from "../Data.Function/index.js";
+import * as Data_Show from "../Data.Show/index.js";
+import * as Data_Unit from "../Data.Unit/index.js";
+import * as Effect_Exception from "../Effect.Exception/index.js";
+export function describe(section75) {
+  if (section75.tag === "Left") {
+    return {
+      tag: "Left",
+      _1: Effect_Exception.message(section75._1)
+    };
+  }
+  if (section75.tag === "Right") {
+    return {
+      tag: "Right",
+      _1: section75._1
+    };
+  }
+  throw $runtime.patternFailure();
+}
+export function observe(body) {
+  const $value = [];
+  return () => {
+    const visited = { value: $value };
+    const $action = Effect_Exception.try(body(visited));
+    const outcome = $action();
+    const seen = visited.value;
+    return {
+      outcome: describe(outcome),
+      visited: seen
+    };
+  };
+}
+export function record(visited) {
+  return (label) => {
+    const modifyFunction = Data_Function.flip(Data_Array.snoc)(label);
+    return () => {
+      const value = visited.value;
+      const $value = modifyFunction(value);
+      visited.value = $value;
+      return Data_Unit.unit;
+    };
+  };
+}
+const showIntDictShow = /* @__PURE__ */ Data_Show.show(Data_Show.showInt);
+export const forAborts = (() => {
+  return observe((visited) => {
+    return () => {
+      for (let index = 0 | 0; index < (5 | 0); index++) {
+        const $condition = index === (3 | 0);
+        const $action = Effect_Exception.throw("stop at 3");
+        if ($condition) {
+          $action();
+        }
+        record(visited)(showIntDictShow(index))();
+      }
+      return 99 | 0;
+    };
+  });
+})();
+export const untilAborts = (() => {
+  return observe((visited) => {
+    return () => {
+      let counter = 0 | 0;
+      while (true) {
+        let $condition;
+        let count;
+        const section300 = counter;
+        const $value = section300 + (1 | 0) | 0;
+        count = counter = $value;
+        const $action = record(visited)(showIntDictShow(count));
+        $action();
+        const $condition$1 = count === (2 | 0);
+        const $action$1 = Effect_Exception.throw("stop at 2");
+        if ($condition$1) {
+          $action$1();
+        }
+        $condition = count >= (5 | 0);
+        if ($condition) {
+          break;
+        }
+      }
+      return counter;
+    };
+  });
+})();
+export const whileAborts = (() => {
+  return observe((visited) => {
+    return () => {
+      let counter = 0 | 0;
+      const $function = (section384) => section384 < (5 | 0);
+      while (true) {
+        let $condition;
+        $condition = $function(counter);
+        if (!$condition) {
+          break;
+        }
+        let count;
+        const section406 = counter;
+        const $value = section406 + (1 | 0) | 0;
+        count = counter = $value;
+        const $condition$1 = count === (3 | 0);
+        const $action = Effect_Exception.throw("stop at 3");
+        if ($condition$1) {
+          $action();
+        }
+        record(visited)(showIntDictShow(count))();
+      }
+      return Data_Unit.unit;
+    };
+  });
+})();
+export const foreachAborts = (() => {
+  return observe((visited) => {
+    const $array = [
+      "a",
+      "b",
+      "c",
+      "d"
+    ];
+    return () => {
+      const $length = $array.length;
+      for (let $index = 0; $index < $length; $index++) {
+        const element = $array[$index];
+        const $condition = element === "c";
+        const $action = Effect_Exception.throw("stop at c");
+        if ($condition) {
+          $action();
+        }
+        record(visited)(element)();
+      }
+      return Data_Unit.unit;
+    };
+  });
+})();
+export const nestedAborts = (() => {
+  return observe((visited) => {
+    return () => {
+      for (let row = 0 | 0; row < (3 | 0); row++) {
+        const $action = record(visited)("row " + showIntDictShow(row));
+        $action();
+        for (let column = 0 | 0; column < (3 | 0); column++) {
+          const $condition = row === (1 | 0) && column === (1 | 0);
+          const $action$1 = Effect_Exception.throw("stop at 1:1");
+          if ($condition) {
+            $action$1();
+          }
+          record(visited)(showIntDictShow(row) + (":" + showIntDictShow(column)))();
+        }
+      }
+      return Data_Unit.unit;
+    };
+  });
+})();
+export const recovers = (() => {
+  return observe((visited) => {
+    return () => {
+      for (let index = 0 | 0; index < (4 | 0); index++) {
+        const $function = Effect_Exception.catchException((error) => record(visited)("caught " + Effect_Exception.message(error)));
+        const $condition = index === (1 | 0);
+        const $action = Effect_Exception.throw("one");
+        $function(() => {
+          if ($condition) {
+            $action();
+          }
+          return record(visited)(showIntDictShow(index))();
+        })();
+      }
+      return Data_Unit.unit;
+    };
+  });
+})();

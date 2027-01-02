@@ -1,0 +1,133 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+@export constructor Predicate/1
+
+@export instance contravariantPredicate = {
+  cmap:
+    \function%0:Heap value%1:Heap ->
+      case value%1:Heap of
+        Predicate field0%2:Heap ->
+          Predicate (\argument%3:Uniform -> field0%2:Heap (function%0:Heap argument%3:Uniform))
+}
+
+@export constructor UnaryContravariant/1
+
+@export instance contravariantUnaryContravariant = {
+  cmap:
+    \function%4:Heap value%5:Heap ->
+      case value%5:Heap of
+        UnaryContravariant field0%6:Heap ->
+          UnaryContravariant (cmap contravariantPredicate
+            (\element%7:Uniform -> function%4:Heap element%7:Uniform)
+            field0%6:Heap)
+}
+
+@export constructor Box/1
+
+@export instance functorBox = {
+  map:
+    \function%8:Heap value%9:Heap ->
+      case value%9:Heap of
+        Box field0%10:Uniform ->
+          Box (function%8:Heap field0%10:Uniform)
+}
+
+@export constructor UnaryCovariant/1
+
+@export instance contravariantUnaryCovariant = {
+  cmap:
+    \function%11:Heap value%12:Heap ->
+      case value%12:Heap of
+        UnaryCovariant field0%13:Heap ->
+          UnaryCovariant (map functorBox
+            (\element%14:Heap ->
+              \argument%15:Uniform -> element%14:Heap (function%11:Heap argument%15:Uniform))
+            field0%13:Heap)
+}
+
+@export constructor Pair/2
+
+@export instance bifunctorPair = {
+  bimap:
+    \firstFunction%16:Heap secondFunction%17:Heap value%18:Heap ->
+      case value%18:Heap of
+        Pair field0%19:Uniform field1%20:Uniform ->
+          Pair (firstFunction%16:Heap field0%19:Uniform) (secondFunction%17:Heap field1%20:Uniform)
+}
+
+@export instance functorPair = {
+  map:
+    \function%21:Heap value%22:Heap ->
+      case value%22:Heap of
+        Pair field0%23:Uniform field1%24:Uniform ->
+          Pair field0%23:Uniform (function%21:Heap field1%24:Uniform)
+}
+
+@export constructor BinaryFirst/1
+
+@export instance contravariantBinaryFirst = {
+  cmap:
+    \function%25:Heap value%26:Heap ->
+      case value%26:Heap of
+        BinaryFirst field0%27:Heap ->
+          BinaryFirst (bifunctorPairDictBimap
+            (\element%28:Heap ->
+              \argument%29:Uniform -> element%28:Heap (function%25:Heap argument%29:Uniform))
+            (\unchanged%30:Unboxed(Int) -> unchanged%30:Unboxed(Int))
+            field0%27:Heap)
+}
+
+@export constructor BinarySecond/1
+
+@export instance contravariantBinarySecond = {
+  cmap:
+    \function%31:Heap value%32:Heap ->
+      case value%32:Heap of
+        BinarySecond field0%33:Heap ->
+          BinarySecond (map functorPair
+            (\element%34:Heap ->
+              \argument%35:Uniform -> element%34:Heap (function%31:Heap argument%35:Uniform))
+            field0%33:Heap)
+}
+
+@export constructor BinaryBoth/1
+
+@export instance contravariantBinaryBoth = {
+  cmap:
+    \function%36:Heap value%37:Heap ->
+      case value%37:Heap of
+        BinaryBoth field0%38:Heap ->
+          BinaryBoth (bifunctorPairDictBimap
+            (\element%39:Heap ->
+              \argument%40:Uniform -> element%39:Heap (function%36:Heap argument%40:Uniform))
+            (\element%41:Heap ->
+              \argument%42:Uniform -> element%41:Heap (function%36:Heap argument%42:Uniform))
+            field0%38:Heap)
+}
+
+@export constructor FunctionLike/1
+
+@export instance profunctorFunctionLike = {
+  dimap:
+    \firstFunction%43:Heap secondFunction%44:Heap value%45:Heap ->
+      case value%45:Heap of
+        FunctionLike field0%46:Heap ->
+          FunctionLike (\argument%47:Uniform ->
+            secondFunction%44:Heap (field0%46:Heap (firstFunction%43:Heap argument%47:Uniform)))
+}
+
+@export constructor NestedProfunctor/1
+
+@export instance profunctorNestedProfunctor = {
+  dimap:
+    \firstFunction%48:Heap secondFunction%49:Heap value%50:Heap ->
+      case value%50:Heap of
+        NestedProfunctor field0%51:Heap ->
+          NestedProfunctor (dimap profunctorFunctionLike
+            (\element%52:Uniform -> firstFunction%48:Heap element%52:Uniform)
+            (\element%53:Uniform -> secondFunction%49:Heap element%53:Uniform)
+            field0%51:Heap)
+}
+
+bifunctorPairDictBimap = bimap bifunctorPair

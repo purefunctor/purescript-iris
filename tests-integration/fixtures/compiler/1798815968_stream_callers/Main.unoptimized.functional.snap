@@ -1,0 +1,22 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+@export before = \n%0:Unboxed(Int) -> plain (integer.add n%0:Unboxed(Int) 1)
+
+@export plain = \limit%4:Unboxed(Int) ->
+  count
+    (Stream (\i%1:Unboxed(Int) done%2:Heap yield%3:Heap ->
+      if integer.greater_than_or_equal i%1:Unboxed(Int) limit%4:Unboxed(Int)
+        then done%2:Heap unit
+        else yield%3:Heap (integer.add i%1:Unboxed(Int) 1)))
+
+@export after = \n%5:Unboxed(Int) -> plain (integer.add n%5:Unboxed(Int) 1)
+
+@export destructured = \limit%11:Unboxed(Int) ->
+  let
+    Tuple n%6:Unboxed(Int) offset%7:Unboxed(Int) = Tuple (count
+      (Stream (\i%8:Unboxed(Int) done%9:Heap yield%10:Heap ->
+        if integer.greater_than_or_equal i%8:Unboxed(Int) limit%11:Unboxed(Int)
+          then done%9:Heap unit
+          else yield%10:Heap (integer.add i%8:Unboxed(Int) 1)))) 2
+  in integer.subtract n%6:Unboxed(Int) offset%7:Unboxed(Int)

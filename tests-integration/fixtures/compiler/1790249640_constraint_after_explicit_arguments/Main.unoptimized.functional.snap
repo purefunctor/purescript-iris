@@ -1,0 +1,52 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+@export test = iso categoryFunctionDictIdentity categoryFunctionDictIdentity profunctorFn
+  categoryFunctionDictIdentity
+  42
+
+@export partial = iso (\section46%0:Unboxed(Int) -> integer.add section46%0:Unboxed(Int) 3)
+  (\section53%1:Unboxed(Int) -> integer.multiply section53%1:Unboxed(Int) 2)
+  profunctorFn
+  (\section60%2:Unboxed(Int) -> integer.add section60%2:Unboxed(Int) 5)
+
+@export after = \prefix%3:Heap ->
+  \showADict%4:Heap ->
+    \value%5:Uniform -> string.append prefix%3:Heap (show showADict%4:Heap value%5:Uniform)
+
+@export before = \showADict%7:Heap ->
+  \prefix%6:Heap value%8:Uniform ->
+    string.append prefix%6:Heap (show showADict%7:Heap value%8:Uniform)
+
+@export direct = after "value=" showInt 42
+
+@export applied = after "partial=" showInt
+
+@export dictionaryFirst = before showInt "before=" 17
+
+@export eta = after
+
+@export branches = \$boolean%9:Unboxed(Boolean) ->
+  \showADict%12:Heap ->
+    \$a%10:Uniform ->
+      case $boolean%9:Unboxed(Boolean), $a%10:Uniform of
+        true, value%11:Uniform ->
+          string.append "true=" (show showADict%12:Heap value%11:Uniform)
+        false, value%13:Uniform ->
+          after "false=" showADict%12:Heap value%13:Uniform
+
+@export interleaved = \showADict%17:Heap ->
+  \value%18:Uniform ->
+    \eqBDict%14:Heap ->
+      \left%15:Uniform right%16:Uniform ->
+        if eq eqBDict%14:Heap left%15:Uniform right%16:Uniform
+          then show showADict%17:Heap value%18:Uniform
+          else "different"
+
+@export local = let
+  nested%19:Uniform = \prefix%20:Heap ->
+    \showADict%21:Heap ->
+      \value%22:Uniform -> string.append prefix%20:Heap (show showADict%21:Heap value%22:Uniform)
+in nested%19:Uniform "local=" showInt 13
+
+categoryFunctionDictIdentity = identity categoryFn

@@ -1,0 +1,127 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+greeting = \hasNameServicesDict%0:Heap ->
+  \environment%5:Heap ->
+    Run (uncurried \ ->
+      uncurried.call effect.pure (Pure (let
+        name%2:Heap = let
+          environment%1:Heap = environment%5:Heap
+        in hasNameServicesDict%0:Heap.getService environment%1:Heap
+      in let
+        effArgument%3:Uniform = string.append "hello " name%2:Heap
+      in effArgument%3:Uniform))())
+
+say = \report%6:Heap message%7:Heap ->
+  let
+    effArgument%8:Uniform = report%6:Heap message%7:Heap
+  in \environment%9:Heap ->
+    Run (uncurried \ ->
+      uncurried.call effect.bind effArgument%8:Uniform
+        \value%57:Uniform -> effect.pure (Pure value%57:Uniform)())
+
+program = \hasBundleNameCountServicesDict%12:Heap ->
+  \report%10:Heap ->
+    let
+      effArgument%45:Uniform = say report%10:Heap "start"
+    in \environment%46:Heap ->
+      Run (uncurried \ ->
+        uncurried.call effect.pure (Bind (effArgument%45:Uniform
+          environment%46:Heap) (\$unit%11:Uniform ->
+          Run (uncurried \ ->
+            let
+              effArgument%43:Uniform = greeting hasBundleNameCountServicesDict%12:Heap.service0
+            in let
+              environment%44:Heap = environment%46:Heap
+            in uncurried.call effect.pure (Bind (effArgument%43:Uniform
+              environment%44:Heap) (\outer%13:Heap ->
+              Run (uncurried \ ->
+                let
+                  effArgument%15:Uniform = singleton <trivial evidence> (symbol "Main.Name")
+                    <trivial evidence>
+                    "inner"
+                in let
+                  effArgument%16:Uniform = greeting
+                    { getService: \environment%14:Heap -> environment%14:Heap."Main.Name" }
+                in let
+                  environment%42:Heap = environment%44:Heap
+                in uncurried.call effect.pure (Bind (effArgument%16:Uniform
+                  effArgument%15:Uniform) (\inner%18:Heap ->
+                  Run (uncurried \ ->
+                    let
+                      service0Dict%20:Heap = hasBundleNameCountServicesDict%12:Heap.service0
+                    in let
+                      effArgument%40:Uniform = local service0Dict%20:Heap <trivial evidence>
+                        (symbol "Main.Name")
+                        (\name%19:Heap -> string.append name%19:Heap "!")
+                        (greeting service0Dict%20:Heap)
+                    in let
+                      environment%41:Heap = environment%42:Heap
+                    in uncurried.call effect.pure (Bind (effArgument%40:Uniform
+                      environment%41:Heap) (\local%21:Heap ->
+                      Run (uncurried \ ->
+                        let
+                          effArgument%22:Uniform = hasBundleNameCountServicesDict%12:Heap.service1
+                        in let
+                          environment%39:Heap = environment%41:Heap
+                        in let
+                          environment%23:Heap = environment%39:Heap
+                        in let
+                          count%24:Unboxed(Int) = effArgument%22:Uniform.getService
+                            environment%23:Heap
+                        in let
+                          effArgument%27:Uniform = greeting
+                            hasBundleNameCountServicesDict%12:Heap.service0
+                        in let
+                          effArgument%31:Uniform = show showInt
+                        in let
+                          environment%38:Heap = environment%39:Heap
+                        in let
+                          environment%34:Heap = environment%38:Heap
+                        in let
+                          environment%28:Heap = environment%34:Heap
+                        in uncurried.call effect.pure (Bind (effArgument%27:Uniform
+                          environment%28:Heap) (\mappedValue%29:Uniform ->
+                          Run (uncurried \ ->
+                            let
+                              appliedFunction%35:Heap = (\left%25:Heap right%26:Heap ->
+                                string.append left%25:Heap (string.append " & " right%26:Heap))
+                                mappedValue%29:Uniform
+                            in let
+                              mappedValue%33:Uniform = count%24:Unboxed(Int)
+                            in let
+                              appliedArgument%36:Uniform = effArgument%31:Uniform
+                                mappedValue%33:Uniform
+                            in let
+                              combined%37:Heap = appliedFunction%35:Heap appliedArgument%36:Uniform
+                            in uncurried.call effect.pure (say report%10:Heap
+                              (string.append outer%13:Heap (string.append ", " (string.append inner%18:Heap (string.append ", " (string.append local%21:Heap (string.append ", " combined%37:Heap))))))
+                              environment%38:Heap)())))())))())))())))())))())
+
+@export run = \report%47:Heap ->
+  let
+    action%49:Heap = effect.bind (launch { onUncaught: report%47:Heap }
+      (let
+        effArgument%53:Uniform = join
+          (join1
+            <trivial evidence>
+            (symbol "Main.Name")
+            <trivial evidence>
+            <trivial evidence>
+            (symbol "Main.Count")
+            <trivial evidence>
+            <trivial evidence>)
+          "outer"
+          2
+        effArgument%54:Uniform = program
+          {
+            service0: { getService: \environment%51:Heap -> environment%51:Heap."Main.Name" },
+            service1: { getService: \environment%52:Heap -> environment%52:Heap."Main.Count" }
+          }
+          report%47:Heap
+      in \environment%55:Heap ->
+        Run (uncurried \ ->
+          uncurried.call effect.pure (effArgument%54:Uniform effArgument%53:Uniform)())))
+      \ignored%56:Uniform -> effect.pure unit
+  in effect.bind (report%47:Heap "built")
+    \$unit%48:Uniform -> effect.bind action%49:Heap \$unit%50:Uniform -> action%49:Heap

@@ -1,0 +1,36 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+@export constructor Left/1
+
+@export constructor Right/1
+
+@export instance bifunctorEither = {
+  bimap:
+    \firstFunction%0:Heap secondFunction%1:Heap value%2:Heap ->
+      case value%2:Heap of
+        Left field0%3:Uniform ->
+          Left (firstFunction%0:Heap field0%3:Uniform)
+        Right field0%4:Uniform ->
+          Right (secondFunction%1:Heap field0%4:Uniform)
+}
+
+@export constructor Pair/2
+
+@export instance bifunctorPair = {
+  bimap:
+    \firstFunction%5:Heap secondFunction%6:Heap value%7:Heap ->
+      case value%7:Heap of
+        Pair field0%8:Uniform field1%9:Uniform ->
+          Pair (firstFunction%5:Heap field0%8:Uniform) (secondFunction%6:Heap field1%9:Uniform)
+}
+
+@export constructor Const2/1
+
+@export instance bifunctorConst2TypeType = {
+  bimap:
+    \firstFunction%10:Heap secondFunction%11:Heap value%12:Heap ->
+      case value%12:Heap of
+        Const2 field0%13:Uniform ->
+          Const2 field0%13:Uniform
+}

@@ -1,0 +1,10 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+@export eager = \f%0:Heap -> maybe (f%0:Heap unit) (semiringIntDictAdd 1)
+
+@export partial = \f%1:Heap -> maybe' f%1:Heap (semiringIntDictAdd 1)
+
+@export saturated = \f%2:Heap m%3:Heap -> maybe' f%2:Heap (semiringIntDictAdd 1) m%3:Heap
+
+semiringIntDictAdd = add semiringInt

@@ -1,0 +1,55 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+@export partial = pair 3
+
+@export foreignPartial = collect 4 5
+
+@export strict = collect (observe 7) 8
+
+@export saturated = observe 9
+
+@export mapped = map functorFn observe observe 11
+
+@export shared = let
+  x%0:Unboxed(Int) = observe 13
+in integer.add x%0:Unboxed(Int) x%0:Unboxed(Int)
+
+@export sharedPair = let
+  f%1:Heap = pair 17
+in { a: f%1:Heap, b: f%1:Heap }
+
+@export factory = \n%3:Unboxed(Int) ->
+  {
+    run: \x%2:Unboxed(Int) -> integer.add n%3:Unboxed(Int) x%2:Unboxed(Int),
+    value: observe n%3:Unboxed(Int)
+  }
+
+@export strictFields = factory 19
+
+@export render = \showADict%4:Heap ->
+  \value%5:Uniform -> string.append "week: " (show showADict%4:Heap value%5:Uniform)
+
+@export describe = render
+  (showRecord
+    <trivial evidence>
+    <trivial evidence>
+    (showRecordFieldsCons
+      (symbol "fri")
+      (showRecordFieldsCons
+        (symbol "mon")
+        (showRecordFieldsCons
+          (symbol "sat")
+          (showRecordFieldsCons
+            (symbol "sun")
+            (showRecordFieldsCons
+              (symbol "thu")
+              (showRecordFieldsCons
+                (symbol "tue")
+                (showRecordFieldsConsNil (symbol "wed") showInt)
+                showInt)
+              showInt)
+            showInt)
+          showInt)
+        showInt)
+      showInt))

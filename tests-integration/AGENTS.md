@@ -17,7 +17,7 @@ JavaScript in place, so git is the review tool: `git diff` shows what changed, `
 before a run so the diff shows only what the run produced.
 
 `just t <category> [filters...]` prepares registry packages, runs the category's targets with
-`INSTA_UPDATE=always`, and prints `git status` for this crate. Generated JavaScript under `output/`
+`INSTA_UPDATE=always`, and prints `git status` for this crate. Generated JavaScript under `output/` and `output-unoptimized/`
 follows the same variable as insta snapshots. Filters are ordinary nextest filters, such as a
 fixture timestamp or name fragment.
 
@@ -59,13 +59,14 @@ fixture to its `Main.purs`, or to the specific report or file under discussion.
 
 | Category     | Alias | Targets                     | Owns                                                                                     | Reports                                                      |
 | ------------ | ----- | --------------------------- | ---------------------------------------------------------------------------------------- | ------------------------------------------------------------ |
-| `compiler`   | `c`   | `compiler`                  | Types, diagnostics, semantic recovery, functional conversion, generated JavaScript, execution | `Main.purs` entry, named reports, `output/`, optional `verify.mjs` |
+| `compiler`   | `c`   | `compiler`                  | Types, diagnostics, semantic recovery, functional conversion, generated JavaScript, execution | `Main.purs` entry, named reports, both output directories, optional `verify.mjs` |
+| `native`     | -     | `native`                    | Native lowering, execution and comparison with JavaScript                                 | `Main.native.snap`, `Main.unoptimized.native.snap` |
 | `lowering`   | `l`   | `lowering`, `lowering_unit` | Lowered core, binding and equation structure, source-to-core name links                  | One snapshot per `.purs` file                                |
 | `resolving`  | `r`   | `resolving`                 | Name resolution, imports, exports, qualification, duplicate-name diagnostics             | One snapshot per `.purs` file                                |
 | `lsp`        | -     | `lsp`                       | Hover, definition, completion, import edits, reported positions                          | `Main.purs` only                                             |
-| `sourcemap`  | -     | `sourcemap`                 | Source positions that generated JavaScript maps back to                                  | `Main.snap`, optional foreign `Main.js`                      |
+| `sourcemap`  | -     | `sourcemap`                 | Source positions that generated JavaScript maps back to                                  | `Main.snap`, `Main.unoptimized.snap`, optional foreign `Main.js` |
 | `docs`       | -     | `docs`                      | Generated documentation                                                                  |                                                              |
-| `library`    | -     | `library`                   | Generated JavaScript for modules under `library/*/src`                                   | `library/<package>/output/`, one `index.js` per module       |
+| `library`    | -     | `library`                   | Generated JavaScript for modules under `library/*/src`                                   | One `index.js` per module in each output directory |
 | `formatting` | -     | `formatting`                | Formatter fixtures and corpus; see `CONTRIBUTING.md`                                     |                                                              |
 
 When a behavior spans phases, test the earliest category that directly owns it. Add a later-phase
@@ -76,13 +77,9 @@ fixture only when its report is the clearest way to make the regression reviewab
 `Main.purs` is the entry point. `Main.checking.snap` contains checked types, kinds, and declaration
 metadata without diagnostics. `Main.diagnostics.snap` contains parser, checking, foreign, and
 backend diagnostics for every fixture-owned module, with stable fixture-relative paths.
-`Main.semantic.snap` contains checked trees, including recovery. `Main.functional.snap` contains a
-successful functional tree or an explicit rejection.
+`Main.semantic.snap` contains checked trees, including recovery. `Main.unoptimized.functional.snap` and `Main.functional.snap` show the functional tree before and after optimization, or an explicit rejection.
 
-Track generated JavaScript and adjacent FFI under `output/` only for fixture-owned modules reachable
-from `Main.purs`. Do not commit registry output, `runtime.js`, or a fixture `package.json`. Add
-`verify.mjs` only when Node execution is the contract; it runs against a fresh full dependency
-closure, never tracked goldens.
+Track generated JavaScript and adjacent FFI under `output/` (optimized) and `output-unoptimized/` only for fixture-owned modules reachable from `Main.purs`. Do not commit registry output, `runtime.js`, or a fixture `package.json`. Add `verify.mjs` only when Node execution is the contract. In each mode it imports from a fresh `./output/` with the full dependency closure, never tracked goldens. Keep behavior assertions identical across modes.
 
 Compiler fixtures use `packages.json`. Use real registry modules rather than stand-ins.
 Deliberately malformed cases need a fixture-local `replacements.json` mapping each replaced registry
@@ -105,7 +102,7 @@ imported symbols and completion candidates. Review the source excerpt and the pa
 
 ### Source maps
 
-`Main.snap` prints each line of the module's generated `index.js`, then a caret under each mapped
+`Main.snap` and `Main.unoptimized.snap` print each line of the module's generated `index.js`, then a caret under each mapped
 column with the 1-based PureScript `line:column` it maps to and the source text from there to the
 end of the line, or `unmapped`. A mapping that names a function shows the name in parentheses. The
 harness fails a fixture whose modules have errors. Generated JavaScript itself belongs in compiler

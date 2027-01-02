@@ -1,0 +1,11 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+@export append = \dictionary%0:Heap -> dictionary%0:Heap.append
+
+@export instance semigroupString = { append: \left%1:Heap right%2:Heap -> left%1:Heap }
+
+@export ordinaryConstrainedOperatorChain = semigroupStringDictAppend "first"
+  (semigroupStringDictAppend "second" "third")
+
+semigroupStringDictAppend = append semigroupString

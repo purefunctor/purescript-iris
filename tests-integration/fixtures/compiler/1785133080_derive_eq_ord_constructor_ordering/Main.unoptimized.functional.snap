@@ -1,0 +1,53 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+@export instance eqVoid = {
+  eq:
+    \left%0:Heap right%1:Heap ->
+      case left%0:Heap, right%1:Heap of
+        _, _ ->
+          false
+}
+
+@export instance ordVoid = { "Eq0": \() -> eqVoid, compare: \left%2:Heap right%3:Heap -> EQ }
+
+@export constructor First/0
+
+@export constructor Second/0
+
+@export constructor Third/0
+
+@export instance eqOrdering = {
+  eq:
+    \left%4:Heap right%5:Heap ->
+      case left%4:Heap, right%5:Heap of
+        First, First ->
+          true
+        Second, Second ->
+          true
+        Third, Third ->
+          true
+        _, _ ->
+          false
+}
+
+@export instance ordOrdering = {
+  "Eq0": \() -> eqOrdering,
+  compare:
+    \left%6:Heap right%7:Heap ->
+      case left%6:Heap, right%7:Heap of
+        First, First ->
+          EQ
+        First, _ ->
+          LT
+        _, First ->
+          GT
+        Second, Second ->
+          EQ
+        Second, _ ->
+          LT
+        _, Second ->
+          GT
+        Third, Third ->
+          EQ
+}

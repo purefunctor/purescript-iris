@@ -1,0 +1,51 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+@export constructor Empty/0
+
+@export constructor Pair/2
+
+@export pick = \left%3:Unboxed(Boolean) pair%0:Heap ->
+  case pair%0:Heap of
+    Empty ->
+      0
+    Pair x%1:Unboxed(Int) y%2:Unboxed(Int) ->
+      if left%3:Unboxed(Boolean) then x%1:Unboxed(Int) else y%2:Unboxed(Int)
+
+@export apply = \left%7:Unboxed(Boolean) pair%4:Heap ->
+  case pair%4:Heap of
+    Empty ->
+      0
+    Pair f%5:Heap g%6:Heap ->
+      if left%7:Unboxed(Boolean) then f%5:Heap 1 else g%6:Heap 2
+
+@export recursive[4] run = \count%13:Unboxed(Int) left%11:Unboxed(Boolean) pair%8:Heap ->
+  effect.bind (case pair%8:Heap of
+    Empty ->
+      effect.pure 0
+    Pair x%9:Heap y%10:Heap ->
+      if left%11:Unboxed(Boolean) then x%9:Heap else y%10:Heap)
+    \result%12:Unboxed(Int) -> if integer.less_than_or_equal count%13:Unboxed(Int) 0
+      then effect.pure result%12:Unboxed(Int)
+      else run (integer.subtract count%13:Unboxed(Int) 1) (boolean.not left%11:Unboxed(Boolean))
+        pair%8:Heap
+
+@export share = \left%17:Unboxed(Boolean) pair%14:Heap ->
+  case pair%14:Heap of
+    Empty ->
+      identity categoryFn
+    Pair x%15:Unboxed(Int) y%16:Unboxed(Int) ->
+      if left%17:Unboxed(Boolean)
+        then \n%18:Unboxed(Int) -> integer.add n%18:Unboxed(Int) x%15:Unboxed(Int)
+        else \n%19:Unboxed(Int) ->
+          integer.add (integer.add n%19:Unboxed(Int) y%16:Unboxed(Int)) y%16:Unboxed(Int)
+
+@export constructor Action/2
+
+@export runAction = \$action%22:Heap@(Action action%20:Uniform offset%21:Unboxed(Int)) ->
+  integer.add (run action%20:Uniform) offset%21:Unboxed(Int)
+
+@export constructor Call/3
+
+@export invoke = \$call%26:Heap@(Call f%23:Heap x%24:Unboxed(Int) y%25:Unboxed(Int)) ->
+  f%23:Heap x%24:Unboxed(Int) y%25:Unboxed(Int)

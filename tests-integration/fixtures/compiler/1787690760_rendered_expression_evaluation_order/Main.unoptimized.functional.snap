@@ -1,0 +1,24 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+@export foreign collect
+
+@export foreign failAt
+
+@export foreign observe
+
+@export foreign observedRecord
+
+@export ordered = \branch%2:Unboxed(Boolean) shouldThrow%1:Unboxed(Boolean) ->
+  let
+    choose%0:Heap = \value%3:Unboxed(Int) ->
+      if branch%2:Unboxed(Boolean)
+        then observe "branch-true" value%3:Unboxed(Int)
+        else observe "branch-false" value%3:Unboxed(Int)
+  in collect (observe "before" observedRecord.value)
+    (choose%0:Heap (failAt "middle" shouldThrow%1:Unboxed(Boolean) 2))
+    (observe "after" 3)
+
+@export reused = let
+  value%4:Unboxed(Int) = observe "reused" 4
+in [value%4:Unboxed(Int), value%4:Unboxed(Int)]

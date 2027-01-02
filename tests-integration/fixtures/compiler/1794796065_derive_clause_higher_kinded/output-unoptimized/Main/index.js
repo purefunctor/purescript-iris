@@ -1,0 +1,150 @@
+import * as $runtime from "../runtime.js";
+import * as Control_Applicative from "../Control.Applicative/index.js";
+import * as Control_Apply from "../Control.Apply/index.js";
+import * as Data_Eq from "../Data.Eq/index.js";
+import * as Data_Foldable from "../Data.Foldable/index.js";
+import * as Data_Functor from "../Data.Functor/index.js";
+import * as Data_Monoid from "../Data.Monoid/index.js";
+import * as Data_Semigroup from "../Data.Semigroup/index.js";
+import * as Data_Traversable from "../Data.Traversable/index.js";
+export const Nil = "Nil";
+export const Cons = ($value0) => ($value1) => ({
+  tag: "Cons",
+  _1: $value0,
+  _2: $value1
+});
+export const Left2 = ($value0) => ({
+  tag: "Left2",
+  _1: $value0
+});
+export const Right2 = ($value0) => ({
+  tag: "Right2",
+  _1: $value0
+});
+export function eqList(eqADict) {
+  return { eq: (left) => {
+    return (right) => {
+      if (left === "Nil" && right === "Nil") {
+        return true;
+      }
+      if (left.tag === "Cons" && right.tag === "Cons") {
+        if (Data_Eq.eq(eqADict)(left._1)(right._1)) {
+          if (Data_Eq.eq(eqList(eqADict))(left._2)(right._2)) {
+            return true;
+          } else {
+            return false;
+          }
+        } else {
+          return false;
+        }
+      }
+      return false;
+    };
+  } };
+}
+export const functorList = /* @__PURE__ */ (() => {
+  return { map: ($function) => {
+    return (value) => {
+      if (value === "Nil") {
+        return "Nil";
+      }
+      if (value.tag === "Cons") {
+        return {
+          tag: "Cons",
+          _1: $function(value._1),
+          _2: Data_Functor.map(functorList)((element) => $function(element))(value._2)
+        };
+      }
+      throw $runtime.patternFailure();
+    };
+  } };
+})();
+export const foldableList = /* @__PURE__ */ (() => {
+  return {
+    foldr: ($function) => {
+      return (accumulator) => {
+        return (value) => {
+          if (value === "Nil") {
+            return accumulator;
+          }
+          if (value.tag === "Cons") {
+            return $function(value._1)(Data_Foldable.foldr(foldableList)((element) => (accumulator$1) => $function(element)(accumulator$1))(accumulator)(value._2));
+          }
+          throw $runtime.patternFailure();
+        };
+      };
+    },
+    foldl: ($function$1) => {
+      return (accumulator$2) => {
+        return (value$1) => {
+          if (value$1 === "Nil") {
+            return accumulator$2;
+          }
+          if (value$1.tag === "Cons") {
+            return Data_Foldable.foldl(foldableList)((accumulator$3) => (element$1) => $function$1(accumulator$3)(element$1))($function$1(accumulator$2)(value$1._1))(value$1._2);
+          }
+          throw $runtime.patternFailure();
+        };
+      };
+    },
+    foldMap: (monoidMDict) => {
+      return ($function$2) => {
+        return (value$2) => {
+          if (value$2 === "Nil") {
+            return Data_Monoid.mempty(monoidMDict);
+          }
+          if (value$2.tag === "Cons") {
+            return Data_Semigroup.append(monoidMDict.Semigroup0())($function$2(value$2._1))(Data_Foldable.foldMap(foldableList)(monoidMDict)((element$2) => $function$2(element$2))(value$2._2));
+          }
+          throw $runtime.patternFailure();
+        };
+      };
+    }
+  };
+})();
+export const traversableList = /* @__PURE__ */ (() => {
+  return {
+    Functor0: () => functorList,
+    Foldable1: () => foldableList,
+    traverse: (applicativeMDict) => {
+      return ($function) => {
+        return (value) => {
+          const Apply0Dict = applicativeMDict.Apply0();
+          if (value === "Nil") {
+            return Control_Applicative.pure(applicativeMDict)("Nil");
+          }
+          if (value.tag === "Cons") {
+            return Control_Apply.apply(Apply0Dict)(Data_Functor.map(Apply0Dict.Functor0())((field0Result) => (field1Result) => ({
+              tag: "Cons",
+              _1: field0Result,
+              _2: field1Result
+            }))($function(value._1)))(Data_Traversable.traverse(traversableList)(applicativeMDict)((element) => $function(element))(value._2));
+          }
+          throw $runtime.patternFailure();
+        };
+      };
+    },
+    sequence: (applicativeMDict$1) => (value$1) => Data_Traversable.traverse(traversableList)(applicativeMDict$1)((effect0) => effect0)(value$1)
+  };
+})();
+export const bifunctorEither2 = /* @__PURE__ */ (() => {
+  return { bimap: (firstFunction) => {
+    return (secondFunction) => {
+      return (value) => {
+        if (value.tag === "Left2") {
+          return {
+            tag: "Left2",
+            _1: firstFunction(value._1)
+          };
+        }
+        if (value.tag === "Right2") {
+          return {
+            tag: "Right2",
+            _1: secondFunction(value._1)
+          };
+        }
+        throw $runtime.patternFailure();
+      };
+    };
+  } };
+})();

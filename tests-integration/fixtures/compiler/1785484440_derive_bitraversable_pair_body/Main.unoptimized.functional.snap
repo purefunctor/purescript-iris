@@ -1,0 +1,60 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+@export constructor Pair/3
+
+@export instance bifunctorPair = {
+  bimap:
+    \firstFunction%0:Heap secondFunction%1:Heap value%2:Heap ->
+      case value%2:Heap of
+        Pair field0%3:Uniform field1%4:Unboxed(Int) field2%5:Uniform ->
+          Pair (firstFunction%0:Heap field0%3:Uniform) field1%4:Unboxed(Int) (secondFunction%1:Heap
+            field2%5:Uniform)
+}
+
+@export instance bifoldablePair = {
+  bifoldr:
+    \firstFunction%6:Heap secondFunction%7:Heap accumulator%8:Uniform value%9:Heap ->
+      case value%9:Heap of
+        Pair field0%10:Uniform field1%11:Unboxed(Int) field2%12:Uniform ->
+          firstFunction%6:Heap field0%10:Uniform
+            (secondFunction%7:Heap field2%12:Uniform accumulator%8:Uniform),
+  bifoldl:
+    \firstFunction%13:Heap secondFunction%14:Heap accumulator%15:Uniform value%16:Heap ->
+      case value%16:Heap of
+        Pair field0%17:Uniform field1%18:Unboxed(Int) field2%19:Uniform ->
+          secondFunction%14:Heap (firstFunction%13:Heap accumulator%15:Uniform field0%17:Uniform)
+            field2%19:Uniform,
+  bifoldMap:
+    \monoidMDict%26:Heap ->
+      \firstFunction%20:Heap secondFunction%21:Heap value%22:Heap ->
+        case value%22:Heap of
+          Pair field0%23:Uniform field1%24:Unboxed(Int) field2%25:Uniform ->
+            append (monoidMDict%26:Heap."Semigroup0"()) (firstFunction%20:Heap field0%23:Uniform)
+              (secondFunction%21:Heap field2%25:Uniform)
+}
+
+@export instance bitraversablePair = {
+  "Bifunctor0": \() -> bifunctorPair,
+  "Bifoldable1": \() -> bifoldablePair,
+  bitraverse:
+    \applicativeFDict%33:Heap ->
+      \firstFunction%27:Heap secondFunction%28:Heap value%29:Heap ->
+        let
+          Apply0Dict%34:Heap = applicativeFDict%33:Heap."Apply0"()
+        in case value%29:Heap of
+          Pair field0%30:Uniform field1%31:Unboxed(Int) field2%32:Uniform ->
+            apply Apply0Dict%34:Heap
+              (map (Apply0Dict%34:Heap."Functor0"())
+                (\field0Result%35:Uniform field2Result%36:Uniform ->
+                  Pair field0Result%35:Uniform field1%31:Unboxed(Int) field2Result%36:Uniform)
+                (firstFunction%27:Heap field0%30:Uniform))
+              (secondFunction%28:Heap field2%32:Uniform),
+  bisequence:
+    \applicativeFDict%38:Heap ->
+      \value%37:Heap ->
+        bitraverse bitraversablePair applicativeFDict%38:Heap
+          (\effect0%39:Uniform -> effect0%39:Uniform)
+          (\effect1%40:Uniform -> effect1%40:Uniform)
+          value%37:Heap
+}

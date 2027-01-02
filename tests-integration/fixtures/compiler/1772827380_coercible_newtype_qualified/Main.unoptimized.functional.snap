@@ -1,0 +1,6 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+@export coerceQualified = coerce <trivial evidence>
+
+@export unwrapQualified = coerce <trivial evidence>

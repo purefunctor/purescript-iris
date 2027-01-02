@@ -1,0 +1,41 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+@export increment = \n%0:Unboxed(Int) -> integer.add n%0:Unboxed(Int) 1
+
+@export decrement = \n%1:Unboxed(Int) -> integer.subtract n%1:Unboxed(Int) 1
+
+@export increase = \dictionary%2:Heap -> dictionary%2:Heap.increase
+
+@export decrease = \dictionary%3:Heap -> dictionary%3:Heap.decrease
+
+@export instance adjustInt = \typeEqualsAIntDict%4:Heap ->
+  {
+    increase:
+      let
+        composeInner%5:Heap = to typeEqualsAIntDict%4:Heap
+      in \composeArgument%6:Uniform -> increment (composeInner%5:Heap composeArgument%6:Uniform),
+    decrease:
+      let
+        composeInner%7:Heap = to typeEqualsAIntDict%4:Heap
+      in \composeArgument%8:Uniform -> decrement (composeInner%7:Heap composeArgument%8:Uniform)
+  }
+
+@export up = increase adjustIntDict
+
+@export down = decrease adjustIntDict
+
+@export applyUp = \n%9:Unboxed(Int) -> up n%9:Unboxed(Int)
+
+@export applyDown = \n%10:Unboxed(Int) -> down n%10:Unboxed(Int)
+
+@export advanceTwice = \x%11:Unboxed(Int) -> advance (advance x%11:Unboxed(Int) 1) 2
+
+@export repeated = \typeEqualsAIntDict%12:Heap ->
+  \xs%13:Heap n%14:Unboxed(Int) ->
+    loop (step (stepArray typeEqualsAIntDict%12:Heap)) xs%13:Heap n%14:Unboxed(Int)
+
+@export once = \typeEqualsAIntDict%15:Heap ->
+  \xs%16:Heap -> uncurried.call mkFn2 (step (stepArray typeEqualsAIntDict%15:Heap))(xs%16:Heap, 3)
+
+adjustIntDict = adjustInt refl

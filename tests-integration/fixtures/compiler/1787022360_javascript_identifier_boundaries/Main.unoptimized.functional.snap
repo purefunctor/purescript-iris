@@ -1,0 +1,18 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+@export foreign await
+
+@export arguments = await
+
+@export default = { "hyphen-label": arguments }
+
+@export readLabel = \record%0:Heap -> record%0:Heap."hyphen-label"
+
+@export emptyLabel = { "": arguments }
+
+@export readEmptyLabel = \record%1:Heap -> record%1:Heap.""
+
+@export constructor Tagged/1
+
+@export tagged = Tagged default

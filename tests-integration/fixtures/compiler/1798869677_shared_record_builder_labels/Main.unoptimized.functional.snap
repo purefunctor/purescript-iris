@@ -1,0 +1,26 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+@export adjust = \decode%0:Heap transform%1:Heap encode%2:Heap color%3:Heap ->
+  build
+    (composeFlipped semigroupoidBuilder
+      (modify <trivial evidence> <trivial evidence> (symbol "red") Proxy decode%0:Heap)
+      (composeFlipped semigroupoidBuilder
+        (modify <trivial evidence> <trivial evidence> (symbol "green") Proxy decode%0:Heap)
+        (composeFlipped semigroupoidBuilder
+          (modify <trivial evidence> <trivial evidence> (symbol "blue") Proxy decode%0:Heap)
+          (composeFlipped semigroupoidBuilder
+            (modify <trivial evidence> <trivial evidence> (symbol "red") Proxy transform%1:Heap)
+            (composeFlipped semigroupoidBuilder
+              (modify <trivial evidence> <trivial evidence> (symbol "green") Proxy transform%1:Heap)
+              (composeFlipped semigroupoidBuilder
+                (modify <trivial evidence> <trivial evidence> (symbol "blue") Proxy
+                  transform%1:Heap)
+                (composeFlipped semigroupoidBuilder
+                  (modify <trivial evidence> <trivial evidence> (symbol "red") Proxy encode%2:Heap)
+                  (composeFlipped semigroupoidBuilder
+                    (modify <trivial evidence> <trivial evidence> (symbol "green") Proxy
+                      encode%2:Heap)
+                    (modify <trivial evidence> <trivial evidence> (symbol "blue") Proxy
+                      encode%2:Heap)))))))))
+    color%3:Heap

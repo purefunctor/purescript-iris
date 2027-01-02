@@ -1,0 +1,65 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+@export nested = \n%1:Unboxed(Int) ->
+  runCont
+    (bindContTIntIdentityDictBind (cont (\k%0:Heap -> k%0:Heap (integer.add n%1:Unboxed(Int) 1)))
+      (\a%2:Unboxed(Int) ->
+        bindContTIntIdentityDictBind
+          (cont (\k%3:Heap -> k%3:Heap (integer.multiply a%2:Unboxed(Int) 3)))
+          (\b%4:Unboxed(Int) ->
+            applicativeContTIntIdentityDictPure (integer.add a%2:Unboxed(Int) b%4:Unboxed(Int)))))
+    categoryFunctionDictIdentity
+
+@export twice = \n%6:Unboxed(Int) ->
+  runCont
+    (bindContTIntIdentityDictBind
+      (cont
+        (\k%5:Heap ->
+          integer.add (k%5:Heap n%6:Unboxed(Int)) (k%5:Heap (integer.add n%6:Unboxed(Int) 2))))
+      (\a%7:Unboxed(Int) ->
+        applicativeContTIntIdentityDictPure (integer.multiply a%7:Unboxed(Int) 3)))
+    categoryFunctionDictIdentity
+
+@export observe = \f%9:Heap ->
+  runCont
+    (bindContTIntIdentityDictBind (cont (\k%8:Heap -> k%8:Heap (f%9:Heap 7)))
+      (\a%10:Unboxed(Int) ->
+        bindContTIntIdentityDictBind (cont (\k%11:Heap -> integer.add (k%11:Heap 2) (k%11:Heap 5)))
+          (\b%12:Unboxed(Int) ->
+            applicativeContTIntIdentityDictPure
+              (integer.add a%10:Unboxed(Int) (f%9:Heap b%12:Unboxed(Int))))))
+    categoryFunctionDictIdentity
+
+@export skip = \f%15:Heap ->
+  runCont
+    (bindContTIntIdentityDictBind (cont (\$function%13:Heap@(_) -> 42))
+      (\$argument0%14:Uniform@(_) -> applicativeContTIntIdentityDictPure (f%15:Heap 0)))
+    categoryFunctionDictIdentity
+
+@export contains = \s%16:Heap f%18:Heap ->
+  s%16:Heap.has
+    (runCont
+      (bindContTIntIdentityDictBind (cont (\k%17:Heap -> k%17:Heap (f%18:Heap 1)))
+        (\a%19:Unboxed(Int) ->
+          applicativeContTIntIdentityDictPure
+            (integer.multiply a%19:Unboxed(Int) a%19:Unboxed(Int))))
+      categoryFunctionDictIdentity)
+
+@export send = \r%20:Heap f%21:Heap ->
+  uncurried.call r%20:Heap.emit((f%21:Heap 2),
+    (runCont
+      (bindContTIntIdentityDictBind (cont (\k%22:Heap -> k%22:Heap (f%21:Heap 3)))
+        (\a%23:Unboxed(Int) ->
+          applicativeContTIntIdentityDictPure (integer.add a%23:Unboxed(Int) a%23:Unboxed(Int))))
+      categoryFunctionDictIdentity))
+
+bindContTIntIdentityDict = bindContT bindIdentity
+
+applicativeContTIntIdentityDict = applicativeContT applicativeIdentity
+
+categoryFunctionDictIdentity = identity categoryFn
+
+bindContTIntIdentityDictBind = bind bindContTIntIdentityDict
+
+applicativeContTIntIdentityDictPure = pure applicativeContTIntIdentityDict

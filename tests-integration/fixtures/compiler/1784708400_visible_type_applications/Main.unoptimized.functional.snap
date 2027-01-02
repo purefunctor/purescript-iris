@@ -1,0 +1,10 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+@export identity = \value%0:Uniform -> value%0:Uniform
+
+@export const = \value%1:Uniform $b%2:Uniform@(_) -> value%1:Uniform
+
+@export testIdentity = identity
+
+@export testConst = const

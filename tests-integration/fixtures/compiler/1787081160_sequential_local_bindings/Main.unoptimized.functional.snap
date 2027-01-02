@@ -1,0 +1,9 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+@export sequence = \input%2:Unboxed(Int) ->
+  let
+    first%1:Unboxed(Int) = input%2:Unboxed(Int)
+  in let
+    second%0:Unboxed(Int) = first%1:Unboxed(Int)
+  in second%0:Unboxed(Int)

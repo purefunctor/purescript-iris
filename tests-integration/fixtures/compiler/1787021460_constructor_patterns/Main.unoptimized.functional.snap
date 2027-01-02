@@ -1,0 +1,50 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+@export constructor Empty/0
+
+@export constructor One/1
+
+@export constructor Pair/2
+
+@export constructor Outer/1
+
+@export first = \$choice%0:Heap ->
+  case $choice%0:Heap of
+    Empty ->
+      Empty
+    One value%1:Uniform ->
+      One value%1:Uniform
+    whole%2:Heap@(Pair left%3:Uniform _) ->
+      case whole%2:Heap of
+        Pair _ _ ->
+          One left%3:Uniform
+        _ ->
+          Empty
+
+@export pair = \$choice%4:Heap ->
+  case $choice%4:Heap of
+    Pair left%5:Uniform right%6:Uniform ->
+      Pair left%5:Uniform right%6:Uniform
+    choice%7:Heap ->
+      choice%7:Heap
+
+@export unwrap = \value%8:Uniform -> value%8:Uniform
+
+@export nested = \$nested%9:Heap ->
+  case $nested%9:Heap of
+    Outer (One value%10:Uniform) ->
+      One value%10:Uniform
+    _ ->
+      Empty
+
+@export bind = \value%12:Uniform continuation%11:Heap -> continuation%11:Heap value%12:Uniform
+
+@export ordinaryBind = \identity%13:Unboxed(Int) ->
+  bind identity%13:Unboxed(Int) (\value%14:Unboxed(Int) -> value%14:Unboxed(Int))
+
+@export partialBind = \partialDict%18:Heap ->
+  \choice%15:Heap ->
+    bind choice%15:Heap (\$choice%17:Heap@(One value%16:Unboxed(Int)) -> value%16:Unboxed(Int))
+
+@export foreign initialFailure

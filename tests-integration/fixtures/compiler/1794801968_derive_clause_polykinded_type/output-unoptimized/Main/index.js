@@ -1,0 +1,48 @@
+import * as $runtime from "../runtime.js";
+import * as Data_Traversable from "../Data.Traversable/index.js";
+export const functorProxyType = /* @__PURE__ */ (() => {
+  return { map: ($function) => {
+    return (value) => {
+      throw $runtime.patternFailure();
+    };
+  } };
+})();
+export const foldableProxyType = /* @__PURE__ */ (() => {
+  return {
+    foldr: ($function) => {
+      return (accumulator) => {
+        return (value) => {
+          throw $runtime.patternFailure();
+        };
+      };
+    },
+    foldl: ($function$1) => {
+      return (accumulator$1) => {
+        return (value$1) => {
+          throw $runtime.patternFailure();
+        };
+      };
+    },
+    foldMap: (monoidMDict) => {
+      return ($function$2) => {
+        return (value$2) => {
+          throw $runtime.patternFailure();
+        };
+      };
+    }
+  };
+})();
+export const traversableProxyType = /* @__PURE__ */ (() => {
+  return {
+    Functor0: () => functorProxyType,
+    Foldable1: () => foldableProxyType,
+    traverse: (applicativeMDict) => {
+      return ($function) => {
+        return (value) => {
+          throw $runtime.patternFailure();
+        };
+      };
+    },
+    sequence: (applicativeMDict$1) => (value$1) => Data_Traversable.traverse(traversableProxyType)(applicativeMDict$1)((effect0) => effect0)(value$1)
+  };
+})();

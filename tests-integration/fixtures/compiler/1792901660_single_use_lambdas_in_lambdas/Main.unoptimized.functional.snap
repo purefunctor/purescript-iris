@@ -1,0 +1,7 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+@export sharedFunction = \offset%3:Unboxed(Int) ->
+  let
+    shift%1:Heap = \value%2:Unboxed(Int) -> integer.add value%2:Unboxed(Int) offset%3:Unboxed(Int)
+  in \value%0:Unboxed(Int) -> shift%1:Heap value%0:Unboxed(Int)

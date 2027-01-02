@@ -1,0 +1,19 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+@export pack = \size%5:Unboxed(Int) stock%0:Unboxed(Int) ->
+  let
+    fill%1:Heap = \boxes%6:Unboxed(Int) ->
+      bind bindStateT (get monadStateStateT)
+        (\available%4:Unboxed(Int) ->
+          if boolean.or (integer.less_than_or_equal size%5:Unboxed(Int) 0) (integer.less_than available%4:Unboxed(Int) size%5:Unboxed(Int))
+            then applicativeStateTIntIdentityDictPure (Done boxes%6:Unboxed(Int))
+            else discard discardUnit bindStateT
+              (put monadStateStateT (integer.subtract available%4:Unboxed(Int) size%5:Unboxed(Int)))
+              (\$unit%7:Uniform@(_) ->
+                applicativeStateTIntIdentityDictPure (Loop (integer.add boxes%6:Unboxed(Int) 1))))
+  in case runState stock%0:Unboxed(Int) (tailRecM monadRecStateT fill%1:Heap 0) of
+    Tuple boxes%2:Unboxed(Int) remaining%3:Unboxed(Int) ->
+      { boxes: boxes%2:Unboxed(Int), remaining: remaining%3:Unboxed(Int) }
+
+applicativeStateTIntIdentityDictPure = pure applicativeStateT

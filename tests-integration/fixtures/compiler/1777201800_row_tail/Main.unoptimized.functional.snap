@@ -1,0 +1,12 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+@export constructor Proxy/0
+
+@export tail = \$proxy%0:Heap@(_) -> 42
+
+@export nonTail = \$proxy%1:Heap@(_) -> 42
+
+@export asTail = [tail, nonTail]
+
+@export asNonTail = [tail, nonTail]

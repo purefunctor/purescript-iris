@@ -1,0 +1,4 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+@export reflectKind = \dictionary%0:Heap -> dictionary%0:Heap.reflectKind

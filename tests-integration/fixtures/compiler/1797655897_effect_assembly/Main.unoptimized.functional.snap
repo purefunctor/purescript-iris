@@ -1,0 +1,145 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+users = \hasPoolServicesDict%0:Heap ->
+  \log%3:Heap ->
+    \environment%8:Heap ->
+      Run (uncurried \ ->
+        let
+          environment%1:Heap = environment%8:Heap
+        in let
+          pool%2:Heap = hasPoolServicesDict%0:Heap.getService environment%1:Heap
+        in let
+          effArgument%6:Uniform = say log%3:Heap (string.append "users " pool%2:Heap)
+        in let
+          environment%7:Heap = environment%8:Heap
+        in uncurried.call effect.pure (Bind (effArgument%6:Uniform
+          environment%7:Heap) (\$unit%4:Uniform -> Pure pool%2:Heap))())
+
+orders = \hasPoolServicesDict%9:Heap ->
+  \log%12:Heap ->
+    \environment%17:Heap ->
+      Run (uncurried \ ->
+        let
+          environment%10:Heap = environment%17:Heap
+        in let
+          pool%11:Heap = hasPoolServicesDict%9:Heap.getService environment%10:Heap
+        in let
+          effArgument%15:Uniform = say log%12:Heap (string.append "orders " pool%11:Heap)
+        in let
+          environment%16:Heap = environment%17:Heap
+        in uncurried.call effect.pure (Bind (effArgument%15:Uniform
+          environment%16:Heap) (\$unit%13:Uniform -> Pure pool%11:Heap))())
+
+summary = \hasBundleUsersOrdersServicesDict%18:Heap ->
+  \log%29:Heap ->
+    let
+      effArgument%19:Uniform = hasBundleUsersOrdersServicesDict%18:Heap.service0
+    in \environment%28:Heap ->
+      Run (uncurried \ ->
+        uncurried.call effect.pure (Pure (let
+          fromUsers%21:Heap = let
+            environment%20:Heap = environment%28:Heap
+          in effArgument%19:Uniform.getService environment%20:Heap
+        in let
+          effArgument%22:Uniform = hasBundleUsersOrdersServicesDict%18:Heap.service1
+        in let
+          environment%27:Heap = environment%28:Heap
+        in let
+          fromOrders%24:Heap = let
+            environment%23:Heap = environment%27:Heap
+          in effArgument%22:Uniform.getService environment%23:Heap
+        in let
+          effArgument%25:Uniform = string.append fromUsers%21:Heap (string.append "+" fromOrders%24:Heap)
+        in effArgument%25:Uniform))())
+
+services = \hasPoolServicesDict%30:Heap freshOrdersServicesDict%35:Heap freshUsersServicesDict%36:Heap freshSummaryServicesDict%37:Heap ->
+  \log%31:Heap ->
+    discard
+      (parallel
+        (groupBoth
+          (groupEff <trivial evidence> (symbol "Main.Users") <trivial evidence>)
+          (groupEff <trivial evidence> (symbol "Main.Orders") <trivial evidence>)
+          <trivial evidence>)
+        <trivial evidence>
+        (Both (users hasPoolServicesDict%30:Heap log%31:Heap) (orders hasPoolServicesDict%30:Heap
+          log%31:Heap)))
+      (\$unit%32:Uniform@(_) ->
+        service <trivial evidence> (symbol "Main.Summary") <trivial evidence> <trivial evidence>
+          (summary
+            {
+              service0: { getService: \environment%33:Heap -> environment%33:Heap."Main.Users" },
+              service1: { getService: \environment%34:Heap -> environment%34:Heap."Main.Orders" }
+            }
+            log%31:Heap))
+
+app = \log%38:Heap ->
+  closed
+    (discard
+      (resource <trivial evidence> (symbol "Pool.Pool") <trivial evidence> <trivial evidence>
+        (acquire log%38:Heap)
+        (release log%38:Heap))
+      (\$unit%39:Uniform@(_) ->
+        services { getService: \environment%40:Heap -> environment%40:Heap."Pool.Pool" }
+          <trivial evidence>
+          <trivial evidence>
+          <trivial evidence>
+          log%38:Heap))
+
+test = \log%43:Heap ->
+  closed
+    (discard
+      (provide <trivial evidence> (symbol "Pool.Pool") <trivial evidence> <trivial evidence> "mock")
+      (\$unit%41:Uniform@(_) ->
+        services { getService: \environment%42:Heap -> environment%42:Heap."Pool.Pool" }
+          <trivial evidence>
+          <trivial evidence>
+          <trivial evidence>
+          log%43:Heap))
+
+use = \hasSummaryServicesDict%44:Heap ->
+  \log%47:Heap ->
+    \environment%48:Heap ->
+      Run (uncurried \ ->
+        let
+          environment%45:Heap = environment%48:Heap
+        in let
+          value%46:Heap = hasSummaryServicesDict%44:Heap.getService environment%45:Heap
+        in uncurried.call effect.pure (say log%47:Heap (string.append "report " value%46:Heap)
+          environment%48:Heap)())
+
+program = \log%49:Heap ->
+  run (app log%49:Heap)
+    (use { getService: \environment%50:Heap -> environment%50:Heap."Main.Summary" } log%49:Heap)
+
+testProgram = \log%51:Heap ->
+  run (test log%51:Heap)
+    (use { getService: \environment%52:Heap -> environment%52:Heap."Main.Summary" } log%51:Heap)
+
+logTo = \reportEvent%53:Heap message%54:Heap ->
+  let
+    effArgument%55:Uniform = reportEvent%53:Heap message%54:Heap
+  in \environment%56:Heap ->
+    Run (uncurried \ ->
+      uncurried.call effect.bind effArgument%55:Uniform
+        \value%64:Uniform -> effect.pure (Pure value%64:Uniform)())
+
+describeExit = \section465%57:Heap ->
+  case section465%57:Heap of
+    Succeeded _ ->
+      "Succeeded"
+    Failed _ ->
+      "Failed"
+    Cancelled ->
+      "Cancelled"
+    Died _ ->
+      "Died"
+
+runReported = \reportEvent%59:Heap start%58:Heap ->
+  effect.bind (run (start%58:Heap (logTo reportEvent%59:Heap))
+    (\exit%60:Heap -> reportEvent%59:Heap (describeExit exit%60:Heap)))
+    \$fiber%61:Uniform -> effect.pure unit
+
+@export runProgram = \reportEvent%62:Heap -> runReported reportEvent%62:Heap program
+
+@export runTestProgram = \reportEvent%63:Heap -> runReported reportEvent%63:Heap testProgram

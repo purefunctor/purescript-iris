@@ -1,0 +1,10 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+@export name = \dictionary%0:Heap -> dictionary%0:Heap.name
+
+@export use = \namedBodyDict%1:Heap ->
+  \$body%3:Uniform@(_) ->
+    let
+      alias%2:Uniform = name
+    in alias%2:Uniform namedBodyDict%1:Heap

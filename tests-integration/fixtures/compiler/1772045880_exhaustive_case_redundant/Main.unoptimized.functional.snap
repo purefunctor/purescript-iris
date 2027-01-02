@@ -1,0 +1,15 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+@export constructor Just/1
+
+@export constructor Nothing/0
+
+@export test = \section15%0:Heap ->
+  case section15%0:Heap of
+    Just _ ->
+      1
+    Just _ ->
+      2
+    Nothing ->
+      3

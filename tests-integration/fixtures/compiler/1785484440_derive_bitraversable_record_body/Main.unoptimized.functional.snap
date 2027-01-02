@@ -1,0 +1,67 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+@export constructor RecordPair/1
+
+@export instance bifunctorRecordPair = {
+  bimap:
+    \firstFunction%0:Heap secondFunction%1:Heap value%2:Heap ->
+      case value%2:Heap of
+        RecordPair field0%3:Heap ->
+          RecordPair (field0%3:Heap {
+            alpha = firstFunction%0:Heap field0%3:Heap.alpha,
+            zeta = secondFunction%1:Heap field0%3:Heap.zeta
+          })
+}
+
+@export instance bifoldableRecordPair = {
+  bifoldr:
+    \firstFunction%4:Heap secondFunction%5:Heap accumulator%6:Uniform value%7:Heap ->
+      case value%7:Heap of
+        RecordPair field0%8:Heap ->
+          firstFunction%4:Heap field0%8:Heap.alpha
+            (secondFunction%5:Heap field0%8:Heap.zeta accumulator%6:Uniform),
+  bifoldl:
+    \firstFunction%9:Heap secondFunction%10:Heap accumulator%11:Uniform value%12:Heap ->
+      case value%12:Heap of
+        RecordPair field0%13:Heap ->
+          secondFunction%10:Heap (firstFunction%9:Heap accumulator%11:Uniform field0%13:Heap.alpha)
+            field0%13:Heap.zeta,
+  bifoldMap:
+    \monoidMDict%18:Heap ->
+      \firstFunction%14:Heap secondFunction%15:Heap value%16:Heap ->
+        case value%16:Heap of
+          RecordPair field0%17:Heap ->
+            append (monoidMDict%18:Heap."Semigroup0"()) (firstFunction%14:Heap field0%17:Heap.alpha)
+              (secondFunction%15:Heap field0%17:Heap.zeta)
+}
+
+@export instance bitraversableRecordPair = {
+  "Bifunctor0": \() -> bifunctorRecordPair,
+  "Bifoldable1": \() -> bifoldableRecordPair,
+  bitraverse:
+    \applicativeFDict%23:Heap ->
+      \firstFunction%19:Heap secondFunction%20:Heap value%21:Heap ->
+        let
+          Apply0Dict%25:Heap = applicativeFDict%23:Heap."Apply0"()
+          Functor0Dict%26:Heap = Apply0Dict%25:Heap."Functor0"()
+        in case value%21:Heap of
+          RecordPair field0%22:Heap ->
+            map Functor0Dict%26:Heap (\field0Result%24:Heap -> RecordPair field0Result%24:Heap)
+              (apply Apply0Dict%25:Heap
+                (map Functor0Dict%26:Heap
+                  (\recordField0%27:Uniform recordField1%28:Uniform ->
+                    field0%22:Heap {
+                      alpha = recordField0%27:Uniform,
+                      zeta = recordField1%28:Uniform
+                    })
+                  (firstFunction%19:Heap field0%22:Heap.alpha))
+                (secondFunction%20:Heap field0%22:Heap.zeta)),
+  bisequence:
+    \applicativeFDict%30:Heap ->
+      \value%29:Heap ->
+        bitraverse bitraversableRecordPair applicativeFDict%30:Heap
+          (\effect0%31:Uniform -> effect0%31:Uniform)
+          (\effect1%32:Uniform -> effect1%32:Uniform)
+          value%29:Heap
+}

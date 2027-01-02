@@ -1,0 +1,10 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+@export constructor Proxy/0
+
+@export use = \$function%0:Heap@(_) $proxy%1:Heap@(_) -> Proxy
+
+@export open = \$record%2:Heap@(_) -> 0
+
+@export test = \s%3:Heap -> use open s%3:Heap

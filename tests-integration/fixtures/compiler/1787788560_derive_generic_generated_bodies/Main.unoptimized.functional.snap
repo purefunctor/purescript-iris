@@ -1,0 +1,94 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+@export instance genericVoidNoConstructors = {
+  to:
+    \value%0:Uniform ->
+      case value%0:Uniform of
+        _ ->
+          to genericVoidNoConstructors value%0:Uniform,
+  from:
+    \value%1:Heap ->
+      case value%1:Heap of
+        _ ->
+          from genericVoidNoConstructors value%1:Heap
+}
+
+@export constructor Unit/0
+
+@export instance genericUnitConstructorNoArguments = {
+  to:
+    \representation%2:Heap ->
+      case representation%2:Heap of
+        NoArguments ->
+          Unit,
+  from:
+    \value%3:Heap ->
+      case value%3:Heap of
+        Unit ->
+          NoArguments
+}
+
+@export constructor Identity/1
+
+@export instance genericIdentityConstructorArgument = {
+  to:
+    \representation%4:Uniform ->
+      case representation%4:Uniform of
+        field0%5:Uniform ->
+          Identity field0%5:Uniform,
+  from:
+    \value%6:Heap ->
+      case value%6:Heap of
+        Identity field0%7:Uniform ->
+          field0%7:Uniform
+}
+
+@export constructor Pair/2
+
+@export instance genericPairConstructorProductArgumentArgument = {
+  to:
+    \representation%8:Heap ->
+      case representation%8:Heap of
+        Product field0%9:Uniform field1%10:Uniform ->
+          Pair field0%9:Uniform field1%10:Uniform,
+  from:
+    \value%11:Heap ->
+      case value%11:Heap of
+        Pair field0%12:Uniform field1%13:Uniform ->
+          Product field0%12:Uniform field1%13:Uniform
+}
+
+@export constructor Left/1
+
+@export constructor Right/1
+
+@export instance genericEitherSumConstructorArgumentConstructorArgument = {
+  to:
+    \representation%14:Heap ->
+      case representation%14:Heap of
+        Inl field0%15:Uniform ->
+          Left field0%15:Uniform
+        Inr field0%16:Uniform ->
+          Right field0%16:Uniform,
+  from:
+    \value%17:Heap ->
+      case value%17:Heap of
+        Left field0%18:Uniform ->
+          Inl field0%18:Uniform
+        Right field0%19:Uniform ->
+          Inr field0%19:Uniform
+}
+
+@export instance genericWrapperConstructorArgument = {
+  to:
+    \representation%20:Uniform ->
+      case representation%20:Uniform of
+        field0%21:Uniform ->
+          field0%21:Uniform,
+  from:
+    \value%22:Uniform ->
+      case value%22:Uniform of
+        field0%23:Uniform ->
+          field0%23:Uniform
+}

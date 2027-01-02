@@ -1,0 +1,461 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+@export constructor Proxy/0
+
+@export built = \dictionary%0:Heap -> dictionary%0:Heap.built
+
+@export instance buildZero = { built: 0 }
+
+@export instance buildNext = \addPreviousCurrentDict%1:Heap buildPreviousDict%2:Heap ->
+  { built: crash 0 }
+
+@export foreign crash
+
+@export buildValue = \buildNumberDict%3:Heap -> \$proxy%4:Heap@(_) -> built buildNumberDict%3:Heap
+
+@export evaluateIf = \condition%5:Unboxed(Boolean) ->
+  if condition%5:Unboxed(Boolean)
+    then buildValue
+      (let
+        buildNextDict%6:Heap = buildNext
+          <trivial evidence>
+          (buildNext
+            <trivial evidence>
+            (buildNext
+              <trivial evidence>
+              (buildNext
+                <trivial evidence>
+                (buildNext
+                  <trivial evidence>
+                  (buildNext
+                    <trivial evidence>
+                    (buildNext
+                      <trivial evidence>
+                      (buildNext
+                        <trivial evidence>
+                        (buildNext
+                          <trivial evidence>
+                          (buildNext
+                            <trivial evidence>
+                            (buildNext
+                              <trivial evidence>
+                              (buildNext
+                                <trivial evidence>
+                                (buildNext
+                                  <trivial evidence>
+                                  (buildNext
+                                    <trivial evidence>
+                                    (buildNext
+                                      <trivial evidence>
+                                      (buildNext
+                                        <trivial evidence>
+                                        (buildNext
+                                          <trivial evidence>
+                                          (buildNext
+                                            <trivial evidence>
+                                            (buildNext
+                                              <trivial evidence>
+                                              (buildNext
+                                                <trivial evidence>
+                                                (buildNext
+                                                  <trivial evidence>
+                                                  (buildNext
+                                                    <trivial evidence>
+                                                    (buildNext
+                                                      <trivial evidence>
+                                                      (buildNext
+                                                        <trivial evidence>
+                                                        (buildNext
+                                                          <trivial evidence>
+                                                          (buildNext
+                                                            <trivial evidence>
+                                                            (buildNext
+                                                              <trivial evidence>
+                                                              (buildNext
+                                                                <trivial evidence>
+                                                                (buildNext
+                                                                  <trivial evidence>
+                                                                  (buildNext
+                                                                    <trivial evidence>
+                                                                    (buildNext
+                                                                      <trivial evidence>
+                                                                      buildZero))))))))))))))))))))))))))))))
+        buildNextDict%7:Heap = buildNext
+          <trivial evidence>
+          (buildNext
+            <trivial evidence>
+            (buildNext
+              <trivial evidence>
+              (buildNext
+                <trivial evidence>
+                (buildNext
+                  <trivial evidence>
+                  (buildNext
+                    <trivial evidence>
+                    (buildNext
+                      <trivial evidence>
+                      (buildNext
+                        <trivial evidence>
+                        (buildNext
+                          <trivial evidence>
+                          (buildNext
+                            <trivial evidence>
+                            (buildNext
+                              <trivial evidence>
+                              (buildNext
+                                <trivial evidence>
+                                (buildNext
+                                  <trivial evidence>
+                                  (buildNext
+                                    <trivial evidence>
+                                    (buildNext
+                                      <trivial evidence>
+                                      (buildNext
+                                        <trivial evidence>
+                                        (buildNext
+                                          <trivial evidence>
+                                          (buildNext
+                                            <trivial evidence>
+                                            (buildNext
+                                              <trivial evidence>
+                                              (buildNext
+                                                <trivial evidence>
+                                                (buildNext
+                                                  <trivial evidence>
+                                                  (buildNext
+                                                    <trivial evidence>
+                                                    (buildNext
+                                                      <trivial evidence>
+                                                      (buildNext
+                                                        <trivial evidence>
+                                                        (buildNext
+                                                          <trivial evidence>
+                                                          (buildNext
+                                                            <trivial evidence>
+                                                            (buildNext
+                                                              <trivial evidence>
+                                                              (buildNext
+                                                                <trivial evidence>
+                                                                (buildNext
+                                                                  <trivial evidence>
+                                                                  (buildNext
+                                                                    <trivial evidence>
+                                                                    (buildNext
+                                                                      <trivial evidence>
+                                                                      (buildNext
+                                                                        <trivial evidence>
+                                                                        buildNextDict%6:Heap)))))))))))))))))))))))))))))))
+      in buildNext
+        <trivial evidence>
+        (buildNext
+          <trivial evidence>
+          (buildNext
+            <trivial evidence>
+            (buildNext
+              <trivial evidence>
+              (buildNext
+                <trivial evidence>
+                (buildNext
+                  <trivial evidence>
+                  (buildNext <trivial evidence> buildNextDict%7:Heap)))))))
+      Proxy
+    else 0
+
+@export evaluateCase = \condition%8:Unboxed(Boolean) ->
+  case condition%8:Unboxed(Boolean) of
+    true ->
+      buildValue
+        (let
+          buildNextDict%9:Heap = buildNext
+            <trivial evidence>
+            (buildNext
+              <trivial evidence>
+              (buildNext
+                <trivial evidence>
+                (buildNext
+                  <trivial evidence>
+                  (buildNext
+                    <trivial evidence>
+                    (buildNext
+                      <trivial evidence>
+                      (buildNext
+                        <trivial evidence>
+                        (buildNext
+                          <trivial evidence>
+                          (buildNext
+                            <trivial evidence>
+                            (buildNext
+                              <trivial evidence>
+                              (buildNext
+                                <trivial evidence>
+                                (buildNext
+                                  <trivial evidence>
+                                  (buildNext
+                                    <trivial evidence>
+                                    (buildNext
+                                      <trivial evidence>
+                                      (buildNext
+                                        <trivial evidence>
+                                        (buildNext
+                                          <trivial evidence>
+                                          (buildNext
+                                            <trivial evidence>
+                                            (buildNext
+                                              <trivial evidence>
+                                              (buildNext
+                                                <trivial evidence>
+                                                (buildNext
+                                                  <trivial evidence>
+                                                  (buildNext
+                                                    <trivial evidence>
+                                                    (buildNext
+                                                      <trivial evidence>
+                                                      (buildNext
+                                                        <trivial evidence>
+                                                        (buildNext
+                                                          <trivial evidence>
+                                                          (buildNext
+                                                            <trivial evidence>
+                                                            (buildNext
+                                                              <trivial evidence>
+                                                              (buildNext
+                                                                <trivial evidence>
+                                                                (buildNext
+                                                                  <trivial evidence>
+                                                                  (buildNext
+                                                                    <trivial evidence>
+                                                                    (buildNext
+                                                                      <trivial evidence>
+                                                                      (buildNext
+                                                                        <trivial evidence>
+                                                                        buildZero))))))))))))))))))))))))))))))
+          buildNextDict%10:Heap = buildNext
+            <trivial evidence>
+            (buildNext
+              <trivial evidence>
+              (buildNext
+                <trivial evidence>
+                (buildNext
+                  <trivial evidence>
+                  (buildNext
+                    <trivial evidence>
+                    (buildNext
+                      <trivial evidence>
+                      (buildNext
+                        <trivial evidence>
+                        (buildNext
+                          <trivial evidence>
+                          (buildNext
+                            <trivial evidence>
+                            (buildNext
+                              <trivial evidence>
+                              (buildNext
+                                <trivial evidence>
+                                (buildNext
+                                  <trivial evidence>
+                                  (buildNext
+                                    <trivial evidence>
+                                    (buildNext
+                                      <trivial evidence>
+                                      (buildNext
+                                        <trivial evidence>
+                                        (buildNext
+                                          <trivial evidence>
+                                          (buildNext
+                                            <trivial evidence>
+                                            (buildNext
+                                              <trivial evidence>
+                                              (buildNext
+                                                <trivial evidence>
+                                                (buildNext
+                                                  <trivial evidence>
+                                                  (buildNext
+                                                    <trivial evidence>
+                                                    (buildNext
+                                                      <trivial evidence>
+                                                      (buildNext
+                                                        <trivial evidence>
+                                                        (buildNext
+                                                          <trivial evidence>
+                                                          (buildNext
+                                                            <trivial evidence>
+                                                            (buildNext
+                                                              <trivial evidence>
+                                                              (buildNext
+                                                                <trivial evidence>
+                                                                (buildNext
+                                                                  <trivial evidence>
+                                                                  (buildNext
+                                                                    <trivial evidence>
+                                                                    (buildNext
+                                                                      <trivial evidence>
+                                                                      (buildNext
+                                                                        <trivial evidence>
+                                                                        (buildNext
+                                                                          <trivial evidence>
+                                                                          buildNextDict%9:Heap)))))))))))))))))))))))))))))))
+        in buildNext
+          <trivial evidence>
+          (buildNext
+            <trivial evidence>
+            (buildNext
+              <trivial evidence>
+              (buildNext
+                <trivial evidence>
+                (buildNext
+                  <trivial evidence>
+                  (buildNext
+                    <trivial evidence>
+                    (buildNext <trivial evidence> buildNextDict%10:Heap)))))))
+        Proxy
+    false ->
+      0
+
+@export evaluateGuard = \condition%11:Unboxed(Boolean) ->
+  | condition%11:Unboxed(Boolean) ->
+    buildValue
+      (let
+        buildNextDict%12:Heap = buildNext
+          <trivial evidence>
+          (buildNext
+            <trivial evidence>
+            (buildNext
+              <trivial evidence>
+              (buildNext
+                <trivial evidence>
+                (buildNext
+                  <trivial evidence>
+                  (buildNext
+                    <trivial evidence>
+                    (buildNext
+                      <trivial evidence>
+                      (buildNext
+                        <trivial evidence>
+                        (buildNext
+                          <trivial evidence>
+                          (buildNext
+                            <trivial evidence>
+                            (buildNext
+                              <trivial evidence>
+                              (buildNext
+                                <trivial evidence>
+                                (buildNext
+                                  <trivial evidence>
+                                  (buildNext
+                                    <trivial evidence>
+                                    (buildNext
+                                      <trivial evidence>
+                                      (buildNext
+                                        <trivial evidence>
+                                        (buildNext
+                                          <trivial evidence>
+                                          (buildNext
+                                            <trivial evidence>
+                                            (buildNext
+                                              <trivial evidence>
+                                              (buildNext
+                                                <trivial evidence>
+                                                (buildNext
+                                                  <trivial evidence>
+                                                  (buildNext
+                                                    <trivial evidence>
+                                                    (buildNext
+                                                      <trivial evidence>
+                                                      (buildNext
+                                                        <trivial evidence>
+                                                        (buildNext
+                                                          <trivial evidence>
+                                                          (buildNext
+                                                            <trivial evidence>
+                                                            (buildNext
+                                                              <trivial evidence>
+                                                              (buildNext
+                                                                <trivial evidence>
+                                                                (buildNext
+                                                                  <trivial evidence>
+                                                                  (buildNext
+                                                                    <trivial evidence>
+                                                                    (buildNext
+                                                                      <trivial evidence>
+                                                                      buildZero))))))))))))))))))))))))))))))
+        buildNextDict%13:Heap = buildNext
+          <trivial evidence>
+          (buildNext
+            <trivial evidence>
+            (buildNext
+              <trivial evidence>
+              (buildNext
+                <trivial evidence>
+                (buildNext
+                  <trivial evidence>
+                  (buildNext
+                    <trivial evidence>
+                    (buildNext
+                      <trivial evidence>
+                      (buildNext
+                        <trivial evidence>
+                        (buildNext
+                          <trivial evidence>
+                          (buildNext
+                            <trivial evidence>
+                            (buildNext
+                              <trivial evidence>
+                              (buildNext
+                                <trivial evidence>
+                                (buildNext
+                                  <trivial evidence>
+                                  (buildNext
+                                    <trivial evidence>
+                                    (buildNext
+                                      <trivial evidence>
+                                      (buildNext
+                                        <trivial evidence>
+                                        (buildNext
+                                          <trivial evidence>
+                                          (buildNext
+                                            <trivial evidence>
+                                            (buildNext
+                                              <trivial evidence>
+                                              (buildNext
+                                                <trivial evidence>
+                                                (buildNext
+                                                  <trivial evidence>
+                                                  (buildNext
+                                                    <trivial evidence>
+                                                    (buildNext
+                                                      <trivial evidence>
+                                                      (buildNext
+                                                        <trivial evidence>
+                                                        (buildNext
+                                                          <trivial evidence>
+                                                          (buildNext
+                                                            <trivial evidence>
+                                                            (buildNext
+                                                              <trivial evidence>
+                                                              (buildNext
+                                                                <trivial evidence>
+                                                                (buildNext
+                                                                  <trivial evidence>
+                                                                  (buildNext
+                                                                    <trivial evidence>
+                                                                    (buildNext
+                                                                      <trivial evidence>
+                                                                      (buildNext
+                                                                        <trivial evidence>
+                                                                        buildNextDict%12:Heap)))))))))))))))))))))))))))))))
+      in buildNext
+        <trivial evidence>
+        (buildNext
+          <trivial evidence>
+          (buildNext
+            <trivial evidence>
+            (buildNext
+              <trivial evidence>
+              (buildNext
+                <trivial evidence>
+                (buildNext
+                  <trivial evidence>
+                  (buildNext <trivial evidence> buildNextDict%13:Heap)))))))
+      Proxy
+  | true -> 0

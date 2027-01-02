@@ -1,0 +1,8 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+@export empty = \dictionary%0:Heap -> dictionary%0:Heap.empty
+
+@export instance emptyArray = { empty: [] }
+
+@export instance emptyWrapper = emptyArray

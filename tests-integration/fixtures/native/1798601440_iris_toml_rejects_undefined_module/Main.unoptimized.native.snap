@@ -1,0 +1,5 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+-- error
+iris.toml: package `1798601440_iris_toml_rejects_undefined_module` configures foreign code for `Data.Show`, which it does not define; only the package that defines a module can provide its foreign code

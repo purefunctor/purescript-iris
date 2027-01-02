@@ -1,0 +1,38 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+@export read = \hasBundleTagABundleDict%0:Heap ->
+  \env%1:Heap ->
+    {
+      tag: hasBundleTagABundleDict%0:Heap.service1.getService env%1:Heap,
+      clock: hasBundleTagABundleDict%0:Heap.service2.getService env%1:Heap
+    }
+
+@export reordered = \hasBundleClockTagIntDict%2:Heap ->
+  \env%4:Heap ->
+    let
+      service1Dict%3:Heap = hasBundleClockTagIntDict%2:Heap.service1
+    in read
+      {
+        service0: service1Dict%3:Heap,
+        service1: service1Dict%3:Heap,
+        service2: hasBundleClockTagIntDict%2:Heap.service0
+      }
+      env%4:Heap
+
+@export result = reordered
+  {
+    service0: { getService: \environment%5:Heap -> environment%5:Heap."Main.Clock" },
+    service1: { getService: \environment%6:Heap -> environment%6:Heap."Main.Tag" }
+  }
+  (join
+    (join1
+      <trivial evidence>
+      (symbol "Main.Tag")
+      <trivial evidence>
+      <trivial evidence>
+      (symbol "Main.Clock")
+      <trivial evidence>
+      <trivial evidence>)
+    7
+    31)

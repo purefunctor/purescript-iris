@@ -1,0 +1,435 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+initialize Data.Number.nan, Data.Number.infinity, Random.LCG.seedMax
+
+function iris.entry() -> Uniform entry
+  b0():
+    tail call Main.main()
+
+function Main.main() -> Uniform
+  b0():
+    v0: Number = 0.0
+    v1: Uniform = convert v0
+    v2: Number = -0.0
+    v3: Uniform = convert v2
+    v4: Number = 1.0
+    v5: Uniform = convert v4
+    v6: Number = -1.0
+    v7: Uniform = convert v6
+    v8: Number = 0.1
+    v9: Uniform = convert v8
+    v10: Number = 16777217.0
+    v11: Uniform = convert v10
+    v12: Number = 16777219.0
+    v13: Uniform = convert v12
+    v14: Heap = array [v1, v3, v5, v7, v9, v11, v13]
+    v15: Int = array.length v14
+    v16: Int = 0
+    v17: Uniform = unit
+    v18: Uniform = ref.new v17
+    v19: Heap = convert v18
+    v20: Int = 1
+    v21: Int = integer.subtract v15, v20
+    jump b1(v16)
+  b1(v22: Int):
+    v23: Boolean = integer.less_than v22, v15
+    branch v23 b2 b3
+  b2():
+    v24: Int = integer.subtract v21, v22
+    v25: Uniform = index v14[v24]
+    v26: Number = convert v25
+    v27: Uniform = call Main.lambda(v26) unwind [v14, v19]
+    v28: Uniform = ref.read v19
+    v29: Heap = construct 0 [v27, v28]
+    v30: Uniform = convert v29
+    write v19 := v30
+    v31: Int = 1
+    v32: Int = integer.add v22, v31
+    jump b1(v32)
+  b3():
+    drop v14
+    v33: Int = 0
+    jump b4(v33)
+  b4(v34: Int):
+    v35: Boolean = integer.less_than v34, v15
+    branch v35 b5 b6
+  b5():
+    v36: Uniform = ref.read v19
+    v37: Heap = convert v36
+    v38: Uniform = field v37.0
+    v39: Uniform = field v37.1
+    unpack v37/2 keep [0, 1]
+    write v19 := v39
+    v40: Heap = convert v38
+    v41: Uniform = apply v40() unwind [v19]
+    drop v41
+    v42: Int = 1
+    v43: Int = integer.add v34, v42
+    jump b4(v43)
+  b6():
+    drop v19
+    v44: Number = 1e-45
+    v45: Uniform = convert v44
+    v46: Number = 1e-46
+    v47: Uniform = convert v46
+    v48: Number = 3.4028235e38
+    v49: Uniform = convert v48
+    v50: Number = 3.4028236e38
+    v51: Uniform = convert v50
+    v52: Number = -1e300
+    v53: Uniform = convert v52
+    v54: Uniform = global Data.Number.infinity
+    v55: Uniform = global Data.Number.nan
+    v56: Heap = array [v45, v47, v49, v51, v53, v54, v55]
+    v57: Int = array.length v56
+    v58: Int = 0
+    v59: Uniform = unit
+    v60: Uniform = ref.new v59
+    v61: Heap = convert v60
+    v62: Int = 1
+    v63: Int = integer.subtract v57, v62
+    jump b7(v58)
+  b7(v64: Int):
+    v65: Boolean = integer.less_than v64, v57
+    branch v65 b8 b9
+  b8():
+    v66: Int = integer.subtract v63, v64
+    v67: Uniform = index v56[v66]
+    v68: Number = convert v67
+    v69: Uniform = call Main.lambda$2(v68) unwind [v56, v61]
+    v70: Uniform = ref.read v61
+    v71: Heap = construct 0 [v69, v70]
+    v72: Uniform = convert v71
+    write v61 := v72
+    v73: Int = 1
+    v74: Int = integer.add v64, v73
+    jump b7(v74)
+  b9():
+    drop v56
+    v75: Int = 0
+    jump b10(v75)
+  b10(v76: Int):
+    v77: Boolean = integer.less_than v76, v57
+    branch v77 b11 b12
+  b11():
+    v78: Uniform = ref.read v61
+    v79: Heap = convert v78
+    v80: Uniform = field v79.0
+    v81: Uniform = field v79.1
+    unpack v79/2 keep [0, 1]
+    write v61 := v81
+    v82: Heap = convert v80
+    v83: Uniform = apply v82() unwind [v61]
+    drop v83
+    v84: Int = 1
+    v85: Int = integer.add v76, v84
+    jump b10(v85)
+  b12():
+    drop v61
+    v86: Uniform = unit
+    return v86
+
+function Main.lambda(v0: Number) -> Uniform
+  b0():
+    v1: Uniform = call Main.perturbed(v0)
+    tail call Effect.Console.logShow(v1)
+
+function Data.Number.infinity$init() -> Uniform initializer
+  b0():
+    v0: Number = foreign Data_Number__infinity()
+    v1: Uniform = convert v0
+    return v1
+
+function Data.Number.nan$init() -> Uniform initializer
+  b0():
+    v0: Number = foreign Data_Number__nan()
+    v1: Uniform = convert v0
+    return v1
+
+function Main.lambda$2(v0: Number) -> Uniform
+  b0():
+    v1: Uniform = call Main.perturbed(v0)
+    tail call Effect.Console.logShow(v1)
+
+function Main.perturbed(v0: Number) -> Uniform
+  b0():
+    v1: Int = 1
+    v9: Int = call Random.LCG.mkSeed(v1)
+    v2: Uniform = convert v9
+    v3: Int = 10
+    v4: Uniform = convert v3
+    v5: Heap = record { newSeed: v2, size: v4 }
+    v6: Uniform = convert v0
+    v7: Heap = closure Test.QuickCheck.Gen.lambda$closure/1 [v6]
+    v8: Heap = constant 0
+    tail call Control.Monad.State.evalState(v7, v8, v5)
+
+function Effect.Console.logShow(v0: Uniform) -> Uniform
+  b0():
+    v1: Int = convert v0
+    drop v0
+    v2: Heap = foreign Data_Show__showIntImpl(v1)
+    v3: Uniform = convert v2
+    v4: Heap = closure Effect.Console.log$closure/0 [v3]
+    v5: Uniform = convert v4
+    return v5
+
+function Effect.Console.log$closure(v0: Heap) -> Uniform closure/0
+  b0():
+    v1: Uniform = capture v0.0
+    v2: Heap = convert v1
+    v3: Uniform = foreign Effect_Console__log(v2) unwind [v0]
+    drop v0
+    return v3
+
+function Random.LCG.mkSeed(v0: Int) -> Int
+  b0():
+    v1: Int = 1
+    v2: Uniform = global Random.LCG.seedMax
+    tail call Random.LCG.ensureBetween(v1, v2, v0)
+
+function Test.QuickCheck.Gen.lambda$closure(v0: Heap, v1: Uniform) -> Uniform closure/1
+  b0():
+    v2: Uniform = capture v0.0
+    v3: Number = convert v2
+    v4: Heap = convert v1
+    v5: Int = foreign Test_QuickCheck_Gen__float32ToInt32(v3) unwind [v0, v4]
+    v6: Uniform = v4.newSeed
+    v7: Int = convert v6
+    v8: Uniform = call Random.LCG.lcgPerturb(v5, v7) unwind [v0, v4]
+    v9: Heap = update v4 { newSeed = v8 }
+    v10: Uniform = convert v9
+    drop v0
+    return v10
+
+function Main.lambda$closure(v0: Heap, v1: Uniform) -> Uniform closure/1
+  b0():
+    v2: Heap = convert v1
+    v3: Uniform = v2.newSeed
+    dup v3
+    drop v2
+    v4: Heap = closure Control.Monad.State.Trans.lambda$closure$2/1 [v3]
+    v5: Uniform = convert v4
+    drop v0
+    return v5
+
+function Control.Monad.State.evalState(v0: Heap, v1: &Heap, v2: Heap) -> Uniform
+  b0():
+    v3: Uniform = call Control.Monad.State.Trans.lambda(v2, v0, v1) unwind [v2]
+    drop v2
+    v4: Heap = convert v3
+    v5: Int = tag v4
+    v6: Int = 0
+    v7: Boolean = integer.equal v5, v6
+    branch v7 b2 b1
+  b1():
+    drop v4
+    fail "pattern match failure"
+  b2():
+    v8: Uniform = field v4.0
+    unpack v4/2 keep [0]
+    return v8
+
+function Control.Monad.State.Trans.lambda(v0: &Heap, v1: Heap, v2: &Heap) -> Uniform
+  b0():
+    v3: Uniform = call Control.Monad.State.Trans.lambda$2(v0, v1)
+    tail call Data.Identity.lambda(v3, v2)
+
+function Control.Monad.State.Trans.lambda$2(v0: &Heap, v1: Heap) -> Uniform
+  b0():
+    v2: Uniform = call Control.Monad.State.Trans.lambda$4(v0, v1)
+    tail call Data.Identity.lambda$2(v2)
+
+function Data.Identity.lambda(v0: Uniform, v1: &Heap) -> Uniform
+  b0():
+    tail call Control.Monad.State.Trans.lambda$3(v0, v1)
+
+function Control.Monad.State.Trans.lambda$3(v0: Uniform, v1: &Heap) -> Uniform
+  b0():
+    v2: Heap = convert v0
+    v3: Heap = convert v0
+    v4: Int = tag v3
+    v5: Int = 0
+    v6: Boolean = integer.equal v4, v5
+    branch v6 b2 b1
+  b1():
+    drop v3
+    fail "pattern match failure"
+  b2():
+    v7: Uniform = field v3.0
+    v8: Uniform = field v3.1
+    unpack v3/2 keep [0, 1]
+    v9: Uniform = call Test.QuickCheck.Gen.lambda(v7, v1) unwind [v7, v8]
+    drop v7
+    v10: Heap = convert v9
+    tail apply v10(v8)
+
+function Test.QuickCheck.Gen.lambda(v0: &Uniform, v1: &Heap) -> Uniform
+  b0():
+    v2: Uniform = convert v1
+    dup v2
+    v3: Heap = closure Control.Monad.State.Trans.lambda$closure/1 [v2]
+    v4: Uniform = convert v3
+    return v4
+
+function Control.Monad.State.Trans.lambda$closure(v0: Heap, v1: Uniform) -> Uniform closure/1
+  b0():
+    v2: Uniform = capture v0.0
+    v3: Heap = convert v2
+    v4: Heap = convert v1
+    dup v3
+    v5: Uniform = call Test.QuickCheck.Gen.lambda$2(v4, v3) unwind [v0, v4]
+    drop v4
+    drop v0
+    return v5
+
+function Test.QuickCheck.Gen.lambda$2(v0: &Heap, v1: Heap) -> Uniform
+  b0():
+    v2: Uniform = convert v0
+    dup v2
+    v3: Uniform = apply v1(v2)
+    tail call Control.Monad.State.lambda(v0, v3)
+
+function Control.Monad.State.lambda(v0: &Heap, v1: Uniform) -> Uniform
+  b0():
+    v2: Heap = convert v1
+    v3: Uniform = convert v0
+    dup v3
+    v4: Uniform = apply v2(v3)
+    return v4
+
+function Control.Monad.State.Trans.lambda$4(v0: &Heap, v1: Heap) -> Uniform
+  b0():
+    v2: Uniform = call Control.Monad.State.Class.lambda(v0, v1)
+    return v2
+
+function Data.Identity.lambda$2(v0: Uniform) -> Uniform
+  b0():
+    tail call Control.Monad.State.Trans.lambda$5(v0)
+
+function Control.Monad.State.Trans.lambda$5(v0: Uniform) -> Uniform
+  b0():
+    v1: Heap = convert v0
+    v2: Heap = convert v0
+    v3: Int = tag v2
+    v4: Int = 0
+    v5: Boolean = integer.equal v3, v4
+    branch v5 b2 b1
+  b1():
+    drop v2
+    fail "pattern match failure"
+  b2():
+    v6: Uniform = field v2.0
+    v7: Uniform = field v2.1
+    unpack v2/2 keep [0, 1] reuse v11
+    v8: Uniform = call Data.Function.const(v6) unwind [v6, v7, token v11]
+    drop v6
+    v9: Heap = construct 0 [v8, v7] reusing v11
+    v10: Uniform = convert v9
+    return v10
+
+function Data.Function.const(v0: &Uniform) -> Uniform
+  b0():
+    v1: Uniform = unit
+    return v1
+
+function Control.Monad.State.Class.lambda(v0: &Heap, v1: Heap) -> Uniform
+  b0():
+    v2: Uniform = convert v0
+    dup v2
+    v3: Uniform = apply v1(v2)
+    dup v3
+    v4: Heap = construct 0 [v3, v3]
+    v5: Uniform = convert v4
+    return v5
+
+function Control.Monad.State.Trans.lambda$closure$2(v0: Heap, v1: Uniform) -> Uniform closure/1
+  b0():
+    v2: Uniform = capture v0.0
+    dup v2
+    v3: Heap = construct 0 [v2, v1]
+    v4: Uniform = convert v3
+    drop v0
+    return v4
+
+function Random.LCG.lcgPerturb(v0: Int, v1: Int) -> Uniform
+  b0():
+    v2: Int = 48271
+    v3: Number = foreign Data_Int__toNumber(v2)
+    v4: Number = foreign Data_Int__toNumber(v1)
+    v5: Number = number.multiply v3, v4
+    v6: Number = foreign Data_Int__toNumber(v0)
+    v7: Number = number.add v5, v6
+    v8: Int = 2147483647
+    v9: Number = foreign Data_Int__toNumber(v8)
+    v10: Number = foreign Data_Number__remainder(v7, v9)
+    v11: Heap = constant 1
+    v12: Uniform = convert v11
+    v13: Heap = constant 2
+    v14: Uniform = convert v13
+    v15: Heap = foreign Data_Int__fromNumberImpl(v12, v14, v10)
+    v16: Uniform = call Data.Maybe.fromJust(v15) unwind [v15]
+    drop v15
+    return v16
+
+function Data.Maybe.Just$closure(v0: Heap, v1: Uniform) -> Uniform closure/1
+  b0():
+    v2: Heap = construct 1 [v1]
+    v3: Uniform = convert v2
+    drop v0
+    return v3
+
+function Data.Maybe.fromJust(v0: &Heap) -> Uniform
+  b0():
+    v1: Int = tag v0
+    v2: Int = 1
+    v3: Boolean = integer.equal v1, v2
+    branch v3 b2 b1
+  b1():
+    fail "pattern match failure"
+  b2():
+    v4: Uniform = field v0.0
+    dup v4
+    return v4
+
+function Random.LCG.seedMax$init() -> Uniform initializer
+  b0():
+    v0: Int = 2147483647
+    v1: Int = 1
+    v2: Int = integer.subtract v0, v1
+    v3: Uniform = convert v2
+    return v3
+
+function Random.LCG.ensureBetween(v0: Int, v1: &Uniform, v2: Int) -> Int
+  b0():
+    v3: Int = convert v1
+    v4: Int = integer.subtract v3, v0
+    v5: Int = integer.modulo v2, v4
+    v6: Boolean = integer.less_than v5, v0
+    branch v6 b1 b2
+  b1():
+    v7: Int = integer.add v5, v3
+    return v7
+  b2():
+    return v5
+
+
+-- stdout
+48271
+-2147435377
+1065401487
+-1082082161
+1036880220
+1266728079
+1266728081
+48272
+48271
+2139143310
+2139143311
+-8340337
+2139143311
+2143337615
+
+-- statistics
+allocations=158 reuses=14 peak_bytes=752 immortal_bytes=0 live_bytes=0 live_objects=0

@@ -1,0 +1,67 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+@export constructor Sentence/1
+
+@export constructor Paragraph/1
+
+@export fromContent = \dictionary%0:Heap -> dictionary%0:Heap.fromContent
+
+@export fromContentPartialLambda = \dictionary%1:Heap -> dictionary%1:Heap.fromContentPartialLambda
+
+@export fromContentLambdaPartial = \dictionary%2:Heap -> dictionary%2:Heap.fromContentLambdaPartial
+
+@export instance contentOverloadString = {
+  fromContent:
+    let
+      composeInner%7:Heap = \section54%3:Heap ->
+        \partialDict%4:Heap ->
+          (\partialDict%5:Heap ->
+            case section54%3:Heap of
+              Sentence content%6:Heap ->
+                content%6:Heap)
+            partialDict%4:Heap
+    in \composeArgument%8:Uniform -> unsafePartial (composeInner%7:Heap composeArgument%8:Uniform),
+  fromContentPartialLambda:
+    (\partialDict%9:Heap ->
+      \content%10:Heap ->
+        case content%10:Heap of
+          Sentence value%11:Heap ->
+            value%11:Heap)
+      <trivial evidence>,
+  fromContentLambdaPartial:
+    \content%12:Heap ->
+      (\partialDict%13:Heap ->
+        case content%12:Heap of
+          Sentence value%14:Heap ->
+            value%14:Heap)
+        <trivial evidence>
+}
+
+@export instance contentOverloadArrayString = {
+  fromContent:
+    let
+      composeInner%19:Heap = \section120%15:Heap ->
+        \partialDict%16:Heap ->
+          (\partialDict%17:Heap ->
+            case section120%15:Heap of
+              Paragraph content%18:Heap ->
+                content%18:Heap)
+            partialDict%16:Heap
+    in \composeArgument%20:Uniform ->
+      unsafePartial (composeInner%19:Heap composeArgument%20:Uniform),
+  fromContentPartialLambda:
+    (\partialDict%21:Heap ->
+      \content%22:Heap ->
+        case content%22:Heap of
+          Paragraph value%23:Heap ->
+            value%23:Heap)
+      <trivial evidence>,
+  fromContentLambdaPartial:
+    \content%24:Heap ->
+      (\partialDict%25:Heap ->
+        case content%24:Heap of
+          Paragraph value%26:Heap ->
+            value%26:Heap)
+        <trivial evidence>
+}

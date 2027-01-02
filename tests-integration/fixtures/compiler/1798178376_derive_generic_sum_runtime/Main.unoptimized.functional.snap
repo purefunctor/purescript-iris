@@ -1,0 +1,68 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+@export constructor Empty/0
+
+@export constructor Point/1
+
+@export constructor Line/2
+
+@export constructor Named/1
+
+@export constructor Full/0
+
+@export instance genericShapeSumConstructorNoArgumentsSumConstructorArgumentSumConstructorProductArgumentArgumentSumConstructorArgumentRecordRowConstructorNoArguments = {
+  to:
+    \representation%0:Heap ->
+      case representation%0:Heap of
+        Inl NoArguments ->
+          Empty
+        Inr (Inl field0%1:Uniform) ->
+          Point field0%1:Uniform
+        Inr (Inr (Inl (Product field0%2:Uniform field1%3:Uniform))) ->
+          Line field0%2:Uniform field1%3:Uniform
+        Inr (Inr (Inr (Inl field0%4:Heap))) ->
+          Named field0%4:Heap
+        Inr (Inr (Inr (Inr NoArguments))) ->
+          Full,
+  from:
+    \value%5:Heap ->
+      case value%5:Heap of
+        Empty ->
+          Inl NoArguments
+        Point field0%6:Uniform ->
+          Inr (Inl field0%6:Uniform)
+        Line field0%7:Uniform field1%8:Uniform ->
+          Inr (Inr (Inl (Product field0%7:Uniform field1%8:Uniform)))
+        Named field0%9:Heap ->
+          Inr (Inr (Inr (Inl field0%9:Heap)))
+        Full ->
+          Inr (Inr (Inr (Inr NoArguments)))
+}
+
+@export roundtrip = \value%10:Heap ->
+  to
+    genericShapeSumConstructorNoArgumentsSumConstructorArgumentSumConstructorProductArgumentArgumentSumConstructorArgumentRecordRowConstructorNoArguments
+    (from
+      genericShapeSumConstructorNoArgumentsSumConstructorArgumentSumConstructorProductArgumentArgumentSumConstructorArgumentRecordRowConstructorNoArguments
+      value%10:Heap)
+
+@export describe = \section67%11:Heap ->
+  case section67%11:Heap of
+    Empty ->
+      "Empty"
+    Point x%12:Unboxed(Int) ->
+      string.append "Point " (showIntDictShow x%12:Unboxed(Int))
+    Line x%13:Unboxed(Int) y%14:Unboxed(Int) ->
+      string.append "Line " (string.append (showIntDictShow
+        x%13:Unboxed(Int)) (string.append " " (showIntDictShow y%14:Unboxed(Int))))
+    Named record%15:Heap ->
+      string.append "Named " record%15:Heap.name
+    Full ->
+      "Full"
+
+@export observed = map functorArray
+  (\composeArgument%16:Uniform -> describe (roundtrip composeArgument%16:Uniform))
+  [Empty, Point 1, Line 2 3, Named { name: "line" }, Full]
+
+showIntDictShow = show showInt

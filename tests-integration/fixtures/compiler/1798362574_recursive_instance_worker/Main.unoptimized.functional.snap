@@ -1,0 +1,18 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+@export advance = \dictionary%0:Heap -> dictionary%0:Heap.advance
+
+@export instance stepInt = { advance: stepInt_advance }
+
+@export advanceInt = stepInt_advance
+
+stepInt_advance = \start%2:Unboxed(Int) ->
+  let
+    rec go%1:Heap = \$int%3:Unboxed(Int) $int%4:Unboxed(Int) ->
+      case $int%3:Unboxed(Int), $int%4:Unboxed(Int) of
+        value%5:Unboxed(Int), 0 ->
+          value%5:Unboxed(Int)
+        value%6:Unboxed(Int), n%7:Unboxed(Int) ->
+          go%1:Heap (integer.add value%6:Unboxed(Int) 3) (integer.subtract n%7:Unboxed(Int) 1)
+  in go%1:Heap start%2:Unboxed(Int)

@@ -1,0 +1,10 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+@export eq = \dictionary%0:Heap -> dictionary%0:Heap.eq
+
+@export instance eqInt = { eq: \$int%1:Unboxed(Int)@(_) $int%2:Unboxed(Int)@(_) -> true }
+
+@export instance eqArray = \eqADict%3:Heap -> { eq: \$array%4:Heap@(_) $array%5:Heap@(_) -> false }
+
+@export test = eq (eqArray (eqArray eqInt)) [[1]] [[2]]

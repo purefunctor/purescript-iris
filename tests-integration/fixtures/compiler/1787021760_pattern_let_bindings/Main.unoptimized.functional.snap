@@ -1,0 +1,22 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+@export constructor Empty/0
+
+@export constructor One/1
+
+@export unwrap = \wrapped%1:Uniform ->
+  let
+    value%0:Uniform = wrapped%1:Uniform
+  in value%0:Uniform
+
+@export select = \record%3:Heap ->
+  let
+    { first: first%4:Unboxed(Int), second: second%2:Heap } = record%3:Heap
+  in second%2:Heap
+
+@export unwrapOne = \partialDict%7:Heap ->
+  \choice%6:Heap ->
+    let
+      One value%5:Uniform = choice%6:Heap
+    in value%5:Uniform

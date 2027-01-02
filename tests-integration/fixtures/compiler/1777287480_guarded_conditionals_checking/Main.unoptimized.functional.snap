@@ -1,0 +1,16 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+@export singleton = \dictionary%0:Heap -> dictionary%0:Heap.singleton
+
+@export produce = \dictionary%1:Heap -> dictionary%1:Heap.produce
+
+@export identity = \x%2:Uniform -> x%2:Uniform
+
+@export test = \buildFDict%7:Heap ->
+  \section62%3:Unboxed(Boolean) section63%4:Unboxed(Boolean) ->
+    case section62%3:Unboxed(Boolean), section63%4:Unboxed(Boolean) of
+      from%5:Unboxed(Boolean), to%6:Unboxed(Boolean) ->
+        | from%5:Unboxed(Boolean) -> singleton buildFDict%7:Heap true
+        | to%6:Unboxed(Boolean) -> produce buildFDict%7:Heap identity true
+        | true -> produce buildFDict%7:Heap identity false

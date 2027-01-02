@@ -1,0 +1,10 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+@export constructor Tuple/2
+
+@export testBoth = Tuple
+
+@export testLeft = Tuple
+
+@export testRight = Tuple

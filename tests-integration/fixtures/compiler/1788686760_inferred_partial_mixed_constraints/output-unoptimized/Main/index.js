@@ -1,0 +1,26 @@
+import * as $runtime from "../runtime.js";
+import * as $foreign from "./foreign.js";
+export const Just = ($value0) => ({
+  tag: "Just",
+  _1: $value0
+});
+export const Nothing = "Nothing";
+export function select(dictionary) {
+  return dictionary.select;
+}
+export function mixed(partialDict) {
+  return (selectADict) => {
+    return (choice) => {
+      return (fallback) => {
+        if (choice.tag === "Just") {
+          return select(selectADict)(choice._1)(fallback);
+        } else {
+          throw $runtime.patternFailure();
+        }
+      };
+    };
+  };
+}
+export const unsafePartial = $foreign["unsafePartial"];
+export const selectInt = { select: (first) => (second) => second };
+export const discharged = unsafePartial((partialDict) => mixed(partialDict)(selectInt));

@@ -1,0 +1,18 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+@export step = \dictionary%0:Heap -> dictionary%0:Heap.step
+
+@export done = \dictionary%1:Heap -> dictionary%1:Heap.done
+
+@export walk = \dictionary%2:Heap -> dictionary%2:Heap.walk
+
+@export instance walkArg = \stepFAXA'Dict%3:Heap walkFA'XsDict%4:Heap ->
+  {
+    walk:
+      \f%5:Uniform a%6:Uniform x%7:Uniform ->
+        walk walkFA'XsDict%4:Heap f%5:Uniform
+          (step stepFAXA'Dict%3:Heap f%5:Uniform a%6:Uniform x%7:Uniform)
+  }
+
+@export instance walkBase = \doneFAXDict%8:Heap -> { walk: done doneFAXDict%8:Heap }

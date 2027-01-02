@@ -1,0 +1,21 @@
+import * as $runtime from "../runtime.js";
+import * as $foreign from "./foreign.js";
+export const Just = ($value0) => ({
+  tag: "Just",
+  _1: $value0
+});
+export const Nothing = "Nothing";
+export function inferred(partialDict) {
+  return (choice) => {
+    if (choice.tag === "Just") {
+      return choice._1;
+    } else {
+      throw $runtime.patternFailure();
+    }
+  };
+}
+export function signed(partialDict) {
+  return (choice) => inferred(partialDict)(choice);
+}
+export const unsafePartial = $foreign["unsafePartial"];
+export const discharged = unsafePartial((partialDict) => inferred(partialDict));

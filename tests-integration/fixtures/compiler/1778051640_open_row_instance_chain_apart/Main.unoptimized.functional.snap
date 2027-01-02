@@ -1,0 +1,16 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+@export constructor Proxy/0
+
+@export constructor K1/0
+
+@export constructor Unit/0
+
+@export c = \dictionary%0:Heap -> dictionary%0:Heap.c
+
+@export instance cK1Row = { c: \$proxy%1:Heap@(_) $proxy%2:Heap@(_) -> Unit }
+
+@export instance cRow = { c: \$proxy%3:Heap@(_) $proxy%4:Heap@(_) -> Unit }
+
+@export test = \key%5:Heap -> c cRow key%5:Heap Proxy

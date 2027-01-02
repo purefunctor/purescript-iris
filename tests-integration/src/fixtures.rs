@@ -10,7 +10,9 @@ use std::{env, fmt, io};
 use building::QueryEngine;
 use checking::error::ErrorCrumb;
 use files::{FileId, Files};
-use iris_diagnostics::{Severity, collect_diagnostics, format_rich_with_path};
+use iris_diagnostics::{
+    DiagnosticCollection, Severity, collect_diagnostics, format_rich_with_path,
+};
 use itertools::Itertools;
 use line_index::LineIndex;
 use process_control::{ChildExt, Control};
@@ -143,9 +145,34 @@ impl JavaScriptModules {
     }
 }
 
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Mode {
+    Optimized,
+    Unoptimized,
+}
+
+impl Mode {
+    pub fn javascript(
+        self,
+        engine: &QueryEngine,
+        id: FileId,
+    ) -> building::QueryResult<javascript::ModuleResult<Arc<javascript::Module>>> {
+        match self {
+            Mode::Optimized => engine.javascript(id),
+            Mode::Unoptimized => engine.unoptimized_javascript(id),
+        }
+    }
+}
+
+fn both_modes<T>(run: impl Fn(Mode) -> FixtureResult<T>) -> FixtureResult<(T, T)> {
+    let check = |mode| run(mode).map_err(|error| FixtureFailure(format!("{mode:?}: {error}")));
+    Ok((check(Mode::Optimized)?, check(Mode::Unoptimized)?))
+}
+
 fn javascript_modules(
     engine: &QueryEngine,
     entry: FileId,
+    mode: Mode,
 ) -> FixtureResult<Result<JavaScriptModules, (FileId, javascript::ModuleError)>> {
     let mut pending = vec![entry];
     let mut visited = HashSet::new();
@@ -154,7 +181,7 @@ fn javascript_modules(
         if !visited.insert(file_id) {
             continue;
         }
-        let module = match engine.javascript(file_id)? {
+        let module = match mode.javascript(engine, file_id)? {
             Ok(module) => module,
             Err(error) => return Ok(Err((file_id, error))),
         };
@@ -253,21 +280,25 @@ fn verify_output(expected: &Path, generated_files: &BTreeMap<PathBuf, String>) -
     Err(FixtureFailure(message).into())
 }
 
-fn run_javascript(workspace: &Path, entry: &str) -> FixtureResult<String> {
+fn run_javascript(workspace: &Path, entry: &str, mode: Mode) -> FixtureResult<String> {
     std::fs::write(workspace.join("package.json"), "{\"type\":\"module\"}\n")?;
-    let mut node = Command::new("node");
-    node.current_dir(workspace).arg(entry);
-    let direct = run_program(&mut node, entry)?;
+    let tools = Path::new(env!("CARGO_MANIFEST_DIR")).join("tools");
+    let run = |script: &str| {
+        let mut node = Command::new("node");
+        node.current_dir(workspace);
+        if mode == Mode::Unoptimized {
+            node.arg(tools.join("worker.mjs"));
+        }
+        run_program(node.arg(script), script)
+    };
+    let direct = run(entry)?;
 
-    let bundler = Path::new(env!("CARGO_MANIFEST_DIR")).join("tools/bundle.mjs");
     let mut bundle = Command::new("node");
-    bundle.current_dir(workspace).arg(bundler).arg(entry);
+    bundle.current_dir(workspace).arg(tools.join("bundle.mjs")).arg(entry);
     run_program(&mut bundle, "JavaScript bundling")?;
 
     for script in ["rolldown.mjs", "esbuild.mjs"] {
-        let mut node = Command::new("node");
-        node.current_dir(workspace).arg(script);
-        let bundled = run_program(&mut node, script)?;
+        let bundled = run(script)?;
         if bundled.stdout != direct.stdout {
             let message = format!(
                 "{script} output differs from {entry}\n{entry}:\n{}\n{script}:\n{}",
@@ -291,10 +322,6 @@ pub fn compiler(path: &Path) -> FixtureResult {
 
     let checking_report = crate::generated::basic::report_checked(&loaded.engine, id);
     let semantic_report = crate::generated::semantic::report(&loaded.engine, id);
-    let functional_report = match loaded.engine.optimized(id)? {
-        Ok(optimized) => functional::pretty::render(&optimized.module),
-        Err(_) => format!("Module {file} rejected; see {file}.diagnostics.snap"),
-    };
     let mut diagnostic_files = loaded.fixture_files.iter().copied().collect_vec();
     diagnostic_files.sort_by_key(|&id| loaded.files.path(id));
     check_declaration_crumbs(&loaded.engine, &diagnostic_files)?;
@@ -316,12 +343,61 @@ pub fn compiler(path: &Path) -> FixtureResult {
         ));
     }
 
+    let (optimized, unoptimized) =
+        both_modes(|mode| compiler_output(&loaded, id, &fixture, &file, &collected, mode))?;
+    if optimized.stdout != unoptimized.stdout {
+        let message = format!(
+            "JavaScript stdout differs\noptimized:\n{}\nunoptimized:\n{}",
+            optimized.stdout, unoptimized.stdout
+        );
+        return Err(FixtureFailure(message).into());
+    }
+
+    let mut settings = insta::Settings::clone_current();
+    settings.set_snapshot_path(&fixture);
+    settings.set_prepend_module_to_snapshot(false);
+    settings.set_omit_expression(true);
+    settings.bind(|| {
+        insta::assert_snapshot!(format!("{file}.checking"), checking_report);
+        insta::assert_snapshot!(format!("{file}.diagnostics"), diagnostics_report);
+        insta::assert_snapshot!(format!("{file}.semantic"), semantic_report);
+        insta::assert_snapshot!(format!("{file}.functional"), optimized.functional);
+        insta::assert_snapshot!(format!("{file}.unoptimized.functional"), unoptimized.functional);
+    });
+
+    verify_output(&fixture.join("output"), &optimized.files)?;
+    verify_output(&fixture.join("output-unoptimized"), &unoptimized.files)
+}
+
+struct CompilerOutput {
+    functional: String,
+    files: BTreeMap<PathBuf, String>,
+    stdout: String,
+}
+
+fn compiler_output(
+    loaded: &crate::LoadedFixture,
+    id: FileId,
+    fixture: &Path,
+    file: &str,
+    collected: &[DiagnosticCollection],
+    mode: Mode,
+) -> FixtureResult<CompilerOutput> {
+    let input = match mode {
+        Mode::Optimized => loaded.engine.optimized(id)?,
+        Mode::Unoptimized => loaded.engine.unoptimized(id)?,
+    };
+    let functional = match input {
+        Ok(input) => functional::pretty::render(&input.module),
+        Err(_) => format!("Module {file} rejected; see {file}.diagnostics.snap"),
+    };
+
     let generated = tempfile::tempdir()?;
     let output = generated.path().join("output");
     std::fs::create_dir(&output)?;
     let script = fixture.join("verify.mjs");
     let mut expected_paths = BTreeSet::new();
-    match javascript_modules(&loaded.engine, id)? {
+    match javascript_modules(&loaded.engine, id, mode)? {
         Ok(modules) => {
             modules.write_to(&loaded.files, &output)?;
             for module in &modules.modules {
@@ -357,27 +433,16 @@ pub fn compiler(path: &Path) -> FixtureResult {
         }
     }
 
-    if script.exists() {
+    let stdout = if script.exists() {
         std::fs::copy(script, generated.path().join("verify.mjs"))?;
-        run_javascript(generated.path(), "verify.mjs")?;
-    }
+        run_javascript(generated.path(), "verify.mjs", mode)?
+    } else {
+        String::new()
+    };
 
-    let mut settings = insta::Settings::clone_current();
-    settings.set_snapshot_path(&fixture);
-    settings.set_prepend_module_to_snapshot(false);
-    settings.set_omit_expression(true);
-    settings.bind(|| {
-        insta::assert_snapshot!(format!("{file}.checking"), checking_report);
-        insta::assert_snapshot!(format!("{file}.diagnostics"), diagnostics_report);
-        insta::assert_snapshot!(format!("{file}.semantic"), semantic_report);
-        insta::assert_snapshot!(format!("{file}.functional"), functional_report);
-    });
-
-    let mut generated_files = output_files(&output)?;
-    generated_files.retain(|path, _| expected_paths.contains(path));
-    verify_output(&fixture.join("output"), &generated_files)?;
-
-    Ok(())
+    let mut files = output_files(&output)?;
+    files.retain(|path, _| expected_paths.contains(path));
+    Ok(CompilerOutput { functional, files, stdout })
 }
 
 pub fn library(path: &Path) -> FixtureResult {
@@ -394,10 +459,16 @@ pub fn library(path: &Path) -> FixtureResult {
     };
     check_source_errors(&loaded.engine, &loaded.files, &loaded.fixture_files)?;
 
-    let generated = loaded.engine.javascript(id)??;
+    let (optimized, unoptimized) = both_modes(|mode| Ok(mode.javascript(&loaded.engine, id)??))?;
+    let package = snapshot_path(package);
+    verify_library(&package.join("output"), &optimized)?;
+    verify_library(&package.join("output-unoptimized"), &unoptimized)
+}
+
+fn verify_library(output: &Path, generated: &javascript::Module) -> FixtureResult {
+    let module = generated.name();
     let filename = PathBuf::from(generated.filename());
     let source = generated.files().index_source();
-    let output = snapshot_path(package).join("output");
     if update_javascript_output() {
         let destination = output.join(&filename);
         let parent = destination
@@ -511,12 +582,16 @@ pub fn sourcemap(path: &Path) -> FixtureResult {
     };
     check_source_errors(&loaded.engine, &loaded.files, &loaded.fixture_files)?;
 
-    let report = crate::generated::sourcemap::report(&loaded.engine, id)?;
+    let (optimized, unoptimized) =
+        both_modes(|mode| crate::generated::sourcemap::report(&loaded.engine, id, mode))?;
     let mut settings = insta::Settings::clone_current();
     settings.set_snapshot_path(snapshot_path(folder));
     settings.set_prepend_module_to_snapshot(false);
     settings.set_omit_expression(true);
-    settings.bind(|| insta::assert_snapshot!(file, report));
+    settings.bind(|| {
+        insta::assert_snapshot!(format!("{file}.unoptimized"), unoptimized);
+        insta::assert_snapshot!(file, optimized);
+    });
 
     Ok(())
 }
@@ -651,6 +726,7 @@ where
 fn functional_modules(
     engine: &QueryEngine,
     entry: FileId,
+    mode: Mode,
 ) -> FixtureResult<Vec<Arc<functional::tree::Module>>> {
     let mut pending = vec![entry];
     let mut visited = HashSet::new();
@@ -659,9 +735,12 @@ fn functional_modules(
         if !visited.insert(file_id) {
             continue;
         }
-        let module = engine
-            .optimized(file_id)?
-            .map(|optimized| optimized.module)
+        let input = match mode {
+            Mode::Optimized => engine.optimized(file_id)?,
+            Mode::Unoptimized => engine.unoptimized(file_id)?,
+        };
+        let module = input
+            .map(|input| input.module)
             .map_err(|error| FixtureFailure(format!("functional conversion failed: {error:?}")))?;
         pending.extend(module.dependencies.iter().rev().map(|dependency| dependency.file_id));
         modules.push(module);
@@ -743,10 +822,11 @@ fn run_javascript_main(
     files: &Files,
     entry: FileId,
     workspace: &Path,
+    mode: Mode,
 ) -> FixtureResult<String> {
     let output = workspace.join("output");
     std::fs::create_dir_all(&output)?;
-    let modules = match javascript_modules(engine, entry)? {
+    let modules = match javascript_modules(engine, entry, mode)? {
         Ok(modules) => modules,
         Err((_, error)) => {
             return Err(FixtureFailure(format!("JavaScript conversion failed: {error:?}")).into());
@@ -755,7 +835,7 @@ fn run_javascript_main(
     modules.write_to(files, &output)?;
     let script = "import { main } from \"./output/Main/index.js\";\nmain();\n";
     std::fs::write(workspace.join("run.mjs"), script)?;
-    run_javascript(workspace, "run.mjs")
+    run_javascript(workspace, "run.mjs", mode)
 }
 
 pub fn native(path: &Path) -> FixtureResult {
@@ -771,17 +851,50 @@ pub fn native(path: &Path) -> FixtureResult {
         return Err(missing_module(path, &file).into());
     };
     check_source_errors(&loaded.engine, &loaded.files, &loaded.fixture_files)?;
-    let modules = functional_modules(&loaded.engine, id)?;
-    let configuration = match native_configuration(&loaded, &fixture)? {
+    let (optimized, unoptimized) = both_modes(|mode| native_output(&loaded, id, &fixture, mode))?;
+    if optimized.result != unoptimized.result {
+        let message = format!(
+            "native results differ\noptimized: {:?}\nunoptimized: {:?}",
+            optimized.result, unoptimized.result
+        );
+        return Err(FixtureFailure(message).into());
+    }
+
+    let mut settings = insta::Settings::clone_current();
+    settings.set_snapshot_path(&fixture);
+    settings.set_prepend_module_to_snapshot(false);
+    settings.set_omit_expression(true);
+    settings.bind(|| {
+        insta::assert_snapshot!(format!("{file}.native"), optimized.report);
+        insta::assert_snapshot!(format!("{file}.unoptimized.native"), unoptimized.report);
+    });
+    Ok(())
+}
+
+struct NativeOutput {
+    report: String,
+    result: Result<String, String>,
+}
+
+fn native_output(
+    loaded: &crate::LoadedFixture,
+    id: FileId,
+    fixture: &Path,
+    mode: Mode,
+) -> FixtureResult<NativeOutput> {
+    let rejected = |message: String| {
+        let message = message.replace(&format!("{}/", fixture.display()), "");
+        NativeOutput { report: format!("-- error\n{message}\n"), result: Err(message) }
+    };
+    let modules = functional_modules(&loaded.engine, id, mode)?;
+    let configuration = match native_configuration(loaded, fixture)? {
         Ok(configuration) => configuration,
-        Err(message) => {
-            return assert_native_error(&fixture, &file, &message);
-        }
+        Err(message) => return Ok(rejected(message)),
     };
     let program = match native::lower(&modules, id, &configuration) {
         Ok(program) => program,
         Err(error @ native::NativeError::InvalidConsumes { .. }) => {
-            return assert_native_error(&fixture, &file, &error.to_string());
+            return Ok(rejected(error.to_string()));
         }
         Err(error) => {
             return Err(FixtureFailure(error.to_string()).into());
@@ -816,7 +929,7 @@ pub fn native(path: &Path) -> FixtureResult {
         return Err(FixtureFailure(message).into());
     }
     let javascript_stdout =
-        run_javascript_main(&loaded.engine, &loaded.files, id, workspace.path())?;
+        run_javascript_main(&loaded.engine, &loaded.files, id, workspace.path(), mode)?;
     if native_output.stdout != javascript_stdout {
         let message = format!(
             "native output differs from JavaScript\nnative:\n{}\nJavaScript:\n{}\nprogram:\n{}",
@@ -833,19 +946,5 @@ pub fn native(path: &Path) -> FixtureResult {
         native_output.stdout,
         native_output.stderr
     );
-    assert_native_snapshot(&fixture, &file, report)
-}
-
-fn assert_native_error(fixture: &Path, file: &str, message: &str) -> FixtureResult {
-    let message = message.replace(&format!("{}/", fixture.display()), "");
-    assert_native_snapshot(fixture, file, format!("-- error\n{message}\n"))
-}
-
-fn assert_native_snapshot(fixture: &Path, file: &str, report: String) -> FixtureResult {
-    let mut settings = insta::Settings::clone_current();
-    settings.set_snapshot_path(fixture);
-    settings.set_prepend_module_to_snapshot(false);
-    settings.set_omit_expression(true);
-    settings.bind(|| insta::assert_snapshot!(format!("{file}.native"), report));
-    Ok(())
+    Ok(NativeOutput { report, result: Ok(native_output.stdout) })
 }

@@ -1,0 +1,6 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+@export foreign value
+
+@export recover = \run%0:Uniform -> run%0:Uniform (\$z%1:Uniform@(_) -> value)

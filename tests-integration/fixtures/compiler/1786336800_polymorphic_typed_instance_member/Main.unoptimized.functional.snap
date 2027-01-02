@@ -1,0 +1,22 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+@export foreign unsafeCoerce
+
+@export convert = \dictionary%0:Heap -> dictionary%0:Heap.convert
+
+@export convertExplicit = \dictionary%1:Heap -> dictionary%1:Heap.convertExplicit
+
+@export clash = \dictionary%2:Heap -> dictionary%2:Heap.clash
+
+@export instance convertFG = { convert: unsafeCoerce, convertExplicit: unsafeCoerce }
+
+@export instance clash1 = {
+  clash:
+    \value%3:Uniform ->
+      let
+        local%5:Heap = unsafeCoerce
+      in case value%3:Uniform of
+        matched%4:Uniform ->
+          local%5:Heap matched%4:Uniform
+}

@@ -1,0 +1,30 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+@export readBoth = \hasLoggerServicesDict%0:Heap hasClockServicesDict%2:Heap ->
+  \$a%5:Uniform@(_) ->
+    let
+      env%1:Heap = join
+        (join1
+          <trivial evidence>
+          (symbol "Main.Logger")
+          <trivial evidence>
+          <trivial evidence>
+          (symbol "Main.Clock")
+          <trivial evidence>
+          <trivial evidence>)
+        31
+        7
+    in case hasLoggerServicesDict%0:Heap.getService
+      env%1:Heap, hasClockServicesDict%2:Heap.getService env%1:Heap of
+      logger%3:Unboxed(Int), clock%4:Unboxed(Int) ->
+        integer.subtract logger%3:Unboxed(Int) clock%4:Unboxed(Int)
+
+@export partial = let
+  readClock%7:Uniform = readBoth
+    { getService: \environment%8:Heap -> environment%8:Heap."Main.Logger" }
+in readClock%7:Uniform { getService: \environment%6:Heap -> environment%6:Heap."Main.Clock" } true
+
+@export full = readBoth { getService: \environment%10:Heap -> environment%10:Heap."Main.Logger" }
+  { getService: \environment%9:Heap -> environment%9:Heap."Main.Clock" }
+  0

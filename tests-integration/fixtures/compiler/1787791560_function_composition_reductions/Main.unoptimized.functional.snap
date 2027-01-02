@@ -1,0 +1,62 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+@export foreign observe
+
+@export foreign readTrace
+
+@export composed = (let
+  composeOuter%2:Heap = \value%0:Unboxed(Int) -> value%0:Unboxed(Int)
+  composeInner%3:Heap = \value%1:Unboxed(Int) -> value%1:Unboxed(Int)
+in \composeArgument%4:Uniform ->
+  composeOuter%2:Heap (composeInner%3:Heap composeArgument%4:Uniform))
+  42
+
+@export composeOrder = \$boolean%10:Unboxed(Boolean)@(_) ->
+  (let
+    composeOuter%7:Heap = observe "outer" (\value%5:Unboxed(Int) -> value%5:Unboxed(Int))
+    composeInner%8:Heap = observe "inner" (\value%6:Unboxed(Int) -> value%6:Unboxed(Int))
+  in \composeArgument%9:Uniform ->
+    composeOuter%7:Heap (composeInner%8:Heap composeArgument%9:Uniform))
+    (observe "argument" 42)
+
+@export partiallyComposedOrder = \$boolean%17:Unboxed(Boolean)@(_) ->
+  let
+    composedFunction%11:Heap = let
+      composeOuter%14:Heap = observe "outer" (\value%12:Unboxed(Int) -> value%12:Unboxed(Int))
+      composeInner%15:Heap = observe "inner" (\value%13:Unboxed(Int) -> value%13:Unboxed(Int))
+    in \composeArgument%16:Uniform ->
+      composeOuter%14:Heap (composeInner%15:Heap composeArgument%16:Uniform)
+  in composedFunction%11:Heap (observe "argument" 42)
+
+@export flippedComposed = (let
+  composeInner%20:Heap = \value%18:Unboxed(Int) -> value%18:Unboxed(Int)
+  composeOuter%21:Heap = \value%19:Unboxed(Int) -> value%19:Unboxed(Int)
+in \composeArgument%22:Uniform ->
+  composeOuter%21:Heap (composeInner%20:Heap composeArgument%22:Uniform))
+  42
+
+@export flippedComposeOrder = \$boolean%28:Unboxed(Boolean)@(_) ->
+  (let
+    composeInner%25:Heap = observe "inner" (\value%23:Unboxed(Int) -> value%23:Unboxed(Int))
+    composeOuter%26:Heap = observe "outer" (\value%24:Unboxed(Int) -> value%24:Unboxed(Int))
+  in \composeArgument%27:Uniform ->
+    composeOuter%26:Heap (composeInner%25:Heap composeArgument%27:Uniform))
+    (observe "argument" 42)
+
+@export partiallyFlippedComposedOrder = \$boolean%35:Unboxed(Boolean)@(_) ->
+  let
+    composedFunction%29:Heap = let
+      composeInner%32:Heap = observe "inner" (\value%30:Unboxed(Int) -> value%30:Unboxed(Int))
+      composeOuter%33:Heap = observe "outer" (\value%31:Unboxed(Int) -> value%31:Unboxed(Int))
+    in \composeArgument%34:Uniform ->
+      composeOuter%33:Heap (composeInner%32:Heap composeArgument%34:Uniform)
+  in composedFunction%29:Heap (observe "argument" 42)
+
+@export lookalikeCompose = compose (\value%36:Unboxed(Int) -> value%36:Unboxed(Int))
+  (\value%37:Unboxed(Int) -> value%37:Unboxed(Int))
+  42
+
+@export lookalikeComposeFlipped = composeFlipped (\value%38:Unboxed(Int) -> value%38:Unboxed(Int))
+  (\value%39:Unboxed(Int) -> value%39:Unboxed(Int))
+  42

@@ -1,0 +1,201 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+initialize Main.history
+
+function iris.entry() -> Uniform entry
+  b0():
+    tail call Main.main()
+
+function Main.main() -> Uniform
+  b0():
+    v0: Int = 1
+    v1: Int = 20
+    v2: Heap = foreign Data_Array__rangeImpl(v0, v1)
+    v3: Int = array.length v2
+    v4: Int = 0
+    v5: Uniform = unit
+    v6: Uniform = ref.new v5
+    v7: Heap = convert v6
+    v8: Int = 1
+    v9: Int = integer.subtract v3, v8
+    jump b1(v4)
+  b1(v10: Int):
+    v11: Boolean = integer.less_than v10, v3
+    branch v11 b2 b3
+  b2():
+    v12: Int = integer.subtract v9, v10
+    v13: Uniform = index v2[v12]
+    dup v13
+    v14: Heap = closure Main.lambda$closure/0 [v13]
+    v15: Uniform = convert v14
+    v16: Uniform = ref.read v7
+    v17: Heap = construct 0 [v15, v16]
+    v18: Uniform = convert v17
+    write v7 := v18
+    v19: Int = 1
+    v20: Int = integer.add v10, v19
+    jump b1(v20)
+  b3():
+    drop v2
+    v21: Int = 0
+    jump b4(v21)
+  b4(v22: Int):
+    v23: Boolean = integer.less_than v22, v3
+    branch v23 b5 b6
+  b5():
+    v24: Uniform = ref.read v7
+    v25: Heap = convert v24
+    v26: Uniform = field v25.0
+    v27: Uniform = field v25.1
+    unpack v25/2 keep [0, 1]
+    write v7 := v27
+    v28: Heap = convert v26
+    v29: Uniform = apply v28() unwind [v7]
+    drop v29
+    v30: Int = 1
+    v31: Int = integer.add v22, v30
+    jump b4(v31)
+  b6():
+    drop v7
+    v32: Heap = constant 0
+    v33: Uniform = convert v32
+    v34: Int = 0
+    v35: Uniform = convert v34
+    v36: Heap = constant 1
+    v37: Uniform = convert v36
+    v38: Uniform = global Main.history
+    v39: Uniform = foreign Control_Monad_ST_Uncurried__runSTFn3(v33, owned v35, owned v37, owned v38)
+    drop v39
+    v40: Heap = constant 2
+    v41: Uniform = convert v40
+    v42: Heap = constant 3
+    v43: Uniform = convert v42
+    v44: Heap = constant 4
+    v45: Uniform = convert v44
+    v46: Uniform = global Main.history
+    v47: Uniform = foreign Control_Monad_ST_Uncurried__runSTFn3(v41, owned v43, owned v45, owned v46)
+    v48: Heap = convert v47
+    drop v47
+    v49: Heap = constant 5
+    v50: Uniform = convert v49
+    v51: Uniform = global Main.history
+    v52: Uniform = foreign Control_Monad_ST_Uncurried__runSTFn1(v50, owned v51)
+    v53: Heap = convert v52
+    v54: Heap = constant 6
+    v55: Uniform = convert v54
+    v56: Heap = constant 7
+    v57: Uniform = convert v56
+    v58: Uniform = global Main.history
+    v59: Uniform = foreign Control_Monad_ST_Uncurried__runSTFn2(v55, owned v57, owned v58) unwind [v53]
+    v60: Int = convert v59
+    drop v59
+    v61: Heap = constant 8
+    v62: Uniform = convert v61
+    v63: Uniform = global Main.history
+    v64: Uniform = foreign Control_Monad_ST_Uncurried__runSTFn1(v62, owned v63) unwind [v53]
+    v65: Heap = convert v64
+    v66: Heap = constant 9
+    v67: Heap = foreign Data_Show__showArrayImpl(v66, v53) unwind [v53, v65]
+    drop v53
+    v68: Uniform = foreign Effect_Console__log(v67) unwind [v65, v67]
+    drop v67
+    drop v68
+    v69: Heap = constant 9
+    v70: Heap = foreign Data_Show__showArrayImpl(v69, v65) unwind [v65]
+    drop v65
+    v71: Uniform = foreign Effect_Console__log(v70) unwind [v70]
+    drop v70
+    return v71
+
+function Main.lambda$closure(v0: Heap) -> Uniform closure/0
+  b0():
+    v1: Uniform = capture v0.0
+    v2: Heap = constant 10
+    v3: Int = convert v1
+    v4: Heap = foreign Data_Show__showIntImpl(v3) unwind [v0]
+    v5: Heap = string.append v2, v4
+    drop v4
+    v6: Heap = constant 6
+    v7: Uniform = convert v6
+    v8: Uniform = convert v5
+    v9: Uniform = global Main.history
+    v10: Uniform = foreign Control_Monad_ST_Uncurried__runSTFn2(v7, owned v8, owned v9) unwind [v0]
+    drop v10
+    v11: Uniform = unit
+    drop v0
+    return v11
+
+function Data.Array.ST.Partial.pokeImpl$closure(v0: Heap, v1: Uniform, v2: Uniform, v3: Uniform) -> Uniform closure/3
+  b0():
+    v4: Int = convert v1
+    drop v1
+    v5: Uniform = foreign Data_Array_ST_Partial__pokeImpl(v4, v2, v3) unwind [v0, v2, v3]
+    drop v2
+    drop v3
+    drop v0
+    return v5
+
+function Main.history$init() -> Uniform initializer
+  b0():
+    v0: Uniform = foreign Data_Array_ST__new()
+    return v0
+
+function Data.Array.ST.popImpl$closure(v0: Heap, v1: Uniform, v2: Uniform, v3: Uniform) -> Uniform closure/3
+  b0():
+    v4: Heap = foreign Data_Array_ST__popImpl(v1, v2, v3) unwind [v0, v1, v2, v3]
+    drop v1
+    drop v2
+    drop v3
+    v5: Uniform = convert v4
+    drop v0
+    return v5
+
+function Data.Maybe.Just$closure(v0: Heap, v1: Uniform) -> Uniform closure/1
+  b0():
+    v2: Heap = construct 1 [v1]
+    v3: Uniform = convert v2
+    drop v0
+    return v3
+
+function Data.Array.ST.freezeImpl$closure(v0: Heap, v1: Uniform) -> Uniform closure/1
+  b0():
+    v2: Heap = foreign Data_Array_ST__freezeImpl(v1) unwind [v0, v1]
+    drop v1
+    v3: Uniform = convert v2
+    drop v0
+    return v3
+
+function Data.Array.ST.pushImpl$closure(v0: Heap, v1: Uniform, v2: Uniform) -> Uniform closure/2
+  b0():
+    v3: Int = foreign Data_Array_ST__pushImpl(v1, v2) unwind [v0, v1, v2]
+    drop v1
+    drop v2
+    v4: Uniform = convert v3
+    drop v0
+    return v4
+
+function Data.Array.ST.unsafeFreezeImpl$closure(v0: Heap, v1: Uniform) -> Uniform closure/1
+  b0():
+    v2: Heap = foreign Data_Array_ST__unsafeFreezeImpl(v1) unwind [v0, v1]
+    drop v1
+    v3: Uniform = convert v2
+    drop v0
+    return v3
+
+function Data.Show.showStringImpl$closure(v0: Heap, v1: Uniform) -> Uniform closure/1
+  b0():
+    v2: Heap = convert v1
+    v3: Heap = foreign Data_Show__showStringImpl(v2) unwind [v0, v2]
+    drop v2
+    v4: Uniform = convert v3
+    drop v0
+    return v4
+
+
+-- stdout
+["first","entry 2","entry 3","entry 4","entry 5","entry 6","entry 7","entry 8","entry 9","entry 10","entry 11","entry 12","entry 13","entry 14","entry 15","entry 16","entry 17","entry 18","entry 19"]
+["first","entry 2","entry 3","entry 4","entry 5","entry 6","entry 7","entry 8","entry 9","entry 10","entry 11","entry 12","entry 13","entry 14","entry 15","entry 16","entry 17","entry 18","entry 19","after freeze"]
+
+-- statistics
+allocations=155 reuses=0 peak_bytes=1432 immortal_bytes=32 live_bytes=0 live_objects=0

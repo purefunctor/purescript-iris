@@ -1,0 +1,73 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+@export foreign mark
+
+@export fresh = reference.new 0
+
+@export closures = reference.new []
+
+@export recursive[3] countdown = \counter%1:Uniform n%0:Unboxed(Int) ->
+  case mark (string.append "pure " (show showInt n%0:Unboxed(Int))) n%0:Unboxed(Int) of
+    0 ->
+      reference.read counter%1:Uniform
+    k%2:Unboxed(Int) ->
+      effect.bind (effect.bind (reference.read counter%1:Uniform)
+        \section134%3:Unboxed(Int) -> reference.write.unit
+          counter%1:Uniform
+          (integer.add section134%3:Unboxed(Int) k%2:Unboxed(Int)))
+        \$unit%4:Uniform -> countdown counter%1:Uniform (integer.subtract k%2:Unboxed(Int) 1)
+
+@export recursive[4] capture = \store%8:Uniform n%5:Unboxed(Int) ->
+  if integer.less_than_or_equal n%5:Unboxed(Int) 0
+    then effect.pure unit
+    else effect.bind (effect.bind (reference.read store%8:Uniform)
+      \section196%6:Heap -> reference.write.unit
+        store%8:Uniform
+        [...section196%6:Heap, \$unit%7:Uniform@(_) -> n%5:Unboxed(Int)])
+      \$unit%9:Uniform -> capture store%8:Uniform (integer.subtract n%5:Unboxed(Int) 1)
+
+@export recursive[5] swap = \counter%14:Uniform a%11:Unboxed(Int) b%12:Unboxed(Int) n%10:Unboxed(Int) ->
+  if integer.less_than_or_equal n%10:Unboxed(Int) 0
+    then effect.pure (integer.add (integer.multiply a%11:Unboxed(Int) 10) b%12:Unboxed(Int))
+    else effect.bind (effect.bind (reference.read counter%14:Uniform)
+      \section270%13:Unboxed(Int) -> reference.write.unit
+        counter%14:Uniform
+        (integer.add section270%13:Unboxed(Int) 1))
+      \$unit%15:Uniform -> swap counter%14:Uniform b%12:Unboxed(Int) a%11:Unboxed(Int)
+        (integer.subtract n%10:Unboxed(Int) 1)
+
+@export recursive[6] branches = \counter%19:Uniform n%16:Unboxed(Int) ->
+  effect.bind (effect.when (integer.equal n%16:Unboxed(Int) 5) (throw "five"))
+    \$unit%17:Uniform -> effect.bind (effect.bind (reference.read counter%19:Uniform)
+      \section333%18:Unboxed(Int) -> reference.write.unit
+        counter%19:Uniform
+        (integer.add section333%18:Unboxed(Int) 1))
+      \$unit%20:Uniform -> case integer.modulo n%16:Unboxed(Int) 3 of
+        0 ->
+          if integer.equal n%16:Unboxed(Int) 0
+            then reference.read counter%19:Uniform
+            else branches counter%19:Uniform (integer.subtract n%16:Unboxed(Int) 1)
+        1 ->
+          let
+            next%21:Heap = branches counter%19:Uniform (integer.subtract n%16:Unboxed(Int) 1)
+          in next%21:Heap
+        _ ->
+          branches counter%19:Uniform (integer.subtract n%16:Unboxed(Int) 1)
+
+@export recursive[7] optional = \counter%23:Uniform m%22:Heap ->
+  case m%22:Heap of
+    Nothing ->
+      reference.read counter%23:Uniform
+    Just n%24:Unboxed(Int) ->
+      effect.bind (effect.bind (reference.read counter%23:Uniform)
+        \section467%25:Unboxed(Int) -> reference.write.unit
+          counter%23:Uniform
+          (integer.add section467%25:Unboxed(Int) n%24:Unboxed(Int)))
+        \$unit%26:Uniform -> optional counter%23:Uniform
+          (if integer.less_than_or_equal n%24:Unboxed(Int) 1
+            then Nothing
+            else Just (integer.subtract n%24:Unboxed(Int) 1))
+
+@export optionalFrom = \counter%27:Uniform n%28:Unboxed(Int) ->
+  optional counter%27:Uniform (Just n%28:Unboxed(Int))

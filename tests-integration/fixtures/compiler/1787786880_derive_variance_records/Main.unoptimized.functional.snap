@@ -1,0 +1,95 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+@export constructor CovariantRecord/1
+
+@export instance functorCovariantRecord = {
+  map:
+    \function%0:Heap value%1:Heap ->
+      case value%1:Heap of
+        CovariantRecord field0%2:Heap ->
+          CovariantRecord (field0%2:Heap { value = function%0:Heap field0%2:Heap.value })
+}
+
+@export instance foldableCovariantRecord = {
+  foldr:
+    \function%3:Heap accumulator%4:Uniform value%5:Heap ->
+      case value%5:Heap of
+        CovariantRecord field0%6:Heap ->
+          function%3:Heap field0%6:Heap.value accumulator%4:Uniform,
+  foldl:
+    \function%7:Heap accumulator%8:Uniform value%9:Heap ->
+      case value%9:Heap of
+        CovariantRecord field0%10:Heap ->
+          function%7:Heap accumulator%8:Uniform field0%10:Heap.value,
+  foldMap:
+    \monoidMDict%14:Heap ->
+      \function%11:Heap value%12:Heap ->
+        case value%12:Heap of
+          CovariantRecord field0%13:Heap ->
+            function%11:Heap field0%13:Heap.value
+}
+
+@export instance traversableCovariantRecord = {
+  "Functor0": \() -> functorCovariantRecord,
+  "Foldable1": \() -> foldableCovariantRecord,
+  traverse:
+    \applicativeMDict%18:Heap ->
+      \function%15:Heap value%16:Heap ->
+        let
+          Functor0Dict%20:Heap = (applicativeMDict%18:Heap."Apply0"())."Functor0"()
+        in case value%16:Heap of
+          CovariantRecord field0%17:Heap ->
+            map Functor0Dict%20:Heap (\field0Result%19:Heap -> CovariantRecord field0Result%19:Heap)
+              (map Functor0Dict%20:Heap
+                (\recordField0%21:Uniform -> field0%17:Heap { value = recordField0%21:Uniform })
+                (function%15:Heap field0%17:Heap.value)),
+  sequence:
+    \applicativeMDict%23:Heap ->
+      \value%22:Heap ->
+        traverse traversableCovariantRecord applicativeMDict%23:Heap
+          (\effect0%24:Uniform -> effect0%24:Uniform)
+          value%22:Heap
+}
+
+@export constructor BivariantRecord/1
+
+@export instance bifunctorBivariantRecord = {
+  bimap:
+    \firstFunction%25:Heap secondFunction%26:Heap value%27:Heap ->
+      case value%27:Heap of
+        BivariantRecord field0%28:Heap ->
+          BivariantRecord (field0%28:Heap {
+            first = firstFunction%25:Heap field0%28:Heap.first,
+            second = secondFunction%26:Heap field0%28:Heap.second
+          })
+}
+
+@export constructor ContravariantRecord/1
+
+@export instance contravariantContravariantRecord = {
+  cmap:
+    \function%29:Heap value%30:Heap ->
+      case value%30:Heap of
+        ContravariantRecord field0%31:Heap ->
+          ContravariantRecord (field0%31:Heap {
+            predicate =
+              \argument%32:Uniform ->
+                field0%31:Heap.predicate (function%29:Heap argument%32:Uniform)
+          })
+}
+
+@export constructor ProfunctorRecord/1
+
+@export instance profunctorProfunctorRecord = {
+  dimap:
+    \firstFunction%33:Heap secondFunction%34:Heap value%35:Heap ->
+      case value%35:Heap of
+        ProfunctorRecord field0%36:Heap ->
+          ProfunctorRecord (field0%36:Heap {
+            run =
+              \argument%37:Uniform ->
+                secondFunction%34:Heap
+                  (field0%36:Heap.run (firstFunction%33:Heap argument%37:Uniform))
+          })
+}

@@ -1,0 +1,45 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+@export andThen = \applyFDict%0:Heap ->
+  \first%1:Uniform second%2:Uniform ->
+    applySecond applyFDict%0:Heap first%1:Uniform second%2:Uniform
+
+@export ignore = \functorFDict%3:Heap -> void functorFDict%3:Heap
+
+@export paired = \make%6:Heap ->
+  let
+    first%4:Heap = make%6:Heap 1
+  in let
+    second%5:Heap = make%6:Heap 2
+  in andThen applyEffect first%4:Heap second%5:Heap
+
+@export ignored = \make%7:Heap -> ignore functorEffect (make%7:Heap 3)
+
+@export sequenced = \make%8:Heap ->
+  effect.bind (ignore functorEffect (make%8:Heap 4))
+    \$unit%9:Uniform -> ignore functorEffect (make%8:Heap 5)
+
+@export accumulate = \n%11:Unboxed(Int) ->
+  uncurried.call effect.bind (reference.new 0)
+    \ref%10:Uniform -> effect.bind (effect.forRange
+      0
+      n%11:Unboxed(Int)
+      (\i%12:Unboxed(Int) ->
+        ignore functorST
+          (effect.bind (reference.read ref%10:Uniform)
+            \section214%13:Unboxed(Int) -> reference.write
+              ref%10:Uniform
+              (integer.add section214%13:Unboxed(Int) i%12:Unboxed(Int)))))
+      \$unit%14:Uniform -> reference.read ref%10:Uniform()
+
+@export twice = \n%15:Unboxed(Int) ->
+  uncurried.call effect.bind (reference.new n%15:Unboxed(Int))
+    \ref%16:Uniform -> let
+      step%17:Heap = effect.bind (reference.read ref%16:Uniform)
+        \section259%19:Unboxed(Int) -> reference.write
+          ref%16:Uniform
+          (integer.add section259%19:Unboxed(Int) 1)
+    in let
+      read%18:Heap = reference.read ref%16:Uniform
+    in andThen applyST step%17:Heap (andThen applyST step%17:Heap read%18:Heap)()

@@ -1,0 +1,146 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+ 1 | import * as Data_Unit from "../Data.Unit/index.js";
+   | ^ 3:1 import Prelude
+ 2 | import * as Iris_Effect_Eff from "../Iris.Effect.Eff/index.js";
+   | ^ 8:1 import Iris.Effect.Eff (Eff)
+ 3 | import * as $foreign from "./foreign.js";
+   | ^ 13:1 foreign import record :: Int -> Effect Int
+ 4 | export function program(hasOffsetServicesDict) {
+   | ^ 23:1 program = do
+   |        ^ (program) 23:1 program = do
+   |                                                ^ 23:1 program = do
+ 5 |   return (environment) => {
+   |   ^ 24:3 Offset offset <- Eff.service @Offset
+   |           ^ (program) 24:3 Offset offset <- Eff.service @Offset
+   |                           ^ 24:3 Offset offset <- Eff.service @Offset
+ 6 |     return {
+   |     ^ 24:3 Offset offset <- Eff.service @Offset
+ 7 |       tag: "Run",
+   |       ^ 24:3 Offset offset <- Eff.service @Offset
+ 8 |       _1: () => {
+   |       ^ 24:3 Offset offset <- Eff.service @Offset
+ 9 |         const environment$1 = environment;
+   |         ^ 24:3 Offset offset <- Eff.service @Offset
+10 |         const offset = hasOffsetServicesDict.getService(environment$1);
+   |         ^ 24:3 Offset offset <- Eff.service @Offset
+11 |         const effArgument = record(offset);
+   |         ^ 25:28 record offset)
+   |                                    ^ 25:35 offset)
+   |                                          ^ 25:28 record offset)
+12 |         const environment$2 = environment;
+   |         ^ 24:3 Offset offset <- Eff.service @Offset
+13 |         const first = effArgument();
+   |         ^ 25:28 record offset)
+14 |         const environment$3 = environment$2;
+   |         ^ 25:3 first <- Eff.liftEffect (record offset)
+15 |         return {
+   |         ^ 26:13 pause
+16 |           tag: "Bind",
+   |           ^ 26:13 pause
+17 |           _1: pause(environment$3),
+   |           ^ 26:13 pause
+   |                     ^ 26:3 second <- pause
+   |                                  ^ 26:13 pause
+18 |           _2: (second) => {
+   |           ^ 26:13 pause
+   |                ^ (_2) 26:3 second <- pause
+   |                           ^ 26:3 second <- pause
+19 |             return {
+   |             ^ 26:13 pause
+20 |               tag: "Run",
+   |               ^ 26:13 pause
+21 |               _1: () => {
+   |               ^ 26:13 pause
+22 |                 if (first > second) {
+   |                 ^ 27:3 if first > second then Eff.fail "first is larger"
+   |                     ^ 27:6 first > second then Eff.fail "first is larger"
+   |                             ^ 27:14 second then Eff.fail "first is larger"
+   |                                     ^ 27:3 if first > second then Eff.fail "first is larger"
+23 |                   return {
+   |                   ^ 27:26 Eff.fail "first is larger"
+24 |                     tag: "Throw",
+   |                     ^ 27:26 Eff.fail "first is larger"
+25 |                     _1: "first is larger"
+   |                     ^ 27:26 Eff.fail "first is larger"
+   |                         ^ 27:35 "first is larger"
+26 |                   };
+   |                   ^ 27:26 Eff.fail "first is larger"
+27 |                 } else {
+   |                 ^ 27:3 if first > second then Eff.fail "first is larger"
+28 |                   const effArgument$1 = first + second | 0;
+   |                   ^ 28:14 first + second)
+   |                                                 ^ 28:22 second)
+   |                                                          ^ 28:14 first + second)
+29 |                   const $result = effArgument$1;
+   |                   ^ 28:8 pure (first + second)
+   |                                   ^ 28:14 first + second)
+30 |                   return {
+   |                   ^ 28:8 pure (first + second)
+31 |                     tag: "Pure",
+   |                     ^ 28:8 pure (first + second)
+32 |                     _1: $result
+   |                     ^ 28:8 pure (first + second)
+33 |                   };
+   |                   ^ 28:8 pure (first + second)
+34 |                 }
+   |                 ^ 27:3 if first > second then Eff.fail "first is larger"
+35 |               }
+   |               ^ 26:13 pause
+36 |             };
+   |             ^ 26:13 pause
+37 |           }
+   |           ^ 26:3 second <- pause
+38 |         };
+   |         ^ 26:13 pause
+39 |       }
+   |       ^ 24:3 Offset offset <- Eff.service @Offset
+40 |     };
+   |     ^ 24:3 Offset offset <- Eff.service @Offset
+41 |   };
+   |   ^ 24:3 Offset offset <- Eff.service @Offset
+42 | }
+   | ^ 23:1 program = do
+43 | export const record = $foreign["record"];
+   | ^ 13:1 foreign import record :: Int -> Effect Int
+44 | export const later = $foreign["later"];
+   | ^ 15:1 foreign import later :: (Int -> Effect Unit) -> Effect Unit
+45 | export const pause = /* @__PURE__ */ (() => {
+   | ^ 18:1 pause = Eff.async \callback -> do
+   |              ^ (pause) 18:1 pause = Eff.async \callback -> do
+   |                                             ^ 18:1 pause = Eff.async \callback -> do
+46 |   return /* @__PURE__ */ Iris_Effect_Eff.async((callback) => {
+   |   ^ 18:9 Eff.async \callback -> do
+   |                                                 ^ 18:19 \callback -> do
+47 |     const $action = later((composeArgument) => callback({
+   |     ^ 19:3 later (callback <<< Right)
+   |                            ^ 19:10 callback <<< Right)
+48 |       tag: "Right",
+   |       ^ 19:10 callback <<< Right)
+49 |       _1: composeArgument
+   |       ^ 19:10 callback <<< Right)
+50 |     }));
+   |     ^ 19:10 callback <<< Right)
+   |       ^ 19:3 later (callback <<< Right)
+51 |     return () => {
+   |     ^ 19:3 later (callback <<< Right)
+52 |       $action();
+   |       ^ 19:3 later (callback <<< Right)
+53 |       return (environment) => ({
+   |       ^ 20:9 pure unit)
+   |                                ^ 20:14 unit)
+54 |         tag: "Pure",
+   |         ^ 20:14 unit)
+55 |         _1: Data_Unit.unit
+   |         ^ 20:14 unit)
+56 |       });
+   |       ^ 20:14 unit)
+57 |     };
+   |     ^ 19:3 later (callback <<< Right)
+58 |   });
+   |   ^ 18:19 \callback -> do
+   |    ^ 18:9 Eff.async \callback -> do
+59 | })();
+   | ^ 18:1 pause = Eff.async \callback -> do
+   |   ^ (pause) 18:1 pause = Eff.async \callback -> do

@@ -1,0 +1,9 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+@export instance contravariantEmptyType = {
+  cmap:
+    \function%0:Heap value%1:Heap ->
+      case value%1:Heap of
+
+}

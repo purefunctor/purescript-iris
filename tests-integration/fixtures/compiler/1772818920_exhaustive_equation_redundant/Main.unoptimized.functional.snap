@@ -1,0 +1,44 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+@export constructor Unit/0
+
+@export unit = \$unit%0:Heap ->
+  case $unit%0:Heap of
+    Unit ->
+      1
+    _ ->
+      2
+    Unit ->
+      3
+
+@export constructor Yes/0
+
+@export constructor No/0
+
+@export yes = \$yesNo%1:Heap ->
+  case $yesNo%1:Heap of
+    Yes ->
+      1
+    _ ->
+      2
+    Yes ->
+      3
+
+@export no = \$yesNo%2:Heap ->
+  case $yesNo%2:Heap of
+    Yes ->
+      1
+    _ ->
+      2
+    No ->
+      3
+
+@export yesNo = \$yesNo%3:Heap ->
+  case $yesNo%3:Heap of
+    Yes ->
+      1
+    No ->
+      2
+    _ ->
+      3

@@ -1,0 +1,8 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+@export checked = \value%0:Uniform -> value%0:Uniform
+
+@export inferred = \value%1:Uniform -> value%1:Uniform
+
+@export multiple = \first%2:Uniform second%3:Uniform -> first%2:Uniform

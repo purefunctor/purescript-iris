@@ -1,0 +1,39 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+@export constructor Predicate/1
+
+@export instance contravariantPredicate = {
+  cmap:
+    \function%0:Heap value%1:Heap ->
+      case value%1:Heap of
+        Predicate field0%2:Heap ->
+          Predicate (\argument%3:Uniform -> field0%2:Heap (function%0:Heap argument%3:Uniform))
+}
+
+@export constructor Function/1
+
+@export instance profunctorFunction = {
+  dimap:
+    \firstFunction%4:Heap secondFunction%5:Heap value%6:Heap ->
+      case value%6:Heap of
+        Function field0%7:Heap ->
+          Function (\argument%8:Uniform ->
+            secondFunction%5:Heap (field0%7:Heap (firstFunction%4:Heap argument%8:Uniform)))
+}
+
+@export constructor Mixed/1
+
+@export instance bifunctorMixed = {
+  bimap:
+    \firstFunction%9:Heap secondFunction%10:Heap value%11:Heap ->
+      case value%11:Heap of
+        Mixed field0%12:Heap ->
+          Mixed (dimap profunctorFunction
+            (\element%13:Heap ->
+              cmap contravariantPredicate
+                (\element%14:Uniform -> firstFunction%9:Heap element%14:Uniform)
+                element%13:Heap)
+            (\element%15:Uniform -> secondFunction%10:Heap element%15:Uniform)
+            field0%12:Heap)
+}

@@ -1,0 +1,34 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+@export constructor Hours/0
+
+@export constructor Minutes/0
+
+@export constructor Seconds/0
+
+@export constructor Duration/2
+
+@export instance eqDuration = {
+  eq:
+    \left%0:Heap right%1:Heap ->
+      case left%0:Heap, right%1:Heap of
+        Duration left0%2:Heap left1%3:Unboxed(Int), Duration right0%4:Heap right1%5:Unboxed(Int) ->
+          if eq eqDurationComponent left0%2:Heap right0%4:Heap
+            then if integer.equal left1%3:Unboxed(Int) right1%5:Unboxed(Int) then true else false
+            else false
+}
+
+@export instance eqDurationComponent = {
+  eq:
+    \left%6:Heap right%7:Heap ->
+      case left%6:Heap, right%7:Heap of
+        Hours, Hours ->
+          true
+        Minutes, Minutes ->
+          true
+        Seconds, Seconds ->
+          true
+        _, _ ->
+          false
+}

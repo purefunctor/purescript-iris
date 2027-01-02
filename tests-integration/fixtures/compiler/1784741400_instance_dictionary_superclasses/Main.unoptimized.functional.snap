@@ -1,0 +1,9 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+@export compare = \dictionary%0:Heap -> dictionary%0:Heap.compare
+
+@export foreign compareImpl
+
+@export instance ordInt = \eqIntDict%1:Heap ->
+  { "Eq0": \() -> eqIntDict%1:Heap, compare: compareImpl }

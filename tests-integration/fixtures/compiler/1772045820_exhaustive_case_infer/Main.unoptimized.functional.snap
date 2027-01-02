@@ -1,0 +1,14 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+@export constructor Just/1
+
+@export constructor Nothing/0
+
+@export test = \partialDict%1:Heap ->
+  \section15%0:Heap ->
+    (\partialDict%2:Heap ->
+      case section15%0:Heap of
+        Just _ ->
+          1)
+      partialDict%1:Heap

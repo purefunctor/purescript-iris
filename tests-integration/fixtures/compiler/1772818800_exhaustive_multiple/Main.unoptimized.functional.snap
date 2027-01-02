@@ -1,0 +1,65 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+@export constructor Just/1
+
+@export constructor Nothing/0
+
+@export complete = \section15%0:Heap section16%1:Heap ->
+  case section15%0:Heap, section16%1:Heap of
+    Just _, Just _ ->
+      1
+    Just _, Nothing ->
+      2
+    Nothing, Just _ ->
+      3
+    Nothing, Nothing ->
+      4
+
+@export incomplete1 = \partialDict%4:Heap ->
+  \section55%2:Heap section56%3:Heap ->
+    (\partialDict%5:Heap ->
+      case section55%2:Heap, section56%3:Heap of
+        Just _, Nothing ->
+          2
+        Nothing, Just _ ->
+          3
+        Nothing, Nothing ->
+          4)
+      partialDict%4:Heap
+
+@export incomplete2 = \partialDict%8:Heap ->
+  \section86%6:Heap section87%7:Heap ->
+    (\partialDict%9:Heap ->
+      case section86%6:Heap, section87%7:Heap of
+        Just _, Just _ ->
+          1
+        Nothing, Just _ ->
+          3
+        Nothing, Nothing ->
+          4)
+      partialDict%8:Heap
+
+@export incomplete3 = \partialDict%12:Heap ->
+  \section118%10:Heap section119%11:Heap ->
+    (\partialDict%13:Heap ->
+      case section118%10:Heap, section119%11:Heap of
+        Just _, Just _ ->
+          1
+        Just _, Nothing ->
+          2
+        Nothing, Nothing ->
+          4)
+      partialDict%12:Heap
+
+@export incomplete4 = \partialDict%16:Heap ->
+  \section150%14:Heap section151%15:Heap ->
+    (\partialDict%17:Heap ->
+      case section150%14:Heap, section151%15:Heap of
+        Just _, Just _ ->
+          1
+        Just _, Nothing ->
+          2
+        Nothing, Just _ ->
+          3)
+      partialDict%16:Heap

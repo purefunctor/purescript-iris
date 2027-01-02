@@ -1,0 +1,131 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+waiters = \environment%37:Heap ->
+  Run (uncurried \ ->
+    uncurried.call effect.pure (Bind (new environment%37:Heap) (\gate%0:Uniform ->
+      Run (uncurried \ ->
+        let
+          wait%1:Heap = await gate%0:Uniform
+        in let
+          effArgument%35:Uniform = fork wait%1:Heap
+        in let
+          environment%36:Heap = environment%37:Heap
+        in uncurried.call effect.pure (Bind (effArgument%35:Uniform
+          environment%36:Heap) (\first%2:Uniform ->
+          Run (uncurried \ ->
+            let
+              effArgument%33:Uniform = fork wait%1:Heap
+            in let
+              environment%34:Heap = environment%36:Heap
+            in uncurried.call effect.pure (Bind (effArgument%33:Uniform
+              environment%34:Heap) (\interrupted%3:Uniform ->
+              Run (uncurried \ ->
+                let
+                  effArgument%31:Uniform = fork wait%1:Heap
+                in let
+                  environment%32:Heap = environment%34:Heap
+                in uncurried.call effect.pure (Bind (effArgument%31:Uniform
+                  environment%32:Heap) (\last%4:Uniform ->
+                  Run (uncurried \ ->
+                    let
+                      effArgument%29:Uniform = kill interrupted%3:Uniform
+                    in let
+                      environment%30:Heap = environment%32:Heap
+                    in uncurried.call effect.pure (Bind (effArgument%29:Uniform
+                      environment%30:Heap) (\$unit%5:Uniform ->
+                      Run (uncurried \ ->
+                        let
+                          effArgument%27:Uniform = complete gate%0:Uniform 42
+                        in let
+                          environment%28:Heap = environment%30:Heap
+                        in uncurried.call effect.pure (Bind (effArgument%27:Uniform
+                          environment%28:Heap) (\won%6:Unboxed(Boolean) ->
+                          Run (uncurried \ ->
+                            let
+                              effArgument%25:Uniform = complete gate%0:Uniform 99
+                            in let
+                              environment%26:Heap = environment%28:Heap
+                            in uncurried.call effect.pure (Bind (effArgument%25:Uniform
+                              environment%26:Heap) (\lost%7:Unboxed(Boolean) ->
+                              Run (uncurried \ ->
+                                let
+                                  effArgument%11:Uniform = await interrupted%3:Uniform
+                                in let
+                                  environment%24:Heap = environment%26:Heap
+                                in let
+                                  environment%12:Heap = environment%24:Heap
+                                in uncurried.call effect.pure (Bind (effArgument%11:Uniform
+                                  environment%12:Heap) (\section134%8:Heap ->
+                                  Run (uncurried \ ->
+                                    let
+                                      join%59:Heap = \$unit%13:Uniform ->
+                                        let
+                                          effArgument%22:Uniform = join first%2:Uniform
+                                        in let
+                                          environment%23:Heap = environment%24:Heap
+                                        in effect.pure (Bind (effArgument%22:Uniform
+                                          environment%23:Heap) (\a%14:Unboxed(Int) ->
+                                          Run (uncurried \ ->
+                                            let
+                                              effArgument%20:Uniform = join last%4:Uniform
+                                            in let
+                                              environment%21:Heap = environment%23:Heap
+                                            in uncurried.call effect.pure (Bind (effArgument%20:Uniform
+                                              environment%21:Heap) (\b%15:Unboxed(Int) ->
+                                              Run (uncurried \ ->
+                                                let
+                                                  environment%19:Heap = environment%21:Heap
+                                                in uncurried.call effect.pure (Bind (wait%1:Heap
+                                                  environment%19:Heap) (\late%16:Unboxed(Int) ->
+                                                  Pure (let
+                                                    effArgument%17:Uniform = {
+                                                      won: won%6:Unboxed(Boolean),
+                                                      lost: lost%7:Unboxed(Boolean),
+                                                      first: a%14:Unboxed(Int),
+                                                      last: b%15:Unboxed(Int),
+                                                      late: late%16:Unboxed(Int)
+                                                    }
+                                                  in effArgument%17:Uniform)))())))())))
+                                    in case section134%8:Heap of
+                                      Cancelled ->
+                                        uncurried.call join%59:Heap unit()
+                                      _ ->
+                                        uncurried.call effect.pure (Throw "waiter survived")())))(
+                                ))))())))())))())))())))())))())))())
+
+@export run = \report%38:Heap ->
+  effect.bind (run waiters report%38:Heap) \ignored%39:Uniform -> effect.pure unit
+
+@export register = \save%43:Heap report%51:Heap ->
+  let
+    setup%40:Heap = \environment%58:Heap ->
+      Run (uncurried \ ->
+        uncurried.call effect.pure (Bind (new environment%58:Heap) (\gate%42:Uniform ->
+          Run (uncurried \ ->
+            let
+              effArgument%44:Uniform = save%43:Heap (completeEffect gate%42:Uniform 42)
+            in let
+              environment%57:Heap = environment%58:Heap
+            in uncurried.call effect.bind effArgument%44:Uniform
+              \$unit%46:Uniform -> let
+                effArgument%55:Uniform = await gate%42:Uniform
+              in let
+                wait%47:Heap = \environment%56:Heap ->
+                  Run (uncurried \ ->
+                    uncurried.call effect.pure (Bind (effArgument%55:Uniform
+                      environment%56:Heap) (\composeArgument%52:Uniform ->
+                      Run (uncurried \ ->
+                        let
+                          effArgument%53:Uniform = report%51:Heap composeArgument%52:Uniform
+                        in uncurried.call effect.bind effArgument%53:Uniform
+                          \value%60:Uniform -> effect.pure (Pure value%60:Uniform)())))())
+              in let
+                effArgument%49:Uniform = fork wait%47:Heap
+              in let
+                environment%50:Heap = environment%57:Heap
+              in effect.pure (Bind (effArgument%49:Uniform
+                environment%50:Heap) (\$fiber%48:Uniform -> wait%47:Heap environment%50:Heap))())))(
+        ))
+  in effect.bind (run setup%40:Heap (const (effect.pure unit)))
+    \ignored%41:Uniform -> effect.pure unit

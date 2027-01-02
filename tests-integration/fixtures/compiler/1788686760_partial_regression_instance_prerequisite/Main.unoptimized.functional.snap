@@ -1,0 +1,19 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+@export select = \dictionary%0:Heap -> dictionary%0:Heap.select
+
+@export instance selectInt = {
+  select: \first%2:Unboxed(Int) second%1:Unboxed(Int) -> second%1:Unboxed(Int)
+}
+
+@export constructor Wrapped/1
+
+@export instance selectWrapped = \selectADict%3:Heap ->
+  {
+    select:
+      \$wrapped%6:Heap@(Wrapped first%4:Uniform) $wrapped%7:Heap@(Wrapped second%5:Uniform) ->
+        Wrapped (select selectADict%3:Heap first%4:Uniform second%5:Uniform)
+  }
+
+@export ordinaryPrerequisite = select (selectWrapped selectInt) (Wrapped 10) (Wrapped 20)

@@ -1,0 +1,89 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+@export view = \input%0:Heap ->
+  fst (Tuple input%0:Heap.value (\value%1:Uniform -> input%0:Heap { value = value%1:Uniform }))
+
+@export first = \read%2:Heap -> fst (Tuple (read%2:Heap 5) (read%2:Heap 9))
+
+@export partial = \read%6:Heap ->
+  (\$tuple%4:Heap@(Tuple a%3:Unboxed(Int) _) b%5:Unboxed(Int) ->
+    integer.add a%3:Unboxed(Int) b%5:Unboxed(Int))
+    (Tuple (read%6:Heap 1) (read%6:Heap 6))
+
+@export combine = \read%10:Heap ->
+  let
+    pair%9:Heap = { left: read%10:Heap 2, right: read%10:Heap 8 }
+  in let
+    right%7:Unboxed(Int) = pair%9:Heap.right
+  in let
+    left%8:Unboxed(Int) = pair%9:Heap.left
+  in integer.add (integer.subtract right%7:Unboxed(Int) left%8:Unboxed(Int)) right%7:Unboxed(Int)
+
+@export select = \read%12:Heap ->
+  let
+    row%11:Heap = { value: read%12:Heap 7, config: { limit: 4 } }
+  in if integer.equal (integer.add row%11:Heap.config.limit 1) 5
+    then row%11:Heap
+    else row%11:Heap { value = read%12:Heap 0 }
+
+@export invoke = \make%14:Heap ->
+  let
+    pair%13:Heap = { run: make%14:Heap 2, bias: 4 }
+  in pair%13:Heap.run 3
+
+@export capture = \read%15:Heap ->
+  case read%15:Heap 7 of
+    x%16:Unboxed(Int) ->
+      \n%17:Unboxed(Int) ->
+        integer.add (integer.add x%16:Unboxed(Int) n%17:Unboxed(Int)) x%16:Unboxed(Int)
+
+@export discarded = \read%18:Heap ->
+  case read%18:Heap 9 of
+    unused%19:Unboxed(Int) ->
+      0
+
+@export detached = \make%20:Heap ->
+  (case make%20:Heap 2 of
+    pair%21:Heap ->
+      pair%21:Heap.run)
+    3
+
+@export relayed = \row%23:Heap ->
+  (let
+    Tuple target%22:Heap _ = Tuple row%23:Heap row%23:Heap.bias
+  in target%22:Heap.run)
+    7
+
+@export aliased = \row%26:Heap ->
+  (let
+    Tuple target%25:Heap _ = Tuple row%26:Heap 0
+  in let
+    f%24:Heap = target%25:Heap.run
+  in f%24:Heap)
+    7
+
+@export direct = \row%28:Heap ->
+  let
+    Tuple target%27:Heap _ = Tuple row%28:Heap row%28:Heap.bias
+  in target%27:Heap.run 7
+
+@export constructor Found/1
+
+@export constructor Missing/0
+
+@export choose = \read%31:Heap ->
+  let
+    source%32:Heap = { result: Found (read%31:Heap 3) }
+  in let
+    checked%29:Heap = { source: source%32:Heap, audit: read%31:Heap 5 }
+  in case checked%29:Heap.source.result of
+    result%30:Heap@(Found _) ->
+      result%30:Heap
+    Missing ->
+      Found (read%31:Heap 7)
+
+@export share = \read%34:Heap ->
+  let
+    result%33:Heap = Found (read%34:Heap 9)
+  in { first: result%33:Heap, second: result%33:Heap }

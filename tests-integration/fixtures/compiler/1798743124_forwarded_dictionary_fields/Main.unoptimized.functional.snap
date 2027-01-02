@@ -1,0 +1,46 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+@export scale = \dictionary%0:Heap -> dictionary%0:Heap.scale
+
+@export instance scaleInt = {
+  scale:
+    \factor%1:Unboxed(Int) n%2:Unboxed(Int) ->
+      integer.multiply factor%1:Unboxed(Int) n%2:Unboxed(Int)
+}
+
+@export micrometers = \dictionary%3:Heap -> dictionary%3:Heap.micrometers
+
+@export millimeters = \dictionary%4:Heap -> dictionary%4:Heap.millimeters
+
+@export centimeters = \dictionary%5:Heap -> dictionary%5:Heap.centimeters
+
+@export meters = \dictionary%6:Heap -> dictionary%6:Heap.meters
+
+@export kilometers = \dictionary%7:Heap -> dictionary%7:Heap.kilometers
+
+@export inches = \dictionary%8:Heap -> dictionary%8:Heap.inches
+
+@export feet = \dictionary%9:Heap -> dictionary%9:Heap.feet
+
+@export yards = \dictionary%10:Heap -> dictionary%10:Heap.yards
+
+@export miles = \dictionary%11:Heap -> dictionary%11:Heap.miles
+
+@export nauticalMiles = \dictionary%12:Heap -> dictionary%12:Heap.nauticalMiles
+
+@export instance distance1 = \scaleADict%13:Heap ->
+  {
+    micrometers: scale scaleADict%13:Heap 1,
+    millimeters: scale scaleADict%13:Heap 1000,
+    centimeters: scale scaleADict%13:Heap 10000,
+    meters: scale scaleADict%13:Heap 1000000,
+    kilometers: scale scaleADict%13:Heap 1000000000,
+    inches: scale scaleADict%13:Heap 25400,
+    feet: scale scaleADict%13:Heap 304800,
+    yards: scale scaleADict%13:Heap 914400,
+    miles: scale scaleADict%13:Heap 1609344000,
+    nauticalMiles: scale scaleADict%13:Heap 1852000000
+  }
+
+@export distance = feet (distance1 scaleInt)

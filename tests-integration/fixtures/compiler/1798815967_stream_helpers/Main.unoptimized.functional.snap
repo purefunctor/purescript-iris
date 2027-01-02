@@ -1,0 +1,69 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+@export advance = \next%5:Heap limit%3:Unboxed(Int) ->
+  count
+    (\i%0:Unboxed(Int) done%1:Heap yield%2:Heap ->
+      if integer.greater_than_or_equal i%0:Unboxed(Int) limit%3:Unboxed(Int)
+        then done%1:Heap unit
+        else yield%2:Heap
+          (maybe (integer.add i%0:Unboxed(Int) 1)
+            (\step%4:Unboxed(Int) -> integer.add step%4:Unboxed(Int) i%0:Unboxed(Int))
+            (next%5:Heap i%0:Unboxed(Int))))
+
+@export doubleStep = \input%10:Heap limit%9:Unboxed(Int) ->
+  count
+    (\i%6:Unboxed(Int) done%7:Heap yield%8:Heap ->
+      if integer.greater_than_or_equal i%6:Unboxed(Int) limit%9:Unboxed(Int)
+        then done%7:Heap unit
+        else yield%8:Heap (twice input%10:Heap.step i%6:Unboxed(Int)))
+
+@export shared = \test%11:Heap limit%15:Unboxed(Int) ->
+  countWhile { test: test%11:Heap }
+    (\i%12:Unboxed(Int) done%13:Heap yield%14:Heap ->
+      if integer.greater_than_or_equal i%12:Unboxed(Int) limit%15:Unboxed(Int)
+        then done%13:Heap unit
+        else yield%14:Heap (integer.add i%12:Unboxed(Int) 1))
+
+@export fresh = \test%21:Heap limit%19:Unboxed(Int) ->
+  count
+    (\i%16:Unboxed(Int) done%17:Heap yield%18:Heap ->
+      let
+        ops%20:Heap = { test: test%21:Heap, limit: limit%19:Unboxed(Int) }
+      in if boolean.and (integer.less_than i%16:Unboxed(Int) limit%19:Unboxed(Int)) (ops%20:Heap.test
+        i%16:Unboxed(Int))
+        then yield%18:Heap (integer.add i%16:Unboxed(Int) 1)
+        else done%17:Heap unit)
+
+@export guarded = \test%25:Heap limit%27:Unboxed(Int) ->
+  count
+    (\i%22:Unboxed(Int) done%23:Heap yield%24:Heap ->
+      case { test: test%25:Heap } of
+        ops%26:Heap ->
+          | integer.less_than i%22:Unboxed(Int) limit%27:Unboxed(Int) ->
+            if ops%26:Heap.test i%22:Unboxed(Int)
+              then yield%24:Heap (integer.add i%22:Unboxed(Int) 1)
+              else done%23:Heap unit
+        _ ->
+          done%23:Heap unit)
+
+@export fast = \ops%28:Heap limit%32:Unboxed(Int) ->
+  countWith true ops%28:Heap
+    (\i%29:Unboxed(Int) done%30:Heap yield%31:Heap ->
+      if integer.greater_than_or_equal i%29:Unboxed(Int) limit%32:Unboxed(Int)
+        then done%30:Heap unit
+        else yield%31:Heap i%29:Unboxed(Int))
+
+@export slow = \ops%33:Heap limit%37:Unboxed(Int) ->
+  countWith false ops%33:Heap
+    (\i%34:Unboxed(Int) done%35:Heap yield%36:Heap ->
+      if integer.greater_than_or_equal i%34:Unboxed(Int) limit%37:Unboxed(Int)
+        then done%35:Heap unit
+        else yield%36:Heap i%34:Unboxed(Int))
+
+@export matched = \ops%38:Heap limit%42:Unboxed(Int) ->
+  countCase true ops%38:Heap
+    (\i%39:Unboxed(Int) done%40:Heap yield%41:Heap ->
+      if integer.greater_than_or_equal i%39:Unboxed(Int) limit%42:Unboxed(Int)
+        then done%40:Heap unit
+        else yield%41:Heap i%39:Unboxed(Int))

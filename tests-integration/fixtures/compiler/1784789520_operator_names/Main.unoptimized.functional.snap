@@ -1,0 +1,15 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+@export combine = \dictionary%0:Heap -> dictionary%0:Heap.combine
+
+@export operatorName = \combineADict%1:Heap -> combine combineADict%1:Heap
+
+@export operatorApplication = \combineADict%2:Heap ->
+  \left%3:Uniform right%4:Uniform -> combine combineADict%2:Heap left%3:Uniform right%4:Uniform
+
+@export constructor Cons/2
+
+@export constructor Nil/0
+
+@export constructorOperator = Cons

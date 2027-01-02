@@ -1,0 +1,50 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+@export inserted = \value%0:Unboxed(Int) ->
+  build (insert <trivial evidence> <trivial evidence> (symbol "z") Proxy value%0:Unboxed(Int))
+    { x: 1, y: 2 }
+
+@export reshaped = \value%2:Unboxed(Int) ->
+  build
+    (composeFlipped semigroupoidBuilder
+      (modify <trivial evidence> <trivial evidence> (symbol "x") Proxy
+        (\section93%1:Unboxed(Int) -> integer.add section93%1:Unboxed(Int) value%2:Unboxed(Int)))
+      (composeFlipped semigroupoidBuilder
+        (delete (symbol "y") <trivial evidence> <trivial evidence> Proxy)
+        (composeFlipped semigroupoidBuilder
+          (rename (symbol "v") (symbol "w") <trivial evidence> <trivial evidence> <trivial evidence>
+            <trivial evidence>
+            Proxy
+            Proxy)
+          (insert <trivial evidence> <trivial evidence> (symbol "z") Proxy "new"))))
+    { x: 1, y: 2, v: 3 }
+
+@export composedBackwards = build
+  (compose semigroupoidBuilder
+    (modify <trivial evidence> <trivial evidence> (symbol "y") Proxy
+      (\section173%3:Unboxed(Int) -> integer.multiply section173%3:Unboxed(Int) 10))
+    (insert <trivial evidence> <trivial evidence> (symbol "y") Proxy 4))
+  { x: 1 }
+
+@export fromScratch = \value%4:Unboxed(Int) ->
+  buildFromScratch
+    (composeFlipped semigroupoidBuilder
+      (insert <trivial evidence> <trivial evidence> (symbol "x") Proxy value%4:Unboxed(Int))
+      (insert <trivial evidence> <trivial evidence> (symbol "y") Proxy 2))
+
+@export merged = build (merge <trivial evidence> <trivial evidence> { y: 20, z: 30 }) { x: 1, y: 2 }
+
+@export discarded = \f%5:Heap ->
+  build
+    (composeFlipped semigroupoidBuilder
+      (modify <trivial evidence> <trivial evidence> (symbol "x") Proxy f%5:Heap)
+      (delete (symbol "x") <trivial evidence> <trivial evidence> Proxy))
+    { x: 1, y: 5 }
+
+@export ordered = \f%6:Heap ->
+  build
+    (composeFlipped semigroupoidBuilder
+      (modify <trivial evidence> <trivial evidence> (symbol "y") Proxy f%6:Heap)
+      (modify <trivial evidence> <trivial evidence> (symbol "x") Proxy f%6:Heap))
+    { x: 2, y: 1 }

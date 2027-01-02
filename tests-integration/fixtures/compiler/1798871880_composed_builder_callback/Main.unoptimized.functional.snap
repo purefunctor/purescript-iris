@@ -1,0 +1,49 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+@export transform = \f%0:Heap g%1:Heap point%31:Heap ->
+  build
+    (modify <trivial evidence> <trivial evidence> (symbol "x") Proxy
+      (let
+        composeInner%29:Heap = let
+          composeInner%27:Heap = let
+            composeInner%25:Heap = let
+              composeInner%23:Heap = let
+                composeInner%21:Heap = let
+                  composeInner%19:Heap = let
+                    composeInner%17:Heap = let
+                      composeInner%15:Heap = let
+                        composeInner%13:Heap = let
+                          composeInner%11:Heap = let
+                            composeInner%9:Heap = let
+                              composeInner%7:Heap = let
+                                composeInner%5:Heap = let
+                                  composeInner%3:Heap = \composeArgument%2:Uniform ->
+                                    f%0:Heap (g%1:Heap composeArgument%2:Uniform)
+                                in \composeArgument%4:Uniform ->
+                                  g%1:Heap (composeInner%3:Heap composeArgument%4:Uniform)
+                              in \composeArgument%6:Uniform ->
+                                f%0:Heap (composeInner%5:Heap composeArgument%6:Uniform)
+                            in \composeArgument%8:Uniform ->
+                              g%1:Heap (composeInner%7:Heap composeArgument%8:Uniform)
+                          in \composeArgument%10:Uniform ->
+                            f%0:Heap (composeInner%9:Heap composeArgument%10:Uniform)
+                        in \composeArgument%12:Uniform ->
+                          g%1:Heap (composeInner%11:Heap composeArgument%12:Uniform)
+                      in \composeArgument%14:Uniform ->
+                        f%0:Heap (composeInner%13:Heap composeArgument%14:Uniform)
+                    in \composeArgument%16:Uniform ->
+                      g%1:Heap (composeInner%15:Heap composeArgument%16:Uniform)
+                  in \composeArgument%18:Uniform ->
+                    f%0:Heap (composeInner%17:Heap composeArgument%18:Uniform)
+                in \composeArgument%20:Uniform ->
+                  g%1:Heap (composeInner%19:Heap composeArgument%20:Uniform)
+              in \composeArgument%22:Uniform ->
+                f%0:Heap (composeInner%21:Heap composeArgument%22:Uniform)
+            in \composeArgument%24:Uniform ->
+              g%1:Heap (composeInner%23:Heap composeArgument%24:Uniform)
+          in \composeArgument%26:Uniform ->
+            f%0:Heap (composeInner%25:Heap composeArgument%26:Uniform)
+        in \composeArgument%28:Uniform -> g%1:Heap (composeInner%27:Heap composeArgument%28:Uniform)
+      in \composeArgument%30:Uniform -> f%0:Heap (composeInner%29:Heap composeArgument%30:Uniform)))
+    point%31:Heap

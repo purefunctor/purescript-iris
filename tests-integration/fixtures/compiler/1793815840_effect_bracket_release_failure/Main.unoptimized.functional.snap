@@ -1,0 +1,95 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+describe = \section58%0:Heap ->
+  case section58%0:Heap of
+    Left error%1:Heap ->
+      string.append "failed " error%1:Heap
+    Right value%2:Unboxed(Int) ->
+      string.append "succeeded " (show showInt value%2:Unboxed(Int))
+
+guarded = \release%5:Heap body%7:Heap ->
+  let
+    effArgument%8:Uniform = bracket (\environment%3:Heap -> Pure unit)
+      (\$unit%4:Uniform@(_) -> release%5:Heap)
+      (\$unit%6:Uniform@(_) -> body%7:Heap)
+  in \environment%9:Heap ->
+    Run (uncurried \ ->
+      uncurried.call effect.pure (Catch (Bind (effArgument%8:Uniform
+        environment%9:Heap) (\attemptValue%10:Uniform ->
+        Pure (Right attemptValue%10:Uniform))) (\caughtError%11:Uniform ->
+        Pure (Left caughtError%11:Uniform)))())
+
+program = \report%42:Heap ->
+  let
+    report'%15:Heap = \message%43:Heap ->
+      let
+        effArgument%44:Uniform = report%42:Heap message%43:Heap
+      in \environment%45:Heap ->
+        Run (uncurried \ ->
+          uncurried.call effect.bind effArgument%44:Uniform
+            \value%49:Uniform -> effect.pure (Pure value%49:Uniform)())
+  in let
+    effArgument%40:Uniform = guarded (\environment%12:Heap -> Throw "release")
+      (\environment%13:Heap -> Pure 1)
+  in \environment%41:Heap ->
+    Run (uncurried \ ->
+      uncurried.call effect.pure (Bind (effArgument%40:Uniform
+        environment%41:Heap) (\releaseFailed%14:Heap ->
+        Run (uncurried \ ->
+          let
+            effArgument%38:Uniform = report'%15:Heap
+              (string.append "release fails: " (describe releaseFailed%14:Heap))
+          in let
+            environment%39:Heap = environment%41:Heap
+          in uncurried.call effect.pure (Bind (effArgument%38:Uniform
+            environment%39:Heap) (\$unit%16:Uniform ->
+            Run (uncurried \ ->
+              let
+                effArgument%36:Uniform = guarded (\environment%17:Heap -> Pure unit)
+                  (\environment%18:Heap -> Throw "body")
+              in let
+                environment%37:Heap = environment%39:Heap
+              in uncurried.call effect.pure (Bind (effArgument%36:Uniform
+                environment%37:Heap) (\bodyFailed%19:Heap ->
+                Run (uncurried \ ->
+                  let
+                    effArgument%34:Uniform = report'%15:Heap
+                      (string.append "body fails: " (describe bodyFailed%19:Heap))
+                  in let
+                    environment%35:Heap = environment%37:Heap
+                  in uncurried.call effect.pure (Bind (effArgument%34:Uniform
+                    environment%35:Heap) (\$unit%20:Uniform ->
+                    Run (uncurried \ ->
+                      let
+                        effArgument%32:Uniform = guarded (\environment%21:Heap -> Throw "release")
+                          (\environment%22:Heap -> Throw "body")
+                      in let
+                        environment%33:Heap = environment%35:Heap
+                      in uncurried.call effect.pure (Bind (effArgument%32:Uniform
+                        environment%33:Heap) (\bothFailed%23:Heap ->
+                        Run (uncurried \ ->
+                          let
+                            effArgument%30:Uniform = report'%15:Heap
+                              (string.append "both fail: " (describe bothFailed%23:Heap))
+                          in let
+                            environment%31:Heap = environment%33:Heap
+                          in uncurried.call effect.pure (Bind (effArgument%30:Uniform
+                            environment%31:Heap) (\$unit%24:Uniform ->
+                            Run (uncurried \ ->
+                              let
+                                effArgument%28:Uniform = guarded (\environment%25:Heap -> Pure unit)
+                                  (\environment%26:Heap -> Pure 2)
+                              in let
+                                environment%29:Heap = environment%31:Heap
+                              in uncurried.call effect.pure (Bind (effArgument%28:Uniform
+                                environment%29:Heap) (\neitherFailed%27:Heap ->
+                                report'%15:Heap
+                                  (string.append "neither fails: " (describe neitherFailed%27:Heap))
+                                  environment%29:Heap))())))())))())))())))())))())))())
+
+@export run = \report%47:Heap ->
+  effect.bind (launch
+    { onUncaught: \error%46:Heap -> report%47:Heap (string.append "uncaught " error%46:Heap) }
+    (program report%47:Heap))
+    \ignored%48:Uniform -> effect.pure unit

@@ -1,0 +1,34 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+@export instance onZero = {  }
+
+@export instance onTwo = {  }
+
+@export instance onDefault = {  }
+
+@export foreign map
+
+@export foreign apply
+
+@export foreign pure
+
+@export foreign stepZero
+
+@export foreign stepOne
+
+@export foreign stepTwo
+
+@export foreign stepThree
+
+@export indexedApply = apply onDefault
+  (apply onTwo
+    (apply onDefault
+      (map onZero
+        (\zero%0:Unboxed(Int) one%1:Heap two%2:Unboxed(Boolean) three%3:Heap -> three%3:Heap)
+        stepZero)
+      stepOne)
+    stepTwo)
+  stepThree
+
+@export indexedPure = pure onTwo 1

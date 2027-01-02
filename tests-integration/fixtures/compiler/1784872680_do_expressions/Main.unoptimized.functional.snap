@@ -1,0 +1,21 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+@export foreign pure
+
+@export foreign bind
+
+@export foreign discard
+
+@export bound = bind (pure 1) (\value%0:Unboxed(Int) -> pure value%0:Unboxed(Int))
+
+@export discarded = discard (pure 1) (\$int%1:Unboxed(Int)@(_) -> pure "done")
+
+@export withLet = bind (pure 1)
+  (\value%2:Unboxed(Int) ->
+    let
+      next%3:Unboxed(Int) = value%2:Unboxed(Int)
+    in pure next%3:Unboxed(Int))
+
+@export nested = bind (bind (pure 1) (\inner%4:Unboxed(Int) -> pure inner%4:Unboxed(Int)))
+  (\value%5:Unboxed(Int) -> pure value%5:Unboxed(Int))

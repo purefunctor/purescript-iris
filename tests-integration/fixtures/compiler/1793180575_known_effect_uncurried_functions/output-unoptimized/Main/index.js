@@ -1,0 +1,54 @@
+import "../Data.Functor/index.js";
+import * as Data_Unit from "../Data.Unit/index.js";
+import "../Effect/index.js";
+import * as Effect_Uncurried from "../Effect.Uncurried/index.js";
+export function addToReference(reference, amount) {
+  const section61 = reference.value;
+  const $value = section61 + amount | 0;
+  return reference.value = $value;
+}
+export function addTwice(reference) {
+  const $action = add(reference)(2 | 0);
+  return () => {
+    $action();
+    return add(reference)(3 | 0)();
+  };
+}
+export function increment(amount) {
+  return (reference) => {
+    const $action = add(reference)(amount(1 | 0));
+    return () => {
+      $action();
+      return Data_Unit.unit;
+    };
+  };
+}
+export function addFive($function) {
+  return (reference) => {
+    return () => {
+      return $function(reference, 5 | 0);
+    };
+  };
+}
+export function logTwice(log) {
+  return (message) => {
+    return () => {
+      log(message);
+      const $argument = message + "!";
+      return log($argument);
+    };
+  };
+}
+export function addTo(reference) {
+  return Effect_Uncurried.runEffectFn2(addToReference)(reference);
+}
+export function inverted(reference) {
+  return (amount) => {
+    const $action = addTo(reference)(amount(3 | 0));
+    return () => {
+      const mapValue = $action();
+      return ~mapValue;
+    };
+  };
+}
+export const add = /* @__PURE__ */ Effect_Uncurried.runEffectFn2(addToReference);

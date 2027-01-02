@@ -1,0 +1,13 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+@export constructor Tuple/2
+
+@export append = \dictionary%0:Heap -> dictionary%0:Heap.append
+
+@export test = \semigroupADict%1:Heap semigroupBDict%5:Heap ->
+  \a1%3:Uniform a2%4:Uniform b1%6:Uniform b2%7:Uniform ->
+    let
+      appendLocal%2:Uniform = append
+    in Tuple (appendLocal%2:Uniform semigroupADict%1:Heap a1%3:Uniform
+      a2%4:Uniform) (appendLocal%2:Uniform semigroupBDict%5:Heap b1%6:Uniform b2%7:Uniform)

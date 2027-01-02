@@ -1,0 +1,18 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+step = \dictionary%0:Heap -> dictionary%0:Heap.step
+
+@export first = unsafeCrashWith "first"
+
+@export instance stepBoolean = { step: toggle }
+
+toggle = \b%1:Unboxed(Boolean) ->
+  if b%1:Unboxed(Boolean) then second else false
+
+@export second = unsafeCrashWith "second"
+
+@export choose = \x%2:Unboxed(Boolean) ->
+  if x%2:Unboxed(Boolean) then stepBooleanDictStep true else stepBooleanDictStep false
+
+stepBooleanDictStep = step stepBoolean

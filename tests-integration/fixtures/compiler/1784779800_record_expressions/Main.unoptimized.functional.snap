@@ -1,0 +1,16 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+@export value = 42
+
+@export empty = {  }
+
+@export explicit = { z: 1, a: "text" }
+
+@export punned = { value: value }
+
+@export nested = { array: [1, 2], record: { boolean: true } }
+
+@export consume = \$record%1:Heap@({ value: inner%0:Unboxed(Int) }) -> inner%0:Unboxed(Int)
+
+@export application = consume { value: 1 }

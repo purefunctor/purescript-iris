@@ -1,0 +1,123 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+@export adjust = \f%0:Heap -> build (adjust f%0:Heap)
+
+@export capture = build (adjust (\x%1:Unboxed(Int) $unit%2:Uniform@(_) -> x%1:Unboxed(Int)))
+
+@export direct = \f%3:Heap -> (build (handler f%3:Heap) { x: 11 }).run 4
+
+@export detached = \f%5:Heap ->
+  let
+    run%4:Heap = (build (handler f%5:Heap) { x: 11 }).run
+  in run%4:Heap 4
+
+@export options = \n%6:Unboxed(Int) ->
+  merge <trivial evidence> <trivial evidence> (buildFromScratch (options n%6:Unboxed(Int)))
+    { port: 80, secure: true }
+
+@export overridden = options
+
+@export literalTotal = \n%8:Unboxed(Int) ->
+  withLiteral (\r%7:Heap -> integer.add r%7:Heap.x r%7:Heap.y) n%8:Unboxed(Int)
+
+@export sourceTotal = \source%10:Heap ->
+  withSource (\r%9:Heap -> integer.add r%9:Heap.x r%9:Heap.y) source%10:Heap
+
+@export reshape = \n%11:Unboxed(Int) -> build (reshape n%11:Unboxed(Int)) { x: 3 }
+
+@export reshapeUnknown = \n%12:Unboxed(Int) -> build (reshape n%12:Unboxed(Int))
+
+@export overwrite = \f%13:Heap g%14:Heap ->
+  build
+    (composeFlipped semigroupoidBuilder
+      (adjust (\composeArgument%15:Uniform -> f%13:Heap (g%14:Heap composeArgument%15:Uniform)))
+      (merge <trivial evidence> <trivial evidence> { x: 9 }))
+    { x: 4 }
+
+@export overwriteTwice = \f%16:Heap n%18:Unboxed(Int) ->
+  replace (\composeArgument%17:Uniform -> f%16:Heap (f%16:Heap composeArgument%17:Uniform))
+    n%18:Unboxed(Int)
+
+@export overwriteInput = \f%20:Heap n%21:Unboxed(Int) ->
+  let
+    x%19:Unboxed(Int) = functorFunctionIntDictMap f%20:Heap f%20:Heap n%21:Unboxed(Int)
+  in replace (identity categoryFn) x%19:Unboxed(Int)
+
+@export discardHooks = \f%27:Heap n%28:Unboxed(Int) ->
+  let
+    x%26:Unboxed(Int) = functorFunctionIntDictMap f%27:Heap f%27:Heap n%28:Unboxed(Int)
+  in let
+    hooks%24:Heap = [\q%25:Unboxed(Int) -> integer.add x%26:Unboxed(Int) q%25:Unboxed(Int)]
+  in \port%22:Unboxed(Int) ->
+    let
+      c%23:Heap = config hooks%24:Heap port%22:Unboxed(Int)
+    in { port: integer.add c%23:Heap.port 1, count: 0 }
+
+@export discardRecursive = \f%35:Heap n%36:Unboxed(Int) ->
+  let
+    x%33:Unboxed(Int) = functorFunctionIntDictMap f%35:Heap f%35:Heap n%36:Unboxed(Int)
+  in let
+    rec hook%31:Heap = \$int%32:Unboxed(Int) ->
+      case $int%32:Unboxed(Int) of
+        0 ->
+          x%33:Unboxed(Int)
+        q%34:Unboxed(Int) ->
+          hook%31:Heap (integer.subtract q%34:Unboxed(Int) 1)
+  in \port%29:Unboxed(Int) ->
+    let
+      c%30:Heap = config [hook%31:Heap] port%29:Unboxed(Int)
+    in { port: integer.add c%30:Heap.port 1, count: 0 }
+
+@export initial = functorFunctionIntDictMap
+  (\section585%37:Unboxed(Int) -> integer.add section585%37:Unboxed(Int) 1)
+  (\section593%38:Unboxed(Int) -> integer.multiply section593%38:Unboxed(Int) 3)
+  5
+
+@export initialHooks = [\q%39:Unboxed(Int) -> integer.add initial q%39:Unboxed(Int)]
+
+@export discardGlobal = \port%41:Unboxed(Int) ->
+  let
+    c%40:Heap = config initialHooks port%41:Unboxed(Int)
+  in { port: integer.add c%40:Heap.port 1, count: 0 }
+
+@export hook = \q%42:Unboxed(Int) -> integer.add initial q%42:Unboxed(Int)
+
+@export discardNamed = \port%43:Unboxed(Int) -> (config [hook] port%43:Unboxed(Int)).port
+
+@export discardImported = \port%44:Unboxed(Int) -> (configured port%44:Unboxed(Int)).port
+
+@export runHook = \dictionary%45:Heap -> dictionary%45:Heap.runHook
+
+@export instance hookInt = { runHook: \q%46:Unboxed(Int) -> integer.add initial q%46:Unboxed(Int) }
+
+@export discardMethod = \port%47:Unboxed(Int) ->
+  (config [runHook hookInt] port%47:Unboxed(Int)).port
+
+@export defaultValue = \dictionary%48:Heap -> dictionary%48:Heap.defaultValue
+
+@export instance defaultInt = {
+  defaultValue:
+    functorFunctionIntDictMap
+      (\section767%49:Unboxed(Int) -> integer.add section767%49:Unboxed(Int) 1)
+      (\section775%50:Unboxed(Int) -> integer.multiply section775%50:Unboxed(Int) 3)
+      7
+}
+
+@export discardDefault = \port%52:Unboxed(Int) ->
+  (config [\q%51:Unboxed(Int) -> integer.add q%51:Unboxed(Int) (defaultValue defaultInt)]
+    port%52:Unboxed(Int)).port
+
+@export beside = \f%54:Heap make%56:Heap n%55:Unboxed(Int) ->
+  let
+    r%53:Heap = { run: make%56:Heap n%55:Unboxed(Int), x: f%54:Heap n%55:Unboxed(Int) }
+  in integer.add (r%53:Heap.run 3) (build (adjust f%54:Heap) { x: n%55:Unboxed(Int) }).x
+
+@export ordered = \make%57:Heap source%58:Heap ->
+  build
+    (compose semigroupoidBuilder
+      (modify <trivial evidence> <trivial evidence> (symbol "y") y (make%57:Heap 1))
+      (adjust (make%57:Heap 2)))
+    (source%58:Heap 3)
+
+functorFunctionIntDictMap = map functorFn

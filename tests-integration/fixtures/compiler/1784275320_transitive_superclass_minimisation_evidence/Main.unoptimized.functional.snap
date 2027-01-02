@@ -1,0 +1,18 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+@export foreign useBottom
+
+@export foreign useMiddle
+
+@export foreign useTop
+
+@export test = \topADict%0:Heap ->
+  \value%1:Uniform ->
+    let
+      Middle0Dict%2:Heap = topADict%0:Heap."Middle0"()
+    in let
+      _ = useTop topADict%0:Heap value%1:Uniform
+    in let
+      _ = useMiddle Middle0Dict%2:Heap value%1:Uniform
+    in useBottom (Middle0Dict%2:Heap."Bottom0"()) value%1:Uniform

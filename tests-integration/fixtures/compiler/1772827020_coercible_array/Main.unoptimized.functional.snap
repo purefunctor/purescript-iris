@@ -1,0 +1,6 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+@export coerceArray = coerce <trivial evidence>
+
+@export coerceArrayReverse = coerce <trivial evidence>

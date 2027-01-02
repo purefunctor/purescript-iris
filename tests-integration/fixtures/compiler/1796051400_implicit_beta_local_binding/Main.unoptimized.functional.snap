@@ -1,0 +1,12 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+@export once = let
+  render%0:Uniform = \showADict%1:Heap -> show showADict%1:Heap
+in render%0:Uniform showInt 1
+
+@export twice = let
+  render%2:Uniform = \showADict%3:Heap -> show showADict%3:Heap
+in string.append (render%2:Uniform showInt 1) (render%2:Uniform showBoolean true)
+
+@export explicit = (\value%4:Unboxed(Int) -> integer.add value%4:Unboxed(Int) 1) 2

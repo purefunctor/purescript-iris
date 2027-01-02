@@ -1,0 +1,76 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+@export constructor Red/0
+
+@export constructor Green/0
+
+@export constructor Blue/0
+
+@export instance eqColour = {
+  eq:
+    \left%0:Heap right%1:Heap ->
+      case left%0:Heap, right%1:Heap of
+        Red, Red ->
+          true
+        Green, Green ->
+          true
+        Blue, Blue ->
+          true
+        _, _ ->
+          false
+}
+
+@export instance ordColour = {
+  "Eq0": \() -> eqColour,
+  compare:
+    \left%2:Heap right%3:Heap ->
+      case left%2:Heap, right%3:Heap of
+        Red, Red ->
+          EQ
+        Red, _ ->
+          LT
+        _, Red ->
+          GT
+        Green, Green ->
+          EQ
+        Green, _ ->
+          LT
+        _, Green ->
+          GT
+        Blue, Blue ->
+          EQ
+}
+
+@export instance eqName = {
+  eq:
+    \left%4:Heap right%5:Heap ->
+      case left%4:Heap, right%5:Heap of
+        left0%6:Heap, right0%7:Heap ->
+          if string.equal left0%6:Heap right0%7:Heap then true else false
+}
+
+@export instance ordName = {
+  "Eq0": \() -> eqName,
+  compare:
+    \left%8:Heap right%9:Heap ->
+      case left%8:Heap, right%9:Heap of
+        left0%10:Heap, right0%11:Heap ->
+          case compare ordString left0%10:Heap right0%11:Heap of
+            EQ ->
+              EQ
+            ordering%12:Heap ->
+              ordering%12:Heap
+}
+
+@export instance eqVoid = {
+  eq:
+    \left%13:Heap right%14:Heap ->
+      case left%13:Heap, right%14:Heap of
+        _, _ ->
+          false
+}
+
+@export sameColour = boolean.and (eq eqColour Red Red) (lessThan ordColour Red Green)
+
+@export sameName = boolean.and (eq eqName "Alice" "Alice") (lessThan ordName "Alice" "Bob")

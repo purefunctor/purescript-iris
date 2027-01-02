@@ -1,0 +1,53 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+@export constructor North/0
+
+@export constructor South/0
+
+@export instance genericDirectionSumConstructorNoArgumentsConstructorNoArguments = {
+  to:
+    \representation%0:Heap ->
+      case representation%0:Heap of
+        Inl NoArguments ->
+          North
+        Inr NoArguments ->
+          South,
+  from:
+    \value%1:Heap ->
+      case value%1:Heap of
+        North ->
+          Inl NoArguments
+        South ->
+          Inr NoArguments
+}
+
+@export constructor Pair/2
+
+@export instance genericPairConstructorProductArgumentArgument = {
+  to:
+    \representation%2:Heap ->
+      case representation%2:Heap of
+        Product field0%3:Uniform field1%4:Uniform ->
+          Pair field0%3:Uniform field1%4:Uniform,
+  from:
+    \value%5:Heap ->
+      case value%5:Heap of
+        Pair field0%6:Uniform field1%7:Uniform ->
+          Product field0%6:Uniform field1%7:Uniform
+}
+
+@export instance genericWrapperConstructorArgument = {
+  to:
+    \representation%8:Uniform ->
+      case representation%8:Uniform of
+        field0%9:Uniform ->
+          field0%9:Uniform,
+  from:
+    \value%10:Uniform ->
+      case value%10:Uniform of
+        field0%11:Uniform ->
+          field0%11:Uniform
+}
+
+@export instance newtypeWrapper = { "Coercible0": \() -> <trivial evidence> }

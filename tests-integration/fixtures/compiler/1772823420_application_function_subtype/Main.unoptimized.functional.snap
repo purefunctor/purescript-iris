@@ -1,0 +1,12 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+@export identity = \dictionary%0:Heap -> dictionary%0:Heap.identity
+
+@export instance categoryFn = { identity: \x%1:Uniform -> x%1:Uniform }
+
+@export test = categoryFunctionDictIdentity
+
+@export test' = categoryFunctionDictIdentity
+
+categoryFunctionDictIdentity = identity categoryFn

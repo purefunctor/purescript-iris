@@ -1,0 +1,14 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+@export constructor Just/1
+
+@export constructor Nothing/0
+
+@export fromJust = \partialDict%2:Heap -> \$maybe%1:Heap@(Just x%0:Uniform) -> x%0:Uniform
+
+@export test = let
+  silent%5:Uniform = \partialDict%8:Heap -> \$maybe%7:Heap@(Just x%6:Uniform) -> x%6:Uniform
+in let
+  loud%3:Heap = \$maybe%4:Heap@(Nothing) -> 42
+in 42

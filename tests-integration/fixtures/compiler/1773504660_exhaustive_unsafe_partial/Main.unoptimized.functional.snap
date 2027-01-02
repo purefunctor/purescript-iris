@@ -1,0 +1,8 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+@export safeZero = \partialDict%1:Heap -> \$int%0:Unboxed(Int)@(0) -> 0
+
+@export unsafeZeroLambda = (\partialDict%2:Heap -> \$int%3:Unboxed(Int)@(0) -> 0) <trivial evidence>
+
+@export unsafeZeroName = (\partialDict%4:Heap -> safeZero partialDict%4:Heap) <trivial evidence>

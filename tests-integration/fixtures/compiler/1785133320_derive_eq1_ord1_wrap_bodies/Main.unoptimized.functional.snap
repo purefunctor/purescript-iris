@@ -1,0 +1,38 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+@export constructor Wrap/1
+
+@export instance eqWrapType = \eq1FDict%0:Heap eqADict%1:Heap ->
+  {
+    eq:
+      \left%2:Heap right%3:Heap ->
+        case left%2:Heap, right%3:Heap of
+          Wrap left0%4:Uniform, Wrap right0%5:Uniform ->
+            if eq1 eq1FDict%0:Heap eqADict%1:Heap left0%4:Uniform right0%5:Uniform
+              then true
+              else false
+  }
+
+@export instance eq1WrapType = \eq1FDict%6:Heap ->
+  { eq1: \eqADict%7:Heap -> eq (eqWrapType eq1FDict%6:Heap eqADict%7:Heap) }
+
+@export instance ordWrapType = \ord1FDict%8:Heap ordADict%9:Heap ->
+  {
+    "Eq0": \() -> eqWrapType (ord1FDict%8:Heap."Eq10"()) (ordADict%9:Heap."Eq0"()),
+    compare:
+      \left%10:Heap right%11:Heap ->
+        case left%10:Heap, right%11:Heap of
+          Wrap left0%12:Uniform, Wrap right0%13:Uniform ->
+            case compare1 ord1FDict%8:Heap ordADict%9:Heap left0%12:Uniform right0%13:Uniform of
+              EQ ->
+                EQ
+              ordering%14:Heap ->
+                ordering%14:Heap
+  }
+
+@export instance ord1WrapType = \ord1FDict%15:Heap ->
+  {
+    "Eq10": \() -> eq1WrapType (ord1FDict%15:Heap."Eq10"()),
+    compare1: \ordADict%16:Heap -> compare (ordWrapType ord1FDict%15:Heap ordADict%16:Heap)
+  }

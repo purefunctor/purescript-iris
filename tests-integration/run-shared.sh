@@ -24,7 +24,11 @@ trap 'rm -f "$log"' EXIT
 result=0
 while IFS=$'\t' read -r name binary; do
   status=0
-  (cd "$directory" && timeout 300 "$binary" --format=terse) > "$log" 2>&1 < /dev/null || status=$?
+  case $name in
+    compiler|native) limit=600 ;;
+    *) limit=300 ;;
+  esac
+  (cd "$directory" && timeout "$limit" "$binary" --format=terse) > "$log" 2>&1 < /dev/null || status=$?
   case $status in
     0) echo "$name: $(grep '^test result: ' "$log")" ;;
     101)

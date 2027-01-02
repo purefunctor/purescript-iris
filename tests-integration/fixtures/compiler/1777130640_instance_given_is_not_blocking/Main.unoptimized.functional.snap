@@ -1,0 +1,15 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+@export foreign unsafeSet
+
+@export buildIt = \dictionary%0:Heap -> dictionary%0:Heap.buildIt
+
+@export instance buildRecordImpl = {
+  buildIt:
+    let
+      result%1:Heap = unsafeSet "x" 42 {  }
+    in result%1:Heap
+}
+
+@export test = \buildRecordRSDict%2:Heap -> buildIt buildRecordImpl

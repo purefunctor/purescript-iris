@@ -1,0 +1,6 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+@export lazyFail = \dictionary%0:Heap -> dictionary%0:Heap.lazyFail
+
+@export instance lazyFailInt = \failTextDict%1:Heap -> { lazyFail: 42 }

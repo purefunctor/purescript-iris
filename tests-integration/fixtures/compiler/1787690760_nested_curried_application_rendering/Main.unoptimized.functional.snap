@@ -1,0 +1,16 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+@export foreign node
+
+@export foreign attribute
+
+@export foreign text
+
+@export render = \state%1:Unboxed(Boolean) ->
+  let
+    dynamicClass%0:Heap = \value%2:Unboxed(Boolean) ->
+      if value%2:Unboxed(Boolean) then "active" else "inactive"
+  in node "main" [attribute "root"]
+    [node "span" [attribute (dynamicClass%0:Heap state%1:Unboxed(Boolean))] [text "first"],
+      node "span" [] [text "second"]]

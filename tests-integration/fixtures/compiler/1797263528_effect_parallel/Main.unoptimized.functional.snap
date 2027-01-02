@@ -1,0 +1,152 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+@export concurrent = \left%2:Heap right%3:Heap use%5:Heap ->
+  let
+    effArgument%6:Uniform = sequential parallelEff
+      (apply applyParEff
+        (map functorParEff (\$unit%0:Uniform@(_) $unit%1:Uniform@(_) -> unit)
+          (parallelParEffServicesStringEffDictParallel left%2:Heap))
+        (parallelParEffServicesStringEffDictParallel right%3:Heap))
+  in \environment%7:Heap ->
+    Run (uncurried \ ->
+      uncurried.call effect.pure (Bind (effArgument%6:Uniform
+        environment%7:Heap) (\$unit%4:Uniform -> use%5:Heap environment%7:Heap))())
+
+@export serial = \left%10:Heap right%13:Heap use%18:Heap ->
+  \environment%19:Heap ->
+    Run (uncurried \ ->
+      let
+        environment%14:Heap = environment%19:Heap
+      in let
+        environment%11:Heap = environment%14:Heap
+      in uncurried.call effect.pure (Bind (left%10:Heap
+        environment%11:Heap) (\mappedValue%12:Uniform ->
+        Run (uncurried \ ->
+          let
+            appliedFunction%15:Heap = (\$unit%8:Uniform@(_) $unit%9:Uniform@(_) -> unit)
+              mappedValue%12:Uniform
+          in uncurried.call effect.pure (Bind (right%13:Heap
+            environment%14:Heap) (\appliedArgument%16:Uniform ->
+            Run (uncurried \ ->
+              let
+                $unit%17:Uniform = appliedFunction%15:Heap appliedArgument%16:Uniform
+              in uncurried.call effect.pure (use%18:Heap environment%19:Heap)())))())))())
+
+mark = \report%20:Heap label%21:Heap ->
+  let
+    effArgument%22:Uniform = report%20:Heap label%21:Heap
+  in \environment%23:Heap ->
+    Run (uncurried \ ->
+      uncurried.call effect.bind effArgument%22:Uniform
+        \value%74:Uniform -> effect.pure (Pure value%74:Uniform)())
+
+die = \defect%24:Heap ->
+  let
+    effArgument%25:Uniform = throw defect%24:Heap
+  in \environment%26:Heap ->
+    Run (uncurried \ ->
+      uncurried.call effect.bind effArgument%25:Uniform
+        \value%75:Uniform -> effect.pure (Pure value%75:Uniform)())
+
+describeExit = \section207%27:Heap ->
+  case section207%27:Heap of
+    Succeeded _ ->
+      "Succeeded"
+    Failed _ ->
+      "Failed"
+    Cancelled ->
+      "Cancelled"
+    Died defect%28:Uniform ->
+      message defect%28:Uniform
+
+start = \report%30:Heap program%29:Heap ->
+  run program%29:Heap
+    (\composeArgument%31:Uniform -> report%30:Heap (describeExit composeArgument%31:Uniform))
+
+pending = \report%33:Heap resumeReference%35:Uniform cleanup%37:Heap ->
+  async
+    (\callback%32:Heap ->
+      effect.bind (report%33:Heap "waiting")
+        \$unit%34:Uniform -> effect.bind (reference.write.unit
+          resumeReference%35:Uniform
+          (callback%32:Heap (Right unit)))
+          \$unit%36:Uniform -> effect.pure cleanup%37:Heap)
+
+resumeWith = \combine%40:Heap report%39:Heap ->
+  effect.bind (reference.new (effect.pure unit))
+    \resumeReference%38:Uniform -> let
+      waiting%41:Heap = pending report%39:Heap resumeReference%38:Uniform
+        (mark report%39:Heap "cancel")
+    in effect.bind (start report%39:Heap
+      (combine%40:Heap waiting%41:Heap (mark report%39:Heap "ready") (mark report%39:Heap "use")))
+      \$fiber%42:Uniform -> effect.bind (report%39:Heap "resume")
+        \$unit%43:Uniform -> join bindEffect (reference.read resumeReference%38:Uniform)
+
+@export resumeSerial = resumeWith serial
+
+@export resumeConcurrent = resumeWith concurrent
+
+waitingBeside = \waitingOnLeft%46:Unboxed(Boolean) failure%48:Heap report%45:Heap ->
+  effect.bind (reference.new (effect.pure unit))
+    \resumeReference%44:Uniform -> let
+      waiting%47:Heap = pending report%45:Heap resumeReference%44:Uniform
+        (mark report%45:Heap "cancel")
+    in let
+      use%49:Heap = mark report%45:Heap "use"
+    in effect.bind (start report%45:Heap
+      (if waitingOnLeft%46:Unboxed(Boolean)
+        then concurrent waiting%47:Heap failure%48:Heap use%49:Heap
+        else concurrent failure%48:Heap waiting%47:Heap use%49:Heap))
+      \ignored%50:Uniform -> effect.pure unit
+
+@export failureCancelsLeft = waitingBeside true (\environment%51:Heap -> Throw "bad")
+
+@export failureCancelsRight = waitingBeside false (\environment%52:Heap -> Throw "bad")
+
+@export defectCancelsLeft = waitingBeside true (die "broken")
+
+@export defectCancelsRight = waitingBeside false (die "broken")
+
+@export failingCanceler = \report%54:Heap ->
+  effect.bind (reference.new (effect.pure unit))
+    \resumeReference%53:Uniform -> let
+      waiting%55:Heap = pending report%54:Heap resumeReference%53:Uniform (die "cleanup")
+    in effect.bind (start report%54:Heap
+      (concurrent waiting%55:Heap (\environment%56:Heap -> Throw "bad")
+        (mark report%54:Heap "use")))
+      \ignored%57:Uniform -> effect.pure unit
+
+@export asyncLeftFailure = \report%60:Heap ->
+  effect.bind (reference.new (effect.pure unit))
+    \failLeftReference%58:Uniform -> effect.bind (reference.new (effect.pure unit))
+      \resumeReference%59:Uniform -> let
+        left%61:Heap = async
+          (\callback%65:Heap ->
+            effect.bind (reference.write.unit
+              failLeftReference%58:Uniform
+              (callback%65:Heap (Left "left")))
+              \$unit%66:Uniform -> effect.pure (mark report%60:Heap "cancel left"))
+      in let
+        waiting%62:Heap = pending report%60:Heap resumeReference%59:Uniform
+          (mark report%60:Heap "cancel")
+      in effect.bind (start report%60:Heap
+        (concurrent left%61:Heap waiting%62:Heap (mark report%60:Heap "use")))
+        \$fiber%63:Uniform -> effect.bind (report%60:Heap "fail left")
+          \$unit%64:Uniform -> join bindEffect (reference.read failLeftReference%58:Uniform)
+
+@export killPendingBranches = \report%68:Heap ->
+  effect.bind (reference.new (effect.pure unit))
+    \resumeReference%67:Uniform -> let
+      first%69:Heap = pending report%68:Heap resumeReference%67:Uniform
+        (mark report%68:Heap "cancel first")
+    in let
+      second%70:Heap = pending report%68:Heap resumeReference%67:Uniform
+        (mark report%68:Heap "cancel second")
+    in effect.bind (start report%68:Heap
+      (concurrent first%69:Heap second%70:Heap (mark report%68:Heap "use")))
+      \fiber%71:Uniform -> effect.bind (report%68:Heap "kill")
+        \$unit%72:Uniform -> effect.bind (killFiber fiber%71:Uniform (effect.pure unit))
+          \ignored%73:Uniform -> effect.pure unit
+
+parallelParEffServicesStringEffDictParallel = parallel parallelEff

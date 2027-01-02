@@ -1,0 +1,20 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+@export clone = \dictionary%0:Heap -> dictionary%0:Heap.clone
+
+@export instance cloneRecordRecord = { clone: \x%1:Heap -> x%1:Heap }
+
+@export testClonePerson = cloneRecordRowRecordRowDictClone
+
+@export testCloneEmpty = cloneRecordRowRecordRowDictClone
+
+@export testCloneSingle = cloneRecordRowRecordRowDictClone
+
+@export nest = \dictionary%2:Heap -> dictionary%2:Heap.nest
+
+@export instance nestRecordRecordRow = { nest: \x%3:Heap -> { inner: x%3:Heap, outer: 0 } }
+
+@export testNest = nest nestRecordRecordRow
+
+cloneRecordRowRecordRowDictClone = clone cloneRecordRecord

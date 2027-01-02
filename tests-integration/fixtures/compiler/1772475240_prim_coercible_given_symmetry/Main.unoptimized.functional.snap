@@ -1,0 +1,6 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+@export test = \coercibleBADict%0:Heap -> coerce <trivial evidence>
+
+@export test' = \coercibleBADict%2:Heap -> \value%1:Uniform -> value%1:Uniform

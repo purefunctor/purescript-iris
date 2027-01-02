@@ -1,0 +1,12 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+@export consume = \dictionary%0:Heap -> dictionary%0:Heap.consume
+
+@export testGiven = \givenADict%1:Heap ->
+  \a%2:Uniform ->
+    let
+      b%4:Uniform = consume givenADict%1:Heap a%2:Uniform
+    in let
+      c%3:Uniform = consume givenADict%1:Heap a%2:Uniform
+    in consume givenADict%1:Heap a%2:Uniform

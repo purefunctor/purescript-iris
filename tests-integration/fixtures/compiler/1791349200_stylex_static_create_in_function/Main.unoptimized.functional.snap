@@ -1,0 +1,4 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+@export nested = \$string%0:Heap@(_) -> stylex.create { root: { color: "red" } }
