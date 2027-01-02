@@ -28,11 +28,13 @@ pub fn factor_evidence<Q>(
 where
     Q: checking::ExternalQueries,
 {
-    let reachable = reachable_expressions(&context.storage, value_roots(declarations));
+    let reachable = reachable_expressions(&context.builder.storage, value_roots(declarations));
     let mut shapes = FxHashMap::default();
     for id in reachable.iter() {
-        let Some((head, arguments, true)) = call(&context.storage, id) else { continue };
-        let ExpressionKind::Global { global } = &context.storage[head].kind else { continue };
+        let Some((head, arguments, true)) = call(&context.builder.storage, id) else { continue };
+        let ExpressionKind::Global { global } = &context.builder.storage[head].kind else {
+            continue;
+        };
         let Some(file) = imported(global.id, context.file_id) else { continue };
         let Some(module) = imports.get(&file).and_then(Option::as_ref) else { continue };
 
@@ -45,13 +47,14 @@ where
             continue;
         }
 
-        let slots = arguments.iter().map(|argument| match &context.storage[*argument].kind {
-            ExpressionKind::SynthesizedEvidence { evidence: SynthesizedEvidence::IsSymbol(_) } => {
-                Slot::Symbol
-            }
-            ExpressionKind::TrivialEvidence => Slot::Trivial,
-            _ => Slot::Value,
-        });
+        let slots =
+            arguments.iter().map(|argument| match &context.builder.storage[*argument].kind {
+                ExpressionKind::SynthesizedEvidence {
+                    evidence: SynthesizedEvidence::IsSymbol(_),
+                } => Slot::Symbol,
+                ExpressionKind::TrivialEvidence => Slot::Trivial,
+                _ => Slot::Value,
+            });
         let slots = slots.collect_vec();
         if slots.contains(&Slot::Symbol) {
             let site = (id, head, arguments.into_owned());
@@ -71,20 +74,23 @@ where
     shapes.sort_by_key(|(first, ..)| *first);
 
     for (_, function, slots, sites) in shapes {
-        let global = context
-            .fresh_generated_global(format_smolstr!("$build{}", context.next_generated_global))?;
+        let global = context.builder.fresh_generated_global(format_smolstr!(
+            "$build{}",
+            context.builder.next_generated_global
+        ))?;
         let mut parameters = Vec::new();
         let mut arguments = Vec::new();
         for slot in &slots {
             if *slot == Slot::Trivial {
-                arguments.push(context.expression(ExpressionKind::TrivialEvidence));
+                arguments.push(context.builder.expression(ExpressionKind::TrivialEvidence));
                 continue;
             }
 
-            let parameter = context.fresh_parameter("arg".into(), Representation::Heap)?;
+            let parameter = context.builder.fresh_parameter("arg".into(), Representation::Heap)?;
             let value = context
+                .builder
                 .expression(ExpressionKind::Local { parameter: Parameter::clone(&parameter) });
-            parameters.push(context.pattern(PatternKind::Variable(parameter)));
+            parameters.push(context.builder.pattern(PatternKind::Variable(parameter)));
             arguments.push(if *slot == Slot::Symbol {
                 symbol_record(context, value)
             } else {
@@ -92,17 +98,17 @@ where
             });
         }
 
-        let body = context.expression(ExpressionKind::Application {
+        let body = context.builder.expression(ExpressionKind::Application {
             function,
             arguments: arguments.into(),
             synthetic: true,
         });
-        let factory = context.expression(ExpressionKind::UncurriedAbstraction {
+        let factory = context.builder.expression(ExpressionKind::UncurriedAbstraction {
             parameters: parameters.into(),
             body,
         });
         let function =
-            context.expression(ExpressionKind::Global { global: Global::clone(&global) });
+            context.builder.expression(ExpressionKind::Global { global: Global::clone(&global) });
 
         for (id, _, supplied) in sites {
             let mut arguments = Vec::new();
@@ -114,21 +120,25 @@ where
                     Slot::Symbol => {
                         let ExpressionKind::SynthesizedEvidence {
                             evidence: SynthesizedEvidence::IsSymbol(symbol),
-                        } = &context.storage[argument].kind
+                        } = &context.builder.storage[argument].kind
                         else {
                             unreachable!("invariant violated: symbol slot has no IsSymbol evidence")
                         };
 
                         let literal = Literal::String(symbol.clone());
-                        let origin = context.storage[argument].origin;
+                        let origin = context.builder.storage[argument].origin;
                         let kind = ExpressionKind::Literal { literal };
-                        arguments
-                            .push(context.storage.allocate_expression(Expression { kind, origin }));
+                        arguments.push(
+                            context
+                                .builder
+                                .storage
+                                .allocate_expression(Expression { kind, origin }),
+                        );
                     }
                 }
             }
 
-            context.storage.replace_expression_kind(
+            context.builder.storage.replace_expression_kind(
                 id,
                 ExpressionKind::UncurriedApplication {
                     function,
@@ -147,8 +157,8 @@ where
         });
     }
 
-    let reachable = reachable_expressions(&context.storage, value_roots(declarations));
-    let symbols = reachable.iter().filter_map(|id| match &context.storage[id].kind {
+    let reachable = reachable_expressions(&context.builder.storage, value_roots(declarations));
+    let symbols = reachable.iter().filter_map(|id| match &context.builder.storage[id].kind {
         ExpressionKind::SynthesizedEvidence { evidence: SynthesizedEvidence::IsSymbol(symbol) } => {
             Some((id, symbol.clone()))
         }
@@ -159,24 +169,26 @@ where
         return Ok(());
     }
 
-    let global = context.fresh_generated_global("$symbol".into())?;
-    let parameter = context.fresh_parameter("name".into(), Representation::Heap)?;
-    let value =
-        context.expression(ExpressionKind::Local { parameter: Parameter::clone(&parameter) });
+    let global = context.builder.fresh_generated_global("$symbol".into())?;
+    let parameter = context.builder.fresh_parameter("name".into(), Representation::Heap)?;
+    let value = context
+        .builder
+        .expression(ExpressionKind::Local { parameter: Parameter::clone(&parameter) });
     let record = symbol_record(context, value);
-    let factory = context.parameter_abstraction([parameter], record);
-    let function = context.expression(ExpressionKind::Global { global: Global::clone(&global) });
+    let factory = context.builder.parameter_abstraction([parameter], record);
+    let function =
+        context.builder.expression(ExpressionKind::Global { global: Global::clone(&global) });
 
     for (id, symbol) in symbols {
         let kind = ExpressionKind::Literal { literal: Literal::String(symbol) };
-        let origin = context.storage[id].origin;
-        let argument = context.storage.allocate_expression(Expression { kind, origin });
+        let origin = context.builder.storage[id].origin;
+        let argument = context.builder.storage.allocate_expression(Expression { kind, origin });
         let kind = ExpressionKind::Application {
             function,
             arguments: Arc::from([argument]),
             synthetic: true,
         };
-        context.storage.replace_expression_kind(id, kind);
+        context.builder.storage.replace_expression_kind(id, kind);
     }
 
     declarations.push(Declaration {
@@ -194,9 +206,9 @@ fn symbol_record<Q>(context: &mut Context<'_, Q>, value: ExpressionId) -> Expres
 where
     Q: checking::ExternalQueries,
 {
-    let proxy = context.pattern(PatternKind::Wildcard);
-    let expression = context.abstraction(vec![proxy], value);
-    let field = context.label_field("reflectSymbol".into());
+    let proxy = context.builder.pattern(PatternKind::Wildcard);
+    let expression = context.builder.abstraction(vec![proxy], value);
+    let field = context.builder.label_field("reflectSymbol".into());
     let fields = Arc::from([RecordField { field, expression }]);
-    context.expression(ExpressionKind::Record { fields })
+    context.builder.expression(ExpressionKind::Record { fields })
 }

@@ -130,7 +130,10 @@ where
             && matches!(storage[*pattern].kind, PatternKind::Constructor { .. })
         {
             if let Value::Original { expression } = self.values[value]
-                && matches!(self.context.storage[expression].kind, ExpressionKind::Construct { .. })
+                && matches!(
+                    self.context.builder.storage[expression].kind,
+                    ExpressionKind::Construct { .. }
+                )
             {
                 value = self.evaluate(&Environment::default(), expression)?;
             }

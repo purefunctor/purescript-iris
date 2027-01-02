@@ -58,7 +58,10 @@ where
         let effect = |id: ValueId| match self.values[id] {
             Value::EffectCall { .. } | Value::Bind { .. } => true,
             Value::Original { expression } => {
-                matches!(self.context.storage[expression].kind, ExpressionKind::Effect { .. })
+                matches!(
+                    self.context.builder.storage[expression].kind,
+                    ExpressionKind::Effect { .. }
+                )
             }
             _ => false,
         };

@@ -63,6 +63,7 @@ where
         Value::LetPattern { pattern, parameter, body, .. } => ExpressionKind::LetPattern {
             pattern: *pattern,
             value: context
+                .builder
                 .expression(ExpressionKind::Local { parameter: Parameter::clone(parameter) }),
             body: *body,
         },
@@ -77,7 +78,7 @@ where
             let parameters = parameters
                 .iter()
                 .map(|parameter| {
-                    context.pattern(PatternKind::Variable(Parameter::clone(parameter)))
+                    context.builder.pattern(PatternKind::Variable(Parameter::clone(parameter)))
                 })
                 .collect();
             let body = emit(context, arena, *body)?;
@@ -99,7 +100,7 @@ where
                 parameter: Parameter::clone(&local.parameter),
                 expression,
                 source_order: 0,
-                origin: local.origin.or(context.origin),
+                origin: local.origin.or(context.builder.origin),
             };
             ExpressionKind::Let {
                 recursive,
@@ -119,8 +120,9 @@ where
         }
         Value::Construct { constructor: global, arguments } => {
             context.register_dependency(file(global.id), None)?;
-            let constructor =
-                context.expression(ExpressionKind::Constructor { global: Global::clone(global) });
+            let constructor = context
+                .builder
+                .expression(ExpressionKind::Constructor { global: Global::clone(global) });
             let arguments = emit_all(context, arena, arguments)?;
             ExpressionKind::Construct { constructor, arguments }
         }
@@ -171,7 +173,7 @@ where
                     Ok(CaseAlternative {
                         patterns: patterns.collect::<ConversionResult<_>>()?,
                         expression: emit(context, arena, *value)?,
-                        origin: context.origin,
+                        origin: context.builder.origin,
                     })
                 })
             });
@@ -203,26 +205,26 @@ where
             };
             let unit = context.unit_value()?.expect("void requires a known unit term");
 
-            if context.storage[action].origin != context.origin
-                && !matches!(context.storage[action].kind, ExpressionKind::Effect { .. })
+            if context.builder.storage[action].origin != context.builder.origin
+                && !matches!(context.builder.storage[action].kind, ExpressionKind::Effect { .. })
             {
                 let mut bindings = Vec::new();
-                let local = context.let_bound_local(
+                let local = context.builder.let_bound_local(
                     action,
                     "action",
                     Representation::Heap,
                     &mut bindings,
                 )?;
-                let effect = context.void_effect(local, unit)?;
-                let body = context.expression(ExpressionKind::Effect { effect });
-                return Ok(context.expression(ExpressionKind::Let {
+                let effect = context.builder.void_effect(local, unit)?;
+                let body = context.builder.expression(ExpressionKind::Effect { effect });
+                return Ok(context.builder.expression(ExpressionKind::Let {
                     recursive: false,
                     bindings: bindings.into(),
                     body,
                 }));
             }
 
-            ExpressionKind::Effect { effect: context.void_effect(action, unit)? }
+            ExpressionKind::Effect { effect: context.builder.void_effect(action, unit)? }
         }
         Value::Bind { action, parameter, body, .. } => ExpressionKind::Effect {
             effect: EffectExpression::Bind {
@@ -256,5 +258,5 @@ where
         }
     };
 
-    Ok(context.expression(kind))
+    Ok(context.builder.expression(kind))
 }

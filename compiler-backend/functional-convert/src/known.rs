@@ -682,7 +682,7 @@ where
     Q: checking::ExternalQueries,
 {
     pub(super) fn known_term(&self, expression: ExpressionId) -> Option<KnownTerm> {
-        let ExpressionKind::Global { global } = &self.storage[expression].kind else {
+        let ExpressionKind::Global { global } = &self.builder.storage[expression].kind else {
             return None;
         };
         let GlobalId::Term(file_id, term_id) = global.id else { return None };
@@ -690,7 +690,7 @@ where
     }
 
     pub(super) fn known_instance(&self, expression: ExpressionId) -> Option<KnownInstance> {
-        let ExpressionKind::Global { global } = &self.storage[expression].kind else {
+        let ExpressionKind::Global { global } = &self.builder.storage[expression].kind else {
             return None;
         };
         let GlobalId::Instance(identity) = global.id else { return None };

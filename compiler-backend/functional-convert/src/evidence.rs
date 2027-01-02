@@ -375,11 +375,13 @@ pub(super) fn evidence_variable(
                     }
                     Evidence::Given(binder) => {
                         let parameter = context.evidence_parameter(*binder)?;
-                        expressions.push(context.expression(ExpressionKind::Local { parameter }));
+                        expressions
+                            .push(context.builder.expression(ExpressionKind::Local { parameter }));
                         continue;
                     }
                     Evidence::Trivial => {
-                        expressions.push(context.expression(ExpressionKind::TrivialEvidence));
+                        expressions
+                            .push(context.builder.expression(ExpressionKind::TrivialEvidence));
                         continue;
                     }
                     Evidence::Synthesized(evidence) => {
@@ -407,7 +409,8 @@ pub(super) fn evidence_variable(
                     Evidence::Instance { origin, subgoals } => {
                         let global = context.instance_global(*origin)?;
                         let name = format_smolstr!("{}Dict", global.item_name);
-                        let function = context.expression(ExpressionKind::Global { global });
+                        let function =
+                            context.builder.expression(ExpressionKind::Global { global });
                         if subgoals.is_empty() {
                             expressions.push(function);
                             continue;
@@ -421,7 +424,7 @@ pub(super) fn evidence_variable(
                         steps.extend(members.iter().rev().map(variable_step));
                     }
                     Evidence::ServiceMember { parent, index } => {
-                        let field = context.label_field(service_label(*index));
+                        let field = context.builder.label_field(service_label(*index));
                         steps.push(finish(Dictionary::Projection(field)));
                         steps.push(parent_step(*parent));
                     }
@@ -448,11 +451,11 @@ pub(super) fn evidence_variable(
                         let first = expressions.len() - count;
                         let fields =
                             expressions.drain(first..).enumerate().map(|(index, expression)| {
-                                let field = context.label_field(service_label(index));
+                                let field = context.builder.label_field(service_label(index));
                                 RecordField { field, expression }
                             });
                         let fields = fields.collect();
-                        let record = context.expression(ExpressionKind::Record { fields });
+                        let record = context.builder.expression(ExpressionKind::Record { fields });
                         (record, SmolStr::new("serviceBundleDict"))
                     }
                     Dictionary::Projection(field) => {
@@ -461,9 +464,9 @@ pub(super) fn evidence_variable(
                         let name = format_smolstr!("{}Dict", field.name);
                         let superclass = matches!(field.identity, FieldIdentity::Superclass(_));
                         let projection =
-                            context.expression(ExpressionKind::Project { record, field });
+                            context.builder.expression(ExpressionKind::Project { record, field });
                         let member = if superclass {
-                            context.expression(ExpressionKind::Application {
+                            context.builder.expression(ExpressionKind::Application {
                                 function: projection,
                                 arguments: Arc::from([]),
                                 synthetic: true,
@@ -502,7 +505,11 @@ fn bind_evidence_occurrence(
     }
     occurrence.bindings.sort_by_key(|binding| binding.order);
     let bindings = occurrence.bindings.into_iter().map(|binding| binding.binding);
-    context.expression(ExpressionKind::Let { recursive: false, bindings: bindings.collect(), body })
+    context.builder.expression(ExpressionKind::Let {
+        recursive: false,
+        bindings: bindings.collect(),
+        body,
+    })
 }
 
 fn synthesized_evidence(
@@ -514,14 +521,16 @@ fn synthesized_evidence(
             SynthesizedEvidence::IsSymbol(symbol.clone())
         }
         checking::evidence::SynthesizedEvidence::Service(role) => {
-            let parameter = context.fresh_parameter("environment".into(), Representation::Heap)?;
-            let record = context.expression(ExpressionKind::Local { parameter: parameter.clone() });
-            let field = context.label_field(role.clone());
-            let getter = context.expression(ExpressionKind::Project { record, field });
-            let getter = context.parameter_abstraction([parameter], getter);
+            let parameter =
+                context.builder.fresh_parameter("environment".into(), Representation::Heap)?;
+            let record =
+                context.builder.expression(ExpressionKind::Local { parameter: parameter.clone() });
+            let field = context.builder.label_field(role.clone());
+            let getter = context.builder.expression(ExpressionKind::Project { record, field });
+            let getter = context.builder.parameter_abstraction([parameter], getter);
             let field = context.member_field(context.functional_core.iris_effect.get_service)?;
             let fields = Arc::from([RecordField { field, expression: getter }]);
-            return Ok(context.expression(ExpressionKind::Record { fields }));
+            return Ok(context.builder.expression(ExpressionKind::Record { fields }));
         }
         checking::evidence::SynthesizedEvidence::Reflectable(reflectable) => {
             let reflectable = match reflectable {
@@ -550,7 +559,7 @@ fn synthesized_evidence(
             SynthesizedEvidence::Reflectable(reflectable)
         }
     };
-    Ok(context.expression(ExpressionKind::SynthesizedEvidence { evidence }))
+    Ok(context.builder.expression(ExpressionKind::SynthesizedEvidence { evidence }))
 }
 
 fn order_evidence_bindings(
@@ -590,7 +599,7 @@ where
             return Ok(body);
         }
         let bindings = order_evidence_bindings(&self.evidence_keys, scope.bindings);
-        Ok(self.expression(ExpressionKind::Let {
+        Ok(self.builder.expression(ExpressionKind::Let {
             recursive: false,
             bindings: bindings.into(),
             body,
@@ -611,8 +620,8 @@ where
             DeclarationKind::Value(expression) => Some(expression),
             DeclarationKind::Constructor { .. } | DeclarationKind::Foreign { .. } => None,
         });
-        let reachable = reachable_expressions(&self.storage, roots);
-        let unsafe_instances = unsafe_local_instances(&self.storage, declarations);
+        let reachable = reachable_expressions(&self.builder.storage, roots);
+        let unsafe_instances = unsafe_local_instances(&self.builder.storage, declarations);
 
         let mut candidates = Vec::new();
         for (key, mut occurrences) in occurrences {
@@ -646,7 +655,7 @@ where
             {
                 for selection in occurrences.expressions {
                     let kind = ExpressionKind::Global { global: Global::clone(&worker) };
-                    self.storage.replace_expression_kind(selection, kind);
+                    self.builder.storage.replace_expression_kind(selection, kind);
                 }
                 continue;
             }
@@ -659,18 +668,21 @@ where
                 Some(name) => name,
                 None => self.closed_evidence_name(&key)?,
             };
-            let global = self.fresh_generated_global(name)?;
+            let global = self.builder.fresh_generated_global(name)?;
             let replacement = ExpressionKind::Global { global: Global::clone(&global) };
-            let initializer =
-                self.storage.relocate_expression(first, ExpressionKind::clone(&replacement));
-            let origin = self.storage[initializer].origin;
+            let initializer = self
+                .builder
+                .storage
+                .relocate_expression(first, ExpressionKind::clone(&replacement));
+            let origin = self.builder.storage[initializer].origin;
 
             if matches!(key, ClosedEvidenceKey::Dictionary(_)) {
                 dictionaries.insert(global.id, initializer);
             }
 
             for &expression in remaining {
-                self.storage
+                self.builder
+                    .storage
                     .replace_expression_kind(expression, ExpressionKind::clone(&replacement));
             }
 
@@ -693,14 +705,15 @@ where
         selection: ExpressionId,
         (member_file, member_id): (files::FileId, indexing::TermItemId),
     ) -> ConversionResult<Option<Global>> {
-        let ExpressionKind::Application { arguments, .. } = &self.storage[selection].kind else {
+        let ExpressionKind::Application { arguments, .. } = &self.builder.storage[selection].kind
+        else {
             return Ok(None);
         };
         let [argument] = arguments.as_ref() else {
             return Ok(None);
         };
 
-        let ExpressionKind::Global { global } = &self.storage[*argument].kind else {
+        let ExpressionKind::Global { global } = &self.builder.storage[*argument].kind else {
             return Ok(None);
         };
         let GlobalId::Instance(InstanceIdentity::Declared(file, _)) = global.id else {
@@ -718,7 +731,7 @@ where
         let DeclarationKind::Value(root) = instance.kind else {
             return Ok(None);
         };
-        let ExpressionKind::Record { fields } = &self.storage[root].kind else {
+        let ExpressionKind::Record { fields } = &self.builder.storage[root].kind else {
             return Ok(None);
         };
 
@@ -729,27 +742,30 @@ where
 
         let id = field.expression;
         let mut result = id;
-        while let ExpressionKind::Abstraction { body, .. } = self.storage[result].kind {
+        while let ExpressionKind::Abstraction { body, .. } = self.builder.storage[result].kind {
             result = body;
         }
 
         if result == id
-            || !matches!(self.storage[result].kind, ExpressionKind::Let { recursive: true, .. })
+            || !matches!(
+                self.builder.storage[result].kind,
+                ExpressionKind::Let { recursive: true, .. }
+            )
         {
             return Ok(None);
         }
 
         let name = format_smolstr!("{}_{}", global.item_name, field.field.name);
-        let worker = self.fresh_generated_global(name)?;
+        let worker = self.builder.fresh_generated_global(name)?;
         let reference = ExpressionKind::Global { global: Global::clone(&worker) };
-        let function = self.storage.relocate_expression(id, reference);
+        let function = self.builder.storage.relocate_expression(id, reference);
 
         declarations.push(Declaration {
             global: Global::clone(&worker),
             exported: false,
             recursive_group: None,
             kind: DeclarationKind::Value(function),
-            origin: self.storage[function].origin,
+            origin: self.builder.storage[function].origin,
         });
 
         Ok(Some(worker))
@@ -762,7 +778,7 @@ where
         constraint: checking::TypeId,
         selection: ExpressionId,
     ) -> ConversionResult<ExpressionId> {
-        let ExpressionKind::Global { global } = &self.storage[function].kind else {
+        let ExpressionKind::Global { global } = &self.builder.storage[function].kind else {
             return Ok(selection);
         };
         let global = Global::clone(global);
@@ -814,9 +830,9 @@ where
                     // The first occurrence stays inline until repetition justifies a binding.
                     // Replacing its arena node with a local updates that occurrence without a
                     // separate tree pass.
-                    let parameter = self.fresh_parameter(name, Representation::Heap)?;
+                    let parameter = self.builder.fresh_parameter(name, Representation::Heap)?;
                     let local = ExpressionKind::Local { parameter: Parameter::clone(&parameter) };
-                    let construction = self.storage.relocate_expression(expression, local);
+                    let construction = self.builder.storage.relocate_expression(expression, local);
                     let scope = self
                         .evidence_scopes
                         .last_mut()
@@ -844,9 +860,9 @@ where
             match construction {
                 OccurrenceConstruction::Shared(parameter) => parameter,
                 OccurrenceConstruction::Inline { expression, name, order } => {
-                    let parameter = self.fresh_parameter(name, Representation::Heap)?;
+                    let parameter = self.builder.fresh_parameter(name, Representation::Heap)?;
                     let local = ExpressionKind::Local { parameter: Parameter::clone(&parameter) };
-                    let construction = self.storage.relocate_expression(expression, local);
+                    let construction = self.builder.storage.relocate_expression(expression, local);
                     occurrence.constructions.insert(
                         evidence,
                         OccurrenceConstruction::Shared(Parameter::clone(&parameter)),
@@ -864,7 +880,7 @@ where
                 }
             }
         };
-        Ok(Some(self.expression(ExpressionKind::Local { parameter })))
+        Ok(Some(self.builder.expression(ExpressionKind::Local { parameter })))
     }
 
     fn record_evidence(
@@ -894,7 +910,7 @@ where
         let order = occurrence.next_order;
         occurrence.next_order += 1;
         if self.evidence_keys.is_cut_point(evidence) {
-            let parameter = self.fresh_parameter(name, Representation::Heap)?;
+            let parameter = self.builder.fresh_parameter(name, Representation::Heap)?;
             occurrence
                 .constructions
                 .insert(evidence, OccurrenceConstruction::Shared(Parameter::clone(&parameter)));
@@ -909,7 +925,7 @@ where
             });
             // Dictionary applications are intentionally not simple expressions, so the functional
             // optimizer preserves this binding and the bounded-depth contract for later backends.
-            return Ok(self.expression(ExpressionKind::Local { parameter }));
+            return Ok(self.builder.expression(ExpressionKind::Local { parameter }));
         }
         occurrence.constructions.insert(
             evidence,

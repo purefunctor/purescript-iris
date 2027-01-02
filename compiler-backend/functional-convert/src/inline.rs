@@ -151,7 +151,7 @@ where
             continue;
         }
 
-        let storage = &context.storage;
+        let storage = &context.builder.storage;
         let DeclarationKind::Value(root) = declaration.kind else { continue };
         let ExpressionKind::Abstraction { parameters, body, implicit: true } = &storage[root].kind
         else {
@@ -228,7 +228,7 @@ where
             }
 
             let count = arguments.len();
-            vec![context.expression(ExpressionKind::TrivialEvidence); count]
+            vec![context.builder.expression(ExpressionKind::TrivialEvidence); count]
         };
 
         let global = context.fresh_specialization("closed", file, &target_name)?;
@@ -237,7 +237,7 @@ where
         }
 
         let initializer = context.with_origin(declaration.origin, |ctx| {
-            ctx.expression(ExpressionKind::Application {
+            ctx.builder.expression(ExpressionKind::Application {
                 function,
                 arguments: arguments.into(),
                 synthetic: true,
@@ -488,9 +488,9 @@ where
     let mut closed = Vec::new();
     let mut groups = FxHashMap::<(Global, Vec<Argument>), Vec<ExpressionId>>::default();
 
-    let reachable = reachable_expressions(&context.storage, value_roots(declarations));
+    let reachable = reachable_expressions(&context.builder.storage, value_roots(declarations));
     for id in reachable.iter() {
-        let storage = &context.storage;
+        let storage = &context.builder.storage;
         let Some((head, arguments, synthetic)) = call(storage, id) else { continue };
         if !synthetic && matches!(arguments, Cow::Owned(_)) {
             continue;
@@ -548,7 +548,7 @@ where
             InlineBody::Curried => continue,
             InlineBody::Identity => {
                 let &[value] = arguments.as_ref() else { continue };
-                context.storage.replace_expression(id, value);
+                context.builder.storage.replace_expression(id, value);
                 continue;
             }
             InlineBody::Selector(field) => {
@@ -559,6 +559,7 @@ where
                 let &[left] = arguments.as_ref() else { continue };
                 let kind = ExpressionKind::Literal { literal: Literal::clone(literal) };
                 let right = context
+                    .builder
                     .storage
                     .allocate_expression(Expression { kind, origin: storage[id].origin });
                 ExpressionKind::Binary { operator: *operator, left, right }
@@ -635,9 +636,11 @@ where
                         groups.entry((wrapper, Vec::new())).or_default().push(id);
                     }
 
-                    let function = context.storage.allocate_expression(Expression { kind, origin });
+                    let function =
+                        context.builder.storage.allocate_expression(Expression { kind, origin });
                     let kind = ExpressionKind::Literal { literal: Literal::clone(literal) };
-                    let value = context.storage.allocate_expression(Expression { kind, origin });
+                    let value =
+                        context.builder.storage.allocate_expression(Expression { kind, origin });
                     ExpressionKind::Application {
                         function,
                         arguments: Arc::from([value]),
@@ -649,7 +652,7 @@ where
             }
         };
 
-        context.storage.replace_expression_kind(id, kind);
+        context.builder.storage.replace_expression_kind(id, kind);
     }
 
     if !forwarders.is_empty() {
@@ -658,7 +661,7 @@ where
         }
 
         for id in reachable.iter() {
-            let kind = &context.storage[id].kind;
+            let kind = &context.builder.storage[id].kind;
             if let ExpressionKind::Application { arguments, .. } = kind {
                 for argument in arguments.iter() {
                     forwarders.remove(argument);
@@ -673,7 +676,7 @@ where
 
     for (id, global) in closed {
         if forwarders.contains(&id) {
-            context.storage.replace_expression_kind(id, ExpressionKind::Global { global });
+            context.builder.storage.replace_expression_kind(id, ExpressionKind::Global { global });
         }
     }
 
@@ -702,22 +705,22 @@ where
     }
 
     groups.sort_by_key(|(group, ..)| group.first().copied());
-    let reachable = reachable_expressions(&context.storage, value_roots(declarations));
+    let reachable = reachable_expressions(&context.builder.storage, value_roots(declarations));
     for (group, ..) in &mut groups {
         group.retain(|id| {
             reachable.contains(id)
-                && matches!(context.storage[*id].kind, ExpressionKind::Application { .. })
+                && matches!(context.builder.storage[*id].kind, ExpressionKind::Application { .. })
         });
 
         if let Some((&first, rest)) = group.split_first() {
             for &id in rest {
-                let kind = ExpressionKind::clone(&context.storage[first].kind);
-                context.storage.replace_expression_kind(id, kind);
+                let kind = ExpressionKind::clone(&context.builder.storage[first].kind);
+                context.builder.storage.replace_expression_kind(id, kind);
             }
         }
     }
 
-    let reachable = reachable_expressions(&context.storage, value_roots(declarations));
+    let reachable = reachable_expressions(&context.builder.storage, value_roots(declarations));
     for (mut group, closure, file, name) in groups {
         group.retain(|id| reachable.contains(id));
         let Some((&first, rest)) = group.split_first() else { continue };
@@ -727,10 +730,11 @@ where
 
         let global = context.fresh_specialization("specialized", file, &name)?;
         let kind = ExpressionKind::Global { global: Global::clone(&global) };
-        let initializer = context.storage.relocate_expression(first, ExpressionKind::clone(&kind));
+        let initializer =
+            context.builder.storage.relocate_expression(first, ExpressionKind::clone(&kind));
 
         for &id in rest {
-            context.storage.replace_expression_kind(id, ExpressionKind::clone(&kind));
+            context.builder.storage.replace_expression_kind(id, ExpressionKind::clone(&kind));
         }
 
         if closure {
@@ -742,7 +746,7 @@ where
             exported: false,
             recursive_group: None,
             kind: DeclarationKind::Value(initializer),
-            origin: context.storage[initializer].origin,
+            origin: context.builder.storage[initializer].origin,
         });
     }
 

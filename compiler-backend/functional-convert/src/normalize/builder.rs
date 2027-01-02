@@ -62,7 +62,7 @@ where
         };
 
         let name = text.to_utf8().ok()?;
-        Some(self.context.label_field(name.into()))
+        Some(self.context.builder.label_field(name.into()))
     }
 
     pub fn record_operation(&mut self, known: KnownTerm, arguments: &[ValueId]) -> Option<ValueId> {

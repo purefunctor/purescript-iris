@@ -155,7 +155,7 @@ where
 {
     pub fn normal_form(&mut self, entry: &PendingExpression) -> Option<ValueId> {
         let PendingExpression { id, generated, position, .. } = *entry;
-        let storage = &self.context.storage;
+        let storage = &self.context.builder.storage;
         if let ExpressionKind::Guarded { alternatives } = &storage[id].kind {
             return self.guarded(None, alternatives);
         }
@@ -276,7 +276,7 @@ where
     }
 
     fn dictionary_application(&self, id: ExpressionId) -> bool {
-        let storage = &self.context.storage;
+        let storage = &self.context.builder.storage;
         let Some((head, arguments, true)) = call(storage, id) else { return false };
         let instance = |&argument: &ExpressionId| {
             let ExpressionKind::Global { global } = &storage[argument].kind else { return false };
@@ -318,7 +318,7 @@ where
             return None;
         }
 
-        let storage = &self.context.storage;
+        let storage = &self.context.builder.storage;
         let ExpressionKind::Application { arguments, .. } = &storage[root].kind else {
             return None;
         };
@@ -373,7 +373,7 @@ where
         let Progress { reductions, callbacks, built_record, split_fields, .. } =
             self.candidate.progress;
         let Observations { forced, expanded_match, simplified_match, .. } = self.candidate.observed;
-        let storage = &self.context.storage;
+        let storage = &self.context.builder.storage;
         let limit = match self.strategy {
             Strategy::Ordinary => COST_LIMIT,
             Strategy::Worker => QUOTE_LIMIT,
@@ -445,7 +445,7 @@ where
         };
 
         let mut pending = Vec::new();
-        visit(&self.context.storage, id, &mut pending);
+        visit(&self.context.builder.storage, id, &mut pending);
 
         while let Some((id, arity)) = pending.pop() {
             if !seen.insert((id, arity)) {
@@ -453,7 +453,7 @@ where
             }
 
             let (declaration, module) = self.definitions.resolve(self.context, id)?;
-            let storage = module.map_or(&self.context.storage, |module| &module.storage);
+            let storage = module.map_or(&self.context.builder.storage, |module| &module.storage);
             let root = match declaration.kind {
                 DeclarationKind::Value(root) => root,
                 _ if arity == 0 => continue,
@@ -514,7 +514,7 @@ where
     }
 
     fn removed_function_cost(&self, root: ExpressionId) -> Option<usize> {
-        let storage = &self.context.storage;
+        let storage = &self.context.builder.storage;
         let (head, _, _) = call(storage, root)?;
         let ExpressionKind::Global { global } = &storage[head].kind else { return None };
         if file(global.id) != self.context.file_id {
@@ -536,7 +536,7 @@ where
         target: GlobalId,
         method: Option<GlobalId>,
     ) -> bool {
-        let storage = &self.context.storage;
+        let storage = &self.context.builder.storage;
         let roots =
             self.definitions.local.iter().filter_map(|declaration| match declaration.kind {
                 DeclarationKind::Value(id) => Some(id),

@@ -109,7 +109,7 @@ where
         arguments: &[ExpressionId],
         result_type: Option<checking::TypeId>,
     ) -> ConversionResult<Option<ExpressionId>> {
-        let ExpressionKind::Global { global } = &self.storage[expression].kind else {
+        let ExpressionKind::Global { global } = &self.builder.storage[expression].kind else {
             return Ok(None);
         };
         let GlobalId::Term(file_id, term_id) = global.id else { return Ok(None) };
@@ -147,7 +147,8 @@ where
                 [argument],
             ) => {
                 let target = StyleXCallTarget::Root(StyleXRootCall::FirstThatWorks);
-                let ExpressionKind::Array { elements } = &self.storage[*argument].kind else {
+                let ExpressionKind::Array { elements } = &self.builder.storage[*argument].kind
+                else {
                     return Ok(None);
                 };
                 if elements.is_empty() {
@@ -159,8 +160,8 @@ where
             (StyleXIntrinsic::Root(StyleXRootIntrinsic::ClassName), [_, argument]) => {
                 let target = StyleXCallTarget::Root(StyleXRootCall::Props);
                 let record = self.stylex_call(target, [*argument]);
-                let field = self.label_field("className".into());
-                Some(self.expression(ExpressionKind::Project { record, field }))
+                let field = self.builder.label_field("className".into());
+                Some(self.builder.expression(ExpressionKind::Project { record, field }))
             }
             (StyleXIntrinsic::Root(StyleXRootIntrinsic::RecordProps), [_, argument]) => {
                 let Some(result_type) = result_type else { return Ok(None) };
@@ -177,28 +178,29 @@ where
                 [style],
             ) => Some(*style),
             (StyleXIntrinsic::Root(StyleXRootIntrinsic::Conditional), [condition, style]) => {
-                Some(self.expression(ExpressionKind::StyleX(StyleXExpression::Conditional {
-                    condition: *condition,
-                    style: *style,
-                })))
+                Some(self.builder.expression(ExpressionKind::StyleX(
+                    StyleXExpression::Conditional { condition: *condition, style: *style },
+                )))
             }
             (StyleXIntrinsic::Root(StyleXRootIntrinsic::ConditionalValue), [default, cases]) => {
-                let ExpressionKind::Array { elements } = &self.storage[*cases].kind else {
+                let ExpressionKind::Array { elements } = &self.builder.storage[*cases].kind else {
                     return Ok(None);
                 };
                 let mut converted = Vec::with_capacity(elements.len());
                 for element in elements.iter() {
                     let ExpressionKind::StyleX(StyleXExpression::ConditionalCase(case)) =
-                        &self.storage[*element].kind
+                        &self.builder.storage[*element].kind
                     else {
                         return Ok(None);
                     };
                     converted.push(StyleXConditionalCase::clone(case));
                 }
-                Some(self.expression(ExpressionKind::StyleX(StyleXExpression::ConditionalValue {
-                    default: *default,
-                    cases: converted.into(),
-                })))
+                Some(self.builder.expression(ExpressionKind::StyleX(
+                    StyleXExpression::ConditionalValue {
+                        default: *default,
+                        cases: converted.into(),
+                    },
+                )))
             }
             (StyleXIntrinsic::Root(StyleXRootIntrinsic::ConditionalCase), [condition, value]) => {
                 let condition = StyleXCondition::Expression(*condition);
@@ -247,7 +249,8 @@ where
         arguments: impl IntoIterator<Item = ExpressionId>,
     ) -> ExpressionId {
         let arguments = arguments.into_iter().collect();
-        self.expression(ExpressionKind::StyleX(StyleXExpression::Call { target, arguments }))
+        self.builder
+            .expression(ExpressionKind::StyleX(StyleXExpression::Call { target, arguments }))
     }
 
     fn stylex_conditional_case(
@@ -255,8 +258,8 @@ where
         condition: StyleXCondition,
         value: ExpressionId,
     ) -> ExpressionId {
-        let case = StyleXConditionalCase { condition, value, origin: self.origin };
-        self.expression(ExpressionKind::StyleX(StyleXExpression::ConditionalCase(case)))
+        let case = StyleXConditionalCase { condition, value, origin: self.builder.origin };
+        self.builder.expression(ExpressionKind::StyleX(StyleXExpression::ConditionalCase(case)))
     }
 
     fn stylex_record_map(
@@ -285,27 +288,30 @@ where
         let (record, parameter) = if stable {
             (argument, None)
         } else {
-            let parameter = self.fresh_parameter("stylexStyles".into(), Representation::Heap)?;
-            let record =
-                self.expression(ExpressionKind::Local { parameter: Parameter::clone(&parameter) });
+            let parameter =
+                self.builder.fresh_parameter("stylexStyles".into(), Representation::Heap)?;
+            let record = self
+                .builder
+                .expression(ExpressionKind::Local { parameter: Parameter::clone(&parameter) });
             (record, Some(parameter))
         };
 
         let fields = labels.into_iter().map(|label| {
-            let field = self.label_field(label);
-            let style =
-                self.expression(ExpressionKind::Project { record, field: Field::clone(&field) });
+            let field = self.builder.label_field(label);
+            let style = self
+                .builder
+                .expression(ExpressionKind::Project { record, field: Field::clone(&field) });
             let expression = self.stylex_call(StyleXCallTarget::Root(call), [style]);
             RecordField { field, expression }
         });
 
         let fields = fields.collect();
-        let body = self.expression(ExpressionKind::Record { fields });
+        let body = self.builder.expression(ExpressionKind::Record { fields });
 
         let Some(parameter) = parameter else { return Ok(Some(body)) };
         let binding = Binding { parameter, expression: argument, source_order: 0, origin: None };
 
-        Ok(Some(self.expression(ExpressionKind::Let {
+        Ok(Some(self.builder.expression(ExpressionKind::Let {
             recursive: false,
             bindings: [binding].into(),
             body,
@@ -333,7 +339,7 @@ where
         let recursive_globals =
             self.recursive_groups.keys().map(|&id| GlobalId::Term(self.file_id, id));
         let roots = crate::inline::value_roots(declarations);
-        inline_simple_bindings(&mut self.storage, roots, &recursive_globals.collect());
+        inline_simple_bindings(&mut self.builder.storage, roots, &recursive_globals.collect());
 
         let mut bindings = StyleXStaticBindings::default();
         for declaration in declarations {
@@ -343,9 +349,9 @@ where
             }
         }
         let roots = crate::inline::value_roots(declarations);
-        for expression in reachable_expressions(&self.storage, roots).iter() {
+        for expression in reachable_expressions(&self.builder.storage, roots).iter() {
             if let ExpressionKind::Let { recursive: false, bindings: locals, .. } =
-                &self.storage[expression].kind
+                &self.builder.storage[expression].kind
             {
                 for binding in locals.iter() {
                     bindings.locals.insert(binding.parameter.id, binding.expression);
@@ -372,7 +378,7 @@ where
         context: StyleXStaticContext,
         bindings: &mut StyleXStaticBindings,
     ) -> ConversionResult<()> {
-        match &self.storage[expression].kind {
+        match &self.builder.storage[expression].kind {
             ExpressionKind::Global { global }
                 if let GlobalId::Term(file_id, term_id) = global.id
                     && let Some(intrinsic) = self.stylex_intrinsic_identity(file_id, term_id) =>
@@ -407,7 +413,7 @@ where
                                 arguments.as_ref(),
                                 [argument]
                                     if matches!(
-                                        self.storage[*argument].kind,
+                                        self.builder.storage[*argument].kind,
                                         ExpressionKind::Record { .. }
                                     )
                             );
@@ -427,7 +433,7 @@ where
                             if *call == StyleXRootCall::Create
                                 && let [namespaces] = arguments.as_ref()
                                 && let ExpressionKind::Record { fields } =
-                                    &self.storage[*namespaces].kind
+                                    &self.builder.storage[*namespaces].kind
                             {
                                 for field in fields.iter() {
                                     self.validate_stylex_namespace(
@@ -492,7 +498,7 @@ where
             }
             _ => {}
         }
-        try_for_each_expression_child(&self.storage[expression].kind, |child| {
+        try_for_each_expression_child(&self.builder.storage[expression].kind, |child| {
             self.validate_stylex_expression(child, declaration, context, bindings)
         })
     }
@@ -514,13 +520,13 @@ where
         if !visiting.insert(expression) {
             return Err(invalid());
         }
-        match &self.storage[expression].kind {
+        match &self.builder.storage[expression].kind {
             ExpressionKind::Global { global } => {
                 if let Some(&value) = bindings.globals.get(&global.id) {
                     // These definitions are transformed independently before their references
                     // are evaluated. Their arguments are checked at the defining call.
                     if !matches!(
-                        self.storage[value].kind,
+                        self.builder.storage[value].kind,
                         ExpressionKind::StyleX(StyleXExpression::Call {
                             target: StyleXCallTarget::Root(
                                 StyleXRootCall::Create
@@ -608,7 +614,7 @@ where
             | ExpressionKind::Index { .. }
             | ExpressionKind::IfThenElse { .. }
             | ExpressionKind::StyleX(_) => {
-                try_for_each_expression_child(&self.storage[expression].kind, |child| {
+                try_for_each_expression_child(&self.builder.storage[expression].kind, |child| {
                     self.validate_stylex_static_expression(
                         child,
                         call,
@@ -633,7 +639,8 @@ where
         bindings: &mut StyleXStaticBindings,
         visiting: &mut FxHashSet<ExpressionId>,
     ) -> ConversionResult<()> {
-        let ExpressionKind::Abstraction { parameters, body, .. } = &self.storage[namespace].kind
+        let ExpressionKind::Abstraction { parameters, body, .. } =
+            &self.builder.storage[namespace].kind
         else {
             let call = StyleXRootCall::Create;
             return self.validate_stylex_static_expression(
@@ -659,11 +666,11 @@ where
             "requires dynamic style namespaces to use their parameter",
             Some("Write a namespace that does not need a parameter as a plain record instead."),
         );
-        let parameter = match &self.storage[*pattern].kind {
+        let parameter = match &self.builder.storage[*pattern].kind {
             PatternKind::Variable(parameter) => parameter,
             // Annotated wildcards lower to a generated name over a wildcard.
             PatternKind::Named { parameter, pattern }
-                if matches!(self.storage[*pattern].kind, PatternKind::Wildcard) =>
+                if matches!(self.builder.storage[*pattern].kind, PatternKind::Wildcard) =>
             {
                 parameter
             }
@@ -675,7 +682,7 @@ where
                 ));
             }
         };
-        if !matches!(self.storage[*body].kind, ExpressionKind::Record { .. }) {
+        if !matches!(self.builder.storage[*body].kind, ExpressionKind::Record { .. }) {
             return Err(invalid(
                 "requires dynamic style namespaces to return a record literal",
                 None,
@@ -709,7 +716,7 @@ where
         visiting: &mut FxHashSet<ExpressionId>,
     ) -> ConversionResult<()> {
         let call = StyleXRootCall::Create;
-        let kind = &self.storage[expression].kind;
+        let kind = &self.builder.storage[expression].kind;
         match kind {
             ExpressionKind::Local { parameter: local } if local.id == parameter => {
                 *used = true;
@@ -827,9 +834,9 @@ where
         let recursive_globals =
             context.recursive_groups.keys().map(|&term_id| GlobalId::Term(file_id, term_id));
         let recursive_globals = recursive_globals.collect();
-        inline_simple_bindings(&mut context.storage, [expression], &recursive_globals);
+        inline_simple_bindings(&mut context.builder.storage, [expression], &recursive_globals);
         Ok(matches!(
-            context.storage[expression].kind,
+            context.builder.storage[expression].kind,
             ExpressionKind::StyleX(StyleXExpression::Call {
                 target: StyleXCallTarget::Root(call),
                 ..

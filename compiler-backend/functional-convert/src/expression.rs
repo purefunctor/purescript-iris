@@ -20,11 +20,11 @@ pub(super) fn convert_expression(
     context: &mut Context<'_, impl checking::ExternalQueries>,
     expression_id: checking_tree::ExpressionId,
 ) -> ConversionResult<ExpressionId> {
-    let origin = context.origin;
+    let origin = context.builder.origin;
     let scopes = context.evidence_scopes.len();
     let start = context.expression_steps.len();
     let result = convert_expression_chain(context, expression_id, start);
-    context.origin = origin;
+    context.builder.origin = origin;
     if result.is_err() {
         context.evidence_scopes.truncate(scopes);
         context.expression_steps.truncate(start);
@@ -40,7 +40,8 @@ fn convert_expression_chain(
     let checked = context.checked;
     loop {
         let expression = &checked.tree[current];
-        context.origin = expression.source.map(expression_origin).or(context.origin);
+        context.builder.origin =
+            expression.source.map(expression_origin).or(context.builder.origin);
         match &expression.kind {
             checking_tree::ExpressionKind::TermApplication { function, argument } => {
                 if let checking_tree::ExpressionKind::Constructor { resolution: (file_id, term_id) } =
@@ -49,9 +50,10 @@ fn convert_expression_chain(
                 {
                     current = *argument;
                 } else {
-                    context
-                        .expression_steps
-                        .push((context.origin, Step::Argument(*argument, expression.type_id)));
+                    context.expression_steps.push((
+                        context.builder.origin,
+                        Step::Argument(*argument, expression.type_id),
+                    ));
                     current = *function;
                 }
                 continue;
@@ -59,12 +61,12 @@ fn convert_expression_chain(
             checking_tree::ExpressionKind::Lambda { binders, expression } => {
                 let parameters = function_patterns(context, binders)?;
                 context.evidence_scopes.push(EvidenceScope::default());
-                context.expression_steps.push((context.origin, Step::Lambda(parameters)));
+                context.expression_steps.push((context.builder.origin, Step::Lambda(parameters)));
                 current = *expression;
                 continue;
             }
             checking_tree::ExpressionKind::Let { bindings, expression } => {
-                context.expression_steps.push((context.origin, Step::Let(bindings)));
+                context.expression_steps.push((context.builder.origin, Step::Let(bindings)));
                 current = *expression;
                 continue;
             }
@@ -80,7 +82,7 @@ fn convert_expression_chain(
                 .expression_steps
                 .pop()
                 .expect("invariant violated: missing expression step");
-            context.origin = origin;
+            context.builder.origin = origin;
             value = match step {
                 Step::Argument(argument, result_type) => {
                     context.expression_steps.push((origin, Step::Apply(value, result_type)));
@@ -92,7 +94,7 @@ fn convert_expression_chain(
                 }
                 Step::Lambda(parameters) => {
                     let body = context.finish_evidence_scope(Ok(value))?;
-                    context.abstraction(parameters, body)
+                    context.builder.abstraction(parameters, body)
                 }
                 Step::Let(bindings) => let_bindings(context, bindings, value)?,
             };
@@ -141,7 +143,7 @@ fn convert_expression_kind(
                         (label, expression)
                     }
                 };
-                let field = context.label_field(label.clone());
+                let field = context.builder.label_field(label.clone());
                 let expression = convert_expression(context, *expression)?;
                 converted.push(RecordField { field, expression });
             }
@@ -150,8 +152,8 @@ fn convert_expression_kind(
         checking_tree::ExpressionKind::RecordAccess { record, labels } => {
             let mut record = convert_expression(context, *record)?;
             for label in labels.iter() {
-                let field = context.label_field(label.clone());
-                record = context.expression(ExpressionKind::Project { record, field });
+                let field = context.builder.label_field(label.clone());
+                record = context.builder.expression(ExpressionKind::Project { record, field });
             }
             return Ok(record);
         }
@@ -167,14 +169,16 @@ fn convert_expression_kind(
                     checking::Type::Function(argument, _) => context.representation(argument)?,
                     _ => Representation::Uniform,
                 };
-                let parameter = context.fresh_parameter("value".into(), representation)?;
-                let body =
-                    context.expression(ExpressionKind::Local { parameter: parameter.clone() });
-                return Ok(context.parameter_abstraction([parameter], body));
+                let parameter = context.builder.fresh_parameter("value".into(), representation)?;
+                let body = context
+                    .builder
+                    .expression(ExpressionKind::Local { parameter: parameter.clone() });
+                return Ok(context.builder.parameter_abstraction([parameter], body));
             }
             let global = context.term_global(file_id, term_id)?;
             if context.constructor_arity(file_id, term_id)? == 0 {
-                let constructor = context.expression(ExpressionKind::Constructor { global });
+                let constructor =
+                    context.builder.expression(ExpressionKind::Constructor { global });
                 ExpressionKind::Construct { constructor, arguments: std::sync::Arc::from([]) }
             } else {
                 ExpressionKind::Constructor { global }
@@ -203,7 +207,7 @@ fn convert_expression_kind(
             let parameter = context.evidence_parameter(*binder)?;
             let body =
                 context.evidence_scope(|context| convert_expression(context, *expression))?;
-            return Ok(context.evidence_abstraction([parameter], body));
+            return Ok(context.builder.evidence_abstraction([parameter], body));
         }
         checking_tree::ExpressionKind::IfThenElse { condition, then, else_ } => {
             ExpressionKind::IfThenElse {
@@ -234,7 +238,7 @@ fn convert_expression_kind(
             return Err(context.unsupported(UnsupportedState::ExpressionError(expression_id)));
         }
     };
-    Ok(context.expression(kind))
+    Ok(context.builder.expression(kind))
 }
 
 fn case_alternative(
@@ -242,7 +246,7 @@ fn case_alternative(
     alternative: &checking_tree::CaseAlternative,
 ) -> ConversionResult<CaseAlternative> {
     let origin = alternative.source.map(Origin::CaseBranch);
-    let origin = origin.or(context.origin);
+    let origin = origin.or(context.builder.origin);
     context.with_origin(origin, |context| {
         let patterns = patterns(context, &alternative.binders)?;
         let expression = guarded_expression(context, &alternative.guarded_expression)?;
@@ -267,14 +271,14 @@ fn record_updates(
         let update = match update {
             checking_tree::RecordExpressionUpdate::Leaf { label, expression } => {
                 RecordUpdate::Leaf {
-                    field: context.label_field(label.clone()),
+                    field: context.builder.label_field(label.clone()),
                     expression: convert_expression(context, *expression)?,
                 }
             }
             checking_tree::RecordExpressionUpdate::Branch { label, updates } => {
                 let updates = record_updates(context, updates)?;
                 RecordUpdate::Branch {
-                    field: context.label_field(label.clone()),
+                    field: context.builder.label_field(label.clone()),
                     updates: updates.into(),
                 }
             }
@@ -352,7 +356,7 @@ pub(super) fn convert_pattern(
             return Err(context.unsupported(UnsupportedState::BinderError(binder_id)));
         }
     };
-    Ok(context.pattern(kind))
+    Ok(context.builder.pattern(kind))
 }
 
 fn record_pattern_field(
@@ -369,10 +373,10 @@ fn record_pattern_field(
                 return Err(context.unsupported(UnsupportedState::BinderError(binder_id)));
             };
             let parameter = context.record_pun_parameter(source)?;
-            (label.clone(), context.pattern(PatternKind::Variable(parameter)))
+            (label.clone(), context.builder.pattern(PatternKind::Variable(parameter)))
         }
     };
-    Ok(RecordPatternField { field: context.label_field(label), pattern })
+    Ok(RecordPatternField { field: context.builder.label_field(label), pattern })
 }
 
 fn variable(
@@ -382,7 +386,7 @@ fn variable(
     match resolution {
         checking_tree::VariableResolution::Generated(binder) => {
             let parameter = context.checked_binder_parameter(binder)?;
-            Ok(context.expression(ExpressionKind::Local { parameter }))
+            Ok(context.builder.expression(ExpressionKind::Local { parameter }))
         }
         checking_tree::VariableResolution::Source(resolution) => match resolution {
             lowering::TermVariableResolution::Binder(binder) => {
@@ -392,22 +396,22 @@ fn variable(
                         let type_id = context.checked.node_types.lookup_binder(binder);
                         Ok((name, context.optional_representation(type_id)?))
                     })?;
-                Ok(context.expression(ExpressionKind::Local { parameter }))
+                Ok(context.builder.expression(ExpressionKind::Local { parameter }))
             }
             lowering::TermVariableResolution::Let(source) => {
                 let parameter = context.local_parameter(source)?;
-                Ok(context.expression(ExpressionKind::Local { parameter }))
+                Ok(context.builder.expression(ExpressionKind::Local { parameter }))
             }
             lowering::TermVariableResolution::RecordPun(source) => {
                 let parameter = context.record_pun_parameter(source)?;
-                Ok(context.expression(ExpressionKind::Local { parameter }))
+                Ok(context.builder.expression(ExpressionKind::Local { parameter }))
             }
             lowering::TermVariableResolution::Reference(file_id, term_id) => {
                 if let Some(expression) = context.stylex_value_intrinsic(file_id, term_id)? {
                     return Ok(expression);
                 }
                 let global = context.term_global(file_id, term_id)?;
-                Ok(context.expression(ExpressionKind::Global { global }))
+                Ok(context.builder.expression(ExpressionKind::Global { global }))
             }
         },
     }

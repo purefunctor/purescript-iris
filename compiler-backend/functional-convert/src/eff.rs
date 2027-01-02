@@ -149,8 +149,9 @@ where
                 _ => matches!(kind, ExpressionKind::Eff(EffExpression::Program { .. })),
             })?;
 
-        let parameter = self.fresh_parameter("environment".into(), Representation::Heap)?;
-        let environment = self.expression(ExpressionKind::Local { parameter: parameter.clone() });
+        let parameter = self.builder.fresh_parameter("environment".into(), Representation::Heap)?;
+        let environment =
+            self.builder.expression(ExpressionKind::Local { parameter: parameter.clone() });
         let body = match (operation, operands.as_slice()) {
             (EffOperation::Pure, [value]) => *value,
             (EffOperation::Service, [dictionary]) => {
@@ -158,14 +159,14 @@ where
                 self.apply_eff_operand(getter, environment)?
             }
             (EffOperation::LiftEffect, [action]) => {
-                self.expression(ExpressionKind::Eff(EffExpression::Effect(*action)))
+                self.builder.expression(ExpressionKind::Eff(EffExpression::Effect(*action)))
             }
             (EffOperation::Provide, [provided, program]) => {
                 self.execute_eff(*program, *provided)?
             }
             (EffOperation::Bind, [program, continuation]) => {
                 let value = self.execute_eff(*program, environment)?;
-                let origin = self.storage[*continuation].origin.or(self.origin);
+                let origin = self.builder.storage[*continuation].origin.or(self.builder.origin);
                 let (parameter, continuation) = self.bound_continuation(*continuation)?;
                 let body = self.execute_eff(continuation, environment)?;
                 let binding = Binding { parameter, expression: value, source_order: 0, origin };
@@ -174,11 +175,16 @@ where
             (EffOperation::Map, [function, program]) => {
                 let value = self.execute_eff(*program, environment)?;
                 let parameter =
-                    self.fresh_parameter("mappedValue".into(), Representation::Uniform)?;
-                let local = self.expression(ExpressionKind::Local { parameter: parameter.clone() });
+                    self.builder.fresh_parameter("mappedValue".into(), Representation::Uniform)?;
+                let local =
+                    self.builder.expression(ExpressionKind::Local { parameter: parameter.clone() });
                 let body = self.apply_eff_operand(*function, local)?;
-                let binding =
-                    Binding { parameter, expression: value, source_order: 0, origin: self.origin };
+                let binding = Binding {
+                    parameter,
+                    expression: value,
+                    source_order: 0,
+                    origin: self.builder.origin,
+                };
                 self.eff_bindings(vec![binding], body)
             }
             (EffOperation::Apply, [function, argument]) => {
@@ -224,53 +230,62 @@ where
                 let then = self.execute_eff(*action, environment)?;
                 let conditional =
                     ExpressionKind::IfThenElse { condition: *condition, then, else_: *unit };
-                self.expression(conditional)
+                self.builder.expression(conditional)
             }
             (EffOperation::Fail, [error]) => {
-                self.expression(ExpressionKind::Eff(EffExpression::Fail(*error)))
+                self.builder.expression(ExpressionKind::Eff(EffExpression::Fail(*error)))
             }
             (EffOperation::Catch, [program, handler]) => {
                 let body = self.execute_eff(*program, environment)?;
                 let parameter =
-                    self.fresh_parameter("caughtError".into(), Representation::Uniform)?;
-                let error = self.expression(ExpressionKind::Local { parameter: parameter.clone() });
+                    self.builder.fresh_parameter("caughtError".into(), Representation::Uniform)?;
+                let error =
+                    self.builder.expression(ExpressionKind::Local { parameter: parameter.clone() });
                 let handler = self.apply_eff_operand(*handler, error)?;
                 let handler = self.execute_eff(handler, environment)?;
                 let catch = EffExpression::Catch { body, parameter, handler };
-                self.expression(ExpressionKind::Eff(catch))
+                self.builder.expression(ExpressionKind::Eff(catch))
             }
             (EffOperation::MapError, [function, program]) => {
                 let body = self.execute_eff(*program, environment)?;
                 let parameter =
-                    self.fresh_parameter("caughtError".into(), Representation::Uniform)?;
-                let error = self.expression(ExpressionKind::Local { parameter: parameter.clone() });
+                    self.builder.fresh_parameter("caughtError".into(), Representation::Uniform)?;
+                let error =
+                    self.builder.expression(ExpressionKind::Local { parameter: parameter.clone() });
                 let error = self.apply_eff_operand(*function, error)?;
-                let handler = self.expression(ExpressionKind::Eff(EffExpression::Fail(error)));
+                let handler =
+                    self.builder.expression(ExpressionKind::Eff(EffExpression::Fail(error)));
                 let catch = EffExpression::Catch { body, parameter, handler };
-                self.expression(ExpressionKind::Eff(catch))
+                self.builder.expression(ExpressionKind::Eff(catch))
             }
             (EffOperation::Attempt, [program]) => {
                 let value = self.execute_eff(*program, environment)?;
                 let parameter =
-                    self.fresh_parameter("attemptValue".into(), Representation::Uniform)?;
-                let local = self.expression(ExpressionKind::Local { parameter: parameter.clone() });
+                    self.builder.fresh_parameter("attemptValue".into(), Representation::Uniform)?;
+                let local =
+                    self.builder.expression(ExpressionKind::Local { parameter: parameter.clone() });
                 let succeeded =
                     self.lowering_constructor_value(|constructors| &constructors.right, [local]);
-                let binding =
-                    Binding { parameter, expression: value, source_order: 0, origin: self.origin };
+                let binding = Binding {
+                    parameter,
+                    expression: value,
+                    source_order: 0,
+                    origin: self.builder.origin,
+                };
                 let body = self.eff_bindings(vec![binding], succeeded);
                 let parameter =
-                    self.fresh_parameter("caughtError".into(), Representation::Uniform)?;
-                let error = self.expression(ExpressionKind::Local { parameter: parameter.clone() });
+                    self.builder.fresh_parameter("caughtError".into(), Representation::Uniform)?;
+                let error =
+                    self.builder.expression(ExpressionKind::Local { parameter: parameter.clone() });
                 let handler =
                     self.lowering_constructor_value(|constructors| &constructors.left, [error]);
                 let catch = EffExpression::Catch { body, parameter, handler };
-                self.expression(ExpressionKind::Eff(catch))
+                self.builder.expression(ExpressionKind::Eff(catch))
             }
             _ => unreachable!("invariant violated: invalid Eff application"),
         };
         let program = EffExpression::Program { environment: parameter, body };
-        let program = self.expression(ExpressionKind::Eff(program));
+        let program = self.builder.expression(ExpressionKind::Eff(program));
         Ok(self.eff_bindings(bindings, program))
     }
 
@@ -283,9 +298,9 @@ where
         source_order: usize,
     ) -> ConversionResult<(Binding, ExpressionId)> {
         let expression = self.execute_eff(program, environment)?;
-        let parameter = self.fresh_parameter(name.into(), representation)?;
-        let local = self.expression(ExpressionKind::Local { parameter: parameter.clone() });
-        Ok((Binding { parameter, expression, source_order, origin: self.origin }, local))
+        let parameter = self.builder.fresh_parameter(name.into(), representation)?;
+        let local = self.builder.expression(ExpressionKind::Local { parameter: parameter.clone() });
+        Ok((Binding { parameter, expression, source_order, origin: self.builder.origin }, local))
     }
 
     fn execute_eff(
@@ -293,10 +308,10 @@ where
         program: ExpressionId,
         environment: ExpressionId,
     ) -> ConversionResult<ExpressionId> {
-        let origin = self.storage[program].origin;
-        self.with_origin(origin, |context| match context.storage[program].kind.clone() {
+        let origin = self.builder.storage[program].origin;
+        self.with_origin(origin, |context| match context.builder.storage[program].kind.clone() {
             ExpressionKind::Eff(EffExpression::Program { environment: parameter, body }) => {
-                if local_uses(&context.storage, body, parameter.id) == 0 {
+                if local_uses(&context.builder.storage, body, parameter.id) == 0 {
                     return Ok(body);
                 }
                 let binding =
@@ -305,16 +320,20 @@ where
             }
             ExpressionKind::Let { recursive, bindings, body } => {
                 let body = context.execute_eff(body, environment)?;
-                Ok(context.expression(ExpressionKind::Let { recursive, bindings, body }))
+                Ok(context.builder.expression(ExpressionKind::Let { recursive, bindings, body }))
             }
             ExpressionKind::LetPattern { pattern, value, body } => {
                 let body = context.execute_eff(body, environment)?;
-                Ok(context.expression(ExpressionKind::LetPattern { pattern, value, body }))
+                Ok(context.builder.expression(ExpressionKind::LetPattern { pattern, value, body }))
             }
             ExpressionKind::IfThenElse { condition, then, else_ } => {
                 let then = context.execute_eff(then, environment)?;
                 let else_ = context.execute_eff(else_, environment)?;
-                Ok(context.expression(ExpressionKind::IfThenElse { condition, then, else_ }))
+                Ok(context.builder.expression(ExpressionKind::IfThenElse {
+                    condition,
+                    then,
+                    else_,
+                }))
             }
             ExpressionKind::Case { scrutinees, alternatives } => {
                 let mut alternatives = alternatives.to_vec();
@@ -323,7 +342,7 @@ where
                         context.execute_eff(alternative.expression, environment)?;
                 }
                 let alternatives = alternatives.into();
-                Ok(context.expression(ExpressionKind::Case { scrutinees, alternatives }))
+                Ok(context.builder.expression(ExpressionKind::Case { scrutinees, alternatives }))
             }
             ExpressionKind::Guarded { alternatives } => {
                 let mut alternatives = alternatives.to_vec();
@@ -332,11 +351,11 @@ where
                         context.execute_eff(alternative.expression, environment)?;
                 }
                 let alternatives = alternatives.into();
-                Ok(context.expression(ExpressionKind::Guarded { alternatives }))
+                Ok(context.builder.expression(ExpressionKind::Guarded { alternatives }))
             }
             _ => {
                 let step = context.application(program, [environment])?;
-                Ok(context.expression(ExpressionKind::Eff(EffExpression::Step(step))))
+                Ok(context.builder.expression(ExpressionKind::Eff(EffExpression::Step(step))))
             }
         })
     }
@@ -349,10 +368,10 @@ where
             DeclarationKind::Value(expression) => Some(expression),
             DeclarationKind::Constructor { .. } | DeclarationKind::Foreign { .. } => None,
         });
-        let reachable = reachable_expressions(&self.storage, roots);
+        let reachable = reachable_expressions(&self.builder.storage, roots);
         let programs = reachable.iter().filter(|expression| {
             matches!(
-                self.storage[*expression].kind,
+                self.builder.storage[*expression].kind,
                 ExpressionKind::Eff(EffExpression::Program { .. })
             )
         });
@@ -360,18 +379,18 @@ where
         let mut effects = FxHashMap::default();
         for program in programs {
             let ExpressionKind::Eff(EffExpression::Program { environment, body }) =
-                self.storage[program].kind.clone()
+                self.builder.storage[program].kind.clone()
             else {
                 unreachable!("invariant violated: Eff program changed before lowering")
             };
-            let origin = self.storage[program].origin;
+            let origin = self.builder.storage[program].origin;
             let lowered = self.with_origin(origin, |context| {
                 let effect = context.sequence_statement(body, None, &mut effects)?;
                 let step = context.deferred_step(effect);
-                Ok::<_, ConversionError>(context.parameter_abstraction([environment], step))
+                Ok::<_, ConversionError>(context.builder.parameter_abstraction([environment], step))
             })?;
-            let kind = ExpressionKind::clone(&self.storage[lowered].kind);
-            self.storage.replace_expression_kind(program, kind);
+            let kind = ExpressionKind::clone(&self.builder.storage[lowered].kind);
+            self.builder.storage.replace_expression_kind(program, kind);
         }
         Ok(())
     }
@@ -386,7 +405,7 @@ where
         }
         let mut children = Vec::new();
         let mut result = StatementEffects::default();
-        match &self.storage[expression].kind {
+        match &self.builder.storage[expression].kind {
             ExpressionKind::Eff(EffExpression::Effect(_)) => result.performs = true,
             ExpressionKind::Eff(
                 EffExpression::Step(_) | EffExpression::Fail(_) | EffExpression::Catch { .. },
@@ -420,10 +439,10 @@ where
         continuation: Option<Continuation>,
         effects: &mut FxHashMap<ExpressionId, StatementEffects>,
     ) -> ConversionResult<ExpressionId> {
-        let origin = self.storage[expression].origin;
+        let origin = self.builder.storage[expression].origin;
         self.with_origin(origin, |context| {
             let statement = context.statement_effects(expression, effects);
-            let needs_sequencing = match context.storage[expression].kind {
+            let needs_sequencing = match context.builder.storage[expression].kind {
                 ExpressionKind::Guarded { .. } => {
                     !matches!(continuation, Some(Continuation::Inline { .. }))
                 }
@@ -441,26 +460,28 @@ where
                         (parameter, body, origin)
                     }
                     continuation => {
-                        let parameter =
-                            context.fresh_parameter("value".into(), Representation::Uniform)?;
+                        let parameter = context
+                            .builder
+                            .fresh_parameter("value".into(), Representation::Uniform)?;
                         let value = context
+                            .builder
                             .expression(ExpressionKind::Local { parameter: parameter.clone() });
                         (parameter, context.finish_statement(value, continuation), None)
                     }
                 };
                 let effect = EffectExpression::Bind { action, parameter, body };
                 return Ok(context.with_origin(origin, |context| {
-                    context.expression(ExpressionKind::Effect { effect })
+                    context.builder.expression(ExpressionKind::Effect { effect })
                 }));
             }
-            match context.storage[expression].kind.clone() {
+            match context.builder.storage[expression].kind.clone() {
                 ExpressionKind::Eff(EffExpression::Step(step)) => {
                     context.suspend(step, continuation)
                 }
                 ExpressionKind::Eff(EffExpression::Fail(error)) => {
                     let step = context
                         .lowering_constructor_value(|constructors| &constructors.throw, [error]);
-                    Ok(context.expression(ExpressionKind::Effect {
+                    Ok(context.builder.expression(ExpressionKind::Effect {
                         effect: EffectExpression::Pure(step),
                     }))
                 }
@@ -469,7 +490,7 @@ where
                     let body = context.resumed_step(body);
                     let handler = context.sequence_statement(handler, None, effects)?;
                     let handler = context.resumed_step(handler);
-                    let handler = context.parameter_abstraction([parameter], handler);
+                    let handler = context.builder.parameter_abstraction([parameter], handler);
                     let step = context.lowering_constructor_value(
                         |constructors| &constructors.catch,
                         [body, handler],
@@ -494,11 +515,19 @@ where
                 }
                 ExpressionKind::Let { recursive: true, bindings, body } => {
                     let body = context.sequence_statement(body, continuation, effects)?;
-                    Ok(context.expression(ExpressionKind::Let { recursive: true, bindings, body }))
+                    Ok(context.builder.expression(ExpressionKind::Let {
+                        recursive: true,
+                        bindings,
+                        body,
+                    }))
                 }
                 ExpressionKind::LetPattern { pattern, value, body } => {
                     let body = context.sequence_statement(body, continuation, effects)?;
-                    Ok(context.expression(ExpressionKind::LetPattern { pattern, value, body }))
+                    Ok(context.builder.expression(ExpressionKind::LetPattern {
+                        pattern,
+                        value,
+                        body,
+                    }))
                 }
                 ExpressionKind::IfThenElse { condition, then, else_ } => {
                     context.join_branches(continuation, |context, continuation| {
@@ -545,7 +574,7 @@ where
         let mut pending = bindings.iter().rev().cloned().collect_vec();
         while let Some(mut binding) = pending.pop() {
             if let ExpressionKind::Let { recursive: false, bindings: nested, body } =
-                &self.storage[binding.expression].kind
+                &self.builder.storage[binding.expression].kind
             {
                 binding.expression = *body;
                 pending.push(binding);
@@ -564,13 +593,14 @@ where
     ) -> ConversionResult<ExpressionId> {
         let Some(Continuation::Inline { parameter, body, origin }) = continuation else {
             let kind = branches(self, continuation)?;
-            return Ok(self.expression(kind));
+            return Ok(self.builder.expression(kind));
         };
-        let function = self.fresh_parameter("join".into(), Representation::Heap)?;
-        let join =
-            self.with_origin(origin, |context| context.parameter_abstraction([parameter], body));
+        let function = self.builder.fresh_parameter("join".into(), Representation::Heap)?;
+        let join = self.with_origin(origin, |context| {
+            context.builder.parameter_abstraction([parameter], body)
+        });
         let kind = branches(self, Some(Continuation::Join { function: function.clone() }))?;
-        let body = self.expression(kind);
+        let body = self.builder.expression(kind);
         let binding =
             Binding { parameter: function, expression: join, source_order: 0, origin: None };
         Ok(self.eff_bindings(vec![binding], body))
@@ -582,15 +612,15 @@ where
         effects: &mut FxHashMap<ExpressionId, StatementEffects>,
     ) -> ConversionResult<ExpressionId> {
         if !self.statement_effects(expression, effects).performs
-            && !matches!(self.storage[expression].kind, ExpressionKind::Guarded { .. })
+            && !matches!(self.builder.storage[expression].kind, ExpressionKind::Guarded { .. })
         {
             let effect = EffectExpression::Pure(expression);
-            return Ok(self.expression(ExpressionKind::Effect { effect }));
+            return Ok(self.builder.expression(ExpressionKind::Effect { effect }));
         }
 
-        let origin = self.storage[expression].origin;
+        let origin = self.builder.storage[expression].origin;
         self.with_origin(origin, |context| {
-            let kind = match context.storage[expression].kind.clone() {
+            let kind = match context.builder.storage[expression].kind.clone() {
                 ExpressionKind::Eff(EffExpression::Effect(action)) => return Ok(action),
                 ExpressionKind::Let { recursive: false, bindings, body } => {
                     let mut action = context.statement_action(body, effects)?;
@@ -602,7 +632,7 @@ where
                             let effect =
                                 EffectExpression::Bind { action: bound, parameter, body: action };
                             context.with_origin(binding.origin, |context| {
-                                context.expression(ExpressionKind::Effect { effect })
+                                context.builder.expression(ExpressionKind::Effect { effect })
                             })
                         } else {
                             context.eff_bindings(vec![binding.clone()], action)
@@ -641,7 +671,7 @@ where
                 }
                 _ => unreachable!("invariant violated: Eff effect outside a statement"),
             };
-            Ok(context.expression(kind))
+            Ok(context.builder.expression(kind))
         })
     }
 
@@ -654,15 +684,17 @@ where
             None => {
                 let step =
                     self.lowering_constructor_value(|constructors| &constructors.pure, [value]);
-                self.expression(ExpressionKind::Effect { effect: EffectExpression::Pure(step) })
+                self.builder
+                    .expression(ExpressionKind::Effect { effect: EffectExpression::Pure(step) })
             }
             Some(Continuation::Inline { parameter, body, origin }) => {
                 let binding = Binding { parameter, expression: value, source_order: 0, origin };
                 self.eff_bindings(vec![binding], body)
             }
             Some(Continuation::Join { function }) => {
-                let function = self.expression(ExpressionKind::Local { parameter: function });
-                self.expression(ExpressionKind::Application {
+                let function =
+                    self.builder.expression(ExpressionKind::Local { parameter: function });
+                self.builder.expression(ExpressionKind::Application {
                     function,
                     arguments: Arc::from([value]),
                     synthetic: true,
@@ -681,7 +713,7 @@ where
             Some(Continuation::Inline { parameter, body, origin }) => {
                 let body = self.resumed_step(body);
                 let continuation = self.with_origin(origin, |context| {
-                    context.parameter_abstraction([parameter], body)
+                    context.builder.parameter_abstraction([parameter], body)
                 });
                 self.lowering_constructor_value(
                     |constructors| &constructors.bind,
@@ -689,23 +721,25 @@ where
                 )
             }
             Some(continuation @ Continuation::Join { .. }) => {
-                let parameter = self.fresh_parameter("value".into(), Representation::Uniform)?;
-                let value = self.expression(ExpressionKind::Local { parameter: parameter.clone() });
+                let parameter =
+                    self.builder.fresh_parameter("value".into(), Representation::Uniform)?;
+                let value =
+                    self.builder.expression(ExpressionKind::Local { parameter: parameter.clone() });
                 let body = self.finish_statement(value, Some(continuation));
                 let body = self.resumed_step(body);
-                let continuation = self.parameter_abstraction([parameter], body);
+                let continuation = self.builder.parameter_abstraction([parameter], body);
                 self.lowering_constructor_value(
                     |constructors| &constructors.bind,
                     [step, continuation],
                 )
             }
         };
-        Ok(self.expression(ExpressionKind::Effect { effect: EffectExpression::Pure(step) }))
+        Ok(self.builder.expression(ExpressionKind::Effect { effect: EffectExpression::Pure(step) }))
     }
 
     fn deferred_step(&mut self, effect: ExpressionId) -> ExpressionId {
         if let ExpressionKind::Effect { effect: EffectExpression::Pure(step) } =
-            self.storage[effect].kind
+            self.builder.storage[effect].kind
             && self.constructs_step(step)
         {
             return step;
@@ -715,7 +749,7 @@ where
 
     fn resumed_step(&mut self, effect: ExpressionId) -> ExpressionId {
         if let ExpressionKind::Effect { effect: EffectExpression::Pure(step) } =
-            self.storage[effect].kind
+            self.builder.storage[effect].kind
         {
             return step;
         }
@@ -725,14 +759,14 @@ where
     fn run_step(&mut self, effect: ExpressionId) -> ExpressionId {
         let body = self.executed_effect(effect);
         let thunk = ExpressionKind::UncurriedAbstraction { parameters: Arc::from([]), body };
-        let thunk = self.expression(thunk);
+        let thunk = self.builder.expression(thunk);
         self.lowering_constructor_value(|constructors| &constructors.run, [thunk])
     }
 
     fn executed_effect(&mut self, effect: ExpressionId) -> ExpressionId {
-        let origin = self.storage[effect].origin;
+        let origin = self.builder.storage[effect].origin;
         self.with_origin(origin, |context| {
-            let kind = match context.storage[effect].kind.clone() {
+            let kind = match context.builder.storage[effect].kind.clone() {
                 ExpressionKind::Let { recursive, bindings, body } => {
                     let body = context.executed_effect(body);
                     ExpressionKind::Let { recursive, bindings, body }
@@ -766,14 +800,14 @@ where
                     synthetic: false,
                 },
             };
-            context.expression(kind)
+            context.builder.expression(kind)
         })
     }
 
     fn constructs_step(&self, expression: ExpressionId) -> bool {
         let mut pending = vec![expression];
         while let Some(expression) = pending.pop() {
-            match &self.storage[expression].kind {
+            match &self.builder.storage[expression].kind {
                 ExpressionKind::Literal { .. }
                 | ExpressionKind::Constructor { .. }
                 | ExpressionKind::Global { .. }

@@ -565,7 +565,7 @@ where
         for (_, value) in &mut environment.bindings {
             if let Value::Saved { original, .. } = &self.values[*value]
                 && let Value::Original { expression } = &self.values[*original]
-                && matches!(&self.context.storage[*expression].kind, ExpressionKind::Construct { arguments, .. } if arguments.is_empty())
+                && matches!(&self.context.builder.storage[*expression].kind, ExpressionKind::Construct { arguments, .. } if arguments.is_empty())
             {
                 *value = *original;
             }
@@ -575,7 +575,10 @@ where
                 && let GlobalId::Term(file, _) = global.id
                 && file == self.context.file_id
                 && let Some((source, root, None)) = self.lookup(&global.clone())
-                && matches!(self.context.storage[root].kind, ExpressionKind::Abstraction { .. })
+                && matches!(
+                    self.context.builder.storage[root].kind,
+                    ExpressionKind::Abstraction { .. }
+                )
                 && let Some(inner) = self.evaluate(&source, root)
             {
                 *value = self.values.alloc(Value::Saved { original: *value, inner });
@@ -609,7 +612,7 @@ where
             return self.evaluate(environment, id);
         }
 
-        let storage = &self.context.storage;
+        let storage = &self.context.builder.storage;
         let callback = match &storage[id].kind {
             ExpressionKind::Local { .. }
             | ExpressionKind::Global { .. }

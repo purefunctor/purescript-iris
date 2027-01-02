@@ -499,7 +499,7 @@ where
                 else {
                     return None;
                 };
-                let field = self.context.label_field(label.to_utf8().ok()?.into());
+                let field = self.context.builder.label_field(label.to_utf8().ok()?.into());
                 match rest {
                     [] => Some(self.values.alloc(Value::Getter { field })),
                     [record, arguments @ ..] => {

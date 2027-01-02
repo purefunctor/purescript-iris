@@ -21,19 +21,19 @@ where
                 Some((Parameter::clone(parameter), body, 1))
             }
             Value::Original { expression } => {
-                if let Some((parameter, body)) = context.effect_lambda(expression) {
+                if let Some((parameter, body)) = context.builder.effect_lambda(expression) {
                     let body = self.values.alloc(Value::Original { expression: body });
                     return Some((parameter, body, 1));
                 }
 
                 let ExpressionKind::Abstraction { parameters, body, .. } =
-                    &context.storage[expression].kind
+                    &context.builder.storage[expression].kind
                 else {
                     return None;
                 };
                 let &[pattern] = parameters.as_ref() else { return None };
 
-                let (parameter, pattern) = match &context.storage[pattern].kind {
+                let (parameter, pattern) = match &context.builder.storage[pattern].kind {
                     PatternKind::Named { parameter, pattern } => {
                         (Parameter::clone(parameter), *pattern)
                     }
@@ -43,7 +43,7 @@ where
                     pattern,
                     parameter: Parameter::clone(&parameter),
                     body: *body,
-                    origin: context.storage[expression].origin,
+                    origin: context.builder.storage[expression].origin,
                 });
                 Some((parameter, body, 1))
             }
@@ -110,7 +110,7 @@ where
                 return self.place(binding.clone(), *body, score, depth);
             }
             Value::Original { expression } => {
-                let original = cost(&self.context.storage, *expression, COST_LIMIT);
+                let original = cost(&self.context.builder.storage, *expression, COST_LIMIT);
                 score.structure += original.structure;
                 score.text += original.text;
                 return Some(value);

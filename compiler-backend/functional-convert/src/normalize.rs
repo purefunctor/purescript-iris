@@ -476,7 +476,8 @@ where
 
     for declaration in declarations {
         if let DeclarationKind::Value(root) = declaration.kind
-            && (declaration.recursive_group.is_none() || is_abstraction(&context.storage, root))
+            && (declaration.recursive_group.is_none()
+                || is_abstraction(&context.builder.storage, root))
         {
             let id = declaration.global.id;
             let generated =
@@ -493,7 +494,7 @@ where
 
             if let GlobalId::Term(_, term) = id
                 && matches!(directives.local.get(&id), Some(InlineHint::Explicit(n)) if *n < usize::MAX)
-                && !is_abstraction(&context.storage, root)
+                && !is_abstraction(&context.builder.storage, root)
             {
                 initializers.insert(term, entry);
             } else {
@@ -508,7 +509,7 @@ where
         pending.extend(terms.filter_map(|term| initializers.remove(term)));
     }
 
-    let original_count = context.storage.expression_count();
+    let original_count = context.builder.storage.expression_count();
     let mut visited = ExpressionVisitation::default();
     visited.reset();
 
@@ -519,17 +520,20 @@ where
     while let Some(mut entry) = pending.pop() {
         let PendingExpression { id, position, .. } = entry;
 
-        if !visited.insert(&context.storage, id) {
+        if !visited.insert(&context.builder.storage, id) {
             continue;
         }
 
-        if let ExpressionKind::Let { recursive: true, bindings, .. } = &context.storage[id].kind
-            && !bindings.iter().all(|binding| is_abstraction(&context.storage, binding.expression))
+        if let ExpressionKind::Let { recursive: true, bindings, .. } =
+            &context.builder.storage[id].kind
+            && !bindings
+                .iter()
+                .all(|binding| is_abstraction(&context.builder.storage, binding.expression))
         {
             continue;
         }
 
-        while entry.round < 4 && policy::can_reduce(&context.storage, id) {
+        while entry.round < 4 && policy::can_reduce(&context.builder.storage, id) {
             values.clear();
             let candidate = policy::select(|strategy, expansion| {
                 scratch.reset();
@@ -538,7 +542,10 @@ where
                     definitions: &mut definitions,
                     values: &mut values,
                     scratch: &mut scratch,
-                    candidate: Candidate { next: context.next_local, ..Candidate::default() },
+                    candidate: Candidate {
+                        next: context.builder.next_local,
+                        ..Candidate::default()
+                    },
                     strategy,
                     expansion,
                     recursive_worker: entry.recursive_worker,
@@ -557,15 +564,15 @@ where
             }
 
             let Some(normal) = candidate.normal else { break };
-            context.next_local = candidate.next;
+            context.builder.next_local = candidate.next;
 
-            let origin = context.storage[id].origin;
+            let origin = context.builder.storage[id].origin;
             let replacement = context.with_origin(origin, |ctx| emit(ctx, &values, normal))?;
-            context.storage.replace_expression(id, replacement);
+            context.builder.storage.replace_expression(id, replacement);
             entry.round += 1;
         }
 
-        let kind = &context.storage[id].kind;
+        let kind = &context.builder.storage[id].kind;
         if let ExpressionKind::Let { recursive: false, bindings, body } = kind
             && let [binding] = bindings.as_ref()
         {
@@ -595,7 +602,7 @@ where
         });
     }
 
-    let storage = &mut context.storage;
+    let storage = &mut context.builder.storage;
     for (id, value, bind, local) in captures.into_iter().rev() {
         if !matches!(storage[value].kind, ExpressionKind::Effect { .. }) {
             continue;
@@ -628,7 +635,7 @@ where
     where
         'a: 'b,
     {
-        module.map_or(&self.context.storage, |module| &module.storage)
+        module.map_or(&self.context.builder.storage, |module| &module.storage)
     }
 
     fn enter(&mut self) -> Option<()> {

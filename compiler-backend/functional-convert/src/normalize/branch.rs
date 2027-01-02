@@ -71,7 +71,7 @@ impl Match {
             }
         };
 
-        Ok(context.pattern(kind))
+        Ok(context.builder.pattern(kind))
     }
 }
 
