@@ -1,3 +1,4 @@
+import * as $runtime from "../runtime.js";
 import * as Data_Array from "../Data.Array/index.js";
 export function check(dictionary) {
   return dictionary.check;
@@ -40,6 +41,9 @@ export function odd(dictionary) {
 export function count(dictionary) {
   return dictionary.count;
 }
+const $lazy_seedInt = $runtime.binding("seedInt", () => {
+  return { seed: step(stepInt)(opaque)(1 | 0) };
+});
 export const opaque = Data_Array.range(1 | 0)(3 | 0).length;
 export const testInt = /* @__PURE__ */ (() => {
   return { check: ($int) => {
@@ -58,8 +62,8 @@ export const bothInt = {
 };
 export const initialLeft = left(bothInt)(opaque)(1 | 0);
 export const initialRight = right(bothInt)(opaque)(5 | 0);
-export const stepInt = { step: (a) => (b) => a === (0 | 0) ? seed(seedInt) : a + b | 0 };
-export const seedInt = { seed: step(stepInt)(opaque)(1 | 0) };
+export const stepInt = { step: (a) => (b) => a === (0 | 0) ? seed($lazy_seedInt()) : a + b | 0 };
+export const seedInt = $lazy_seedInt();
 export const parityInt = {
   even: isEven,
   odd: isOdd

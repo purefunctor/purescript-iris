@@ -3,7 +3,7 @@
 use std::cell::OnceCell;
 
 use building_types::QueryResult;
-use functional::initializers::{cyclic_initializers, initializer_postorder};
+use functional::initializers::{initializer_components, initializer_postorder};
 use functional::optimize::for_each_expression_child;
 use functional::tree::{
     BinaryOperator, DeclarationKind, ExpressionId, ExpressionKind, Global, GlobalId, Module,
@@ -78,7 +78,23 @@ where
         dependencies.dedup();
     }
 
-    let cyclic = cyclic_initializers(&initializer_dependencies);
+    let mut cyclic_instances = Vec::new();
+    for component in initializer_components(&initializer_dependencies) {
+        let depends_on_itself = component.first().is_some_and(|&position| {
+            let dependencies = initializer_dependencies.get(position);
+            dependencies.is_some_and(|dependencies| dependencies.contains(&position))
+        });
+        if component.len() == 1 && !depends_on_itself {
+            continue;
+        }
+
+        let members = component.iter().filter_map(|&position| initializers.get(position));
+        let members = members.map(|(declaration, _)| declaration.global.id).collect_vec();
+        if members.iter().all(|id| matches!(id, GlobalId::Instance(_))) {
+            cyclic_instances.extend(members);
+        }
+    }
+
     let entries = initializers.iter().zip(&mut initializer_dependencies);
     for ((declaration, expression), dependencies) in entries {
         dependencies.clear();
@@ -112,17 +128,8 @@ where
         }
     }
 
-    for ((declaration, _), cyclic) in initializers.into_iter().zip(cyclic) {
-        let id = declaration.global.id;
-        if !cyclic || direct.contains(&id) {
-            continue;
-        }
-        if !matches!(id, GlobalId::Instance(_)) {
-            lazy.clear();
-            break;
-        }
-        lazy.insert(id);
-    }
+    let lazy_instances = cyclic_instances.into_iter().filter(|id| !direct.contains(id));
+    lazy.extend(lazy_instances);
 
     Ok((lazy, direct))
 }

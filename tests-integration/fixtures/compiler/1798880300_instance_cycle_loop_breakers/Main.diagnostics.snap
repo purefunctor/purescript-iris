@@ -8,9 +8,4 @@ Error! · [JavaScriptInitializerCycle] · Main.purs:23:1
   │
   │   guarded :: Int
   │   ╰─────────────
-  │
-  • Also part of this cycle
-  │
-  │   instance seedInt :: Seed Int where
-  │   ╰─────────────────────────────────
   •

@@ -1,3 +1,4 @@
+import * as $runtime from "../runtime.js";
 import { rangeImpl as Data_Array_rangeImpl } from "../Data.Array/foreign.js";
 export function check(dictionary) {
   return dictionary.check;
@@ -40,6 +41,9 @@ export function odd(dictionary) {
 export function count(dictionary) {
   return dictionary.count;
 }
+const $lazy_seedInt = $runtime.binding("seedInt", () => {
+  return { seed: opaque === (0 | 0) ? seed($lazy_seedInt()) : opaque + (1 | 0) | 0 };
+});
 export const opaque = Data_Array_rangeImpl(1 | 0, 3 | 0).length;
 export const testInt = /* @__PURE__ */ (() => {
   return { check: ($int) => {
@@ -60,10 +64,8 @@ export const bothInt = {
 };
 export const initialLeft = left(bothInt)(opaque)(1 | 0);
 export const initialRight = right(bothInt)(opaque)(5 | 0);
-export const seedInt = (() => {
-  throw new Error("Top-level value initializer cycle");
-})();
-export const stepInt = { step: (a) => (b) => a === (0 | 0) ? seed(seedInt) : a + b | 0 };
+export const seedInt = $lazy_seedInt();
+export const stepInt = { step: (a) => (b) => a === (0 | 0) ? seed($lazy_seedInt()) : a + b | 0 };
 export const parityInt = {
   even: isEven,
   odd: isOdd
