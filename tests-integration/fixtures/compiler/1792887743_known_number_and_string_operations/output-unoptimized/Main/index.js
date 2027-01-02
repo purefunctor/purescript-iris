@@ -90,3 +90,17 @@ export const observe = $foreign["observe"];
 export const readTrace = $foreign["readTrace"];
 export const partiallyAppliedDivide = /* @__PURE__ */ Data_EuclideanRing.div(Data_EuclideanRing.euclideanRingNumber)(1);
 export const partiallyAppliedAppend = /* @__PURE__ */ Data_Semigroup.append(Data_Semigroup.semigroupString)("prefix");
+export const numberLiterals = [
+  1.5 + 2,
+  1.5 - 2,
+  -1.5 * 0,
+  1.5 / 2,
+  1 / 0,
+  0 / 0
+];
+export const numberComparisons = [
+  1.25 < 1.5,
+  1 === 1,
+  -0 !== 0,
+  .1 + .2 === .3
+];

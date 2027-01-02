@@ -22,6 +22,8 @@ integerBoundary :: (Prim.Int -> Prim.Int) -> Prim.Int
 separatedSum :: (Prim.Int -> Prim.Int) -> Prim.Int
 separatedProduct :: (Prim.Int -> Prim.Int) -> Prim.Int
 numberBoundary :: Prim.Number -> Prim.Number
+numberLiterals :: Prim.Array Prim.Number
+numberComparisons :: Prim.Array Prim.Boolean
 stringBoundary :: Prim.String -> Prim.String -> Prim.String
 stringFailure :: Prim.String -> (Prim.Int -> Prim.String) -> Prim.String
 

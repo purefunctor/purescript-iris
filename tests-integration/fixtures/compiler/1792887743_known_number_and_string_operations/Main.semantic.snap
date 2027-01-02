@@ -65,6 +65,18 @@ separatedProduct = \f ->
 numberBoundary :: Prim.Number -> Prim.Number
 numberBoundary = \x -> add {semiringNumber} (add {semiringNumber} x 1.0) 1.0
 
+numberLiterals :: Prim.Array Prim.Number
+numberLiterals =
+  [add {semiringNumber} 1.5 2.0, sub {ringNumber} 1.5 2.0, mul {semiringNumber}
+    (negate {ringNumber} 1.5)
+    0.0, div {euclideanRingNumber} 1.5 2.0, div {euclideanRingNumber} 1.0
+    0.0, div {euclideanRingNumber} 0.0 0.0]
+
+numberComparisons :: Prim.Array Prim.Boolean
+numberComparisons =
+  [lessThan {ordNumber} 1.25 1.5, eq {eqNumber} 1.0 1.00, notEq {eqNumber} (negate {ringNumber} 0.0)
+    0.0, eq {eqNumber} (add {semiringNumber} 0.1 0.2) 0.3]
+
 stringBoundary :: Prim.String -> Prim.String -> Prim.String
 stringBoundary = \x -> \y ->
   append {semigroupString} (append {semigroupString} x "a") (append {semigroupString} "b" y)

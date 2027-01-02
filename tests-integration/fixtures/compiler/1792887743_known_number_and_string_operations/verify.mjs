@@ -68,6 +68,8 @@ for (const [run, expected] of [[Main.separatedSum, -2147483637], [Main.separated
 }
 
 strictEqual(Main.numberBoundary(1e16), 1e16);
+deepStrictEqual(Main.numberLiterals, [3.5, -0.5, -0, 0.75, Infinity, NaN]);
+deepStrictEqual(Main.numberComparisons, [true, true, false, false]);
 strictEqual(Main.stringBoundary("left")("right"), "leftabright");
 
 const longest = "x".repeat(constants.MAX_STRING_LENGTH);

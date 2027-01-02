@@ -57,6 +57,18 @@ source: tests-integration/src/fixtures.rs
 @export numberBoundary = \x%30:Unboxed(Number) ->
   number.add (number.add x%30:Unboxed(Number) 1.0) 1.0
 
+@export numberLiterals = [number.add 1.5 2.0,
+  number.subtract 1.5 2.0,
+  number.multiply -1.5 0.0,
+  number.divide 1.5 2.0,
+  number.divide 1.0 0.0,
+  number.divide 0.0 0.0]
+
+@export numberComparisons = [number.less_than 1.25 1.5,
+  number.equal 1.0 1.00,
+  number.not_equal -0.0 0.0,
+  number.equal (number.add 0.1 0.2) 0.3]
+
 @export stringBoundary = \x%31:Heap y%32:Heap ->
   string.append (string.append x%31:Heap "a") (string.append "b" y%32:Heap)
 

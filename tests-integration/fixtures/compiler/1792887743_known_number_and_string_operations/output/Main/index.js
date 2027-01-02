@@ -94,3 +94,17 @@ export function stringFailure(x) {
 }
 export const observe = $foreign["observe"];
 export const readTrace = $foreign["readTrace"];
+export const numberLiterals = [
+  1.5 + 2,
+  1.5 - 2,
+  -1.5 * 0,
+  1.5 / 2,
+  1 / 0,
+  0 / 0
+];
+export const numberComparisons = [
+  1.25 < 1.5,
+  1 === 1,
+  -0 !== 0,
+  .1 + .2 === .3
+];

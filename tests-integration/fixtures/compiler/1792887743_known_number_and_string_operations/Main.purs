@@ -59,6 +59,12 @@ separatedProduct f = ((2147483647 * f 7) * f 3) * 2147483647
 numberBoundary :: Number -> Number
 numberBoundary x = (x + 1.0) + 1.0
 
+numberLiterals :: Array Number
+numberLiterals = [ 1.5 + 2.0, 1.5 - 2.0, (-1.5) * 0.0, 1.5 / 2.0, 1.0 / 0.0, 0.0 / 0.0 ]
+
+numberComparisons :: Array Boolean
+numberComparisons = [ 1.25 < 1.5, 1.0 == 1.00, (-0.0) /= 0.0, 0.1 + 0.2 == 0.3 ]
+
 stringBoundary :: String -> String -> String
 stringBoundary x y = (x <> "a") <> ("b" <> y)
 
