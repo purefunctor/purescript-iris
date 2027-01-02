@@ -10,7 +10,7 @@ use oxc_allocator::Allocator;
 use oxc_ast::ast::{
     ArrowFunctionExpression, AssignmentTargetPropertyIdentifier, BindingPattern, Declaration,
     Expression, FormalParameters, Function, IdentifierReference, SimpleAssignmentTarget, Statement,
-    ThisExpression, VariableDeclarationKind,
+    VariableDeclarationKind,
 };
 use oxc_ast_visit::{Visit, walk};
 use oxc_parser::Parser;
@@ -82,7 +82,7 @@ pub fn parse_module(kind: ForeignSourceKind, content: &str) -> ForeignModule {
     let mut functions = BTreeMap::new();
     let mut aliases = BTreeMap::new();
     let mut variables = BTreeSet::new();
-    let mut locals = BTreeMap::<&str, ForeignBinding>::new();
+    let mut locals = BTreeMap::new();
 
     for statement in &parsed.program.body {
         let declaration = match statement {
@@ -105,12 +105,8 @@ pub fn parse_module(kind: ForeignSourceKind, content: &str) -> ForeignModule {
                     0
                 };
 
-                let binding = ForeignBinding {
-                    stable: true,
-                    receiver_independent: receiver_independent_function(function),
-                    pure_prefix: prefix,
-                    forwarding_arity: None,
-                };
+                let binding =
+                    ForeignBinding { stable: true, pure_prefix: prefix, forwarding_arity: None };
                 functions.insert(SmolStr::new(id.name.as_str()), binding);
                 continue;
             }
@@ -145,20 +141,8 @@ pub fn parse_module(kind: ForeignSourceKind, content: &str) -> ForeignModule {
             };
 
             if declaration.kind == VariableDeclarationKind::Const {
-                let receiver_independent = match value.without_parentheses() {
-                    Expression::ArrowFunctionExpression(_) => true,
-                    Expression::FunctionExpression(function) => {
-                        receiver_independent_function(function)
-                    }
-                    Expression::Identifier(reference) => locals
-                        .get(reference.name.as_str())
-                        .is_some_and(|binding| binding.receiver_independent),
-                    _ => false,
-                };
-
                 let binding = ForeignBinding {
                     stable: true,
-                    receiver_independent,
                     pure_prefix: prefix,
                     forwarding_arity: forwarding_arity(value),
                 };
@@ -188,29 +172,6 @@ pub fn parse_module(kind: ForeignSourceKind, content: &str) -> ForeignModule {
     }
 
     ForeignModule { exports, bindings, errors }
-}
-
-#[derive(Default)]
-struct ReceiverUse {
-    observed: bool,
-}
-
-impl<'a> Visit<'a> for ReceiverUse {
-    fn visit_this_expression(&mut self, _: &ThisExpression) {
-        self.observed = true;
-    }
-
-    fn visit_identifier_reference(&mut self, reference: &IdentifierReference<'a>) {
-        self.observed |= reference.name == "eval";
-    }
-}
-
-fn receiver_independent_function(function: &Function<'_>) -> bool {
-    let Some(body) = &function.body else { return false };
-    let mut receiver = ReceiverUse::default();
-    receiver.visit_formal_parameters(&function.params);
-    receiver.visit_function_body(body);
-    !receiver.observed
 }
 
 struct StableFunctions<'a> {
@@ -525,37 +486,6 @@ mod tests {
         );
         assert!(module.errors.is_empty());
         assert!(module.bindings.is_empty());
-    }
-
-    #[test]
-    fn receiver_independence_requires_stable_functions() {
-        let module = parse_module(
-            ForeignSourceKind::JavaScript,
-            r#"
-            const local = function (x) { return x; };
-            export const alias = local;
-            export const arrow = () => this;
-            export function plain(x) { return y => x(y); }
-            export function captured() { return () => this; }
-            export const defaults = function (x = this) { return x; };
-            export function replaced() {}
-            replaced = captured;
-            export const indirect = replaced;
-        "#,
-        );
-
-        assert!(module.errors.is_empty());
-        let names = module
-            .bindings
-            .iter()
-            .filter_map(|(name, binding)| binding.receiver_independent.then_some(name.as_str()));
-        assert!(names.eq(["alias", "arrow", "plain"]));
-
-        let module = parse_module(
-            ForeignSourceKind::JavaScript,
-            "export const dynamic = function () { return eval('this'); };",
-        );
-        assert!(!module.binding("dynamic").receiver_independent);
     }
 
     #[test]

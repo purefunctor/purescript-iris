@@ -1,0 +1,11 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Terms
+count :: Prim.Int
+strict :: Prim.Int
+token :: Prim.Int -> { index :: Prim.Int }
+split :: (Prim.Int -> Prim.Int) -> Prim.Int
+run :: Prim.Int -> Prim.Int
+
+Types

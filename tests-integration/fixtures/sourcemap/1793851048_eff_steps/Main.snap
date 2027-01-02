@@ -21,118 +21,116 @@ source: tests-integration/src/fixtures.rs
    |       ^ 24:3 Offset offset <- Eff.service @Offset
  8 |       _1: () => {
    |       ^ 24:3 Offset offset <- Eff.service @Offset
- 9 |         const getService = hasOffsetServicesDict.getService;
+ 9 |         const offset = hasOffsetServicesDict.getService(environment);
    |         ^ 24:3 Offset offset <- Eff.service @Offset
-10 |         const offset = getService(environment);
-   |         ^ 24:3 Offset offset <- Eff.service @Offset
-11 |         const effArgument = record(offset);
+10 |         const effArgument = record(offset);
    |         ^ 25:28 record offset)
    |                                    ^ 25:35 offset)
    |                                          ^ 25:28 record offset)
-12 |         const first = effArgument();
+11 |         const first = effArgument();
    |         ^ 25:28 record offset)
-13 |         return {
+12 |         return {
    |         ^ 26:13 pause
-14 |           tag: "Bind",
+13 |           tag: "Bind",
    |           ^ 26:13 pause
-15 |           _1: pause(environment),
+14 |           _1: pause(environment),
    |           ^ 26:13 pause
    |                     ^ 24:3 Offset offset <- Eff.service @Offset
    |                                ^ 26:13 pause
-16 |           _2: (second) => {
+15 |           _2: (second) => {
    |           ^ 26:13 pause
    |                ^ (_2) 26:3 second <- pause
    |                           ^ 26:3 second <- pause
-17 |             return {
+16 |             return {
    |             ^ 26:13 pause
-18 |               tag: "Run",
+17 |               tag: "Run",
    |               ^ 26:13 pause
-19 |               _1: () => {
+18 |               _1: () => {
    |               ^ 26:13 pause
-20 |                 if (first > second) {
+19 |                 if (first > second) {
    |                 ^ 27:3 if first > second then Eff.fail "first is larger"
    |                     ^ 27:6 first > second then Eff.fail "first is larger"
    |                             ^ 27:14 second then Eff.fail "first is larger"
    |                                     ^ 27:3 if first > second then Eff.fail "first is larger"
-21 |                   return {
+20 |                   return {
    |                   ^ 27:26 Eff.fail "first is larger"
-22 |                     tag: "Throw",
+21 |                     tag: "Throw",
    |                     ^ 27:26 Eff.fail "first is larger"
-23 |                     _1: "first is larger"
+22 |                     _1: "first is larger"
    |                     ^ 27:26 Eff.fail "first is larger"
    |                         ^ 27:35 "first is larger"
-24 |                   };
+23 |                   };
    |                   ^ 27:26 Eff.fail "first is larger"
-25 |                 } else {
+24 |                 } else {
    |                 ^ 27:3 if first > second then Eff.fail "first is larger"
-26 |                   return {
+25 |                   return {
    |                   ^ 28:8 pure (first + second)
-27 |                     tag: "Pure",
+26 |                     tag: "Pure",
    |                     ^ 28:8 pure (first + second)
-28 |                     _1: first + second | 0
+27 |                     _1: first + second | 0
    |                     ^ 28:8 pure (first + second)
    |                         ^ 28:14 first + second)
    |                                 ^ 28:22 second)
    |                                          ^ 28:14 first + second)
-29 |                   };
+28 |                   };
    |                   ^ 28:8 pure (first + second)
-30 |                 }
+29 |                 }
    |                 ^ 27:3 if first > second then Eff.fail "first is larger"
-31 |               }
+30 |               }
    |               ^ 26:13 pause
-32 |             };
+31 |             };
    |             ^ 26:13 pause
-33 |           }
+32 |           }
    |           ^ 26:3 second <- pause
-34 |         };
+33 |         };
    |         ^ 26:13 pause
-35 |       }
+34 |       }
    |       ^ 24:3 Offset offset <- Eff.service @Offset
-36 |     };
+35 |     };
    |     ^ 24:3 Offset offset <- Eff.service @Offset
-37 |   };
+36 |   };
    |   ^ 24:3 Offset offset <- Eff.service @Offset
-38 | }
+37 | }
    | ^ 23:1 program = do
-39 | export const record = $foreign["record"];
+38 | export const record = $foreign["record"];
    | ^ 13:1 foreign import record :: Int -> Effect Int
-40 | export const later = $foreign["later"];
+39 | export const later = $foreign["later"];
    | ^ 15:1 foreign import later :: (Int -> Effect Unit) -> Effect Unit
-41 | export const pause = /* @__PURE__ */ (() => {
+40 | export const pause = /* @__PURE__ */ (() => {
    | ^ 18:1 pause = Eff.async \callback -> do
    |              ^ (pause) 18:1 pause = Eff.async \callback -> do
    |                                             ^ 18:1 pause = Eff.async \callback -> do
-42 |   return /* @__PURE__ */ Iris_Effect_Eff.async((callback) => {
+41 |   return /* @__PURE__ */ Iris_Effect_Eff.async((callback) => {
    |   ^ 18:9 Eff.async \callback -> do
    |                                                 ^ 18:19 \callback -> do
-43 |     const $action = later((composeArgument) => callback({
+42 |     const $action = later((composeArgument) => callback({
    |     ^ 19:3 later (callback <<< Right)
    |                            ^ 19:10 callback <<< Right)
-44 |       tag: "Right",
+43 |       tag: "Right",
    |       ^ 19:10 callback <<< Right)
-45 |       _1: composeArgument
+44 |       _1: composeArgument
    |       ^ 19:10 callback <<< Right)
-46 |     }));
+45 |     }));
    |     ^ 19:10 callback <<< Right)
    |       ^ 19:3 later (callback <<< Right)
-47 |     return () => {
+46 |     return () => {
    |     ^ 19:3 later (callback <<< Right)
-48 |       $action();
+47 |       $action();
    |       ^ 19:3 later (callback <<< Right)
-49 |       return (environment) => ({
+48 |       return (environment) => ({
    |       ^ 20:9 pure unit)
    |                                ^ 20:14 unit)
-50 |         tag: "Pure",
+49 |         tag: "Pure",
    |         ^ 20:14 unit)
-51 |         _1: Data_Unit.unit
+50 |         _1: Data_Unit.unit
    |         ^ 20:14 unit)
-52 |       });
+51 |       });
    |       ^ 20:14 unit)
-53 |     };
+52 |     };
    |     ^ 19:3 later (callback <<< Right)
-54 |   });
+53 |   });
    |   ^ 18:19 \callback -> do
    |    ^ 18:9 Eff.async \callback -> do
-55 | })();
+54 | })();
    | ^ 18:1 pause = Eff.async \callback -> do
    |   ^ (pause) 18:1 pause = Eff.async \callback -> do

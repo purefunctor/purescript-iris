@@ -9,11 +9,11 @@ source: tests-integration/src/fixtures.rs
   | ^ 6:1 describe count =
   |        ^ (describe) 6:1 describe count =
   |                                 ^ 6:1 describe count =
-4 |   const doubled = count * (2 | 0) | 0;
+4 |   const doubled = /* @__PURE__ */ Math.imul(count, 2 | 0);
   |   ^ 8:5 doubled = count * 2
   |                   ^ 8:15 count * 2
-  |                            ^ 8:23 2
-  |                                     ^ 8:15 count * 2
+  |                                                    ^ 8:23 2
+  |                                                         ^ 8:15 count * 2
 5 |   if (doubled === (0 | 0)) {
   |   ^ 11:7 0 -> "none"
   |       ^ 10:10 doubled of

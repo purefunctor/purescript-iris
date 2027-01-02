@@ -1,0 +1,12 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Terms
+search :: (Prim.Int -> Prim.Int) -> Prim.Int -> Prim.Int
+section :: (Prim.Int -> Prim.Int) -> Prim.Int -> Prim.Int
+compareFrom :: (Prim.Int -> Prim.Number) -> Prim.Number -> Prim.Boolean
+offset :: Prim.Int -> Prim.Int
+above :: Prim.Number -> Prim.Boolean
+different :: Prim.Number -> Prim.Boolean
+
+Types

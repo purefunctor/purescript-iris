@@ -10,4 +10,13 @@ source: tests-integration/src/fixtures.rs
 @export halveAndRemainder = \value%4:Unboxed(Int) ->
   integer.add (integer.divide value%4:Unboxed(Int) 2) (integer.modulo value%4:Unboxed(Int) 2)
 
-@export partiallyAppliedDivide = div euclideanRingInt 100
+@export partiallyAppliedDivide = \right%6:Uniform -> integer.divide 100 right%6:Uniform
+
+@export quotients = [-4, 4, -2147483648, 0]
+
+@export remainders = [1, 2147483647, 0, 0]
+
+@export leftAssociated = \value%5:Unboxed(Int) ->
+  [integer.subtract (integer.subtract value%5:Unboxed(Int) 2) 3,
+    integer.divide (integer.divide value%5:Unboxed(Int) 2) 3,
+    integer.modulo (integer.modulo value%5:Unboxed(Int) 7) 3]

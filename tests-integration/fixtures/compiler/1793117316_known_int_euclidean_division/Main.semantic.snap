@@ -13,3 +13,21 @@ halveAndRemainder = \value ->
 
 partiallyAppliedDivide :: Prim.Int -> Prim.Int
 partiallyAppliedDivide = div {euclideanRingInt} 100
+
+quotients :: Prim.Array Prim.Int
+quotients =
+  [div {euclideanRingInt} (negate {ringInt} 7) 2, div {euclideanRingInt} (negate {ringInt} 7)
+    (negate {ringInt} 2), div {euclideanRingInt} (negate {ringInt} 2147483648)
+    (negate {ringInt} 1), div {euclideanRingInt} 7 0]
+
+remainders :: Prim.Array Prim.Int
+remainders =
+  [mod {euclideanRingInt} (negate {ringInt} 7) (negate {ringInt} 2), mod {euclideanRingInt}
+    (negate {ringInt} 1)
+    (negate {ringInt} 2147483648), mod {euclideanRingInt} (negate {ringInt} 2147483648)
+    (negate {ringInt} 1), mod {euclideanRingInt} 7 0]
+
+leftAssociated :: Prim.Int -> Prim.Array Prim.Int
+leftAssociated = \value ->
+  [sub {ringInt} (sub {ringInt} value 2) 3, div {euclideanRingInt} (div {euclideanRingInt} value 2)
+    3, mod {euclideanRingInt} (mod {euclideanRingInt} value 7) 3]

@@ -1,32 +1,30 @@
+import "../Control.Semigroupoid/index.js";
 import "../Record.Builder/index.js";
 import { copyRecord as Record_Builder_copyRecord, unsafeDelete as Record_Builder_unsafeDelete } from "../Record.Builder/foreign.js";
 export function withZ(value) {
   return (point) => {
-    return {
-      ...point,
-      z: value
-    };
+    const record = Record_Builder_copyRecord(point);
+    record.z = value;
+    return record;
   };
 }
 export function shifted(point) {
-  return {
-    ...point,
-    x: point.x + (1 | 0) | 0,
-    y: point.y * (2 | 0) | 0
-  };
+  const record = Record_Builder_copyRecord(point);
+  record.x = record.x + (1 | 0) | 0;
+  record.y = /* @__PURE__ */ Math.imul(record.y, 2 | 0);
+  return record;
 }
 export function insertedThenModified(point) {
-  return {
-    ...point,
-    z: 6 | 0
-  };
+  const record = Record_Builder_copyRecord(point);
+  record.z = 5 | 0;
+  record.z = record.z + (1 | 0) | 0;
+  return record;
 }
 export function mergedOnto(point) {
-  return {
-    ...point,
-    y: 20 | 0,
-    z: 30 | 0
-  };
+  const record = Record_Builder_copyRecord(point);
+  record.y = 20 | 0;
+  record.z = 30 | 0;
+  return record;
 }
 export function withoutY(point) {
   const r2 = Record_Builder_copyRecord(point);

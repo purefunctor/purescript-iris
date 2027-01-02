@@ -9,3 +9,9 @@ literalUnionFn = \value -> runFn2 unsafeUnionFn { x: 1, y: value } { y: 20, z: 3
 
 unionWithLiteral :: { y :: Prim.Int, z :: Prim.Int } -> Main.Union
 unionWithLiteral = \right -> unsafeUnion { x: 1, y: 2 } right
+
+overlap :: (Prim.Int -> Prim.Int) -> Main.Union
+overlap = \f -> unsafeUnion { x: f 1, y: 2 } { x: f 2, z: f 3 }
+
+overlapFn :: (Prim.Int -> Prim.Int) -> Main.Union
+overlapFn = \f -> runFn2 unsafeUnionFn { x: f 1, y: 2 } { x: f 2, z: f 3 }

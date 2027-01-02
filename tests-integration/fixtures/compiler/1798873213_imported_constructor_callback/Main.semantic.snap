@@ -1,0 +1,5 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+rewrite :: (Chain.Chain -> Chain.Chain) -> Chain.Chain -> Chain.Chain
+rewrite = coerce {trivial} (visit {monadIdentity})

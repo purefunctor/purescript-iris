@@ -1,4 +1,4 @@
-import { deepStrictEqual, strictEqual } from "node:assert/strict";
+import { deepStrictEqual, strictEqual, throws } from "node:assert/strict";
 import * as STRef from "./output/Control.Monad.ST.Internal/index.js";
 import * as Main from "./output/Main/index.js";
 
@@ -36,3 +36,20 @@ strictEqual(pair(), 113);
 strictEqual(pair(), 124);
 strictEqual(Main.pair(left)(Main.Cursor(i => i)(counter))(), 100);
 strictEqual(Main.triple(left)(), 330);
+
+const remaining = Main.remaining(libraryCounter)(17);
+STRef.write(5)(libraryCounter)();
+strictEqual(remaining(), 12);
+strictEqual(remaining(), 5);
+
+const reverseSign = Main.reverseSign(libraryCounter)(42);
+strictEqual(reverseSign(), -5);
+strictEqual(reverseSign(), 5);
+
+const calls = [];
+const captured = Main.capture(i => { calls.push(i); return i * 3; });
+deepStrictEqual(calls, [1, 2]);
+strictEqual(captured(9), 6);
+strictEqual(captured(1), -2);
+deepStrictEqual(calls, [1, 2]);
+throws(() => Main.capture(i => { throw new Error(`read ${i}`); }), /read 1/);

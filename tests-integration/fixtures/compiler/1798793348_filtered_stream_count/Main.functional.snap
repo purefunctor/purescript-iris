@@ -24,15 +24,15 @@ count = \$stream%15:Heap@(Stream step%10:Heap) ->
 
 @export countWhere = \keep%16:Heap limit%19:Unboxed(Int) ->
   let
-    rec loop%62:Heap = \i%66:Unboxed(Int) n%64:Unboxed(Int) ->
-      if integer.equal i%66:Unboxed(Int) limit%19:Unboxed(Int)
-        then n%64:Unboxed(Int)
+    rec loop%79:Heap = \i%83:Unboxed(Int) n%81:Unboxed(Int) ->
+      if integer.equal i%83:Unboxed(Int) limit%19:Unboxed(Int)
+        then n%81:Unboxed(Int)
         else let
-          next%67:Unboxed(Int) = integer.add i%66:Unboxed(Int) 1
-        in if keep%16:Heap next%67:Unboxed(Int)
-          then loop%62:Heap next%67:Unboxed(Int) (integer.add n%64:Unboxed(Int) 1)
-          else loop%62:Heap next%67:Unboxed(Int) n%64:Unboxed(Int)
-  in loop%62:Heap 0 0
+          next%84:Unboxed(Int) = integer.add i%83:Unboxed(Int) 1
+        in if keep%16:Heap next%84:Unboxed(Int)
+          then loop%79:Heap next%84:Unboxed(Int) (integer.add n%81:Unboxed(Int) 1)
+          else loop%79:Heap next%84:Unboxed(Int) n%81:Unboxed(Int)
+  in loop%79:Heap 0 0
 
 first = \$stream%24:Heap@(Stream step%22:Heap) ->
   step%22:Heap 0 (\$unit%23:Uniform@(_) -> -1) (identity categoryFn)
@@ -43,42 +43,53 @@ table = [opaque 2, 3]
 
 @export countTable = \keep%26:Heap ->
   let
-    rec loop%56:Heap = \i%60:Unboxed(Int) n%58:Unboxed(Int) ->
-      if integer.equal i%60:Unboxed(Int) (integer.multiply (array.length table) 50000)
-        then n%58:Unboxed(Int)
+    rec loop%73:Heap = \i%77:Unboxed(Int) n%75:Unboxed(Int) ->
+      if integer.equal i%77:Unboxed(Int) (integer.multiply (array.length table) 50000)
+        then n%75:Unboxed(Int)
         else let
-          next%61:Unboxed(Int) = integer.add i%60:Unboxed(Int) 1
-        in if keep%26:Heap next%61:Unboxed(Int)
-          then loop%56:Heap next%61:Unboxed(Int) (integer.add n%58:Unboxed(Int) 1)
-          else loop%56:Heap next%61:Unboxed(Int) n%58:Unboxed(Int)
-  in loop%56:Heap 0 0
+          next%78:Unboxed(Int) = integer.add i%77:Unboxed(Int) 1
+        in if keep%26:Heap next%78:Unboxed(Int)
+          then loop%73:Heap next%78:Unboxed(Int) (integer.add n%75:Unboxed(Int) 1)
+          else loop%73:Heap next%78:Unboxed(Int) n%75:Unboxed(Int)
+  in loop%73:Heap 0 0
 
 @export search = \read%32:Heap ->
-  first
-    (Stream (\start%50:Unboxed(Int) done%51:Heap yield%52:Heap ->
-      let
-        rec seek%53:Heap = \i%54:Unboxed(Int) ->
-          if integer.equal i%54:Unboxed(Int) (integer.multiply (array.length table) 50000)
-            then done%51:Heap unit
-            else let
-              next%55:Unboxed(Int) = integer.add i%54:Unboxed(Int) 1
-            in if integer.greater_than (read%32:Heap next%55:Unboxed(Int)) 1
-              then yield%52:Heap next%55:Unboxed(Int)
-              else seek%53:Heap next%55:Unboxed(Int)
-      in seek%53:Heap start%50:Unboxed(Int)))
+  let
+    rec seek%70:Heap = \i%71:Unboxed(Int) ->
+      if integer.equal i%71:Unboxed(Int) (integer.multiply (array.length table) 50000)
+        then -1
+        else let
+          next%72:Unboxed(Int) = integer.add i%71:Unboxed(Int) 1
+        in if integer.greater_than (read%32:Heap next%72:Unboxed(Int)) 1
+          then next%72:Unboxed(Int)
+          else seek%70:Heap next%72:Unboxed(Int)
+  in seek%70:Heap 0
 
 config = { seed: Tuple 1 2, limit: 100000 }
 
 @export skip = \read%38:Heap ->
-  first
-    (Stream (\start%43:Unboxed(Int) done%44:Heap yield%45:Heap ->
-      let
-        rec seek%46:Heap = \i%47:Unboxed(Int) ->
-          if integer.equal i%47:Unboxed(Int) 100000
-            then done%44:Heap unit
-            else let
-              next%49:Unboxed(Int) = integer.add i%47:Unboxed(Int) 1
-            in if integer.greater_than (read%38:Heap next%49:Unboxed(Int)) 1
-              then yield%45:Heap next%49:Unboxed(Int)
-              else seek%46:Heap next%49:Unboxed(Int)
-      in seek%46:Heap start%43:Unboxed(Int)))
+  let
+    rec seek%62:Heap = \i%63:Unboxed(Int) ->
+      if integer.equal i%63:Unboxed(Int) 100000
+        then -1
+        else let
+          next%65:Unboxed(Int) = integer.add i%63:Unboxed(Int) 1
+        in if integer.greater_than (read%38:Heap next%65:Unboxed(Int)) 1
+          then next%65:Unboxed(Int)
+          else seek%62:Heap next%65:Unboxed(Int)
+  in seek%62:Heap 0
+
+@export countWith = \predicate%44:Heap limit%50:Unboxed(Int) ->
+  let
+    keep%51:Heap = | Just f%45:Heap <- predicate%44:Heap -> f%45:Heap
+    | otherwise -> \$int%46:Unboxed(Int)@(_) -> true
+  in let
+    rec loop%52:Heap = \i%56:Unboxed(Int) n%54:Unboxed(Int) ->
+      if integer.greater_than_or_equal i%56:Unboxed(Int) limit%50:Unboxed(Int)
+        then n%54:Unboxed(Int)
+        else let
+          next%57:Unboxed(Int) = integer.add i%56:Unboxed(Int) 1
+        in if keep%51:Heap next%57:Unboxed(Int)
+          then loop%52:Heap next%57:Unboxed(Int) (integer.add n%54:Unboxed(Int) 1)
+          else loop%52:Heap next%57:Unboxed(Int) n%54:Unboxed(Int)
+  in loop%52:Heap 0 0

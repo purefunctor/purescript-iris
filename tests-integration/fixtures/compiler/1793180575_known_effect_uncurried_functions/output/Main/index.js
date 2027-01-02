@@ -3,8 +3,8 @@ import * as Data_Unit from "../Data.Unit/index.js";
 import "../Effect/index.js";
 import * as Effect_Uncurried from "../Effect.Uncurried/index.js";
 export function addToReference(reference, amount) {
-  const section56 = reference.value;
-  const $value = section56 + amount | 0;
+  const section61 = reference.value;
+  const $value = section61 + amount | 0;
   return reference.value = $value;
 }
 export function addTwice(reference) {
@@ -35,6 +35,18 @@ export function logTwice(log) {
       log(message);
       const $argument = message + "!";
       return log($argument);
+    };
+  };
+}
+export function addTo(reference) {
+  return Effect_Uncurried.runEffectFn2(addToReference)(reference);
+}
+export function inverted(reference) {
+  return (amount) => {
+    const $argument = amount(3 | 0);
+    return () => {
+      const mapValue = addToReference(reference, $argument);
+      return ~mapValue;
     };
   };
 }

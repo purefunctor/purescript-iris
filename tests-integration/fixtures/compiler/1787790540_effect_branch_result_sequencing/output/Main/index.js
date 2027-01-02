@@ -44,21 +44,9 @@ export function caseResult(choice) {
 }
 export function guardResult(condition) {
   return (seed) => {
-    let $result;
-    $case: {
-      {
-        const value = seed;
-        if (condition) {
-          $result = constructEffect("guard-true")(value);
-          break $case;
-        }
-      }
-      const value$1 = seed;
-      $result = constructEffect("guard-false")(value$1);
-      break $case;
-    }
+    const $action = condition ? constructEffect("guard-true")(seed) : constructEffect("guard-false")(seed);
     return () => {
-      const selected = $result();
+      const selected = $action();
       return constructEffect("guard-after")(selected)();
     };
   };

@@ -1,0 +1,18 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Terms
+Stream ::
+  (Prim.Int -> (Data.Unit.Unit -> Prim.Int) -> (Prim.Int -> Prim.Int) -> Prim.Int) -> Main.Stream
+count :: Main.Stream -> Prim.Int -> Prim.Int
+nested :: (Prim.Int -> Prim.Int) -> Prim.Int -> Prim.Int
+after :: (Prim.Int -> Prim.Int) -> Prim.Int -> Prim.Int
+guarded :: (Prim.Int -> Prim.Int) -> Prim.Int -> Prim.Int
+seeded :: Prim.Int -> Prim.Int -> Prim.Int
+alias :: Prim.Int -> Prim.Int
+
+Types
+Stream :: Prim.Type
+
+Roles
+Stream = []

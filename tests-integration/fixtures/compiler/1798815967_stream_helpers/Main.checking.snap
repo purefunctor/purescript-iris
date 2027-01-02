@@ -1,0 +1,14 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Terms
+advance :: (Prim.Int -> Data.Maybe.Maybe Prim.Int) -> Prim.Int -> Prim.Int
+doubleStep :: { step :: Prim.Int -> Prim.Int } -> Prim.Int -> Prim.Int
+shared :: (Prim.Int -> Prim.Boolean) -> Prim.Int -> Prim.Int
+fresh :: (Prim.Int -> Prim.Boolean) -> Prim.Int -> Prim.Int
+guarded :: (Prim.Int -> Prim.Boolean) -> Prim.Int -> Prim.Int
+fast :: Stream.Steps -> Prim.Int -> Prim.Int
+slow :: Stream.Steps -> Prim.Int -> Prim.Int
+matched :: Stream.Steps -> Prim.Int -> Prim.Int
+
+Types

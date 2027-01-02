@@ -1,6 +1,5 @@
 import * as Data_Show from "../Data.Show/index.js";
 import * as Data_Unit from "../Data.Unit/index.js";
-import { showIntImpl as Data_Show_showIntImpl } from "../Data.Show/foreign.js";
 export function record(showADict) {
   return (value) => {
     return () => {
@@ -17,7 +16,7 @@ export function record(showADict) {
       const $action = $result([value]);
       $action();
       const section94 = log;
-      const $value$1 = section94 + Data_Show_showIntImpl(1 | 0);
+      const $value$1 = section94 + "1";
       log = $value$1;
       return log;
     };

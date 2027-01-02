@@ -1,4 +1,4 @@
-import * as Control_Monad_ST_Internal from "../Control.Monad.ST.Internal/index.js";
+import "../Control.Monad.ST.Internal/index.js";
 import "../Data.Functor/index.js";
 import * as Data_Unit from "../Data.Unit/index.js";
 import * as $foreign from "./foreign.js";
@@ -29,14 +29,12 @@ export function finalWhen(flag) {
   };
 }
 export function stateUnless(count) {
-  return Control_Monad_ST_Internal.run(() => {
-    let ref = count;
-    const $condition = !(count > (0 | 0));
-    if ($condition) {
-      ref = 0 | 0;
-    }
-    return ref;
-  });
+  let ref = count;
+  const $condition = !(count > (0 | 0));
+  if ($condition) {
+    ref = 0 | 0;
+  }
+  return ref;
 }
 export const record = $foreign["record"];
 export const takeLog = $foreign["takeLog"];

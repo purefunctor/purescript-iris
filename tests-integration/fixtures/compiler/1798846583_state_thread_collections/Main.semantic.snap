@@ -1,0 +1,70 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+empty :: Data.Unit.Unit -> Foreign.Object.Object Prim.Int
+empty = \_ -> runST new
+
+build :: (Prim.Int -> Prim.Int) -> Foreign.Object.Object Prim.Int
+build = \f ->
+  runST
+    (bind {bindST} new \object ->
+      bind {bindST} (poke "first" (f 3) object) \_ -> poke "last" (f 1) object)
+
+reuse :: Prim.Int -> { left :: Prim.Array Prim.Int, right :: Prim.Array Prim.Int }
+reuse = \n ->
+  run let
+    allocate :: Control.Monad.ST.Internal.ST r (Data.Array.ST.STArray r Prim.Int)
+    allocate =
+      bind {bindST} new \array -> bind {bindST} (push n array) \_ -> pure {applicativeST} array
+  in
+    bind {bindST} allocate \a ->
+      bind {bindST} allocate \b ->
+        bind {bindST} (push 9 a) \_ ->
+          bind {bindST} (unsafeFreeze a) \left ->
+            bind {bindST} (unsafeFreeze b) \right -> pure {applicativeST} { left, right }
+
+append :: (Prim.Int -> Prim.Int) -> Prim.Array Prim.Int -> Prim.Array Prim.Int
+append = \f -> \input ->
+  run
+    (bind {bindST} (unsafeThaw input) \array ->
+      bind {bindST} (push (f 3) array) \size ->
+        bind {bindST} (push (f size) array) \_ -> pure {applicativeST} array)
+
+copy :: Prim.Array Prim.Int -> Prim.Array Prim.Int
+copy = \input ->
+  run
+    (bind {bindST} (thaw input) \array ->
+      bind {bindST} (push 19 array) \_ -> pure {applicativeST} array)
+
+snapshots :: Prim.Array Prim.Int ->
+{ cloned :: Prim.Array Prim.Int, frozen :: Prim.Array Prim.Int, size :: Prim.Int }
+snapshots = \input ->
+  run
+    (bind {bindST} (thaw input) \source ->
+      bind {bindST} (clone source) \target ->
+        bind {bindST} (push 7 source) \_ ->
+          bind {bindST} (freeze source) \frozen ->
+            bind {bindST} (push 11 source) \_ ->
+              bind {bindST} (push 13 target) \_ ->
+                bind {bindST} (length source) \size ->
+                  bind {bindST} (unsafeFreeze target) \cloned ->
+                    pure {applicativeST} { frozen, cloned, size })
+
+views :: Prim.Int -> { frozen :: Foreign.Object.Object Prim.Int, live :: Foreign.Object.Object Prim.Int }
+views = \n ->
+  run
+    (bind {bindST} new \object ->
+      bind {bindST} (unsafeFreeze object) \live ->
+        bind {bindST} (freezeST object) \frozen ->
+          bind {bindST} (poke "n" n object) \_ -> pure {applicativeST} { live, frozen })
+
+deferred :: forall h. (Prim.Int -> Prim.Array Prim.Int) -> Control.Monad.ST.Internal.ST h (Prim.Array Prim.Int)
+deferred = \read -> bind {bindST} (thaw (read 1)) \target -> freeze target
+
+prepend :: Prim.Int -> Prim.Array Prim.Int
+prepend = \n ->
+  run
+    (bind {bindST} (unsafeThaw [n]) \array ->
+      bind {bindST} (unshift 12 array) \_ ->
+        bind {bindST} (map {functorST} length (unsafeFreeze array)) \size ->
+          bind {bindST} (push size array) \_ -> unsafeFreeze array)

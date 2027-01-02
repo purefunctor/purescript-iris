@@ -104,9 +104,8 @@ export function killDetached(report) {
           return Data_Unit.unit;
         };
       }
-      const $value$1 = Data_Unit.unit;
       return () => {
-        return $value$1;
+        return Data_Unit.unit;
       };
     });
     $action();

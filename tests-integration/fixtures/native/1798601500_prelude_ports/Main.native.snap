@@ -313,21 +313,17 @@ function Main.main() -> Uniform
     v235: Int = convert v234
     v236: Int = foreign Data_EuclideanRing__intDegree(v235)
     v237: Uniform = convert v236
-    v238: Int = 7
-    v239: Int = 2
-    v240: Int = integer.divide v238, v239
+    v238: Int = 3
+    v239: Uniform = convert v238
+    v240: Int = 1
     v241: Uniform = convert v240
-    v242: Int = 7
-    v243: Int = -2
-    v244: Int = integer.modulo v242, v243
-    v245: Uniform = convert v244
-    v246: Heap = array [v233, v237, v241, v245]
-    v247: Heap = constant 16
-    v248: Heap = foreign Data_Show__showArrayImpl(v247, v246) unwind [v246]
-    drop v246
-    v249: Uniform = foreign Effect_Console__log(v248) unwind [v248]
-    drop v248
-    return v249
+    v242: Heap = array [v233, v237, v239, v241]
+    v243: Heap = constant 16
+    v244: Heap = foreign Data_Show__showArrayImpl(v243, v242) unwind [v242]
+    drop v242
+    v245: Uniform = foreign Effect_Console__log(v244) unwind [v244]
+    drop v244
+    return v245
 
 function Data.Show.showNumberImpl$closure(v0: Heap, v1: Uniform) -> Uniform closure/1
   b0():

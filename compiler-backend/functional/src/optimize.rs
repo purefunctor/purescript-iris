@@ -1,5 +1,6 @@
 //! Simplification of functional trees before backend-specific code generation.
 
+use std::borrow::Cow;
 use std::convert::Infallible;
 use std::iter;
 use std::sync::Arc;
@@ -71,6 +72,7 @@ pub fn inline_simple_bindings(
                     } else {
                         pending.push(Pending::Fold { expression, effect_position });
                     }
+
                     let children_start = pending.len();
                     for_each_evaluated_child(kind, effect_position, |child, evaluation| {
                         let effect_position = evaluation.effect_position;
@@ -376,6 +378,32 @@ fn local_applications(
     }
 }
 
+pub fn call(
+    storage: &Storage,
+    id: ExpressionId,
+) -> Option<(ExpressionId, Cow<'_, [ExpressionId]>, bool)> {
+    let ExpressionKind::Application { function, arguments, synthetic } = &storage[id].kind else {
+        return None;
+    };
+
+    let mut head = *function;
+    if !matches!(storage[head].kind, ExpressionKind::Application { .. }) {
+        return Some((head, Cow::Borrowed(arguments), *synthetic));
+    }
+
+    let mut spine = arguments.iter().rev().copied().collect::<Vec<_>>();
+    while let ExpressionKind::Application { function, arguments, .. } = &storage[head].kind {
+        if spine.len() + arguments.len() > 8 {
+            return None;
+        }
+        spine.extend(arguments.iter().rev().copied());
+        head = *function;
+    }
+
+    spine.reverse();
+    Some((head, Cow::Owned(spine), *synthetic))
+}
+
 fn local_projections(
     storage: &Storage,
     expression: ExpressionId,
@@ -509,7 +537,7 @@ fn should_inline_binding(
     is_abstraction(storage, binding.expression) || !binding_is_captured(storage, scope, parameter)
 }
 
-fn is_abstraction(storage: &Storage, expression: ExpressionId) -> bool {
+pub fn is_abstraction(storage: &Storage, expression: ExpressionId) -> bool {
     matches!(
         storage[expression].kind,
         ExpressionKind::Abstraction { .. } | ExpressionKind::UncurriedAbstraction { .. }
@@ -773,16 +801,14 @@ fn is_simple_expression(
             ExpressionKind::Record { fields } => {
                 pending.extend(fields.iter().rev().map(|field| field.expression));
             }
-            ExpressionKind::Project { record, .. }
-            | ExpressionKind::Unary { value: record, .. } => {
-                pending.push(*record);
-            }
-            ExpressionKind::Binary { left, right, .. }
-            | ExpressionKind::Index { value: left, index: right } => {
+            ExpressionKind::Unary { value, .. } => pending.push(*value),
+            ExpressionKind::Binary { left, right, .. } => {
                 pending.push(*right);
                 pending.push(*left);
             }
-            ExpressionKind::RecordUpdate { .. }
+            ExpressionKind::Project { .. }
+            | ExpressionKind::Index { .. }
+            | ExpressionKind::RecordUpdate { .. }
             | ExpressionKind::Application { .. }
             | ExpressionKind::UncurriedApplication { .. }
             | ExpressionKind::StyleX(_)

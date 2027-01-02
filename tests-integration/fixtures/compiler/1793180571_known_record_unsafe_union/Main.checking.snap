@@ -5,6 +5,8 @@ Terms
 literalUnion :: Prim.Int -> Main.Union
 literalUnionFn :: Prim.Int -> Main.Union
 unionWithLiteral :: { y :: Prim.Int, z :: Prim.Int } -> Main.Union
+overlap :: (Prim.Int -> Prim.Int) -> Main.Union
+overlapFn :: (Prim.Int -> Prim.Int) -> Main.Union
 
 Types
 Union :: Prim.Type

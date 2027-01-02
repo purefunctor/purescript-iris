@@ -128,12 +128,11 @@ function pending(report, resumeReference, cleanup) {
 }
 function resumeWith(combine) {
   return (report) => {
-    const $value = Data_Unit.unit;
-    const $value$1 = () => {
-      return $value;
+    const $value = () => {
+      return Data_Unit.unit;
     };
     return () => {
-      const resumeReference = { value: $value$1 };
+      const resumeReference = { value: $value };
       const waiting = pending(report, resumeReference, mark(report, "cancel"));
       const $action = start(report, combine(waiting)(mark(report, "ready"))(mark(report, "use")));
       $action();
@@ -149,12 +148,11 @@ function resumeWith(combine) {
 function waitingBeside(waitingOnLeft) {
   return (failure) => {
     return (report) => {
-      const $value = Data_Unit.unit;
-      const $value$1 = () => {
-        return $value;
+      const $value = () => {
+        return Data_Unit.unit;
       };
       return () => {
-        const resumeReference = { value: $value$1 };
+        const resumeReference = { value: $value };
         const waiting = pending(report, resumeReference, mark(report, "cancel"));
         const use = mark(report, "use");
         const $action = start(report, waitingOnLeft ? concurrent(waiting)(failure)(use) : concurrent(failure)(waiting)(use));
@@ -165,12 +163,11 @@ function waitingBeside(waitingOnLeft) {
   };
 }
 export function failingCanceler(report) {
-  const $value = Data_Unit.unit;
-  const $value$1 = () => {
-    return $value;
+  const $value = () => {
+    return Data_Unit.unit;
   };
   return () => {
-    const resumeReference = { value: $value$1 };
+    const resumeReference = { value: $value };
     const waiting = pending(report, resumeReference, die("cleanup"));
     const $action = start(report, concurrent(waiting)((environment) => ({
       tag: "Throw",
@@ -181,24 +178,22 @@ export function failingCanceler(report) {
   };
 }
 export function asyncLeftFailure(report) {
-  const $value = Data_Unit.unit;
-  const $value$1 = () => {
-    return $value;
+  const $value = () => {
+    return Data_Unit.unit;
   };
   return () => {
-    let failLeftReference = $value$1;
-    const $value$2 = Data_Unit.unit;
-    const $value$3 = () => {
-      return $value$2;
+    let failLeftReference = $value;
+    const $value$1 = () => {
+      return Data_Unit.unit;
     };
-    const resumeReference = { value: $value$3 };
+    const resumeReference = { value: $value$1 };
     const left = Iris_Effect_Eff.async((callback) => {
-      const $value$4 = callback({
+      const $value$2 = callback({
         tag: "Left",
         _1: "left"
       });
       return () => {
-        failLeftReference = $value$4;
+        failLeftReference = $value$2;
         return mark(report, "cancel left");
       };
     });
@@ -214,12 +209,11 @@ export function asyncLeftFailure(report) {
   };
 }
 export function killPendingBranches(report) {
-  const $value = Data_Unit.unit;
-  const $value$1 = () => {
-    return $value;
+  const $value = () => {
+    return Data_Unit.unit;
   };
   return () => {
-    const resumeReference = { value: $value$1 };
+    const resumeReference = { value: $value };
     const first = pending(report, resumeReference, mark(report, "cancel first"));
     const second = pending(report, resumeReference, mark(report, "cancel second"));
     const $action = start(report, concurrent(first)(second)(mark(report, "use")));
@@ -227,9 +221,8 @@ export function killPendingBranches(report) {
     const $action$1 = report("kill");
     $action$1();
     const $function = Iris_Effect_Fiber.killFiber(fiber);
-    const $value$2 = Data_Unit.unit;
     const $action$2 = $function(() => {
-      return $value$2;
+      return Data_Unit.unit;
     });
     $action$2();
     return Data_Unit.unit;

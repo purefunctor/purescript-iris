@@ -1,3 +1,5 @@
+import "../Control.Semigroupoid/index.js";
+import "../Record.Builder/index.js";
 export function inserted(value) {
   return {
     x: 1 | 0,
@@ -16,6 +18,17 @@ export function fromScratch(value) {
   return {
     x: value,
     y: 2 | 0
+  };
+}
+export function discarded(f) {
+  const x = f(1 | 0);
+  return { y: 5 | 0 };
+}
+export function ordered(f) {
+  const y = f(1 | 0);
+  return {
+    x: f(2 | 0),
+    y
   };
 }
 export const composedBackwards = {

@@ -1,6 +1,6 @@
 import * as $runtime from "../runtime.js";
 import * as Data_Functor from "../Data.Functor/index.js";
-import * as Data_Semigroup from "../Data.Semigroup/index.js";
+import "../Data.Semigroup/index.js";
 import "../Data.Show/index.js";
 import * as Data_Unit from "../Data.Unit/index.js";
 import "../Effect/index.js";
@@ -71,9 +71,8 @@ function describeAwaited(section258) {
   return describe(exit);
 }
 function ignoreExit($exit) {
-  const $value = Data_Unit.unit;
   return () => {
-    return $value;
+    return Data_Unit.unit;
   };
 }
 function reportUncaught(report) {
@@ -451,7 +450,9 @@ export function forkServiceStartupDefect(report) {
       if (parent.tag === "Succeeded") {
         const { _1: child } = parent;
         const $function = Iris_Effect_Eff.run(Iris_Effect_Eff.await(child));
-        const composeOuter = Data_Semigroup.append(Data_Semigroup.semigroupString)("child ");
+        const composeOuter = (right) => {
+          return "child " + right;
+        };
         const composeInner = (composeArgument) => {
           return composeOuter(describeAwaited(composeArgument));
         };
@@ -496,19 +497,18 @@ export function finallyServiceStartupDefect(report) {
   };
 }
 function resumeAfterCallback(report, label, callback) {
-  const $value = Data_Unit.unit;
-  const $value$1 = () => {
-    return $value;
+  const $value = () => {
+    return Data_Unit.unit;
   };
   return () => {
-    let resumeReference = $value$1;
+    let resumeReference = $value;
     const pending = Iris_Effect_Eff.async((resume) => {
-      const $value$2 = resume({
+      const $value$1 = resume({
         tag: "Right",
         _1: 42 | 0
       });
       return () => {
-        resumeReference = $value$2;
+        resumeReference = $value$1;
         return (environment) => ({
           tag: "Pure",
           _1: Data_Unit.unit

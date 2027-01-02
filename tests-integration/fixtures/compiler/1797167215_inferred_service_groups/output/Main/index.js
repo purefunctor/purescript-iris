@@ -7,15 +7,12 @@ export function combined(hasBundleClockLoggerServicesDict) {
     return {
       tag: "Run",
       _1: () => {
-        const getService = effArgument.getService;
-        const first = getService(environment);
-        const getService$1 = hasBundleClockLoggerServicesDict.service1.getService;
-        const offset = getService$1(environment);
-        const getService$2 = hasBundleClockLoggerServicesDict.service0.getService;
-        const second = getService$2(environment);
-        const $result$2 = (first + offset | 0) + second | 0;
-        const $result$1 = $result$2;
-        const $result = $result$1;
+        const first = effArgument.getService(environment);
+        const effArgument$1 = hasBundleClockLoggerServicesDict.service1;
+        const offset = effArgument$1.getService(environment);
+        const effArgument$2 = hasBundleClockLoggerServicesDict.service0;
+        const second = effArgument$2.getService(environment);
+        const $result = (first + offset | 0) + second | 0;
         return {
           tag: "Pure",
           _1: $result
@@ -31,10 +28,9 @@ export function separate(hasClockServicesDict) {
         return {
           tag: "Run",
           _1: () => {
-            const getService = hasClockServicesDict.getService;
             return {
               tag: "Pure",
-              _1: getService(environment)
+              _1: hasClockServicesDict.getService(environment)
             };
           }
         };
@@ -43,10 +39,9 @@ export function separate(hasClockServicesDict) {
         return {
           tag: "Run",
           _1: () => {
-            const getService$1 = hasTimeServicesDict.getService;
             return {
               tag: "Pure",
-              _1: getService$1(environment$1)
+              _1: hasTimeServicesDict.getService(environment$1)
             };
           }
         };
@@ -66,9 +61,7 @@ export const run = (() => {
             const first = effArgument["Main.Clock"];
             const offset = effArgument["Main.Logger"];
             const second = effArgument["Main.Clock"];
-            const $result$3 = (first + offset | 0) + second | 0;
-            const $result$2 = $result$3;
-            const $result$1 = $result$2;
+            const $result$1 = (first + offset | 0) + second | 0;
             return {
               tag: "Pure",
               _1: $result$1

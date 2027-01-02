@@ -129,7 +129,6 @@ declare ptr @iris_record_set(ptr, i32, i64)
 declare ptr @iris_string_append(ptr, ptr)
 declare zeroext i1 @iris_string_equal(ptr, ptr)
 declare i32 @iris_string_compare(ptr, ptr)
-declare i32 @iris_int_mul(i32, i32)
 declare i32 @iris_int_div(i32, i32)
 declare i32 @iris_int_mod(i32, i32)
 
@@ -1446,7 +1445,7 @@ impl FunctionWriter<'_, '_> {
                 format!("{name} = sub i32 {}, {}", argument(0), argument(1))
             }
             Primitive::IntegerMultiply => {
-                format!("{name} = call i32 @iris_int_mul(i32 {}, i32 {})", argument(0), argument(1))
+                format!("{name} = mul i32 {}, {}", argument(0), argument(1))
             }
             Primitive::IntegerDivide => {
                 format!("{name} = call i32 @iris_int_div(i32 {}, i32 {})", argument(0), argument(1))

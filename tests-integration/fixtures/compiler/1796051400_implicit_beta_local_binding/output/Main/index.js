@@ -1,5 +1,4 @@
 import "../Data.Show/index.js";
-import { showIntImpl as Data_Show_showIntImpl } from "../Data.Show/foreign.js";
-export const once = Data_Show_showIntImpl(1 | 0);
-export const twice = Data_Show_showIntImpl(1 | 0) + "true";
+export const once = "1";
+export const twice = "1true";
 export const explicit = 3 | 0;

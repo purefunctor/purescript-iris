@@ -1,0 +1,19 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Terms
+Leaf :: Prim.Int -> Main.Tree
+Fork :: Main.Tree -> Main.Tree -> Main.Tree
+rewriteM ::
+  forall (m :: Prim.Type -> Prim.Type).
+    Control.Monad.Monad (m :: Prim.Type -> Prim.Type) =>
+    (Main.Tree -> (m :: Prim.Type -> Prim.Type) Main.Tree) ->
+    Main.Tree ->
+    (m :: Prim.Type -> Prim.Type) Main.Tree
+rewrite :: (Main.Tree -> Main.Tree) -> Main.Tree -> Main.Tree
+
+Types
+Tree :: Prim.Type
+
+Roles
+Tree = []

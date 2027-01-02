@@ -1,5 +1,5 @@
 import { deepStrictEqual, strictEqual } from "node:assert/strict";
-import { countTable, countWhere, search, skip } from "./output/Main/index.js";
+import { countTable, countWhere, countWith, search, skip } from "./output/Main/index.js";
 
 const seen = [];
 const count = countWhere(i => {
@@ -16,3 +16,5 @@ for (const first of [search, skip]) {
 strictEqual(countWhere(() => true)(100000), 100000);
 strictEqual(countWhere(() => false)(100000), 0);
 strictEqual(countTable(() => false), 0);
+strictEqual(countWith("Nothing")(100000), 100000);
+strictEqual(countWith({ tag: "Just", _1: i => i > 5 })(100000), 99995);

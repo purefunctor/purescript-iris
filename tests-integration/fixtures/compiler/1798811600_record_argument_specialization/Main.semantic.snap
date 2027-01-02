@@ -1,0 +1,23 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+count :: Prim.Int
+count = sub {ringInt} config.nested.count opaque.nested.count
+
+strict :: Prim.Int
+strict = shared.nested.count
+
+token :: Prim.Int -> { index :: Prim.Int }
+token = \_ -> shared.token
+
+split :: (Prim.Int -> Prim.Int) -> Prim.Int
+split = \read ->
+  twice
+    { q: let
+      pair :: { x :: Prim.Int, y :: Prim.Int }
+      pair = { x: read 1, y: read 2 }
+    in
+      sub {ringInt} pair.x pair.y }
+
+run :: Prim.Int -> Prim.Int
+run = iterate (\x -> add {semiringInt} x 1) { seed: plus {semiringInt} 1 2 }

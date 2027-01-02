@@ -1,6 +1,8 @@
 use building_types::QueryResult;
 use files::FileId;
-use functional::tree::{ExpressionId, ExpressionKind, Global, GlobalId, InstanceIdentity};
+use functional::tree::{
+    ExpressionId, ExpressionKind, Global, GlobalId, InstanceIdentity, PrimitiveType,
+};
 use indexing::{IndexedTermItemKind, InstanceId, InstanceSourceItemId, TermItemId, TypeItemId};
 use itertools::Itertools;
 use rustc_hash::FxHashMap;
@@ -78,9 +80,13 @@ pub(super) enum KnownTerm {
     DataArrayIndex,
     DataArrayLength,
     DataArrayUnsafeIndex,
+    DataBoundedBottomChar,
+    DataBoundedTopChar,
+    DataEnumToCharCode,
     DataEqEq,
     DataEqNotEq,
     DataEuclideanRingDiv,
+    DataEuclideanRingIntDiv,
     DataEuclideanRingMod,
     DataFoldableForUnderscore,
     DataFoldableSequenceUnderscore,
@@ -115,7 +121,10 @@ pub(super) enum KnownTerm {
     DataSemigroupAppend,
     DataSemigroupConcatArray,
     DataSemiringAdd,
+    DataSemiringIntMul,
     DataSemiringMul,
+    DataShow(PrimitiveType),
+    DataShowArray,
     DataStringCodePointsToCodePointArray,
     EffectForE,
     EffectForeachE,
@@ -130,6 +139,8 @@ pub(super) enum KnownTerm {
     EffectUnsafePerformEffect,
     EffectUntilE,
     EffectWhileE,
+    ForeignObjectSTDelete,
+    ForeignObjectSTPoke,
     IrisEffectEffAttempt,
     IrisEffectEffCatch,
     IrisEffectEffFail,
@@ -142,14 +153,6 @@ pub(super) enum KnownTerm {
     RecordBuilderBuild,
     RecordBuilderBuildFromScratch,
     RecordBuilderCopyRecord,
-    RecordBuilderDelete,
-    RecordBuilderDisjointUnion,
-    RecordBuilderInsert,
-    RecordBuilderMerge,
-    RecordBuilderModify,
-    RecordBuilderNub,
-    RecordBuilderRename,
-    RecordBuilderUnion,
     RecordBuilderUnsafeDelete,
     RecordBuilderUnsafeInsert,
     RecordBuilderUnsafeModify,
@@ -190,9 +193,13 @@ const KNOWN_TERMS: &[(&str, &str, KnownTerm)] = &[
     ("Data.Array", "index", KnownTerm::DataArrayIndex),
     ("Data.Array", "length", KnownTerm::DataArrayLength),
     ("Data.Array", "unsafeIndex", KnownTerm::DataArrayUnsafeIndex),
+    ("Data.Bounded", "bottomChar", KnownTerm::DataBoundedBottomChar),
+    ("Data.Bounded", "topChar", KnownTerm::DataBoundedTopChar),
+    ("Data.Enum", "toCharCode", KnownTerm::DataEnumToCharCode),
     ("Data.Eq", "eq", KnownTerm::DataEqEq),
     ("Data.Eq", "notEq", KnownTerm::DataEqNotEq),
     ("Data.EuclideanRing", "div", KnownTerm::DataEuclideanRingDiv),
+    ("Data.EuclideanRing", "intDiv", KnownTerm::DataEuclideanRingIntDiv),
     ("Data.EuclideanRing", "mod", KnownTerm::DataEuclideanRingMod),
     ("Data.Foldable", "for_", KnownTerm::DataFoldableForUnderscore),
     ("Data.Foldable", "sequence_", KnownTerm::DataFoldableSequenceUnderscore),
@@ -225,7 +232,13 @@ const KNOWN_TERMS: &[(&str, &str, KnownTerm)] = &[
     ("Data.Semigroup", "append", KnownTerm::DataSemigroupAppend),
     ("Data.Semigroup", "concatArray", KnownTerm::DataSemigroupConcatArray),
     ("Data.Semiring", "add", KnownTerm::DataSemiringAdd),
+    ("Data.Semiring", "intMul", KnownTerm::DataSemiringIntMul),
     ("Data.Semiring", "mul", KnownTerm::DataSemiringMul),
+    ("Data.Show", "showArrayImpl", KnownTerm::DataShowArray),
+    ("Data.Show", "showCharImpl", KnownTerm::DataShow(PrimitiveType::Char)),
+    ("Data.Show", "showIntImpl", KnownTerm::DataShow(PrimitiveType::Integer)),
+    ("Data.Show", "showNumberImpl", KnownTerm::DataShow(PrimitiveType::Number)),
+    ("Data.Show", "showStringImpl", KnownTerm::DataShow(PrimitiveType::String)),
     ("Data.String.CodePoints", "toCodePointArray", KnownTerm::DataStringCodePointsToCodePointArray),
     ("Effect", "forE", KnownTerm::EffectForE),
     ("Effect", "foreachE", KnownTerm::EffectForeachE),
@@ -238,6 +251,8 @@ const KNOWN_TERMS: &[(&str, &str, KnownTerm)] = &[
     ("Effect.Ref", "read", KnownTerm::EffectRefRead),
     ("Effect.Ref", "write", KnownTerm::EffectRefWrite),
     ("Effect.Unsafe", "unsafePerformEffect", KnownTerm::EffectUnsafePerformEffect),
+    ("Foreign.Object.ST", "delete", KnownTerm::ForeignObjectSTDelete),
+    ("Foreign.Object.ST", "poke", KnownTerm::ForeignObjectSTPoke),
     ("Iris.Effect", "getService", KnownTerm::IrisEffectGetService),
     ("Iris.Effect.Eff", "attempt", KnownTerm::IrisEffectEffAttempt),
     ("Iris.Effect.Eff", "catch", KnownTerm::IrisEffectEffCatch),
@@ -250,14 +265,6 @@ const KNOWN_TERMS: &[(&str, &str, KnownTerm)] = &[
     ("Record.Builder", "build", KnownTerm::RecordBuilderBuild),
     ("Record.Builder", "buildFromScratch", KnownTerm::RecordBuilderBuildFromScratch),
     ("Record.Builder", "copyRecord", KnownTerm::RecordBuilderCopyRecord),
-    ("Record.Builder", "delete", KnownTerm::RecordBuilderDelete),
-    ("Record.Builder", "disjointUnion", KnownTerm::RecordBuilderDisjointUnion),
-    ("Record.Builder", "insert", KnownTerm::RecordBuilderInsert),
-    ("Record.Builder", "merge", KnownTerm::RecordBuilderMerge),
-    ("Record.Builder", "modify", KnownTerm::RecordBuilderModify),
-    ("Record.Builder", "nub", KnownTerm::RecordBuilderNub),
-    ("Record.Builder", "rename", KnownTerm::RecordBuilderRename),
-    ("Record.Builder", "union", KnownTerm::RecordBuilderUnion),
     ("Record.Builder", "unsafeDelete", KnownTerm::RecordBuilderUnsafeDelete),
     ("Record.Builder", "unsafeInsert", KnownTerm::RecordBuilderUnsafeInsert),
     ("Record.Builder", "unsafeModify", KnownTerm::RecordBuilderUnsafeModify),
@@ -322,6 +329,20 @@ impl KnownTerm {
                 | KnownTerm::DataSemiringMul
         )
     }
+
+    fn matches_kind(self, kind: &IndexedTermItemKind) -> bool {
+        match self {
+            KnownTerm::DataBoundedBottomChar
+            | KnownTerm::DataBoundedTopChar
+            | KnownTerm::DataEnumToCharCode
+            | KnownTerm::DataShow(_)
+            | KnownTerm::DataShowArray
+            | KnownTerm::ForeignObjectSTDelete
+            | KnownTerm::ForeignObjectSTPoke => matches!(kind, IndexedTermItemKind::Foreign { .. }),
+            _ if self.is_class_member() => matches!(kind, IndexedTermItemKind::ClassMember { .. }),
+            _ => true,
+        }
+    }
 }
 
 const ARITIES: [&str; 11] = ["0", "1", "2", "3", "4", "5", "6", "7", "8", "9", "10"];
@@ -343,12 +364,9 @@ fn collect_known_terms(
         for (term_id, item) in indexed.items.iter_terms() {
             let Some(name) = item.name.as_deref() else { continue };
             let Some(known) = KnownTerm::classify(module_name, name) else { continue };
-            if known.is_class_member()
-                && !matches!(item.kind, IndexedTermItemKind::ClassMember { .. })
-            {
-                continue;
+            if known.matches_kind(&item.kind) {
+                terms.insert((file_id, term_id), known);
             }
-            terms.insert((file_id, term_id), known);
         }
     }
     Ok(terms)
@@ -390,7 +408,6 @@ pub(super) enum KnownInstance {
     ApplicativeEff,
     ApplyEff,
     BindEff,
-    CategoryBuilder,
     CategoryFunction,
     DiscardUnit,
     EqBoolean,
@@ -422,7 +439,6 @@ const KNOWN_INSTANCES: &[(KnownInstance, &str, &str, &str, &str)] = &[
     (KnownInstance::ApplicativeEff, "Control.Applicative", "Applicative", "Iris.Effect.Eff", "Eff"),
     (KnownInstance::ApplyEff, "Control.Apply", "Apply", "Iris.Effect.Eff", "Eff"),
     (KnownInstance::BindEff, "Control.Bind", "Bind", "Iris.Effect.Eff", "Eff"),
-    (KnownInstance::CategoryBuilder, "Control.Category", "Category", "Record.Builder", "Builder"),
     (KnownInstance::CategoryFunction, "Control.Category", "Category", "Prim", "Function"),
     (KnownInstance::DiscardUnit, "Control.Bind", "Discard", "Data.Unit", "Unit"),
     (KnownInstance::EqBoolean, "Data.Eq", "Eq", "Prim", "Boolean"),

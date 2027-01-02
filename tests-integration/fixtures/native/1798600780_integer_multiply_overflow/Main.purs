@@ -1,3 +1,4 @@
+-- @inline export multiply never
 module Main where
 
 import Prelude
@@ -15,3 +16,4 @@ main = do
   log (show (multiply 2147483647 2147483647))
   log (show (multiply 65536 65536))
   log (show (multiply (-7) 6))
+  log (show (123456789 * 987654321))

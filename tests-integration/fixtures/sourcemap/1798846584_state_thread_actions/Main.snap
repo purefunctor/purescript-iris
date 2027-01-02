@@ -1,0 +1,74 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+ 1 | import "../Data.Array.ST/index.js";
+   | ^ 6:1 import Data.Array.ST as Array
+ 2 | import "../Foreign.Object/index.js";
+   | ^ 7:1 import Foreign.Object as Object
+ 3 | import "../Foreign.Object.ST/index.js";
+   | ^ 8:1 import Foreign.Object.ST as Mutable
+ 4 | import "../Data.Array.ST/foreign.js";
+   | ^ 6:1 import Data.Array.ST as Array
+ 5 | export function collect(n) {
+   | ^ 11:1 collect n = ST.run do
+   |        ^ (collect) 11:1 collect n = ST.run do
+   |                            ^ 11:1 collect n = ST.run do
+ 6 |   const array = [];
+   |   ^ 12:3 array <- Array.new
+   |                 ^ 12:12 Array.new
+ 7 |   const size = array.push(n);
+   |   ^ 13:3 size <- Array.push n array
+   |                ^ 13:24 array
+   |                      ^ 13:11 Array.push n array
+   |                           ^ 13:22 n array
+   |                            ^ 13:11 Array.push n array
+ 8 |   const $argument = n + size | 0;
+   |   ^ 14:20 n + size) array
+   |                         ^ 14:24 size) array
+   |                                ^ 14:20 n + size) array
+ 9 |   array.push($argument);
+   |   ^ 14:30 array
+   |         ^ 14:8 Array.push (n + size) array
+   |              ^ 14:20 n + size) array
+   |                       ^ 14:8 Array.push (n + size) array
+10 |   return array;
+   |   ^ 15:3 Array.unsafeFreeze array
+   |          ^ 15:22 array
+11 | }
+   | ^ 11:1 collect n = ST.run do
+12 | export function empty($unit) {
+   | ^ 18:1 empty _ = Array.run Array.new
+   |        ^ (empty) 18:1 empty _ = Array.run Array.new
+   |                              ^ 18:1 empty _ = Array.run Array.new
+13 |   return [];
+   |   ^ 18:11 Array.run Array.new
+   |          ^ 18:21 Array.new
+14 | }
+   | ^ 18:1 empty _ = Array.run Array.new
+15 | export function update(n) {
+   | ^ 21:1 update n = Object.runST do
+   |        ^ (update) 21:1 update n = Object.runST do
+   |                           ^ 21:1 update n = Object.runST do
+16 |   const object = {};
+   |   ^ 22:3 object <- Mutable.new
+   |                  ^ 22:13 Mutable.new
+17 |   let bindValue;
+   |   ^ 23:3 Mutable.poke "first" n object
+18 |   object["first"] = n;
+   |   ^ 23:3 Mutable.poke "first" n object
+   |          ^ 23:16 "first" n object
+   |                     ^ 23:24 n object
+19 |   object["last"] = 3 | 0;
+   |   ^ 24:9 Mutable.poke "last" 3
+   |          ^ 24:22 "last" 3
+   |                    ^ 24:29 3
+20 |   bindValue = object;
+   |   ^ 24:9 Mutable.poke "last" 3
+   |               ^ 23:26 object
+21 |   delete bindValue["first"];
+   |   ^ 25:9 Mutable.delete "first"
+   |                    ^ 25:24 "first"
+22 |   return bindValue;
+   |   ^ 25:9 Mutable.delete "first"
+23 | }
+   | ^ 21:1 update n = Object.runST do

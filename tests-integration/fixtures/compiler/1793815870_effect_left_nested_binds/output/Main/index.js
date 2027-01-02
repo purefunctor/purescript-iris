@@ -1,6 +1,6 @@
 import "../Data.Array/index.js";
 import "../Data.Functor/index.js";
-import * as Data_Semiring from "../Data.Semiring/index.js";
+import "../Data.Semiring/index.js";
 import "../Data.Show/index.js";
 import * as Data_Unit from "../Data.Unit/index.js";
 import "../Effect/index.js";
@@ -170,7 +170,6 @@ const mapped = (() => {
 const applied = (() => {
   return Data_Foldable_foldlArray((action) => {
     return ($int) => {
-      const effArgument = Data_Semiring.add(Data_Semiring.semiringInt);
       return (environment) => {
         return {
           tag: "Run",
@@ -182,10 +181,9 @@ const applied = (() => {
                 return {
                   tag: "Run",
                   _1: () => {
-                    const appliedFunction = effArgument(mappedValue);
                     return {
                       tag: "Pure",
-                      _1: appliedFunction(1 | 0)
+                      _1: mappedValue + (1 | 0) | 0
                     };
                   }
                 };

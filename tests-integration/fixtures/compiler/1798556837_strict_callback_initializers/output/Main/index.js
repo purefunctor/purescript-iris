@@ -27,7 +27,6 @@ export function unwrap(r) {
 export function invoke(semiringIntDict) {
   return (handler) => {
     const unused = Data_Semiring.add(semiringIntDict);
-    const k = handler.call;
-    return k(5 | 0)(2 | 0);
+    return handler.call(5 | 0)(2 | 0);
   };
 }

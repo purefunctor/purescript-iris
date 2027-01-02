@@ -1,0 +1,48 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+constructor Stream/1
+
+count = \$stream%6:Heap@(Stream step%1:Heap) ->
+  let
+    rec loop%0:Heap = \i%2:Unboxed(Int) n%4:Unboxed(Int) ->
+      step%1:Heap i%2:Unboxed(Int) (\$unit%3:Uniform@(_) -> n%4:Unboxed(Int))
+        (\next%5:Unboxed(Int) -> loop%0:Heap next%5:Unboxed(Int) (integer.add n%4:Unboxed(Int) 1))
+  in loop%0:Heap 0 0
+
+@export plain = \limit%10:Unboxed(Int) ->
+  let
+    rec loop%43:Heap = \i%44:Unboxed(Int) n%45:Unboxed(Int) ->
+      if integer.greater_than_or_equal i%44:Unboxed(Int) limit%10:Unboxed(Int)
+        then n%45:Unboxed(Int)
+        else loop%43:Heap (integer.add i%44:Unboxed(Int) 1) (integer.add n%45:Unboxed(Int) 1)
+  in loop%43:Heap 0 0
+
+@export guarded = \stop%15:Heap limit%13:Unboxed(Int) ->
+  let
+    rec loop%39:Heap = \i%40:Unboxed(Int) n%41:Unboxed(Int) ->
+      if integer.greater_than_or_equal i%40:Unboxed(Int) limit%13:Unboxed(Int)
+        then n%41:Unboxed(Int)
+        else if stop%15:Heap i%40:Unboxed(Int)
+          then n%41:Unboxed(Int)
+          else loop%39:Heap (integer.add i%40:Unboxed(Int) 1) (integer.add n%41:Unboxed(Int) 1)
+  in loop%39:Heap 0 0
+
+@export destructured = \advance%23:Heap limit%24:Unboxed(Int) ->
+  let
+    rec loop%35:Heap = \i%36:Unboxed(Int) n%37:Unboxed(Int) ->
+      let
+        next%38:Unboxed(Int) = advance%23:Heap i%36:Unboxed(Int)
+      in if integer.greater_than_or_equal i%36:Unboxed(Int) limit%24:Unboxed(Int)
+        then n%37:Unboxed(Int)
+        else loop%35:Heap next%38:Unboxed(Int) (integer.add n%37:Unboxed(Int) 1)
+  in loop%35:Heap 0 0
+
+@export consecutive = \keep%28:Heap limit%27:Unboxed(Int) ->
+  let
+    rec loop%31:Heap = \i%32:Unboxed(Int) n%33:Unboxed(Int) ->
+      if boolean.and (integer.less_than i%32:Unboxed(Int) limit%27:Unboxed(Int)) (keep%28:Heap
+        i%32:Unboxed(Int))
+        then loop%31:Heap (integer.add i%32:Unboxed(Int) 1) (integer.add n%33:Unboxed(Int) 1)
+        else n%33:Unboxed(Int)
+  in loop%31:Heap 0 0

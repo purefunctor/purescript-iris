@@ -15,7 +15,7 @@ export function binding(name, initialize) {
 
 export function intDiv(x, y) {
   if (y === 0) return 0;
-  return y > 0 ? Math.floor(x / y) : -Math.floor(x / -y);
+  return (y > 0 ? Math.floor(x / y) : -Math.floor(x / -y)) | 0;
 }
 
 export function intMod(x, y) {
@@ -24,4 +24,4 @@ export function intMod(x, y) {
   return ((x % yy) + yy) % yy;
 }
 
-export const patternFailure = Error.bind(null, "Pattern match failure");
+export const patternFailure = /* @__PURE__ */ Error.bind(null, "Pattern match failure");

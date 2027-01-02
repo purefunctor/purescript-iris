@@ -1,4 +1,4 @@
-import { ok, strictEqual } from "node:assert/strict";
+import { deepStrictEqual, ok, strictEqual } from "node:assert/strict";
 import * as Data_Int_Bits from "./output/Data.Int.Bits/index.js";
 import * as Main from "./output/Main/index.js";
 
@@ -25,6 +25,11 @@ for (const value of integers) {
   sameValue(Main.bitComplement(value), Data_Int_Bits.complement(value), `bitComplement ${value}`);
 }
 
-strictEqual(Main.zeroFillShiftRight(-1)(0), 4294967295);
+strictEqual(Main.zeroFillShiftRight(-1)(0), -1);
+strictEqual(Main.zeroFillShiftRight(-1)(32), -1);
+strictEqual(Main.zeroFillShiftRight(-1)(1), 2147483647);
 strictEqual(Main.lowByte(-1), 255);
 strictEqual(Main.partiallyAppliedAnd(-1), 15);
+deepStrictEqual(Main.bitLiterals, [2, 15, 13]);
+deepStrictEqual(Main.shiftLiterals, [-2147483648, -4, -1, 2147483647]);
+strictEqual(Main.successiveShifts(3), 96);

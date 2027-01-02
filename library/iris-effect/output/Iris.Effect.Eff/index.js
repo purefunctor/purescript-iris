@@ -21,13 +21,10 @@ export function liftEffect(effect) {
   });
 }
 export function service(hasServiceServicesDict) {
-  return (environment) => {
-    const getService = hasServiceServicesDict.getService;
-    return {
-      tag: "Pure",
-      _1: getService(environment)
-    };
-  };
+  return (environment) => ({
+    tag: "Pure",
+    _1: hasServiceServicesDict.getService(environment)
+  });
 }
 export function provide(environment) {
   return (program) => {
@@ -48,8 +45,7 @@ export function within(hasServiceServicesDict) {
         return {
           tag: "Run",
           _1: () => {
-            const getService = hasServiceServicesDict.getService;
-            const mappedValue = getService(environment);
+            const mappedValue = hasServiceServicesDict.getService(environment);
             const environment$1 = effArgument(mappedValue);
             return action(environment$1);
           }
@@ -64,8 +60,7 @@ export function call(hasServiceServicesDict) {
       return {
         tag: "Run",
         _1: () => {
-          const getService = hasServiceServicesDict.getService;
-          const composeArgument = getService(environment);
+          const composeArgument = hasServiceServicesDict.getService(environment);
           return expand(operation(composeArgument))(environment);
         }
       };
@@ -259,25 +254,25 @@ export function bracketExit(acquire) {
             return release(resource)(exit)(environment);
           };
         };
-        const conditions = {
-          killed: releaseStep("Cancelled"),
-          failed: (composeArgument) => releaseStep({
-            tag: "Failed",
-            _1: composeArgument
-          }),
-          died: (composeArgument$1) => releaseStep({
-            tag: "Died",
-            _1: composeArgument$1
-          }),
-          completed: (composeArgument$2) => releaseStep({
-            tag: "Succeeded",
-            _1: composeArgument$2
-          })
-        };
+        const killed = releaseStep("Cancelled");
         return {
           tag: "Bracket",
           _1: acquire(environment),
-          _2: conditions,
+          _2: {
+            killed,
+            failed: (composeArgument) => releaseStep({
+              tag: "Failed",
+              _1: composeArgument
+            }),
+            died: (composeArgument$1) => releaseStep({
+              tag: "Died",
+              _1: composeArgument$1
+            }),
+            completed: (composeArgument$2) => releaseStep({
+              tag: "Succeeded",
+              _1: composeArgument$2
+            })
+          },
           _3: (composeArgument$3) => use(composeArgument$3)(environment)
         };
       };
@@ -294,13 +289,12 @@ function $finally(release) {
 }
 export function run(program) {
   return (callback) => {
-    const $action = Iris_Effect_Fiber.newRuntime;
     return () => {
-      const runtime = $action();
-      const $action$1 = Iris_Effect_Fiber.makeFiber(runtime)(deferred(Iris_Effect_Environment.none, program));
-      const fiber = $action$1();
-      const $action$2 = Iris_Effect_Fiber.joinFiber(fiber)(callback);
-      $action$2();
+      const runtime = Iris_Effect_Fiber.newRuntime();
+      const $action = Iris_Effect_Fiber.makeFiber(runtime)(deferred(Iris_Effect_Environment.none, program));
+      const fiber = $action();
+      const $action$1 = Iris_Effect_Fiber.joinFiber(fiber)(callback);
+      $action$1();
       return fiber;
     };
   };
@@ -308,13 +302,12 @@ export function run(program) {
 export function launch($record) {
   const onUncaught = $record.onUncaught;
   return (program) => {
-    const $action = Iris_Effect_Fiber.newRuntime;
     return () => {
-      const runtime = $action();
-      const $action$1 = Iris_Effect_Fiber.makeFiber(runtime)(deferred(Iris_Effect_Environment.none, program));
-      const fiber = $action$1();
-      const $action$2 = Iris_Effect_Fiber.launchFiber(fiber)(onUncaught);
-      $action$2();
+      const runtime = Iris_Effect_Fiber.newRuntime();
+      const $action = Iris_Effect_Fiber.makeFiber(runtime)(deferred(Iris_Effect_Environment.none, program));
+      const fiber = $action();
+      const $action$1 = Iris_Effect_Fiber.launchFiber(fiber)(onUncaught);
+      $action$1();
       return fiber;
     };
   };

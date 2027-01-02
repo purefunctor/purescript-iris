@@ -13,10 +13,10 @@ source: tests-integration/src/fixtures.rs
  5 |   return (value) => {
    |   ^ (scale') 6:1 scale' factor value = factor * value
    |                     ^ 6:1 scale' factor value = factor * value
- 6 |     return factor * value | 0;
+ 6 |     return /* @__PURE__ */ Math.imul(factor, value);
    |     ^ 6:23 factor * value
-   |                     ^ 6:32 value
-   |                             ^ 6:23 factor * value
+   |                                              ^ 6:32 value
+   |                                                   ^ 6:23 factor * value
  7 |   };
    |   ^ 6:1 scale' factor value = factor * value
  8 | }
@@ -25,16 +25,11 @@ source: tests-integration/src/fixtures.rs
    | ^ 9:1 offsets value = shift value + shift (value + 1)
    |        ^ (offsets) 9:1 offsets value = shift value + shift (value + 1)
    |                                ^ 9:1 offsets value = shift value + shift (value + 1)
-10 |   return (value + (10 | 0) | 0) + ((value + (1 | 0) | 0) + (10 | 0) | 0) | 0;
+10 |   return value + (value + (21 | 0) | 0) | 0;
    |   ^ 9:1 offsets value = shift value + shift (value + 1)
-   |           ^ 9:23 value + shift (value + 1)
-   |                    ^ 11:27 10
-   |                              ^ 9:1 offsets value = shift value + shift (value + 1)
-   |                                     ^ 9:38 value + 1)
-   |                                              ^ 9:46 1)
-   |                                                       ^ 9:1 offsets value = shift value + shift (value + 1)
-   |                                                             ^ 11:27 10
-   |                                                                       ^ 9:1 offsets value = shift value + shift (value + 1)
+   |          ^ 9:23 value + shift (value + 1)
+   |                   ^ 9:38 value + 1)
+   |                            ^ 9:1 offsets value = shift value + shift (value + 1)
 11 | }
    | ^ 9:1 offsets value = shift value + shift (value + 1)
 12 | export function countdown(start) {

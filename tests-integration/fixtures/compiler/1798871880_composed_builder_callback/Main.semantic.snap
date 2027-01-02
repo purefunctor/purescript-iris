@@ -1,0 +1,23 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+transform :: (Prim.Int -> Prim.Int) -> (Prim.Int -> Prim.Int) -> Main.Point -> Main.Point
+transform = \f -> \g -> \point ->
+  build
+    (modify {trivial} {trivial} {isSymbol("x")} Proxy
+      (compose {semigroupoidFn} f
+        (compose {semigroupoidFn} g
+          (compose {semigroupoidFn} f
+            (compose {semigroupoidFn} g
+              (compose {semigroupoidFn} f
+                (compose {semigroupoidFn} g
+                  (compose {semigroupoidFn} f
+                    (compose {semigroupoidFn} g
+                      (compose {semigroupoidFn} f
+                        (compose {semigroupoidFn} g
+                          (compose {semigroupoidFn} f
+                            (compose {semigroupoidFn} g
+                              (compose {semigroupoidFn} f
+                                (compose {semigroupoidFn} g
+                                  (compose {semigroupoidFn} f g))))))))))))))))
+    point

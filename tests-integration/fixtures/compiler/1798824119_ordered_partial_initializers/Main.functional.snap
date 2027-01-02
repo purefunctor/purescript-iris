@@ -1,0 +1,33 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+@export flipped = flip curried
+
+@export wrap = \f%2:Heap ->
+  flipped
+    (\x%0:Unboxed(Int) y%1:Unboxed(Int) ->
+      f%2:Heap (integer.subtract x%0:Unboxed(Int) y%1:Unboxed(Int)))
+
+@export partial = wrap (\section87%3:Unboxed(Int) -> integer.add section87%3:Unboxed(Int) 1)
+
+@export lookup = pick [10, 20, 30]
+  (\section108%4:Unboxed(Int) -> integer.add section108%4:Unboxed(Int) 1)
+
+@export strictElement = pick [10, observe 20]
+  (\section131%5:Unboxed(Int) -> integer.add section131%5:Unboxed(Int) 2)
+
+@export strictArgument = wrap
+  (let
+    left%6:Uniform = observe 30
+  in \right%7:Uniform -> integer.add left%6:Uniform right%7:Uniform)
+
+@export inertCallbacks = [pick [3] categoryFunctionDictIdentity,
+  pick [4] categoryFunctionDictIdentity]
+
+@export eagerCallbacks = [eager 40, eager 50]
+
+@export inertLength = 2
+
+@export eagerLength = array.length eagerCallbacks
+
+categoryFunctionDictIdentity = identity categoryFn

@@ -3,24 +3,18 @@ source: tests-integration/src/fixtures.rs
 ---
 @export invoke = \f%0:Heap input%1:Heap ->
   let
-    argument%78:Uniform = input%1:Heap 3
+    argument%77:Uniform = input%1:Heap 3
   in let
-    argument%79:Uniform = input%1:Heap 7
-  in f%0:Heap argument%78:Uniform argument%79:Uniform
+    argument%78:Uniform = input%1:Heap 7
+  in f%0:Heap argument%77:Uniform argument%78:Uniform
 
 @export partial = \f%2:Uniform input%3:Heap -> runFn2 (mkFn2 (runFn2 f%2:Uniform)) (input%3:Heap 4)
 
 @export applyField = \r%4:Heap -> uncurried.call mkFn2 r%4:Heap.call(5, 2)
 
-@export applyArgument = \r%6:Heap ->
-  let
-    callback%77:Heap = r%6:Heap.call
-  in callback%77:Heap 5 2
+@export applyArgument = \r%6:Heap -> r%6:Heap.call 5 2
 
-@export applyLocal = \make%8:Heap ->
-  let
-    callback%76:Heap = (make%8:Heap 4).call
-  in callback%76:Heap 5 2
+@export applyLocal = \make%8:Heap -> (make%8:Heap 4).call 5 2
 
 @export applyCaptured = \make%11:Heap ->
   let
@@ -44,10 +38,10 @@ source: tests-integration/src/fixtures.rs
 
 @export applyAfterDiscard = \r%21:Heap ->
   let
-    callback%74:Heap = r%21:Heap.call
+    callback%73:Heap = r%21:Heap.call
   in let
-    unused%75:Heap = runFn2 (mkFn2 callback%74:Heap)
-  in callback%74:Heap 5 2
+    unused%74:Heap = runFn2 (mkFn2 callback%73:Heap)
+  in callback%73:Heap 5 2
 
 @export applyAfterCapture = \r%26:Heap ->
   (\callback%22:Heap ->
@@ -60,59 +54,46 @@ source: tests-integration/src/fixtures.rs
     5
     2
 
-@export applyComputed = \f%27:Heap input%32:Heap r%29:Heap ->
+@export applyComputed = \f%27:Heap input%31:Heap r%29:Heap ->
   let
-    first%28:Unboxed(Int) = input%32:Heap 1
+    first%28:Unboxed(Int) = input%31:Heap 1
   in uncurried.call mkFn2 f%27:Heap(first%28:Unboxed(Int),
     (uncurried.call (let
-      callback%31:Heap = let
-        unused%30:Uniform = mkFn2 f%27:Heap
-      in r%29:Heap.call
-    in callback%31:Heap)(6, 2)))
+      unused%30:Uniform = mkFn2 f%27:Heap
+    in r%29:Heap.call)(6, 2)))
 
-@export applyProjected = \f%33:Heap r%35:Heap ->
+@export applyProjected = \f%32:Heap r%34:Heap ->
   let
-    unused%71:Uniform = r%35:Heap.call
-  in f%33:Heap
-    (let
-      callback%72:Heap = r%35:Heap.call
-    in uncurried.call callback%72:Heap(5, 2))
-    7
+    unused%71:Uniform = r%34:Heap.call
+  in f%32:Heap (uncurried.call r%34:Heap.call(5, 2)) 7
 
-@export applyAdapted = \r%39:Heap ->
+@export applyAdapted = \r%37:Heap -> uncurried.call r%37:Heap.call(5, 2)
+
+@export applyPartial = \r%39:Heap ->
+  uncurried.call mkFn2 (\x%38:Unboxed(Int) -> runFn2 r%39:Heap.call x%38:Unboxed(Int))(5, 2)
+
+@export applyReturned = \f%42:Heap r%40:Heap ->
   let
-    callback%70:Heap = runFn2 r%39:Heap.call
-  in callback%70:Heap 5 2
+    unused%69:Unboxed(Int) = f%42:Heap 1 2
+  in uncurried.call r%40:Heap.call(5, 2)
 
-@export applyPartial = \r%41:Heap ->
-  uncurried.call mkFn2 (\x%40:Unboxed(Int) -> runFn2 r%41:Heap.call x%40:Unboxed(Int))(5, 2)
+@export applyAlias = \f%46:Heap r%44:Heap ->
+  let
+    unused%66:Unboxed(Int) = f%46:Heap 1 2
+  in uncurried.call r%44:Heap.call(5, 2)
 
-@export applyReturned = \f%44:Heap r%42:Heap ->
-  (let
-    unused%69:Unboxed(Int) = f%44:Heap 1 2
-  in runFn2 r%42:Heap.call)
-    5
-    2
+@export parser = \action%50:Uniform ->
+  uncurried \pos%47:Unboxed(Int), ok%48:Uniform, err%49:Heap ->
+    action%50:Uniform pos%47:Unboxed(Int) (runFn2 ok%48:Uniform) err%49:Heap
 
-@export applyAlias = \f%48:Heap r%46:Heap ->
-  (let
-    unused%68:Unboxed(Int) = f%48:Heap 1 2
-  in runFn2 r%46:Heap.call)
-    5
-    2
+@export parse = \action%51:Uniform pos%52:Unboxed(Int) ok%53:Heap err%54:Heap ->
+  uncurried.call action%51:Uniform(pos%52:Unboxed(Int), (mkFn2 ok%53:Heap), err%54:Heap)
 
-@export parser = \action%52:Uniform ->
-  uncurried \pos%49:Unboxed(Int), ok%50:Uniform, err%51:Heap ->
-    action%52:Uniform pos%49:Unboxed(Int) (runFn2 ok%50:Uniform) err%51:Heap
-
-@export parse = \action%53:Uniform pos%54:Unboxed(Int) ok%55:Heap err%56:Heap ->
-  uncurried.call action%53:Uniform(pos%54:Unboxed(Int), (mkFn2 ok%55:Heap), err%56:Heap)
-
-@export orElse = \first%60:Uniform second%62:Uniform ->
-  uncurried \pos%63:Unboxed(Int), ok%64:Uniform, err%65:Heap ->
+@export orElse = \first%58:Uniform second%60:Uniform ->
+  uncurried \pos%61:Unboxed(Int), ok%62:Uniform, err%63:Heap ->
     let
-      ok%66:Heap = runFn2 ok%64:Uniform
-    in uncurried.call first%60:Uniform(pos%63:Unboxed(Int),
-      (mkFn2 ok%66:Heap),
-      (\$int%67:Unboxed(Int) ->
-        uncurried.call second%62:Uniform(pos%63:Unboxed(Int), (mkFn2 ok%66:Heap), err%65:Heap)))
+      ok%64:Heap = runFn2 ok%62:Uniform
+    in uncurried.call first%58:Uniform(pos%61:Unboxed(Int),
+      (mkFn2 ok%64:Heap),
+      (\$int%65:Unboxed(Int) ->
+        uncurried.call second%60:Uniform(pos%61:Unboxed(Int), (mkFn2 ok%64:Heap), err%63:Heap)))

@@ -1,8 +1,7 @@
 use building_types::QueryResult;
-use files::FileId;
 use functional::tree::{
-    Binding, DeclarationKind, EffectExpression, ExpressionId, ExpressionKind, FieldIdentity,
-    GlobalId, Module, PatternId, PatternKind, Storage,
+    Binding, Declaration, DeclarationKind, EffectExpression, ExpressionId, ExpressionKind,
+    FieldIdentity, GlobalId, Module, PatternId, PatternKind, Storage,
 };
 use rustc_hash::FxHashSet;
 
@@ -10,9 +9,16 @@ use crate::ExternalQueries;
 use crate::convert::generator::render::global_file;
 use crate::convert::generator::render::inline::{is_abstraction, pattern_can_inline};
 
+#[derive(Clone, Copy)]
+pub struct Unavailable<'a> {
+    pub direct: &'a FxHashSet<GlobalId>,
+    pub through_call: &'a FxHashSet<GlobalId>,
+}
+
 pub fn pure_partials<Q>(
     queries: &Q,
     module: &Module,
+    declarations: &[(&Declaration, bool)],
     lazy: &FxHashSet<GlobalId>,
     direct: &FxHashSet<GlobalId>,
     partials: &mut FxHashSet<ExpressionId>,
@@ -20,14 +26,25 @@ pub fn pure_partials<Q>(
 where
     Q: ExternalQueries,
 {
-    for declaration in &*module.declarations {
+    let pending = declarations.iter().filter_map(|(declaration, _)| {
+        let DeclarationKind::Value(root) = declaration.kind else { return None };
+        (!is_abstraction(&module.storage[root].kind)).then_some(declaration.global.id)
+    });
+    let mut pending = pending.collect::<FxHashSet<_>>();
+
+    for &(declaration, cyclic) in declarations {
         let DeclarationKind::Value(root) = declaration.kind else { continue };
         let id = declaration.global.id;
-        if declaration.recursive_group.is_some() || lazy.contains(&id) || direct.contains(&id) {
+        if cyclic || lazy.contains(&id) {
             continue;
         }
 
-        inert(queries, module, lazy, partials, &[], root)?;
+        if declaration.recursive_group.is_none() && !direct.contains(&id) {
+            let unavailable = Unavailable { direct: &pending, through_call: &pending };
+            inert(queries, module, unavailable, partials, &[], root)?;
+        }
+
+        pending.remove(&id);
     }
 
     Ok(())
@@ -36,7 +53,7 @@ where
 pub fn inert<Q>(
     queries: &Q,
     module: &Module,
-    unavailable: &FxHashSet<GlobalId>,
+    unavailable: Unavailable<'_>,
     partials: &mut FxHashSet<ExpressionId>,
     locals: &[Binding],
     expression: ExpressionId,
@@ -45,7 +62,7 @@ where
     Q: ExternalQueries,
 {
     match &module.storage[expression].kind {
-        ExpressionKind::Global { global } => return Ok(!unavailable.contains(&global.id)),
+        ExpressionKind::Global { global } => return Ok(!unavailable.direct.contains(&global.id)),
         ExpressionKind::Local { parameter } => {
             return Ok(locals.iter().any(|binding| binding.parameter.id == parameter.id));
         }
@@ -55,11 +72,18 @@ where
         | ExpressionKind::UncurriedAbstraction { .. }
         | ExpressionKind::SynthesizedEvidence { .. }
         | ExpressionKind::TrivialEvidence => return Ok(true),
-        ExpressionKind::Construct { arguments, .. }
+        ExpressionKind::Array { elements: arguments }
+        | ExpressionKind::Construct { arguments, .. }
         | ExpressionKind::UncurriedApplication { arguments, .. } => {
             if let ExpressionKind::UncurriedApplication { function, .. } =
                 &module.storage[expression].kind
-                && !inert_factory(queries, module, *function, arguments.len())?
+                && !inert_factory(
+                    queries,
+                    module,
+                    unavailable.through_call,
+                    *function,
+                    arguments.len(),
+                )?
             {
                 return Ok(false);
             }
@@ -107,7 +131,7 @@ where
         ExpressionKind::Application { .. } => {
             let mut head = expression;
             let mut count = 0;
-            let mut proof = Prefix::new(queries, module);
+            let mut proof = Prefix::new(queries, unavailable.through_call);
             while let ExpressionKind::Application { function, arguments, .. } =
                 &module.storage[head].kind
             {
@@ -143,7 +167,7 @@ where
             }
 
             if proof.function(module, head)? < count
-                && !inert_evidence(queries, module, expression)?
+                && !inert_evidence(queries, module, unavailable.through_call, expression)?
             {
                 return Ok(false);
             }
@@ -186,6 +210,7 @@ fn factory_body(module: &Module, function: ExpressionId, arity: usize) -> Option
 fn inert_factory<Q>(
     queries: &Q,
     module: &Module,
+    unavailable: &FxHashSet<GlobalId>,
     function: ExpressionId,
     arity: usize,
 ) -> QueryResult<bool>
@@ -210,7 +235,8 @@ where
         _ => false,
     });
 
-    Ok(forwarded && Prefix::new(queries, module).function(module, *function)? >= arguments.len())
+    Ok(forwarded
+        && Prefix::new(queries, unavailable).function(module, *function)? >= arguments.len())
 }
 
 fn member_selection(
@@ -229,7 +255,12 @@ fn member_selection(
     Some((FieldIdentity::Member(file, term), dictionary))
 }
 
-fn inert_evidence<Q>(queries: &Q, module: &Module, expression: ExpressionId) -> QueryResult<bool>
+fn inert_evidence<Q>(
+    queries: &Q,
+    module: &Module,
+    unavailable: &FxHashSet<GlobalId>,
+    expression: ExpressionId,
+) -> QueryResult<bool>
 where
     Q: ExternalQueries,
 {
@@ -268,7 +299,7 @@ where
 
     let supplied = Evidence { module, parameters, arguments };
     for field in fields.iter() {
-        let mut proof = Prefix::new(queries, module);
+        let mut proof = Prefix::new(queries, unavailable);
         if !proof.operand(&owner, field.expression, &[], Some(&supplied))? {
             return Ok(false);
         }
@@ -285,7 +316,7 @@ struct Evidence<'a> {
 
 struct Prefix<'a, Q> {
     queries: &'a Q,
-    initializer: FileId,
+    unavailable: &'a FxHashSet<GlobalId>,
     remaining: usize,
 }
 
@@ -293,8 +324,8 @@ impl<'a, Q> Prefix<'a, Q>
 where
     Q: ExternalQueries,
 {
-    fn new(queries: &'a Q, module: &Module) -> Prefix<'a, Q> {
-        Prefix { queries, initializer: module.file_id, remaining: 64 }
+    fn new(queries: &'a Q, unavailable: &'a FxHashSet<GlobalId>) -> Prefix<'a, Q> {
+        Prefix { queries, unavailable, remaining: 64 }
     }
 
     fn selection(
@@ -438,21 +469,6 @@ where
         }
     }
 
-    fn available(&self, module: &Module, id: GlobalId) -> bool {
-        if global_file(id) != self.initializer {
-            return true;
-        }
-
-        let Some(declaration) = module.declarations.iter().find(|d| d.global.id == id) else {
-            return false;
-        };
-
-        match declaration.kind {
-            DeclarationKind::Value(root) => is_abstraction(&module.storage[root].kind),
-            DeclarationKind::Foreign { .. } | DeclarationKind::Constructor { .. } => true,
-        }
-    }
-
     fn operand(
         &mut self,
         module: &Module,
@@ -461,7 +477,7 @@ where
         supplied: Option<&Evidence<'_>>,
     ) -> QueryResult<bool> {
         match &module.storage[expression].kind {
-            ExpressionKind::Global { global } => Ok(self.available(module, global.id)),
+            ExpressionKind::Global { global } => Ok(!self.unavailable.contains(&global.id)),
             ExpressionKind::Literal { .. }
             | ExpressionKind::TrivialEvidence
             | ExpressionKind::Constructor { .. }
@@ -495,13 +511,14 @@ where
                 };
                 Ok(Some(self.function(module, binding.expression)?))
             }
-            ExpressionKind::Global { global } if self.available(module, global.id) => {
+            ExpressionKind::Global { global } if !self.unavailable.contains(&global.id) => {
                 Ok(Some(self.function(module, expression)?))
             }
             ExpressionKind::Literal { .. }
             | ExpressionKind::TrivialEvidence
             | ExpressionKind::Constructor { .. } => Ok(Some(0)),
-            ExpressionKind::Construct { arguments, .. } => {
+            ExpressionKind::Array { elements: arguments }
+            | ExpressionKind::Construct { arguments, .. } => {
                 for &argument in arguments.iter() {
                     if !self.operand(module, argument, locals, supplied)? {
                         return Ok(None);

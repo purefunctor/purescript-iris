@@ -14,12 +14,7 @@ export function step(first) {
   return (next) => {
     return (done, s) => {
       const done$1 = Data_Function_Uncurried.runFn2(done);
-      return first(Data_Function_Uncurried.mkFn2((s1) => {
-        return (a) => {
-          const action = next(a);
-          return action(Data_Function_Uncurried.mkFn2(done$1), s1);
-        };
-      }), s);
+      return first(Data_Function_Uncurried.mkFn2((s1) => (a) => next(a)(Data_Function_Uncurried.mkFn2(done$1), s1)), s);
     };
   };
 }

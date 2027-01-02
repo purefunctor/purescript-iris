@@ -1,6 +1,11 @@
 ---
 source: tests-integration/src/fixtures.rs
 ---
+data Result :: Prim.Type
+data Result
+  | Found :: Prim.Int -> Main.Result
+  | Missing :: Main.Result
+
 view :: { value :: Prim.Int } -> Prim.Int
 view = \input -> fst (Tuple input.value \value -> input { value = value })
 
@@ -37,3 +42,66 @@ invoke = \make ->
     pair = { run: make 2, bias: 4 }
   in
     pair.run 3
+
+capture :: (Prim.Int -> Prim.Int) -> Prim.Int -> Prim.Int
+capture = \read ->
+  case read 7 of
+    x -> \n -> add {semiringInt} (add {semiringInt} x n) x
+
+discarded :: (Prim.Int -> Prim.Int) -> Prim.Int
+discarded = \read ->
+  case read 9 of
+    unused -> 0
+
+detached :: (Prim.Int -> { run :: Prim.Int -> Prim.Int }) -> Prim.Int
+detached = \make ->
+  (case make 2 of
+    pair -> pair.run)
+    3
+
+relayed :: { bias :: Prim.Int, run :: Prim.Int -> Prim.Int } -> Prim.Int
+relayed = \row ->
+  (let
+    (Tuple target _) = Tuple row row.bias
+  in
+    target.run)
+    7
+
+aliased :: { bias :: Prim.Int, run :: Prim.Int -> Prim.Int } -> Prim.Int
+aliased = \row ->
+  (let
+    (Tuple target _) = Tuple row 0
+  in
+    let
+      f :: Prim.Int -> Prim.Int
+      f = target.run
+    in
+      f)
+    7
+
+direct :: { bias :: Prim.Int, run :: Prim.Int -> Prim.Int } -> Prim.Int
+direct = \row ->
+  let
+    (Tuple target _) = Tuple row row.bias
+  in
+    target.run 7
+
+choose :: (Prim.Int -> Prim.Int) -> Main.Result
+choose = \read ->
+  let
+    source :: { result :: Main.Result }
+    source = { result: Found (read 3) }
+    checked :: { audit :: Prim.Int, source :: { result :: Main.Result } }
+    checked = { source, audit: read 5 }
+  in
+    case checked.source.result of
+      result@(Found _) -> result
+      Missing -> Found (read 7)
+
+share :: (Prim.Int -> Prim.Int) -> { first :: Main.Result, second :: Main.Result }
+share = \read ->
+  let
+    result :: Main.Result
+    result = Found (read 9)
+  in
+    { first: result, second: result }

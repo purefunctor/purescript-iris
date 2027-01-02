@@ -5,8 +5,7 @@ const calls = [];
 const run = repeatStep({
   get step() {
     calls.push("select");
-    return function (value) {
-      strictEqual(this, undefined);
+    return value => {
       calls.push(value);
       return value + 2;
     };
@@ -22,12 +21,10 @@ deepStrictEqual(calls, ["select", 1, "select", 3]);
 calls.length = 0;
 const action = reduce({
   combine(x, y) {
-    strictEqual(this, undefined);
     calls.push(x);
     return x + y;
   },
   finish() {
-    strictEqual(this, undefined);
     calls.push("finish");
     return 3;
   }

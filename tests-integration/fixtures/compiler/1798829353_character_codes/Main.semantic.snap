@@ -1,0 +1,17 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+codes :: Prim.Array Prim.Int
+codes =
+  [toCharCode (bottom {boundedChar}), fromEnum {boundedEnumChar} 'é', toCharCode '', toCharCode
+    (top {boundedChar})]
+
+dynamic :: (Prim.Int -> Prim.Char) -> Prim.Int
+dynamic = \read -> toCharCode (read 3)
+
+discard :: (Prim.Int -> Prim.Char) -> Prim.Int
+discard = \read ->
+  toCharCode let
+    _ = read 4
+  in
+    'a'

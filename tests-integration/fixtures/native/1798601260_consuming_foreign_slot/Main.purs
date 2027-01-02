@@ -1,3 +1,4 @@
+-- @inline Data.Show.showIntImpl never
 module Main where
 
 import Prelude

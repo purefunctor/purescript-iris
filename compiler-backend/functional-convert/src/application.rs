@@ -1,23 +1,18 @@
-use std::sync::Arc;
-
 use building_types::QueryResult;
 use files::FileId;
-use functional::optimize::local_uses;
+use functional::optimize::{call, local_uses};
 use functional::tree::{
     ArrayElement, BinaryOperator, Binding, CaseAlternative, Comparison, EffectExpression,
-    EffectLoop, EffectStatement, ExpressionId, ExpressionKind, FieldIdentity, Global, GlobalId,
-    InstanceIdentity, Literal, Parameter, PatternId, PatternKind, PrimitiveType, RecordField,
-    RecordUpdate, Representation, UnaryOperator, UnboxedPrimitive,
+    EffectLoop, EffectStatement, ExpressionId, ExpressionKind, Global, GlobalId, InstanceIdentity,
+    Literal, Parameter, PatternId, PatternKind, PrimitiveType, Representation, UnaryOperator,
+    UnboxedPrimitive,
 };
 use indexing::{IndexedTermItemKind, TypeItemId};
 use itertools::Itertools;
 use smol_str::SmolStr;
 
 use crate::known::{KnownInstance, KnownTerm};
-use crate::nbe::direct_projection;
 use crate::{Context, ConversionResult};
-
-mod builder;
 
 pub const BINARY_INSTANCE_MEMBERS: &[(KnownTerm, KnownInstance, BinaryOperator)] = &[
     (
@@ -63,11 +58,6 @@ pub const BINARY_FUNCTIONS: &[(KnownTerm, BinaryOperator)] = &[
     (KnownTerm::DataIntBitsZshr, BinaryOperator::IntegerZeroFillShiftRight),
 ];
 
-const UNARY_FUNCTIONS: &[(KnownTerm, UnaryOperator)] = &[
-    (KnownTerm::DataIntBitsComplement, UnaryOperator::IntegerComplement),
-    (KnownTerm::DataArrayLength, UnaryOperator::ArrayLength),
-];
-
 pub const EQ_INSTANCES: &[(KnownInstance, PrimitiveType)] = &[
     (KnownInstance::EqBoolean, PrimitiveType::Boolean),
     (KnownInstance::EqInt, PrimitiveType::Integer),
@@ -91,11 +81,27 @@ pub const ORD_FUNCTIONS: &[(KnownTerm, Comparison)] = &[
     (KnownTerm::DataOrdGreaterThanOrEq, Comparison::GreaterThanOrEqual),
 ];
 
+fn unary_operator(known: KnownTerm) -> Option<UnaryOperator> {
+    match known {
+        KnownTerm::DataIntBitsComplement => Some(UnaryOperator::IntegerComplement),
+        KnownTerm::DataArrayLength => Some(UnaryOperator::ArrayLength),
+        _ => None,
+    }
+}
+
+pub fn negated_comparison(operand: PrimitiveType, comparison: Comparison) -> Option<Comparison> {
+    match (operand, comparison) {
+        (PrimitiveType::Number, Comparison::GreaterThan) => Some(Comparison::LessThanOrEqual),
+        (PrimitiveType::Number, Comparison::GreaterThanOrEqual) => Some(Comparison::LessThan),
+        _ => None,
+    }
+}
+
 #[derive(Clone, Copy)]
-enum ModifyResult {
+pub enum ModifyResult {
     State,
-    Record,
-    Unit,
+    Record(ExpressionId),
+    Unit(ExpressionId),
 }
 
 impl<'c, Q> Context<'c, Q>
@@ -169,35 +175,10 @@ where
             return Ok(expression);
         }
 
-        let function = self.call_target(function)?;
         Ok(self.expression(ExpressionKind::Application {
             function,
             arguments: arguments.into(),
             synthetic,
-        }))
-    }
-
-    fn call_target(&mut self, function: ExpressionId) -> ConversionResult<ExpressionId> {
-        let mut result = function;
-        while let ExpressionKind::Let { body, .. } = self.storage[result].kind {
-            result = body;
-        }
-
-        if result == function
-            || !direct_projection(&self.storage, result)
-            || direct_projection(&self.storage, function)
-        {
-            return Ok(function);
-        }
-
-        let mut bindings = Vec::new();
-        let body =
-            self.let_bound_local(function, "callback", Representation::Heap, &mut bindings)?;
-
-        Ok(self.expression(ExpressionKind::Let {
-            recursive: false,
-            bindings: bindings.into(),
-            body,
         }))
     }
 
@@ -222,16 +203,8 @@ where
             && let Some((function, arguments)) = known_arguments.split_first()
             && arguments.len() == arity
         {
-            if self.known_term(*function) == Some(KnownTerm::RecordUnsafeUnionUnsafeUnionFn)
-                && let [left, right] = arguments
-                && let Some(fields) = self.literal_record_union(*left, *right)
-            {
-                return Ok(Some(self.expression(ExpressionKind::Record { fields })));
-            }
-
-            let function = self.call_target(*function)?;
             return Ok(Some(self.expression(ExpressionKind::UncurriedApplication {
-                function,
+                function: *function,
                 arguments: arguments.into(),
                 synthetic,
             })));
@@ -282,9 +255,6 @@ where
         {
             return Ok(Some(composition));
         }
-        if let Some(record) = self.known_record_build(known, known_arguments)? {
-            return Ok(Some(record));
-        }
         if let Some(reference) = self.known_reference_application(known, known_arguments)? {
             return Ok(Some(reference));
         }
@@ -319,10 +289,20 @@ where
             known,
             KnownTerm::EffectUnsafePerformEffect | KnownTerm::ControlMonadSTInternalRun
         ) && let [action] = known_arguments
-            && let ExpressionKind::Effect { effect: EffectExpression::Pure(value) } =
-                &self.storage[*action].kind
+            && let ExpressionKind::Effect { effect } = &self.storage[*action].kind
         {
-            return Ok(Some(*value));
+            if let EffectExpression::Pure(value) = effect {
+                return Ok(Some(*value));
+            }
+
+            if known == KnownTerm::ControlMonadSTInternalRun {
+                let run = ExpressionKind::UncurriedApplication {
+                    function: *action,
+                    arguments: [].into(),
+                    synthetic,
+                };
+                return Ok(Some(self.expression(run)));
+            }
         }
         if known == KnownTerm::PartialUnsafeUnsafePartial
             && let [function, arguments @ ..] = known_arguments
@@ -447,12 +427,10 @@ where
                 return Ok(Some(ExpressionKind::Binary { operator, left: *left, right: *right }));
             }
         }
-        for &(function, operator) in UNARY_FUNCTIONS {
-            if known == function
-                && let [value] = arguments
-            {
-                return Ok(Some(ExpressionKind::Unary { operator, value: *value }));
-            }
+        if let [value] = arguments
+            && let Some(operator) = unary_operator(known)
+        {
+            return Ok(Some(ExpressionKind::Unary { operator, value: *value }));
         }
         if let Some([left, right]) = self.known_instance_member_arguments(
             known,
@@ -496,36 +474,6 @@ where
             let field = self.label_field(label);
             return Ok(Some(ExpressionKind::Project { record: *record, field }));
         }
-        if known == KnownTerm::RecordUnsafeUnsafeSet
-            && let [label, value, record] = arguments
-            && let Some(label) = self.literal_label(*label)
-        {
-            let field = self.label_field(label);
-            let updates = [RecordUpdate::Leaf { field, expression: *value }].into();
-            return Ok(Some(ExpressionKind::RecordUpdate { record: *record, updates }));
-        }
-        if known == KnownTerm::RecordUnsafeUnsafeHas
-            && let [label, record] = arguments
-            && let Some(label) = self.literal_label(*label)
-            && let Some(fields) = self.literal_record_fields(*record)
-        {
-            let has = fields.iter().any(|field| field.field.name == label);
-            return Ok(Some(ExpressionKind::Literal { literal: Literal::Boolean(has) }));
-        }
-        if known == KnownTerm::RecordUnsafeUnsafeDelete
-            && let [label, record] = arguments
-            && let Some(label) = self.literal_label(*label)
-            && let Some(fields) = self.literal_record_fields(*record)
-        {
-            let fields = fields.iter().filter(|field| field.field.name != label).cloned();
-            return Ok(Some(ExpressionKind::Record { fields: fields.collect() }));
-        }
-        if known == KnownTerm::RecordUnsafeUnionUnsafeUnion
-            && let [left, right] = arguments
-            && let Some(fields) = self.literal_record_union(*left, *right)
-        {
-            return Ok(Some(ExpressionKind::Record { fields }));
-        }
         if known == KnownTerm::DataEqEq
             && let [record, left, right] = arguments
             && let Some(operand) = self.known_primitive_instance(*record, EQ_INSTANCES)
@@ -559,12 +507,7 @@ where
         left: ExpressionId,
         right: ExpressionId,
     ) -> ExpressionKind {
-        let negated = match (operand, comparison) {
-            (PrimitiveType::Number, Comparison::GreaterThan) => Some(Comparison::LessThanOrEqual),
-            (PrimitiveType::Number, Comparison::GreaterThanOrEqual) => Some(Comparison::LessThan),
-            _ => None,
-        };
-        let Some(negated) = negated else {
+        let Some(negated) = negated_comparison(operand, comparison) else {
             let operator = BinaryOperator::Comparison { operand, comparison };
             return ExpressionKind::Binary { operator, left, right };
         };
@@ -801,28 +744,6 @@ where
         label.to_utf8().ok().map(SmolStr::from)
     }
 
-    fn literal_record_fields(&self, expression: ExpressionId) -> Option<&Arc<[RecordField]>> {
-        let ExpressionKind::Record { fields } = &self.storage[expression].kind else {
-            return None;
-        };
-        let labelled =
-            fields.iter().all(|field| matches!(field.field.identity, FieldIdentity::Label(_)));
-        labelled.then_some(fields)
-    }
-
-    fn literal_record_union(
-        &self,
-        left: ExpressionId,
-        right: ExpressionId,
-    ) -> Option<Arc<[RecordField]>> {
-        let left = self.literal_record_fields(left)?;
-        let right = self.literal_record_fields(right)?;
-        let right = right.iter().filter(|field| {
-            left.iter().all(|left_field| left_field.field.name != field.field.name)
-        });
-        Some(left.iter().chain(right).cloned().collect())
-    }
-
     fn array_concatenation(&self, left: ExpressionId, right: ExpressionId) -> ExpressionKind {
         let mut elements = Vec::new();
         for operand in [left, right] {
@@ -877,10 +798,23 @@ where
                     }
                 }
                 (KnownTerm::DataFunctorMap, [function, action]) => {
-                    return Ok(Some(EffectExpression::Map {
-                        function: *function,
-                        action: *action,
-                    }));
+                    let action = *action;
+                    let Some(operator) = self.known_term(*function).and_then(unary_operator) else {
+                        return Ok(Some(EffectExpression::Map { function: *function, action }));
+                    };
+
+                    let parameter =
+                        self.fresh_parameter("mapValue".into(), Representation::Uniform)?;
+                    let origin = self.storage[*function].origin;
+                    let body = self.with_origin(origin, |context| {
+                        let local = ExpressionKind::Local { parameter: parameter.clone() };
+                        let value = context.expression(local);
+                        let value = context.expression(ExpressionKind::Unary { operator, value });
+                        let effect = EffectExpression::Pure(value);
+                        context.expression(ExpressionKind::Effect { effect })
+                    });
+
+                    return Ok(Some(EffectExpression::Bind { action, parameter, body }));
                 }
                 (KnownTerm::ControlApplyApply, [function_action, argument_action]) => {
                     return Ok(Some(EffectExpression::Apply {
@@ -1063,27 +997,38 @@ where
             (
                 KnownTerm::EffectRefModify | KnownTerm::ControlMonadSTInternalModify,
                 [function, reference],
-            ) => return self.reference_modification(*function, *reference, ModifyResult::State),
+            ) => {
+                let result = ModifyResult::State;
+                return self.reference_modification(*function, *reference, result).map(Some);
+            }
             (
                 KnownTerm::EffectRefModifyPrime | KnownTerm::ControlMonadSTInternalModifyPrime,
                 [function, reference],
-            ) => return self.reference_modification(*function, *reference, ModifyResult::Record),
+            ) => {
+                let Some(unit) = self.unit_value()? else { return Ok(None) };
+                let result = ModifyResult::Record(unit);
+                return self.reference_modification(*function, *reference, result).map(Some);
+            }
             (
                 KnownTerm::EffectRefModifyUnderscore
                 | KnownTerm::ControlMonadSTInternalModifyUnderscore,
                 [function, reference],
-            ) => return self.reference_modification(*function, *reference, ModifyResult::Unit),
+            ) => {
+                let Some(unit) = self.unit_value()? else { return Ok(None) };
+                let result = ModifyResult::Unit(unit);
+                return self.reference_modification(*function, *reference, result).map(Some);
+            }
             _ => return Ok(None),
         };
         Ok(Some(self.expression(ExpressionKind::Effect { effect })))
     }
 
-    fn reference_modification(
+    pub fn reference_modification(
         &mut self,
         function: ExpressionId,
         reference: ExpressionId,
         result: ModifyResult,
-    ) -> ConversionResult<Option<ExpressionId>> {
+    ) -> ConversionResult<ExpressionId> {
         let mut bindings = Vec::new();
         let (parameter, value) = match self.effect_continuation(function)? {
             Some(continuation) => continuation,
@@ -1118,15 +1063,13 @@ where
                     EffectExpression::ReferenceWrite { reference: written_reference, value };
                 self.expression(ExpressionKind::Effect { effect })
             }
-            ModifyResult::Unit => {
-                let Some(unit) = self.unit_value()? else { return Ok(None) };
+            ModifyResult::Unit(unit) => {
                 let statement =
                     EffectStatement::ReferenceWrite { reference: written_reference, value };
                 let effect = EffectExpression::Statement { statement, unit };
                 self.expression(ExpressionKind::Effect { effect })
             }
-            ModifyResult::Record => {
-                let Some(unit) = self.unit_value()? else { return Ok(None) };
+            ModifyResult::Record(unit) => {
                 self.record_modification(written_reference, value, unit)?
             }
         };
@@ -1136,13 +1079,14 @@ where
         let modification = self.expression(ExpressionKind::Effect { effect });
 
         if bindings.is_empty() {
-            return Ok(Some(modification));
+            return Ok(modification);
         }
-        Ok(Some(self.expression(ExpressionKind::Let {
+
+        Ok(self.expression(ExpressionKind::Let {
             recursive: false,
             bindings: bindings.into(),
             body: modification,
-        })))
+        }))
     }
 
     fn record_modification(
@@ -1227,14 +1171,31 @@ where
             self.storage[continuation].kind,
             ExpressionKind::Global { .. } | ExpressionKind::Local { .. }
         ) {
-            return Ok(None);
+            let Some((function, arguments, _)) = call(&self.storage, continuation) else {
+                return Ok(None);
+            };
+
+            let update = matches!(
+                (self.known_term(function), arguments.as_ref()),
+                (Some(KnownTerm::ForeignObjectSTDelete), [_])
+                    | (Some(KnownTerm::ForeignObjectSTPoke), [_, _])
+            );
+            let literal = |&id: &ExpressionId| {
+                matches!(self.storage[id].kind, ExpressionKind::Literal { .. })
+            };
+            if !update || !arguments.iter().all(literal) {
+                return Ok(None);
+            }
         }
 
         let parameter = self.fresh_parameter("bindValue".into(), Representation::Uniform)?;
         let local = ExpressionKind::Local { parameter: Parameter::clone(&parameter) };
 
-        let value = self.expression(local);
-        let body = self.application(continuation, [value])?;
+        let origin = self.storage[continuation].origin;
+        let body = self.with_origin(origin, |context| {
+            let value = context.expression(local);
+            context.application(continuation, [value])
+        })?;
 
         Ok(Some((parameter, body)))
     }
@@ -1292,7 +1253,8 @@ where
         synthetic: bool,
         result_type: Option<checking::TypeId>,
     ) -> ConversionResult<ExpressionId> {
-        if self.expression_is_stable(argument) || self.expression_is_stable(function) {
+        let lambda = matches!(self.storage[function].kind, ExpressionKind::Abstraction { .. });
+        if lambda || self.expression_is_stable(argument) || self.expression_is_stable(function) {
             return self.application_with_synthetic(function, [argument], synthetic, result_type);
         }
 
@@ -1348,17 +1310,31 @@ where
             [(&mut outer, "composeOuter"), (&mut inner, "composeInner")]
         };
         for (function, name) in functions {
-            if stabilize_functions && !self.expression_is_stable(*function) {
-                let parameter = self.fresh_parameter(name.into(), Representation::Heap)?;
-                let expression = *function;
-                *function = self.expression(ExpressionKind::Local { parameter: parameter.clone() });
-                bindings.push(Binding {
-                    parameter,
-                    expression,
-                    source_order: bindings.len(),
-                    origin: None,
-                });
+            if !stabilize_functions || self.expression_is_stable(*function) {
+                continue;
             }
+
+            let literal = |&id: &ExpressionId| {
+                matches!(self.storage[id].kind, ExpressionKind::Literal { .. })
+            };
+            if let Some((head, prefix, _)) = call(&self.storage, *function)
+                && let ExpressionKind::Constructor { global } = &self.storage[head].kind
+                && let GlobalId::Term(file, term) = global.id
+                && prefix.iter().all(literal)
+                && prefix.len() + 1 == self.constructor_arity(file, term)?
+            {
+                continue;
+            }
+
+            let parameter = self.fresh_parameter(name.into(), Representation::Heap)?;
+            let expression = *function;
+            *function = self.expression(ExpressionKind::Local { parameter: parameter.clone() });
+            bindings.push(Binding {
+                parameter,
+                expression,
+                source_order: bindings.len(),
+                origin: None,
+            });
         }
 
         let (argument, parameter) = if let Some(argument) = argument {

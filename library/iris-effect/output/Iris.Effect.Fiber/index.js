@@ -121,13 +121,12 @@ export function forkStep(child) {
   };
 }
 export function deferStep(thunk) {
-  const $value = Data_Unit.unit;
   return {
     tag: "Run",
     _1: () => {
-      let $value$1;
-      $value$1 = $value;
-      return thunk($value$1);
+      let $value;
+      $value = Data_Unit.unit;
+      return thunk($value);
     }
   };
 }

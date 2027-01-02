@@ -2,6 +2,7 @@ module Main where
 
 import Prelude
 
+import Data.Foldable (for_)
 import Effect (Effect)
 import Effect.Ref (Ref)
 import Effect.Ref as Ref
@@ -29,3 +30,15 @@ countTwice value = do
   next <- Ref.modify (_ * 10) counter
   current <- Ref.read counter
   pure (next + current)
+
+remaining :: Ref Int -> Int -> Effect Int
+remaining counter = flip Ref.modify counter <<< (-)
+
+useCallback :: Ref Int -> { step :: Int -> Int } -> Effect Int
+useCallback counter = flip Ref.modify counter <<< _.step
+
+step :: Int -> Int
+step value = value * 3 + 1
+
+advance :: Ref Int -> Array Int -> Effect Unit
+advance counter items = for_ items (void <<< flip Ref.modify counter <<< const step)

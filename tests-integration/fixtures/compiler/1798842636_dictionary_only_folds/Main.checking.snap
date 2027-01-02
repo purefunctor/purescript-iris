@@ -1,0 +1,19 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Terms
+collapse ::
+  forall (f :: Prim.Type -> Prim.Type) a.
+    Data.Foldable.Foldable (f :: Prim.Type -> Prim.Type) =>
+    Data.Monoid.Monoid a =>
+    (f :: Prim.Type -> Prim.Type) a -> a
+optionalText :: Data.Maybe.Maybe Prim.String -> Prim.String
+resultText :: Data.Either.Either Prim.Int Prim.String -> Prim.String
+optionalArray :: Data.Maybe.Maybe (Prim.Array Prim.Int) -> Prim.Array Prim.Int
+applied :: Data.Maybe.Maybe Prim.String -> Prim.String
+mapped ::
+  Prim.Array (Data.Maybe.Maybe Prim.String) ->
+  Prim.Array (Data.Maybe.Maybe Prim.String) ->
+  Prim.Array Prim.String
+
+Types

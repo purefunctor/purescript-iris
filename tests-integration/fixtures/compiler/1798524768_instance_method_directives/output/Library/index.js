@@ -34,7 +34,7 @@ export function invoke(dictionary) {
 }
 export const combineWrapped = /* @__PURE__ */ combineBox(Data_Semiring.semiringInt);
 export const combineInt = {
-  combine: (x) => (y) => ((x + (1 | 0) | 0) * (y + (2 | 0) | 0) | 0) + (x * y | 0) | 0,
+  combine: (x) => (y) => /* @__PURE__ */ Math.imul(x + (1 | 0) | 0, y + (2 | 0) | 0) + /* @__PURE__ */ Math.imul(x, y) | 0,
   duplicate: (x$1) => x$1 + x$1 | 0
 };
 export const semigroupCount = { append: (x) => (y) => x + y | 0 };
@@ -50,4 +50,4 @@ export const combineKeep = {
   combine: (x) => (y) => x + y | 0,
   duplicate: (x$1) => x$1 + x$1 | 0
 };
-export const invokeCount = { invoke: (n) => (f) => f(n, ((n * n | 0) + (n * (3 | 0) | 0) | 0) + (n * (4 | 0) | 0) | 0) };
+export const invokeCount = { invoke: (n) => (f) => f(n, (/* @__PURE__ */ Math.imul(n, n) + /* @__PURE__ */ Math.imul(n, 3 | 0) | 0) + /* @__PURE__ */ Math.imul(n, 4 | 0) | 0) };

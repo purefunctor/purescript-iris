@@ -1,0 +1,26 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+newtype Label :: Prim.Type
+newtype Label
+  | Label :: Prim.Int -> Main.Label
+
+dictionary showLabel :: Data.Show.Show Main.Label where
+  show :: Main.Label -> Prim.String
+  show = \(Label n) -> append {semigroupString} "#" (show {showInt} n)
+
+rendered :: Prim.Array Prim.String
+rendered =
+  [show {showInt} 42, show {showNumber} 42.0, show {showNumber} 1.25, show {showChar}
+    'π', show {showString} "hi", show {showString} "\x0000013", show {showArray {showString}}
+    ["one", "two"], show {showArray {showLabel}} [Label 7, Label 8], opaque]
+
+dynamic :: (Prim.Int -> Prim.Int) -> Prim.String
+dynamic = \read -> show {showArray {showInt}} [read 3, 2, read 5]
+
+discard :: (Prim.Int -> Prim.Int) -> Prim.String
+discard = \read ->
+  show {showInt} let
+    _ = read 9
+  in
+    4

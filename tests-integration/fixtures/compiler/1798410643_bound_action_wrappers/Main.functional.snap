@@ -28,29 +28,27 @@ source: tests-integration/src/fixtures.rs
     in effect.bind action%28:Heap \ignored%29:Uniform -> effect.pure unit
 
 @export accumulate = \n%11:Unboxed(Int) ->
-  run
-    (effect.bind (reference.new 0)
-      \ref%10:Uniform -> effect.bind (effect.forRange
-        0
-        n%11:Unboxed(Int)
-        (\i%12:Unboxed(Int) ->
-          effect.bind (effect.bind (reference.read ref%10:Uniform)
-            \section214%13:Unboxed(Int) -> reference.write
-              ref%10:Uniform
-              (integer.add section214%13:Unboxed(Int) i%12:Unboxed(Int)))
-            \ignored%24:Uniform -> effect.pure unit))
-        \$unit%14:Uniform -> reference.read ref%10:Uniform)
+  uncurried.call effect.bind (reference.new 0)
+    \ref%10:Uniform -> effect.bind (effect.forRange
+      0
+      n%11:Unboxed(Int)
+      (\i%12:Unboxed(Int) ->
+        effect.bind (effect.bind (reference.read ref%10:Uniform)
+          \section214%13:Unboxed(Int) -> reference.write
+            ref%10:Uniform
+            (integer.add section214%13:Unboxed(Int) i%12:Unboxed(Int)))
+          \ignored%24:Uniform -> effect.pure unit))
+      \$unit%14:Uniform -> reference.read ref%10:Uniform()
 
 @export twice = \n%15:Unboxed(Int) ->
-  run
-    (effect.bind (reference.new n%15:Unboxed(Int))
-      \ref%16:Uniform -> let
-        step%17:Heap = effect.bind (reference.read ref%16:Uniform)
-          \section259%19:Unboxed(Int) -> reference.write
-            ref%16:Uniform
-            (integer.add section259%19:Unboxed(Int) 1)
-      in let
-        read%20:Heap = reference.read ref%16:Uniform
-      in let
-        second%22:Uniform = effect.bind step%17:Heap \ignored%21:Uniform -> read%20:Heap
-      in effect.bind step%17:Heap \ignored%23:Uniform -> second%22:Uniform)
+  uncurried.call effect.bind (reference.new n%15:Unboxed(Int))
+    \ref%16:Uniform -> let
+      step%17:Heap = effect.bind (reference.read ref%16:Uniform)
+        \section259%19:Unboxed(Int) -> reference.write
+          ref%16:Uniform
+          (integer.add section259%19:Unboxed(Int) 1)
+    in let
+      read%20:Heap = reference.read ref%16:Uniform
+    in let
+      second%22:Uniform = effect.bind step%17:Heap \ignored%21:Uniform -> read%20:Heap
+    in effect.bind step%17:Heap \ignored%23:Uniform -> second%22:Uniform()

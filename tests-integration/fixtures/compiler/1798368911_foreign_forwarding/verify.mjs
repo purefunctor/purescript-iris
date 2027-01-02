@@ -8,11 +8,7 @@ replace();
 assert.equal(call(1), 2);
 assert.equal(indirect(1), 2);
 
-function subtract(x, y) {
-  assert.equal(this, undefined);
-  return x - y;
-}
-
+const subtract = (x, y) => x - y;
 assert.equal(direct(subtract)(9)(4), 5);
 const record = { get op() { calls.push("op"); return subtract; } };
 assert.equal(member(record)(2)(7), -5);

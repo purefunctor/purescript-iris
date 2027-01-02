@@ -6,10 +6,10 @@ import * as Control_Monad_Cont_Trans from "../Control.Monad.Cont.Trans/index.js"
 import * as Data_Identity from "../Data.Identity/index.js";
 export function nested(n) {
   const composeArgument = n + (1 | 0) | 0;
-  return composeArgument + (composeArgument * (3 | 0) | 0) | 0;
+  return composeArgument + /* @__PURE__ */ Math.imul(composeArgument, 3 | 0) | 0;
 }
 export function twice(n) {
-  return (n * (3 | 0) | 0) + ((n + (2 | 0) | 0) * (3 | 0) | 0) | 0;
+  return /* @__PURE__ */ Math.imul(n, 3 | 0) + /* @__PURE__ */ Math.imul(n + (2 | 0) | 0, 3 | 0) | 0;
 }
 export function observe(f) {
   const composeArgument = f(7 | 0);
@@ -20,18 +20,19 @@ export function skip(f) {
 }
 export function contains(s) {
   return (f) => {
-    return s.has((() => {
-      const composeArgument = f(1 | 0);
-      return composeArgument * composeArgument | 0;
-    })());
+    const $function = s.has;
+    const composeArgument = f(1 | 0);
+    const $result = /* @__PURE__ */ Math.imul(composeArgument, composeArgument);
+    return $function($result);
   };
 }
 export function send(r) {
   return (f) => {
-    return r.emit(f(2 | 0), (() => {
-      const composeArgument = f(3 | 0);
-      return composeArgument + composeArgument | 0;
-    })());
+    const $function = r.emit;
+    const $argument = f(2 | 0);
+    const composeArgument = f(3 | 0);
+    const $result = composeArgument + composeArgument | 0;
+    return $function($argument, $result);
   };
 }
 const bindContTIntIdentityDict = /* @__PURE__ */ Control_Monad_Cont_Trans.bindContT(Data_Identity.bindIdentity);

@@ -1,0 +1,48 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+data Stream :: Prim.Type
+data Stream
+  | Stream ::
+    (Prim.Int -> (Data.Unit.Unit -> Prim.Int) -> (Prim.Int -> Prim.Int) -> Prim.Int) -> Main.Stream
+
+count :: Main.Stream -> Prim.Int
+count = \(Stream step) ->
+  let
+    loop :: Prim.Int -> Prim.Int -> Prim.Int
+    loop = \i -> \n -> step i (\_ -> n) \next -> loop next (add {semiringInt} n 1)
+  in
+    loop 0 0
+
+plain :: Prim.Int -> Prim.Int
+plain = \limit ->
+  count
+    (Stream \i done yield ->
+      if greaterThanOrEq {ordInt} i limit then done unit else yield (add {semiringInt} i 1))
+
+guarded :: (Prim.Int -> Prim.Boolean) -> Prim.Int -> Prim.Int
+guarded = \stop -> \limit -> count (Stream step)
+  where
+  step :: Prim.Int -> (Data.Unit.Unit -> Prim.Int) -> (Prim.Int -> Prim.Int) -> Prim.Int
+  step = \i -> \done -> \yield ->
+    | greaterThanOrEq {ordInt} i limit -> done unit
+    | stop i -> done unit
+    | otherwise -> yield (add {semiringInt} i 1)
+
+destructured :: (Prim.Int -> Prim.Int) -> Prim.Int -> Prim.Int
+destructured = \advance -> \limit -> count (Stream step)
+  where
+  step :: Prim.Int -> (Data.Unit.Unit -> Prim.Int) -> (Prim.Int -> Prim.Int) -> Prim.Int
+  step = \i -> \done -> \yield ->
+    let
+      (Tuple next end) = Tuple (advance i) limit
+    in
+      if greaterThanOrEq {ordInt} i end then done unit else yield next
+
+consecutive :: (Prim.Int -> Prim.Boolean) -> Prim.Int -> Prim.Int
+consecutive = \keep -> \limit -> count (Stream step)
+  where
+  step :: Prim.Int -> (Data.Unit.Unit -> Prim.Int) -> (Prim.Int -> Prim.Int) -> Prim.Int
+  step = \i -> \done -> \yield ->
+    | lessThan {ordInt} i limit, keep i -> yield (add {semiringInt} i 1)
+    | otherwise -> done unit

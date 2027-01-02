@@ -6,13 +6,11 @@ export function both(hasBundleFirstSecondServicesDict) {
 export function reading(bothServicesDict) {
   return (services) => {
     const Has0Dict = bothServicesDict.Has0();
-    const getService = Has0Dict.service0.getService;
-    const $scrutinee = getService(services);
-    const getService$1 = Has0Dict.service1.getService;
-    const $scrutinee$1 = getService$1(services);
+    const $scrutinee = Has0Dict.service0.getService(services);
+    const $scrutinee$1 = Has0Dict.service1.getService(services);
     const first = $scrutinee;
     const second = $scrutinee$1;
-    return (first * (100 | 0) | 0) + second | 0;
+    return /* @__PURE__ */ Math.imul(first, 100 | 0) + second | 0;
   };
 }
 export const readingValue = reading(both({

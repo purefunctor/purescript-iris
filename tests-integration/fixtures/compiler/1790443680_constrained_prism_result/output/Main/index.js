@@ -37,7 +37,7 @@ const eqEitherMaybeIntUnitDictEq = /* @__PURE__ */ Data_Eq.eq(eqEitherMaybeIntUn
 const eqEitherArrayMaybeIntDictEq = /* @__PURE__ */ Data_Eq.eq(eqEitherArrayMaybeIntDict);
 const $specialized_Data_Lens_Prism_below_7 = /* @__PURE__ */ Data_Lens_Prism.below(Data_Traversable.traversableArray);
 export const results = [
-  eqEitherArrayMaybeIntDictEq(Data_Lens_Prism.matching($specialized_Data_Lens_Prism_below_7(test(Data_Lens_Internal_Market.choiceMarket))(Data_Lens_Internal_Market.choiceMarket))([{
+  eqEitherArrayMaybeIntDictEq(Data_Lens_Prism.matching($specialized_Data_Lens_Prism_below_7(/* @__PURE__ */ test(Data_Lens_Internal_Market.choiceMarket))(Data_Lens_Internal_Market.choiceMarket))([{
     tag: "Just",
     _1: 3 | 0
   }, {
@@ -77,18 +77,24 @@ export const results = [
       _1: 3 | 0
     }, "Nothing"]
   }),
-  eqEitherMaybeIntUnitDictEq(Data_Lens_Prism.matching(test2(Data_Lens_Internal_Market.choiceMarket))("Nothing"))({
+  eqEitherMaybeIntUnitDictEq({
+    tag: "Right",
+    _1: Data_Unit.unit
+  })({
     tag: "Right",
     _1: Data_Unit.unit
   }),
-  eqEitherMaybeIntUnitDictEq(Data_Lens_Prism.matching(test2(Data_Lens_Internal_Market.choiceMarket))({
-    tag: "Just",
-    _1: 8 | 0
-  }))({
+  eqEitherMaybeIntUnitDictEq({
+    tag: "Left",
+    _1: "Nothing"
+  })({
     tag: "Left",
     _1: "Nothing"
   }),
-  eqEitherMaybeIntUnitDictEq(Data_Lens_Prism.matching(Data_Lens_Prism_Maybe._Nothing(Data_Lens_Internal_Market.choiceMarket))("Nothing"))({
+  eqEitherMaybeIntUnitDictEq({
+    tag: "Right",
+    _1: Data_Unit.unit
+  })({
     tag: "Right",
     _1: Data_Unit.unit
   })

@@ -25,5 +25,3 @@ in { console: environment%14:Heap."Services.Console", http: environment%14:Heap.
   "Services.Http"
   4
   (insertKey "Services.Console" 61 none))."Services.Console"
-
-$symbol = \name%11:Heap -> { reflectSymbol: \_ -> name%11:Heap }

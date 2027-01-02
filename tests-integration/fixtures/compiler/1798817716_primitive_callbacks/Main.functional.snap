@@ -1,0 +1,96 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+@export directions = \op%0:Heap x%1:Uniform y%2:Uniform ->
+  [op%0:Heap x%1:Uniform y%2:Uniform,
+    op%0:Heap y%2:Uniform x%1:Uniform,
+    op%0:Heap x%1:Uniform x%1:Uniform]
+
+@export ascending = [true, false, false]
+
+@export inclusive = [false, true, true]
+
+@export floating = \n%3:Unboxed(Number) ->
+  [boolean.not (number.less_than_or_equal n%3:Unboxed(Number) 0.0),
+    boolean.not (number.less_than_or_equal 0.0 n%3:Unboxed(Number)),
+    boolean.not (number.less_than_or_equal n%3:Unboxed(Number) n%3:Unboxed(Number))]
+
+@export instance eqReverse = eqInt
+
+@export instance ordReverse = {
+  "Eq0": \() -> eqReverse,
+  compare: \x%5:Unboxed(Int) y%4:Unboxed(Int) -> compare ordInt y%4:Unboxed(Int) x%5:Unboxed(Int)
+}
+
+@export descending = directions (lessThan ordReverse) 3 7
+
+@export partial = \x%7:Unboxed(Int) ->
+  \right%48:Uniform -> integer.less_than x%7:Unboxed(Int) right%48:Uniform
+
+@export overridden = less
+
+@export both = [false, false, true]
+
+@export either = [true, true, false]
+
+@export andThen = \f%10:Heap ->
+  let
+    right%47:Uniform = f%10:Heap 1
+  in false
+
+@export orElse = \f%11:Heap ->
+  let
+    right%46:Uniform = f%11:Heap 1
+  in true
+
+@export recursive[12] lessLoop = \limit%13:Unboxed(Int) i%12:Unboxed(Int) ->
+  if call
+    (\left%44:Uniform right%45:Uniform -> integer.less_than left%44:Uniform right%45:Uniform)
+    i%12:Unboxed(Int)
+    limit%13:Unboxed(Int)
+    then lessLoop limit%13:Unboxed(Int) (integer.add i%12:Unboxed(Int) 1)
+    else i%12:Unboxed(Int)
+
+@export recursive[13] addLoop = \limit%16:Unboxed(Int) i%15:Unboxed(Int) ->
+  let
+    x%41:Unboxed(Int) = integer.negate i%15:Unboxed(Int)
+  in if integer.greater_than (call
+    (\left%42:Uniform right%43:Uniform -> integer.add left%42:Uniform right%43:Uniform)
+    x%41:Unboxed(Int)
+    limit%16:Unboxed(Int)) 0
+    then addLoop limit%16:Unboxed(Int) (integer.add i%15:Unboxed(Int) 1)
+    else x%41:Unboxed(Int)
+
+@export recursive[14] bothLoop = \limit%19:Unboxed(Int) i%18:Unboxed(Int) ->
+  let
+    x%38:Unboxed(Boolean) = integer.less_than i%18:Unboxed(Int) limit%19:Unboxed(Int)
+  in if call
+    (\left%39:Uniform right%40:Uniform -> boolean.and left%39:Uniform right%40:Uniform)
+    x%38:Unboxed(Boolean)
+    true
+    then bothLoop limit%19:Unboxed(Int) (integer.add i%18:Unboxed(Int) 1)
+    else 7
+
+@export recursive[15] genericLoop = \f%23:Heap limit%22:Unboxed(Int) i%21:Unboxed(Int) ->
+  let
+    x%35:Uniform = integer.less_than i%21:Unboxed(Int) limit%22:Unboxed(Int)
+  in if let
+    right%36:Uniform = f%23:Heap unit
+  in boolean.and x%35:Uniform right%36:Uniform
+    then genericLoop f%23:Heap limit%22:Unboxed(Int) (integer.add i%21:Unboxed(Int) 1)
+    else 7
+
+@export ordered = \f%25:Heap ->
+  let
+    left%33:Uniform = f%25:Heap 1
+  in let
+    right%34:Uniform = f%25:Heap 2
+  in boolean.and left%33:Uniform right%34:Uniform
+
+@export total = \read%26:Heap ->
+  foldlArray (\left%31:Uniform right%32:Uniform -> integer.add left%31:Uniform right%32:Uniform) 0
+    [read%26:Heap 7, read%26:Heap 2, read%26:Heap 3]
+
+@export multiply = foldlArray
+  (\left%29:Uniform right%30:Uniform -> integer.multiply left%29:Uniform right%30:Uniform)
+  1

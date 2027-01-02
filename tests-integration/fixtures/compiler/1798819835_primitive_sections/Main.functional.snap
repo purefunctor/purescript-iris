@@ -1,0 +1,29 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+@export search = \f%0:Heap limit%1:Unboxed(Int) ->
+  let
+    rec go%10:Heap = \limit%11:Unboxed(Int) i%12:Unboxed(Int) ->
+      let
+        condition%13:Unboxed(Boolean) = integer.less_than i%12:Unboxed(Int) limit%11:Unboxed(Int)
+      in let
+        result%14:Unboxed(Int) = f%0:Heap i%12:Unboxed(Int)
+      in if condition%13:Unboxed(Boolean)
+        then go%10:Heap limit%11:Unboxed(Int) (integer.add i%12:Unboxed(Int) 1)
+        else result%14:Unboxed(Int)
+  in go%10:Heap limit%1:Unboxed(Int) 0
+
+@export section = \f%2:Heap -> semiringIntDictAdd (f%2:Heap 3)
+
+@export compareFrom = \f%3:Heap ->
+  let
+    left%8:Uniform = f%3:Heap 5
+  in \right%9:Uniform -> boolean.not (number.less_than_or_equal left%8:Uniform right%9:Uniform)
+
+@export offset = semiringIntDictAdd 2147483647
+
+@export above = \right%7:Uniform -> boolean.not (number.less_than_or_equal 1.0 right%7:Uniform)
+
+@export different = \right%6:Uniform -> number.not_equal 1.0 right%6:Uniform
+
+semiringIntDictAdd = \left%4:Uniform right%5:Uniform -> integer.add left%4:Uniform right%5:Uniform

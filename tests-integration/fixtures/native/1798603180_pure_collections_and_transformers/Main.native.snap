@@ -127,7 +127,7 @@ function Main.lambda$closure(v0: Heap) -> Uniform closure/0
     v54: Uniform = call Data.List.range(v52, v53) unwind [v0]
     v55: Heap = convert v54
     v56: Int = 0
-    v205: Int = call Data.List.Types.lambda$5(v55, v56) unwind [v0, v55]
+    v205: Int = call Main.lambda(v55, v56) unwind [v0, v55]
     drop v55
     v57: Uniform = convert v205
     v58: Int = convert v57
@@ -207,9 +207,9 @@ function Main.lambda$closure(v0: Heap) -> Uniform closure/0
     drop v117
     drop v118
     v119: Int = 10000
-    v120: Uniform = call Main.lambda(v119) unwind [v0, v84]
+    v120: Uniform = call Main.lambda$2(v119) unwind [v0, v84]
     v121: Heap = convert v120
-    v122: Uniform = call Data.List.Types.lambda$6(v121) unwind [v0, v84, v121]
+    v122: Uniform = call Data.List.Types.lambda$5(v121) unwind [v0, v84, v121]
     drop v121
     v123: Heap = convert v122
     v206: Int = call Data.Map.Internal.size(v123) unwind [v0, v84, v123]
@@ -269,7 +269,7 @@ function Main.lambda$closure(v0: Heap) -> Uniform closure/0
     drop v161
     drop v162
     v163: Int = 4
-    v164: Uniform = call Control.Monad.State.Trans.lambda(v163) unwind [v0]
+    v164: Uniform = call Main.counter(v163) unwind [v0]
     v165: Uniform = call Data.Tuple.lambda(v164) unwind [v0, v164]
     drop v164
     v166: Heap = convert v165
@@ -338,14 +338,14 @@ function Data.List.Types.lambda(v0: Heap) -> Uniform
     v3: Boolean = integer.equal v1, v2
     branch v3 b2 b1
   b1():
-    v6: Heap = constant 54
-    v7: Uniform = call Data.List.Types.lambda$23(v0)
-    v8: Heap = constant 55
-    v9: Heap = constant 56
+    v6: Heap = constant 52
+    v7: Uniform = call Data.List.Types.lambda$22(v0)
+    v8: Heap = constant 53
+    v9: Heap = constant 54
     v10: Uniform = call Data.Foldable.intercalate(v8, v7, v9) unwind [v7]
     drop v7
     v11: Heap = convert v10
-    v12: Heap = constant 57
+    v12: Heap = constant 55
     v13: Heap = string.append v11, v12
     drop v11
     v14: Heap = string.append v6, v13
@@ -354,7 +354,7 @@ function Data.List.Types.lambda(v0: Heap) -> Uniform
     return v15
   b2():
     drop v0
-    v4: Heap = constant 53
+    v4: Heap = constant 51
     v5: Uniform = convert v4
     return v5
 
@@ -414,7 +414,7 @@ function Data.List.lambda$2(v0: Heap) -> Uniform
     unpack v0/2 keep [0, 1]
     v9: Heap = convert v8
     v10: Int = convert v7
-    v16: Boolean = call Main.lambda$15(v10) unwind [v7, v9]
+    v16: Boolean = call Main.lambda$12(v10) unwind [v7, v9]
     v11: Uniform = convert v16
     v12: Boolean = convert v11
     branch v12 b5 b6
@@ -434,7 +434,7 @@ function Data.List.Types.lambda$2(v0: Heap) -> Uniform
     v3: Boolean = integer.equal v1, v2
     branch v3 b2 b5
   b1():
-    v20: Uniform = call Data.List.Types.lambda$22(v0)
+    v20: Uniform = call Data.List.Types.lambda$21(v0)
     v21: Heap = convert v20
     tail call Data.List.Types.reverseUnrolledMap$5(v21)
   b2():
@@ -461,7 +461,7 @@ function Data.List.Types.lambda$2(v0: Heap) -> Uniform
     v19: Heap = construct 1 [v16, v18]
     dup v15
     drop v16
-    tail call Data.List.Types.lambda$21(v19, v15)
+    tail call Data.List.Types.lambda$20(v19, v15)
   b5():
     jump b1()
   b6():
@@ -471,9 +471,9 @@ function Data.List.Types.lambda$2(v0: Heap) -> Uniform
 
 function Data.List.Types.lambda$3(v0: Heap) -> Uniform
   b0():
-    v1: Uniform = call Data.List.Types.lambda$17(v0)
+    v1: Uniform = call Data.List.Types.lambda$16(v0)
     v2: Heap = convert v1
-    tail call Data.List.Types.lambda$18(v2)
+    tail call Data.List.Types.lambda$17(v2)
 
 function Data.List.range(v0: Int, v1: Int) -> Uniform
   b0():
@@ -506,14 +506,14 @@ function Data.List.Types.lambda$4(v0: Heap) -> Uniform
     v3: Boolean = integer.equal v1, v2
     branch v3 b2 b1
   b1():
-    v6: Heap = constant 54
-    v7: Uniform = call Data.List.Types.lambda$12(v0)
-    v8: Heap = constant 55
-    v9: Heap = constant 56
+    v6: Heap = constant 52
+    v7: Uniform = call Data.List.Types.lambda$11(v0)
+    v8: Heap = constant 53
+    v9: Heap = constant 54
     v10: Uniform = call Data.Foldable.intercalate(v8, v7, v9) unwind [v7]
     drop v7
     v11: Heap = convert v10
-    v12: Heap = constant 57
+    v12: Heap = constant 55
     v13: Heap = string.append v11, v12
     drop v11
     v14: Heap = string.append v6, v13
@@ -522,7 +522,7 @@ function Data.List.Types.lambda$4(v0: Heap) -> Uniform
     return v15
   b2():
     drop v0
-    v4: Heap = constant 53
+    v4: Heap = constant 51
     v5: Uniform = convert v4
     return v5
 
@@ -538,7 +538,7 @@ function Data.List.head(v0: &Heap) -> Uniform
     v8: Boolean = integer.equal v6, v7
     branch v8 b4 b3
   b2():
-    v4: Heap = constant 40
+    v4: Heap = constant 38
     v5: Uniform = convert v4
     return v5
   b3():
@@ -563,7 +563,7 @@ function Data.Maybe.lambda(v0: &Heap) -> Uniform
     branch v14 b4 b3
   b2():
     v4: Uniform = field v0.0
-    v5: Heap = constant 51
+    v5: Heap = constant 49
     v6: Int = convert v4
     v7: Heap = foreign Data_Show__showIntImpl(v6)
     v8: Heap = constant 15
@@ -576,7 +576,7 @@ function Data.Maybe.lambda(v0: &Heap) -> Uniform
   b3():
     fail "pattern match failure"
   b4():
-    v15: Heap = constant 52
+    v15: Heap = constant 50
     v16: Uniform = convert v15
     return v16
 
@@ -605,7 +605,7 @@ function Data.List.last(v0: &Heap) -> Uniform
     v11: Uniform = convert v10
     return v11
   b4():
-    v17: Heap = constant 40
+    v17: Heap = constant 38
     v18: Uniform = convert v17
     return v18
   b5():
@@ -617,7 +617,7 @@ function Data.List.last(v0: &Heap) -> Uniform
   b7():
     jump b1()
 
-function Data.List.Types.lambda$5(v0: &Heap, v1: Int) -> Int
+function Main.lambda(v0: &Heap, v1: Int) -> Int
   b0():
     v2: Int = tag v0
     v3: Int = 0
@@ -638,7 +638,7 @@ function Data.List.Types.lambda$5(v0: &Heap, v1: Int) -> Int
     v11: Heap = convert v10
     v12: Int = convert v9
     v13: Int = integer.add v1, v12
-    tail call Data.List.Types.lambda$5(v11, v13)
+    tail call Main.lambda(v11, v13)
 
 function Data.Map.Internal.lambda$closure(v0: Heap, v1: Uniform, v2: Uniform) -> Uniform closure/2
   b0():
@@ -664,7 +664,7 @@ function Data.Map.Internal.lambda$closure(v0: Heap, v1: Uniform, v2: Uniform) ->
 
 function Data.Map.Internal.lambda(v0: &Heap) -> Uniform
   b0():
-    v1: Heap = constant 50
+    v1: Heap = constant 48
     v2: Boolean = true
     v3: Uniform = call Data.Map.Internal.lambda$25(v0, v2)
     v4: Heap = constant 10
@@ -691,7 +691,7 @@ function Data.Map.Internal.lambda$2(v0: &Heap, v1: &Heap, v2: &Heap) -> Uniform
     v10: Boolean = integer.equal v8, v9
     branch v10 b4 b3
   b2():
-    v6: Heap = constant 40
+    v6: Heap = constant 38
     v7: Uniform = convert v6
     return v7
   b3():
@@ -707,16 +707,16 @@ function Data.Map.Internal.lambda$2(v0: &Heap, v1: &Heap, v2: &Heap) -> Uniform
     v18: Boolean = string.less_than v2, v17
     branch v18 b5 b6
   b5():
-    v21: Heap = constant 41
+    v21: Heap = constant 39
     jump b9(v21)
   b6():
     v19: Boolean = string.equal v2, v17
     branch v19 b7 b8
   b7():
-    v22: Heap = constant 42
+    v22: Heap = constant 40
     jump b9(v22)
   b8():
-    v23: Heap = constant 43
+    v23: Heap = constant 41
     jump b9(v23)
   b9(v20: Heap):
     v24: Int = tag v20
@@ -776,16 +776,16 @@ function Data.Map.Internal.lambda$3(v0: &Heap, v1: &Heap, v2: &Heap) -> Uniform
     v18: Boolean = string.less_than v2, v17
     branch v18 b5 b6
   b5():
-    v21: Heap = constant 41
+    v21: Heap = constant 39
     jump b9(v21)
   b6():
     v19: Boolean = string.equal v2, v17
     branch v19 b7 b8
   b7():
-    v22: Heap = constant 42
+    v22: Heap = constant 40
     jump b9(v22)
   b8():
-    v23: Heap = constant 43
+    v23: Heap = constant 41
     jump b9(v23)
   b9(v20: Heap):
     v24: Int = tag v20
@@ -858,16 +858,16 @@ function Data.Map.Internal.lambda$4(v0: Heap, v1: &Heap, v2: Int, v3: &Heap, v4:
     v22: Boolean = string.less_than v3, v21
     branch v22 b5 b6
   b5():
-    v25: Heap = constant 41
+    v25: Heap = constant 39
     jump b9(v25)
   b6():
     v23: Boolean = string.equal v3, v21
     branch v23 b7 b8
   b7():
-    v26: Heap = constant 42
+    v26: Heap = constant 40
     jump b9(v26)
   b8():
-    v27: Heap = constant 43
+    v27: Heap = constant 41
     jump b9(v27)
   b9(v24: Heap):
     v28: Int = tag v24
@@ -919,13 +919,13 @@ function Data.Map.Internal.lambda$5(v0: Uniform, v1: Boolean) -> Uniform
     v3: Uniform = convert v1
     v4: Heap = closure Data.Maybe.maybe$closure/1 [v3]
     v5: Uniform = convert v4
-    v6: Heap = constant 44
+    v6: Heap = constant 42
     v7: Uniform = convert v6
-    v8: Heap = constant 45
+    v8: Heap = constant 43
     v9: Uniform = convert v8
-    v10: Heap = constant 46
+    v10: Heap = constant 44
     v11: Uniform = convert v10
-    v12: Heap = constant 48
+    v12: Heap = constant 46
     v13: Heap = foreign Data_Unfoldable__unfoldrArrayImpl(v5, v7, v9, v11, v12, v2) unwind [v2, v5]
     drop v2
     drop v5
@@ -969,14 +969,14 @@ function Data.Tuple.lambda$closure(v0: Heap, v1: Uniform) -> Uniform closure/1
     drop v0
     return v20
 
-function Main.lambda(v0: Int) -> Uniform
+function Main.lambda$2(v0: Int) -> Uniform
   b0():
     v1: Int = 1
     v2: Uniform = call Data.List.range(v1, v0)
     v3: Heap = convert v2
-    tail call Data.List.Types.lambda$9(v3, v0, v0)
+    tail call Data.List.Types.lambda$8(v3, v0, v0)
 
-function Data.List.Types.lambda$6(v0: &Heap) -> Uniform
+function Data.List.Types.lambda$5(v0: &Heap) -> Uniform
   b0():
     v1: Int = tag v0
     v2: Int = 0
@@ -998,7 +998,7 @@ function Data.List.Types.lambda$6(v0: &Heap) -> Uniform
     v10: Uniform = field v0.1
     v11: Heap = convert v10
     v12: Uniform = call Data.Map.Internal.lambda$17(v9)
-    tail call Data.List.Types.lambda$8(v11, v12)
+    tail call Data.List.Types.lambda$7(v11, v12)
 
 function Data.Map.Internal.size(v0: &Heap) -> Int
   b0():
@@ -1034,13 +1034,13 @@ function Data.Set.lambda(v0: &Uniform, v1: Boolean) -> Uniform
     v4: Uniform = convert v1
     v5: Heap = closure Data.Maybe.maybe$closure/1 [v4]
     v6: Uniform = convert v5
-    v7: Heap = constant 44
+    v7: Heap = constant 42
     v8: Uniform = convert v7
-    v9: Heap = constant 45
+    v9: Heap = constant 43
     v10: Uniform = convert v9
-    v11: Heap = constant 46
+    v11: Heap = constant 44
     v12: Uniform = convert v11
-    v13: Heap = constant 47
+    v13: Heap = constant 45
     v14: Heap = foreign Data_Unfoldable__unfoldrArrayImpl(v6, v8, v10, v12, v13, v3) unwind [v3, v6]
     drop v3
     drop v6
@@ -1079,14 +1079,23 @@ function Data.Map.Internal.unionWith(v0: &Heap, v1: &Heap) -> Uniform
 
 function Control.Monad.Rec.Class.lambda(v0: Int) -> Uniform
   b0():
-    v1: Uniform = call Main.lambda$12(v0)
+    v1: Uniform = call Main.lambda$9(v0)
     v2: Heap = convert v1
     tail call Control.Monad.Rec.Class.lambda$3(v2)
 
-function Control.Monad.State.Trans.lambda(v0: Int) -> Uniform
+function Main.counter(v0: Int) -> Uniform
   b0():
-    v1: Uniform = call Main.lambda$8(v0)
-    tail call Data.Identity.lambda$4(v1)
+    v1: Int = 1
+    v2: Int = integer.add v0, v1
+    v3: Int = 10
+    v4: Int = integer.multiply v2, v3
+    v5: Int = 2
+    v6: Int = integer.add v4, v5
+    v7: Uniform = convert v4
+    v8: Uniform = convert v6
+    v9: Heap = construct 0 [v7, v8]
+    v10: Uniform = convert v9
+    return v10
 
 function Data.Tuple.lambda(v0: &Uniform) -> Uniform
   b0():
@@ -1122,7 +1131,7 @@ function Data.Tuple.lambda(v0: &Uniform) -> Uniform
 
 function Control.Monad.State.evalState(v0: Int) -> Uniform
   b0():
-    v1: Uniform = call Control.Monad.State.Trans.lambda(v0)
+    v1: Uniform = call Main.counter(v0)
     v2: Heap = convert v1
     v3: Int = tag v2
     v4: Int = 0
@@ -1239,12 +1248,12 @@ function Data.Either.lambda(v0: &Heap) -> Uniform
 
 function Control.Monad.State.Trans.execStateT(v0: Int, v1: Int) -> Uniform
   b0():
-    v2: Uniform = call Control.Monad.State.Trans.lambda$2(v1, v0)
+    v2: Uniform = call Control.Monad.State.Trans.lambda(v1, v0)
     v3: Heap = convert v2
     v4: Uniform = apply v3()
     tail call Control.Monad.lambda(v4)
 
-function Control.Monad.State.Trans.lambda$2(v0: Int, v1: Int) -> Uniform
+function Control.Monad.State.Trans.lambda(v0: Int, v1: Int) -> Uniform
   b0():
     v2: Uniform = convert v1
     v3: Uniform = convert v0
@@ -1279,7 +1288,7 @@ function Control.Monad.Rec.Class.lambda$closure(v0: Heap) -> Uniform closure/0
   b0():
     v1: Uniform = capture v0.0
     v2: Heap = convert v1
-    v3: Uniform = call Control.Monad.State.Trans.lambda$3(v2) unwind [v0]
+    v3: Uniform = call Control.Monad.State.Trans.lambda$2(v2) unwind [v0]
     v4: Heap = convert v3
     v5: Uniform = apply v4() unwind [v0]
     v6: Uniform = foreign Effect_Ref___new(v5) unwind [v0, v5]
@@ -1302,7 +1311,7 @@ function Control.Monad.Rec.Class.lambda$closure(v0: Heap) -> Uniform closure/0
   b3():
     v13: Uniform = field v9.0
     unpack v9/1 keep [0]
-    v14: Uniform = call Control.Monad.State.Trans.lambda$4(v13) unwind [v0, v6, v13]
+    v14: Uniform = call Control.Monad.State.Trans.lambda$3(v13) unwind [v0, v6, v13]
     drop v13
     v15: Heap = convert v14
     v16: Heap = convert v6
@@ -1327,7 +1336,7 @@ function Control.Monad.Rec.Class.lambda$closure(v0: Heap) -> Uniform closure/0
     drop v0
     tail call Control.Monad.Rec.Class.lambda$2(v25)
 
-function Control.Monad.State.Trans.lambda$3(v0: &Heap) -> Uniform
+function Control.Monad.State.Trans.lambda$2(v0: &Heap) -> Uniform
   b0():
     v1: Int = tag v0
     v2: Int = 0
@@ -1339,7 +1348,7 @@ function Control.Monad.State.Trans.lambda$3(v0: &Heap) -> Uniform
     v4: Uniform = field v0.0
     v5: Uniform = field v0.1
     v6: Int = convert v4
-    v7: Uniform = call Main.lambda$2(v6)
+    v7: Uniform = call Main.lambda$3(v6)
     v8: Heap = convert v7
     dup v5
     v9: Uniform = apply v8(v5)
@@ -1347,7 +1356,7 @@ function Control.Monad.State.Trans.lambda$3(v0: &Heap) -> Uniform
     v11: Uniform = convert v10
     return v11
 
-function Control.Monad.State.Trans.lambda$4(v0: &Uniform) -> Uniform
+function Control.Monad.State.Trans.lambda$3(v0: &Uniform) -> Uniform
   b0():
     v1: Heap = convert v0
     v2: Heap = convert v0
@@ -1361,13 +1370,13 @@ function Control.Monad.State.Trans.lambda$4(v0: &Uniform) -> Uniform
     v6: Uniform = field v2.0
     v7: Uniform = field v2.1
     v8: Int = convert v6
-    v9: Uniform = call Main.lambda$2(v8)
+    v9: Uniform = call Main.lambda$3(v8)
     v10: Heap = convert v9
     dup v7
     v11: Uniform = apply v10(v7)
     v12: Heap = convert v11
     v13: Uniform = apply v12()
-    tail call Control.Monad.State.Trans.lambda$5(v13)
+    tail call Control.Monad.State.Trans.lambda$4(v13)
 
 function Control.Monad.Rec.Class.lambda$2(v0: Uniform) -> Uniform
   b0():
@@ -1385,7 +1394,7 @@ function Control.Monad.Rec.Class.lambda$2(v0: Uniform) -> Uniform
     unpack v2/1 keep [0]
     return v6
 
-function Main.lambda$2(v0: Int) -> Uniform
+function Main.lambda$3(v0: Int) -> Uniform
   b0():
     v1: Int = 5
     v2: Boolean = integer.greater_than_or_equal v0, v1
@@ -1404,7 +1413,7 @@ function Main.lambda$2(v0: Int) -> Uniform
     v11: Uniform = convert v10
     return v11
 
-function Control.Monad.State.Trans.lambda$5(v0: Uniform) -> Uniform
+function Control.Monad.State.Trans.lambda$4(v0: Uniform) -> Uniform
   b0():
     v1: Heap = convert v0
     v2: Heap = convert v0
@@ -1470,7 +1479,7 @@ function Control.Monad.State.Trans.lambda$closure$2(v0: Heap, v1: Uniform) -> Un
     v3: Int = convert v2
     v4: Uniform = capture v0.1
     v5: Int = convert v4
-    v6: Uniform = call Main.lambda$3(v1, v3) unwind [v0, v1]
+    v6: Uniform = call Main.lambda$4(v1, v3) unwind [v0, v1]
     drop v1
     v7: Uniform = convert v5
     v8: Heap = closure closure/0 [v6, v7]
@@ -1478,7 +1487,7 @@ function Control.Monad.State.Trans.lambda$closure$2(v0: Heap, v1: Uniform) -> Un
     drop v0
     return v9
 
-function Main.lambda$3(v0: &Uniform, v1: Int) -> Uniform
+function Main.lambda$4(v0: &Uniform, v1: Int) -> Uniform
   b0():
     v2: Int = convert v0
     v3: Int = integer.add v2, v1
@@ -1511,7 +1520,7 @@ function closure(v0: Heap) -> Uniform closure/0
     v11: Uniform = field v7.0
     v12: Uniform = field v7.1
     unpack v7/2 keep [0, 1]
-    v13: Uniform = call Main.lambda$4(v11, v3) unwind [v0, v11, v12]
+    v13: Uniform = call Main.lambda$5(v11, v3) unwind [v0, v11, v12]
     drop v11
     v14: Heap = convert v13
     v15: Uniform = apply v14(v12) unwind [v0]
@@ -1519,7 +1528,7 @@ function closure(v0: Heap) -> Uniform closure/0
     drop v0
     tail apply v16()
 
-function Main.lambda$4(v0: &Uniform, v1: Int) -> Uniform
+function Main.lambda$5(v0: &Uniform, v1: Int) -> Uniform
   b0():
     v2: Int = 1
     v3: Int = integer.add v1, v2
@@ -2346,15 +2355,15 @@ function Data.List.Types.lambda$closure(v0: Heap, v1: Uniform) -> Uniform closur
     v13: Heap = convert v2
     v14: Int = convert v10
     drop v10
-    v15: Uniform = call Main.lambda$5(v13, v14) unwind [v0, v12]
+    v15: Uniform = call Main.lambda$6(v13, v14) unwind [v0, v12]
     drop v0
-    tail call Data.List.Types.lambda$7(v12, v15)
+    tail call Data.List.Types.lambda$6(v12, v15)
 
-function Main.lambda$5(v0: &Heap, v1: Int) -> Uniform
+function Main.lambda$6(v0: &Heap, v1: Int) -> Uniform
   b0():
     tail call Control.Monad.Writer.Trans.lambda$2(v0, v1)
 
-function Data.List.Types.lambda$7(v0: Heap, v1: Uniform) -> Uniform
+function Data.List.Types.lambda$6(v0: Heap, v1: Uniform) -> Uniform
   b0():
     v2: Int = tag v0
     v3: Int = 0
@@ -2380,9 +2389,9 @@ function Data.List.Types.lambda$7(v0: Heap, v1: Uniform) -> Uniform
     v11: Heap = convert v1
     v12: Int = convert v8
     drop v8
-    v13: Uniform = call Main.lambda$5(v11, v12) unwind [v10, v11]
+    v13: Uniform = call Main.lambda$6(v11, v12) unwind [v10, v11]
     drop v11
-    tail call Data.List.Types.lambda$7(v10, v13)
+    tail call Data.List.Types.lambda$6(v10, v13)
 
 function Control.Monad.Writer.Trans.lambda$2(v0: &Heap, v1: Int) -> Uniform
   b0():
@@ -2404,11 +2413,11 @@ function Control.Monad.Writer.Trans.lambda$3(v0: &Heap, v1: Int) -> Uniform
     v5: Uniform = field v0.0
     v6: Uniform = field v0.1
     v7: Int = convert v5
-    v8: Uniform = call Main.lambda$6(v7, v1)
+    v8: Uniform = call Main.lambda$7(v7, v1)
     dup v6
     tail call Data.Identity.lambda$2(v6, v8)
 
-function Main.lambda$6(v0: Int, v1: Int) -> Uniform
+function Main.lambda$7(v0: Int, v1: Int) -> Uniform
   b0():
     v2: Heap = constant 34
     v3: Heap = foreign Data_Show__showIntImpl(v1)
@@ -2416,9 +2425,10 @@ function Main.lambda$6(v0: Int, v1: Int) -> Uniform
     drop v3
     v5: Uniform = convert v4
     v6: Heap = array [v5]
-    v7: Uniform = call Control.Monad.Writer.Trans.lambda$5(v6) unwind [v6]
-    drop v6
-    tail call Control.Monad.Writer.Trans.lambda$6(v7, v0, v1)
+    v7: Uniform = unit
+    v8: Uniform = convert v6
+    v9: Heap = construct 0 [v7, v8]
+    tail call Control.Monad.Writer.Trans.lambda$5(v9, v0, v1)
 
 function Data.Identity.lambda$2(v0: Uniform, v1: Uniform) -> Uniform
   b0():
@@ -2450,51 +2460,36 @@ function Control.Monad.Writer.Trans.lambda$4(v0: Uniform, v1: Uniform) -> Unifor
     v14: Uniform = convert v13
     return v14
 
-function Control.Monad.Writer.Trans.lambda$5(v0: &Heap) -> Uniform
-  b0():
-    tail call Control.Monad.Writer.Trans.lambda$8(v0)
-
-function Control.Monad.Writer.Trans.lambda$6(v0: Uniform, v1: Int, v2: Int) -> Uniform
+function Control.Monad.Writer.Trans.lambda$5(v0: Heap, v1: Int, v2: Int) -> Uniform
   b0():
     tail call Data.Identity.lambda$3(v0, v1, v2)
 
-function Data.Identity.lambda$3(v0: Uniform, v1: Int, v2: Int) -> Uniform
+function Data.Identity.lambda$3(v0: Heap, v1: Int, v2: Int) -> Uniform
   b0():
-    tail call Control.Monad.Writer.Trans.lambda$7(v0, v1, v2)
+    tail call Control.Monad.Writer.Trans.lambda$6(v0, v1, v2)
 
-function Control.Monad.Writer.Trans.lambda$7(v0: Uniform, v1: Int, v2: Int) -> Uniform
+function Control.Monad.Writer.Trans.lambda$6(v0: Heap, v1: Int, v2: Int) -> Uniform
   b0():
-    v3: Heap = convert v0
-    v4: Heap = convert v0
-    v5: Int = tag v4
-    v6: Int = 0
-    v7: Boolean = integer.equal v5, v6
-    branch v7 b2 b1
+    v3: Int = tag v0
+    v4: Int = 0
+    v5: Boolean = integer.equal v3, v4
+    branch v5 b2 b1
   b1():
-    drop v4
+    drop v0
     fail "pattern match failure"
   b2():
-    v8: Uniform = field v4.0
-    v9: Uniform = field v4.1
-    unpack v4/2 keep [0, 1]
-    v10: Uniform = call Main.lambda$7(v8, v1, v2) unwind [v8, v9]
-    drop v8
-    tail call Data.Identity.lambda$2(v9, v10)
+    v6: Uniform = field v0.0
+    v7: Uniform = field v0.1
+    unpack v0/2 keep [0, 1]
+    v8: Uniform = call Main.lambda$8(v6, v1, v2) unwind [v6, v7]
+    drop v6
+    tail call Data.Identity.lambda$2(v7, v8)
 
-function Main.lambda$7(v0: &Uniform, v1: Int, v2: Int) -> Uniform
+function Main.lambda$8(v0: &Uniform, v1: Int, v2: Int) -> Uniform
   b0():
     v3: Int = integer.add v1, v2
     v4: Uniform = global Data.Monoid.monoidArray
     tail call Control.Monad.Writer.Trans.lambda(v3, v4)
-
-function Control.Monad.Writer.Trans.lambda$8(v0: &Heap) -> Uniform
-  b0():
-    v1: Uniform = unit
-    v2: Uniform = convert v0
-    dup v2
-    v3: Heap = construct 0 [v1, v2]
-    v4: Uniform = convert v3
-    return v4
 
 function Data.Monoid.mempty(v0: &Heap) -> Uniform
   b0():
@@ -2520,106 +2515,7 @@ function Data.Semigroup.concatArray$closure(v0: Heap, v1: Uniform, v2: Uniform) 
     drop v0
     return v6
 
-function Main.lambda$8(v0: Int) -> Uniform
-  b0():
-    v1: Int = 1
-    v2: Int = integer.add v0, v1
-    v3: Uniform = unit
-    v4: Uniform = convert v2
-    v5: Heap = construct 0 [v3, v4]
-    v6: Uniform = convert v5
-    return v6
-
-function Data.Identity.lambda$4(v0: Uniform) -> Uniform
-  b0():
-    tail call Control.Monad.State.Trans.lambda$6(v0)
-
-function Control.Monad.State.Trans.lambda$6(v0: Uniform) -> Uniform
-  b0():
-    v1: Heap = convert v0
-    v2: Heap = convert v0
-    v3: Int = tag v2
-    v4: Int = 0
-    v5: Boolean = integer.equal v3, v4
-    branch v5 b2 b1
-  b1():
-    drop v2
-    fail "pattern match failure"
-  b2():
-    v6: Uniform = field v2.0
-    v7: Uniform = field v2.1
-    unpack v2/2 keep [0, 1]
-    v8: Uniform = call Main.lambda$9(v6) unwind [v6, v7]
-    drop v6
-    v9: Heap = convert v8
-    tail apply v9(v7)
-
-function Main.lambda$9(v0: &Uniform) -> Uniform
-  b0():
-    v1: Heap = constant 38
-    v2: Uniform = convert v1
-    return v2
-
-function Control.Monad.State.Trans.lambda$closure$3(v0: Heap, v1: Uniform) -> Uniform closure/1
-  b0():
-    v2: Uniform = call Main.lambda$10(v1) unwind [v0, v1]
-    drop v1
-    drop v0
-    tail call Data.Identity.lambda$5(v2)
-
-function Main.lambda$10(v0: &Uniform) -> Uniform
-  b0():
-    v1: Int = convert v0
-    v2: Int = 10
-    v3: Int = integer.multiply v1, v2
-    v4: Uniform = unit
-    v5: Uniform = convert v3
-    v6: Heap = construct 0 [v4, v5]
-    v7: Uniform = convert v6
-    return v7
-
-function Data.Identity.lambda$5(v0: Uniform) -> Uniform
-  b0():
-    tail call Control.Monad.State.Trans.lambda$7(v0)
-
-function Control.Monad.State.Trans.lambda$7(v0: Uniform) -> Uniform
-  b0():
-    v1: Heap = convert v0
-    v2: Heap = convert v0
-    v3: Int = tag v2
-    v4: Int = 0
-    v5: Boolean = integer.equal v3, v4
-    branch v5 b2 b1
-  b1():
-    drop v2
-    fail "pattern match failure"
-  b2():
-    v6: Uniform = field v2.0
-    v7: Uniform = field v2.1
-    unpack v2/2 keep [0, 1]
-    v8: Uniform = call Main.lambda$11(v6) unwind [v6, v7]
-    drop v6
-    v9: Heap = convert v8
-    tail apply v9(v7)
-
-function Main.lambda$11(v0: &Uniform) -> Uniform
-  b0():
-    v1: Heap = constant 39
-    v2: Uniform = convert v1
-    return v2
-
-function Main.lambda$closure$4(v0: Heap, v1: Uniform) -> Uniform closure/1
-  b0():
-    v2: Int = convert v1
-    v3: Int = 2
-    v4: Int = integer.add v2, v3
-    v5: Uniform = convert v4
-    v6: Heap = construct 0 [v1, v5]
-    v7: Uniform = convert v6
-    drop v0
-    return v7
-
-function Main.lambda$12(v0: Int) -> Uniform
+function Main.lambda$9(v0: Int) -> Uniform
   b0():
     v1: Int = 0
     v2: Boolean = integer.less_than_or_equal v0, v1
@@ -2653,7 +2549,7 @@ function Control.Monad.Rec.Class.lambda$3(v0: Heap) -> Uniform
     unpack v0/1 keep [0]
     v5: Int = convert v4
     drop v4
-    v6: Uniform = call Main.lambda$12(v5)
+    v6: Uniform = call Main.lambda$9(v5)
     v7: Heap = convert v6
     tail call Control.Monad.Rec.Class.lambda$3(v7)
   b3():
@@ -2760,7 +2656,7 @@ function Data.Map.Internal.unsafeSplit(v0: &Uniform, v1: &Heap) -> Uniform
     v15: Boolean = integer.equal v13, v14
     branch v15 b4 b3
   b2():
-    v5: Heap = constant 40
+    v5: Heap = constant 38
     v6: Uniform = convert v5
     v7: Heap = constant 7
     v8: Uniform = convert v7
@@ -2783,16 +2679,16 @@ function Data.Map.Internal.unsafeSplit(v0: &Uniform, v1: &Heap) -> Uniform
     v24: Boolean = string.less_than v22, v23
     branch v24 b5 b6
   b5():
-    v27: Heap = constant 41
+    v27: Heap = constant 39
     jump b9(v27)
   b6():
     v25: Boolean = string.equal v22, v23
     branch v25 b7 b8
   b7():
-    v28: Heap = constant 42
+    v28: Heap = constant 40
     jump b9(v28)
   b8():
-    v29: Heap = constant 43
+    v29: Heap = constant 41
     jump b9(v29)
   b9(v26: Heap):
     v30: Int = tag v26
@@ -3644,7 +3540,7 @@ function Data.List.uncons(v0: &Heap) -> Uniform
     v8: Boolean = integer.equal v6, v7
     branch v8 b4 b3
   b2():
-    v4: Heap = constant 40
+    v4: Heap = constant 38
     v5: Uniform = convert v4
     return v5
   b3():
@@ -3670,7 +3566,7 @@ function Data.Maybe.lambda$2(v0: Heap) -> Uniform
     branch v3 b2 b1
   b1():
     drop v0
-    v9: Heap = constant 40
+    v9: Heap = constant 38
     v10: Uniform = convert v9
     return v10
   b2():
@@ -3793,16 +3689,16 @@ function Data.Map.Internal.lambda$16(v0: Heap, v1: Uniform, v2: Uniform) -> Unif
     v21: Boolean = integer.less_than v19, v20
     branch v21 b5 b6
   b5():
-    v24: Heap = constant 41
+    v24: Heap = constant 39
     jump b9(v24)
   b6():
     v22: Boolean = integer.equal v19, v20
     branch v22 b7 b8
   b7():
-    v25: Heap = constant 42
+    v25: Heap = constant 40
     jump b9(v25)
   b8():
-    v26: Heap = constant 43
+    v26: Heap = constant 41
     jump b9(v26)
   b9(v23: Heap):
     v27: Int = tag v23
@@ -3886,7 +3782,7 @@ function Data.Map.Internal.lambda$17(v0: &Uniform) -> Uniform
     dup v7
     tail call Data.Map.Internal.lambda$20(v6, v7, v6, v7)
 
-function Data.List.Types.lambda$8(v0: &Heap, v1: Uniform) -> Uniform
+function Data.List.Types.lambda$7(v0: &Heap, v1: Uniform) -> Uniform
   b0():
     v2: Int = tag v0
     v3: Int = 0
@@ -3908,7 +3804,7 @@ function Data.List.Types.lambda$8(v0: &Heap, v1: Uniform) -> Uniform
     v10: Heap = convert v9
     v11: Heap = convert v1
     v12: Uniform = call Data.Map.Internal.lambda$18(v11, v8)
-    tail call Data.List.Types.lambda$8(v10, v12)
+    tail call Data.List.Types.lambda$7(v10, v12)
 
 function Data.Map.Internal.lambda$18(v0: Heap, v1: &Uniform) -> Uniform
   b0():
@@ -3970,16 +3866,16 @@ function Data.Map.Internal.lambda$19(v0: Heap, v1: Uniform, v2: Uniform, v3: Uni
     v23: Boolean = integer.less_than v21, v22
     branch v23 b5 b6
   b5():
-    v26: Heap = constant 41
+    v26: Heap = constant 39
     jump b9(v26)
   b6():
     v24: Boolean = integer.equal v21, v22
     branch v24 b7 b8
   b7():
-    v27: Heap = constant 42
+    v27: Heap = constant 40
     jump b9(v27)
   b8():
-    v28: Heap = constant 43
+    v28: Heap = constant 41
     jump b9(v28)
   b9(v25: Heap):
     v29: Int = tag v25
@@ -4073,16 +3969,16 @@ function Data.Map.Internal.lambda$20(v0: Uniform, v1: Uniform, v2: Uniform, v3: 
     v24: Boolean = integer.less_than v22, v23
     branch v24 b5 b6
   b5():
-    v27: Heap = constant 41
+    v27: Heap = constant 39
     jump b9(v27)
   b6():
     v25: Boolean = integer.equal v22, v23
     branch v25 b7 b8
   b7():
-    v28: Heap = constant 42
+    v28: Heap = constant 40
     jump b9(v28)
   b8():
-    v29: Heap = constant 43
+    v29: Heap = constant 41
     jump b9(v29)
   b9(v26: Heap):
     v30: Int = tag v26
@@ -4143,14 +4039,14 @@ function Data.Map.Internal.lambda$20(v0: Uniform, v1: Uniform, v2: Uniform, v3: 
     v48: Uniform = convert v47
     return v48
 
-function Data.List.Types.lambda$9(v0: Heap, v1: Int, v2: Int) -> Uniform
+function Data.List.Types.lambda$8(v0: Heap, v1: Int, v2: Int) -> Uniform
   b0():
     v3: Int = tag v0
     v4: Int = 1
     v5: Boolean = integer.equal v3, v4
     branch v5 b2 b5
   b1():
-    v22: Uniform = call Data.List.Types.lambda$11(v0, v2)
+    v22: Uniform = call Data.List.Types.lambda$10(v0, v2)
     v23: Heap = convert v22
     tail call Data.List.Types.reverseUnrolledMap(v23, v2, v2)
   b2():
@@ -4177,7 +4073,7 @@ function Data.List.Types.lambda$9(v0: Heap, v1: Int, v2: Int) -> Uniform
     v21: Heap = construct 1 [v18, v20]
     dup v17
     drop v18
-    tail call Data.List.Types.lambda$10(v21, v17, v1, v1)
+    tail call Data.List.Types.lambda$9(v21, v17, v1, v1)
   b5():
     jump b1()
   b6():
@@ -4185,14 +4081,14 @@ function Data.List.Types.lambda$9(v0: Heap, v1: Int, v2: Int) -> Uniform
   b7():
     jump b1()
 
-function Data.List.Types.lambda$10(v0: Heap, v1: Heap, v2: Int, v3: Int) -> Uniform
+function Data.List.Types.lambda$9(v0: Heap, v1: Heap, v2: Int, v3: Int) -> Uniform
   b0():
     v4: Int = tag v1
     v5: Int = 1
     v6: Boolean = integer.equal v4, v5
     branch v6 b2 b5
   b1():
-    v22: Uniform = call Data.List.Types.lambda$11(v1, v3) unwind [v0]
+    v22: Uniform = call Data.List.Types.lambda$10(v1, v3) unwind [v0]
     v23: Heap = convert v22
     tail call Data.List.Types.reverseUnrolledMap$2(v0, v23, v3, v3)
   b2():
@@ -4218,7 +4114,7 @@ function Data.List.Types.lambda$10(v0: Heap, v1: Heap, v2: Int, v3: Int) -> Unif
     v21: Heap = construct 1 [v19, v20]
     dup v18
     drop v19
-    tail call Data.List.Types.lambda$10(v21, v18, v2, v2)
+    tail call Data.List.Types.lambda$9(v21, v18, v2, v2)
   b5():
     jump b1()
   b6():
@@ -4226,7 +4122,7 @@ function Data.List.Types.lambda$10(v0: Heap, v1: Heap, v2: Int, v3: Int) -> Unif
   b7():
     jump b1()
 
-function Data.List.Types.lambda$11(v0: Heap, v1: Int) -> Uniform
+function Data.List.Types.lambda$10(v0: Heap, v1: Int) -> Uniform
   b0():
     v2: Int = tag v0
     v3: Int = 1
@@ -4258,10 +4154,10 @@ function Data.List.Types.lambda$11(v0: Heap, v1: Int) -> Uniform
     unpack v0/2 keep [0] reuse v44
     v17: Int = convert v5
     drop v5
-    v18: Uniform = call Main.lambda$13(v17, v1) unwind [v11, token v44]
+    v18: Uniform = call Main.lambda$10(v17, v1) unwind [v11, token v44]
     v19: Int = convert v11
     drop v11
-    v20: Uniform = call Main.lambda$13(v19, v1) unwind [v18, token v44]
+    v20: Uniform = call Main.lambda$10(v19, v1) unwind [v18, token v44]
     v21: Heap = constant 1
     v22: Uniform = convert v21
     v23: Heap = construct 1 [v20, v22] reusing v44
@@ -4286,7 +4182,7 @@ function Data.List.Types.lambda$11(v0: Heap, v1: Int) -> Uniform
   b7():
     v36: Int = convert v30
     drop v30
-    v37: Uniform = call Main.lambda$13(v36, v1)
+    v37: Uniform = call Main.lambda$10(v36, v1)
     v38: Heap = constant 1
     v39: Uniform = convert v38
     v40: Heap = construct 1 [v37, v39]
@@ -4343,11 +4239,11 @@ function Data.List.Types.reverseUnrolledMap(v0: Heap, v1: Int, v2: Int) -> Unifo
     v25: Uniform = field v3.1
     v26: Heap = convert v25
     v27: Int = convert v12
-    v28: Uniform = call Main.lambda$13(v27, v2) unwind [v0]
+    v28: Uniform = call Main.lambda$10(v27, v2) unwind [v0]
     v29: Int = convert v18
-    v30: Uniform = call Main.lambda$13(v29, v2) unwind [v0, v28]
+    v30: Uniform = call Main.lambda$10(v29, v2) unwind [v0, v28]
     v31: Int = convert v24
-    v32: Uniform = call Main.lambda$13(v31, v2) unwind [v0, v28, v30]
+    v32: Uniform = call Main.lambda$10(v31, v2) unwind [v0, v28, v30]
     v33: Uniform = convert v0
     v34: Heap = construct 1 [v32, v33]
     v35: Uniform = convert v34
@@ -4365,7 +4261,7 @@ function Data.List.Types.reverseUnrolledMap(v0: Heap, v1: Int, v2: Int) -> Unifo
   b9():
     jump b1()
 
-function Main.lambda$13(v0: Int, v1: Int) -> Uniform
+function Main.lambda$10(v0: Int, v1: Int) -> Uniform
   b0():
     v2: Int = 7919
     v3: Int = integer.modulo v2, v1
@@ -4418,13 +4314,13 @@ function Data.List.Types.reverseUnrolledMap$2(v0: Heap, v1: Heap, v2: Int, v3: I
     v26: Heap = convert v25
     v27: Int = convert v12
     drop v12
-    v28: Uniform = call Main.lambda$13(v27, v3) unwind [v1, v18, v24, v26, token v40]
+    v28: Uniform = call Main.lambda$10(v27, v3) unwind [v1, v18, v24, v26, token v40]
     v29: Int = convert v18
     drop v18
-    v30: Uniform = call Main.lambda$13(v29, v3) unwind [v1, v24, v26, v28, token v40]
+    v30: Uniform = call Main.lambda$10(v29, v3) unwind [v1, v24, v26, v28, token v40]
     v31: Int = convert v24
     drop v24
-    v32: Uniform = call Main.lambda$13(v31, v3) unwind [v1, v26, v28, v30, token v40]
+    v32: Uniform = call Main.lambda$10(v31, v3) unwind [v1, v26, v28, v30, token v40]
     v33: Uniform = convert v1
     v34: Heap = construct 1 [v32, v33] reusing v40
     v35: Uniform = convert v34
@@ -4447,7 +4343,7 @@ function Data.List.Types.reverseUnrolledMap$2(v0: Heap, v1: Heap, v2: Int, v3: I
 
 function Data.Function.flip(v0: Uniform) -> Uniform
   b0():
-    v1: Heap = constant 49
+    v1: Heap = constant 47
     v2: Uniform = convert v1
     v3: Heap = construct 2 [v0, v2]
     v4: Uniform = convert v3
@@ -4499,7 +4395,7 @@ function Data.Map.Internal.lambda$closure$2(v0: Heap, v1: Uniform) -> Uniform cl
 
 function Data.Map.Internal.lambda$21() -> Uniform
   b0():
-    v0: Heap = constant 40
+    v0: Heap = constant 38
     v1: Uniform = convert v0
     return v1
 
@@ -4704,13 +4600,13 @@ function Data.Map.Internal.lambda$25(v0: &Heap, v1: Boolean) -> Uniform
     v3: Uniform = convert v1
     v4: Heap = closure Data.Maybe.maybe$closure/1 [v3]
     v5: Uniform = convert v4
-    v6: Heap = constant 44
+    v6: Heap = constant 42
     v7: Uniform = convert v6
-    v8: Heap = constant 45
+    v8: Heap = constant 43
     v9: Uniform = convert v8
-    v10: Heap = constant 46
+    v10: Heap = constant 44
     v11: Uniform = convert v10
-    v12: Heap = constant 48
+    v12: Heap = constant 46
     v13: Heap = foreign Data_Unfoldable__unfoldrArrayImpl(v5, v7, v9, v11, v12, v2) unwind [v2, v5]
     drop v2
     drop v5
@@ -4720,7 +4616,7 @@ function Data.Map.Internal.lambda$25(v0: &Heap, v1: Boolean) -> Uniform
 function Data.Function.flip$2(v0: &Heap) -> Uniform
   b0():
     v1: Uniform = convert v0
-    v2: Heap = constant 49
+    v2: Heap = constant 47
     v3: Uniform = convert v2
     dup v1
     v4: Heap = construct 2 [v1, v3]
@@ -4767,16 +4663,16 @@ function Data.Map.Internal.lambda$26(v0: Heap, v1: Uniform, v2: Uniform, v3: Uni
     v23: Boolean = string.less_than v21, v22
     branch v23 b5 b6
   b5():
-    v26: Heap = constant 41
+    v26: Heap = constant 39
     jump b9(v26)
   b6():
     v24: Boolean = string.equal v21, v22
     branch v24 b7 b8
   b7():
-    v27: Heap = constant 42
+    v27: Heap = constant 40
     jump b9(v27)
   b8():
-    v28: Heap = constant 43
+    v28: Heap = constant 41
     jump b9(v28)
   b9(v25: Heap):
     v29: Int = tag v25
@@ -4831,14 +4727,14 @@ function Data.Map.Internal.lambda$26(v0: Heap, v1: Uniform, v2: Uniform, v3: Uni
     v47: Uniform = convert v46
     return v47
 
-function Data.List.Types.lambda$12(v0: Heap) -> Uniform
+function Data.List.Types.lambda$11(v0: Heap) -> Uniform
   b0():
     v1: Int = tag v0
     v2: Int = 1
     v3: Boolean = integer.equal v1, v2
     branch v3 b2 b5
   b1():
-    v20: Uniform = call Data.List.Types.lambda$16(v0)
+    v20: Uniform = call Data.List.Types.lambda$15(v0)
     v21: Heap = convert v20
     tail call Data.List.Types.reverseUnrolledMap$3(v21)
   b2():
@@ -4865,7 +4761,7 @@ function Data.List.Types.lambda$12(v0: Heap) -> Uniform
     v19: Heap = construct 1 [v16, v18]
     dup v15
     drop v16
-    tail call Data.List.Types.lambda$15(v19, v15)
+    tail call Data.List.Types.lambda$14(v19, v15)
   b5():
     jump b1()
   b6():
@@ -4881,7 +4777,7 @@ function Data.Foldable.intercalate(v0: &Heap, v1: &Uniform, v2: &Heap) -> Unifor
     dup v5
     v6: Heap = record { init: v4, acc: v5 }
     v7: Heap = convert v1
-    v8: Uniform = call Data.List.Types.lambda$13(v7, v2, v0, v6, v2, v0) unwind [v6]
+    v8: Uniform = call Data.List.Types.lambda$12(v7, v2, v0, v6, v2, v0) unwind [v6]
     drop v6
     v9: Heap = convert v8
     v10: Uniform = v9.acc
@@ -4889,7 +4785,7 @@ function Data.Foldable.intercalate(v0: &Heap, v1: &Uniform, v2: &Heap) -> Unifor
     drop v9
     return v10
 
-function Data.List.Types.lambda$13(v0: &Heap, v1: &Heap, v2: &Heap, v3: &Heap, v4: &Heap, v5: &Heap) -> Uniform
+function Data.List.Types.lambda$12(v0: &Heap, v1: &Heap, v2: &Heap, v3: &Heap, v4: &Heap, v5: &Heap) -> Uniform
   b0():
     v6: Int = tag v0
     v7: Int = 0
@@ -4912,7 +4808,7 @@ function Data.List.Types.lambda$13(v0: &Heap, v1: &Heap, v2: &Heap, v3: &Heap, v
     v15: Heap = convert v14
     dup v13
     v16: Uniform = call Data.Foldable.lambda(v3, v13, v4, v5)
-    tail call Data.List.Types.lambda$14(v15, v1, v2, v16, v1, v2)
+    tail call Data.List.Types.lambda$13(v15, v1, v2, v16, v1, v2)
 
 function Data.Foldable.lambda(v0: &Heap, v1: Uniform, v2: &Heap, v3: &Heap) -> Uniform
   b0():
@@ -4942,7 +4838,7 @@ function Data.Foldable.lambda(v0: &Heap, v1: Uniform, v2: &Heap, v3: &Heap) -> U
     v11: Uniform = convert v10
     return v11
 
-function Data.List.Types.lambda$14(v0: &Heap, v1: &Heap, v2: &Heap, v3: Uniform, v4: &Heap, v5: &Heap) -> Uniform
+function Data.List.Types.lambda$13(v0: &Heap, v1: &Heap, v2: &Heap, v3: Uniform, v4: &Heap, v5: &Heap) -> Uniform
   b0():
     v6: Int = tag v0
     v7: Int = 0
@@ -4966,16 +4862,16 @@ function Data.List.Types.lambda$14(v0: &Heap, v1: &Heap, v2: &Heap, v3: Uniform,
     dup v12
     v16: Uniform = call Data.Foldable.lambda(v15, v12, v4, v5) unwind [v15]
     drop v15
-    tail call Data.List.Types.lambda$14(v14, v1, v2, v16, v1, v2)
+    tail call Data.List.Types.lambda$13(v14, v1, v2, v16, v1, v2)
 
-function Data.List.Types.lambda$15(v0: Heap, v1: Heap) -> Uniform
+function Data.List.Types.lambda$14(v0: Heap, v1: Heap) -> Uniform
   b0():
     v2: Int = tag v1
     v3: Int = 1
     v4: Boolean = integer.equal v2, v3
     branch v4 b2 b5
   b1():
-    v20: Uniform = call Data.List.Types.lambda$16(v1) unwind [v0]
+    v20: Uniform = call Data.List.Types.lambda$15(v1) unwind [v0]
     v21: Heap = convert v20
     tail call Data.List.Types.reverseUnrolledMap$4(v0, v21)
   b2():
@@ -5001,7 +4897,7 @@ function Data.List.Types.lambda$15(v0: Heap, v1: Heap) -> Uniform
     v19: Heap = construct 1 [v17, v18]
     dup v16
     drop v17
-    tail call Data.List.Types.lambda$15(v19, v16)
+    tail call Data.List.Types.lambda$14(v19, v16)
   b5():
     jump b1()
   b6():
@@ -5009,7 +4905,7 @@ function Data.List.Types.lambda$15(v0: Heap, v1: Heap) -> Uniform
   b7():
     jump b1()
 
-function Data.List.Types.lambda$16(v0: Heap) -> Uniform
+function Data.List.Types.lambda$15(v0: Heap) -> Uniform
   b0():
     v1: Int = tag v0
     v2: Int = 1
@@ -5372,7 +5268,7 @@ function Data.List.go$4(v0: Int, v1: Int, v2: Int, v3: Heap) -> Uniform
     v12: Heap = construct 1 [v10, v11]
     tail call Data.List.go$4(v9, v1, v2, v12)
 
-function Data.List.Types.lambda$17(v0: Heap) -> Uniform
+function Data.List.Types.lambda$16(v0: Heap) -> Uniform
   b0():
     v1: Int = tag v0
     v2: Int = 0
@@ -5399,9 +5295,9 @@ function Data.List.Types.lambda$17(v0: Heap) -> Uniform
     v12: Heap = constant 1
     v13: Uniform = convert v12
     v14: Heap = construct 1 [v9, v13] reusing v15
-    tail call Data.List.Types.lambda$20(v14, v11)
+    tail call Data.List.Types.lambda$19(v14, v11)
 
-function Data.List.Types.lambda$18(v0: Heap) -> Uniform
+function Data.List.Types.lambda$17(v0: Heap) -> Uniform
   b0():
     v1: Int = tag v0
     v2: Int = 0
@@ -5426,7 +5322,7 @@ function Data.List.Types.lambda$18(v0: Heap) -> Uniform
     unpack v0/2 keep [0, 1]
     v11: Heap = convert v10
     v12: Uniform = call Data.Function.flip$3(v9) unwind [v11]
-    tail call Data.List.Types.lambda$19(v11, v12)
+    tail call Data.List.Types.lambda$18(v11, v12)
 
 function Data.Function.flip$3(v0: Uniform) -> Uniform
   b0():
@@ -5436,7 +5332,7 @@ function Data.Function.flip$3(v0: Uniform) -> Uniform
     v4: Uniform = convert v3
     return v4
 
-function Data.List.Types.lambda$19(v0: Heap, v1: Uniform) -> Uniform
+function Data.List.Types.lambda$18(v0: Heap, v1: Uniform) -> Uniform
   b0():
     v2: Int = tag v0
     v3: Int = 0
@@ -5460,7 +5356,7 @@ function Data.List.Types.lambda$19(v0: Heap, v1: Uniform) -> Uniform
     unpack v0/2 keep [0, 1]
     v10: Heap = convert v9
     v11: Uniform = call Data.Function.flip$4(v1, v8) unwind [v10]
-    tail call Data.List.Types.lambda$19(v10, v11)
+    tail call Data.List.Types.lambda$18(v10, v11)
 
 function Data.Function.flip$4(v0: Uniform, v1: Uniform) -> Uniform
   b0():
@@ -5468,7 +5364,7 @@ function Data.Function.flip$4(v0: Uniform, v1: Uniform) -> Uniform
     v3: Uniform = convert v2
     return v3
 
-function Data.List.Types.lambda$20(v0: Heap, v1: Heap) -> Uniform
+function Data.List.Types.lambda$19(v0: Heap, v1: Heap) -> Uniform
   b0():
     v2: Int = tag v1
     v3: Int = 0
@@ -5494,16 +5390,16 @@ function Data.List.Types.lambda$20(v0: Heap, v1: Heap) -> Uniform
     v11: Heap = convert v10
     v12: Uniform = convert v0
     v13: Heap = construct 1 [v9, v12] reusing v14
-    tail call Data.List.Types.lambda$20(v13, v11)
+    tail call Data.List.Types.lambda$19(v13, v11)
 
-function Data.List.Types.lambda$21(v0: Heap, v1: Heap) -> Uniform
+function Data.List.Types.lambda$20(v0: Heap, v1: Heap) -> Uniform
   b0():
     v2: Int = tag v1
     v3: Int = 1
     v4: Boolean = integer.equal v2, v3
     branch v4 b2 b5
   b1():
-    v20: Uniform = call Data.List.Types.lambda$22(v1) unwind [v0]
+    v20: Uniform = call Data.List.Types.lambda$21(v1) unwind [v0]
     v21: Heap = convert v20
     tail call Data.List.Types.reverseUnrolledMap$6(v0, v21)
   b2():
@@ -5529,7 +5425,7 @@ function Data.List.Types.lambda$21(v0: Heap, v1: Heap) -> Uniform
     v19: Heap = construct 1 [v17, v18]
     dup v16
     drop v17
-    tail call Data.List.Types.lambda$21(v19, v16)
+    tail call Data.List.Types.lambda$20(v19, v16)
   b5():
     jump b1()
   b6():
@@ -5537,7 +5433,7 @@ function Data.List.Types.lambda$21(v0: Heap, v1: Heap) -> Uniform
   b7():
     jump b1()
 
-function Data.List.Types.lambda$22(v0: Heap) -> Uniform
+function Data.List.Types.lambda$21(v0: Heap) -> Uniform
   b0():
     v1: Int = tag v0
     v2: Int = 1
@@ -5569,11 +5465,11 @@ function Data.List.Types.lambda$22(v0: Heap) -> Uniform
     unpack v0/2 keep [0] reuse v46
     v16: Int = convert v4
     drop v4
-    v43: Int = call Main.lambda$14(v16) unwind [v10, token v46]
+    v43: Int = call Main.lambda$11(v16) unwind [v10, token v46]
     v17: Uniform = convert v43
     v18: Int = convert v10
     drop v10
-    v44: Int = call Main.lambda$14(v18) unwind [token v46]
+    v44: Int = call Main.lambda$11(v18) unwind [token v46]
     v19: Uniform = convert v44
     v20: Heap = constant 1
     v21: Uniform = convert v20
@@ -5599,7 +5495,7 @@ function Data.List.Types.lambda$22(v0: Heap) -> Uniform
   b7():
     v35: Int = convert v29
     drop v29
-    v45: Int = call Main.lambda$14(v35)
+    v45: Int = call Main.lambda$11(v35)
     v36: Uniform = convert v45
     v37: Heap = constant 1
     v38: Uniform = convert v37
@@ -5657,13 +5553,13 @@ function Data.List.Types.reverseUnrolledMap$5(v0: Heap) -> Uniform
     v23: Uniform = field v1.1
     v24: Heap = convert v23
     v25: Int = convert v10
-    v38: Int = call Main.lambda$14(v25) unwind [v0]
+    v38: Int = call Main.lambda$11(v25) unwind [v0]
     v26: Uniform = convert v38
     v27: Int = convert v16
-    v39: Int = call Main.lambda$14(v27) unwind [v0]
+    v39: Int = call Main.lambda$11(v27) unwind [v0]
     v28: Uniform = convert v39
     v29: Int = convert v22
-    v40: Int = call Main.lambda$14(v29) unwind [v0]
+    v40: Int = call Main.lambda$11(v29) unwind [v0]
     v30: Uniform = convert v40
     v31: Uniform = convert v0
     v32: Heap = construct 1 [v30, v31]
@@ -5682,7 +5578,7 @@ function Data.List.Types.reverseUnrolledMap$5(v0: Heap) -> Uniform
   b9():
     jump b1()
 
-function Main.lambda$14(v0: Int) -> Int
+function Main.lambda$11(v0: Int) -> Int
   b0():
     v1: Int = 2
     v2: Int = integer.multiply v0, v1
@@ -5730,15 +5626,15 @@ function Data.List.Types.reverseUnrolledMap$6(v0: Heap, v1: Heap) -> Uniform
     v24: Heap = convert v23
     v25: Int = convert v10
     drop v10
-    v38: Int = call Main.lambda$14(v25) unwind [v1, v16, v22, v24, token v41]
+    v38: Int = call Main.lambda$11(v25) unwind [v1, v16, v22, v24, token v41]
     v26: Uniform = convert v38
     v27: Int = convert v16
     drop v16
-    v39: Int = call Main.lambda$14(v27) unwind [v1, v22, v24, token v41]
+    v39: Int = call Main.lambda$11(v27) unwind [v1, v22, v24, token v41]
     v28: Uniform = convert v39
     v29: Int = convert v22
     drop v22
-    v40: Int = call Main.lambda$14(v29) unwind [v1, v24, token v41]
+    v40: Int = call Main.lambda$11(v29) unwind [v1, v24, token v41]
     v30: Uniform = convert v40
     v31: Uniform = convert v1
     v32: Heap = construct 1 [v30, v31] reusing v41
@@ -5790,7 +5686,7 @@ function Data.List.lambda$4() -> Uniform
     dup v12
     tail call Data.List.lambda$6(v15, v12)
 
-function Main.lambda$15(v0: Int) -> Boolean
+function Main.lambda$12(v0: Int) -> Boolean
   b0():
     v1: Int = 3
     v2: Boolean = integer.greater_than v0, v1
@@ -5820,7 +5716,7 @@ function Data.List.lambda$5(v0: Heap, v1: Heap) -> Uniform
     unpack v1/2 keep [0, 1]
     v10: Heap = convert v9
     v11: Int = convert v8
-    v16: Boolean = call Main.lambda$15(v11) unwind [v0, v8, v10]
+    v16: Boolean = call Main.lambda$12(v11) unwind [v0, v8, v10]
     v12: Uniform = convert v16
     v13: Boolean = convert v12
     branch v13 b5 b6
@@ -5891,16 +5787,16 @@ function Data.List.lambda$8(v0: &Heap) -> Uniform
     v15: Boolean = integer.less_than v13, v14
     branch v15 b4 b5
   b4():
-    v18: Heap = constant 41
+    v18: Heap = constant 39
     jump b8(v18)
   b5():
     v16: Boolean = integer.equal v13, v14
     branch v16 b6 b7
   b6():
-    v19: Heap = constant 42
+    v19: Heap = constant 40
     jump b8(v19)
   b7():
-    v20: Heap = constant 43
+    v20: Heap = constant 41
     jump b8(v20)
   b8(v17: Heap):
     v25: Boolean = call Data.Ordering.lambda(v17) unwind [v17]
@@ -6016,16 +5912,16 @@ function Data.List.lambda$11(v0: Heap, v1: Heap) -> Uniform
     v16: Boolean = integer.less_than v14, v15
     branch v16 b4 b5
   b4():
-    v19: Heap = constant 41
+    v19: Heap = constant 39
     jump b8(v19)
   b5():
     v17: Boolean = integer.equal v14, v15
     branch v17 b6 b7
   b6():
-    v20: Heap = constant 42
+    v20: Heap = constant 40
     jump b8(v20)
   b7():
-    v21: Heap = constant 43
+    v21: Heap = constant 41
     jump b8(v21)
   b8(v18: Heap):
     v38: Boolean = call Data.Ordering.lambda(v18) unwind [v0, v1, v18]
@@ -6082,7 +5978,7 @@ function Data.Ordering.lambda(v0: &Heap) -> Boolean
     v12: Boolean = integer.equal v10, v11
     branch v12 b5 b11
   b2():
-    v4: Heap = constant 43
+    v4: Heap = constant 41
     v5: Int = tag v4
     v6: Int = 0
     v7: Boolean = integer.equal v5, v6
@@ -6096,7 +5992,7 @@ function Data.Ordering.lambda(v0: &Heap) -> Boolean
     v21: Boolean = integer.equal v19, v20
     branch v21 b8 b13
   b5():
-    v13: Heap = constant 43
+    v13: Heap = constant 41
     v14: Int = tag v13
     v15: Int = 1
     v16: Boolean = integer.equal v14, v15
@@ -6108,7 +6004,7 @@ function Data.Ordering.lambda(v0: &Heap) -> Boolean
     v28: Boolean = false
     return v28
   b8():
-    v22: Heap = constant 43
+    v22: Heap = constant 41
     v23: Int = tag v22
     v24: Int = 2
     v25: Boolean = integer.equal v23, v24
@@ -6163,16 +6059,16 @@ function Data.List.lambda$12(v0: Uniform, v1: Heap, v2: Heap) -> Uniform
   b3():
     jump b1()
   b4():
-    v14: Heap = constant 41
+    v14: Heap = constant 39
     jump b8(v14)
   b5():
     v12: Boolean = integer.equal v9, v10
     branch v12 b6 b7
   b6():
-    v15: Heap = constant 42
+    v15: Heap = constant 40
     jump b8(v15)
   b7():
-    v16: Heap = constant 43
+    v16: Heap = constant 41
     jump b8(v16)
   b8(v13: Heap):
     v27: Boolean = call Data.Ordering.lambda(v13) unwind [v0, v1, v2, v13]
@@ -6216,16 +6112,16 @@ function Data.List.lambda$13(v0: Uniform, v1: Uniform, v2: Heap) -> Uniform
   b3():
     jump b1()
   b4():
-    v14: Heap = constant 41
+    v14: Heap = constant 39
     jump b8(v14)
   b5():
     v12: Boolean = integer.equal v9, v10
     branch v12 b6 b7
   b6():
-    v15: Heap = constant 42
+    v15: Heap = constant 40
     jump b8(v15)
   b7():
-    v16: Heap = constant 43
+    v16: Heap = constant 41
     jump b8(v16)
   b8(v13: Heap):
     v25: Boolean = call Data.Eq.notEq(v13) unwind [v0, v1, v2, v13]
@@ -6286,16 +6182,16 @@ function Data.List.lambda$14(v0: Uniform, v1: Uniform, v2: Uniform, v3: Heap) ->
   b3():
     jump b1()
   b4():
-    v15: Heap = constant 41
+    v15: Heap = constant 39
     jump b8(v15)
   b5():
     v13: Boolean = integer.equal v10, v11
     branch v13 b6 b7
   b6():
-    v16: Heap = constant 42
+    v16: Heap = constant 40
     jump b8(v16)
   b7():
-    v17: Heap = constant 43
+    v17: Heap = constant 41
     jump b8(v17)
   b8(v14: Heap):
     v26: Boolean = call Data.Eq.notEq(v14) unwind [v0, v1, v2, v3, v14]
@@ -6344,16 +6240,16 @@ function Data.List.lambda$16(v0: Uniform, v1: Uniform, v2: Uniform, v3: Uniform,
   b3():
     jump b1()
   b4():
-    v16: Heap = constant 41
+    v16: Heap = constant 39
     jump b8(v16)
   b5():
     v14: Boolean = integer.equal v11, v12
     branch v14 b6 b7
   b6():
-    v17: Heap = constant 42
+    v17: Heap = constant 40
     jump b8(v17)
   b7():
-    v18: Heap = constant 43
+    v18: Heap = constant 41
     jump b8(v18)
   b8(v15: Heap):
     v27: Boolean = call Data.Eq.notEq(v15) unwind [v0, v1, v2, v3, v4, v15]
@@ -6402,16 +6298,16 @@ function Data.List.lambda$18(v0: Uniform, v1: Uniform, v2: Uniform, v3: Uniform,
   b3():
     jump b1()
   b4():
-    v17: Heap = constant 41
+    v17: Heap = constant 39
     jump b8(v17)
   b5():
     v15: Boolean = integer.equal v12, v13
     branch v15 b6 b7
   b6():
-    v18: Heap = constant 42
+    v18: Heap = constant 40
     jump b8(v18)
   b7():
-    v19: Heap = constant 43
+    v19: Heap = constant 41
     jump b8(v19)
   b8(v16: Heap):
     v29: Boolean = call Data.Eq.notEq(v16) unwind [v0, v1, v2, v3, v4, v5, v16]
@@ -6472,16 +6368,16 @@ function Data.List.lambda$20(v0: Uniform, v1: Uniform, v2: Uniform, v3: Uniform,
   b3():
     jump b1()
   b4():
-    v18: Heap = constant 41
+    v18: Heap = constant 39
     jump b8(v18)
   b5():
     v16: Boolean = integer.equal v13, v14
     branch v16 b6 b7
   b6():
-    v19: Heap = constant 42
+    v19: Heap = constant 40
     jump b8(v19)
   b7():
-    v20: Heap = constant 43
+    v20: Heap = constant 41
     jump b8(v20)
   b8(v17: Heap):
     v31: Boolean = call Data.Eq.notEq(v17) unwind [v0, v1, v2, v3, v4, v5, v6, v17]
@@ -6546,14 +6442,14 @@ function Data.List.lambda$25(v0: Heap, v1: Uniform, v2: Heap) -> Uniform
     v5: Uniform = convert v4
     tail apply v2(v5)
 
-function Data.List.Types.lambda$23(v0: Heap) -> Uniform
+function Data.List.Types.lambda$22(v0: Heap) -> Uniform
   b0():
     v1: Int = tag v0
     v2: Int = 1
     v3: Boolean = integer.equal v1, v2
     branch v3 b2 b5
   b1():
-    v20: Uniform = call Data.List.Types.lambda$25(v0)
+    v20: Uniform = call Data.List.Types.lambda$24(v0)
     v21: Heap = convert v20
     tail call Data.List.Types.reverseUnrolledMap$7(v21)
   b2():
@@ -6580,7 +6476,7 @@ function Data.List.Types.lambda$23(v0: Heap) -> Uniform
     v19: Heap = construct 1 [v16, v18]
     dup v15
     drop v16
-    tail call Data.List.Types.lambda$24(v19, v15)
+    tail call Data.List.Types.lambda$23(v19, v15)
   b5():
     jump b1()
   b6():
@@ -6588,14 +6484,14 @@ function Data.List.Types.lambda$23(v0: Heap) -> Uniform
   b7():
     jump b1()
 
-function Data.List.Types.lambda$24(v0: Heap, v1: Heap) -> Uniform
+function Data.List.Types.lambda$23(v0: Heap, v1: Heap) -> Uniform
   b0():
     v2: Int = tag v1
     v3: Int = 1
     v4: Boolean = integer.equal v2, v3
     branch v4 b2 b5
   b1():
-    v20: Uniform = call Data.List.Types.lambda$25(v1) unwind [v0]
+    v20: Uniform = call Data.List.Types.lambda$24(v1) unwind [v0]
     v21: Heap = convert v20
     tail call Data.List.Types.reverseUnrolledMap$8(v0, v21)
   b2():
@@ -6621,7 +6517,7 @@ function Data.List.Types.lambda$24(v0: Heap, v1: Heap) -> Uniform
     v19: Heap = construct 1 [v17, v18]
     dup v16
     drop v17
-    tail call Data.List.Types.lambda$24(v19, v16)
+    tail call Data.List.Types.lambda$23(v19, v16)
   b5():
     jump b1()
   b6():
@@ -6629,7 +6525,7 @@ function Data.List.Types.lambda$24(v0: Heap, v1: Heap) -> Uniform
   b7():
     jump b1()
 
-function Data.List.Types.lambda$25(v0: Heap) -> Uniform
+function Data.List.Types.lambda$24(v0: Heap) -> Uniform
   b0():
     v1: Int = tag v0
     v2: Int = 1
@@ -6873,4 +6769,4 @@ offset 100
 10
 
 -- statistics
-allocations=1274237 reuses=3388 peak_bytes=2400000 immortal_bytes=264 live_bytes=0 live_objects=0
+allocations=1274233 reuses=3388 peak_bytes=2400000 immortal_bytes=264 live_bytes=0 live_objects=0

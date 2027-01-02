@@ -1,4 +1,3 @@
-import * as Control_Monad_ST_Internal from "../Control.Monad.ST.Internal/index.js";
 import * as Data_Unit from "../Data.Unit/index.js";
 import * as $foreign from "./foreign.js";
 export function countdown(start) {
@@ -41,21 +40,19 @@ export function countUntil(limit) {
   };
 }
 export function doubleUntil(limit) {
-  return Control_Monad_ST_Internal.run(() => {
-    let value = 1 | 0;
-    const $function = (section233) => section233 < limit;
-    while (true) {
-      let $condition;
-      $condition = $function(value);
-      if (!$condition) {
-        break;
-      }
-      const section252 = value;
-      const $value = section252 * (2 | 0) | 0;
-      value = $value;
+  let value = 1 | 0;
+  const $function = (section233) => section233 < limit;
+  while (true) {
+    let $condition;
+    $condition = $function(value);
+    if (!$condition) {
+      break;
     }
-    return value;
-  });
+    const section252 = value;
+    const $value = /* @__PURE__ */ Math.imul(section252, 2 | 0);
+    value = $value;
+  }
+  return value;
 }
 export const hasNext = $foreign["hasNext"];
 export const next = $foreign["next"];

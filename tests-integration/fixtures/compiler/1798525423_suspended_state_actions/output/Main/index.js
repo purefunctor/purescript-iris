@@ -7,7 +7,6 @@ export function advance(f) {
   return ($unit, s, more, done) => more(($unit$1) => done(f(s), s, Data_Unit.unit));
 }
 export function resumeWith(r) {
-  const callback = r.callback;
-  return callback(5 | 0, 5 | 0);
+  return r.callback(5 | 0, 5 | 0);
 }
 const suspendStateDictSuspend = /* @__PURE__ */ Library.suspend(Library.suspendState);

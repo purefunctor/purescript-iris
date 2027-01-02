@@ -1,0 +1,6 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+@export foreign select
+
+@export partial = runFn4 select false (\$int%0:Unboxed(Int)@(_) -> true)

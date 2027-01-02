@@ -1,0 +1,87 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+@export advance = \next%5:Heap limit%3:Unboxed(Int) ->
+  let
+    rec loop%72:Heap = \i%73:Unboxed(Int) n%74:Unboxed(Int) ->
+      if integer.greater_than_or_equal i%73:Unboxed(Int) limit%3:Unboxed(Int)
+        then n%74:Unboxed(Int)
+        else let
+          $b%75:Uniform = integer.add i%73:Unboxed(Int) 1
+        in loop%72:Heap
+          (case next%5:Heap i%73:Unboxed(Int) of
+            Nothing ->
+              $b%75:Uniform
+            Just a%77:Uniform ->
+              integer.add a%77:Uniform i%73:Unboxed(Int))
+          (integer.add n%74:Unboxed(Int) 1)
+  in loop%72:Heap 0 0
+
+@export doubleStep = \input%10:Heap limit%9:Unboxed(Int) ->
+  let
+    rec loop%67:Heap = \i%68:Unboxed(Int) n%69:Unboxed(Int) ->
+      if integer.greater_than_or_equal i%68:Unboxed(Int) limit%9:Unboxed(Int)
+        then n%69:Unboxed(Int)
+        else let
+          f%70:Heap = input%10:Heap.step
+        in loop%67:Heap (f%70:Heap (f%70:Heap i%68:Unboxed(Int))) (integer.add n%69:Unboxed(Int) 1)
+  in loop%67:Heap 0 0
+
+@export shared = \test%11:Heap limit%15:Unboxed(Int) ->
+  let
+    rec loop%63:Heap = \i%64:Unboxed(Int) n%65:Unboxed(Int) ->
+      if test%11:Heap i%64:Unboxed(Int)
+        then if integer.greater_than_or_equal i%64:Unboxed(Int) limit%15:Unboxed(Int)
+          then n%65:Unboxed(Int)
+          else loop%63:Heap (integer.add i%64:Unboxed(Int) 1) (integer.add n%65:Unboxed(Int) 1)
+        else n%65:Unboxed(Int)
+  in loop%63:Heap 0 0
+
+@export fresh = \test%21:Heap limit%19:Unboxed(Int) ->
+  let
+    rec loop%59:Heap = \i%60:Unboxed(Int) n%61:Unboxed(Int) ->
+      if boolean.and (integer.less_than i%60:Unboxed(Int) limit%19:Unboxed(Int)) (test%21:Heap
+        i%60:Unboxed(Int))
+        then loop%59:Heap (integer.add i%60:Unboxed(Int) 1) (integer.add n%61:Unboxed(Int) 1)
+        else n%61:Unboxed(Int)
+  in loop%59:Heap 0 0
+
+@export guarded = \test%25:Heap limit%27:Unboxed(Int) ->
+  let
+    rec loop%55:Heap = \i%56:Unboxed(Int) n%57:Unboxed(Int) ->
+      if integer.less_than i%56:Unboxed(Int) limit%27:Unboxed(Int)
+        then if test%25:Heap i%56:Unboxed(Int)
+          then loop%55:Heap (integer.add i%56:Unboxed(Int) 1) (integer.add n%57:Unboxed(Int) 1)
+          else n%57:Unboxed(Int)
+        else n%57:Unboxed(Int)
+  in loop%55:Heap 0 0
+
+@export fast = \ops%28:Heap limit%32:Unboxed(Int) ->
+  let
+    rec loop%51:Heap = \i%52:Unboxed(Int) n%53:Unboxed(Int) ->
+      let
+        i%54:Unboxed(Int) = ops%28:Heap.fast i%52:Unboxed(Int)
+      in if integer.greater_than_or_equal i%54:Unboxed(Int) limit%32:Unboxed(Int)
+        then n%53:Unboxed(Int)
+        else loop%51:Heap i%54:Unboxed(Int) (integer.add n%53:Unboxed(Int) 1)
+  in loop%51:Heap 0 0
+
+@export slow = \ops%33:Heap limit%37:Unboxed(Int) ->
+  let
+    rec loop%47:Heap = \i%48:Unboxed(Int) n%49:Unboxed(Int) ->
+      let
+        i%50:Unboxed(Int) = ops%33:Heap.slow i%48:Unboxed(Int)
+      in if integer.greater_than_or_equal i%50:Unboxed(Int) limit%37:Unboxed(Int)
+        then n%49:Unboxed(Int)
+        else loop%47:Heap i%50:Unboxed(Int) (integer.add n%49:Unboxed(Int) 1)
+  in loop%47:Heap 0 0
+
+@export matched = \ops%38:Heap limit%42:Unboxed(Int) ->
+  let
+    rec loop%43:Heap = \i%44:Unboxed(Int) n%45:Unboxed(Int) ->
+      let
+        i%46:Unboxed(Int) = ops%38:Heap.fast i%44:Unboxed(Int)
+      in if integer.greater_than_or_equal i%46:Unboxed(Int) limit%42:Unboxed(Int)
+        then n%45:Unboxed(Int)
+        else loop%43:Heap i%46:Unboxed(Int) (integer.add n%45:Unboxed(Int) 1)
+  in loop%43:Heap 0 0

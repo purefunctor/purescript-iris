@@ -12,12 +12,12 @@ source: tests-integration/src/fixtures.rs
   |     ^ 10:3 counter <- Ref.new value
   |                   ^ 10:22 value
 4 |     const section45 = counter;
-  |     ^ 11:3 _ <- Ref.modify (_ * 2) counter
+  |     ^ 11:8 Ref.modify (_ * 2) counter
   |                       ^ 11:27 counter
-5 |     const $value = section45 * (2 | 0) | 0;
+5 |     const $value = /* @__PURE__ */ Math.imul(section45, 2 | 0);
   |     ^ 11:20 _ * 2) counter
-  |                                 ^ 11:24 2) counter
-  |                                          ^ 11:20 _ * 2) counter
+  |                                                         ^ 11:24 2) counter
+  |                                                              ^ 11:20 _ * 2) counter
 6 |     counter = $value;
   |     ^ 11:8 Ref.modify (_ * 2) counter
   |               ^ 11:20 _ * 2) counter

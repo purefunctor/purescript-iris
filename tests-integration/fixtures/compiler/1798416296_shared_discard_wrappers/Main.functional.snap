@@ -2,20 +2,19 @@
 source: tests-integration/src/fixtures.rs
 ---
 @export append = \xs%1:Heap ->
-  run
-    (effect.bind new
-      \arr%0:Uniform -> effect.bind (effect.forEach
-        xs%1:Heap
-        (\x%2:Unboxed(Int) ->
-          effect.bind (effect.uncurried.call pushImpl(x%2:Unboxed(Int), arr%0:Uniform))
-            \ignored%63:Uniform -> effect.pure unit))
-        \$unit%3:Uniform -> effect.bind (effect.bind (effect.uncurried.call pushImpl(3,
+  uncurried.call effect.bind new
+    \arr%0:Uniform -> effect.bind (effect.forEach
+      xs%1:Heap
+      (\x%2:Unboxed(Int) ->
+        effect.bind (effect.uncurried.call pushImpl(x%2:Unboxed(Int), arr%0:Uniform))
+          \ignored%63:Uniform -> effect.pure unit))
+      \$unit%3:Uniform -> effect.bind (effect.bind (effect.uncurried.call pushImpl(3,
+        arr%0:Uniform))
+        \ignored%58:Uniform -> effect.pure unit)
+        \$unit%4:Uniform -> effect.bind (effect.bind (effect.uncurried.call pushImpl(7,
           arr%0:Uniform))
-          \ignored%58:Uniform -> effect.pure unit)
-          \$unit%4:Uniform -> effect.bind (effect.bind (effect.uncurried.call pushImpl(7,
-            arr%0:Uniform))
-            \ignored%53:Uniform -> effect.pure unit)
-            \$unit%5:Uniform -> effect.uncurried.call unsafeFreezeImpl(arr%0:Uniform))
+          \ignored%53:Uniform -> effect.pure unit)
+          \$unit%5:Uniform -> effect.uncurried.call unsafeFreezeImpl(arr%0:Uniform)()
 
 @export callbacks = \f%6:Heap ->
   [$specialized_Library_ignore_1 f%6:Heap,
@@ -23,28 +22,25 @@ source: tests-integration/src/fixtures.rs
     $specialized_Library_ignore_1 (\x%8:Unboxed(Int) -> f%6:Heap (integer.add x%8:Unboxed(Int) 2))]
 
 @export indexed = \xs%10:Heap ->
-  run
-    (effect.bind new
-      \arr%9:Uniform -> effect.bind (effect.forEach
-        xs%10:Heap
-        (\x%11:Unboxed(Int) ->
-          effect.bind (effect.uncurried.call pushImpl(x%11:Unboxed(Int), arr%9:Uniform))
-            \len%46:Unboxed(Int) -> effect.bind (effect.uncurried.call pushImpl(
-              (integer.multiply len%46:Unboxed(Int) 10),
-              arr%9:Uniform))
-              \ignored%48:Uniform -> effect.pure unit))
-        \$unit%15:Uniform -> effect.bind (effect.bind (effect.bind (effect.uncurried.call pushImpl(
-          7,
-          arr%9:Uniform))
-          \len%16:Unboxed(Int) -> effect.uncurried.call pushImpl(len%16:Unboxed(Int),
+  uncurried.call effect.bind new
+    \arr%9:Uniform -> effect.bind (effect.forEach
+      xs%10:Heap
+      (\x%11:Unboxed(Int) ->
+        effect.bind (effect.uncurried.call pushImpl(x%11:Unboxed(Int), arr%9:Uniform))
+          \len%46:Unboxed(Int) -> effect.bind (effect.uncurried.call pushImpl(
+            (integer.multiply len%46:Unboxed(Int) 10),
             arr%9:Uniform))
-          \ignored%44:Uniform -> effect.pure unit)
-          \$unit%17:Uniform -> effect.bind (let
-            action%36:Heap = twice bindST (effect.uncurried.call pushImpl(8, arr%9:Uniform))
-              (\len%18:Unboxed(Int) ->
-                effect.uncurried.call pushImpl((integer.add len%18:Unboxed(Int) 10), arr%9:Uniform))
-          in effect.bind action%36:Heap \ignored%37:Uniform -> effect.pure unit)
-            \$unit%35:Uniform -> effect.uncurried.call unsafeFreezeImpl(arr%9:Uniform))
+            \ignored%48:Uniform -> effect.pure unit))
+      \$unit%15:Uniform -> effect.bind (effect.bind (effect.bind (effect.uncurried.call pushImpl(7,
+        arr%9:Uniform))
+        \len%16:Unboxed(Int) -> effect.uncurried.call pushImpl(len%16:Unboxed(Int), arr%9:Uniform))
+        \ignored%44:Uniform -> effect.pure unit)
+        \$unit%17:Uniform -> effect.bind (let
+          action%36:Heap = twice bindST (effect.uncurried.call pushImpl(8, arr%9:Uniform))
+            (\len%18:Unboxed(Int) ->
+              effect.uncurried.call pushImpl((integer.add len%18:Unboxed(Int) 10), arr%9:Uniform))
+        in effect.bind action%36:Heap \ignored%37:Uniform -> effect.pure unit)
+          \$unit%35:Uniform -> effect.uncurried.call unsafeFreezeImpl(arr%9:Uniform)()
 
 @export destructure = \action%20:Heap ->
   effect.bind action%20:Heap

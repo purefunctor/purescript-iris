@@ -23,16 +23,12 @@ mapped = foldlArray
 
 applied = foldlArray
   (\action%23:Heap $int%24:Unboxed(Int)@(_) ->
-    let
-      effArgument%25:Uniform = add semiringInt
-    in \environment%29:Heap ->
+    \environment%68:Heap ->
       Run (uncurried \ ->
         uncurried.call effect.pure (Bind (action%23:Heap
-          environment%29:Heap) (\mappedValue%27:Uniform ->
+          environment%68:Heap) (\mappedValue%69:Uniform ->
           Run (uncurried \ ->
-            let
-              appliedFunction%30:Heap = effArgument%25:Uniform mappedValue%27:Uniform
-            in uncurried.call effect.pure (Pure (appliedFunction%30:Heap 1))())))()))
+            uncurried.call effect.pure (Pure (integer.add mappedValue%69:Uniform 1))())))()))
   (\environment%32:Heap -> Pure 0)
   (uncurried.call rangeImpl(1, 100000))
 

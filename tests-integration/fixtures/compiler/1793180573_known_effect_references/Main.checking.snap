@@ -8,5 +8,9 @@ resetCounter :: Effect.Ref.Ref Prim.Int -> Effect.Effect Data.Unit.Unit
 incrementCounter :: Effect.Ref.Ref Prim.Int -> Effect.Effect Prim.Int
 addToField :: Prim.Int -> { counter :: Effect.Ref.Ref Prim.Int } -> Effect.Effect Prim.Int
 countTwice :: Prim.Int -> Effect.Effect Prim.Int
+remaining :: Effect.Ref.Ref Prim.Int -> Prim.Int -> Effect.Effect Prim.Int
+useCallback :: Effect.Ref.Ref Prim.Int -> { step :: Prim.Int -> Prim.Int } -> Effect.Effect Prim.Int
+step :: Prim.Int -> Prim.Int
+advance :: Effect.Ref.Ref Prim.Int -> Prim.Array Prim.Int -> Effect.Effect Data.Unit.Unit
 
 Types

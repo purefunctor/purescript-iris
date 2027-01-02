@@ -15,3 +15,9 @@ literalDeleteY = \value -> unsafeDelete "y" { x: value, y: 2 }
 
 deleteY :: Main.Point -> { x :: Prim.Int }
 deleteY = \point -> unsafeDelete "y" point
+
+testX :: Main.Point -> Prim.Boolean
+testX = \point -> unsafeHas "x" { x: point.x, y: point.y }
+
+removeX :: Main.Point -> { y :: Prim.Int }
+removeX = \point -> unsafeDelete "x" { x: point.x, y: point.y }

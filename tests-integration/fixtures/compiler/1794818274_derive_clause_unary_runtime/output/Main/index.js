@@ -4,14 +4,13 @@ import * as Control_Apply from "../Control.Apply/index.js";
 import * as Data_Eq from "../Data.Eq/index.js";
 import * as Data_Foldable from "../Data.Foldable/index.js";
 import * as Data_Functor from "../Data.Functor/index.js";
-import * as Data_Maybe from "../Data.Maybe/index.js";
+import "../Data.Maybe/index.js";
 import * as Data_Monoid from "../Data.Monoid/index.js";
 import * as Data_Ord from "../Data.Ord/index.js";
 import * as Data_Ordering from "../Data.Ordering/index.js";
 import * as Data_Semigroup from "../Data.Semigroup/index.js";
 import "../Data.Show/index.js";
 import * as Data_Traversable from "../Data.Traversable/index.js";
-import { showIntImpl as Data_Show_showIntImpl } from "../Data.Show/foreign.js";
 export const Nil = "Nil";
 export const Cons = ($value0) => ($value1) => ({
   tag: "Cons",
@@ -153,50 +152,9 @@ export const ord1List = {
   compare1: (ordADict) => Data_Ord.compare(ordList(ordADict))
 };
 export const mapped = true;
-export const folded = Data_Foldable.foldMap(foldableList)(Data_Monoid.monoidString)(Data_Show_showIntImpl)({
-  tag: "Cons",
-  _1: 3 | 0,
-  _2: {
-    tag: "Cons",
-    _1: 8 | 0,
-    _2: "Nil"
-  }
-});
-export const traversed = Data_Eq.eq(Data_Maybe.eqMaybe(eqList(Data_Eq.eqInt)))(Data_Traversable.traverse(traversableList)(Data_Maybe.applicativeMaybe)((value) => value < (5 | 0) ? {
-  tag: "Just",
-  _1: value + (1 | 0) | 0
-} : "Nothing")({
-  tag: "Cons",
-  _1: 1 | 0,
-  _2: {
-    tag: "Cons",
-    _1: 3 | 0,
-    _2: "Nil"
-  }
-}))({
-  tag: "Just",
-  _1: {
-    tag: "Cons",
-    _1: 2 | 0,
-    _2: {
-      tag: "Cons",
-      _1: 4 | 0,
-      _2: "Nil"
-    }
-  }
-});
-export const rejected = Data_Eq.eq(Data_Maybe.eqMaybe(eqList(Data_Eq.eqInt)))(Data_Traversable.traverse(traversableList)(Data_Maybe.applicativeMaybe)((value) => value < (5 | 0) ? {
-  tag: "Just",
-  _1: value
-} : "Nothing")({
-  tag: "Cons",
-  _1: 1 | 0,
-  _2: {
-    tag: "Cons",
-    _1: 8 | 0,
-    _2: "Nil"
-  }
-}))("Nothing");
+export const folded = "38";
+export const traversed = true;
+export const rejected = true;
 export const equal = true;
 export const unequal = false;
 export const ordered = Data_Eq.eq(Data_Ordering.eqOrdering)(Data_Ord.compare(Data_Ord.ordInt)(1 | 0)(2 | 0))("LT");

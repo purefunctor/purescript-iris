@@ -8,5 +8,19 @@ partial :: (Prim.Int -> Prim.Int) -> Prim.Int -> Prim.Int
 combine :: (Prim.Int -> Prim.Int) -> Prim.Int
 select :: (Prim.Int -> Prim.Int) -> { config :: { limit :: Prim.Int }, value :: Prim.Int }
 invoke :: (Prim.Int -> Prim.Int -> Prim.Int) -> Prim.Int
+capture :: (Prim.Int -> Prim.Int) -> Prim.Int -> Prim.Int
+discarded :: (Prim.Int -> Prim.Int) -> Prim.Int
+detached :: (Prim.Int -> { run :: Prim.Int -> Prim.Int }) -> Prim.Int
+relayed :: { bias :: Prim.Int, run :: Prim.Int -> Prim.Int } -> Prim.Int
+aliased :: { bias :: Prim.Int, run :: Prim.Int -> Prim.Int } -> Prim.Int
+direct :: { bias :: Prim.Int, run :: Prim.Int -> Prim.Int } -> Prim.Int
+Found :: Prim.Int -> Main.Result
+Missing :: Main.Result
+choose :: (Prim.Int -> Prim.Int) -> Main.Result
+share :: (Prim.Int -> Prim.Int) -> { first :: Main.Result, second :: Main.Result }
 
 Types
+Result :: Prim.Type
+
+Roles
+Result = []

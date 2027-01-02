@@ -21,7 +21,13 @@ source: tests-integration/src/fixtures.rs
 
 @export bitComplement = \value%12:Unboxed(Int) -> integer.complement value%12:Unboxed(Int)
 
-@export lowByte = \value%13:Unboxed(Int) ->
-  integer.or (integer.and value%13:Unboxed(Int) 255) (integer.and -1 0)
+@export lowByte = \value%13:Unboxed(Int) -> integer.or (integer.and value%13:Unboxed(Int) 255) 0
 
 @export partiallyAppliedAnd = and 15
+
+@export bitLiterals = [2, 15, 13]
+
+@export shiftLiterals = [-2147483648, -4, -1, 2147483647]
+
+@export successiveShifts = \value%14:Unboxed(Int) ->
+  integer.shift_left (integer.shift_left value%14:Unboxed(Int) 2) 3

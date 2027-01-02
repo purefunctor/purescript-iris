@@ -9,11 +9,13 @@ source: tests-integration/src/fixtures.rs
       uncurried.call effect.pure (Pure (let
         first%3:Unboxed(Int) = effArgument%1:Uniform.getService environment%14:Heap
       in let
-        offset%6:Unboxed(Int) = hasBundleClockLoggerServicesDict%0:Heap.service1.getService
-          environment%14:Heap
+        effArgument%4:Uniform = hasBundleClockLoggerServicesDict%0:Heap.service1
       in let
-        second%9:Unboxed(Int) = hasBundleClockLoggerServicesDict%0:Heap.service0.getService
-          environment%14:Heap
+        offset%6:Unboxed(Int) = effArgument%4:Uniform.getService environment%14:Heap
+      in let
+        effArgument%7:Uniform = hasBundleClockLoggerServicesDict%0:Heap.service0
+      in let
+        second%9:Unboxed(Int) = effArgument%7:Uniform.getService environment%14:Heap
       in integer.add (integer.add first%3:Unboxed(Int) offset%6:Unboxed(Int)) second%9:Unboxed(Int)))(
       ))
 

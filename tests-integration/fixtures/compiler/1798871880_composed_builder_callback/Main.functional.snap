@@ -1,0 +1,23 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+@export transform = \f%0:Heap g%1:Heap point%31:Heap ->
+  let
+    record%36:Heap = copyRecord point%31:Heap
+  in record%36:Heap {
+    x :=
+      f%0:Heap
+        (g%1:Heap
+          (f%0:Heap
+            (g%1:Heap
+              (f%0:Heap
+                (g%1:Heap
+                  (f%0:Heap
+                    (g%1:Heap
+                      (f%0:Heap
+                        (g%1:Heap
+                          (f%0:Heap
+                            (g%1:Heap
+                              (f%0:Heap
+                                (g%1:Heap (f%0:Heap (g%1:Heap record%36:Heap.x)))))))))))))))
+  }

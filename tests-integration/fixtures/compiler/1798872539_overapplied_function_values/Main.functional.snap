@@ -1,0 +1,15 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+@export alias = unsafeCoerce
+
+@export total = 20
+
+@export partial = \g%3:Heap ->
+  let
+    x%6:Unboxed(Int) = g%3:Heap 3
+  in \y%7:Unboxed(Int) -> integer.subtract x%6:Unboxed(Int) y%7:Unboxed(Int)
+
+@export get = unsafeGet
+
+@export invoke = \g%5:Heap r%4:Heap -> r%4:Heap.run (g%5:Heap 1) (g%5:Heap 2)

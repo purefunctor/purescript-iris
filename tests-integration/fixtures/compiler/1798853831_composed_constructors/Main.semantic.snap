@@ -1,0 +1,48 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+data Packet :: Prim.Type
+data Packet
+  | Packet :: Prim.String -> Prim.Array Prim.Int -> Main.Packet
+
+interface Payload :: Prim.Type -> Prim.Constraint
+interface Payload a where
+  payload :: a -> Prim.Array Prim.Int
+
+data Chain :: Prim.Type
+data Chain
+  | Chain :: (Prim.Int -> Main.Chain) -> Prim.Int -> Main.Chain
+
+dictionary payloadInt :: Main.Payload Prim.Int where
+  payload :: Prim.Int -> Prim.Array Prim.Int
+  payload = pure {applicativeArray}
+
+encode :: forall a. Main.Payload a => a -> Main.Packet
+encode = \{payloadDict} -> compose {semigroupoidFn} (Packet "single") (payload {payloadDict})
+
+single :: (Prim.Int -> Prim.Int) -> Main.Packet
+single = \read -> encode {payloadInt} (read 4)
+
+many :: Prim.Array Prim.Int -> Main.Packet
+many = composeFlipped {semigroupoidFn} (identity {categoryFn}) (Packet "many")
+
+delayed :: (Prim.Int -> Prim.String) -> (Prim.Int -> Prim.Array Prim.Int) -> Prim.Int -> Main.Packet
+delayed = \label -> \values -> compose {semigroupoidFn} (Packet (label 1)) values
+
+ordered :: (Prim.Int -> Prim.Int) -> Main.Packet
+ordered = \read -> (\n -> Packet "pair" [n, read 1]) (read 2)
+
+reversed :: (Prim.Int -> Prim.Int) -> Main.Packet
+reversed = \read -> (\n -> Packet "pair" [read 1, n]) (read 2)
+
+shared :: (Prim.Int -> Prim.Int) -> Main.Packet
+shared = \read -> (\n -> Packet "pair" [n, n]) (read 2)
+
+loop :: Prim.Int -> Prim.Int
+loop = \n ->
+  let
+    next :: Prim.Int -> Main.Chain
+    next = compose {semigroupoidFn} (Chain next) (identity {categoryFn})
+  in
+    case next n of
+      (Chain _ value) -> value

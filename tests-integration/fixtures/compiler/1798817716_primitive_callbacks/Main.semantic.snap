@@ -1,0 +1,74 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+newtype Reverse :: Prim.Type
+newtype Reverse
+  | Reverse :: Prim.Int -> Main.Reverse
+
+directions :: forall a. (a -> a -> Prim.Boolean) -> a -> a -> Prim.Array Prim.Boolean
+directions = \op -> \x -> \y -> [op x y, op y x, op x x]
+
+ascending :: Prim.Array Prim.Boolean
+ascending = directions (lessThan {ordInt}) 3 7
+
+inclusive :: Prim.Array Prim.Boolean
+inclusive = directions (greaterThanOrEq {ordString}) "a" "z"
+
+floating :: Prim.Number -> Prim.Array Prim.Boolean
+floating = \n -> directions (greaterThan {ordNumber}) n 0.0
+
+dictionary eqReverse :: Data.Eq.Eq Main.Reverse = eqInt
+
+dictionary ordReverse :: Data.Ord.Ord Main.Reverse where
+  superclass eqDict = eqReverse
+  compare :: Main.Reverse -> Main.Reverse -> Data.Ordering.Ordering
+  compare = \(Reverse x) -> \(Reverse y) -> compare {ordInt} y x
+
+descending :: Prim.Array Prim.Boolean
+descending = directions (lessThan {ordReverse}) (Reverse 3) (Reverse 7)
+
+partial :: Prim.Int -> Prim.Int -> Prim.Boolean
+partial = \x -> apply (lessThan {ordInt}) x
+  where
+  apply :: (Prim.Int -> Prim.Int -> Prim.Boolean) -> Prim.Int -> Prim.Int -> Prim.Boolean
+  apply = \op -> \y -> op y
+
+overridden :: Prim.Array Prim.Boolean
+overridden = less
+
+both :: Prim.Array Prim.Boolean
+both = directions (conj {heytingAlgebraBoolean}) true false
+
+either :: Prim.Array Prim.Boolean
+either = directions (disj {heytingAlgebraBoolean}) false true
+
+andThen :: (Prim.Int -> Prim.Boolean) -> Prim.Boolean
+andThen = \f -> run (conj {heytingAlgebraBoolean}) false f
+
+orElse :: (Prim.Int -> Prim.Boolean) -> Prim.Boolean
+orElse = \f -> orElse f
+
+lessLoop :: Prim.Int -> Prim.Int -> Prim.Int
+lessLoop = \limit -> \i -> whenLess i limit \_ -> lessLoop limit (add {semiringInt} i 1)
+
+addLoop :: Prim.Int -> Prim.Int -> Prim.Int
+addLoop = \limit -> \i ->
+  whenPositive (negate {ringInt} i) limit \_ -> addLoop limit (add {semiringInt} i 1)
+
+bothLoop :: Prim.Int -> Prim.Int -> Prim.Int
+bothLoop = \limit -> \i ->
+  whenBoth (lessThan {ordInt} i limit) true \_ -> bothLoop limit (add {semiringInt} i 1)
+
+genericLoop :: (Data.Unit.Unit -> Prim.Boolean) -> Prim.Int -> Prim.Int -> Prim.Int
+genericLoop = \f -> \limit -> \i ->
+  whenGeneric {heytingAlgebraBoolean} (identity {categoryFn}) (lessThan {ordInt} i limit) f \_ ->
+    genericLoop f limit (add {semiringInt} i 1)
+
+ordered :: (Prim.Int -> Prim.Boolean) -> Prim.Boolean
+ordered = \f -> ordered {heytingAlgebraBoolean} f
+
+total :: (Prim.Int -> Prim.Int) -> Prim.Int
+total = \read -> sum {foldableArray} {semiringInt} [read 7, read 2, read 3]
+
+multiply :: Prim.Array Prim.Int -> Prim.Int
+multiply = product {foldableArray} {semiringInt}

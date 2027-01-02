@@ -57,3 +57,16 @@ triple cursor = do
   b <- peek cursor
   c <- peek cursor
   pure (a + b + c)
+
+capture :: (Int -> Int) -> Int -> Int
+capture observe = ST.run do
+  counter <- STRef.new (observe 1)
+  before <- STRef.read counter
+  after <- STRef.write (observe 2) counter
+  pure (\n -> n + before - after)
+
+remaining :: forall r. STRef r Int -> Int -> ST r Int
+remaining counter = flip STRef.modify counter <<< (-)
+
+reverseSign :: forall r. STRef r Int -> Int -> ST r Int
+reverseSign counter = flip STRef.modify counter <<< const negate

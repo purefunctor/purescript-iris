@@ -1,0 +1,6 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+@export fresh = effect.bind new \object%0:Uniform -> _copyST object%0:Uniform
+
+@export other = \input%2:Uniform -> effect.bind new \$sTObject%1:Uniform -> _copyST input%2:Uniform

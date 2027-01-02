@@ -1,0 +1,9 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Terms
+codes :: Prim.Array Prim.Int
+dynamic :: (Prim.Int -> Prim.Char) -> Prim.Int
+discard :: (Prim.Int -> Prim.Char) -> Prim.Int
+
+Types

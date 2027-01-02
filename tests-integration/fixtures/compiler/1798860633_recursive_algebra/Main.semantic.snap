@@ -1,0 +1,31 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+newtype Fix :: (Prim.Type -> Prim.Type) -> Prim.Type
+newtype Fix @f
+  | Fix :: f (Main.Fix f) -> Main.Fix f
+
+data TreeF :: Prim.Type -> Prim.Type
+data TreeF @a
+  | Leaf :: Prim.Int -> Main.TreeF a
+  | Fork :: a -> a -> Main.TreeF a
+
+dictionary functorTreeF :: Data.Functor.Functor Main.TreeF where
+  map :: forall a b. (a -> b) -> Main.TreeF a -> Main.TreeF b
+  map = \function value ->
+    case value of
+      (Leaf field0) -> Leaf field0
+      (Fork field0 field1) -> Fork (function field0) (function field1)
+
+fold :: forall f a. Data.Functor.Functor f => (f a -> a) -> Main.Fix f -> a
+fold = \{functorDict} -> \reduce -> go
+  where
+  go :: Main.Fix f -> a
+  go = \(Fix layer) -> reduce (map {functorDict} go layer)
+
+difference :: Main.TreeF Prim.Int -> Prim.Int
+difference = \(Leaf n) -> n
+difference = \(Fork left right) -> sub {ringInt} left right
+
+evaluate :: Main.Fix Main.TreeF -> Prim.Int
+evaluate = fold {functorTreeF} difference

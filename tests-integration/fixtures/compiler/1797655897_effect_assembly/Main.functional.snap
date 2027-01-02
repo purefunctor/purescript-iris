@@ -32,8 +32,9 @@ summary = \hasBundleUsersOrdersServicesDict%18:Heap ->
         uncurried.call effect.pure (Pure (let
           fromUsers%21:Heap = effArgument%19:Uniform.getService environment%28:Heap
         in let
-          fromOrders%24:Heap = hasBundleUsersOrdersServicesDict%18:Heap.service1.getService
-            environment%28:Heap
+          effArgument%22:Uniform = hasBundleUsersOrdersServicesDict%18:Heap.service1
+        in let
+          fromOrders%24:Heap = effArgument%22:Uniform.getService environment%28:Heap
         in string.append fromUsers%21:Heap (string.append "+" fromOrders%24:Heap)))())
 
 services = \hasPoolServicesDict%30:Heap freshOrdersServicesDict%35:Heap freshUsersServicesDict%36:Heap freshSummaryServicesDict%37:Heap ->

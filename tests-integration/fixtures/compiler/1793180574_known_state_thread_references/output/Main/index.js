@@ -1,6 +1,8 @@
 import * as $runtime from "../runtime.js";
-import * as Control_Monad_ST_Internal from "../Control.Monad.ST.Internal/index.js";
-import * as Data_Semiring from "../Data.Semiring/index.js";
+import "../Control.Monad.ST.Internal/index.js";
+import "../Data.Function/index.js";
+import "../Data.Ring/index.js";
+import "../Data.Semiring/index.js";
 import "../Data.Unit/index.js";
 export const Cursor = ($value0) => ($value1) => ({
   tag: "Cursor",
@@ -30,39 +32,35 @@ export function incrementCounter(counter) {
   };
 }
 export function countTwice(value) {
-  return Control_Monad_ST_Internal.run(() => {
-    let counter = value;
-    const section156 = counter;
-    const $value = section156 * (2 | 0) | 0;
-    counter = $value;
-    const $value$1 = value + (1 | 0) | 0;
-    const written = counter = $value$1;
-    let next;
-    const section184 = counter;
-    const $value$2 = section184 * (10 | 0) | 0;
-    next = counter = $value$2;
-    const current = counter;
-    return (written + next | 0) + current | 0;
-  });
+  let counter = value;
+  const section156 = counter;
+  const $value = /* @__PURE__ */ Math.imul(section156, 2 | 0);
+  counter = $value;
+  const $value$1 = value + (1 | 0) | 0;
+  const written = counter = $value$1;
+  let next;
+  const section184 = counter;
+  const $value$2 = /* @__PURE__ */ Math.imul(section184, 10 | 0);
+  next = counter = $value$2;
+  const current = counter;
+  return (written + next | 0) + current | 0;
 }
 export function swapCounter(value) {
-  return Control_Monad_ST_Internal.run(() => {
-    let counter = value;
-    let previous;
-    const old = counter;
-    const modified = {
-      state: old + (1 | 0) | 0,
-      value: old
-    };
-    const $value = modified.state;
-    counter = $value;
-    previous = modified.value;
-    const current = counter;
-    return {
-      previous,
-      current
-    };
-  });
+  let counter = value;
+  let previous;
+  const old = counter;
+  const modified = {
+    state: old + (1 | 0) | 0,
+    value: old
+  };
+  const $value = modified.state;
+  counter = $value;
+  previous = modified.value;
+  const current = counter;
+  return {
+    previous,
+    current
+  };
 }
 export function advance($cursor) {
   if ($cursor.tag === "Cursor") {
@@ -80,7 +78,7 @@ export function advance($cursor) {
 }
 export function pair(left) {
   return (right) => {
-    const $function = Data_Semiring.add(Data_Semiring.semiringInt);
+    const $function = (left$1) => (right$1) => left$1 + right$1 | 0;
     if (!(left.tag === "Cursor")) {
       throw $runtime.patternFailure();
     }
@@ -128,5 +126,31 @@ export function triple(cursor) {
     const $action$2 = peek(cursor);
     const c = $action$2();
     return (a + b | 0) + c | 0;
+  };
+}
+export function capture(observe) {
+  const $value = observe(1 | 0);
+  let counter = $value;
+  const before = counter;
+  const $value$1 = observe(2 | 0);
+  const after = counter = $value$1;
+  return (n) => (n + before | 0) - after | 0;
+}
+export function remaining(counter) {
+  return (composeArgument) => {
+    return () => {
+      const value = counter.value;
+      const $value = composeArgument - value | 0;
+      return counter.value = $value;
+    };
+  };
+}
+export function reverseSign(counter) {
+  return (composeArgument) => {
+    return () => {
+      const value = counter.value;
+      const $value = (0 | 0) - value | 0;
+      return counter.value = $value;
+    };
   };
 }

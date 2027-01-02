@@ -18,6 +18,4 @@ source: tests-integration/src/fixtures.rs
   \handler%9:Heap ->
     let
       unused%13:Heap = add semiringIntDict%11:Heap
-    in let
-      k%14:Heap = handler%9:Heap.call
-    in k%14:Heap 5 2
+    in handler%9:Heap.call 5 2

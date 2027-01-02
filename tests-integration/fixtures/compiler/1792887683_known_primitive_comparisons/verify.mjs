@@ -1,6 +1,7 @@
 import { deepStrictEqual, strictEqual } from "node:assert/strict";
 import * as Data_Eq from "./output/Data.Eq/index.js";
 import * as Data_Ord from "./output/Data.Ord/index.js";
+import * as Data_Semiring from "./output/Data.Semiring/index.js";
 import * as Main from "./output/Main/index.js";
 
 const booleans = [false, true];
@@ -17,8 +18,17 @@ const greaterThan = dictionary => Data_Ord.greaterThan(dictionary);
 const greaterThanOrEq = dictionary => Data_Ord.greaterThanOrEq(dictionary);
 
 deepStrictEqual(Main.literalChars, [true, false, true, true]);
-deepStrictEqual(Main.products, [-67153024, 0]);
-deepStrictEqual(Main.products, [Main.multiply(123456789)(987654321), Main.multiply(2147483647)(2147483647)]);
+deepStrictEqual(Main.products, [-67153019, 1]);
+strictEqual(Main.groupedProduct(2147483647), -2147483647);
+
+for (const multiply of [Main.multiply, Data_Semiring.mul(Data_Semiring.semiringInt)]) {
+  for (const left of [...integers, 123456789]) {
+    for (const right of [...integers, 987654321]) {
+      const expected = BigInt.asIntN(32, BigInt(left) * BigInt(right));
+      strictEqual(multiply(left)(right), Number(expected));
+    }
+  }
+}
 
 for (const [name, values, prelude] of [
   ["booleanEqual", booleans, eq(Data_Eq.eqBoolean)],

@@ -1,0 +1,9 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+pick :: Prim.Array Prim.Int -> Prim.Boolean -> Prim.Int
+pick = \xs -> \b ->
+  case head xs, b of
+    (Just x), true -> x
+    (Just _), false -> 1
+    Nothing, _ -> 2

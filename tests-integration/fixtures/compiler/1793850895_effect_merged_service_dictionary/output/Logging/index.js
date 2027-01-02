@@ -4,8 +4,7 @@ export function logLine(hasLoggerServicesDict) {
       return {
         tag: "Run",
         _1: () => {
-          const getService = hasLoggerServicesDict.getService;
-          const write = getService(environment);
+          const write = hasLoggerServicesDict.getService(environment);
           const effArgument = write(message);
           const value = effArgument();
           return {

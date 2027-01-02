@@ -24,9 +24,7 @@ source: tests-integration/src/fixtures.rs
     \selected%5:Heap -> constructEffect "case-after" selected%5:Heap
 
 @export guardResult = \condition%8:Unboxed(Boolean) seed%6:Heap ->
-  effect.bind (case seed%6:Heap of
-    value%7:Heap ->
-      | condition%8:Unboxed(Boolean) -> constructEffect "guard-true" value%7:Heap
-    value%9:Heap ->
-      constructEffect "guard-false" value%9:Heap)
+  effect.bind (if condition%8:Unboxed(Boolean)
+    then constructEffect "guard-true" seed%6:Heap
+    else constructEffect "guard-false" seed%6:Heap)
     \selected%10:Heap -> constructEffect "guard-after" selected%10:Heap

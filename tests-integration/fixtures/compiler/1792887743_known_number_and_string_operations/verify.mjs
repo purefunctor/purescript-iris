@@ -1,4 +1,5 @@
-import { deepStrictEqual, ok, strictEqual } from "node:assert/strict";
+import { deepStrictEqual, ok, strictEqual, throws } from "node:assert/strict";
+import { constants } from "node:buffer";
 import * as Data_EuclideanRing from "./output/Data.EuclideanRing/index.js";
 import * as Data_Ring from "./output/Data.Ring/index.js";
 import * as Data_Semigroup from "./output/Data.Semigroup/index.js";
@@ -47,3 +48,28 @@ strictEqual(Main.integerDivide(-7)(2), -4);
 strictEqual(Main.integerDivide(7)(0), 0);
 deepStrictEqual(Main.arrayAppend([1])([2, 3]), [1, 2, 3]);
 strictEqual(Main.genericAppend({ append: left => right => left * right })(6)(7), 42);
+
+const calls = [];
+strictEqual(Main.integerBoundary(i => { calls.push(i); return i; }), -2147483644);
+deepStrictEqual(calls, [1, 2]);
+
+for (const [run, expected] of [[Main.separatedSum, -2147483637], [Main.separatedProduct, 21]]) {
+  const order = [];
+  strictEqual(run(i => { order.push(i); return i; }), expected);
+  deepStrictEqual(order, [7, 3]);
+  throws(() => run(i => { throw new Error(`read ${i}`); }), /read 7/);
+  order.length = 0;
+  throws(() => run(i => {
+    order.push(i);
+    if (i === 3) throw new Error("second read");
+    return i;
+  }), /second read/);
+  deepStrictEqual(order, [7, 3]);
+}
+
+strictEqual(Main.numberBoundary(1e16), 1e16);
+strictEqual(Main.stringBoundary("left")("right"), "leftabright");
+
+const longest = "x".repeat(constants.MAX_STRING_LENGTH);
+throws(() => Main.stringFailure(longest)(i => { calls.push(i); return ""; }), RangeError);
+deepStrictEqual(calls, [1, 2]);

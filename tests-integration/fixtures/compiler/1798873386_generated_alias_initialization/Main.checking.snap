@@ -1,0 +1,19 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Terms
+step :: forall @a. Main.Step a => a -> a
+first :: Prim.Boolean
+toggle :: Prim.Boolean -> Prim.Boolean
+second :: Prim.Boolean
+choose :: Prim.Boolean -> Prim.Boolean
+
+Types
+Step :: Prim.Type -> Prim.Constraint
+
+Classes
+class forall (a :: Prim.Type). Main.Step a
+  step :: forall @a. Main.Step a => a -> a
+
+Instances
+instance Main.Step Prim.Boolean

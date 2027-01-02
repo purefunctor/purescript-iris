@@ -23,14 +23,13 @@ source: tests-integration/src/fixtures.rs
             [...section127%8:Heap, \$unit%9:Uniform@(_) -> value%7:Heap]))
       \$unit%10:Uniform -> reference.read closures%5:Uniform
 
-@export stateClosures = run
-  (effect.bind (reference.new [])
-    \closures%11:Uniform -> effect.bind (effect.forRange
-      5
-      8
-      (\index%12:Unboxed(Int) ->
-        effect.bind (reference.read closures%11:Uniform)
-          \section184%13:Heap -> reference.write
-            closures%11:Uniform
-            [...section184%13:Heap, \$unit%14:Uniform@(_) -> index%12:Unboxed(Int)]))
-      \$unit%15:Uniform -> reference.read closures%11:Uniform)
+@export stateClosures = uncurried.call effect.bind (reference.new [])
+  \closures%11:Uniform -> effect.bind (effect.forRange
+    5
+    8
+    (\index%12:Unboxed(Int) ->
+      effect.bind (reference.read closures%11:Uniform)
+        \section184%13:Heap -> reference.write
+          closures%11:Uniform
+          [...section184%13:Heap, \$unit%14:Uniform@(_) -> index%12:Unboxed(Int)]))
+    \$unit%15:Uniform -> reference.read closures%11:Uniform()

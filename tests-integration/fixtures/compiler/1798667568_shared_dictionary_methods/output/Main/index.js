@@ -31,7 +31,7 @@ export function applyDown(n) {
   return decrement(n);
 }
 export function advanceTwice(x) {
-  return (((x * (3 | 0) | 0) + (1 | 0) | 0) * (3 | 0) | 0) + (2 | 0) | 0;
+  return /* @__PURE__ */ Math.imul(/* @__PURE__ */ Math.imul(x, 3 | 0) + (1 | 0) | 0, 3 | 0) + (2 | 0) | 0;
 }
 export function repeated(typeEqualsAIntDict) {
   return (xs) => {
@@ -46,12 +46,7 @@ export function repeated(typeEqualsAIntDict) {
             if ($currentArgument1 === (0 | 0)) {
               return $currentArgument0;
             }
-            $argument0 = Data_Functor_arrayMap((x) => {
-              const proof = typeEqualsAIntDict.proof;
-              const $function = proof((a) => a);
-              const proof$1 = typeEqualsAIntDict.proof;
-              return $function((proof$1((a$1) => a$1)(x) * (3 | 0) | 0) + $currentArgument1 | 0);
-            })($currentArgument0);
+            $argument0 = Data_Functor_arrayMap((x) => typeEqualsAIntDict.proof((a) => a)(/* @__PURE__ */ Math.imul(typeEqualsAIntDict.proof((a$1) => a$1)(x), 3 | 0) + $currentArgument1 | 0))($currentArgument0);
             $argument1 = $currentArgument1 - (1 | 0) | 0;
             continue;
           }
@@ -62,7 +57,7 @@ export function repeated(typeEqualsAIntDict) {
   };
 }
 export function once(typeEqualsAIntDict) {
-  return (xs) => Data_Functor_arrayMap((x) => Type_Equality.proof(typeEqualsAIntDict)((a) => a)((Type_Equality.proof(typeEqualsAIntDict)((a$1) => a$1)(x) * (3 | 0) | 0) + (3 | 0) | 0))(xs);
+  return (xs) => Data_Functor_arrayMap((x) => Type_Equality.proof(typeEqualsAIntDict)((a) => a)(/* @__PURE__ */ Math.imul(Type_Equality.proof(typeEqualsAIntDict)((a$1) => a$1)(x), 3 | 0) + (3 | 0) | 0))(xs);
 }
 const adjustIntDict = adjustInt(Type_Equality.refl);
 export const up = /* @__PURE__ */ increase(adjustIntDict);

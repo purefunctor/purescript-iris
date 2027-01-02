@@ -90,6 +90,10 @@ impl Generator<'_> {
                 ExpressionKind::Effect {
                     effect: EffectExpression::Bind { action, parameter, body },
                 } if destination.is_effect() => {
+                    if let Some(value) = self.fresh_object_copy(tree, *action, parameter, *body) {
+                        self.render_destination(tree, writer, value, destination.value());
+                        return Ok(());
+                    }
                     self.render_effect_bind(tree, writer, *action, parameter, *body, context)?;
                     expression = *body;
                     continue;
@@ -120,23 +124,17 @@ impl Generator<'_> {
                         destination,
                         context,
                     ),
-                ExpressionKind::UncurriedApplication { function, arguments, .. }
-                    if arguments.is_empty()
-                        && matches!(
-                            self.module.storage[*function].kind,
-                            ExpressionKind::Effect { .. }
-                        )
-                        && matches!(
-                            destination,
-                            Destination::Return
-                                | Destination::Assign(_)
-                                | Destination::AssignAndBreak { .. }
-                                | Destination::Discard
-                                | Destination::DiscardAndBreak { .. }
-                                | Destination::Continue
-                        ) =>
+                kind if matches!(
+                    destination,
+                    Destination::Return
+                        | Destination::Assign(_)
+                        | Destination::AssignAndBreak { .. }
+                        | Destination::Discard
+                        | Destination::DiscardAndBreak { .. }
+                        | Destination::Continue
+                ) && let Some(action) = self.state_action(kind) =>
                 {
-                    self.render_expression(tree, writer, *function, destination.effect(), context)
+                    self.render_expression(tree, writer, action, destination.effect(), context)
                 }
                 ExpressionKind::Abstraction { .. }
                 | ExpressionKind::UncurriedAbstraction { .. }
@@ -239,8 +237,12 @@ impl Generator<'_> {
         expression: FunctionalExpressionId,
         context: &mut FunctionContext,
     ) -> ModuleResult<RenderedExpression> {
-        if let Some(expression) = self.try_inline_expression(tree, expression, context)? {
-            return Ok(RenderedExpression { value: expression, pending_evaluation: true });
+        if let Some(value) = self.try_inline_expression(tree, expression, context)? {
+            let imported = matches!(
+                &self.module.storage[expression].kind,
+                ExpressionKind::Global { global } if global_file(global.id) != self.module.file_id
+            );
+            return Ok(RenderedExpression { value, pending_evaluation: !imported });
         }
         self.render_non_inline_expression(tree, writer, expression, context)
     }
@@ -253,7 +255,9 @@ impl Generator<'_> {
         context: &mut FunctionContext,
     ) -> ModuleResult<RenderedExpression> {
         let _origin = tree.enter_origin(self.module.storage[expression].origin);
-        match &self.module.storage[expression].kind {
+        let index = self.indexed_call(expression);
+        let kind = index.as_ref().unwrap_or(&self.module.storage[expression].kind);
+        match kind {
             ExpressionKind::Eff(_) => {
                 unreachable!("invariant violated: Eff program was not lowered to steps")
             }
@@ -345,8 +349,7 @@ impl Generator<'_> {
                 }
 
                 let pure = self.pure_partials.contains(&expression);
-                let (mut function, method) =
-                    self.render_call_target(tree, writer, *function, context)?;
+                let mut function = self.rendered_expression(tree, writer, *function, context)?;
 
                 if pure {
                     tree.clear_call_purity(&function.value);
@@ -357,13 +360,8 @@ impl Generator<'_> {
                 }
                 for (index, &argument) in arguments.iter().enumerate() {
                     let mut renderer = self.renderer(tree, writer, context);
-                    let argument = render_call_argument(
-                        &mut renderer,
-                        &mut function,
-                        method && index == 0,
-                        &mut [],
-                        argument,
-                    )?;
+                    let argument =
+                        render_call_argument(&mut renderer, &mut function, &mut [], argument)?;
                     let outermost = index + 1 == arguments.len();
                     let value = tree.call_with_purity(
                         function.value,
@@ -379,19 +377,13 @@ impl Generator<'_> {
                     return self.render_zip_fold(tree, writer, context, fold);
                 }
 
-                let (mut function, method) =
-                    self.render_call_target(tree, writer, *function, context)?;
+                let mut function = self.rendered_expression(tree, writer, *function, context)?;
 
                 let mut values = Vec::with_capacity(arguments.len());
                 for &argument in arguments.iter() {
                     let mut renderer = self.renderer(tree, writer, context);
-                    let value = render_call_argument(
-                        &mut renderer,
-                        &mut function,
-                        method,
-                        &mut values,
-                        argument,
-                    )?;
+                    let value =
+                        render_call_argument(&mut renderer, &mut function, &mut values, argument)?;
                     values.push(value);
                 }
 
@@ -417,11 +409,11 @@ impl Generator<'_> {
                 let value = effect_expression(&mut renderer, effect)?;
                 Ok(RenderedExpression { value, pending_evaluation: true })
             }
-            ExpressionKind::Let { recursive: false, bindings, body } => {
+            ExpressionKind::Let { recursive: false, .. } => {
                 let name = context.allocate("$result");
                 let mut renderer = self.renderer(tree, writer, context);
-                render_let(&mut renderer, false, bindings)?;
-                let value = self.expression_value(tree, writer, *body, context)?;
+                let body = render_leading_lets(&mut renderer, expression)?;
+                let value = self.expression_value(tree, writer, body, context)?;
                 writer.constant(tree, &name, value, false);
                 let value = tree.identifier(name);
                 Ok(RenderedExpression { value, pending_evaluation: false })
@@ -452,40 +444,6 @@ impl Generator<'_> {
                 unreachable!("invariant violated: atomic functional expression was not inlineable")
             }
         }
-    }
-
-    pub(super) fn render_call_target<'t>(
-        &self,
-        tree: &mut Tree<'t>,
-        writer: &mut Writer<'t>,
-        function: FunctionalExpressionId,
-        context: &mut FunctionContext,
-    ) -> ModuleResult<(RenderedExpression, bool)> {
-        let mut target = self.rendered_expression(tree, writer, function, context)?;
-        if let Some(name) = self.class_member(function) {
-            self.materialize_rendered_expression(tree, writer, &mut target, name, context);
-        }
-
-        if let ExpressionKind::Global { global } = &self.module.storage[function].kind
-            && global_file(global.id) != self.module.file_id
-        {
-            target.pending_evaluation = false;
-        }
-
-        let method = matches!(&self.module.storage[function].kind,
-            ExpressionKind::Project { field, .. } if matches!(field.identity, FieldIdentity::Label(_))
-        );
-        Ok((target, method))
-    }
-
-    pub(super) fn class_member(&self, function: FunctionalExpressionId) -> Option<&str> {
-        if let ExpressionKind::Project { field, .. } = &self.module.storage[function].kind
-            && matches!(field.identity, FieldIdentity::Member(..))
-        {
-            return Some(&field.name);
-        }
-
-        None
     }
 
     fn render_zip_fold<'t>(
@@ -778,8 +736,7 @@ impl Generator<'_> {
             }
             ExpressionKind::Application { function, arguments, .. }
             | ExpressionKind::UncurriedApplication { function, arguments, .. } => {
-                self.class_member(*function).is_some()
-                    || self.expression_rendering_is_eager(*function, context)
+                self.expression_rendering_is_eager(*function, context)
                     || arguments
                         .iter()
                         .any(|argument| self.expression_rendering_is_eager(*argument, context))
@@ -1076,6 +1033,7 @@ impl Generator<'_> {
             Ok(tree.identifier(name))
         } else {
             if let Some(binding) = self.external_named_imports.get(&global.id) {
+                binding.rendered.set(true);
                 return Ok(tree.identifier(&binding.local_binding_name));
             }
             let namespace = self
@@ -1087,6 +1045,20 @@ impl Generator<'_> {
             Ok(tree.member(namespace, global.item_name.as_str()))
         }
     }
+}
+
+fn render_leading_lets(
+    renderer: &mut FunctionRenderer<'_, '_, '_>,
+    mut expression: FunctionalExpressionId,
+) -> ModuleResult<FunctionalExpressionId> {
+    let storage = &renderer.generator.module.storage;
+    while let ExpressionKind::Let { recursive: false, bindings, body } = &storage[expression].kind {
+        let _origin = renderer.tree.enter_origin(storage[expression].origin);
+        render_let(renderer, false, bindings)?;
+        expression = *body;
+    }
+
+    Ok(expression)
 }
 
 pub fn render_let(
@@ -1214,7 +1186,7 @@ pub fn render_let(
         let _origin = tree.enter_origin(generator.binding_origin(binding));
         let name = context.allocate(&binding.parameter.name);
         let source_name = binding_source_name(binding);
-        let mut value = binding.expression;
+        let value = binding.expression;
 
         if let ExpressionKind::Global { global } = &generator.module.storage[value].kind
             && !generator.external_named_imports.contains_key(&global.id)
@@ -1230,12 +1202,7 @@ pub fn render_let(
             writer.namespace_aliases.insert(key, SmolStr::clone(&name));
         }
 
-        while let ExpressionKind::Let { recursive: false, bindings, body } =
-            &generator.module.storage[value].kind
-        {
-            render_let(&mut generator.renderer(tree, writer, context), false, bindings)?;
-            value = *body;
-        }
+        let value = render_leading_lets(&mut generator.renderer(tree, writer, context), value)?;
         match &generator.module.storage[value].kind {
             ExpressionKind::Abstraction { parameters, body, .. } => {
                 context.bind_direct(&binding.parameter, name.clone());
@@ -1343,7 +1310,6 @@ pub(super) fn rendered_expression_is_reusable(
 fn render_call_argument(
     renderer: &mut FunctionRenderer<'_, '_, '_>,
     function: &mut RenderedExpression,
-    method: bool,
     previous: &mut [RenderedExpression],
     argument: FunctionalExpressionId,
 ) -> ModuleResult<RenderedExpression> {
@@ -1353,18 +1319,6 @@ fn render_call_argument(
     }
 
     if generator.expression_rendering_is_eager(argument, context) {
-        if method {
-            let outer_tail_calls = context.tail_calls.take();
-            let (closure, result) = writer.arrow(tree, None, Vec::new(), |tree, writer| {
-                generator.render_expression(tree, writer, argument, Destination::Return, context)
-            });
-            context.tail_calls = outer_tail_calls;
-            result?;
-
-            let value = tree.call(closure, Vec::new());
-            return Ok(RenderedExpression { value, pending_evaluation: true });
-        }
-
         generator.materialize_rendered_expression(tree, writer, function, "$function", context);
         generator.materialize_rendered_expressions(tree, writer, previous, "$argument", context);
     }

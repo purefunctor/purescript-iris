@@ -24,9 +24,8 @@ function say(report, message) {
 }
 function killSelf(fiber) {
   const $function = Iris_Effect_Fiber.killFiber(fiber);
-  const $value = Data_Unit.unit;
   const $action = $function(() => {
-    return $value;
+    return Data_Unit.unit;
   });
   const effArgument = () => {
     $action();

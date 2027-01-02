@@ -4,9 +4,8 @@ import * as Data_Eq from "../Data.Eq/index.js";
 import "../Data.Lens.Iso/index.js";
 import "../Data.Profunctor/index.js";
 import * as Data_Show from "../Data.Show/index.js";
-import { showIntImpl as Data_Show_showIntImpl } from "../Data.Show/foreign.js";
 export function partial(composeArgument) {
-  return ((composeArgument + (3 | 0) | 0) + (5 | 0) | 0) * (2 | 0) | 0;
+  return /* @__PURE__ */ Math.imul(composeArgument + (8 | 0) | 0, 2 | 0);
 }
 export function after(prefix) {
   return (showADict) => (value) => prefix + Data_Show.show(showADict)(value);
@@ -32,8 +31,8 @@ export function interleaved(showADict) {
 }
 const categoryFunctionDictIdentity = /* @__PURE__ */ Control_Category.identity(Control_Category.categoryFn);
 export const test = 42 | 0;
-export const direct = "value=" + Data_Show_showIntImpl(42 | 0);
+export const direct = "value=42";
 export const applied = /* @__PURE__ */ after("partial=")(Data_Show.showInt);
-export const dictionaryFirst = "before=" + Data_Show_showIntImpl(17 | 0);
+export const dictionaryFirst = "before=17";
 export const eta = after;
-export const local = "local=" + Data_Show_showIntImpl(13 | 0);
+export const local = "local=13";

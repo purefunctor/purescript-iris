@@ -34,19 +34,18 @@ export function race(left) {
                               return {
                                 tag: "Run",
                                 _1: () => {
-                                  const $value = Data_Unit.unit;
-                                  const $value$1 = () => {
-                                    return $value;
+                                  const $value = () => {
+                                    return Data_Unit.unit;
                                   };
                                   const effArgument$2 = () => {
-                                    return { value: $value$1 };
+                                    return { value: $value };
                                   };
                                   const onCancel = effArgument$2();
                                   const settle = (consume) => {
                                     const $action = Iris_Effect_Deferred.completeEffect(winner)(consume);
                                     return () => {
                                       const won = $action();
-                                      const $value$2 = ((consume$1) => {
+                                      const $value$1 = ((consume$1) => {
                                         return () => {
                                           const section122 = consume$1();
                                           if (section122.tag === "Died") {
@@ -57,7 +56,7 @@ export function race(left) {
                                         };
                                       })(consume);
                                       if (won) {
-                                        onCancel.value = $value$2;
+                                        onCancel.value = $value$1;
                                       }
                                       return Data_Unit.unit;
                                     };
@@ -95,12 +94,11 @@ export function race(left) {
                                             return {
                                               tag: "Run",
                                               _1: () => {
-                                                const $value$3 = Data_Unit.unit;
-                                                const $value$4 = () => {
-                                                  return $value$3;
+                                                const $value$2 = () => {
+                                                  return Data_Unit.unit;
                                                 };
                                                 const effArgument$7 = () => {
-                                                  onCancel.value = $value$4;
+                                                  onCancel.value = $value$2;
                                                   return Data_Unit.unit;
                                                 };
                                                 effArgument$7();

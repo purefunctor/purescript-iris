@@ -2,6 +2,7 @@
 -- @inline Math.Tools.increment never
 -- @inline Math.Tools.double always
 -- @inline Math.Tools.render arity=3
+-- @inline Math.Tools.combine always
 module Main where
 
 import Control as Control
@@ -27,3 +28,6 @@ third x = Tools.render (control x)
 
 full :: Int -> String -> String
 full x suffix = Tools.render x suffix
+
+shared :: (Int -> Int) -> Boolean -> Boolean -> Int
+shared f c d = Tools.combine f c d

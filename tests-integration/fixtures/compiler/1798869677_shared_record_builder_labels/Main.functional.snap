@@ -1,0 +1,23 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+@export adjust = \decode%0:Heap transform%1:Heap encode%2:Heap color%3:Heap ->
+  let
+    record%4:Heap = copyRecord color%3:Heap
+  in let
+    record%5:Heap = record%4:Heap { red := decode%0:Heap record%4:Heap.red }
+  in let
+    record%6:Heap = record%5:Heap { green := decode%0:Heap record%5:Heap.green }
+  in let
+    record%7:Heap = record%6:Heap { blue := decode%0:Heap record%6:Heap.blue }
+  in let
+    record%8:Heap = record%7:Heap { red := transform%1:Heap record%7:Heap.red }
+  in let
+    record%9:Heap = record%8:Heap { green := transform%1:Heap record%8:Heap.green }
+  in let
+    record%10:Heap = record%9:Heap { blue := transform%1:Heap record%9:Heap.blue }
+  in let
+    record%11:Heap = record%10:Heap { red := encode%2:Heap record%10:Heap.red }
+  in let
+    record%12:Heap = record%11:Heap { green := encode%2:Heap record%11:Heap.green }
+  in record%12:Heap { blue := encode%2:Heap record%12:Heap.blue }

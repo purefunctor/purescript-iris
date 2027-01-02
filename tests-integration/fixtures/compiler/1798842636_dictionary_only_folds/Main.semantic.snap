@@ -1,0 +1,25 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+collapse :: forall f a. Data.Foldable.Foldable f => Data.Monoid.Monoid a => f a -> a
+collapse = \{foldableDict} -> \{monoidDict} ->
+  foldMap {foldableDict} {monoidDict} (identity {categoryFn})
+
+optionalText :: Data.Maybe.Maybe Prim.String -> Prim.String
+optionalText = collapse {foldableMaybe} {monoidString}
+
+resultText :: Data.Either.Either Prim.Int Prim.String -> Prim.String
+resultText = collapse {foldableEither} {monoidString}
+
+optionalArray :: Data.Maybe.Maybe (Prim.Array Prim.Int) -> Prim.Array Prim.Int
+optionalArray = collapse {foldableMaybe} {monoidArray}
+
+applied :: Data.Maybe.Maybe Prim.String -> Prim.String
+applied = \value -> collapse {foldableMaybe} {monoidString} value
+
+mapped :: Prim.Array (Data.Maybe.Maybe Prim.String) ->
+Prim.Array (Data.Maybe.Maybe Prim.String) ->
+Prim.Array Prim.String
+mapped = \left -> \right ->
+  append {semigroupArray} (map {functorArray} (collapse {foldableMaybe} {monoidString}) left)
+    (map {functorArray} (collapse {foldableMaybe} {monoidString}) right)

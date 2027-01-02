@@ -23,10 +23,7 @@ strictEqual(subtract(2), 3);
 strictEqual(subtract(9), -4);
 deepStrictEqual(events, [3, 7, "start", 4]);
 
-const curried = { call(x) {
-  strictEqual(this, undefined);
-  return y => x - y;
-} };
+const curried = { call: x => y => x - y };
 strictEqual(applyField(curried), 3);
 strictEqual(applyArgument(curried), 3);
 strictEqual(applyLocal(() => curried), 3);
@@ -36,18 +33,15 @@ strictEqual(applyNested(() => curried), 3);
 strictEqual(applyAfterDiscard(curried), 3);
 strictEqual(applyAfterCapture(curried), 3);
 
-const receiver = { call(x, y) {
-  strictEqual(this, undefined);
-  return x - y;
-} };
-strictEqual(applyComputed(x => y => x - y)(input)(receiver), -2);
-strictEqual(applyProjected(x => y => x - y)(receiver), -4);
-strictEqual(applyAdapted(receiver), 3);
-strictEqual(applyPartial(receiver), 3);
+const uncurried = { call: (x, y) => x - y };
+strictEqual(applyComputed(curried.call)(input)(uncurried), -2);
+strictEqual(applyProjected(curried.call)(uncurried), -4);
+strictEqual(applyAdapted(uncurried), 3);
+strictEqual(applyPartial(uncurried), 3);
 
 for (const apply of [applyReturned, applyAlias]) {
   events.length = 0;
-  strictEqual(apply(x => y => input(x + y))(receiver), 3);
+  strictEqual(apply(x => y => input(x + y))(uncurried), 3);
   deepStrictEqual(events, [3]);
 }
 

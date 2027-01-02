@@ -18,3 +18,9 @@ addZ value point = unsafeSet "z" value point
 
 readLabel :: String -> Point -> Int
 readLabel label point = unsafeGet label point
+
+replace :: (Int -> Int) -> Point
+replace f = unsafeSet "x" (f 1) { x: f 2, y: f 3 }
+
+replaceBoth :: (Int -> Int) -> Point
+replaceBoth f = unsafeSet "x" (f 1) (unsafeSet "y" (f 2) { x: f 3, y: f 4 })

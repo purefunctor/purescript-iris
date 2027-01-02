@@ -1,9 +1,9 @@
 ---
 source: tests-integration/src/fixtures.rs
 ---
-@export partiallyAppliedEqual = eq eqInt 1
+@export partiallyAppliedEqual = \right%15:Uniform -> integer.equal 1 right%15:Uniform
 
-@export partiallyAppliedLessThan = lessThan ordInt 1
+@export partiallyAppliedLessThan = \right%14:Uniform -> integer.less_than 1 right%14:Uniform
 
 @export genericEqual = \eqValueDict%0:Heap ->
   \left%1:Uniform right%2:Uniform -> eq eqValueDict%0:Heap left%1:Uniform right%2:Uniform

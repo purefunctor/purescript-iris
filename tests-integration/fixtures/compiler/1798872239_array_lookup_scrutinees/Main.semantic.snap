@@ -1,0 +1,12 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+pick :: Prim.Array Prim.Int -> Prim.Int -> Prim.Int
+pick = \xs -> \i ->
+  case head xs, index xs i, last xs of
+    (Just 1), (Just x), (Just y)
+      | greaterThan {ordInt} x y -> x
+    (Just a), (Just x), (Just y) -> sub {ringInt} (add {semiringInt} a x) y
+    (Just a), Nothing, (Just y) -> sub {ringInt} a y
+    Nothing, Nothing, Nothing -> 0
+    _, _, _ -> 42

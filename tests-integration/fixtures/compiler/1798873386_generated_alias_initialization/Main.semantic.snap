@@ -1,0 +1,24 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+interface Step :: Prim.Type -> Prim.Constraint
+interface Step a where
+  step :: a -> a
+
+first :: Prim.Boolean
+first = unsafeCrashWith "first"
+
+dictionary stepBoolean :: Main.Step Prim.Boolean where
+  step :: Prim.Boolean -> Prim.Boolean
+  step = toggle
+
+toggle :: Prim.Boolean -> Prim.Boolean
+toggle = \b ->
+  if b then second else false
+
+second :: Prim.Boolean
+second = unsafeCrashWith "second"
+
+choose :: Prim.Boolean -> Prim.Boolean
+choose = \x ->
+  if x then step {stepBoolean} true else step {stepBoolean} false

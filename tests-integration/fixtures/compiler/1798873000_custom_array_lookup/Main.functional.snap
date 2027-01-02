@@ -1,0 +1,11 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+@export pick = \xs%0:Heap b%1:Unboxed(Boolean) ->
+  case head xs%0:Heap, b%1:Unboxed(Boolean) of
+    Just x%2:Unboxed(Int), true ->
+      x%2:Unboxed(Int)
+    Just _, false ->
+      1
+    Nothing, _ ->
+      2

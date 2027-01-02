@@ -14,7 +14,7 @@ use crate::ir::{
     BlockId, Cleanup, Comparison, ForeignId, Instruction, Operand, Primitive, Terminator, Type,
     Value as Instruction_Value, Variable,
 };
-use crate::lower::evaluate::{literal_value, project, saturate_intrinsic};
+use crate::lower::evaluate::{function_value, literal_value, project, saturate_intrinsic};
 use crate::lower::initialization::{GroupMember, Initialization};
 use crate::lower::value::{
     Binding, Captures, Code, Environment, EnvironmentNode, Group, GroupScope, Intrinsic, Key,
@@ -382,12 +382,7 @@ impl<'l, 'm> FunctionLowering<'l, 'm> {
                 self.lowerer.global_value(index)
             }
             ExpressionKind::Abstraction { .. } | ExpressionKind::UncurriedAbstraction { .. } => {
-                Value::from_static(Static::Function {
-                    code,
-                    bound: Vec::new(),
-                    environment: Rc::clone(environment),
-                    inline: true,
-                })
+                function_value(module, code, environment)
             }
             ExpressionKind::TrivialEvidence => {
                 Value::from_static(Static::Record { fields: Vec::new(), origin: None })
@@ -1536,7 +1531,7 @@ fn member_group(
     Group { code, members: members.collect(), computed }
 }
 
-fn binary_primitive(operator: BinaryOperator) -> (Primitive, Type, Type) {
+pub fn binary_primitive(operator: BinaryOperator) -> (Primitive, Type, Type) {
     match operator {
         BinaryOperator::IntegerAdd => (Primitive::IntegerAdd, Type::Int, Type::Int),
         BinaryOperator::IntegerSubtract => (Primitive::IntegerSubtract, Type::Int, Type::Int),

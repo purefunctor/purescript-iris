@@ -1,0 +1,24 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+@export range = \ref%1:Uniform step%0:Heap ->
+  effect.forRange
+    0
+    3
+    (const
+      (effect.bind (let
+        modifyFunction%2:Heap = let
+          left%8:Uniform = step%0:Heap unit
+        in \right%9:Uniform -> integer.add left%8:Uniform right%9:Uniform
+      in effect.bind (reference.read ref%1:Uniform)
+        \value%3:Uniform -> reference.write ref%1:Uniform (modifyFunction%2:Heap value%3:Uniform))
+        \ignored%4:Uniform -> effect.pure unit))
+
+@export each = \ref%7:Uniform xs%5:Heap ->
+  effect.forEach
+    xs%5:Heap
+    (const
+      (effect.bind (reference.read ref%7:Uniform)
+        \section118%6:Unboxed(Int) -> reference.write.unit
+          ref%7:Uniform
+          (integer.add section118%6:Unboxed(Int) 1)))

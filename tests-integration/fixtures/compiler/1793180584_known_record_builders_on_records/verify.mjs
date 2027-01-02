@@ -13,3 +13,14 @@ deepStrictEqual(point, { x: 1, y: 2 });
 const swap = (record) => ({ x: record.y, y: record.x });
 deepStrictEqual(Main.unknownBuilder(swap)(point), { x: 2, y: 1 });
 deepStrictEqual(Record_Builder.build(swap)(point), { x: 2, y: 1 });
+
+const reads = [];
+const source = Object.freeze({
+  get x() { return reads.push("x"); },
+  get y() { return reads.push("y"); },
+});
+deepStrictEqual(Main.shifted(source), { x: 2, y: 4 });
+deepStrictEqual(reads, ["x", "y"]);
+
+deepStrictEqual(Main.mergedOnto(source), { x: 3, y: 20, z: 30 });
+deepStrictEqual(reads, ["x", "y", "x", "y"]);

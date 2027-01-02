@@ -29,8 +29,7 @@ export function member(ordADict) {
           return false;
         }
         if ($currentArgument0.tag === "Node") {
-          const compare = ordADict.compare;
-          const $scrutinee = compare(key)($currentArgument0._1);
+          const $scrutinee = ordADict.compare(key)($currentArgument0._1);
           if ($scrutinee === "GT") {
             $argument0 = $currentArgument0._3;
             continue;

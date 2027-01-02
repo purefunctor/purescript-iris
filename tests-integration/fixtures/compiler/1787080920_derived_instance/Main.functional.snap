@@ -15,4 +15,4 @@ source: tests-integration/src/fixtures.rs
 
 @export instance showIdentity = \showADict%2:Heap -> showADict%2:Heap
 
-@export rendered = showIntImpl 42
+@export rendered = "42"

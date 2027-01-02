@@ -1,5 +1,6 @@
 //! Functional abstraction and parameter classification.
 
+use functional::optimize::call;
 use functional::tree::{
     ArrayElement as FunctionalArrayElement, DeclarationKind,
     ExpressionId as FunctionalExpressionId, ExpressionKind, GlobalId, Parameter, PatternId,
@@ -66,23 +67,13 @@ impl Generator<'_> {
         };
         let &[combine, left, right] = arguments.as_ref() else { return None };
 
-        let foreign_array_function = |id: FunctionalExpressionId| {
-            let ExpressionKind::Global { global } = &storage[id].kind else { return None };
-            if !self.module.foreign_references.contains(&global.id) {
-                return None;
-            }
-
-            let dependency = self.module_dependencies.get(&global_file(global.id))?;
-            (dependency.module_name == "Data.Array").then_some(global.item_name.as_str())
-        };
-
-        let all = match foreign_array_function(function)? {
+        let all = match self.foreign_term(function, "Data.Array")? {
             "allImpl" => true,
             "anyImpl" => false,
             _ => return None,
         };
 
-        if foreign_array_function(*zip)? != "zipWithImpl" {
+        if self.foreign_term(*zip, "Data.Array")? != "zipWithImpl" {
             return None;
         }
 
@@ -127,6 +118,23 @@ impl Generator<'_> {
         identity.then_some(fold)
     }
 
+    pub fn indexed_call(&self, expression: FunctionalExpressionId) -> Option<ExpressionKind> {
+        let storage = &self.module.storage;
+        if let ExpressionKind::UncurriedApplication { function, arguments, .. } =
+            &storage[expression].kind
+        {
+            let &[value, index] = arguments.as_ref() else { return None };
+            let name = self.foreign_term(*function, "Data.Array")?;
+            return (name == "unsafeIndexImpl").then_some(ExpressionKind::Index { value, index });
+        }
+
+        let (function, arguments, _) = call(storage, expression)?;
+        let &[value, index] = arguments.as_ref() else { return None };
+        let term = self.imported_term(function)?;
+        (term == ("Foreign.Object.Unsafe", "unsafeIndex"))
+            .then_some(ExpressionKind::Index { value, index })
+    }
+
     pub fn forwarded_call(
         &self,
         expression: FunctionalExpressionId,
@@ -161,7 +169,7 @@ impl Generator<'_> {
                         Some(LocalBinding::Direct(_))
                     ) => {}
                 ExpressionKind::Application { .. }
-                | ExpressionKind::UncurriedApplication { .. } => (),
+                | ExpressionKind::UncurriedApplication { .. } => {}
                 _ => return None,
             }
         } else {
@@ -181,6 +189,7 @@ impl Generator<'_> {
 
             for &argument in &forwarded {
                 match &storage[argument].kind {
+                    kind if is_abstraction(kind) => (),
                     ExpressionKind::Literal { .. } | ExpressionKind::Constructor { .. } => (),
                     ExpressionKind::Construct { arguments, .. } if arguments.is_empty() => (),
                     ExpressionKind::Global { global }
@@ -207,7 +216,9 @@ impl Generator<'_> {
         context: &mut FunctionContext,
     ) -> ModuleResult<ExpressionId> {
         let _origin = tree.enter_origin(self.module.storage[expression].origin);
-        let expression = match &self.module.storage[expression].kind {
+        let index = self.indexed_call(expression);
+        let kind = index.as_ref().unwrap_or(&self.module.storage[expression].kind);
+        let expression = match kind {
             ExpressionKind::Literal { literal } => {
                 literal_expression(tree, literal, self.module.file_id)?
             }
@@ -287,13 +298,27 @@ impl Generator<'_> {
                 self.inline_abstraction(tree, parameters, *body, true, None, context)?
             }
             ExpressionKind::Application { function, arguments, .. } => {
+                if let Some(value) = self.empty_collection(tree, *function, arguments) {
+                    return Ok(value);
+                }
+
                 if let Some((target, forwarded, missing)) = self.forwarded_call(expression, context)
                 {
                     let target = self.inline_expression(tree, target, context)?;
-                    let values = forwarded
-                        .into_iter()
-                        .map(|argument| self.inline_expression(tree, argument, context));
-                    let mut values = values.collect::<ModuleResult<Vec<_>>>()?;
+                    let mut captures = Vec::new();
+                    let mut callbacks = Vec::new();
+                    let mut values = Vec::with_capacity(forwarded.len() + missing);
+                    for argument in forwarded {
+                        let value = self.inline_expression(tree, argument, context)?;
+                        if missing > 0 && is_abstraction(&self.module.storage[argument].kind) {
+                            let name = context.allocate("callback");
+                            values.push(tree.identifier(&name));
+                            captures.push(name);
+                            callbacks.push(value);
+                        } else {
+                            values.push(value);
+                        }
+                    }
                     let mut parameters = Vec::with_capacity(missing);
 
                     for _ in 0..missing {
@@ -305,6 +330,10 @@ impl Generator<'_> {
                     let mut body = tree.call(target, values);
                     for name in parameters.into_iter().rev() {
                         body = tree.arrow(None, vec![name], body);
+                    }
+                    if !captures.is_empty() {
+                        let closure = tree.arrow(None, captures, body);
+                        body = tree.pure_call(closure, callbacks);
                     }
 
                     return Ok(body);
@@ -407,8 +436,7 @@ impl Generator<'_> {
             }
             ExpressionKind::Application { function, arguments, .. }
             | ExpressionKind::UncurriedApplication { function, arguments, .. } => {
-                self.class_member(*function).is_none()
-                    && self.expression_can_inline(*function)
+                self.expression_can_inline(*function)
                     && arguments.iter().all(|argument| self.expression_can_inline(*argument))
             }
             ExpressionKind::StyleX(stylex) => stylex

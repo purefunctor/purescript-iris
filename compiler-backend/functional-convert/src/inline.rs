@@ -5,13 +5,11 @@ use std::collections::hash_map::Entry;
 use std::sync::Arc;
 
 use files::FileId;
-use functional::optimize::{
-    ExpressionVisitation, for_each_expression_child, local_uses, reachable_expressions,
-};
+use functional::optimize::{call, for_each_expression_child, local_uses, reachable_expressions};
 use functional::tree::{
     Declaration, DeclarationKind, Expression, ExpressionId, ExpressionKind, Field, FieldIdentity,
     Global, GlobalId, InlineBody, InlineHint, InlineSummary, InstanceIdentity, Literal,
-    MethodDirective, Module, PatternKind, Storage, SynthesizedEvidence,
+    MethodDirective, Module, PatternKind, SynthesizedEvidence,
 };
 use itertools::Itertools;
 use rustc_hash::{FxHashMap, FxHashSet};
@@ -37,6 +35,13 @@ pub struct Directives<'a> {
 }
 
 impl Directives<'_> {
+    pub fn hint(&self, module: Option<&Module>, global: &Global) -> Option<InlineHint> {
+        match module {
+            Some(module) => self.imported(module, global),
+            None => self.local.get(&global.id).copied(),
+        }
+    }
+
     pub fn imported(&self, module: &Module, global: &Global) -> Option<InlineHint> {
         let key = (module.name.as_str(), global.item_name.as_str());
         self.qualified.get(&key).or_else(|| module.directives.get(&global.id)).copied()
@@ -467,32 +472,6 @@ fn value_roots(declarations: &[Declaration]) -> impl Iterator<Item = ExpressionI
     })
 }
 
-pub fn call(
-    storage: &Storage,
-    id: ExpressionId,
-) -> Option<(ExpressionId, Cow<'_, [ExpressionId]>, bool)> {
-    let ExpressionKind::Application { function, arguments, synthetic } = &storage[id].kind else {
-        return None;
-    };
-
-    let mut head = *function;
-    if !matches!(storage[head].kind, ExpressionKind::Application { .. }) {
-        return Some((head, Cow::Borrowed(arguments), *synthetic));
-    }
-
-    let mut spine = arguments.iter().rev().copied().collect_vec();
-    while let ExpressionKind::Application { function, arguments, .. } = &storage[head].kind {
-        if spine.len() + arguments.len() > 8 {
-            return None;
-        }
-        spine.extend(arguments.iter().rev().copied());
-        head = *function;
-    }
-
-    spine.reverse();
-    Some((head, Cow::Owned(spine), *synthetic))
-}
-
 pub fn inline_imports<Q>(
     context: &mut Context<'_, Q>,
     declarations: &mut Vec<Declaration>,
@@ -509,17 +488,6 @@ where
     let mut groups = FxHashMap::<(Global, Vec<Argument>), Vec<ExpressionId>>::default();
 
     let reachable = reachable_expressions(&context.storage, value_roots(declarations));
-    let mut callees = ExpressionVisitation::default();
-    callees.reset();
-
-    for id in reachable.iter() {
-        if let ExpressionKind::Application { function, .. }
-        | ExpressionKind::UncurriedApplication { function, .. } = context.storage[id].kind
-        {
-            callees.insert(&context.storage, function);
-        }
-    }
-
     for id in reachable.iter() {
         let storage = &context.storage;
         if let ExpressionKind::Global { global } | ExpressionKind::Constructor { global } =
@@ -581,7 +549,6 @@ where
 
         let kind = match &summary.body {
             InlineBody::Curried => continue,
-            InlineBody::Identity | InlineBody::Selector(_) if callees.contains(&id) => continue,
             InlineBody::Identity => {
                 let &[value] = arguments.as_ref() else { continue };
                 context.storage.replace_expression(id, value);

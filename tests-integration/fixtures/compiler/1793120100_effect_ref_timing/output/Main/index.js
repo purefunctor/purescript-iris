@@ -35,7 +35,7 @@ export function modifyOrder(reference) {
     let returned;
     const old = reference.value;
     const modified = {
-      state: old * (10 | 0) | 0,
+      state: /* @__PURE__ */ Math.imul(old, 10 | 0),
       value: {
         returned: old + (1 | 0) | 0,
         seen: peek(reference)
@@ -60,7 +60,7 @@ export function modifyResults(reference) {
     modified = reference.value = $value;
     let discarded;
     const section291 = reference.value;
-    const $value$1 = section291 * (2 | 0) | 0;
+    const $value$1 = /* @__PURE__ */ Math.imul(section291, 2 | 0);
     reference.value = $value$1;
     discarded = Data_Unit.unit;
     const final = reference.value;

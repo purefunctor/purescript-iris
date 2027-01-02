@@ -1,0 +1,20 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Terms
+pick :: forall @a. Main.Pick a => a -> a -> a
+first :: Prim.Boolean -> Prim.Boolean -> Prim.Boolean
+choose :: Prim.Boolean -> Prim.Boolean
+larger :: Prim.Int -> Prim.Int -> Prim.Int
+twice :: Prim.Int -> Prim.Int
+
+Types
+Pick :: Prim.Type -> Prim.Constraint
+
+Classes
+class forall (a :: Prim.Type). Main.Pick a
+  pick :: forall @a. Main.Pick a => a -> a -> a
+
+Instances
+instance Main.Pick Prim.Boolean
+instance Main.Pick Prim.Int

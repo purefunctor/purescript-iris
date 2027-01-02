@@ -1,0 +1,30 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+@export before = \n%0:Unboxed(Int) -> plain (integer.add n%0:Unboxed(Int) 1)
+
+@export plain = \limit%4:Unboxed(Int) ->
+  let
+    rec loop%26:Heap = \i%27:Unboxed(Int) n%28:Unboxed(Int) ->
+      if integer.greater_than_or_equal i%27:Unboxed(Int) limit%4:Unboxed(Int)
+        then n%28:Unboxed(Int)
+        else loop%26:Heap (integer.add i%27:Unboxed(Int) 1) (integer.add n%28:Unboxed(Int) 1)
+  in loop%26:Heap 0 0
+
+@export after = \n%5:Unboxed(Int) ->
+  let
+    limit%21:Unboxed(Int) = integer.add n%5:Unboxed(Int) 1
+  in let
+    rec loop%22:Heap = \i%23:Unboxed(Int) n%24:Unboxed(Int) ->
+      if integer.greater_than_or_equal i%23:Unboxed(Int) limit%21:Unboxed(Int)
+        then n%24:Unboxed(Int)
+        else loop%22:Heap (integer.add i%23:Unboxed(Int) 1) (integer.add n%24:Unboxed(Int) 1)
+  in loop%22:Heap 0 0
+
+@export destructured = \limit%11:Unboxed(Int) ->
+  integer.subtract (let
+    rec loop%13:Heap = \i%14:Unboxed(Int) n%15:Unboxed(Int) ->
+      if integer.greater_than_or_equal i%14:Unboxed(Int) limit%11:Unboxed(Int)
+        then n%15:Unboxed(Int)
+        else loop%13:Heap (integer.add i%14:Unboxed(Int) 1) (integer.add n%15:Unboxed(Int) 1)
+  in loop%13:Heap 0 0) 2

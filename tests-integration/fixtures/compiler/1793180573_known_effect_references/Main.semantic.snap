@@ -11,7 +11,7 @@ resetCounter :: Effect.Ref.Ref Prim.Int -> Effect.Effect Data.Unit.Unit
 resetCounter = \counter -> write 0 counter
 
 incrementCounter :: Effect.Ref.Ref Prim.Int -> Effect.Effect Prim.Int
-incrementCounter = \counter -> modify (\v98 -> add {semiringInt} v98 1) counter
+incrementCounter = \counter -> modify (\v103 -> add {semiringInt} v103 1) counter
 
 addToField :: Prim.Int -> { counter :: Effect.Ref.Ref Prim.Int } -> Effect.Effect Prim.Int
 addToField = \step -> \state -> modify (add {semiringInt} step) state.counter
@@ -19,8 +19,23 @@ addToField = \step -> \state -> modify (add {semiringInt} step) state.counter
 countTwice :: Prim.Int -> Effect.Effect Prim.Int
 countTwice = \value ->
   bind {bindEffect} (new value) \counter ->
-    bind {bindEffect} (modify (\v163 -> mul {semiringInt} v163 2) counter) \_ ->
+    bind {bindEffect} (modify (\v168 -> mul {semiringInt} v168 2) counter) \_ ->
       discard {discardUnit} {bindEffect} (write (add {semiringInt} value 1) counter) \_ ->
-        bind {bindEffect} (modify (\v190 -> mul {semiringInt} v190 10) counter) \next ->
+        bind {bindEffect} (modify (\v195 -> mul {semiringInt} v195 10) counter) \next ->
           bind {bindEffect} (read counter) \current ->
             pure {applicativeEffect} (add {semiringInt} next current)
+
+remaining :: Effect.Ref.Ref Prim.Int -> Prim.Int -> Effect.Effect Prim.Int
+remaining = \counter -> compose {semigroupoidFn} (flip modify counter) (sub {ringInt})
+
+useCallback :: Effect.Ref.Ref Prim.Int -> { step :: Prim.Int -> Prim.Int } -> Effect.Effect Prim.Int
+useCallback = \counter -> compose {semigroupoidFn} (flip modify counter) \v274 -> v274.step
+
+step :: Prim.Int -> Prim.Int
+step = \value -> add {semiringInt} (mul {semiringInt} value 3) 1
+
+advance :: Effect.Ref.Ref Prim.Int -> Prim.Array Prim.Int -> Effect.Effect Data.Unit.Unit
+advance = \counter -> \items ->
+  for_ {applicativeEffect} {foldableArray} items
+    (compose {semigroupoidFn} (void {functorEffect})
+      (compose {semigroupoidFn} (flip modify counter) (const step)))
