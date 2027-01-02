@@ -14,5 +14,7 @@ logTwice ::
   Effect.Uncurried.EffectFn1 Prim.String Data.Unit.Unit ->
   Prim.String ->
   Effect.Effect Data.Unit.Unit
+addTo :: Effect.Ref.Ref Prim.Int -> Prim.Int -> Effect.Effect Prim.Int
+inverted :: Effect.Ref.Ref Prim.Int -> (Prim.Int -> Prim.Int) -> Effect.Effect Prim.Int
 
 Types

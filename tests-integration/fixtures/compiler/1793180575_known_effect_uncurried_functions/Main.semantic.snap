@@ -3,7 +3,7 @@ source: tests-integration/src/fixtures.rs
 ---
 addToReference :: Effect.Uncurried.EffectFn2 (Effect.Ref.Ref Prim.Int) Prim.Int Prim.Int
 addToReference =
-  mkEffectFn2 \reference amount -> modify (\v56 -> add {semiringInt} v56 amount) reference
+  mkEffectFn2 \reference amount -> modify (\v61 -> add {semiringInt} v61 amount) reference
 
 add :: Effect.Ref.Ref Prim.Int -> Prim.Int -> Effect.Effect Prim.Int
 add = runEffectFn2 addToReference
@@ -23,3 +23,9 @@ logTwice :: Effect.Uncurried.EffectFn1 Prim.String Data.Unit.Unit -> Prim.String
 logTwice = \log -> \message ->
   discard {discardUnit} {bindEffect} (runEffectFn1 log message) \_ ->
     runEffectFn1 log (append {semigroupString} message "!")
+
+addTo :: Effect.Ref.Ref Prim.Int -> Prim.Int -> Effect.Effect Prim.Int
+addTo = \reference -> runEffectFn2 addToReference reference
+
+inverted :: Effect.Ref.Ref Prim.Int -> (Prim.Int -> Prim.Int) -> Effect.Effect Prim.Int
+inverted = \reference -> \amount -> map {functorEffect} complement (addTo reference (amount 3))

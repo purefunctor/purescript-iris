@@ -68,3 +68,13 @@ source: tests-integration/src/fixtures.rs
 @export deferred = \read%35:Heap ->
   effect.bind (effect.uncurried.call thawImpl((read%35:Heap 1)))
     \target%36:Uniform -> effect.uncurried.call freezeImpl(target%36:Uniform)
+
+@export prepend = \n%37:Unboxed(Int) ->
+  uncurried.call effect.bind (effect.uncurried.call unsafeThawImpl([n%37:Unboxed(Int)]))
+    \array%38:Uniform -> effect.bind (unshift 12 array%38:Uniform)
+      \$int%39:Unboxed(Int) -> effect.bind (effect.map
+        length
+        (effect.uncurried.call unsafeFreezeImpl(array%38:Uniform)))
+        \size%40:Unboxed(Int) -> effect.bind (effect.uncurried.call pushImpl(size%40:Unboxed(Int),
+          array%38:Uniform))
+          \$int%41:Unboxed(Int) -> effect.uncurried.call unsafeFreezeImpl(array%38:Uniform)()

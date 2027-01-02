@@ -16,5 +16,6 @@ deferred ::
   forall (h :: Control.Monad.ST.Internal.Region).
     (Prim.Int -> Prim.Array Prim.Int) ->
     Control.Monad.ST.Internal.ST (h :: Control.Monad.ST.Internal.Region) (Prim.Array Prim.Int)
+prepend :: Prim.Int -> Prim.Array Prim.Int
 
 Types

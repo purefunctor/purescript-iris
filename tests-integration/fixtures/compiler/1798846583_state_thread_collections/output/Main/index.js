@@ -1,5 +1,6 @@
 import * as Control_Monad_ST_Internal from "../Control.Monad.ST.Internal/index.js";
-import "../Data.Array.ST/index.js";
+import * as Data_Array from "../Data.Array/index.js";
+import * as Data_Array_ST from "../Data.Array.ST/index.js";
 import "../Foreign.Object/index.js";
 import "../Foreign.Object.ST/index.js";
 import "../Foreign.Object.ST.Unsafe/index.js";
@@ -82,4 +83,15 @@ export function deferred(read) {
     const target = $array.slice();
     return target.slice();
   };
+}
+export function prepend(n) {
+  const $array = [n];
+  const array = $array;
+  const $action = Data_Array_ST.unshift(12 | 0)(array);
+  $action();
+  const $function = Data_Array.length;
+  let size;
+  size = $function(array);
+  array.push(size);
+  return array;
 }
