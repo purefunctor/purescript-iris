@@ -9,13 +9,18 @@ computed :: Prim.Int -> (Prim.Int -> Prim.Boolean) -> Main.Handler -> Prim.Int
 Wrapped :: Prim.Int -> Main.Wrapped
 erased :: Prim.Int -> Prim.Boolean -> Main.Handler -> Prim.Int
 guarded :: Prim.Int -> Prim.Boolean -> Main.Handler -> Prim.Int
+section :: Prim.Int -> Prim.Boolean -> Main.Handler -> Prim.Int
+discard :: Prim.Int -> Prim.Boolean -> Main.Handler -> Prim.Int
+accessor :: Prim.Int -> Prim.Boolean -> Main.Handler -> Prim.Int
+wildcard :: Prim.Int -> Prim.Boolean -> Main.Handler -> Prim.Int
+fallback :: Prim.Int -> Prim.Boolean -> Main.Handler -> Prim.Int
 
 Types
 Handler :: Prim.Type
 Wrapped :: Prim.Type
 
 Synonyms
-type Handler = { run :: Prim.Int -> Prim.Int }
+type Handler = { other :: Prim.Int -> Prim.Int, run :: Prim.Int -> Prim.Int }
 
 Roles
 Wrapped = []

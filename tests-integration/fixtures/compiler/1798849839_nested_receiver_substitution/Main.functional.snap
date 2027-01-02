@@ -9,17 +9,27 @@ source: tests-integration/src/fixtures.rs
 
 @export folded = \row%16:Heap ->
   let
-    run%35:Heap = row%16:Heap.run
-  in run%35:Heap 7
+    run%43:Heap = row%16:Heap.run
+  in run%43:Heap 7
 
 @export indirect = \row%22:Heap ->
   let
-    run%34:Heap = row%22:Heap.run
-  in run%34:Heap 7
+    run%42:Heap = row%22:Heap.run
+  in run%42:Heap 7
 
 @export alias = \row%26:Heap -> row%26:Heap.run 7
 
 @export operand = \row%31:Heap ->
   let
-    callback%32:Heap = row%31:Heap.run
-  in callback%32:Heap 7
+    callback%40:Heap = row%31:Heap.run
+  in callback%40:Heap 7
+
+@export literalGuard = \row%34:Heap ->
+  let
+    run%39:Heap = row%34:Heap.run
+  in run%39:Heap 7
+
+@export literalInput = \row%36:Heap ->
+  let
+    run%38:Heap = row%36:Heap.run
+  in run%38:Heap 7

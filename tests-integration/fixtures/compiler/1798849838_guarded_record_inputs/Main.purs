@@ -1,6 +1,6 @@
 module Main where
 
-type Handler = { run :: Int -> Int }
+type Handler = { run :: Int -> Int, other :: Int -> Int }
 
 fields :: Int -> Boolean -> Handler -> Int
 fields n active row = case active, { n } of
@@ -33,4 +33,34 @@ guarded :: Int -> Boolean -> Handler -> Int
 guarded n active row = case { n }, active of
   { n: 0 }, _ | active, active -> 1
   { n: value }, _ | true ->
-    (\flag -> (\run -> run value) (if flag then row.run else row.run)) true
+    (\flag -> (\run -> run value) (if flag then row.run else row.other)) true
+
+section :: Int -> Boolean -> Handler -> Int
+section n active row = select 7
+  where
+  select :: Int -> Int
+  select = case { n }, _ of
+    { n: 0 }, _ | active, active -> 1
+    _, value -> (\run -> run value) row.run
+
+discard :: Int -> Boolean -> Handler -> Int
+discard n active row = case { n }, (do n) of
+  { n: 0 }, _ | active, active -> 1
+  { n: value }, _ -> (\run -> run value) row.run
+
+accessor :: Int -> Boolean -> Handler -> Int
+accessor n active row = case { n }, (_.n) of
+  { n: 0 }, _ | active, active -> 1
+  { n: value }, _ -> (\run -> run value) row.run
+
+wildcard :: Int -> Boolean -> Handler -> Int
+wildcard n active row = case row, { n } of
+  _, { n: 0 } | active, active -> 1
+  _, _ | true -> (\flag -> (\run -> run 7) (if flag then row.run else row.other)) true
+
+fallback :: Int -> Boolean -> Handler -> Int
+fallback n active row = case row, { n } of
+  _, { n: 0 } | active, active -> 1
+  _, record | (if true then true else false) ->
+    (\flag -> (\run -> run 7) (if flag then row.run else row.other)) true
+  _, _ -> 1000

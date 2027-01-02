@@ -100,3 +100,91 @@ export function guarded(n) {
     };
   };
 }
+export function section(n) {
+  return (active) => {
+    return (row) => {
+      return ((section410) => {
+        const $scrutinee = { n };
+        if ($scrutinee.n === (0 | 0)) {
+          if (active) {
+            if (active) {
+              return 1 | 0;
+            }
+          }
+        }
+        const value = section410;
+        return row.run(value);
+      })(7 | 0);
+    };
+  };
+}
+export function discard(n) {
+  return (active) => {
+    return (row) => {
+      const $scrutinee = { n };
+      if ($scrutinee.n === (0 | 0)) {
+        if (active) {
+          if (active) {
+            return 1 | 0;
+          }
+        }
+      }
+      const value = $scrutinee.n;
+      return row.run(value);
+    };
+  };
+}
+export function accessor(n) {
+  return (active) => {
+    return (row) => {
+      const $scrutinee = { n };
+      const $scrutinee$1 = (section526) => section526.n;
+      if ($scrutinee.n === (0 | 0)) {
+        if (active) {
+          if (active) {
+            return 1 | 0;
+          }
+        }
+      }
+      const value = $scrutinee.n;
+      return row.run(value);
+    };
+  };
+}
+export function wildcard(n) {
+  return (active) => {
+    return (row) => {
+      const $scrutinee = { n };
+      if ($scrutinee.n === (0 | 0)) {
+        if (active) {
+          if (active) {
+            return 1 | 0;
+          }
+        }
+      }
+      return row.run(7 | 0);
+    };
+  };
+}
+export function fallback(n) {
+  return (active) => {
+    return (row) => {
+      const $scrutinee = { n };
+      if ($scrutinee.n === (0 | 0)) {
+        if (active) {
+          if (active) {
+            return 1 | 0;
+          }
+        }
+      }
+      {
+        const record = $scrutinee;
+        if (true) {
+          const run = row.run;
+          return run(7 | 0);
+        }
+      }
+      return 1e3 | 0;
+    };
+  };
+}

@@ -46,4 +46,47 @@ guarded = \n -> \active -> \row ->
     { n: 0 }, _
       | active, active -> 1
     { n: value }, _
-      | true -> (\flag -> (\run -> run value) if flag then row.run else row.run) true
+      | true -> (\flag -> (\run -> run value) if flag then row.run else row.other) true
+
+section :: Prim.Int -> Prim.Boolean -> Main.Handler -> Prim.Int
+section = \n -> \active -> \row -> select 7
+  where
+  select :: Prim.Int -> Prim.Int
+  select = \v410 ->
+    case { n }, v410 of
+      { n: 0 }, _
+        | active, active -> 1
+      _, value -> (\run -> run value) row.run
+
+discard :: Prim.Int -> Prim.Boolean -> Main.Handler -> Prim.Int
+discard = \n -> \active -> \row ->
+  case { n }, n of
+    { n: 0 }, _
+      | active, active -> 1
+    { n: value }, _ -> (\run -> run value) row.run
+
+accessor :: Prim.Int -> Prim.Boolean -> Main.Handler -> Prim.Int
+accessor = \n -> \active -> \row ->
+  case { n }, \v526 -> v526.n of
+    { n: 0 }, _
+      | active, active -> 1
+    { n: value }, _ -> (\run -> run value) row.run
+
+wildcard :: Prim.Int -> Prim.Boolean -> Main.Handler -> Prim.Int
+wildcard = \n -> \active -> \row ->
+  case row, { n } of
+    _, { n: 0 }
+      | active, active -> 1
+    _, _
+      | true -> (\flag -> (\run -> run 7) if flag then row.run else row.other) true
+
+fallback :: Prim.Int -> Prim.Boolean -> Main.Handler -> Prim.Int
+fallback = \n -> \active -> \row ->
+  case row, { n } of
+    _, { n: 0 }
+      | active, active -> 1
+    _, record
+      | if true then true else false -> (\flag ->
+        (\run -> run 7) if flag then row.run else row.other)
+        true
+    _, _ -> 1000

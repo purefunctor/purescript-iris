@@ -46,3 +46,16 @@ operand row =
   { value: (\a -> (\b -> (if b then row.run else row.other) 7)
       (if a then a else false)) true
   }.value
+
+literalGuard :: Handler -> Int
+literalGuard row =
+  let
+    flag = case (if true then true else false) of
+      true | true -> true
+      _ -> false
+  in (\run -> run 7) (if flag then row.run else row.other)
+
+literalInput :: Handler -> Int
+literalInput row = (\run -> run 7) (case (if true then true else false) of
+  true -> row.run
+  _ -> row.other)
