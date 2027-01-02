@@ -7,8 +7,8 @@ source: tests-integration/src/fixtures.rs
       | active%0:Unboxed(Boolean), active%0:Unboxed(Boolean) -> 1
     _, { n: value%2:Unboxed(Int) } ->
       let
-        run%24:Heap = row%4:Heap.run
-      in run%24:Heap value%2:Unboxed(Int)
+        run%37:Heap = row%4:Heap.run
+      in run%37:Heap value%2:Unboxed(Int)
 
 @export whole = \n%5:Unboxed(Int) active%6:Unboxed(Boolean) row%9:Heap ->
   case { n: n%5:Unboxed(Int) }, active%6:Unboxed(Boolean) of
@@ -16,8 +16,8 @@ source: tests-integration/src/fixtures.rs
       | active%6:Unboxed(Boolean), active%6:Unboxed(Boolean) -> 1
     record%7:Heap, _ ->
       let
-        run%23:Heap = row%9:Heap.run
-      in run%23:Heap record%7:Heap.n
+        run%36:Heap = row%9:Heap.run
+      in run%36:Heap record%7:Heap.n
 
 @export otherInput = \n%10:Unboxed(Int) active%11:Unboxed(Boolean) row%14:Heap ->
   case { n: n%10:Unboxed(Int) }, n%10:Unboxed(Int) of
@@ -25,8 +25,8 @@ source: tests-integration/src/fixtures.rs
       | active%11:Unboxed(Boolean), active%11:Unboxed(Boolean) -> 1
     _, value%12:Unboxed(Int) ->
       let
-        run%22:Heap = row%14:Heap.run
-      in run%22:Heap value%12:Unboxed(Int)
+        run%35:Heap = row%14:Heap.run
+      in run%35:Heap value%12:Unboxed(Int)
 
 @export computed = \n%15:Unboxed(Int) test%16:Heap row%20:Heap ->
   case { n: n%15:Unboxed(Int) }, test%16:Heap n%15:Unboxed(Int) of
@@ -34,3 +34,19 @@ source: tests-integration/src/fixtures.rs
       | flag%17:Unboxed(Boolean), flag%17:Unboxed(Boolean) -> 1
     { n: value%18:Unboxed(Int) }, _ ->
       row%20:Heap.run value%18:Unboxed(Int)
+
+@export erased = \n%21:Unboxed(Int) active%22:Unboxed(Boolean) row%25:Heap ->
+  case { n: n%21:Unboxed(Int) }, n%21:Unboxed(Int) of
+    { n: 0 }, _ ->
+      | active%22:Unboxed(Boolean), active%22:Unboxed(Boolean) -> 1
+    _, value%23:Unboxed(Int) ->
+      let
+        run%33:Heap = row%25:Heap.run
+      in run%33:Heap value%23:Unboxed(Int)
+
+@export guarded = \n%26:Unboxed(Int) active%27:Unboxed(Boolean) row%31:Heap ->
+  case { n: n%26:Unboxed(Int) }, active%27:Unboxed(Boolean) of
+    { n: 0 }, _ ->
+      | active%27:Unboxed(Boolean), active%27:Unboxed(Boolean) -> 1
+    { n: value%28:Unboxed(Int) }, _ ->
+      row%31:Heap.run value%28:Unboxed(Int)

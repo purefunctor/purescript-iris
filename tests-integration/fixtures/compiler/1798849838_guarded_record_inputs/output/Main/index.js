@@ -67,3 +67,36 @@ export function computed(n) {
     };
   };
 }
+export function erased(n) {
+  return (active) => {
+    return (row) => {
+      const $scrutinee = { n };
+      if ($scrutinee.n === (0 | 0)) {
+        if (active) {
+          if (active) {
+            return 1 | 0;
+          }
+        }
+      }
+      const value = n;
+      const run = row.run;
+      return run(value);
+    };
+  };
+}
+export function guarded(n) {
+  return (active) => {
+    return (row) => {
+      const $scrutinee = { n };
+      if ($scrutinee.n === (0 | 0)) {
+        if (active) {
+          if (active) {
+            return 1 | 0;
+          }
+        }
+      }
+      const value = $scrutinee.n;
+      return row.run(value);
+    };
+  };
+}

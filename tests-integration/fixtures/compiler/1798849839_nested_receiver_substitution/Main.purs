@@ -22,6 +22,20 @@ guarded row =
       flag@true, _ | flag -> true
       _, _ -> false)) true
 
+folded :: Handler -> Int
+folded row =
+  (\a -> (\b -> (\run -> run 7) (if b then row.run else row.other))
+    (case a, row of
+      flag@true, _ | flag -> true
+      _, _ -> false)) (if true then true else false)
+
+indirect :: Handler -> Int
+indirect row =
+  (\a -> (\b -> (\c -> (\run -> run 7) (if c then row.run else row.other))
+    (case b of
+      true | b -> true
+      _ -> false)) (if a then a else false)) true
+
 alias :: Handler -> Int
 alias row =
   (\a -> (\b -> (\run -> run 7) (if b then row.run else row.other))

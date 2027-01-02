@@ -1,6 +1,10 @@
 ---
 source: tests-integration/src/fixtures.rs
 ---
+newtype Wrapped :: Prim.Type
+newtype Wrapped
+  | Wrapped :: Prim.Int -> Main.Wrapped
+
 fields :: Prim.Int -> Prim.Boolean -> Main.Handler -> Prim.Int
 fields = \n -> \active -> \row ->
   case active, { n } of
@@ -28,3 +32,18 @@ computed = \n -> \test -> \row ->
     { n: 0 }, flag
       | flag, flag -> 1
     { n: value }, _ -> (\run -> run value) row.run
+
+erased :: Prim.Int -> Prim.Boolean -> Main.Handler -> Prim.Int
+erased = \n -> \active -> \row ->
+  case { n }, Wrapped n of
+    { n: 0 }, _
+      | active, active -> 1
+    _, (Wrapped value) -> (\run -> run value) row.run
+
+guarded :: Prim.Int -> Prim.Boolean -> Main.Handler -> Prim.Int
+guarded = \n -> \active -> \row ->
+  case { n }, active of
+    { n: 0 }, _
+      | active, active -> 1
+    { n: value }, _
+      | true -> (\flag -> (\run -> run value) if flag then row.run else row.run) true

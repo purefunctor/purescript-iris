@@ -6,9 +6,16 @@ fields :: Prim.Int -> Prim.Boolean -> Main.Handler -> Prim.Int
 whole :: Prim.Int -> Prim.Boolean -> Main.Handler -> Prim.Int
 otherInput :: Prim.Int -> Prim.Boolean -> Main.Handler -> Prim.Int
 computed :: Prim.Int -> (Prim.Int -> Prim.Boolean) -> Main.Handler -> Prim.Int
+Wrapped :: Prim.Int -> Main.Wrapped
+erased :: Prim.Int -> Prim.Boolean -> Main.Handler -> Prim.Int
+guarded :: Prim.Int -> Prim.Boolean -> Main.Handler -> Prim.Int
 
 Types
 Handler :: Prim.Type
+Wrapped :: Prim.Type
 
 Synonyms
 type Handler = { run :: Prim.Int -> Prim.Int }
+
+Roles
+Wrapped = []

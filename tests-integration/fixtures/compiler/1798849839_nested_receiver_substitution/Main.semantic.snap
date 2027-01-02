@@ -26,6 +26,24 @@ guarded = \row ->
       _, _ -> false)
     true
 
+folded :: Main.Handler -> Prim.Int
+folded = \row ->
+  (\a ->
+    (\b -> (\run -> run 7) if b then row.run else row.other) case a, row of
+      flag@true, _
+        | flag -> true
+      _, _ -> false) if true then true else false
+
+indirect :: Main.Handler -> Prim.Int
+indirect = \row ->
+  (\a ->
+    (\b ->
+      (\c -> (\run -> run 7) if c then row.run else row.other) case b of
+        true
+          | b -> true
+        _ -> false) if a then a else false)
+    true
+
 alias :: Main.Handler -> Prim.Int
 alias = \row ->
   (\a ->

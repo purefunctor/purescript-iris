@@ -21,3 +21,16 @@ computed :: Int -> (Int -> Boolean) -> Handler -> Int
 computed n test row = case { n }, test n of
   { n: 0 }, flag | flag, flag -> 1
   { n: value }, _ -> (\run -> run value) row.run
+
+newtype Wrapped = Wrapped Int
+
+erased :: Int -> Boolean -> Handler -> Int
+erased n active row = case { n }, Wrapped n of
+  { n: 0 }, _ | active, active -> 1
+  _, Wrapped value -> (\run -> run value) row.run
+
+guarded :: Int -> Boolean -> Handler -> Int
+guarded n active row = case { n }, active of
+  { n: 0 }, _ | active, active -> 1
+  { n: value }, _ | true ->
+    (\flag -> (\run -> run value) (if flag then row.run else row.run)) true
