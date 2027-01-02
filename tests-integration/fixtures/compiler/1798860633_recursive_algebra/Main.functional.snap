@@ -29,4 +29,11 @@ source: tests-integration/src/fixtures.rs
     Fork left%11:Unboxed(Int) right%12:Unboxed(Int) ->
       integer.subtract left%11:Unboxed(Int) right%12:Unboxed(Int)
 
-@export evaluate = fold functorTreeF difference
+@export evaluate = let
+  rec go%13:Heap = \layer%14:Uniform ->
+    case layer%14:Uniform of
+      Leaf field0%15:Unboxed(Int) ->
+        field0%15:Unboxed(Int)
+      Fork field0%16:Uniform field1%17:Uniform ->
+        integer.subtract (go%13:Heap field0%16:Uniform) (go%13:Heap field1%17:Uniform)
+in go%13:Heap

@@ -47,4 +47,15 @@ export const functorTreeF = /* @__PURE__ */ (() => {
     };
   } };
 })();
-export const evaluate = /* @__PURE__ */ fold(functorTreeF)(difference);
+export const evaluate = /* @__PURE__ */ (() => {
+  const go = (layer) => {
+    if (layer.tag === "Leaf") {
+      return layer._1;
+    }
+    if (layer.tag === "Fork") {
+      return go(layer._1) - go(layer._2) | 0;
+    }
+    throw $runtime.patternFailure();
+  };
+  return go;
+})();

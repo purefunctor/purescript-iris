@@ -566,13 +566,15 @@ where
         if !matches!(
             storage[binding.expression].kind,
             ExpressionKind::Abstraction { .. } | ExpressionKind::UncurriedAbstraction { .. }
-        ) || !self.can_specialize(environment)
-        {
+        ) {
             return None;
         }
 
         let mut inner = environment.nested(1);
-        self.restore_constructors(&mut inner);
+        self.prepare_captures(&mut inner);
+        if !self.can_specialize(&inner) {
+            return None;
+        }
 
         let binding = LocalBinding {
             parameter: self.bind_fresh(&mut inner, &binding.parameter)?,
@@ -599,13 +601,24 @@ where
         self.specialization.is_some() || environment.bindings.iter().any(specializes)
     }
 
-    fn restore_constructors(&self, environment: &mut Environment) {
+    fn prepare_captures(&mut self, environment: &mut Environment) {
         for (_, value) in &mut environment.bindings {
             if let Value::Saved { original, .. } = &self.values[*value]
                 && let Value::Original { expression } = &self.values[*original]
                 && matches!(&self.context.storage[*expression].kind, ExpressionKind::Construct { arguments, .. } if arguments.is_empty())
             {
                 *value = *original;
+            }
+
+            if self.candidate.observed.forced
+                && let Value::Global { global } = &self.values[*value]
+                && let GlobalId::Term(file, _) = global.id
+                && file == self.context.file_id
+                && let Some((source, root, None)) = self.lookup(&global.clone())
+                && matches!(self.context.storage[root].kind, ExpressionKind::Abstraction { .. })
+                && let Some(inner) = self.evaluate(&source, root)
+            {
+                *value = self.values.alloc(Value::Saved { original: *value, inner });
             }
         }
     }
