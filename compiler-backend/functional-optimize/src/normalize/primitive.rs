@@ -56,6 +56,25 @@ fn fold_integer(operator: BinaryOperator, left: i32, right: i32) -> Option<Liter
     Some(Literal::Integer(result.into()))
 }
 
+fn finite_number(text: &str) -> Option<f64> {
+    text.parse::<f64>().ok().filter(|n| n.is_finite())
+}
+
+fn fold_number(operator: BinaryOperator, left: &str, right: &str) -> Option<Literal> {
+    let left = finite_number(left)?;
+    let right = finite_number(right)?;
+
+    let result = match operator {
+        BinaryOperator::NumberAdd => left + right,
+        BinaryOperator::NumberSubtract => left - right,
+        BinaryOperator::NumberMultiply => left * right,
+        BinaryOperator::NumberDivide => left / right,
+        _ => return None,
+    };
+
+    result.is_finite().then(|| Literal::Number(result.to_string().into()))
+}
+
 fn fold_boundary(
     values: &mut Arena<Value>,
     operator: BinaryOperator,
@@ -787,12 +806,13 @@ where
                 (BinaryOperator::BooleanOr, Literal::Boolean(a), Literal::Boolean(b)) => {
                     Some(Literal::Boolean(*a || *b))
                 }
-                (BinaryOperator::Comparison { operand, comparison }, a, b)
-                    if operand != PrimitiveType::Number =>
-                {
+                (BinaryOperator::Comparison { comparison, .. }, a, b) => {
                     let order = match (a, b) {
                         (Literal::String(a), Literal::String(b)) => Some(a.cmp(b)),
                         (Literal::Integer(a), Literal::Integer(b)) => Some(a.cmp(b)),
+                        (Literal::Number(a), Literal::Number(b)) => finite_number(a)
+                            .zip(finite_number(b))
+                            .and_then(|(a, b)| a.partial_cmp(&b)),
                         (Literal::Boolean(a), Literal::Boolean(b)) => Some(a.cmp(b)),
                         (Literal::Char(a), Literal::Char(b)) if a.len_utf16() == b.len_utf16() => {
                             Some(a.cmp(b))
@@ -814,6 +834,7 @@ where
                 (_, Literal::Integer(a), Literal::Integer(b)) => {
                     fold_integer(operator, *a as i32, *b as i32)
                 }
+                (_, Literal::Number(a), Literal::Number(b)) => fold_number(operator, a, b),
                 _ => None,
             };
 
