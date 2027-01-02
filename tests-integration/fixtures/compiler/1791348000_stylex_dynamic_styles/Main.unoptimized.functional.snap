@@ -1,21 +1,4 @@
 ---
 source: tests-integration/src/fixtures.rs
 ---
-@export styles = stylex.create {
-  base: { color: "red" },
-  sized: \size%0:Heap -> { width: size%0:Heap.width, height: size%0:Heap.height },
-  faded:
-    \opacity%1:Unboxed(Number) ->
-      {
-        opacity:
-          stylex.conditionalValue opacity%1:Unboxed(Number) [stylex.when.ancestor(":hover", 1.0)]
-      }
-}
-
-@export sizedProps = stylex.props (styles.sized { width: 100, height: "50%" })
-
-@export fadedProps = stylex.props [styles.base, styles.faded 0.5]
-
-@export fadedAttrs = stylex.attrs (styles.faded 0.25)
-
-@export baseProps = stylex.props styles.base
+Module Main rejected; see Main.diagnostics.snap

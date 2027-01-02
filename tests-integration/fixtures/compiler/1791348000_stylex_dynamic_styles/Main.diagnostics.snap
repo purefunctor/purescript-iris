@@ -1,4 +1,11 @@
 ---
 source: tests-integration/src/fixtures.rs
 ---
-
+Error! · [FunctionalCodegen] · Main.purs:6:1
+  •
+  │
+  • 'Iris.StyleX.create' requires dynamic style namespaces to return a record literal
+  │
+  │   styles = StyleX.create
+  │   ╰─────────────────────
+  •
