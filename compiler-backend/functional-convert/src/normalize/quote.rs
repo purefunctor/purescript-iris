@@ -1,6 +1,6 @@
 use functional::tree::{ExpressionKind, Origin, Parameter, PatternKind, Representation};
 
-use crate::normalize::apply::Inputs;
+use crate::normalize::apply::{Inputs, Spine};
 use crate::normalize::policy::{COST_LIMIT, Cost, QUOTE_LIMIT, Specialization, case_cost, cost};
 use crate::normalize::worker::merge_worker;
 use crate::normalize::{Evaluator, InlineHint, Lambda, Strategy, Value, ValueId};
@@ -207,18 +207,20 @@ where
                 3
             }
             Value::Modify { function, reference, .. } => {
-                *function = self.quote(*function, score, depth)?;
-                let Value::Lambda { parameters, kind: Lambda::Curried, .. } =
-                    &self.values[*function]
-                else {
-                    return None;
-                };
-                if parameters.len() != 1 {
-                    return None;
-                }
-
                 *reference = self.quote(*reference, score, depth)?;
-                5
+                let parameter = self.fresh("value".into(), Representation::Uniform)?;
+                let argument = self.reflect(&parameter);
+
+                self.level += 1;
+                let body = self.apply(*function, Spine::curried(&[argument]))?;
+                self.detach_callback(*function);
+                let body = self.quote(body, score, depth)?;
+                self.level -= 1;
+
+                let parameters = vec![parameter];
+                *function =
+                    self.values.alloc(Value::Lambda { parameters, body, kind: Lambda::Curried });
+                8
             }
             Value::Construct { constructor, arguments } => {
                 self.visible(constructor.id)?;

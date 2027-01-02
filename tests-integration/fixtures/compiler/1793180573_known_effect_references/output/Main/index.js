@@ -1,10 +1,10 @@
-import * as Data_Function from "../Data.Function/index.js";
-import * as Data_Functor from "../Data.Functor/index.js";
+import "../Data.Function/index.js";
+import "../Data.Functor/index.js";
 import "../Data.Ring/index.js";
 import "../Data.Semiring/index.js";
 import * as Data_Unit from "../Data.Unit/index.js";
-import * as Effect from "../Effect/index.js";
-import * as Effect_Ref from "../Effect.Ref/index.js";
+import "../Effect/index.js";
+import "../Effect.Ref/index.js";
 export function newCounter(value) {
   return () => {
     return { value };
@@ -60,34 +60,37 @@ export function countTwice(value) {
 export function remaining(counter) {
   return (composeArgument) => {
     return () => {
-      const right = counter.value;
-      const $value = composeArgument - right | 0;
+      const value = counter.value;
+      const $value = composeArgument - value | 0;
       return counter.value = $value;
     };
   };
 }
 export function useCallback(counter) {
-  const composeOuter = Data_Function.flip(Effect_Ref.modify)(counter);
-  return (composeArgument) => composeOuter(composeArgument.step);
+  return (composeArgument) => {
+    const a = composeArgument.step;
+    return () => {
+      const value = counter.value;
+      const $value = a(value);
+      return counter.value = $value;
+    };
+  };
 }
 export function step(value) {
   return /* @__PURE__ */ Math.imul(value, 3 | 0) + (1 | 0) | 0;
 }
 export function advance(counter) {
   return (items) => {
-    const composeOuter = Data_Functor.void(Effect.functorEffect);
-    const composeOuter$1 = Data_Function.flip(Effect_Ref.modify)(counter);
-    const composeInner$1 = ($b) => {
-      return step;
-    };
-    const composeInner = (composeArgument) => {
-      return composeOuter$1(composeInner$1(composeArgument));
-    };
-    const $result = (composeArgument$1) => composeOuter(composeInner(composeArgument$1));
     const $length = items.length;
     const $actions = [];
     for (let $index = $length - 1; $index >= 0; $index--) {
-      $actions.push($result(items[$index]));
+      const composeArgument = items[$index];
+      $actions.push(() => {
+        const value = counter.value;
+        const $value = /* @__PURE__ */ Math.imul(value, 3 | 0) + (1 | 0) | 0;
+        counter.value = $value;
+        return Data_Unit.unit;
+      });
     }
     return () => {
       for (let $index$1 = $length - 1; $index$1 >= 0; $index$1--) {
