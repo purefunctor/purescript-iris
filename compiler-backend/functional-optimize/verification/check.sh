@@ -20,6 +20,9 @@ trap 'rm -rf "$work"' EXIT
 export LEAN_PATH="$work"
 
 check Kernel Kernel.normalize_sound
+check Portable Portable.normalize_sound Portable.normalize_failFree Portable.normalize_strict \
+  Portable.unused_fail_dropped Portable.normalize_agrees Portable.optimize_sound \
+  Portable.optimize_strict Portable.optimize_agrees
 check Strict Strict.normalize_strict Strict.unused_differs Strict.diverge_unrelated \
   Strict.apply_section Strict.partial_section Strict.short_iff
 check Library Library.apply_append Library.resolve_sound Library.optimize_sound Library.optimize_strict
