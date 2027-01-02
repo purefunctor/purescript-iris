@@ -63,11 +63,6 @@ pub const BINARY_FUNCTIONS: &[(KnownTerm, BinaryOperator)] = &[
     (KnownTerm::DataIntBitsZshr, BinaryOperator::IntegerZeroFillShiftRight),
 ];
 
-const UNARY_FUNCTIONS: &[(KnownTerm, UnaryOperator)] = &[
-    (KnownTerm::DataIntBitsComplement, UnaryOperator::IntegerComplement),
-    (KnownTerm::DataArrayLength, UnaryOperator::ArrayLength),
-];
-
 pub const EQ_INSTANCES: &[(KnownInstance, PrimitiveType)] = &[
     (KnownInstance::EqBoolean, PrimitiveType::Boolean),
     (KnownInstance::EqInt, PrimitiveType::Integer),
@@ -90,6 +85,14 @@ pub const ORD_FUNCTIONS: &[(KnownTerm, Comparison)] = &[
     (KnownTerm::DataOrdGreaterThan, Comparison::GreaterThan),
     (KnownTerm::DataOrdGreaterThanOrEq, Comparison::GreaterThanOrEqual),
 ];
+
+fn unary_operator(known: KnownTerm) -> Option<UnaryOperator> {
+    match known {
+        KnownTerm::DataIntBitsComplement => Some(UnaryOperator::IntegerComplement),
+        KnownTerm::DataArrayLength => Some(UnaryOperator::ArrayLength),
+        _ => None,
+    }
+}
 
 pub fn negated_comparison(operand: PrimitiveType, comparison: Comparison) -> Option<Comparison> {
     match (operand, comparison) {
@@ -468,12 +471,10 @@ where
                 return Ok(Some(ExpressionKind::Binary { operator, left: *left, right: *right }));
             }
         }
-        for &(function, operator) in UNARY_FUNCTIONS {
-            if known == function
-                && let [value] = arguments
-            {
-                return Ok(Some(ExpressionKind::Unary { operator, value: *value }));
-            }
+        if let [value] = arguments
+            && let Some(operator) = unary_operator(known)
+        {
+            return Ok(Some(ExpressionKind::Unary { operator, value: *value }));
         }
         if let Some([left, right]) = self.known_instance_member_arguments(
             known,
@@ -893,10 +894,23 @@ where
                     }
                 }
                 (KnownTerm::DataFunctorMap, [function, action]) => {
-                    return Ok(Some(EffectExpression::Map {
-                        function: *function,
-                        action: *action,
-                    }));
+                    let action = *action;
+                    let Some(operator) = self.known_term(*function).and_then(unary_operator) else {
+                        return Ok(Some(EffectExpression::Map { function: *function, action }));
+                    };
+
+                    let parameter =
+                        self.fresh_parameter("mapValue".into(), Representation::Uniform)?;
+                    let origin = self.storage[*function].origin;
+                    let body = self.with_origin(origin, |context| {
+                        let local = ExpressionKind::Local { parameter: parameter.clone() };
+                        let value = context.expression(local);
+                        let value = context.expression(ExpressionKind::Unary { operator, value });
+                        let effect = EffectExpression::Pure(value);
+                        context.expression(ExpressionKind::Effect { effect })
+                    });
+
+                    return Ok(Some(EffectExpression::Bind { action, parameter, body }));
                 }
                 (KnownTerm::ControlApplyApply, [function_action, argument_action]) => {
                     return Ok(Some(EffectExpression::Apply {

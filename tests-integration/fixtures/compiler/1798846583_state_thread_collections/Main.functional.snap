@@ -72,9 +72,9 @@ source: tests-integration/src/fixtures.rs
 @export prepend = \n%37:Unboxed(Int) ->
   uncurried.call effect.bind (effect.uncurried.call unsafeThawImpl([n%37:Unboxed(Int)]))
     \array%38:Uniform -> effect.bind (effect.uncurried.call unshiftAllImpl([12], array%38:Uniform))
-      \$int%39:Unboxed(Int) -> effect.bind (effect.map
-        length
-        (effect.uncurried.call unsafeFreezeImpl(array%38:Uniform)))
-        \size%40:Unboxed(Int) -> effect.bind (effect.uncurried.call pushImpl(size%40:Unboxed(Int),
+      \$int%39:Unboxed(Int) -> effect.bind (effect.bind (effect.uncurried.call unsafeFreezeImpl(
+        array%38:Uniform))
+        \mapValue%40:Uniform -> effect.pure (array.length mapValue%40:Uniform))
+        \size%41:Unboxed(Int) -> effect.bind (effect.uncurried.call pushImpl(size%41:Unboxed(Int),
           array%38:Uniform))
-          \$int%41:Unboxed(Int) -> effect.uncurried.call unsafeFreezeImpl(array%38:Uniform)()
+          \$int%42:Unboxed(Int) -> effect.uncurried.call unsafeFreezeImpl(array%38:Uniform)()

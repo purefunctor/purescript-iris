@@ -1,5 +1,4 @@
 import * as Control_Monad_ST_Internal from "../Control.Monad.ST.Internal/index.js";
-import * as Data_Array from "../Data.Array/index.js";
 import "../Data.Array.ST/index.js";
 import "../Foreign.Object/index.js";
 import "../Foreign.Object.ST/index.js";
@@ -89,9 +88,9 @@ export function prepend(n) {
   const array = $array;
   const $argument = [12 | 0];
   Data_Array_ST_unshiftAllImpl($argument, array);
-  const $function = Data_Array.length;
   let size;
-  size = $function(array);
+  const mapValue = array;
+  size = mapValue.length;
   array.push(size);
   return array;
 }
