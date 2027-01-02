@@ -1,6 +1,15 @@
 ---
 source: tests-integration/src/fixtures.rs
 ---
+count :: Prim.Int
+count = sub {ringInt} config.nested.count opaque.nested.count
+
+strict :: Prim.Int
+strict = shared.nested.count
+
+token :: Prim.Int -> { index :: Prim.Int }
+token = \_ -> shared.token
+
 split :: (Prim.Int -> Prim.Int) -> Prim.Int
 split = \read ->
   twice

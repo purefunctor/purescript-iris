@@ -1,5 +1,10 @@
 import { deepStrictEqual, strictEqual } from "node:assert/strict";
-import { run, split } from "./output/Main/index.js";
+import { count, run, split, strict, token } from "./output/Main/index.js";
+
+strictEqual(count, 18);
+strictEqual(strict, 17);
+strictEqual(token(0).index, 1);
+strictEqual(token(0), token(1));
 
 const seen = [];
 strictEqual(split(i => {
