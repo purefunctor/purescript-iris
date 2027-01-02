@@ -1,10 +1,7 @@
 ---
 source: tests-integration/src/fixtures.rs
 ---
-@export selected = \row%4:Heap ->
-  let
-    run%9:Heap = row%4:Heap.run
-  in run%9:Heap 7
+@export selected = \row%4:Heap -> row%4:Heap.run 7
 
 @export operand = \row%7:Heap ->
   let

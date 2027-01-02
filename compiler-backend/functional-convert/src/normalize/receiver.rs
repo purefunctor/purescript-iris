@@ -267,15 +267,41 @@ where
 {
     let mut tests = immediate_tests(&context.storage, &FxHashSet::default());
     let mut lambdas = immediate_lambdas(context, &tests)?;
-    if !lambdas.is_empty() {
+    if lambdas.is_empty() {
+        return Ok(Immediate { tests, lambdas });
+    }
+
+    for _ in 0..context.storage.expression_count() {
         let substituted = immediate_tests(&context.storage, &lambdas);
-        if substituted != tests {
-            tests = substituted;
-            lambdas = immediate_lambdas(context, &tests)?;
+        if substituted == tests {
+            break;
         }
+
+        tests = substituted;
+        lambdas = immediate_lambdas(context, &tests)?;
     }
 
     Ok(Immediate { tests, lambdas })
+}
+
+fn trivial_input<Q>(context: &Context<'_, Q>, mut id: ExpressionId) -> bool {
+    while let ExpressionKind::Project { record, .. } = context.storage[id].kind {
+        id = record;
+    }
+
+    let input = &context.storage[id];
+    match input.kind {
+        ExpressionKind::Local { .. }
+        | ExpressionKind::Global { .. }
+        | ExpressionKind::Array { .. }
+        | ExpressionKind::Record { .. } => true,
+        ExpressionKind::Literal { .. } => {
+            let Some(Origin::Expression(source)) = input.origin else { return true };
+            let kind = context.lowered.tree.get_expression_kind(source);
+            !matches!(kind, Some(lowering::ExpressionKind::Negate { .. }))
+        }
+        _ => false,
+    }
 }
 
 fn immediate_lambdas<Q>(
@@ -333,17 +359,19 @@ where
             }
             ExpressionKind::Case { scrutinees, alternatives } => {
                 let transparent_inputs = scrutinees.iter().copied().all(transparent);
+                let trivial = scrutinees.iter().all(|&input| trivial_input(context, input));
                 let mut continuation = false;
                 for (index, arm) in alternatives.iter().enumerate() {
                     let first = index == 0 && transparent_inputs;
                     let guarded = ends_in_continuation(storage, arm.expression);
                     let fallback = guarded && index + 1 < alternatives.len();
-                    let binds_record = match arm.patterns.as_ref() {
-                        [pattern] if !transparent_inputs => {
-                            matches!(unnamed(storage, *pattern), PatternKind::Record(_))
-                        }
-                        _ => false,
-                    };
+                    let mut inputs = scrutinees.iter().zip(arm.patterns.iter());
+                    let binds_input = continuation
+                        && trivial
+                        && inputs.any(|(&input, &pattern)| {
+                            !transparent(input)
+                                && !matches!(storage[pattern].kind, PatternKind::Wildcard)
+                        });
 
                     let test = boolean_test(storage, scrutinees, &arm.patterns);
                     let folded = test.map(|test| branch(test, first.then_some(id)));
@@ -356,7 +384,7 @@ where
                         }
                     } else if refutable(context, &arm.patterns)? {
                         ReturnPosition::Tested
-                    } else if continuation && !fallback && !binds_record {
+                    } else if continuation && !fallback && !binds_input {
                         ReturnPosition::Sole
                     } else if first && !fallback {
                         ReturnPosition::Inherit(id)
@@ -427,9 +455,24 @@ fn immediate_tests(
     let mut pending = Vec::new();
 
     let mut bind = |local: LocalId, mut value: ExpressionId| {
-        while let ExpressionKind::IfThenElse { condition, then, .. } = storage[value].kind {
+        loop {
+            let (condition, then) = match &storage[value].kind {
+                ExpressionKind::IfThenElse { condition, then, .. } => (*condition, *then),
+                ExpressionKind::Case { scrutinees, alternatives }
+                    if let [input] = scrutinees.as_ref()
+                        && let Some(arm) = alternatives.first()
+                        && boolean_test(storage, scrutinees, &arm.patterns).is_some() =>
+                {
+                    (*input, arm.expression)
+                }
+                _ => break,
+            };
+
             match (&storage[condition].kind, &storage[then].kind) {
                 (ExpressionKind::Literal { literal: Literal::Boolean(true) }, _) => value = then,
+                (_, ExpressionKind::Literal { literal: Literal::Boolean(true) }) => {
+                    value = condition
+                }
                 (
                     ExpressionKind::Local { parameter },
                     ExpressionKind::Local { parameter: next },

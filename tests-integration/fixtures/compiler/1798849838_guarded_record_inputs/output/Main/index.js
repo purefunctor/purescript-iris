@@ -10,7 +10,8 @@ export function fields(n) {
         }
       }
       const value = $scrutinee.n;
-      return row.run(value);
+      const run = row.run;
+      return run(value);
     };
   };
 }
@@ -26,7 +27,8 @@ export function whole(n) {
         }
       }
       const record = $scrutinee;
-      return row.run(record.n);
+      const run = row.run;
+      return run(record.n);
     };
   };
 }

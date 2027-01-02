@@ -6,14 +6,18 @@ source: tests-integration/src/fixtures.rs
     _, { n: 0 } ->
       | active%0:Unboxed(Boolean), active%0:Unboxed(Boolean) -> 1
     _, { n: value%2:Unboxed(Int) } ->
-      row%4:Heap.run value%2:Unboxed(Int)
+      let
+        run%18:Heap = row%4:Heap.run
+      in run%18:Heap value%2:Unboxed(Int)
 
 @export whole = \n%5:Unboxed(Int) active%6:Unboxed(Boolean) row%9:Heap ->
   case { n: n%5:Unboxed(Int) }, active%6:Unboxed(Boolean) of
     { n: 0 }, _ ->
       | active%6:Unboxed(Boolean), active%6:Unboxed(Boolean) -> 1
     record%7:Heap, _ ->
-      row%9:Heap.run record%7:Heap.n
+      let
+        run%17:Heap = row%9:Heap.run
+      in run%17:Heap record%7:Heap.n
 
 @export computed = \n%10:Unboxed(Int) test%11:Heap row%15:Heap ->
   case { n: n%10:Unboxed(Int) }, test%11:Heap n%10:Unboxed(Int) of
