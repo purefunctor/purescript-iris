@@ -39,6 +39,7 @@ pub(crate) enum ArrayElement {
 
 #[derive(Debug, Clone, Copy)]
 pub(crate) enum UnaryOperator {
+    Delete,
     LogicalNot,
     Negate,
     BitwiseNot,
@@ -366,6 +367,7 @@ impl<'a> Tree<'a> {
 
     pub(crate) fn unary(&mut self, operator: UnaryOperator, value: ExpressionId) -> ExpressionId {
         let operator = match operator {
+            UnaryOperator::Delete => OxcUnaryOperator::Delete,
             UnaryOperator::LogicalNot => OxcUnaryOperator::LogicalNot,
             UnaryOperator::Negate => OxcUnaryOperator::UnaryNegation,
             UnaryOperator::BitwiseNot => OxcUnaryOperator::BitwiseNot,

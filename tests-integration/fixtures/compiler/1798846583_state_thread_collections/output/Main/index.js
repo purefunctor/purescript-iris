@@ -1,16 +1,18 @@
 import * as Control_Monad_ST_Internal from "../Control.Monad.ST.Internal/index.js";
 import "../Data.Array.ST/index.js";
 import "../Foreign.Object/index.js";
-import * as Foreign_Object_ST from "../Foreign.Object.ST/index.js";
+import "../Foreign.Object.ST/index.js";
 import { thawImpl as Data_Array_ST_thawImpl } from "../Data.Array.ST/foreign.js";
 export function empty($unit) {
   return {};
 }
 export function build(f) {
   const object = {};
-  const $action = Foreign_Object_ST.poke("first")(f(3 | 0))(object);
-  $action();
-  return Foreign_Object_ST.poke("last")(f(1 | 0))(object)();
+  const $value = f(3 | 0);
+  object["first"] = $value;
+  const $value$1 = f(1 | 0);
+  object["last"] = $value$1;
+  return object;
 }
 export function reuse(n) {
   const allocate = () => {
