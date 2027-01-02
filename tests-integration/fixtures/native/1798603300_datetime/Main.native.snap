@@ -159,206 +159,221 @@ function Main.lambda$closure(v0: Heap) -> Uniform closure/0
     v67: Int = 31
     v68: Uniform = call Main.mkDate(v65, v66, v67) unwind [v0]
     v69: Int = 23
-    v70: Int = 59
-    v71: Int = 58
-    v72: Int = 999
-    v73: Uniform = call Main.mkTime(v69, v70, v71, v72) unwind [v0, v68]
-    v74: Heap = construct 0 [v68, v73]
-    v75: Uniform = call Data.DateTime.lambda(v74) unwind [v0, v74]
-    v76: Heap = convert v75
-    v77: Uniform = foreign Effect_Console__log(v76) unwind [v0, v74, v76]
-    drop v76
-    drop v77
-    v78: Number = 1.0
-    v79: Uniform = call Data.DateTime.adjust(v78, v74) unwind [v0, v74]
-    v80: Heap = convert v79
-    v81: Uniform = call Data.Maybe.lambda$4(v80) unwind [v0, v74, v80]
-    drop v80
-    v82: Heap = convert v81
-    v83: Uniform = foreign Effect_Console__log(v82) unwind [v0, v74, v82]
+    v70: Uniform = convert v69
+    v71: Int = 59
+    v72: Uniform = convert v71
+    v73: Int = 58
+    v74: Uniform = convert v73
+    v75: Int = 999
+    v76: Uniform = convert v75
+    v77: Heap = construct 0 [v70, v72, v74, v76]
+    v78: Uniform = convert v77
+    v79: Heap = construct 0 [v68, v78]
+    v80: Uniform = call Data.DateTime.lambda(v79) unwind [v0, v79]
+    v81: Heap = convert v80
+    v82: Uniform = foreign Effect_Console__log(v81) unwind [v0, v79, v81]
+    drop v81
     drop v82
-    drop v83
-    v84: Number = -1500.0
-    v85: Uniform = call Data.DateTime.adjust$2(v84, v74) unwind [v0, v74]
-    v86: Heap = convert v85
-    v87: Uniform = call Data.Maybe.lambda$4(v86) unwind [v0, v74, v86]
-    drop v86
-    v88: Heap = convert v87
-    v89: Uniform = foreign Effect_Console__log(v88) unwind [v0, v74, v88]
+    v83: Number = 1.0
+    v84: Uniform = call Data.DateTime.adjust(v83, v79) unwind [v0, v79]
+    v85: Heap = convert v84
+    v86: Uniform = call Data.Maybe.lambda$4(v85) unwind [v0, v79, v85]
+    drop v85
+    v87: Heap = convert v86
+    v88: Uniform = foreign Effect_Console__log(v87) unwind [v0, v79, v87]
+    drop v87
     drop v88
-    drop v89
-    v90: Number = 1000000000.0
-    v91: Uniform = call Data.DateTime.adjust$3(v90, v74) unwind [v0, v74]
-    v92: Heap = convert v91
-    v93: Uniform = call Data.Maybe.lambda$4(v92) unwind [v0, v74, v92]
-    drop v92
-    v94: Heap = convert v93
-    v95: Uniform = foreign Effect_Console__log(v94) unwind [v0, v74, v94]
+    v89: Number = -1500.0
+    v90: Uniform = call Data.DateTime.adjust$2(v89, v79) unwind [v0, v79]
+    v91: Heap = convert v90
+    v92: Uniform = call Data.Maybe.lambda$4(v91) unwind [v0, v79, v91]
+    drop v91
+    v93: Heap = convert v92
+    v94: Uniform = foreign Effect_Console__log(v93) unwind [v0, v79, v93]
+    drop v93
     drop v94
-    drop v95
-    v96: Int = 75
-    v97: Int = 6
-    v98: Int = 15
-    v99: Uniform = call Main.mkDate(v96, v97, v98) unwind [v0, v74]
-    v100: Int = 0
-    v101: Int = 0
-    v102: Int = 0
-    v103: Int = 0
-    v104: Uniform = call Main.mkTime(v100, v101, v102, v103) unwind [v0, v74, v99]
-    v105: Heap = construct 0 [v99, v104]
-    v106: Number = 1.0
-    v107: Uniform = call Data.DateTime.adjust$4(v106, v105) unwind [v0, v74, v105]
-    drop v105
-    v108: Heap = convert v107
-    v109: Uniform = call Data.Maybe.lambda$4(v108) unwind [v0, v74, v108]
-    drop v108
-    v110: Heap = convert v109
-    v111: Uniform = foreign Effect_Console__log(v110) unwind [v0, v74, v110]
-    drop v110
-    drop v111
-    v112: Int = 1970
-    v113: Int = 1
-    v114: Int = 1
-    v115: Uniform = call Main.mkDate(v112, v113, v114) unwind [v0, v74]
-    v116: Int = 0
-    v117: Int = 0
-    v118: Int = 0
-    v119: Int = 0
-    v120: Uniform = call Main.mkTime(v116, v117, v118, v119) unwind [v0, v74, v115]
-    v121: Heap = construct 0 [v115, v120]
-    v210: Number = call Data.DateTime.diff(v74, v121) unwind [v0, v74, v121]
+    v95: Number = 1000000000.0
+    v96: Uniform = call Data.DateTime.adjust$3(v95, v79) unwind [v0, v79]
+    v97: Heap = convert v96
+    v98: Uniform = call Data.Maybe.lambda$4(v97) unwind [v0, v79, v97]
+    drop v97
+    v99: Heap = convert v98
+    v100: Uniform = foreign Effect_Console__log(v99) unwind [v0, v79, v99]
+    drop v99
+    drop v100
+    v101: Int = 75
+    v102: Int = 6
+    v103: Int = 15
+    v104: Uniform = call Main.mkDate(v101, v102, v103) unwind [v0, v79]
+    v105: Int = 0
+    v106: Uniform = convert v105
+    v107: Int = 0
+    v108: Uniform = convert v107
+    v109: Int = 0
+    v110: Uniform = convert v109
+    v111: Int = 0
+    v112: Uniform = convert v111
+    v113: Heap = construct 0 [v106, v108, v110, v112]
+    v114: Uniform = convert v113
+    v115: Heap = construct 0 [v104, v114]
+    v116: Number = 1.0
+    v117: Uniform = call Data.DateTime.adjust$4(v116, v115) unwind [v0, v79, v115]
+    drop v115
+    v118: Heap = convert v117
+    v119: Uniform = call Data.Maybe.lambda$4(v118) unwind [v0, v79, v118]
+    drop v118
+    v120: Heap = convert v119
+    v121: Uniform = foreign Effect_Console__log(v120) unwind [v0, v79, v120]
+    drop v120
     drop v121
-    v122: Uniform = convert v210
-    v123: Number = convert v122
-    v124: Uniform = call Data.Time.Duration.lambda(v123) unwind [v0, v74]
-    v125: Heap = convert v124
-    v126: Uniform = foreign Effect_Console__log(v125) unwind [v0, v74, v125]
-    drop v125
-    drop v126
-    v211: Number = call Data.DateTime.Instant.fromDateTime(v74) unwind [v0, v74]
-    drop v74
-    v127: Uniform = convert v211
-    v128: Number = convert v127
-    v129: Uniform = call Data.Time.Duration.lambda(v128) unwind [v0]
-    v130: Heap = convert v129
-    v131: Uniform = foreign Effect_Console__log(v130) unwind [v0, v130]
-    drop v130
-    drop v131
-    v132: Heap = constant 15
-    v133: Heap = foreign Data_DateTime_Instant__toDateTimeImpl(v132, v128) unwind [v0]
-    v134: Uniform = call Data.DateTime.lambda(v133) unwind [v0, v133]
-    drop v133
-    v135: Heap = convert v134
-    v136: Uniform = foreign Effect_Console__log(v135) unwind [v0, v135]
-    drop v135
+    v122: Int = 1970
+    v123: Int = 1
+    v124: Int = 1
+    v125: Uniform = call Main.mkDate(v122, v123, v124) unwind [v0, v79]
+    v126: Int = 0
+    v127: Uniform = convert v126
+    v128: Int = 0
+    v129: Uniform = convert v128
+    v130: Int = 0
+    v131: Uniform = convert v130
+    v132: Int = 0
+    v133: Uniform = convert v132
+    v134: Heap = construct 0 [v127, v129, v131, v133]
+    v135: Uniform = convert v134
+    v136: Heap = construct 0 [v125, v135]
+    v225: Number = call Data.DateTime.diff(v79, v136) unwind [v0, v79, v136]
     drop v136
-    v137: Number = -1.0
-    v138: Uniform = call Data.DateTime.Instant.instant(v137) unwind [v0]
-    v139: Heap = convert v138
-    v140: Uniform = call Data.Maybe.lambda$5(v139) unwind [v0]
-    v141: Heap = convert v140
-    v142: Uniform = call Data.Maybe.lambda$4(v141) unwind [v0, v141]
+    v137: Uniform = convert v225
+    v138: Number = convert v137
+    v139: Uniform = call Data.Time.Duration.lambda(v138) unwind [v0, v79]
+    v140: Heap = convert v139
+    v141: Uniform = foreign Effect_Console__log(v140) unwind [v0, v79, v140]
+    drop v140
     drop v141
-    v143: Heap = convert v142
-    v144: Uniform = foreign Effect_Console__log(v143) unwind [v0, v143]
-    drop v143
-    drop v144
-    v145: Number = -62135596800001.0
-    v146: Uniform = call Data.DateTime.Instant.instant(v145) unwind [v0]
-    v147: Heap = convert v146
-    v148: Uniform = call Data.Maybe.lambda$5(v147) unwind [v0]
-    v149: Heap = convert v148
-    v150: Uniform = call Data.Maybe.lambda$4(v149) unwind [v0, v149]
-    drop v149
-    v151: Heap = convert v150
-    v152: Uniform = foreign Effect_Console__log(v151) unwind [v0, v151]
+    v226: Number = call Data.DateTime.Instant.fromDateTime(v79) unwind [v0, v79]
+    drop v79
+    v142: Uniform = convert v226
+    v143: Number = convert v142
+    v144: Uniform = call Data.Time.Duration.lambda(v143) unwind [v0]
+    v145: Heap = convert v144
+    v146: Uniform = foreign Effect_Console__log(v145) unwind [v0, v145]
+    drop v145
+    drop v146
+    v147: Heap = constant 15
+    v148: Heap = foreign Data_DateTime_Instant__toDateTimeImpl(v147, v143) unwind [v0]
+    v149: Uniform = call Data.DateTime.lambda(v148) unwind [v0, v148]
+    drop v148
+    v150: Heap = convert v149
+    v151: Uniform = foreign Effect_Console__log(v150) unwind [v0, v150]
+    drop v150
     drop v151
-    drop v152
-    v153: Number = 8640000000000000.0
-    v154: Uniform = call Data.DateTime.Instant.instant(v153) unwind [v0]
-    v155: Heap = convert v154
-    v156: Uniform = call Data.Maybe.lambda$6(v155) unwind [v0]
-    v157: Heap = convert v156
-    v158: Uniform = call Data.Maybe.lambda$7(v157) unwind [v0, v157]
-    drop v157
-    v159: Heap = convert v158
-    v160: Uniform = foreign Effect_Console__log(v159) unwind [v0, v159]
+    v152: Number = -1.0
+    v153: Uniform = call Data.DateTime.Instant.instant(v152) unwind [v0]
+    v154: Heap = convert v153
+    v155: Uniform = call Data.Maybe.lambda$5(v154) unwind [v0]
+    v156: Heap = convert v155
+    v157: Uniform = call Data.Maybe.lambda$4(v156) unwind [v0, v156]
+    drop v156
+    v158: Heap = convert v157
+    v159: Uniform = foreign Effect_Console__log(v158) unwind [v0, v158]
+    drop v158
     drop v159
-    drop v160
-    v161: Number = 1234567890123.0
-    v162: Uniform = call Data.DateTime.Instant.instant(v161) unwind [v0]
-    v163: Heap = convert v162
-    v164: Uniform = call Data.Maybe.lambda$8(v163) unwind [v0]
-    v165: Heap = convert v164
-    v166: Uniform = call Data.Maybe.lambda$9(v165) unwind [v0, v165]
-    drop v165
-    v167: Heap = convert v166
-    v168: Uniform = foreign Effect_Console__log(v167) unwind [v0, v167]
+    v160: Number = -62135596800001.0
+    v161: Uniform = call Data.DateTime.Instant.instant(v160) unwind [v0]
+    v162: Heap = convert v161
+    v163: Uniform = call Data.Maybe.lambda$5(v162) unwind [v0]
+    v164: Heap = convert v163
+    v165: Uniform = call Data.Maybe.lambda$4(v164) unwind [v0, v164]
+    drop v164
+    v166: Heap = convert v165
+    v167: Uniform = foreign Effect_Console__log(v166) unwind [v0, v166]
+    drop v166
     drop v167
-    drop v168
-    v169: Number = 8700000000000000.0
-    v170: Uniform = call Data.DateTime.Instant.instant(v169) unwind [v0]
-    v171: Heap = convert v170
-    v172: Uniform = call Data.Maybe.lambda$10(v171) unwind [v0, v171]
-    drop v171
-    v173: Heap = convert v172
-    v174: Uniform = foreign Effect_Console__log(v173) unwind [v0, v173]
-    drop v173
+    v168: Number = 8640000000000000.0
+    v169: Uniform = call Data.DateTime.Instant.instant(v168) unwind [v0]
+    v170: Heap = convert v169
+    v171: Uniform = call Data.Maybe.lambda$6(v170) unwind [v0]
+    v172: Heap = convert v171
+    v173: Uniform = call Data.Maybe.lambda$7(v172) unwind [v0, v172]
+    drop v172
+    v174: Heap = convert v173
+    v175: Uniform = foreign Effect_Console__log(v174) unwind [v0, v174]
     drop v174
-    v175: Number = -1.5
-    v176: Uniform = call Main.at(v175) unwind [v0]
-    v177: Uniform = call Data.DateTime.lambda$2(v176) unwind [v0, v176]
-    drop v176
+    drop v175
+    v176: Number = 1234567890123.0
+    v177: Uniform = call Data.DateTime.Instant.instant(v176) unwind [v0]
     v178: Heap = convert v177
-    v179: Uniform = foreign Effect_Console__log(v178) unwind [v0, v178]
-    drop v178
-    drop v179
-    v180: Number = -0.25
-    v181: Uniform = call Main.at(v180) unwind [v0]
-    v182: Uniform = call Data.DateTime.lambda$2(v181) unwind [v0, v181]
-    drop v181
-    v183: Heap = convert v182
-    v184: Uniform = foreign Effect_Console__log(v183) unwind [v0, v183]
+    v179: Uniform = call Data.Maybe.lambda$8(v178) unwind [v0]
+    v180: Heap = convert v179
+    v181: Uniform = call Data.Maybe.lambda$9(v180) unwind [v0, v180]
+    drop v180
+    v182: Heap = convert v181
+    v183: Uniform = foreign Effect_Console__log(v182) unwind [v0, v182]
+    drop v182
     drop v183
-    drop v184
-    v185: Number = -1.0
-    v186: Uniform = call Main.at(v185) unwind [v0]
-    v187: Heap = convert v186
-    v188: Number = 0.5
-    v189: Uniform = call Data.DateTime.adjust$4(v188, v187) unwind [v0, v187]
-    drop v187
-    v190: Heap = convert v189
-    v191: Uniform = call Data.Maybe.lambda$4(v190) unwind [v0, v190]
-    drop v190
-    v192: Heap = convert v191
-    v193: Uniform = foreign Effect_Console__log(v192) unwind [v0, v192]
-    drop v192
+    v184: Number = 8700000000000000.0
+    v185: Uniform = call Data.DateTime.Instant.instant(v184) unwind [v0]
+    v186: Heap = convert v185
+    v187: Uniform = call Data.Maybe.lambda$10(v186) unwind [v0, v186]
+    drop v186
+    v188: Heap = convert v187
+    v189: Uniform = foreign Effect_Console__log(v188) unwind [v0, v188]
+    drop v188
+    drop v189
+    v190: Number = -1.5
+    v191: Uniform = call Main.at(v190) unwind [v0]
+    v192: Uniform = call Data.DateTime.lambda$2(v191) unwind [v0, v191]
+    drop v191
+    v193: Heap = convert v192
+    v194: Uniform = foreign Effect_Console__log(v193) unwind [v0, v193]
     drop v193
-    v194: Number = 0.0
-    v195: Uniform = call Main.at(v194) unwind [v0]
-    v196: Heap = convert v195
-    v197: Number = -0.5
-    v198: Uniform = call Data.DateTime.adjust$4(v197, v196) unwind [v0, v196]
+    drop v194
+    v195: Number = -0.25
+    v196: Uniform = call Main.at(v195) unwind [v0]
+    v197: Uniform = call Data.DateTime.lambda$2(v196) unwind [v0, v196]
     drop v196
-    v199: Heap = convert v198
-    v200: Uniform = call Data.Maybe.lambda$4(v199) unwind [v0, v199]
+    v198: Heap = convert v197
+    v199: Uniform = foreign Effect_Console__log(v198) unwind [v0, v198]
+    drop v198
     drop v199
-    v201: Heap = convert v200
-    v202: Uniform = foreign Effect_Console__log(v201) unwind [v0, v201]
-    drop v201
+    v200: Number = -1.0
+    v201: Uniform = call Main.at(v200) unwind [v0]
+    v202: Heap = convert v201
+    v203: Number = 0.5
+    v204: Uniform = call Data.DateTime.adjust$4(v203, v202) unwind [v0, v202]
     drop v202
-    v203: Number = -1.5
-    v204: Uniform = call Main.at(v203) unwind [v0]
-    v212: Number = call Data.DateTime.Instant.fromDateTime$2(v204) unwind [v0, v204]
-    drop v204
-    v205: Uniform = convert v212
-    v206: Number = convert v205
-    v207: Uniform = call Data.Time.Duration.lambda(v206) unwind [v0]
-    v208: Heap = convert v207
-    v209: Uniform = foreign Effect_Console__log(v208) unwind [v0, v208]
+    v205: Heap = convert v204
+    v206: Uniform = call Data.Maybe.lambda$4(v205) unwind [v0, v205]
+    drop v205
+    v207: Heap = convert v206
+    v208: Uniform = foreign Effect_Console__log(v207) unwind [v0, v207]
+    drop v207
     drop v208
+    v209: Number = 0.0
+    v210: Uniform = call Main.at(v209) unwind [v0]
+    v211: Heap = convert v210
+    v212: Number = -0.5
+    v213: Uniform = call Data.DateTime.adjust$4(v212, v211) unwind [v0, v211]
+    drop v211
+    v214: Heap = convert v213
+    v215: Uniform = call Data.Maybe.lambda$4(v214) unwind [v0, v214]
+    drop v214
+    v216: Heap = convert v215
+    v217: Uniform = foreign Effect_Console__log(v216) unwind [v0, v216]
+    drop v216
+    drop v217
+    v218: Number = -1.5
+    v219: Uniform = call Main.at(v218) unwind [v0]
+    v227: Number = call Data.DateTime.Instant.fromDateTime$2(v219) unwind [v0, v219]
+    drop v219
+    v220: Uniform = convert v227
+    v221: Number = convert v220
+    v222: Uniform = call Data.Time.Duration.lambda(v221) unwind [v0]
+    v223: Heap = convert v222
+    v224: Uniform = foreign Effect_Console__log(v223) unwind [v0, v223]
+    drop v223
     drop v0
-    return v209
+    return v224
 
 function Data.Date.lambda$closure(v0: Heap, v1: Uniform) -> Uniform closure/1
   b0():
@@ -825,25 +840,6 @@ function Data.Show.lambda$closure(v0: Heap, v1: Uniform) -> Uniform closure/1
     v10: Uniform = convert v9
     drop v0
     return v10
-
-function Main.mkTime(v0: Int, v1: Int, v2: Int, v3: Int) -> Uniform
-  b0():
-    v4: Uniform = call Data.Time.Component.lambda$3(v0)
-    v5: Heap = convert v4
-    v6: Uniform = call Data.Maybe.lambda$13(v5)
-    v7: Uniform = call Data.Time.Component.lambda$4(v1) unwind [v6]
-    v8: Heap = convert v6
-    v9: Heap = convert v7
-    v10: Uniform = call Data.Maybe.lambda$2(v8, v9)
-    v11: Uniform = call Data.Time.Component.lambda$5(v2) unwind [v10]
-    v12: Heap = convert v10
-    v13: Heap = convert v11
-    v14: Uniform = call Data.Maybe.lambda$2(v12, v13)
-    v15: Uniform = call Data.Time.Component.lambda$6(v3) unwind [v14]
-    v16: Heap = convert v14
-    v17: Heap = convert v15
-    v18: Uniform = call Data.Maybe.lambda$2(v16, v17)
-    tail call Data.Maybe.fromJust(v18)
 
 function Data.DateTime.lambda(v0: &Heap) -> Uniform
   b0():
@@ -3017,4 +3013,4 @@ Nothing
 (Milliseconds -1.0)
 
 -- statistics
-allocations=1183 reuses=164 peak_bytes=688 immortal_bytes=400 live_bytes=0 live_objects=0
+allocations=1162 reuses=152 peak_bytes=688 immortal_bytes=400 live_bytes=0 live_objects=0

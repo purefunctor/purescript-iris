@@ -48,6 +48,7 @@ pub struct Cost {
     pub structure: usize,
     pub text: usize,
     pub updates: bool,
+    pub dictionary_worker: bool,
     pub primitive_callback: bool,
     pub globals: Vec<GlobalId>,
 }
@@ -101,6 +102,7 @@ pub fn cost(storage: &Storage, root: ExpressionId, limit: usize) -> Cost {
 #[derive(Clone, Copy)]
 pub enum Specialization {
     Method,
+    Dictionary,
     Ordering { argument: ExpressionId, dictionary: GlobalId, operand: PrimitiveType, limit: usize },
 }
 
@@ -186,14 +188,30 @@ where
                     };
                     return Some(self.values.alloc(Value::Let { binding, body }));
                 }
-                None => (),
+                Some(Specialization::Dictionary) | None => (),
             }
+        }
+
+        if entry.declaration
+            && entry.round == 0
+            && self.candidate.observed.forced
+            && self.strategy == Strategy::Ordinary
+            && let Value::Closure { environment, .. } = &self.values[value]
+            && !self.can_specialize(environment)
+            && self.dictionary_application(id)
+        {
+            self.specialization = Some(Specialization::Dictionary);
         }
 
         let primitive = matches!(self.values[result(self.values, value)], Value::Primitive { .. });
         let preferred = self.candidate.progress.preferred || primitive;
         let mut score = Cost::default();
         let normal = self.quote(value, &mut score, 0)?;
+        if score.dictionary_worker
+            && score.globals.iter().any(|id| !matches!(id, GlobalId::Term(..)))
+        {
+            return None;
+        }
         score.primitive_callback = self.foreign_primitive_callback(value);
 
         if self.strategy == Strategy::Builder && self.candidate.observed.depth_limited {
@@ -213,7 +231,9 @@ where
             return Some(normal);
         }
 
-        if self.candidate.progress.built_record
+        if score.dictionary_worker
+            || self.candidate.observed.constructor_seen
+            || self.candidate.progress.built_record
             || self.candidate.progress.split_fields
             || self.candidate.observed.folded_projection
             || self.strategy == Strategy::Worker
@@ -252,6 +272,10 @@ where
             return false;
         }
 
+        self.dictionary_application(id)
+    }
+
+    fn dictionary_application(&self, id: ExpressionId) -> bool {
         let storage = &self.context.storage;
         let Some((head, arguments, true)) = call(storage, id) else { return false };
         let instance = |&argument: &ExpressionId| {

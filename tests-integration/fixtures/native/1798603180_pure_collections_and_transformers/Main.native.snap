@@ -2425,9 +2425,10 @@ function Main.lambda$7(v0: Int, v1: Int) -> Uniform
     drop v3
     v5: Uniform = convert v4
     v6: Heap = array [v5]
-    v7: Uniform = call Control.Monad.Writer.Trans.lambda$5(v6) unwind [v6]
-    drop v6
-    tail call Control.Monad.Writer.Trans.lambda$6(v7, v0, v1)
+    v7: Uniform = unit
+    v8: Uniform = convert v6
+    v9: Heap = construct 0 [v7, v8]
+    tail call Control.Monad.Writer.Trans.lambda$5(v9, v0, v1)
 
 function Data.Identity.lambda$2(v0: Uniform, v1: Uniform) -> Uniform
   b0():
@@ -2459,51 +2460,36 @@ function Control.Monad.Writer.Trans.lambda$4(v0: Uniform, v1: Uniform) -> Unifor
     v14: Uniform = convert v13
     return v14
 
-function Control.Monad.Writer.Trans.lambda$5(v0: &Heap) -> Uniform
-  b0():
-    tail call Control.Monad.Writer.Trans.lambda$8(v0)
-
-function Control.Monad.Writer.Trans.lambda$6(v0: Uniform, v1: Int, v2: Int) -> Uniform
+function Control.Monad.Writer.Trans.lambda$5(v0: Heap, v1: Int, v2: Int) -> Uniform
   b0():
     tail call Data.Identity.lambda$3(v0, v1, v2)
 
-function Data.Identity.lambda$3(v0: Uniform, v1: Int, v2: Int) -> Uniform
+function Data.Identity.lambda$3(v0: Heap, v1: Int, v2: Int) -> Uniform
   b0():
-    tail call Control.Monad.Writer.Trans.lambda$7(v0, v1, v2)
+    tail call Control.Monad.Writer.Trans.lambda$6(v0, v1, v2)
 
-function Control.Monad.Writer.Trans.lambda$7(v0: Uniform, v1: Int, v2: Int) -> Uniform
+function Control.Monad.Writer.Trans.lambda$6(v0: Heap, v1: Int, v2: Int) -> Uniform
   b0():
-    v3: Heap = convert v0
-    v4: Heap = convert v0
-    v5: Int = tag v4
-    v6: Int = 0
-    v7: Boolean = integer.equal v5, v6
-    branch v7 b2 b1
+    v3: Int = tag v0
+    v4: Int = 0
+    v5: Boolean = integer.equal v3, v4
+    branch v5 b2 b1
   b1():
-    drop v4
+    drop v0
     fail "pattern match failure"
   b2():
-    v8: Uniform = field v4.0
-    v9: Uniform = field v4.1
-    unpack v4/2 keep [0, 1]
-    v10: Uniform = call Main.lambda$8(v8, v1, v2) unwind [v8, v9]
-    drop v8
-    tail call Data.Identity.lambda$2(v9, v10)
+    v6: Uniform = field v0.0
+    v7: Uniform = field v0.1
+    unpack v0/2 keep [0, 1]
+    v8: Uniform = call Main.lambda$8(v6, v1, v2) unwind [v6, v7]
+    drop v6
+    tail call Data.Identity.lambda$2(v7, v8)
 
 function Main.lambda$8(v0: &Uniform, v1: Int, v2: Int) -> Uniform
   b0():
     v3: Int = integer.add v1, v2
     v4: Uniform = global Data.Monoid.monoidArray
     tail call Control.Monad.Writer.Trans.lambda(v3, v4)
-
-function Control.Monad.Writer.Trans.lambda$8(v0: &Heap) -> Uniform
-  b0():
-    v1: Uniform = unit
-    v2: Uniform = convert v0
-    dup v2
-    v3: Heap = construct 0 [v1, v2]
-    v4: Uniform = convert v3
-    return v4
 
 function Data.Monoid.mempty(v0: &Heap) -> Uniform
   b0():

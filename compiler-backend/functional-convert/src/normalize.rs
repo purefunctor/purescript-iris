@@ -173,6 +173,11 @@ enum Value {
     Array {
         items: Vec<ValueId>,
     },
+    Constructor {
+        global: Global,
+        arity: usize,
+        arguments: Vec<ValueId>,
+    },
     Construct {
         constructor: Global,
         arguments: Vec<ValueId>,
@@ -288,9 +293,9 @@ impl Value {
 
     fn elements(&self) -> Option<impl Iterator<Item = &ValueId>> {
         match self {
-            Value::Array { items } | Value::Construct { arguments: items, .. } => {
-                Some(Either::Left(items.iter()))
-            }
+            Value::Array { items }
+            | Value::Constructor { arguments: items, .. }
+            | Value::Construct { arguments: items, .. } => Some(Either::Left(items.iter())),
             _ => Some(Either::Right(self.fields()?.iter().map(|(_, value)| value))),
         }
     }
@@ -347,6 +352,7 @@ struct Progress {
 struct Observations {
     forced: bool,
     builder_seen: bool,
+    constructor_seen: bool,
     depth_limited: bool,
     formed_loop: bool,
     folded_projection: bool,

@@ -4,7 +4,7 @@ import * as Data_Eq from "../Data.Eq/index.js";
 import "../Data.Foldable/index.js";
 import "../Data.Functor/index.js";
 import "../Data.Functor.Contravariant/index.js";
-import * as Data_Maybe from "../Data.Maybe/index.js";
+import "../Data.Maybe/index.js";
 import * as Data_Monoid from "../Data.Monoid/index.js";
 import * as Data_Ord from "../Data.Ord/index.js";
 import * as Data_Ordering from "../Data.Ordering/index.js";
@@ -127,20 +127,7 @@ export const contravariantPhantomType = /* @__PURE__ */ (() => {
 })();
 export const mapped = 13 | 0;
 export const folded = 17 | 0;
-export const traversed = (() => {
-  const $scrutinee = Control_Applicative.pure(Data_Maybe.applicativeMaybe)({
-    tag: "Phantom",
-    _1: 13 | 0
-  });
-  if ($scrutinee.tag === "Just" && $scrutinee._1.tag === "Phantom") {
-    const { _1: n } = $scrutinee._1;
-    return n;
-  }
-  if ($scrutinee === "Nothing") {
-    return 0 | 0;
-  }
-  throw $runtime.patternFailure();
-})();
+export const traversed = 13 | 0;
 export const contramapped = 13 | 0;
 export const equal = false;
 export const ordered = Data_Eq.eq(Data_Ordering.eqOrdering)(Data_Ord.compare(Data_Ord.ordInt)(13 | 0)(14 | 0))("LT");

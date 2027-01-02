@@ -98,6 +98,7 @@ where
             Value::Method { hint: InlineHint::Explicit(usize::MAX), .. }
             | Value::Void { action: None, .. }
             | Value::Reflect { .. }
+            | Value::Constructor { .. }
             | Value::Building { .. }
             | Value::Getter { .. }
             | Value::Lambda { .. }
@@ -165,11 +166,18 @@ where
                 size
             }
             Value::Recursive { binding, body } => {
-                let callbacks = self.candidate.progress.callbacks;
+                let before = self.candidate.progress;
                 binding.value = self.quote(binding.value, score, depth)?;
-                if !matches!(self.specialization, Some(Specialization::Method))
-                    && self.candidate.progress.callbacks == callbacks
-                {
+                let after = self.candidate.progress;
+                let specialized = match self.specialization {
+                    Some(Specialization::Method) => true,
+                    Some(Specialization::Dictionary) => {
+                        score.dictionary_worker = true;
+                        after.reductions > before.reductions
+                    }
+                    _ => after.callbacks > before.callbacks,
+                };
+                if !specialized {
                     return None;
                 }
 

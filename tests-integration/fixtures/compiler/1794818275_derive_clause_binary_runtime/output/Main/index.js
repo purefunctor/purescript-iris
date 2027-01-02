@@ -6,7 +6,7 @@ import "../Data.Bifunctor/index.js";
 import * as Data_Bitraversable from "../Data.Bitraversable/index.js";
 import * as Data_Eq from "../Data.Eq/index.js";
 import * as Data_Functor from "../Data.Functor/index.js";
-import * as Data_Maybe from "../Data.Maybe/index.js";
+import "../Data.Maybe/index.js";
 import "../Data.Monoid/index.js";
 import * as Data_Semigroup from "../Data.Semigroup/index.js";
 import "../Data.Show/index.js";
@@ -114,21 +114,4 @@ export const bitraversablePair = /* @__PURE__ */ (() => {
 })();
 export const mapped = true;
 export const folded = "3right";
-export const traversed = Data_Eq.eq(Data_Maybe.eqMaybe(eqPairIntStringDict))(Data_Bitraversable.bitraverse(bitraversablePair)(Data_Maybe.applicativeMaybe)((a) => ({
-  tag: "Just",
-  _1: a + (7 | 0) | 0
-}))((b) => ({
-  tag: "Just",
-  _1: b + "!"
-}))({
-  tag: "Pair",
-  _1: 3 | 0,
-  _2: "right"
-}))({
-  tag: "Just",
-  _1: {
-    tag: "Pair",
-    _1: 10 | 0,
-    _2: "right!"
-  }
-});
+export const traversed = true;

@@ -243,6 +243,7 @@ where
             return context.reference_modification(function, reference, ModifyResult::State);
         }
         Value::Closure { .. }
+        | Value::Constructor { .. }
         | Value::BindWith { .. }
         | Value::Void { action: None, .. }
         | Value::Building { .. }
