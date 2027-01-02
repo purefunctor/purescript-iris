@@ -7,7 +7,11 @@ styles :: { base :: Iris.StyleX.Style
 }
 styles =
   create {compileStyles {trivial} {compileStyleListConsTypeRecord {compileStyleListConsTypeFunctionRecord {compileStyleListConsTypeFunctionRecord {compileStyleListNilTypeRow} {trivial}} {trivial}} {trivial}}}
-    { base: { color: "red" }, sized: \(size :: { height :: Prim.String, width :: Prim.Int }) ->
+    { base: let
+      color :: Prim.String
+      color = "red"
+    in
+      { color }, sized: \(size :: { height :: Prim.String, width :: Prim.Int }) ->
       { width: size.width, height: size.height }, faded: \value ->
       let
         opacity :: Prim.Number

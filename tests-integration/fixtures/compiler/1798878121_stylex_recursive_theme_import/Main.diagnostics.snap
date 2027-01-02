@@ -1,0 +1,23 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Error! · [FunctionalCodegen] · Main.purs:6:1
+  •
+  │
+  • 'Iris.StyleX.createTheme' cannot statically evaluate imported value 'Tokens.variables'
+  │
+  │   theme = StyleX.createTheme variables { accent: "red" }
+  │   ╰─────────────────────────────────────────────────────
+  │
+  • Hint: Use a same-module static value or an exported 'defineVars', 'defineConsts', or
+  │ 'defineMarker' definition.
+  •
+
+Error! · [FunctionalCodegen] · Tokens.purs:5:1
+  •
+  │
+  • 'Iris.StyleX.defineVars' must directly initialise a non-recursive top-level value
+  │
+  │   variables = StyleX.defineVars { accent: pick helper }
+  │   ╰────────────────────────────────────────────────────
+  •

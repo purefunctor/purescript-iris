@@ -322,13 +322,19 @@ where
 
     /// Returns the imported theme values that StyleX evaluates statically in this module.
     pub(super) fn validate_stylex_uses(
-        &self,
+        &mut self,
         declarations: &[Declaration],
     ) -> ConversionResult<FxHashSet<GlobalId>> {
         // StyleX intrinsics and expressions only arise from references to the virtual modules.
         if self.referenced_stylex_modules.is_empty() && !self.module_is_virtual(self.file_id) {
             return Ok(FxHashSet::default());
         }
+
+        let recursive_globals =
+            self.recursive_groups.keys().map(|&id| GlobalId::Term(self.file_id, id));
+        let roots = crate::inline::value_roots(declarations);
+        inline_simple_bindings(&mut self.storage, roots, &recursive_globals.collect());
+
         let mut bindings = StyleXStaticBindings::default();
         for declaration in declarations {
             let DeclarationKind::Value(expression) = declaration.kind else { continue };
@@ -336,10 +342,7 @@ where
                 bindings.globals.insert(declaration.global.id, expression);
             }
         }
-        let roots = declarations.iter().filter_map(|declaration| match declaration.kind {
-            DeclarationKind::Value(expression) => Some(expression),
-            _ => None,
-        });
+        let roots = crate::inline::value_roots(declarations);
         for expression in reachable_expressions(&self.storage, roots).iter() {
             if let ExpressionKind::Let { recursive: false, bindings: locals, .. } =
                 &self.storage[expression].kind
@@ -806,8 +809,12 @@ where
         // Following an ordinary alias here would authorize a hash with no matching definition.
         // Lower only this declaration, without querying or validating its functional module.
         let checked = self.queries.checked(file_id)?;
-        let mut context =
-            Context::new(self.queries, file_id, Arc::clone(&self.functional_core), &checked)?;
+        let mut context = Context::for_conversion(
+            self.queries,
+            file_id,
+            Arc::clone(&self.functional_core),
+            &checked,
+        )?;
         let Some(declaration) = term_declaration(&mut context, term_id, true)? else {
             return Ok(false);
         };

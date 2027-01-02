@@ -4,7 +4,7 @@ import Iris.StyleX as StyleX
 import Iris.StyleX.When as When
 
 styles = StyleX.create
-  { base: { color: "red" }
+  { base: let color = "red" in { color }
   , sized: \(size :: { width :: Int, height :: String }) -> { width: size.width, height: size.height }
   , faded: \value ->
       let opacity = value

@@ -108,7 +108,7 @@ where
     }
 
     let checked = queries.checked(file_id)?;
-    let context = Context::new(queries, file_id, queries.functional_core()?, &checked);
+    let context = Context::for_conversion(queries, file_id, queries.functional_core()?, &checked);
     result(context.and_then(convert))
 }
 
@@ -204,32 +204,42 @@ where
             storage: Storage::default(),
         })
     }
+
+    fn for_conversion(
+        queries: &'c Q,
+        file_id: FileId,
+        functional_core: Arc<FunctionalCore>,
+        checked: &'c checking::CheckedModule,
+    ) -> ConversionResult<Context<'c, Q>> {
+        let mut context = Context::new(queries, file_id, functional_core, checked)?;
+        let grouped = queries.grouped(file_id)?;
+        for (position, group) in grouped.term_scc.iter().enumerate() {
+            if !group.is_recursive() {
+                continue;
+            }
+            let group_id = RecursiveGroupId(position as u32);
+            for &term_id in group.as_slice() {
+                context.recursive_groups.insert(term_id, group_id);
+            }
+        }
+
+        for (_, binder) in context.lowered.tree.iter_binder() {
+            let lowering::BinderKind::Record { record } = binder else { continue };
+            for field in record.iter() {
+                if let lowering::BinderRecordItem::RecordPun { id, name: Some(name) } = field {
+                    context.record_pun_names.insert(*id, SmolStr::clone(name));
+                }
+            }
+        }
+
+        Ok(context)
+    }
 }
 
 fn convert<Q>(mut context: Context<'_, Q>) -> ConversionResult<Functional>
 where
     Q: ExternalQueries,
 {
-    let grouped = context.queries.grouped(context.file_id)?;
-    for (position, group) in grouped.term_scc.iter().enumerate() {
-        if !group.is_recursive() {
-            continue;
-        }
-        let group_id = RecursiveGroupId(position as u32);
-        for &term_id in group.as_slice() {
-            context.recursive_groups.insert(term_id, group_id);
-        }
-    }
-
-    for (_, binder) in context.lowered.tree.iter_binder() {
-        let lowering::BinderKind::Record { record } = binder else { continue };
-        for field in record.iter() {
-            if let lowering::BinderRecordItem::RecordPun { id, name: Some(name) } = field {
-                context.record_pun_names.insert(*id, SmolStr::clone(name));
-            }
-        }
-    }
-
     let exported = context.queries.exported(context.file_id)?;
     let RuntimeExports { local, surface } = runtime_exports(&mut context, &exported)?;
     let ordered_terms = context.indexed.items.ordered_terms().iter().copied();

@@ -1,0 +1,8 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+theme :: Iris.StyleX.Style
+theme =
+  createTheme {themeOverrides {trivial} {themeOverrideListConsType {trivial} {themeOverrideListNilType}}}
+    variables
+    { accent: "red" }
