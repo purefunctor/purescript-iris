@@ -12,6 +12,14 @@ source: tests-integration/src/fixtures.rs
 
 @export merged = { x: 1, y: 20, z: 30 }
 
-@export discarded = \f%5:Heap -> { y: 5 }
+@export discarded = \f%5:Heap ->
+  let
+    x%10:Uniform = f%5:Heap 1
+  in { y: 5 }
 
-@export ordered = \f%6:Heap -> { x: f%6:Heap 2, y: f%6:Heap 1 }
+@export ordered = \f%6:Heap ->
+  let
+    y%8:Uniform = f%6:Heap 1
+  in { x: f%6:Heap 2, y: y%8:Uniform }
+
+$symbol = \name%7:Heap -> { reflectSymbol: \_ -> name%7:Heap }

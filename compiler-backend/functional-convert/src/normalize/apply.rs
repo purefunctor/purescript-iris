@@ -6,7 +6,7 @@ use functional::tree::{
 
 use crate::normalize::{
     Environment, Evaluator, InlineHint, KnownTerm, Lambda, LocalBinding, Strategy, Value, ValueId,
-    file, known,
+    known,
 };
 
 pub enum Inputs<'a> {
@@ -496,6 +496,10 @@ where
                 KnownTerm::RecordBuilderBuild
                     | KnownTerm::RecordBuilderBuildFromScratch
                     | KnownTerm::RecordBuilderCopyRecord
+                    | KnownTerm::RecordUnsafeUnsafeHas
+                    | KnownTerm::RecordUnsafeUnsafeDelete
+                    | KnownTerm::RecordUnsafeUnsafeSet
+                    | KnownTerm::RecordUnsafeUnionUnsafeUnion
                     | KnownTerm::RecordUnsafeUnionUnsafeUnionFn
             )
         ) {
@@ -508,22 +512,16 @@ where
                     self.definition(&global, arguments.len())?;
                     self.build_record(*builder, None)
                 }
-                (Some(KnownTerm::RecordUnsafeUnionUnsafeUnionFn), true, [left, right]) => {
-                    let directives = self.definitions.directives;
-                    let module = self.definitions.module(self.context, file(global.id))?;
-                    let hint = directives.imported(module, &global);
-                    if let Some(InlineHint::Explicit(minimum)) = hint
-                        && arguments.len() < minimum
-                    {
-                        return None;
-                    }
-
+                (Some(KnownTerm::RecordUnsafeUnionUnsafeUnionFn), true, [left, right])
+                | (Some(KnownTerm::RecordUnsafeUnionUnsafeUnion), false, [left, right]) => {
+                    self.permit_fold(&global, arguments.len())?;
                     self.union_records(*left, *right)
                 }
                 _ => None,
             };
 
             if let Some(record) = record {
+                self.candidate.progress.built_record = true;
                 return Some(self.reduce(record));
             }
         }

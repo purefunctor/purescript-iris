@@ -1,27 +1,35 @@
 ---
 source: tests-integration/src/fixtures.rs
 ---
-@export withZ = \value%0:Unboxed(Int) point%1:Heap -> point%1:Heap { z = value%0:Unboxed(Int) }
+@export withZ = \value%0:Unboxed(Int) point%1:Heap ->
+  let
+    record%23:Heap = copyRecord point%1:Heap
+  in record%23:Heap { z := value%0:Unboxed(Int) }
 
 @export shifted = \point%4:Heap ->
-  point%4:Heap {
-    x =
-      let
-        section91%2:Unboxed(Int) = point%4:Heap.x
-      in integer.add section91%2:Unboxed(Int) 1,
-    y =
-      let
-        section109%3:Unboxed(Int) = point%4:Heap.y
-      in integer.multiply section109%3:Unboxed(Int) 2
-  }
+  let
+    record%18:Heap = copyRecord point%4:Heap
+  in let
+    record%20:Heap = record%18:Heap { x := integer.add record%18:Heap.x 1 }
+  in record%20:Heap { y := integer.multiply record%20:Heap.y 2 }
 
-@export insertedThenModified = \point%6:Heap -> point%6:Heap { z = 6 }
+@export insertedThenModified = \point%6:Heap ->
+  let
+    record%14:Heap = copyRecord point%6:Heap
+  in let
+    record%15:Heap = record%14:Heap { z := 5 }
+  in record%15:Heap { z := integer.add record%15:Heap.z 1 }
 
-@export mergedOnto = \point%7:Heap -> point%7:Heap { y = 20, z = 30 }
+@export mergedOnto = \point%7:Heap ->
+  let
+    r2%13:Heap = copyRecord point%7:Heap
+  in uncurried.call unsafeUnionFn({ y: 20, z: 30 }, r2%13:Heap)
 
 @export withoutY = \point%8:Heap ->
   let
-    r2%11:Heap = copyRecord point%8:Heap
-  in unsafeDelete "y" r2%11:Heap
+    r2%12:Heap = copyRecord point%8:Heap
+  in unsafeDelete "y" r2%12:Heap
 
 @export unknownBuilder = \builder%9:Heap point%10:Heap -> builder%9:Heap (copyRecord point%10:Heap)
+
+$symbol = \name%11:Heap -> { reflectSymbol: \_ -> name%11:Heap }

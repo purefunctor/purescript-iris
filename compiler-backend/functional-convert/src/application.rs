@@ -1,13 +1,11 @@
-use std::sync::Arc;
-
 use building_types::QueryResult;
 use files::FileId;
 use functional::optimize::{call, local_uses};
 use functional::tree::{
     ArrayElement, BinaryOperator, Binding, CaseAlternative, Comparison, EffectExpression,
-    EffectLoop, EffectStatement, ExpressionId, ExpressionKind, FieldIdentity, Global, GlobalId,
-    InstanceIdentity, Literal, Parameter, PatternId, PatternKind, PrimitiveType, RecordField,
-    RecordUpdate, Representation, UnaryOperator, UnboxedPrimitive,
+    EffectLoop, EffectStatement, ExpressionId, ExpressionKind, Global, GlobalId, InstanceIdentity,
+    Literal, Parameter, PatternId, PatternKind, PrimitiveType, Representation, UnaryOperator,
+    UnboxedPrimitive,
 };
 use indexing::{IndexedTermItemKind, TypeItemId};
 use itertools::Itertools;
@@ -15,8 +13,6 @@ use smol_str::SmolStr;
 
 use crate::known::{KnownInstance, KnownTerm};
 use crate::{Context, ConversionResult};
-
-mod builder;
 
 pub const BINARY_INSTANCE_MEMBERS: &[(KnownTerm, KnownInstance, BinaryOperator)] = &[
     (
@@ -207,13 +203,6 @@ where
             && let Some((function, arguments)) = known_arguments.split_first()
             && arguments.len() == arity
         {
-            if self.known_term(*function) == Some(KnownTerm::RecordUnsafeUnionUnsafeUnionFn)
-                && let [left, right] = arguments
-                && let Some(fields) = self.literal_record_union(*left, *right)
-            {
-                return Ok(Some(self.expression(ExpressionKind::Record { fields })));
-            }
-
             return Ok(Some(self.expression(ExpressionKind::UncurriedApplication {
                 function: *function,
                 arguments: arguments.into(),
@@ -265,9 +254,6 @@ where
             self.known_composition_application(known, known_arguments, synthetic)?
         {
             return Ok(Some(composition));
-        }
-        if let Some(record) = self.known_record_build(known, known_arguments)? {
-            return Ok(Some(record));
         }
         if let Some(reference) = self.known_reference_application(known, known_arguments)? {
             return Ok(Some(reference));
@@ -487,36 +473,6 @@ where
         {
             let field = self.label_field(label);
             return Ok(Some(ExpressionKind::Project { record: *record, field }));
-        }
-        if known == KnownTerm::RecordUnsafeUnsafeSet
-            && let [label, value, record] = arguments
-            && let Some(label) = self.literal_label(*label)
-        {
-            let field = self.label_field(label);
-            let updates = [RecordUpdate::Leaf { field, expression: *value }].into();
-            return Ok(Some(ExpressionKind::RecordUpdate { record: *record, updates }));
-        }
-        if known == KnownTerm::RecordUnsafeUnsafeHas
-            && let [label, record] = arguments
-            && let Some(label) = self.literal_label(*label)
-            && let Some(fields) = self.literal_record_fields(*record)
-        {
-            let has = fields.iter().any(|field| field.field.name == label);
-            return Ok(Some(ExpressionKind::Literal { literal: Literal::Boolean(has) }));
-        }
-        if known == KnownTerm::RecordUnsafeUnsafeDelete
-            && let [label, record] = arguments
-            && let Some(label) = self.literal_label(*label)
-            && let Some(fields) = self.literal_record_fields(*record)
-        {
-            let fields = fields.iter().filter(|field| field.field.name != label).cloned();
-            return Ok(Some(ExpressionKind::Record { fields: fields.collect() }));
-        }
-        if known == KnownTerm::RecordUnsafeUnionUnsafeUnion
-            && let [left, right] = arguments
-            && let Some(fields) = self.literal_record_union(*left, *right)
-        {
-            return Ok(Some(ExpressionKind::Record { fields }));
         }
         if known == KnownTerm::DataEqEq
             && let [record, left, right] = arguments
@@ -786,28 +742,6 @@ where
             return None;
         };
         label.to_utf8().ok().map(SmolStr::from)
-    }
-
-    fn literal_record_fields(&self, expression: ExpressionId) -> Option<&Arc<[RecordField]>> {
-        let ExpressionKind::Record { fields } = &self.storage[expression].kind else {
-            return None;
-        };
-        let labelled =
-            fields.iter().all(|field| matches!(field.field.identity, FieldIdentity::Label(_)));
-        labelled.then_some(fields)
-    }
-
-    fn literal_record_union(
-        &self,
-        left: ExpressionId,
-        right: ExpressionId,
-    ) -> Option<Arc<[RecordField]>> {
-        let left = self.literal_record_fields(left)?;
-        let right = self.literal_record_fields(right)?;
-        let right = right.iter().filter(|field| {
-            left.iter().all(|left_field| left_field.field.name != field.field.name)
-        });
-        Some(left.iter().chain(right).cloned().collect())
     }
 
     fn array_concatenation(&self, left: ExpressionId, right: ExpressionId) -> ExpressionKind {

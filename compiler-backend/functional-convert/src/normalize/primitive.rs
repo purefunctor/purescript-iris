@@ -492,6 +492,17 @@ where
                 | KnownTerm::RecordBuilderUnsafeRename,
                 _,
             ) => self.builder_step(known, arguments),
+            (
+                KnownTerm::RecordUnsafeUnsafeHas
+                | KnownTerm::RecordUnsafeUnsafeDelete
+                | KnownTerm::RecordUnsafeUnsafeSet,
+                _,
+            ) if self.strategy == Strategy::Builder => {
+                self.permit_fold(global, arguments.len())?;
+                let result = self.record_operation(known, arguments)?;
+                self.candidate.progress.built_record = true;
+                Some(result)
+            }
             (KnownTerm::RecordUnsafeUnsafeGet, [label, rest @ ..]) => {
                 let Value::Literal { literal: Literal::String(label), .. } = &self.values[*label]
                 else {
@@ -569,7 +580,7 @@ where
         }
     }
 
-    fn permit_fold(&mut self, global: &Global, arity: usize) -> Option<()> {
+    pub fn permit_fold(&mut self, global: &Global, arity: usize) -> Option<()> {
         let directives = self.definitions.directives;
         let (_, module) = self.definitions.resolve(self.context, global.id)?;
         let hint = directives.hint(module.map(AsRef::as_ref), global);

@@ -60,19 +60,55 @@ where
         Some(fields)
     }
 
+    fn record_label(&self, key: ValueId) -> Option<Field> {
+        let Value::Literal { literal: Literal::String(text), .. } = &self.values[key] else {
+            return None;
+        };
+
+        let name = text.to_utf8().ok()?;
+        (name != "__proto__").then(|| self.context.label_field(name.into()))
+    }
+
+    pub fn record_operation(&mut self, known: KnownTerm, arguments: &[ValueId]) -> Option<ValueId> {
+        let [key, rest @ .., record] = arguments else { return None };
+        let field = self.record_label(*key)?;
+        let origin = self.call_origin;
+        let mut lets = Vec::new();
+
+        let result = match (known, rest) {
+            (KnownTerm::RecordUnsafeUnsafeSet, [value]) => {
+                let value =
+                    self.strict(*value, &field.name, Representation::Uniform, origin, &mut lets)?;
+                if self.values[*record].fields().is_some() {
+                    let mut fields = self.record_fields(*record, &mut lets)?;
+                    set_field(&mut fields, field, value);
+                    self.values.alloc(Value::Record { fields })
+                } else {
+                    let fields = vec![(field, value)];
+                    self.values.alloc(Value::Update { base: Some(*record), fields })
+                }
+            }
+            (KnownTerm::RecordUnsafeUnsafeHas, []) => {
+                let fields = self.record_fields(*record, &mut lets)?;
+                let literal = Literal::Boolean(position(&fields, &field.name).is_some());
+                self.values.alloc(Value::Literal { literal, origin })
+            }
+            (KnownTerm::RecordUnsafeUnsafeDelete, []) => {
+                let mut fields = self.record_fields(*record, &mut lets)?;
+                fields.retain(|(key, _)| key.name != field.name);
+                self.values.alloc(Value::Record { fields })
+            }
+            _ => return None,
+        };
+
+        Some(self.wrap(lets, result))
+    }
+
     pub fn builder_step(&mut self, known: KnownTerm, arguments: &[ValueId]) -> Option<ValueId> {
         let [key, rest @ .., record] = arguments else { return None };
         let Value::Building { record } = self.values[*record] else { return None };
 
-        let label = |value: &ValueId| {
-            let Value::Literal { literal: Literal::String(text), .. } = &self.values[*value] else {
-                return None;
-            };
-            let name = text.to_utf8().ok()?;
-            (name != "__proto__").then(|| self.context.label_field(name.into()))
-        };
-
-        let field = label(key)?;
+        let field = self.record_label(*key)?;
         let fields = match &self.values[record] {
             Value::Update { base: None, fields } => Some(fields.clone()),
             Value::Local { .. } => None,
@@ -103,7 +139,7 @@ where
                 let (_, value) = fields.remove(index);
 
                 if let [to] = rest {
-                    let to = label(to)?;
+                    let to = self.record_label(*to)?;
                     if field.name == to.name || position(&fields, &to.name).is_some() {
                         return None;
                     }

@@ -23,16 +23,10 @@ export function capture(r1) {
   return record;
 }
 export function direct(f) {
-  return {
-    x: 11 | 0,
-    run: f
-  }.run(4 | 0);
+  return f(4 | 0);
 }
 export function detached(f) {
-  return {
-    x: 11 | 0,
-    run: f
-  }.run(4 | 0);
+  return f(4 | 0);
 }
 export function options(n) {
   return {
@@ -41,11 +35,7 @@ export function options(n) {
   };
 }
 export function literalTotal(n) {
-  const r = {
-    x: n,
-    y: 8 | 0
-  };
-  return r.x + r.y | 0;
+  return n + (8 | 0) | 0;
 }
 export function sourceTotal(source) {
   const record = Record_Builder_copyRecord(source);
@@ -83,15 +73,10 @@ export function discardHooks(f) {
   return (n) => {
     const x = functorFunctionIntDictMap(f)(f)(n);
     const hooks = [(q) => x + q | 0];
-    return (port) => {
-      return {
-        port: {
-          port,
-          hooks: []
-        }.port + (1 | 0) | 0,
-        count: 0 | 0
-      };
-    };
+    return (port) => ({
+      port: port + (1 | 0) | 0,
+      count: 0 | 0
+    });
   };
 }
 export function discardRecursive(f) {
@@ -109,21 +94,15 @@ export function discardRecursive(f) {
         continue;
       }
     };
-    return (port) => {
-      return {
-        port: {
-          port,
-          hooks: []
-        }.port + (1 | 0) | 0,
-        count: 0 | 0
-      };
-    };
+    return (port) => ({
+      port: port + (1 | 0) | 0,
+      count: 0 | 0
+    });
   };
 }
 export function discardGlobal(port) {
-  const c = Library.config(initialHooks)(port);
   return {
-    port: c.port + (1 | 0) | 0,
+    port: port + (1 | 0) | 0,
     count: 0 | 0
   };
 }
@@ -131,22 +110,22 @@ export function hook(q) {
   return initial + q | 0;
 }
 export function discardNamed(port) {
-  return Library.config([hook])(port).port;
+  return port;
 }
 export function discardImported(port) {
-  return Library.configured(port).port;
+  return port;
 }
 export function runHook(dictionary) {
   return dictionary.runHook;
 }
 export function discardMethod(port) {
-  return Library.config([runHook(hookInt)])(port).port;
+  return port;
 }
 export function defaultValue(dictionary) {
   return dictionary.defaultValue;
 }
 export function discardDefault(port) {
-  return Library.config([(q) => q + defaultValue(defaultInt) | 0])(port).port;
+  return port;
 }
 export function beside(f) {
   return (make) => {

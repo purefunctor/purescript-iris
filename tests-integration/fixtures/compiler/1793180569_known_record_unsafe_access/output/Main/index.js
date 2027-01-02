@@ -27,11 +27,10 @@ export function readLabel(label) {
   };
 }
 export function replace(f) {
+  const x = f(1 | 0);
+  const x$1 = f(2 | 0);
   return {
-    ...{
-      x: f(2 | 0),
-      y: f(3 | 0)
-    },
-    x: f(1 | 0)
+    x,
+    y: f(3 | 0)
   };
 }

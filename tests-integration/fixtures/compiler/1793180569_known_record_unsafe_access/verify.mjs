@@ -12,3 +12,7 @@ notStrictEqual(moved, point);
 deepStrictEqual(point, { x: 1, y: 2 });
 deepStrictEqual(Main.addZ(3)(point), { x: 1, y: 2, z: 3 });
 deepStrictEqual(point, { x: 1, y: 2 });
+
+const calls = [];
+deepStrictEqual(Main.replace(n => calls.push(n)), { x: 1, y: 3 });
+deepStrictEqual(calls, [1, 2, 3]);

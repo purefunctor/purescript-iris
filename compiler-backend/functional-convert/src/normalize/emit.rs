@@ -124,7 +124,7 @@ where
             let arguments = emit_all(context, arena, arguments)?;
             ExpressionKind::Construct { constructor, arguments }
         }
-        Value::Record { fields } => {
+        Value::Record { fields } | Value::Update { base: None, fields } => {
             let fields = fields.iter().map(|(field, value)| {
                 Ok(RecordField {
                     field: Field::clone(field),
@@ -133,11 +133,8 @@ where
             });
             ExpressionKind::Record { fields: fields.collect::<ConversionResult<_>>()? }
         }
-        Value::Update { base: record, fields } => {
-            let record = match record {
-                Some(record) => emit(context, arena, *record)?,
-                None => context.expression(ExpressionKind::Record { fields: Arc::from([]) }),
-            };
+        Value::Update { base: Some(record), fields } => {
+            let record = emit(context, arena, *record)?;
             let updates = fields.iter().map(|(field, value)| {
                 Ok(RecordUpdate::Leaf {
                     field: Field::clone(field),

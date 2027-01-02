@@ -11,6 +11,14 @@ source: tests-integration/src/fixtures.rs
 
 @export deleteY = \point%2:Heap -> unsafeDelete "y" point%2:Heap
 
-@export testX = \point%3:Heap -> true
+@export testX = \point%3:Heap ->
+  let
+    x%7:Uniform = point%3:Heap.x
+  in let
+    y%8:Uniform = point%3:Heap.y
+  in true
 
-@export removeX = \point%4:Heap -> { y: point%4:Heap.y }
+@export removeX = \point%4:Heap ->
+  let
+    x%5:Uniform = point%4:Heap.x
+  in { y: point%4:Heap.y }

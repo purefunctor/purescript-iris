@@ -1,40 +1,32 @@
+import "../Control.Semigroupoid/index.js";
 import "../Record.Builder/index.js";
+import * as Record_Unsafe_Union from "../Record.Unsafe.Union/index.js";
 import { copyRecord as Record_Builder_copyRecord, unsafeDelete as Record_Builder_unsafeDelete } from "../Record.Builder/foreign.js";
 export function withZ(value) {
   return (point) => {
-    return {
-      ...point,
-      z: value
-    };
+    const record = Record_Builder_copyRecord(point);
+    record.z = value;
+    return record;
   };
 }
 export function shifted(point) {
-  const $record = { ...point };
-  const section91 = point.x;
-  const $result = section91 + (1 | 0) | 0;
-  const $record$1 = {
-    ...$record,
-    x: $result
-  };
-  const section109 = point.y;
-  const $result$1 = /* @__PURE__ */ Math.imul(section109, 2 | 0);
-  return {
-    ...$record$1,
-    y: $result$1
-  };
+  const record = Record_Builder_copyRecord(point);
+  record.x = record.x + (1 | 0) | 0;
+  record.y = /* @__PURE__ */ Math.imul(record.y, 2 | 0);
+  return record;
 }
 export function insertedThenModified(point) {
-  return {
-    ...point,
-    z: 6 | 0
-  };
+  const record = Record_Builder_copyRecord(point);
+  record.z = 5 | 0;
+  record.z = record.z + (1 | 0) | 0;
+  return record;
 }
 export function mergedOnto(point) {
-  return {
-    ...point,
+  const r2 = Record_Builder_copyRecord(point);
+  return Record_Unsafe_Union.unsafeUnionFn({
     y: 20 | 0,
     z: 30 | 0
-  };
+  }, r2);
 }
 export function withoutY(point) {
   const r2 = Record_Builder_copyRecord(point);
@@ -44,4 +36,7 @@ export function unknownBuilder(builder) {
   return (point) => {
     return builder(Record_Builder_copyRecord(point));
   };
+}
+function $symbol(name) {
+  return { reflectSymbol: ($argument) => name };
 }
