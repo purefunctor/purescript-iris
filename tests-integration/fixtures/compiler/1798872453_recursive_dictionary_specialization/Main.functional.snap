@@ -1,0 +1,27 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+@export constructor Leaf/1
+
+@export constructor Fork/2
+
+@export rewriteM = \monadMDict%0:Heap ->
+  \k%1:Heap ->
+    let
+      rec go%2:Heap = \section60%3:Heap ->
+        let
+          Applicative0Dict%7:Heap = monadMDict%0:Heap."Applicative0"()
+          Bind1Dict%9:Heap = monadMDict%0:Heap."Bind1"()
+          Apply0Dict%8:Heap = Applicative0Dict%7:Heap."Apply0"()
+        in case section60%3:Heap of
+          Leaf n%4:Unboxed(Int) ->
+            Applicative0Dict%7:Heap.pure (Leaf n%4:Unboxed(Int))
+          Fork l%5:Heap r%6:Heap ->
+            Apply0Dict%8:Heap.apply
+              ((Apply0Dict%8:Heap."Functor0"()).map
+                Fork
+                (Bind1Dict%9:Heap.bind (go%2:Heap l%5:Heap) k%1:Heap))
+              (Bind1Dict%9:Heap.bind (go%2:Heap r%6:Heap) k%1:Heap)
+    in composeKleisliFlipped (monadMDict%0:Heap."Bind1"()) k%1:Heap go%2:Heap
+
+@export rewrite = rewriteM monadIdentity

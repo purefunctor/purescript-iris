@@ -1,0 +1,7 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Terms
+rewrite :: (Chain.Chain -> Chain.Chain) -> Chain.Chain -> Chain.Chain
+
+Types

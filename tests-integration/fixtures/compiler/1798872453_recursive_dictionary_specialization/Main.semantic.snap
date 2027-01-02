@@ -1,0 +1,22 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+data Tree :: Prim.Type
+data Tree
+  | Leaf :: Prim.Int -> Main.Tree
+  | Fork :: Main.Tree -> Main.Tree -> Main.Tree
+
+rewriteM :: forall m. Control.Monad.Monad m => (Main.Tree -> m Main.Tree) -> Main.Tree -> m Main.Tree
+rewriteM = \{monadDict} -> \k -> composeKleisliFlipped {monadDict.bindDict} k go
+  where
+  go :: Main.Tree -> m Main.Tree
+  go = \v60 ->
+    case v60 of
+      (Leaf n) -> pure {monadDict.applicativeDict} (Leaf n)
+      (Fork l r) -> apply {monadDict.applicativeDict.applyDict}
+        (map {monadDict.applicativeDict.applyDict.functorDict} Fork
+          (composeKleisliFlipped {monadDict.bindDict} k go l))
+        (composeKleisliFlipped {monadDict.bindDict} k go r)
+
+rewrite :: (Main.Tree -> Main.Tree) -> Main.Tree -> Main.Tree
+rewrite = coerce {trivial} (rewriteM {monadIdentity})
