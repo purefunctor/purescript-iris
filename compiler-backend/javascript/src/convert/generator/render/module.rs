@@ -14,11 +14,11 @@ use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 
 use crate::convert::generator::names::NameAllocator;
+use crate::convert::generator::render::case::{ArrayLookups, uses_array_lookup};
 use crate::convert::generator::render::declaration::{
     render_constructors, render_foreign_declarations, render_lazy_initializers,
     render_source_functions, render_value_declarations,
 };
-use crate::convert::generator::render::partial;
 use crate::convert::generator::render::references::GlobalTraversal;
 use crate::convert::generator::render::structure::{
     ReachableExpressions, collect_module_references, has_local_lazy_initializers,
@@ -30,7 +30,7 @@ use crate::convert::generator::render::tail_call::{
 };
 use crate::convert::generator::render::{
     ForeignImport, FunctionContext, FunctionRenderer, Generator, ModuleRenderer, NamedImport,
-    OutputFile, global_file,
+    OutputFile, global_file, partial,
 };
 use crate::error::{ModuleDiagnostic, ModuleResult};
 use crate::module::{
@@ -74,10 +74,19 @@ impl<'m> Generator<'m> {
         }
 
         let external_references = collect_module_references(module);
+        let reachable = ReachableExpressions::new(module);
+        let mut array_lookups = None;
         let mut foreign_forwarders = FxHashMap::default();
         let referenced_files = external_references.iter().map(|global| global_file(global.id));
         for file in referenced_files.unique().chain(foreign_kind.map(|_| module.file_id)) {
             foreign_forwarders.extend(queries.foreign_forwarders(file)?);
+
+            if module_dependencies.get(&file).is_some_and(|d| d.module_name == "Data.Array")
+                && reachable.any(|kind| uses_array_lookup(&module.storage, kind, file))
+                && let Ok(owner) = queries.functional(file)?
+            {
+                array_lookups = ArrayLookups::collect(&owner);
+            }
         }
 
         let results = module.storage.expressions().filter_map(|(_, expression)| {
@@ -97,7 +106,6 @@ impl<'m> Generator<'m> {
             }
         }
 
-        let reachable = ReachableExpressions::new(module);
         if !reference_readers.is_empty() {
             let mut calls = FxHashMap::default();
             for id in reachable.direct_calls().filter(|id| reference_readers.contains_key(id)) {
@@ -234,6 +242,7 @@ impl<'m> Generator<'m> {
             lazy_global_names,
             value_declarations,
             pure_partials,
+            array_lookups,
             foreign_forwarders,
             global_tail_call_groups,
             global_tail_call_group_positions,

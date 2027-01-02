@@ -1,17 +1,128 @@
+use files::FileId;
 use functional::optimize::call;
+use functional::tree::BinaryOperator::IntegerSubtract;
+use functional::tree::UnaryOperator::ArrayLength;
 use functional::tree::{
-    CaseAlternative, ExpressionId as FunctionalExpressionId, ExpressionKind, Guard,
-    GuardedAlternative, PatternKind,
+    CaseAlternative, DeclarationKind, ExpressionId as FunctionalExpressionId, ExpressionKind,
+    GlobalId, Guard, GuardedAlternative, Literal, Module, PatternKind, Storage,
 };
 use smol_str::SmolStr;
 
 use crate::convert::generator::render::syntax::{combine_conditions, integer_coercion_expression};
 use crate::convert::generator::render::{
     Destination, FunctionContext, FunctionRenderer, Generator, LocalBinding, PatternPlan,
+    global_file,
 };
 use crate::error::ModuleResult;
 use crate::tree::{BinaryOperator, ExpressionId, Tree, UnaryOperator};
 use crate::writer::Writer;
+
+pub fn uses_array_lookup(storage: &Storage, kind: &ExpressionKind, file: FileId) -> bool {
+    let ExpressionKind::Case { scrutinees, alternatives } = kind else { return false };
+    if scrutinees.len() < 2 || alternatives.len() < 3 {
+        return false;
+    }
+
+    scrutinees.iter().any(|&id| {
+        let Some((function, _, _)) = call(storage, id) else { return false };
+        let ExpressionKind::Global { global } = &storage[function].kind else { return false };
+        global_file(global.id) == file
+    })
+}
+
+pub(super) struct ArrayLookups {
+    index: GlobalId,
+    head: Option<GlobalId>,
+    last: Option<GlobalId>,
+    just: GlobalId,
+    nothing: GlobalId,
+}
+
+impl ArrayLookups {
+    pub(super) fn collect(module: &Module) -> Option<ArrayLookups> {
+        let storage = &module.storage;
+        let binding = |name: &str| {
+            let declaration = module.declarations.iter().find(|d| d.global.item_name == name)?;
+            let DeclarationKind::Value(value) = declaration.kind else { return None };
+            Some((declaration.global.id, value))
+        };
+
+        let (index, value) = binding("index")?;
+        let (function, args, _) = call(storage, value)?;
+        let &[foreign, just, nothing] = args.as_ref() else { return None };
+        let ExpressionKind::Global { global: run } = &storage[function].kind else { return None };
+        let ExpressionKind::Global { global: implementation } = &storage[foreign].kind else {
+            return None;
+        };
+        let ExpressionKind::Constructor { global: just } = &storage[just].kind else { return None };
+        let ExpressionKind::Construct { constructor, arguments } = &storage[nothing].kind else {
+            return None;
+        };
+        let nothing = storage.constructor_global(*constructor);
+
+        let imported = |id, name: &str| {
+            module
+                .dependencies
+                .iter()
+                .any(|d| d.file_id == global_file(id) && d.module_name == name)
+        };
+        let foreign = module.declarations.iter().any(|d| {
+            d.global.id == implementation.id && matches!(d.kind, DeclarationKind::Foreign { .. })
+        });
+
+        if run.item_name != "runFn4"
+            || !imported(run.id, "Data.Function.Uncurried")
+            || implementation.item_name != "indexImpl"
+            || !foreign
+            || just.item_name != "Just"
+            || !imported(just.id, "Data.Maybe")
+            || nothing.item_name != "Nothing"
+            || !arguments.is_empty()
+            || !imported(nothing.id, "Data.Maybe")
+        {
+            return None;
+        }
+
+        let wrapper = |name| {
+            let (id, value) = binding(name)?;
+            let ExpressionKind::Abstraction { parameters, body, .. } = &storage[value].kind else {
+                return None;
+            };
+            let &[pattern] = parameters.as_ref() else { return None };
+            let PatternKind::Variable(xs) = &storage[pattern].kind else { return None };
+            let (target, args, _) = call(storage, *body)?;
+            let &[array, offset] = args.as_ref() else { return None };
+            let ExpressionKind::Global { global } = &storage[target].kind else { return None };
+            let is_array = |id: FunctionalExpressionId| matches!(&storage[id].kind, ExpressionKind::Local { parameter } if parameter.id == xs.id);
+
+            if global.id != index || !is_array(array) {
+                return None;
+            }
+
+            match (name, &storage[offset].kind) {
+                ("head", ExpressionKind::Literal { literal: Literal::Integer(0) }) => Some(id),
+                ("last", ExpressionKind::Binary { operator: IntegerSubtract, left, right }) => {
+                    let ExpressionKind::Unary { operator: ArrayLength, value } =
+                        storage[*left].kind
+                    else {
+                        return None;
+                    };
+                    let one = ExpressionKind::Literal { literal: Literal::Integer(1) };
+                    (is_array(value) && storage[*right].kind == one).then_some(id)
+                }
+                _ => None,
+            }
+        };
+
+        Some(ArrayLookups {
+            index,
+            head: wrapper("head"),
+            last: wrapper("last"),
+            just: just.id,
+            nothing: nothing.id,
+        })
+    }
+}
 
 enum CaseScrutinee {
     Reusable(FunctionalExpressionId),
@@ -101,9 +212,11 @@ impl Generator<'_> {
         alternatives: &[CaseAlternative],
         context: &mut FunctionContext,
     ) -> Option<CaseScrutinee> {
+        let lookups = self.array_lookups.as_ref()?;
         let storage = &self.module.storage;
         let (function, arguments, _) = call(storage, scrutinee)?;
-        let ("Data.Array", term) = self.imported_term(function)? else { return None };
+        let ExpressionKind::Global { global } = &storage[function].kind else { return None };
+        let last = Some(global.id) == lookups.last;
         let local = |id: FunctionalExpressionId| {
             let ExpressionKind::Local { parameter } = &storage[id].kind else { return None };
             let LocalBinding::Direct(name) = context.locals.get(&parameter.id)? else {
@@ -111,9 +224,9 @@ impl Generator<'_> {
             };
             Some(name.clone())
         };
-        let (array, index) = match (term, arguments.as_ref()) {
-            ("head" | "last", &[array]) => (local(array)?, None),
-            ("index", &[array, index]) => (local(array)?, Some(local(index)?)),
+        let (array, index) = match *arguments.as_ref() {
+            [array] if last || Some(global.id) == lookups.head => (local(array)?, None),
+            [array, index] if global.id == lookups.index => (local(array)?, Some(local(index)?)),
             _ => return None,
         };
         let mut tests = 0;
@@ -121,17 +234,15 @@ impl Generator<'_> {
             match &storage[*arm.patterns.get(column)?].kind {
                 PatternKind::Wildcard => (),
                 PatternKind::Constructor { global, arguments }
-                    if matches!(
-                        (global.item_name.as_str(), arguments.as_ref()),
-                        ("Just", [_]) | ("Nothing", [])
-                    ) =>
+                    if (global.id == lookups.just && arguments.len() == 1)
+                        || (global.id == lookups.nothing && arguments.is_empty()) =>
                 {
                     tests += 1
                 }
                 _ => return None,
             }
         }
-        let minimum_tests = if term == "last" { 4 } else { 3 };
+        let minimum_tests = if last { 4 } else { 3 };
         if tests < minimum_tests {
             return None;
         }
@@ -140,7 +251,7 @@ impl Generator<'_> {
         let array = tree.identifier(array);
         let index = if let Some(index) = index {
             tree.identifier(index)
-        } else if term == "last" {
+        } else if last {
             let xs = tree.duplicate(&array);
             let length = tree.member(xs, "length");
             let one = tree.number("1");
@@ -154,7 +265,7 @@ impl Generator<'_> {
         let length = tree.member(xs, "length");
         let i = tree.duplicate(&index);
         let upper = tree.binary(BinaryOperator::GreaterThanOrEqual, i, length);
-        let missing = if term == "head" {
+        let missing = if Some(global.id) == lookups.head {
             upper
         } else {
             let i = tree.duplicate(&index);

@@ -54,6 +54,7 @@ pub(crate) struct Generator<'m> {
     lazy_global_names: FxHashMap<GlobalId, SmolStr>,
     value_declarations: Vec<(&'m Declaration, bool)>,
     pure_partials: FxHashSet<FunctionalExpressionId>,
+    array_lookups: Option<case::ArrayLookups>,
     foreign_forwarders: FxHashMap<GlobalId, usize>,
     global_tail_call_groups: Vec<TailCallGroup>,
     global_tail_call_group_positions: FxHashMap<GlobalId, usize>,

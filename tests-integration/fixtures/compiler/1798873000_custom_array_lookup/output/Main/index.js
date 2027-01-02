@@ -1,16 +1,15 @@
 import * as $runtime from "../runtime.js";
-import "../Data.Array/index.js";
+import * as Data_Array from "../Data.Array/index.js";
 export function pick(xs) {
   return (b) => {
-    const $has = !(0 >= xs.length);
-    const $item = $has && xs[0];
-    if ($has && b === true) {
-      return $item;
+    const $scrutinee = Data_Array.head(xs);
+    if ($scrutinee.tag === "Just" && b === true) {
+      return $scrutinee._1;
     }
-    if ($has && b === false) {
+    if ($scrutinee.tag === "Just" && b === false) {
       return 1 | 0;
     }
-    if (!$has) {
+    if ($scrutinee === "Nothing") {
       return 2 | 0;
     }
     throw $runtime.patternFailure();
