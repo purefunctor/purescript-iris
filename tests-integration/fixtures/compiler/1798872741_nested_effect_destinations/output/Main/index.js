@@ -7,19 +7,14 @@ export function sequence(send) {
       const $length = xs.length;
       for (let $index = 0; $index < $length; $index++) {
         const i = xs[$index];
-        let $result;
+        let x;
+        let y;
         if (i < (10 | 0)) {
-          $result = () => {
-            return send(i);
-          };
+          y = send(i);
         } else {
           const $argument = i + (1 | 0) | 0;
-          $result = () => {
-            return send($argument);
-          };
+          y = send($argument);
         }
-        let x;
-        const y = $result();
         const $argument$1 = y + (1 | 0) | 0;
         x = send($argument$1);
         const $argument$2 = x + (10 | 0) | 0;

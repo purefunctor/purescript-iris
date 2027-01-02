@@ -127,6 +127,7 @@ impl Generator<'_> {
             ExpressionKind::IfThenElse { .. }
                 | ExpressionKind::Case { .. }
                 | ExpressionKind::Guarded { .. }
+                | ExpressionKind::Effect { effect: EffectExpression::Bind { .. } }
         ) {
             if self.unused_effect_results.contains(&parameter.id) {
                 return self.render_expression(

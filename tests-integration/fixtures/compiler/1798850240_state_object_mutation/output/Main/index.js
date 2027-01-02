@@ -19,8 +19,8 @@ export function update(key) {
   };
 }
 export function chain(f) {
-  const $action = Control_Monad_ST_Internal_bind_(Foreign_Object_ST.new)(Foreign_Object_ST.poke("a")(f(2 | 0)));
   let bindValue;
+  const $action = Control_Monad_ST_Internal_bind_(Foreign_Object_ST.new)(Foreign_Object_ST.poke("a")(f(2 | 0)));
   const bindValue$1 = $action();
   bindValue$1["b"] = 1 | 0;
   bindValue = bindValue$1;
