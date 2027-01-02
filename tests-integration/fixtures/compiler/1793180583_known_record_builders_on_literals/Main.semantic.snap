@@ -32,3 +32,17 @@ fromScratch = \value ->
 
 merged :: { x :: Prim.Int, y :: Prim.Int, z :: Prim.Int }
 merged = build (merge {trivial} {trivial} { y: 20, z: 30 }) { x: 1, y: 2 }
+
+discarded :: (Prim.Int -> Prim.Int) -> { y :: Prim.Int }
+discarded = \f ->
+  build
+    (composeFlipped {semigroupoidBuilder} (modify {trivial} {trivial} {isSymbol("x")} Proxy f)
+      (delete {isSymbol("x")} {trivial} {trivial} Proxy))
+    { x: 1, y: 5 }
+
+ordered :: (Prim.Int -> Prim.Int) -> { x :: Prim.Int, y :: Prim.Int }
+ordered = \f ->
+  build
+    (composeFlipped {semigroupoidBuilder} (modify {trivial} {trivial} {isSymbol("y")} Proxy f)
+      (modify {trivial} {trivial} {isSymbol("x")} Proxy f))
+    { x: 2, y: 1 }

@@ -18,6 +18,15 @@ export function fromScratch(value) {
     y: 2 | 0
   };
 }
+export function discarded(f) {
+  return { y: 5 | 0 };
+}
+export function ordered(f) {
+  return {
+    x: f(2 | 0),
+    y: f(1 | 0)
+  };
+}
 export const composedBackwards = {
   x: 1 | 0,
   y: 40 | 0

@@ -21,3 +21,9 @@ fromScratch value = buildFromScratch (insert (Proxy :: _ "x") value >>> insert (
 
 merged :: { x :: Int, y :: Int, z :: Int }
 merged = build (merge { y: 20, z: 30 }) { x: 1, y: 2 }
+
+discarded :: (Int -> Int) -> { y :: Int }
+discarded f = build (modify (Proxy :: _ "x") f >>> delete (Proxy :: _ "x")) { x: 1, y: 5 }
+
+ordered :: (Int -> Int) -> { x :: Int, y :: Int }
+ordered f = build (modify (Proxy :: _ "y") f >>> modify (Proxy :: _ "x") f) { x: 2, y: 1 }

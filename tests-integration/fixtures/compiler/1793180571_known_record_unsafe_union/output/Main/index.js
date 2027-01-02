@@ -19,3 +19,17 @@ export function unionWithLiteral(right) {
     y: 2 | 0
   }, right);
 }
+export function overlap(f) {
+  return {
+    x: f(1 | 0),
+    y: 2 | 0,
+    z: f(3 | 0)
+  };
+}
+export function overlapFn(f) {
+  return {
+    x: f(1 | 0),
+    y: 2 | 0,
+    z: f(3 | 0)
+  };
+}

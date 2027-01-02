@@ -7,3 +7,7 @@ source: tests-integration/src/fixtures.rs
 
 @export unionWithLiteral = \right%2:Heap ->
   uncurried.call unsafeUnionFn({ x: 1, y: 2 }, right%2:Heap)
+
+@export overlap = \f%3:Heap -> { x: f%3:Heap 1, y: 2, z: f%3:Heap 3 }
+
+@export overlapFn = \f%4:Heap -> { x: f%4:Heap 1, y: 2, z: f%4:Heap 3 }

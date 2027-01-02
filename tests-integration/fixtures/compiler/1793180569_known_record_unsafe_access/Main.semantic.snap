@@ -15,3 +15,6 @@ addZ = \value -> \point -> unsafeSet "z" value point
 
 readLabel :: Prim.String -> Main.Point -> Prim.Int
 readLabel = \label -> \point -> unsafeGet label point
+
+replace :: (Prim.Int -> Prim.Int) -> Main.Point
+replace = \f -> unsafeSet "x" (f 1) { x: f 2, y: f 3 }

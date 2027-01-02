@@ -26,3 +26,12 @@ export function readLabel(label) {
     return Record_Unsafe.unsafeGet(label)(point);
   };
 }
+export function replace(f) {
+  return {
+    ...{
+      x: f(2 | 0),
+      y: f(3 | 0)
+    },
+    x: f(1 | 0)
+  };
+}

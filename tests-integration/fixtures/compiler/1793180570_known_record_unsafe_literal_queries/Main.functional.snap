@@ -10,3 +10,7 @@ source: tests-integration/src/fixtures.rs
 @export literalDeleteY = \value%1:Unboxed(Int) -> { x: value%1:Unboxed(Int) }
 
 @export deleteY = \point%2:Heap -> unsafeDelete "y" point%2:Heap
+
+@export testX = \point%3:Heap -> true
+
+@export removeX = \point%4:Heap -> { y: point%4:Heap.y }
