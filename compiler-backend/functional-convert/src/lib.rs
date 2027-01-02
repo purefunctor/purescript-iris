@@ -27,11 +27,13 @@ use building_types::{QueryError, QueryResult};
 use checking::evidence::{EvidenceBinderId, InstanceCandidateOrigin};
 use checking::tree as checking_tree;
 use files::FileId;
+use functional::initializers::initializer_components;
 use functional::optimize::{ExpressionReachability, inline_simple_bindings, value_roots};
 use functional::tree::{
-    Declaration, ExpressionId, ExpressionKind, Field, FieldIdentity, Global, GlobalId,
-    IndirectModuleExports, InstanceIdentity, Literal, Module, ModuleDependency, ModuleSurface,
-    Origin, Parameter, RecursiveGroupId, Representation, Storage, SuperclassIdentity,
+    Declaration, DeclarationKind, ExpressionId, ExpressionKind, Field, FieldIdentity, Global,
+    GlobalId, IndirectModuleExports, InstanceIdentity, Literal, Module, ModuleDependency,
+    ModuleSurface, Origin, Parameter, RecursiveGroupId, Representation, Storage,
+    SuperclassIdentity,
 };
 use indexing::{
     ImportId, ImportKind, IndexedTermItemKind, IndexedTypeItemKind, OrderedTermItemId, TermItemId,
@@ -224,6 +226,7 @@ where
     }
 
     validate_runtime_exports(&context, &declarations, &surface)?;
+    mark_loop_breakers(&context.builder.storage, &mut context.recursive_groups, &mut declarations);
 
     let mut reachability = ExpressionReachability::default();
     let mut signed_literals = Vec::new();
@@ -290,6 +293,76 @@ where
         next_local: context.builder.next_local,
         next_generated_global: context.builder.next_generated_global,
     })
+}
+
+struct ValueDeclaration {
+    index: usize,
+    global: GlobalId,
+    expression: ExpressionId,
+}
+
+fn value_dependencies(
+    storage: &Storage,
+    declarations: &[Declaration],
+) -> (Vec<ValueDeclaration>, Vec<Vec<usize>>) {
+    let values = declarations.iter().enumerate().filter_map(|(index, declaration)| {
+        let DeclarationKind::Value(expression) = declaration.kind else { return None };
+        Some(ValueDeclaration { index, global: declaration.global.id, expression })
+    });
+    let values = values.collect_vec();
+
+    let positions = values.iter().enumerate().map(|(position, value)| (value.global, position));
+    let positions = positions.collect::<FxHashMap<_, _>>();
+
+    let mut dependencies = vec![Vec::new(); values.len()];
+    let mut reachability = ExpressionReachability::default();
+    for (value, dependencies) in values.iter().zip(&mut dependencies) {
+        reachability.visit(storage, [value.expression], |kind| {
+            if let ExpressionKind::Constructor { global } | ExpressionKind::Global { global } = kind
+                && let Some(&dependency) = positions.get(&global.id)
+            {
+                dependencies.push(dependency);
+            }
+        });
+        dependencies.sort_unstable();
+        dependencies.dedup();
+    }
+
+    (values, dependencies)
+}
+
+fn mark_loop_breakers(
+    storage: &Storage,
+    recursive_groups: &mut FxHashMap<TermItemId, RecursiveGroupId>,
+    declarations: &mut [Declaration],
+) {
+    let has_instances = declarations
+        .iter()
+        .any(|declaration| matches!(declaration.global.id, GlobalId::Instance(_)));
+    if !has_instances {
+        return;
+    }
+
+    let (values, dependencies) = value_dependencies(storage, declarations);
+    let next_group = recursive_groups.values().map(|group| group.0 + 1).max().unwrap_or(0);
+    let mut next_group = RecursiveGroupId(next_group);
+
+    for component in initializer_components(&dependencies) {
+        let members = component.iter().filter_map(|&position| values.get(position)).collect_vec();
+        let through_instance =
+            members.iter().any(|value| matches!(value.global, GlobalId::Instance(_)));
+        if !through_instance {
+            continue;
+        }
+
+        for value in members {
+            let GlobalId::Term(_, term_id) = value.global else { continue };
+            let Some(declaration) = declarations.get_mut(value.index) else { continue };
+            declaration.recursive_group = Some(next_group);
+            recursive_groups.insert(term_id, next_group);
+        }
+        next_group.0 += 1;
+    }
 }
 
 fn import_statements(

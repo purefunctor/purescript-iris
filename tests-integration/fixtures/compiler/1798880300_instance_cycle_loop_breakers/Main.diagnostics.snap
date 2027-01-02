@@ -1,11 +1,4 @@
 ---
 source: tests-integration/src/fixtures.rs
 ---
-Error! · [JavaScriptInitializerCycle] · Main.purs:23:1
-  •
-  │
-  • Declaration is part of a value initialisation cycle
-  │
-  │   guarded :: Int
-  │   ╰─────────────
-  •
+

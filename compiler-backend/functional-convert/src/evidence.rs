@@ -5,7 +5,7 @@ use checking::evidence::{
     Evidence, EvidenceBinderId, EvidenceId, EvidenceState, EvidenceVarId, InstanceCandidateOrigin,
 };
 use functional::initializers::cyclic_initializers;
-use functional::optimize::{ExpressionReachability, reachable_expressions};
+use functional::optimize::reachable_expressions;
 use functional::tree::{
     Binding, Declaration, DeclarationKind, ExpressionId, ExpressionKind, Field, FieldIdentity,
     Global, GlobalId, InstanceIdentity, Parameter, RecordField, ReflectableEvidence,
@@ -15,7 +15,10 @@ use itertools::Itertools;
 use rustc_hash::{FxHashMap, FxHashSet};
 use smol_str::{SmolStr, format_smolstr};
 
-use crate::{BindingSource, Context, ConversionResult, UnsupportedState, lowercase_initial};
+use crate::{
+    BindingSource, Context, ConversionResult, UnsupportedState, lowercase_initial,
+    value_dependencies,
+};
 
 const MAX_EVIDENCE_NAME_FRAGMENTS: usize = 4;
 const MAX_INLINE_EVIDENCE_DEPTH: usize = 32;
@@ -1138,37 +1141,15 @@ fn unsafe_local_instances(
         return FxHashSet::default();
     }
 
-    let values = declarations.iter().filter_map(|declaration| match declaration.kind {
-        DeclarationKind::Value(expression) => {
-            Some((declaration.global.id, declaration.recursive_group, expression))
-        }
-        DeclarationKind::Constructor { .. } | DeclarationKind::Foreign { .. } => None,
-    });
-    let values = values.collect_vec();
-
-    let positions = values.iter().enumerate().map(|(position, (global, _, _))| (*global, position));
-    let positions = positions.collect::<FxHashMap<_, _>>();
-
-    let mut dependencies = vec![Vec::new(); values.len()];
-    let mut reachability = ExpressionReachability::default();
-    for (position, (_, _, expression)) in values.iter().enumerate() {
-        reachability.visit(storage, [*expression], |kind| {
-            if let ExpressionKind::Constructor { global } | ExpressionKind::Global { global } = kind
-                && let Some(&dependency) = positions.get(&global.id)
-            {
-                dependencies[position].push(dependency);
-            }
-        });
-        dependencies[position].sort_unstable();
-        dependencies[position].dedup();
-    }
+    let (values, dependencies) = value_dependencies(storage, declarations);
 
     // A hazard is a recursive initializer; an instance is unsafe when it can reach one.
     let cyclic = cyclic_initializers(&dependencies);
-    let hazards = values
-        .iter()
-        .zip(cyclic)
-        .map(|((_, recursive_group, _), cyclic)| recursive_group.is_some() || cyclic);
+    let hazards = values.iter().zip(cyclic).map(|(value, cyclic)| {
+        let declaration = declarations.get(value.index);
+        let recursive = declaration.and_then(|declaration| declaration.recursive_group).is_some();
+        recursive || cyclic
+    });
     let mut reaches_hazard = hazards.collect_vec();
     let mut pending = reaches_hazard.iter().positions(|&hazard| hazard).collect_vec();
     if pending.is_empty() {
@@ -1190,12 +1171,13 @@ fn unsafe_local_instances(
         }
     }
 
-    let unsafe_instances = values.iter().zip(reaches_hazard).filter_map(
-        |((global, _, _), reaches_hazard)| match global {
-            GlobalId::Instance(identity) if reaches_hazard => Some(*identity),
-            GlobalId::Instance(_) | GlobalId::Term(..) | GlobalId::Generated(..) => None,
-        },
-    );
+    let unsafe_instances =
+        values.iter().zip(reaches_hazard).filter_map(|(value, reaches_hazard)| {
+            match value.global {
+                GlobalId::Instance(identity) if reaches_hazard => Some(identity),
+                GlobalId::Instance(_) | GlobalId::Term(..) | GlobalId::Generated(..) => None,
+            }
+        });
     unsafe_instances.collect()
 }
 

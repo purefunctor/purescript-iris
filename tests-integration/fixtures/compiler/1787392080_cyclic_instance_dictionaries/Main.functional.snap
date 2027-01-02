@@ -56,9 +56,9 @@ source: tests-integration/src/fixtures.rs
 
 @export check = \dictionary%16:Heap -> dictionary%16:Heap.check
 
-@export initialized = use result
+@export recursive[2] initialized = use result
 
-@export use = \n%17:Unboxed(Int) ->
+@export recursive[2] use = \n%17:Unboxed(Int) ->
   case n%17:Unboxed(Int) of
     0 ->
       1

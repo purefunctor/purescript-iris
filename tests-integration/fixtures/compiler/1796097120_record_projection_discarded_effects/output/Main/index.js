@@ -13,10 +13,7 @@ export function computed(x) {
   }.kept;
 }
 export function recursive(x) {
-  return {
-    kept: x,
-    step: countdown
-  }.kept;
+  return x;
 }
 export function select(source) {
   return {

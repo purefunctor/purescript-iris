@@ -18,19 +18,37 @@ export function seed(dictionary) {
 export function step(dictionary) {
   return dictionary.step;
 }
-export function isEven($int) {
-  if ($int === (0 | 0)) {
-    return true;
+function $tail_isEven_isOdd($state, $argument0) {
+  while (true) {
+    switch ($state) {
+      // isEven
+      case 0: {
+        const $currentArgument0 = $argument0;
+        if ($currentArgument0 === (0 | 0)) {
+          return true;
+        }
+        $argument0 = $currentArgument0 - (1 | 0) | 0;
+        $state = 1;
+        continue;
+      }
+      // isOdd
+      case 1: {
+        const $currentArgument0$1 = $argument0;
+        if ($currentArgument0$1 === (0 | 0)) {
+          return false;
+        }
+        $argument0 = $currentArgument0$1 - (1 | 0) | 0;
+        $state = 0;
+        continue;
+      }
+    }
   }
-  const n = $int;
-  return isOdd(n - (1 | 0) | 0);
 }
-export function isOdd($int) {
-  if ($int === (0 | 0)) {
-    return false;
-  }
-  const n = $int;
-  return isEven(n - (1 | 0) | 0);
+export function isEven($int) {
+  return $tail_isEven_isOdd(0, $int);
+}
+export function isOdd($int$1) {
+  return $tail_isEven_isOdd(1, $int$1);
 }
 export function even(dictionary) {
   return dictionary.even;
@@ -54,10 +72,8 @@ export const testInt = /* @__PURE__ */ (() => {
   } };
 })();
 export const direct = check(testInt)(5 | 0);
-export const guarded = (() => {
-  throw new Error("Top-level value initializer cycle");
-})();
 export const guardInt = { guard: (a) => (b) => a === (0 | 0) ? guarded : a + b | 0 };
+export const guarded = guard(guardInt)(opaque)(1 | 0);
 export const bothInt = {
   left: (a) => (b) => a === (0 | 0) ? initialRight : a + b | 0,
   right: (a$1) => (b$1) => a$1 === (0 | 0) ? initialLeft : /* @__PURE__ */ Math.imul(a$1, b$1)

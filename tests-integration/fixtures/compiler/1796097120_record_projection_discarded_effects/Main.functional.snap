@@ -6,7 +6,7 @@ source: tests-integration/src/fixtures.rs
 
 @export computed = \x%1:Unboxed(Int) -> { kept: x%1:Unboxed(Int), total: countdown 3 }.kept
 
-@export recursive = \x%2:Unboxed(Int) -> { kept: x%2:Unboxed(Int), step: countdown }.kept
+@export recursive = \x%2:Unboxed(Int) -> x%2:Unboxed(Int)
 
 @export select = \source%3:Heap -> { run: source%3:Heap.run, other: source%3:Heap.other }.run
 

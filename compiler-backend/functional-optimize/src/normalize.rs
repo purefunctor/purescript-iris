@@ -611,10 +611,14 @@ where
             | Value::Getter { .. } => true,
             Value::Global { global } => {
                 file(global.id) != self.context.file_id
-                    || self
-                        .definitions
-                        .local_declaration(global.id)
-                        .is_some_and(|declaration| declaration.recursive_group.is_none())
+                    || self.definitions.local_declaration(global.id).is_some_and(|declaration| {
+                        let storage = &self.context.builder.storage;
+                        let function = matches!(
+                            declaration.kind,
+                            DeclarationKind::Value(root) if is_abstraction(storage, root)
+                        );
+                        declaration.recursive_group.is_none() || function
+                    })
             }
             Value::Saved { .. } => true,
             Value::Method { member, .. } => self.stable_except(*member, pending),
