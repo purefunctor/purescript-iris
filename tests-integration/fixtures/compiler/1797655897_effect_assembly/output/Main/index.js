@@ -54,8 +54,10 @@ function summary(hasBundleUsersOrdersServicesDict) {
         tag: "Run",
         _1: () => {
           const fromUsers = effArgument.getService(environment);
-          const fromOrders = hasBundleUsersOrdersServicesDict.service1.getService(environment);
-          const $result$1 = fromUsers + ("+" + fromOrders);
+          const effArgument$1 = hasBundleUsersOrdersServicesDict.service1;
+          const fromOrders = effArgument$1.getService(environment);
+          const $result$2 = fromUsers + ("+" + fromOrders);
+          const $result$1 = $result$2;
           const $result = $result$1;
           return {
             tag: "Pure",

@@ -5,24 +5,24 @@ source: tests-integration/src/fixtures.rs
 
 @export first = \read%2:Heap ->
   let
-    a%46:Uniform = read%2:Heap 5
+    a%47:Uniform = read%2:Heap 5
   in let
-    field%47:Uniform = read%2:Heap 9
-  in a%46:Uniform
+    field%48:Uniform = read%2:Heap 9
+  in a%47:Uniform
 
 @export partial = \read%6:Heap ->
   let
-    a%43:Unboxed(Int) = read%6:Heap 1
+    a%44:Unboxed(Int) = read%6:Heap 1
   in let
-    field%44:Uniform = read%6:Heap 6
-  in \b%45:Unboxed(Int) -> integer.add a%43:Unboxed(Int) b%45:Unboxed(Int)
+    field%45:Uniform = read%6:Heap 6
+  in \b%46:Unboxed(Int) -> integer.add a%44:Unboxed(Int) b%46:Unboxed(Int)
 
 @export combine = \read%10:Heap ->
   let
-    left%41:Uniform = read%10:Heap 2
+    left%42:Uniform = read%10:Heap 2
   in let
-    right%42:Uniform = read%10:Heap 8
-  in integer.add (integer.subtract right%42:Uniform left%41:Uniform) right%42:Uniform
+    right%43:Uniform = read%10:Heap 8
+  in integer.add (integer.subtract right%43:Uniform left%42:Uniform) right%43:Uniform
 
 @export select = \read%12:Heap -> { value: read%12:Heap 7, config: { limit: 4 } }
 
@@ -47,7 +47,7 @@ source: tests-integration/src/fixtures.rs
 
 @export relayed = \row%23:Heap ->
   let
-    field%38:Uniform = row%23:Heap.bias
+    field%39:Uniform = row%23:Heap.bias
   in row%23:Heap.run 7
 
 @export aliased = \row%26:Heap -> row%26:Heap.run 7

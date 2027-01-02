@@ -9,10 +9,18 @@ export function withZ(value) {
   };
 }
 export function shifted(point) {
+  const $record = { ...point };
+  const section91 = point.x;
+  const $result = section91 + (1 | 0) | 0;
+  const $record$1 = {
+    ...$record,
+    x: $result
+  };
+  const section109 = point.y;
+  const $result$1 = /* @__PURE__ */ Math.imul(section109, 2 | 0);
   return {
-    ...point,
-    x: point.x + (1 | 0) | 0,
-    y: /* @__PURE__ */ Math.imul(point.y, 2 | 0)
+    ...$record$1,
+    y: $result$1
   };
 }
 export function insertedThenModified(point) {

@@ -8,9 +8,13 @@ export function combined(hasBundleClockLoggerServicesDict) {
       tag: "Run",
       _1: () => {
         const first = effArgument.getService(environment);
-        const offset = hasBundleClockLoggerServicesDict.service1.getService(environment);
-        const second = hasBundleClockLoggerServicesDict.service0.getService(environment);
-        const $result$2 = (first + offset | 0) + second | 0;
+        const effArgument$1 = hasBundleClockLoggerServicesDict.service1;
+        const offset = effArgument$1.getService(environment);
+        const effArgument$2 = hasBundleClockLoggerServicesDict.service0;
+        const second = effArgument$2.getService(environment);
+        const $result$4 = (first + offset | 0) + second | 0;
+        const $result$3 = $result$4;
+        const $result$2 = $result$3;
         const $result$1 = $result$2;
         const $result = $result$1;
         return {

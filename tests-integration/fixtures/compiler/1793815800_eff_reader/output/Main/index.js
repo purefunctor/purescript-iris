@@ -75,21 +75,22 @@ function program(hasBundleNameCountServicesDict) {
                                       return {
                                         tag: "Run",
                                         _1: () => {
-                                          const count = hasBundleNameCountServicesDict.service1.getService(environment$1);
-                                          const effArgument$6 = greeting(hasBundleNameCountServicesDict.service0);
+                                          const effArgument$6 = hasBundleNameCountServicesDict.service1;
+                                          const count = effArgument$6.getService(environment$1);
+                                          const effArgument$7 = greeting(hasBundleNameCountServicesDict.service0);
                                           return {
                                             tag: "Bind",
-                                            _1: effArgument$6(environment$1),
+                                            _1: effArgument$7(environment$1),
                                             _2: (mappedValue) => {
                                               return {
                                                 tag: "Run",
                                                 _1: () => {
                                                   const combined = mappedValue + (" & " + Data_Show_showIntImpl(count));
-                                                  const effArgument$7 = report(outer + (", " + (inner + (", " + (local + (", " + combined))))));
+                                                  const effArgument$8 = report(outer + (", " + (inner + (", " + (local + (", " + combined))))));
                                                   return {
                                                     tag: "Run",
                                                     _1: () => {
-                                                      const value$1 = effArgument$7();
+                                                      const value$1 = effArgument$8();
                                                       return {
                                                         tag: "Pure",
                                                         _1: value$1

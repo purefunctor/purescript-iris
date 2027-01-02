@@ -20,10 +20,16 @@ export function recursive(x) {
   }.kept;
 }
 export function select(source) {
-  return source.run;
+  return {
+    run: source.run,
+    other: source.other
+  }.run;
 }
 export function invoke(source) {
-  return source.run(4 | 0);
+  return {
+    run: source.run,
+    other: source.other
+  }.run(4 | 0);
 }
 export function countdown(n) {
   let $argument0 = n;

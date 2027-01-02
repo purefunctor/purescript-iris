@@ -8,9 +8,9 @@ source: tests-integration/src/fixtures.rs
 
 @export recursive = \x%2:Unboxed(Int) -> { kept: x%2:Unboxed(Int), step: countdown }.kept
 
-@export select = \source%3:Heap -> source%3:Heap.run
+@export select = \source%3:Heap -> { run: source%3:Heap.run, other: source%3:Heap.other }.run
 
-@export invoke = \source%4:Heap -> source%4:Heap.run 4
+@export invoke = \source%4:Heap -> { run: source%4:Heap.run, other: source%4:Heap.other }.run 4
 
 @export recursive[1] countdown = \n%5:Unboxed(Int) ->
   if integer.less_than_or_equal n%5:Unboxed(Int) 0

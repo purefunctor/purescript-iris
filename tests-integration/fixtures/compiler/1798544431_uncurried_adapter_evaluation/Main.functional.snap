@@ -79,7 +79,7 @@ source: tests-integration/src/fixtures.rs
 
 @export applyAlias = \f%46:Heap r%44:Heap ->
   let
-    unused%67:Unboxed(Int) = f%46:Heap 1 2
+    unused%66:Unboxed(Int) = f%46:Heap 1 2
   in uncurried.call r%44:Heap.call(5, 2)
 
 @export parser = \action%50:Uniform ->

@@ -801,16 +801,14 @@ fn is_simple_expression(
             ExpressionKind::Record { fields } => {
                 pending.extend(fields.iter().rev().map(|field| field.expression));
             }
-            ExpressionKind::Project { record, .. }
-            | ExpressionKind::Unary { value: record, .. } => {
-                pending.push(*record);
-            }
-            ExpressionKind::Binary { left, right, .. }
-            | ExpressionKind::Index { value: left, index: right } => {
+            ExpressionKind::Unary { value, .. } => pending.push(*value),
+            ExpressionKind::Binary { left, right, .. } => {
                 pending.push(*right);
                 pending.push(*left);
             }
-            ExpressionKind::RecordUpdate { .. }
+            ExpressionKind::Project { .. }
+            | ExpressionKind::Index { .. }
+            | ExpressionKind::RecordUpdate { .. }
             | ExpressionKind::Application { .. }
             | ExpressionKind::UncurriedApplication { .. }
             | ExpressionKind::StyleX(_)

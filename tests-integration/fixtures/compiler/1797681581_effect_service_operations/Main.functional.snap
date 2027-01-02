@@ -30,8 +30,9 @@ live = \hasBundlePoolMetricsServicesDict%14:Heap ->
       uncurried.call effect.pure (Pure (let
         pool%17:Heap = effArgument%15:Uniform.getService environment%32:Heap
       in let
-        metrics%20:Uniform = hasBundlePoolMetricsServicesDict%14:Heap.service1.getService
-          environment%32:Heap
+        effArgument%18:Uniform = hasBundlePoolMetricsServicesDict%14:Heap.service1
+      in let
+        metrics%20:Uniform = effArgument%18:Uniform.getService environment%32:Heap
       in let
         services%22:Heap = join $specialized_Iris_Effect_Environment_join1_1 pool%17:Heap
           metrics%20:Uniform

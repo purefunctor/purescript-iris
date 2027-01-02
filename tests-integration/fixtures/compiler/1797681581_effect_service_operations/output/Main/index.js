@@ -51,17 +51,18 @@ function live(hasBundlePoolMetricsServicesDict) {
       tag: "Run",
       _1: () => {
         const pool = effArgument.getService(environment);
-        const metrics = hasBundlePoolMetricsServicesDict.service1.getService(environment);
+        const effArgument$1 = hasBundlePoolMetricsServicesDict.service1;
+        const metrics = effArgument$1.getService(environment);
         const services = Iris_Effect_Environment.join($specialized_Iris_Effect_Environment_join1_1)(pool)(metrics);
-        const $result$2 = { title: (bookId) => {
-          const effArgument$1 = record({ getService: (environment$1) => environment$1["Main.Metrics"] });
+        const $result$3 = { title: (bookId) => {
+          const effArgument$2 = record({ getService: (environment$1) => environment$1["Main.Metrics"] });
           return (environment$2) => {
             return {
               tag: "Run",
               _1: () => {
                 return {
                   tag: "Bind",
-                  _1: effArgument$1(services),
+                  _1: effArgument$2(services),
                   _2: ($unit) => {
                     return {
                       tag: "Run",
@@ -78,6 +79,7 @@ function live(hasBundlePoolMetricsServicesDict) {
             };
           };
         } };
+        const $result$2 = $result$3;
         const $result$1 = $result$2;
         const $result = $result$1;
         return {
